@@ -497,7 +497,7 @@ export const SecurityView = () => {
       setSecStats(stats);
       setSessionActivity(activity);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Gagal memuat data keamanan.');
+      setLoadError('Gagal memuat data keamanan. Coba lagi nanti.');
     } finally {
       setLoading(false);
     }
@@ -925,7 +925,7 @@ export const SettingsView = ({ products, setProducts, currentUserRole }: { produ
     reader.onloadend = () => {
       if (reader.error) {
         console.error('FileReader error:', reader.error);
-        toast.error(`Gagal membaca file: ${reader.error.message}`);
+        toast.error('Gagal membaca file. Coba lagi.');
         return;
       }
       try {

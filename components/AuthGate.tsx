@@ -81,7 +81,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     const cleanup = initializeGoogleButton(host, {
       onCredential: async (result) => {
         if (result.error) {
-          setError(result.error.message);
+          setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
           return;
         }
         if (!result.data?.user) {

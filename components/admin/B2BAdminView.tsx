@@ -1489,7 +1489,7 @@ const B2BAdminView: React.FC = () => {
       setLifeApps(apps);
       setInsurers((insRes.data ?? []) as InsurerOption[]);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Gagal memuat pengajuan B2B dan aplikasi jiwa.');
+      setLoadError('Gagal memuat pengajuan B2B dan aplikasi jiwa. Coba lagi nanti.');
     } finally {
       setLoading(false);
     }

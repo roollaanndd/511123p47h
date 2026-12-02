@@ -262,7 +262,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       setSelectedDocumentFiles([]);
       notify('Application documents uploaded to private storage.');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Document upload failed.');
+      notify('Document upload failed.');
     } finally {
       setSelectedDocumentSaving(false);
     }
@@ -371,7 +371,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       setStatementLinesJson('[]');
       notify('Statement batch imported. Lines still require exact-reference reconciliation.');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not import statement batch.');
+      notify('Could not import statement batch.');
     } finally {
       setReconciliationSaving(false);
     }
@@ -392,7 +392,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       if (result.matched === true) notify('Statement line matched and reconciliation journal posted.');
       else notify('Statement line flagged as exception: ' + String(result.reason ?? 'Review required.'));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not reconcile statement line.');
+      notify('Could not reconcile statement line.');
     } finally {
       setReconciliationSaving(false);
     }
@@ -414,7 +414,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       setPaymentIdempotencyKey(crypto.randomUUID());
       notify('Repayment receipt recorded. Bank reconciliation is still pending.');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not record repayment receipt.');
+      notify('Could not record repayment receipt.');
     } finally {
       setServicingSaving(false);
     }
@@ -435,7 +435,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       setAllocationIdempotencyKey(crypto.randomUUID());
       notify('Repayment allocation posted to the ledger.');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not allocate repayment.');
+      notify('Could not allocate repayment.');
     } finally {
       setServicingSaving(false);
     }
@@ -459,11 +459,11 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
         let followUpWarning = '';
         if (applicationId) {
           try { await createFinancingApprovalWorkflow(applicationId); }
-          catch (error) { followUpWarning = 'Application saved, but approval workflow could not be initialized: ' + (error instanceof Error ? error.message : 'unknown error'); }
+          catch (error) { followUpWarning = 'Application saved, but approval workflow could not be initialized.'; }
           for (const file of newDocuments) {
             try { await uploadFinancingApplicationDocument(applicationId, file, newDocumentType); }
             catch (error) {
-              followUpWarning = 'Application saved, but one or more documents did not upload. Open the application again and retry. ' + (error instanceof Error ? error.message : '');
+              followUpWarning = 'Application saved, but one or more documents did not upload. Open the application again and retry.';
               break;
             }
           }
@@ -483,7 +483,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
         setModule('applications');
         notify(followUpWarning || 'Application saved with approval workflow initialized.');
       } catch (error) {
-        notify(error instanceof Error ? error.message : 'Could not save application. No local fallback was created.');
+        notify('Could not save application. No local fallback was created.');
       }
       return;
     }
@@ -606,7 +606,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       setApprovalNotes((current) => ({ ...current, [step.id]: '' }));
       notify(decision === 'APPROVE' ? 'Approval layer approved and audited.' : 'Approval layer rejected; later layers were skipped.');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Approval decision failed.');
+      notify('Approval decision failed.');
     }
   };
 

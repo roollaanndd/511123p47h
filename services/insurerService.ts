@@ -278,7 +278,8 @@ export async function uploadInsurerPolicy(
   policyNumber: string,
 ): Promise<void> {
   // Step 1: upload PDF to policy-documents bucket
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+  const rawExt = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
+  const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'pdf';
   const path = `${orderId}/policy-${Date.now()}.${ext}`;
   const { error: upErr } = await supabase.storage
     .from('policy-documents')

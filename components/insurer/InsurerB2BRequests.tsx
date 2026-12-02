@@ -101,7 +101,7 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
       resetForm();
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal mengirim keputusan insurer.');
+      toast.error('Gagal mengirim keputusan insurer. Coba lagi nanti.');
     } finally {
       setSubmitting(false);
     }

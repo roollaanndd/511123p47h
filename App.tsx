@@ -25,6 +25,7 @@ import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor } from './src/app/routeHelpers';
+import { verifySecurityIntegrity } from './services/security';
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
 
@@ -193,6 +194,14 @@ const App = ({ initialRoute }: AppProps = {}) => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', refresh);
     };
+  }, []);
+
+  // Security integrity check — verifikasi fungsi auth penting tidak
+  // telah dimodifikasi di runtime. Hanya run sekali di client.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      void verifySecurityIntegrity();
+    }
   }, []);
 
   useEffect(() => {

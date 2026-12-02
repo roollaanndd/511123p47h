@@ -70,7 +70,9 @@ export async function uploadOrderDocumentObject(
   orderNumber: string,
   fileName: string,
 ): Promise<UploadedOrderDoc | null> {
-  const path = `${orderNumber}/${fileName}`;
+  // Sanitasi fileName mencegah path traversal (mis. "../../etc/passwd")
+  const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180);
+  const path = `${orderNumber}/${safeFileName}`;
   const { error } = await supabase.storage
     .from('order-documents')
     .upload(path, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' });
@@ -206,7 +208,9 @@ export async function uploadAgentAvatar(agentId: string, base64: string): Promis
 }
 
 export async function uploadAgentKtp(agentId: string, file: File): Promise<string | null> {
-  const ext = file.name.split('.').pop() ?? 'jpg';
+  const rawExt = file.name.split('.').pop() ?? 'jpg';
+  // Hanya ekstensi huruf, tanpa path traversal
+  const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'jpg';
   const path = `${agentId}/ktp.${ext}`;
   const { error } = await supabase.storage.from('agent-docs').upload(path, file, { upsert: true, contentType: file.type });
   if (error) { console.error('uploadAgentKtp:', error); return null; }
@@ -352,7 +356,8 @@ export async function uploadB2BUnitDocument(
 /** Upload an app navigation icon managed from the admin dashboard. */
 export async function uploadPortalIcon(file: File, iconKey: string): Promise<string | null> {
   const ext = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
-  const path = `app-icons/${iconKey}-${Date.now()}.${ext}`;
+  const safeIconKey = iconKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  const path = `app-icons/${safeIconKey}-${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from('website-assets').upload(path, file, {
     upsert: false,
     contentType: file.type || 'image/png',

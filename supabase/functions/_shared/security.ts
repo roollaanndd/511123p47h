@@ -1,0 +1,107 @@
+// supabase/functions/_shared/security.ts — Security helpers untuk edge functions.
+//
+// Decoy/honeypot dan honeytoken untuk semua edge functions. Tidak bergantung
+// pada client-side `supabase` — semua operasi DB menggunakan `db` yang
+// diteruskan sebagai parameter.
+
+export interface DecoyAccessAttempt {
+  actor: string | null;
+  action: string;
+  target: string;
+  ip: string | null;
+  userAgent: string | null;
+  timestamp: string;
+}
+
+/**
+ * Catat upaya akses ke decoy endpoint dan kembalikan respons palsu.
+ */
+export function decoyAccess(
+  db: any,
+  target: string,
+  meta: { ip?: string | null; userAgent?: string | null } = {},
+): { ok: false; error: string; retry_after: number } {
+  const attempt: DecoyAccessAttempt = {
+    actor: null,
+    action: 'decoy_access_attempt',
+    target,
+    ip: meta.ip ?? null,
+    userAgent: meta.userAgent ?? null,
+    timestamp: new Date().toISOString(),
+  };
+
+  // Catat ke console (server log).
+  void console.warn('[DECOY] Akses ilegal terdeteksi:', JSON.stringify(attempt));
+
+  // Coba tulis ke audit log jika tersedia.
+  try {
+    void db.from('sp_audit_log').insert({
+      actor: attempt.actor,
+      domain: 'security',
+      action: attempt.action,
+      payload: { target: attempt.target, ip: attempt.ip, user_agent: attempt.userAgent },
+    });
+  } catch {
+    /* swalokan */
+  }
+
+  const retryAfter = Math.floor(Math.random() * 5) + 1;
+  return {
+    ok: false,
+    error: 'authentication_required',
+    retry_after: retryAfter,
+  };
+}
+
+/**
+ * Handler untuk route decoy di edge function.
+ */
+export function handleDecoyRoute(
+  db: any,
+  path: string,
+  req: Request,
+): Response {
+  const result = decoyAccess(db, path, {
+    ip: req.headers.get('x-forwarded-for') ?? null,
+    userAgent: req.headers.get('user-agent') ?? null,
+  });
+  return new Response(JSON.stringify(result), {
+    status: 401,
+    headers: {
+      'Content-Type': 'application/json',
+      'Retry-After': String(result.retry_after),
+      'X-Decoy': 'true',
+    },
+  });
+}
+
+/**
+ * Sertakan honeytoken dalam header Response edge function.
+ */
+export function withHoneytoken(response: Response): Response {
+  const arr = new Uint8Array(16);
+  crypto.getRandomValues(arr);
+  const token = 'sp-canary-' + Array.from(arr)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  const headers = new Headers(response.headers);
+  headers.set('x-surepath-canary', token);
+  headers.set('X-Surepath-Security', 'v1');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+// Decoy routes — rute palsu yang tidak pernah digunakan aplikasi sah.
+export const DECOY_ROUTES = new Set([
+  '/admin/bypass',
+  '/admin/override',
+  '/internal/override',
+  '/internal/admin',
+  '/api/auth/bypass',
+  '/api/admin/token',
+  '/functions/v1/admin/bypass',
+  '/functions/v1/internal/override',
+]);

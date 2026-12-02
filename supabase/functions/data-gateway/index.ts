@@ -47,6 +47,11 @@ import { handleAgentPinAction } from './actions/agentPin.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
+import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
+
+// Decoy routes — rute palsu yang tidak pernah digunakan aplikasi sah.
+// Sering dicoba attacker untuk mencari backdoor / bypass auth.
+// (Didefinisikan di _shared/security.ts dan diimpor di atas.)
 
 // CORS allowlist
 const ALLOWED_ORIGINS = ['https://myinsurepath.com', 'https://www.myinsurepath.com'];
@@ -89,7 +94,10 @@ Deno.serve(async (req) => {
   }
 
   const requestId = crypto.randomUUID();
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'X-Request-ID': requestId } });
+  const json = (body: unknown, status = 200) => {
+    const res = new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'X-Request-ID': requestId } });
+    return withHoneytoken(res);
+  };
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
@@ -98,6 +106,16 @@ Deno.serve(async (req) => {
     const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
     if (!SUPABASE_URL || !SERVICE_KEY) return json({ error: 'Server misconfiguration' }, 500);
+
+    // ── Decoy route guard (v2.9.20) ───────────────────────────────────────
+    // Rute palsu yang dicoba attacker untuk mencari backdoor. Aplikasi sah
+    // tidak akan pernah memanggil rute ini — setiap akses dicatat dan
+    // dikembalikan respons palsu, tanpa mengakibatkan error pada aplikasi asli.
+    const url = new URL(req.url);
+    if (DECOY_ROUTES.has(url.pathname)) {
+      const decoyDb = createClient(SUPABASE_URL, SERVICE_KEY);
+      return handleDecoyRoute(decoyDb, url.pathname, req);
+    }
 
     const TELEGRAM_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
     const TELEGRAM_CHAT_ID = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID') ?? '';

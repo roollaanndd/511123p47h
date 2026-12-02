@@ -394,7 +394,9 @@ export interface B2BBulkSourceUpload {
 
 export async function uploadB2BBulkSourceFile(clientId: string, batchNumberHint: string, file: File): Promise<B2BBulkSourceUpload | { error: string }> {
   const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase();
-  const path = `${clientId}/bulk-source/${batchNumberHint}-${Date.now()}.${ext}`;
+  // Sanitasi batchNumberHint mencegah path traversal
+  const safeBatchHint = batchNumberHint.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  const path = `${clientId}/bulk-source/${safeBatchHint}-${Date.now()}.${ext}`;
   // Tipe MIME ditentukan dari ekstensi bila peramban tidak memberinya (lihat storage.ts).
   const prepared = prepareB2BDocument(file);
   if ('error' in prepared) { console.error('uploadB2BBulkSourceFile:', prepared.error); return { error: prepared.error }; }

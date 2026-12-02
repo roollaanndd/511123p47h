@@ -378,7 +378,7 @@ const FinancialAdmin: React.FC = () => {
       });
       setOrders(issuedOrders.slice(0, 50));
       } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Gagal memuat laporan keuangan.');
+        if (!cancelled) setLoadError('Gagal memuat laporan keuangan. Coba lagi nanti.');
       } finally {
         if (!cancelled) setLoading(false);
       }

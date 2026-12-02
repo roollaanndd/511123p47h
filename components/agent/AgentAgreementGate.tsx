@@ -69,9 +69,9 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
           'Session expired. Please log out and log back in.',
           'Sesi berakhir. Silakan keluar dan masuk kembali.'
         );
-      } else if (error?.message) {
-        // Show the actual error message so the user (and support) can diagnose
-        msg = `${t('Failed to save agreement:', 'Gagal menyimpan:')} ${error.message}`;
+      } else {
+        // Jangan tampilkan detail error teknis ke klien — bisa bocor struktur DB.
+        msg = t('Gagal menyimpan perjanjian. Coba lagi.', 'Failed to save agreement. Please try again.');
       }
       setError(msg);
       return;
