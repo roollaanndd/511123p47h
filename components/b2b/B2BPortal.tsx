@@ -114,7 +114,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       setInitialLoading(false);
     } catch (error) {
       console.error('Unable to load B2B portal data:', error);
-      setLoadErrorDetail(error instanceof Error ? error.message : String(error));
+      // Jangan tampilkan detail error teknis ke klien (bisa bocor struktur DB / UUID).
+      setLoadErrorDetail('Gagal memuat data. Silakan coba lagi nanti.');
       setLoadError(true);
       setInitialLoading(false);
     }

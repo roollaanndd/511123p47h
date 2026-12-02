@@ -13,7 +13,7 @@
 // portal mounts underneath — the transition reads as the login handing the
 // baton to the portal. All auth logic (must_change_password handoff, profile
 // checks) is untouched by this redesign.
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ArrowRight, AlertCircle, Mail, Lock, CheckCircle2, Building2, Files, FileCheck, Activity, Sparkle } from 'lucide-react';
 import { supabase } from '../../services/db';
 import { fetchMyProfileForLogin } from '../../services/users';
@@ -42,6 +42,30 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Card continuity: LOGIN ↔ FORGOT ↔ FORGOT_SENT used to swap instantly, so
+  // the card jumped to a new height with no explanation. The wrapper measures
+  // the mounted view and transitions to the new height while the view itself
+  // fades up — one legible state change instead of a snap.
+  const [viewHeight, setViewHeight] = useState<number | null>(null);
+  const resizeObserver = useRef<ResizeObserver | null>(null);
+  const attachView = useCallback((node: HTMLDivElement | null) => {
+    resizeObserver.current?.disconnect();
+    if (!node) return;
+    // offsetHeight, not getBoundingClientRect: the view enters with a
+    // transform, and a scaled rect would feed a wrong height back in.
+    // A zero measurement (jsdom, or a view not laid out yet) must not
+    // collapse the card, so it keeps `auto` in that case.
+    const measure = () => {
+      const height = node.offsetHeight;
+      if (height > 0) setViewHeight(height);
+    };
+    if (typeof ResizeObserver === 'undefined') { measure(); return; }
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    resizeObserver.current = observer;
+    measure();
+  }, []);
 
   const friendlyAuthError = (msg: string): string => {
     if (msg.includes('Invalid login credentials')) return 'Email atau kata sandi salah. Periksa kembali.';
@@ -129,13 +153,18 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       <style>{`
         @keyframes b2b-drift-a { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(3%,-4%) scale(1.08) } }
         @keyframes b2b-drift-b { 0%,100% { transform: translate(0,0) scale(1) } 50% { transform: translate(-4%,3%) scale(1.1) } }
-        @keyframes b2b-rise-in { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(6px) } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0) } }
+        @keyframes b2b-rise-in { from { opacity: 0; transform: translateY(16px) scale(.985) } to { opacity: 1; transform: translateY(0) scale(1) } }
         @keyframes b2b-pop-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
         @keyframes b2b-ring-pulse { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(2.4); opacity: 0 } }
         @keyframes b2b-dot-pulse { 0%,100% { opacity: .35 } 50% { opacity: .8 } }
         @keyframes b2b-shimmer { 0% { transform: translateX(-100%) } 100% { transform: translateX(240%) } }
         @keyframes b2b-wipe-in { from { transform: translateX(-101%) } to { transform: translateX(0) } }
         @keyframes b2b-wipe-bar { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+        /* Motion pass — view continuity, press feedback, state morph. */
+        @keyframes b2b-view-in { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes b2b-banner-in { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes b2b-label-in { from { opacity: 0; transform: translateY(5px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes b2b-wipe-content { from { opacity: 0; transform: translateY(12px) scale(.98) } to { opacity: 1; transform: translateY(0) scale(1) } }
         .b2b-stagger-1 { animation: b2b-pop-in .5s cubic-bezier(.2,.8,.2,1) .05s both }
         .b2b-stagger-2 { animation: b2b-pop-in .5s cubic-bezier(.2,.8,.2,1) .15s both }
         .b2b-stagger-3 { animation: b2b-pop-in .5s cubic-bezier(.2,.8,.2,1) .25s both }
@@ -144,12 +173,40 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         .b2b-brand-stagger-2 { animation: b2b-pop-in .55s cubic-bezier(.2,.8,.2,1) .22s both }
         .b2b-brand-stagger-3 { animation: b2b-pop-in .55s cubic-bezier(.2,.8,.2,1) .34s both }
         .b2b-brand-stagger-4 { animation: b2b-pop-in .55s cubic-bezier(.2,.8,.2,1) .46s both }
+        /* LOGIN ↔ FORGOT ↔ FORGOT_SENT: new view fades up while the card
+           resizes to meet it, so the state change stays legible. */
+        .b2b-view-host { overflow: hidden; transition: height .28s cubic-bezier(.16,1,.3,1) }
+        .b2b-view-enter { animation: b2b-view-in .26s cubic-bezier(.16,1,.3,1) both }
+        .b2b-banner { animation: b2b-banner-in .22s cubic-bezier(.16,1,.3,1) both }
+        .b2b-label { animation: b2b-label-in .2s cubic-bezier(.16,1,.3,1) both }
+        /* One press language for every control on the screen: transform for
+           touch, colour/shadow for pointer, keyboard ring preserved. */
+        .b2b-press {
+          -webkit-tap-highlight-color: transparent;
+          transition: transform .16s cubic-bezier(.16,1,.3,1), box-shadow .24s cubic-bezier(.16,1,.3,1),
+                      background-color .22s ease, border-color .22s ease, color .18s ease, opacity .18s ease;
+        }
+        .b2b-press:active:not(:disabled) { transform: scale(.972) }
+        .b2b-press:focus-visible { outline: 2px solid rgba(67,56,202,.5); outline-offset: 3px }
+        .b2b-field {
+          background: rgba(255,255,255,0.9);
+          border: 1px solid rgba(67,56,202,0.14);
+          transition: border-color .2s ease, box-shadow .24s cubic-bezier(.16,1,.3,1), background-color .2s ease;
+        }
+        .b2b-field:hover:not(:focus) { border-color: rgba(67,56,202,0.24) }
+        .b2b-field:focus { border-color: rgba(67,56,202,0.5); box-shadow: 0 0 0 4px rgba(67,56,202,.10); background: #fff }
         @media (prefers-reduced-motion: reduce) {
           .b2b-stagger-1, .b2b-stagger-2, .b2b-stagger-3, .b2b-stagger-4, .b2b-card-enter { animation: none !important; }
           .b2b-brand-stagger-1, .b2b-brand-stagger-2, .b2b-brand-stagger-3, .b2b-brand-stagger-4 { animation: none !important; }
           .b2b-blob { animation: none !important; }
           .b2b-wipe-panel { animation: none !important; }
           .b2b-wipe-bar { animation: none !important; transform: scaleX(1); }
+          .b2b-view-enter, .b2b-banner, .b2b-label { animation: none !important; }
+          .b2b-view-host { transition: none !important; height: auto !important; }
+          /* Feedback survives: colour and opacity still confirm the press. */
+          .b2b-press { transition: background-color .2s ease, border-color .2s ease, color .18s ease, opacity .18s ease !important; }
+          .b2b-press:active:not(:disabled) { transform: none !important; }
+          .b2b-field { transition: border-color .2s ease, background-color .2s ease !important; }
         }
       `}</style>
 
@@ -262,7 +319,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         {onBack && (
           <button
             onClick={onBack}
-            className="absolute top-6 left-6 flex items-center gap-1.5 text-slate-400 hover:text-slate-600 transition-colors duration-200 z-20"
+            className="b2b-press absolute top-6 left-6 flex items-center gap-1.5 text-slate-400 hover:text-slate-600 z-20"
             style={{ fontSize: '0.6875rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase' }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 2L4 6L8 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -329,137 +386,163 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
 
             <div
-              className="relative rounded-2xl b2b-stagger-2"
+              className="b2b-view-host b2b-stagger-2"
               style={{
-                background: 'rgba(255,255,255,0.82)',
-                backdropFilter: 'blur(20px) saturate(140%)',
-                WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-                border: '1px solid rgba(67,56,202,0.12)',
+                height: viewHeight ?? 'auto',
+                borderRadius: '1rem',
+                // Shadow lives on the host so the clipping that the height
+                // transition needs never cuts the card's elevation.
                 boxShadow: '0 20px 48px -28px rgba(15,23,42,0.25)',
               }}
             >
-              <div className="rounded-2xl p-6 space-y-5">
-                {error && (
-                  <div className="p-3 rounded-xl flex items-start gap-2.5" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}>
-                    <AlertCircle className="shrink-0 mt-0.5" size={13} style={{ color: '#f87171' }} />
-                    <p style={{ fontSize: '0.72rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.5 }}>{error}</p>
-                  </div>
-                )}
+              <div
+                className="relative rounded-2xl"
+                style={{
+                  // Fills the animated host so the glass surface and its
+                  // border resize with the card instead of snapping ahead of it.
+                  height: '100%',
+                  background: 'rgba(255,255,255,0.82)',
+                  backdropFilter: 'blur(20px) saturate(140%)',
+                  WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+                  border: '1px solid rgba(67,56,202,0.12)',
+                }}
+              >
+                <div key={mode} ref={attachView} className="b2b-view-enter p-6 space-y-5">
+                  {error && (
+                    <div className="b2b-banner p-3 rounded-xl flex items-start gap-2.5" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}>
+                      <AlertCircle className="shrink-0 mt-0.5" size={13} style={{ color: '#f87171' }} />
+                      <p style={{ fontSize: '0.72rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.5 }}>{error}</p>
+                    </div>
+                  )}
 
-                {mode === 'FORGOT_SENT' ? (
-                  <div className="py-2 text-center space-y-3">
-                    <CheckCircle2 size={32} color="#059669" className="mx-auto" />
-                    <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Link terkirim</p>
-                    <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
-                      Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => { setMode('LOGIN'); setError(null); }}
-                      style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4338ca' }}
-                    >
-                      Kembali ke halaman masuk
-                    </button>
-                  </div>
-                ) : mode === 'FORGOT' ? (
-                  <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
-                      Masukkan email akun B2B Anda — kami kirim tautan untuk membuat kata sandi baru.
-                    </p>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                        Email Korporat
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
-                        <input
-                          type="email" value={email} onChange={e => setEmail(e.target.value)}
-                          placeholder="nama@perusahaan.co.id"
-                          className="block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none transition-all duration-200"
-                          style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(67,56,202,0.14)', fontSize: '0.8rem' }}
-                        />
-                      </div>
+                  {mode === 'FORGOT_SENT' ? (
+                    <div className="py-2 text-center space-y-3">
+                      <CheckCircle2 size={32} color="#059669" className="mx-auto" />
+                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Link terkirim</p>
+                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+                        Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setMode('LOGIN'); setError(null); }}
+                        className="b2b-press"
+                        style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4338ca' }}
+                      >
+                        Kembali ke halaman masuk
+                      </button>
                     </div>
-                    <button
-                      type="submit" disabled={loading}
-                      className="w-full flex justify-center items-center gap-2.5 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-all duration-150 active:scale-[0.97] disabled:opacity-40"
-                      style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)', color: '#fff' }}
-                    >
-                      {loading ? 'Mengirim…' : 'Kirim Link Reset'}
-                    </button>
-                    <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }}
-                      className="w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>
-                      Batal
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                        Email Korporat
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
-                        <input
-                          type="email" value={email} onChange={e => setEmail(e.target.value)}
-                          placeholder="nama@perusahaan.co.id" autoComplete="username"
-                          className="block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none transition-all duration-200"
-                          style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(67,56,202,0.14)', fontSize: '0.8rem' }}
-                          onFocus={e => { e.target.style.borderColor = 'rgba(67,56,202,0.5)'; }}
-                          onBlur={e => { e.target.style.borderColor = 'rgba(67,56,202,0.14)'; }}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-                          Kata Sandi
+                  ) : mode === 'FORGOT' ? (
+                    <form onSubmit={handleForgotPassword} className="space-y-4">
+                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+                        Masukkan email akun B2B Anda — kami kirim tautan untuk membuat kata sandi baru.
+                      </p>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                          Email Korporat
                         </label>
-                        <button type="button" onClick={() => { setMode('FORGOT'); setError(null); }}
-                          style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#4338ca' }}>
-                          Lupa?
-                        </button>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <input
+                            type="email" value={email} onChange={e => setEmail(e.target.value)}
+                            placeholder="nama@perusahaan.co.id"
+                            className="b2b-field block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none"
+                            style={{ fontSize: '0.8rem' }}
+                          />
+                        </div>
                       </div>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
-                        <input
-                          type="password" value={password} onChange={e => setPassword(e.target.value)}
-                          placeholder="••••••••" autoComplete="current-password"
-                          className="block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none transition-all duration-200"
-                          style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(67,56,202,0.14)', fontSize: '0.8rem' }}
-                          onFocus={e => { e.target.style.borderColor = 'rgba(67,56,202,0.5)'; }}
-                          onBlur={e => { e.target.style.borderColor = 'rgba(67,56,202,0.14)'; }}
-                        />
+                      <button
+                        type="submit" disabled={loading}
+                        className="b2b-press w-full flex justify-center items-center gap-2.5 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-40"
+                        style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)', color: '#fff' }}
+                      >
+                        {loading ? 'Mengirim…' : 'Kirim Link Reset'}
+                      </button>
+                      <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }}
+                        className="b2b-press w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>
+                        Batal
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                          Email Korporat
+                        </label>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <input
+                            type="email" value={email} onChange={e => setEmail(e.target.value)}
+                            placeholder="nama@perusahaan.co.id" autoComplete="username"
+                            className="b2b-field block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none"
+                            style={{ fontSize: '0.8rem' }}
+                          />
+                        </div>
                       </div>
-                    </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+                            Kata Sandi
+                          </label>
+                          <button type="button" onClick={() => { setMode('FORGOT'); setError(null); }}
+                            className="b2b-press"
+                            style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#4338ca' }}>
+                            Lupa?
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <input
+                            type="password" value={password} onChange={e => setPassword(e.target.value)}
+                            placeholder="••••••••" autoComplete="current-password"
+                            className="b2b-field block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none"
+                            style={{ fontSize: '0.8rem' }}
+                          />
+                        </div>
+                      </div>
 
-                    <button
-                      type="submit"
-                      disabled={loading || success}
-                      className="relative w-full flex justify-center items-center gap-2.5 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-transform duration-150 active:scale-[0.96] disabled:opacity-80 overflow-hidden"
-                      style={{
-                        background: success
-                          ? 'linear-gradient(115deg, #059669 0%, #047857 100%)'
-                          : 'linear-gradient(115deg, #4338ca 0%, #059669 150%)',
-                        color: '#fff',
-                        boxShadow: loading ? 'none' : '0 10px 30px -12px rgba(67,56,202,0.5)',
-                      }}
-                    >
-                      {success && (
-                        <span className="absolute inset-0 rounded-full" style={{
-                          border: '2px solid rgba(255,255,255,0.7)',
-                          animation: 'b2b-ring-pulse .65s ease-out',
+                      <button
+                        type="submit"
+                        disabled={loading || success}
+                        className="b2b-press relative w-full flex justify-center items-center py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-80 overflow-hidden"
+                        style={{
+                          color: '#fff',
+                          boxShadow: loading ? 'none' : '0 10px 30px -12px rgba(67,56,202,0.5)',
+                        }}
+                      >
+                        {/* Two stacked gradients: a CSS gradient is not
+                            interpolable, so the indigo → emerald swap on
+                            success cross-fades opacity instead of hard-cutting. */}
+                        <span aria-hidden className="absolute inset-0" style={{
+                          background: 'linear-gradient(115deg, #4338ca 0%, #059669 150%)',
+                          opacity: success ? 0 : 1,
+                          transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
                         }} />
-                      )}
-                      {success
-                        ? <><CheckCircle2 size={15} /> Berhasil masuk</>
-                        : loading
-                          ? <><div className="w-3.5 h-3.5 rounded-full border-2 border-white/25 border-t-white/90 animate-spin" /> Memverifikasi…</>
-                          : <>Masuk ke Portal <ArrowRight size={14} /></>
-                      }
-                    </button>
-                  </form>
-                )}
+                        <span aria-hidden className="absolute inset-0" style={{
+                          background: 'linear-gradient(115deg, #059669 0%, #047857 100%)',
+                          opacity: success ? 1 : 0,
+                          transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
+                        }} />
+                        {success && (
+                          <span className="absolute inset-0 rounded-full" style={{
+                            border: '2px solid rgba(255,255,255,0.7)',
+                            animation: 'b2b-ring-pulse .65s ease-out',
+                          }} />
+                        )}
+                        <span
+                          key={success ? 'ok' : loading ? 'loading' : 'idle'}
+                          className="b2b-label relative flex items-center gap-2.5"
+                        >
+                          {success
+                            ? <><CheckCircle2 size={15} /> Berhasil masuk</>
+                            : loading
+                              ? <><div className="w-3.5 h-3.5 rounded-full border-2 border-white/25 border-t-white/90 animate-spin" /> Memverifikasi…</>
+                              : <>Masuk ke Portal <ArrowRight size={14} /></>
+                          }
+                        </span>
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -475,7 +558,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                     setPassword((import.meta.env.VITE_B2B_DEMO_PASSWORD as string | undefined) ?? '');
                     setTimeout(() => document.querySelector<HTMLFormElement>('form')?.requestSubmit(), 50);
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
+                  className="b2b-press w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-60"
                   style={{ background: 'rgba(67,56,202,0.08)', border: '1px dashed rgba(67,56,202,0.32)', color: '#4338ca' }}
                 >
                   <Sparkle size={13} /> Masuk sebagai Demo
@@ -515,25 +598,30 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 1px, transparent 1px, transparent 44px)',
           }} />
           <div
-            className="relative w-16 h-16 rounded-2xl flex items-center justify-center mb-6"
-            style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
+            className="relative flex flex-col items-center"
+            style={{ animation: 'b2b-wipe-content .5s cubic-bezier(.16,1,.3,1) .16s both' }}
           >
-            <Building2 size={30} color="#fff" strokeWidth={2} />
-          </div>
-          <p className="relative font-extrabold text-lg" style={{ letterSpacing: '-0.02em' }}>
-            Selamat datang kembali
-          </p>
-          <p className="relative text-xs text-white/60 mt-1 mb-8">
-            Menyiapkan portal korporat Anda…
-          </p>
-          <div className="relative w-44 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.15)' }}>
             <div
-              className="absolute inset-0 origin-left rounded-full"
-              style={{
-                background: 'linear-gradient(90deg, #6ee7b7, rgba(255,255,255,0.9))',
-                animation: 'b2b-wipe-bar .7s cubic-bezier(.65,0,.35,1) both',
-              }}
-            />
+              className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6"
+              style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
+            >
+              <Building2 size={30} color="#fff" strokeWidth={2} />
+            </div>
+            <p className="font-extrabold text-lg" style={{ letterSpacing: '-0.02em' }}>
+              Selamat datang kembali
+            </p>
+            <p className="text-xs text-white/60 mt-1 mb-8">
+              Menyiapkan portal korporat Anda…
+            </p>
+            <div className="relative w-44 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.15)' }}>
+              <div
+                className="absolute inset-0 origin-left rounded-full"
+                style={{
+                  background: 'linear-gradient(90deg, #6ee7b7, rgba(255,255,255,0.9))',
+                  animation: 'b2b-wipe-bar .7s cubic-bezier(.65,0,.35,1) both',
+                }}
+              />
+            </div>
           </div>
         </div>
       )}

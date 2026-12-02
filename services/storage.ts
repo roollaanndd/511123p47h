@@ -262,8 +262,12 @@ export async function uploadB2BDocument(
   lastB2BUploadError = '';
   const prepared = prepareB2BDocument(file);
   if ('error' in prepared) { lastB2BUploadError = prepared.error; return null; }
+
+  // Sanitasi docType agar tidak bisa digunakan untuk path traversal
+  // (mis. "../../etc/passwd"). Hanya alfanumerik, underscore, strip, max 64 char.
+  const safeDocType = docType.replace(/[^a-z0-9_-]/gi, '_').slice(0, 64);
   const ext  = (file.name.split('.').pop() ?? 'bin').toLowerCase();
-  const path = `${clientId}/${submissionId}/${docType}-${Date.now()}.${ext}`;
+  const path = `${clientId}/${submissionId}/${safeDocType}-${Date.now()}.${ext}`;
 
   const { error: upErr } = await supabase.storage
     .from('b2b-documents')
