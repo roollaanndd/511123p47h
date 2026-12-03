@@ -420,8 +420,8 @@ test.describe('Apps Mitra — UI/UX', () => {
 
   test.afterAll(() => {
     // Inilah temuan utamanya: apa yang sebenarnya dipanggil apps mitra.
-    console.log('\n=== ACTION GATEWAY YANG DIPANGGIL APPS MITRA ===');
-    [...called].sort().forEach(a => console.log(`  ${a}${unmocked.has(a) ? '   <-- BELUM DITIRU' : ''}`));
-    console.log(`\ntotal: ${called.size} action, ${unmocked.size} belum ditiru\n`);
+    console.warn('\n=== ACTION GATEWAY YANG DIPANGGIL APPS MITRA ===');
+    [...called].sort().forEach(a => console.warn(`  ${a}${unmocked.has(a) ? '   <-- BELUM DITIRU' : ''}`));
+    console.warn(`\ntotal: ${called.size} action, ${unmocked.size} belum ditiru\n`);
   });
 });

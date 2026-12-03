@@ -142,7 +142,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
     // SEBELUM mengalokasikan FileReader buffer + mengirim ke Supabase Storage.
     const check = validateUpload(file, UPLOAD_RULES.avatar);
     if (!check.ok) {
-      // eslint-disable-next-line no-alert
       alert(check.reason);
       e.target.value = '';
       return;
@@ -177,7 +176,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
     // v2.9.29 (security audit #18): batas 5 MB (lihat UPLOAD_RULES.ktp).
     const check = validateUpload(file, UPLOAD_RULES.ktp);
     if (!check.ok) {
-      // eslint-disable-next-line no-alert
       alert(check.reason);
       e.target.value = '';
       return;

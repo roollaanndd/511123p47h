@@ -89,7 +89,6 @@ export const AdminCountUp: React.FC<{
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, duration, prefersReduced]);
 
   return <>{format ? format(n) : n.toLocaleString('id-ID')}</>;

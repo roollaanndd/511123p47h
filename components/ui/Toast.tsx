@@ -163,7 +163,7 @@ export function useToast(): ToastContextValue {
     return {
       success: (m: string) => console.warn('[toast.success]', m),
       error:   (m: string) => console.error('[toast.error]', m),
-      info:    (m: string) => console.info('[toast.info]', m),
+      info:    (m: string) => console.warn('[toast.info]', m),
       warning: (m: string) => console.warn('[toast.warning]', m),
       dismiss: () => {},
     };

@@ -67,8 +67,8 @@ async function callAIGateway(
 
     const { data } = await response.json();
     return data as AIResponse;
-  } catch (e) {
-    console.warn(`AI Gateway unavailable for ${agentType}, falling back to ai-proxy:`, e);
+  } catch (err) {
+    console.warn(`AI Gateway unavailable for ${agentType}, falling back to ai-proxy:`, err);
     return await callAiProxyFallback(systemPrompt, userMessage, extraMessages);
   }
 }
@@ -234,7 +234,7 @@ ${CLAIM_RULES.fraudIndicators.map(f => `- ${f}`).join('\n')}`;
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]) as ClaimAnalysis;
     }
-  } catch (e) {
+  } catch {
     console.warn('ClaimSense: failed to parse JSON, returning raw');
   }
 
@@ -338,7 +338,7 @@ Insurer info: ${JSON.stringify(getInsurer(orderData.insurerName) ?? INSURERS[0])
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]) as InsurerAIRecommendation;
     }
-  } catch (e) {
+  } catch {
     console.warn('InsurerAI: failed to parse JSON');
   }
 

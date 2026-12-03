@@ -37,7 +37,6 @@ function fakeDb(tables: Record<string, unknown[]>, writes: Write[]) {
   const make = (table: string) => {
     let payload: unknown = null;
     let op = '';
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const q: any = new Proxy({}, {
       get(_t, prop: string) {
         if (prop === 'then') {

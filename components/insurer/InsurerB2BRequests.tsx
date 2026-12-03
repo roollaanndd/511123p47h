@@ -100,7 +100,7 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
           : 'Keputusan penolakan dikirim ke tim SurePath.');
       resetForm();
       await load();
-    } catch (error) {
+    } catch {
       toast.error('Gagal mengirim keputusan insurer. Coba lagi nanti.');
     } finally {
       setSubmitting(false);

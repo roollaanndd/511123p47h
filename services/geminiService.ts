@@ -333,7 +333,7 @@ export const summarizeClaimDocument = async (base64Doc: string): Promise<{ succe
     const text = res.choices[0]?.message?.content ?? '';
     if (!text) throw new Error('Empty response');
     return { success: true, data: parseJSON(text) };
-  } catch (e) {
+  } catch {
     return { success: false, error: 'AI Error' };
   }
 };

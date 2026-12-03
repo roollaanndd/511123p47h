@@ -1,5 +1,6 @@
 import React from 'react';
 import { Cpu, Zap } from 'lucide-react';
+import { formatIDR } from '../../src/i18n';
 
 export const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="animate-pop-in w-full h-full">
@@ -168,4 +169,4 @@ export const Badge = ({ children, color = "primary" }: { children?: React.ReactN
   );
 };
 
-export const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
+export { formatIDR };

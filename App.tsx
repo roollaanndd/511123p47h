@@ -321,7 +321,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
         // listener rebuild the session from the gateway profile.
         const savedVersion = (user as any)?.__appVersion;
         if (savedVersion && savedVersion !== APP_VERSION) {
-          console.info(`[SurePath] Session version mismatch (${savedVersion} → ${APP_VERSION}), clearing session for refresh.`);
+          console.warn(`[SurePath] Session version mismatch (${savedVersion} → ${APP_VERSION}), clearing session for refresh.`);
           localStorage.removeItem(SESSION_KEY);
           sessionStorage.removeItem(SESSION_KEY);
           // Don't set currentUser — fall through to the Supabase Auth

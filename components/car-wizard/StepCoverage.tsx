@@ -57,7 +57,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({ coverage, setCoverage, prem
         setCoverage({ ...coverage, promoCode: '', discount: 0 });
         haptic.error();
       }
-    } catch (e) {
+    } catch {
       setPromoValidation({ valid: false, error: 'Terjadi kesalahan. Coba lagi.' });
       setCoverage({ ...coverage, promoCode: '', discount: 0 });
       haptic.error();

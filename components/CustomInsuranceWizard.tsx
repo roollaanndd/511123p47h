@@ -46,7 +46,7 @@ export default function CustomInsuranceWizard({
         const id = productId.replace('custom_', '');
         const p = await db.customProducts.get(parseInt(id));
         if (p) setProduct(p);
-      } catch(e){}
+      } catch{}
       setLoading(false);
     };
     load();

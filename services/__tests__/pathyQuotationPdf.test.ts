@@ -50,7 +50,7 @@ describe('adapter: quotation Pathy -> slip PDF', () => {
   it('tetap jalan walau Pathy mengirim quotation TANPA rows', () => {
     // Pathy dulu pernah mengirim bentuk yang lebih ramping. Satu field hilang
     // tidak boleh membuat tombol unduh mati total.
-    const { rows, ...tanpaRows } = PATHY_QUOTATION;
+    const { rows: _rows, ...tanpaRows } = PATHY_QUOTATION;
     expect(() => fromAgentQuote(tanpaRows as any)).not.toThrow();
   });
 });

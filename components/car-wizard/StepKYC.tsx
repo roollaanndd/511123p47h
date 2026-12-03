@@ -118,7 +118,7 @@ const StepKYC: React.FC<StepKYCProps> = ({
         // Calculate aspect ratio to fit within the box
         // Box is 70h, let's use 60h max
         doc.addImage(kycData.photo, 'JPEG', 25, currentY + 5, 95, 60);
-      } catch (e) {
+      } catch {
         doc.setTextColor(100, 116, 139);
         doc.setFont('helvetica', 'italic');
         doc.text("[Gambar KTP tidak dapat dimuat]", pageWidth / 2, currentY + 35, { align: 'center' });

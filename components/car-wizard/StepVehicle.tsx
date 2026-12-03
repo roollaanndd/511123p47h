@@ -139,7 +139,7 @@ const StepVehicle: React.FC<StepVehicleProps> = ({
 
       try {
         doc.addImage(stnkBase64, 'JPEG', 25, currentY + 5, pageWidth - 50, 85);
-      } catch (e) {
+      } catch {
         doc.setTextColor(100, 116, 139);
         doc.setFont('helvetica', 'italic');
         doc.text("[Gambar STNK tidak dapat dimuat]", pageWidth / 2, currentY + 45, { align: 'center' });

@@ -496,7 +496,7 @@ export const SecurityView = () => {
       ]);
       setSecStats(stats);
       setSessionActivity(activity);
-    } catch (error) {
+    } catch {
       setLoadError('Gagal memuat data keamanan. Coba lagi nanti.');
     } finally {
       setLoading(false);

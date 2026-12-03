@@ -585,7 +585,7 @@ export async function runAIAdminTick(): Promise<AdminTaskResult[]> {
   await ensureInitialized();
   if (!db) return [];
 
-  console.log('[AI Admin] Starting tick at', new Date().toISOString());
+  console.warn('[AI Admin] Starting tick at', new Date().toISOString());
   const results: AdminTaskResult[] = [];
 
   try {
@@ -608,7 +608,7 @@ export async function runAIAdminTick(): Promise<AdminTaskResult[]> {
     const totalFlagged = results.reduce((s, r) => s + r.flagged, 0);
     const totalNotified = results.reduce((s, r) => s + r.notified, 0);
 
-    console.log(`[AI Admin] Tick complete: ${totalAutoApproved} auto-approved, ${totalFlagged} flagged, ${totalNotified} notified`);
+    console.warn(`[AI Admin] Tick complete: ${totalAutoApproved} auto-approved, ${totalFlagged} flagged, ${totalNotified} notified`);
   } catch (e) {
     console.error('[AI Admin] Tick error:', e);
   }
@@ -622,10 +622,10 @@ let adminInterval: NodeJS.Timeout | null = null;
 
 export function startAIAdminEngine(intervalMinutes: number = 5): void {
   if (adminInterval) {
-    console.log('[AI Admin] Already running');
+    console.warn('[AI Admin] Already running');
     return;
   }
-  console.log(`[AI Admin] Engine started — running every ${intervalMinutes} minutes`);
+  console.warn(`[AI Admin] Engine started — running every ${intervalMinutes} minutes`);
 
   // Run immediately on start
   runAIAdminTick().catch(console.error);
@@ -640,6 +640,6 @@ export function stopAIAdminEngine(): void {
   if (adminInterval) {
     clearInterval(adminInterval);
     adminInterval = null;
-    console.log('[AI Admin] Engine stopped');
+    console.warn('[AI Admin] Engine stopped');
   }
 }

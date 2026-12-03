@@ -54,7 +54,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
     setLoading(false);
   }, [offset]);
 
-  useEffect(() => { void load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { void load(true); }, []);
 
   const { totalPaid, totalPending, paidCount, pendingCount } = useMemo(() => {
     let paid = 0, pending = 0, pc = 0, pdc = 0;

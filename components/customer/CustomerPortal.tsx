@@ -161,7 +161,6 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
     const open = () => navigate('claim');
     window.addEventListener(CLAIM_OPEN_EVENT, open);
     return () => window.removeEventListener(CLAIM_OPEN_EVENT, open);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const activeTab = TABS.find(t => t.id === activePage)?.id

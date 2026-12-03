@@ -86,7 +86,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
     setLoading(false);
   }, [offset]);
 
-  useEffect(() => { void load(true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { void load(true); }, []);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-24">
