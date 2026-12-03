@@ -84,7 +84,7 @@ const verifyJwtFalseAllowlist = new Map([
   ['quotations-gateway', 'Serves public quotation links; private actions validate Supabase JWTs in code.'],
   ['daily-report', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['insurer-reminder-cron', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
-  ['xendit-webhook', 'Authenticates server callbacks with the Xendit x-callback-token.'],
+  ['doku-webhook', 'Authenticates server callbacks with the Doku X-SIGNATURE (HMAC-SHA512).'],
 ]);
 
 // Parse each function block and require an explicit verify_jwt setting.

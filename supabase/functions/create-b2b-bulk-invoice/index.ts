@@ -4,14 +4,94 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 
-// ─── Create Xendit Invoice for a B2B bulk batch ─────────────────────────────
+// ─── Create Doku Invoice for a B2B bulk batch ─────────────────────────────────
 //
-// Mirrors create-xendit-invoice, for sp_b2b_batches instead of
+// Mirrors create-doku-invoice, for sp_b2b_batches instead of
 // sp_policy_orders: one aggregate invoice settles an entire uploaded fleet
 // (e.g. 253 financed vehicles' TLO premium in one shot). Same discipline —
 // the amount is always read from the DB row the gateway already computed
 // and persisted (never from the request body), and the caller must own the
 // batch (or be an admin).
+//
+// Doku Direct API (SNAP):
+//   - Base URL: https://api-sandbox.doku.com (sandbox) / https://api.doku.com (prod)
+//   - Auth headers: X-PARTNER-ID, X-SIGNATURE, X-TIMESTAMP
+//   - Signature: HMAC_SHA512(clientSecret, stringToSign)
+//     stringToSign = HTTPMethod + ":" + EndpointUrl + ":" + AccessToken + ":" +
+//                    Lowercase(HexEncode(SHA-256(minify(RequestBody)))) + ":" + TimeStamp
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function sha256Hex(data: string): Promise<string> {
+  const buf = new TextEncoder().encode(data);
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function hmacSha512Hex(key: string, data: string): Promise<string> {
+  const keyBuf = new TextEncoder().encode(key);
+  const dataBuf = new TextEncoder().encode(data);
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyBuf,
+    { name: 'HMAC', hash: 'SHA-512' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', cryptoKey, dataBuf);
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function getDokuToken(
+  partnerId: string,
+  secretKey: string,
+  baseUrl: string
+): Promise<string> {
+  const timestamp = new Date().toISOString();
+  const endpointUrl = '/snap/v1.0/access-token';
+  const method = 'POST';
+  const body = JSON.stringify({ partnerId, secretKey, timestamp });
+
+  const bodyHash = await sha256Hex(body);
+  const stringToSign = `${method}:${endpointUrl}:${partnerId}:${secretKey}:${timestamp}:${bodyHash}`;
+  const signature = await hmacSha512Hex(secretKey, stringToSign);
+
+  const res = await fetch(`${baseUrl}${endpointUrl}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-PARTNER-ID': partnerId,
+      'X-TIMESTAMP': timestamp,
+      'X-SIGNATURE': signature,
+    },
+    body,
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Doku token request failed: ${res.status} ${errText}`);
+  }
+
+  const data = await res.json();
+  return data.accessToken ?? data.access_token ?? '';
+}
+
+async function makeDokuSignature(
+  partnerId: string,
+  accessToken: string,
+  secretKey: string,
+  timestamp: string,
+  endpointUrl: string,
+  body: string
+): Promise<string> {
+  const method = 'POST';
+  const bodyHash = await sha256Hex(body);
+  const stringToSign = `${method}:${endpointUrl}:${partnerId}:${accessToken}:${timestamp}:${bodyHash}`;
+  return await hmacSha512Hex(secretKey, stringToSign);
+}
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -59,11 +139,6 @@ Deno.serve(async (req) => {
       return json(CORS, { error: `Batch is not in a payable state (status: ${batch.status})` }, 409);
     }
 
-    // v2.9.28 — one live invoice per batch. Previously every click on "Pay"
-    // created a fresh Xendit invoice: two tabs, a double click, or a retry
-    // after a timeout left the client with two payable bills for one batch,
-    // and paying both credited the batch twice in Xendit while only one could
-    // settle it here. A still-live invoice is returned instead of re-minted.
     const { data: liveInvoice, error: liveErr } = await supabase
       .from('sp_payments')
       .select('id, invoice_url, xendit_invoice_id, external_id, status, created_at')
@@ -96,94 +171,97 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Batch amount below minimum (Rp 1,000)' }, 400);
     }
 
-    const [xskRes, appUrlRes] = await Promise.all([
-      supabase.rpc('get_app_secret', { secret_name: 'XENDIT_SECRET_KEY' }),
+    const [dskRes, dpiRes, aurlRes] = await Promise.all([
+      supabase.rpc('get_app_secret', { secret_name: 'DOKU_SECRET_KEY' }),
+      supabase.rpc('get_app_secret', { secret_name: 'DOKU_PARTNER_ID' }),
       supabase.rpc('get_app_secret', { secret_name: 'APP_URL' }),
     ]);
-    const XENDIT_SECRET_KEY = Deno.env.get('XENDIT_SECRET_KEY') || xskRes.data || '';
-    const APP_URL = Deno.env.get('APP_URL') || appUrlRes.data || 'https://myinsurepath.com';
+    const DOKU_SECRET_KEY   = Deno.env.get('DOKU_SECRET_KEY')   || dskRes.data   || '';
+    const DOKU_PARTNER_ID   = Deno.env.get('DOKU_PARTNER_ID')   || dpiRes.data   || '';
+    const APP_URL           = Deno.env.get('APP_URL')           || aurlRes.data  || 'https://myinsurepath.com';
 
-    if (!XENDIT_SECRET_KEY) {
-      console.error('create-b2b-bulk-invoice: XENDIT_SECRET_KEY not configured');
+    if (!DOKU_SECRET_KEY || !DOKU_PARTNER_ID) {
+      console.error('create-b2b-bulk-invoice: DOKU_SECRET_KEY or DOKU_PARTNER_ID not configured');
       return json(CORS, { error: 'Payment service not configured' }, 500);
     }
 
+    const isSandbox = DOKU_SECRET_KEY.includes('sandbox') || DOKU_PARTNER_ID.includes('sandbox');
+    const DOkuBaseUrl = isSandbox ? 'https://api-sandbox.doku.com' : 'https://api.doku.com';
+
+    let accessToken: string;
+    try {
+      accessToken = await getDokuToken(DOKU_PARTNER_ID, DOKU_SECRET_KEY, DOkuBaseUrl);
+    } catch (err) {
+      console.error('create-b2b-bulk-invoice: Doku token error:', err);
+      return json(CORS, { error: 'Payment provider authentication failed' }, 502);
+    }
+
     const external_id = `${batch.batch_number ?? batch.id}-${Date.now()}`;
-
-    const xenditPayload: Record<string, unknown> = {
-      external_id,
-      amount:           totalAmount,
-      description:      `Premi Asuransi TLO Massal – ${batch.company_name ?? 'B2B'} (${batch.item_count} unit)`,
-      invoice_duration: 86400, // 24 hours
-      currency:         'IDR',
-      customer: {
-        given_names: batch.company_name ?? 'B2B Client',
+    const timestamp = new Date().toISOString();
+    const endpointUrl = '/snap/v1.1/emoney/register-payment';
+    const dokuBody = {
+      partnerReferenceNo: external_id,
+      customerNumber: '',
+      merchantOrderInfo: `Premi Asuransi TLO Massal – ${batch.company_name ?? 'B2B'} (${batch.item_count} unit)`,
+      amount: {
+        value: String(Math.round(totalAmount)),
+        currency: 'IDR',
       },
-      customer_notification_preference: {
-        invoice_created:  ['whatsapp'],
-        invoice_reminder: ['whatsapp'],
-        invoice_paid:     ['whatsapp'],
+      additionalInfo: {
+        description: `Premi Asuransi TLO Massal – ${batch.company_name ?? 'B2B'} (${batch.item_count} unit)`,
       },
-      items: [
-        {
-          name:     `TLO Massal — ${batch.item_count} unit`,
-          quantity: 1,
-          price:    totalAmount,
-          category: 'Insurance',
-        },
-      ],
-      payment_methods:       ['VIRTUAL_ACCOUNT', 'QR_CODE', 'EWALLET', 'CREDIT_CARD'],
-      success_redirect_url:  `${APP_URL}/payment/success?batch=${batch.id}`,
-      failure_redirect_url:  `${APP_URL}/payment/failed?batch=${batch.id}`,
+      callbackUrl: `${APP_URL}/functions/v1/doku-webhook`,
+      returnUrl: `${APP_URL}/payment/success?batch=${batch.id}`,
+      expiryPeriod: 86400,
     };
+    const bodyStr = JSON.stringify(dokuBody);
+    const signature = await makeDokuSignature(DOKU_PARTNER_ID, accessToken, DOKU_SECRET_KEY, timestamp, endpointUrl, bodyStr);
 
-    const xenditRes = await fetch('https://api.xendit.co/v2/invoices', {
-      method:  'POST',
+    const dokuRes = await fetch(`${DOkuBaseUrl}${endpointUrl}`, {
+      method: 'POST',
       headers: {
-        'Content-Type':  'application/json',
-        'Authorization': `Basic ${btoa(XENDIT_SECRET_KEY + ':')}`,
+        'Content-Type': 'application/json',
+        'X-PARTNER-ID': DOKU_PARTNER_ID,
+        'X-SIGNATURE': signature,
+        'X-TIMESTAMP': timestamp,
+        'Authorization': `Bearer ${accessToken}`,
       },
-      body: JSON.stringify(xenditPayload),
+      body: bodyStr,
     });
 
-    if (!xenditRes.ok) {
-      const errText = await xenditRes.text();
-      console.error('create-b2b-bulk-invoice: Xendit API error:', xenditRes.status, errText);
+    if (!dokuRes.ok) {
+      const errText = await dokuRes.text();
+      console.error('create-b2b-bulk-invoice: Doku API error:', dokuRes.status, errText);
       return json(CORS, { error: 'Payment provider error' }, 502);
     }
 
-    const xenditData = await xenditRes.json();
-    const { id: xendit_invoice_id, invoice_url, status } = xenditData;
+    const dokuData = await dokuRes.json();
+    const dokuInvoiceId = dokuData?.invoiceId ?? dokuData?.paymentCode ?? dokuData?.virtualAccountNo ?? external_id;
+    const invoiceUrl    = dokuData?.invoiceUrl ?? dokuData?.paymentUrl ?? dokuData?.redirectUrl ?? `${APP_URL}/payment/success?batch=${batch.id}`;
+    const status        = dokuData?.status ?? 'PENDING';
 
     const { error: dbErr } = await supabase.from('sp_payments').insert({
       batch_id: batch.id,
       external_id,
-      xendit_invoice_id,
-      invoice_url,
+      xendit_invoice_id: dokuInvoiceId,
+      invoice_url: invoiceUrl,
       amount:   totalAmount,
       currency: 'IDR',
       status:   status ?? 'PENDING',
     });
 
     if (dbErr) {
-      // The invoice exists at Xendit but nothing records it here. Returning a
-      // success URL would let the client pay an invoice the webhook cannot
-      // match to a batch (money in, no policy), so fail loudly and leave an
-      // admin trail with the provider id.
       console.error('create-b2b-bulk-invoice: DB insert error:', dbErr);
       await supabase.from('sp_admin_notifications').insert({
         type: 'B2B_INVOICE_NOT_RECORDED',
         title: `Invoice B2B gagal dicatat — ${batch.batch_number ?? batch.id}`,
-        body: `Invoice Xendit ${xendit_invoice_id} (Rp ${totalAmount.toLocaleString('id-ID')}) dibuat tetapi gagal disimpan. Periksa dan cocokkan manual, atau kedaluwarsakan invoice tersebut.`,
-        metadata: { batch_id: batch.id, xendit_invoice_id, external_id, amount: totalAmount },
+        body: `Invoice Doku ${dokuInvoiceId} (Rp ${totalAmount.toLocaleString('id-ID')}) dibuat tetapi gagal disimpan. Periksa dan cocokkan manual, atau kedaluwarsakan invoice tersebut.`,
+        metadata: { batch_id: batch.id, xendit_invoice_id: dokuInvoiceId, external_id, amount: totalAmount },
         read: false,
       }).then(() => {}, () => {});
       return json(CORS, { error: 'Payment could not be recorded; please contact support' }, 502);
     }
 
-    // Conditional transition: if the batch was cancelled (or otherwise moved)
-    // while the Xendit call was in flight, the invoice is already live but the
-    // batch must not be reopened. Record the orphan so admin can void it.
     const { data: invoiced, error: statusErr } = await supabase
       .from('sp_b2b_batches')
       .update({ status: 'INVOICED', updated_at: new Date().toISOString() })
@@ -196,13 +274,12 @@ Deno.serve(async (req) => {
       await supabase.from('sp_admin_notifications').insert({
         type: 'B2B_INVOICE_ORPHANED',
         title: `Invoice B2B tanpa status — ${batch.batch_number ?? batch.id}`,
-        body: `Invoice ${external_id} sudah dibuat di Xendit tetapi batch tidak dapat diubah ke INVOICED. Periksa dan kedaluwarsakan bila perlu.`,
-        metadata: { batch_id: batch.id, xendit_invoice_id, external_id, amount: totalAmount },
+        body: `Invoice ${external_id} sudah dibuat di Doku tetapi batch tidak dapat diubah ke INVOICED. Periksa dan kedaluwarsakan bila perlu.`,
+        metadata: { batch_id: batch.id, xendit_invoice_id: dokuInvoiceId, external_id, amount: totalAmount },
         read: false,
       }).then(() => {}, () => {});
     }
 
-    // v2.9.12 — audit: invoice agregat dibuat (siapa, batch, nominal).
     logB2BActivity(supabase, {
       clientId: batch.client_id,
       batchId: batch.id,
@@ -211,14 +288,14 @@ Deno.serve(async (req) => {
       actorEmail: caller.email ?? null,
       action: 'bulk_invoice_created',
       summary: `Invoice pembayaran Rp ${totalAmount.toLocaleString('id-ID')} dibuat untuk ${batch.batch_number} (${batch.item_count} unit).`,
-      detail: { xendit_invoice_id, external_id, amount: totalAmount, item_count: batch.item_count, invoice_url },
+      detail: { xendit_invoice_id: dokuInvoiceId, external_id, amount: totalAmount, item_count: batch.item_count, invoice_url: invoiceUrl },
       ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? null,
       userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
     });
 
     return json(CORS, {
-      invoice_url,
-      xendit_invoice_id,
+      invoice_url: invoiceUrl,
+      xendit_invoice_id: dokuInvoiceId,
       external_id,
       status: 'PENDING',
     }, 200);

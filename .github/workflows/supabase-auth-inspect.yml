@@ -77,7 +77,7 @@ jobs:
           echo "::notice::total_edge_secrets=${count}"
           echo "::notice::edge_secret_names_only=$(printf '%s,' $names | sed 's/,$//')"
           # Targeted flags for the email/OTP chain (no values).
-          for want in RESEND_API_KEY ADMIN_DIGEST_EMAIL FONNTE_TOKEN TELEGRAM_BOT_TOKEN TELEGRAM_ADMIN_CHAT_ID CRON_SECRET XENDIT_SECRET_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+          for want in RESEND_API_KEY ADMIN_DIGEST_EMAIL FONNTE_TOKEN TELEGRAM_BOT_TOKEN TELEGRAM_ADMIN_CHAT_ID CRON_SECRET DOKU_SECRET_KEY DOKU_PARTNER_ID DOKU_WEBHOOK_TOKEN SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
             if printf '%s\n' "$names" | grep -qx "$want"; then
               echo "::notice::secret ${want} = TERSEDIA (value tidak dicetak)"
             else

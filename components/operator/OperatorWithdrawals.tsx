@@ -180,7 +180,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               <Row label="Email" value={selected.agent_email ?? '-'} />
               <Row label="Telepon" value={selected.agent_phone ?? '-'} />
               <Row label="Jumlah" value={fmtIdr(selected.amount)} />
-              <Row label="Biaya Xendit" value={fmtIdr(selected.xendit_fee)} />
+              <Row label="Biaya Doku" value={fmtIdr(selected.xendit_fee)} />
               <Row label="Net" value={fmtIdr(selected.net_amount)} />
               <Row label="Bank" value={selected.bank_code ?? '-'} />
               <Row label="No. Rekening" value={selected.account_number ?? '-'} />

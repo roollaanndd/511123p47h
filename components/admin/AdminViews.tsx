@@ -3055,7 +3055,7 @@ export const WithdrawalsAdminView: React.FC = () => {
                   <p className="text-xs font-black text-ds-ink">{IDR(wd.amount)}</p>
                 </div>
                 <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Xendit</p>
+                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Doku</p>
                   <p className="text-xs font-black text-amber-800 dark:text-amber-400">-{IDR(wd.xendit_fee)}</p>
                 </div>
                 <div>

@@ -80,37 +80,28 @@ verify_jwt = true
 [functions.ocr-scan]
 verify_jwt = true
 
-[functions.create-xendit-invoice]
+[functions.create-doku-invoice]
 verify_jwt = true
 
 [functions.create-b2b-bulk-invoice]
 verify_jwt = true
 
-[functions.xendit-disburse]
+[functions.doku-disburse]
 verify_jwt = true
 
-# ── PERBAIKAN CACAT (v2.5.2): webhook Xendit tidak boleh minta JWT ───────────
+# ── Doku webhook: verify_jwt = false karena mengautentikasi sendiri ─────────
 #
-# Produksi menyetel verify_jwt = true untuk fungsi ini. Itu salah, dan akan
-# meledak pada pembayaran pertama yang benar-benar masuk.
+# Doku webhook mengautentikasi dengan X-SIGNATURE (HMAC-SHA512) milik
+# DOKU_WEBHOOK_TOKEN dan sudah fail-closed: tanda tangan tidak cocok → 401.
+# Ia tidak pernah mengharapkan JWT pengguna. Dengan verify_jwt = true, platform
+# Supabase menolak request dengan 401 SEBELUM fungsinya sempat jalan.
 #
-# `xendit-webhook/index.ts` mengautentikasi dengan `x-callback-token` milik
-# Xendit dan sudah fail-closed: token tidak cocok → 401. Ia tidak pernah
-# mengharapkan JWT pengguna. Dengan verify_jwt = true, platform Supabase
-# menolak request dengan 401 SEBELUM fungsinya sempat jalan, sehingga
-# pengecekan `x-callback-token` itu tidak pernah tereksekusi — dan callback
-# Xendit tidak akan pernah sampai. Akibatnya pembayaran tidak pernah ditandai
-# PAID, komisi tidak pernah dikredit, dan insurer tidak pernah dinotifikasi.
-#
-# Belum ada yang menyadarinya karena `sp_payments` masih kosong: platform belum
-# pernah memproses satu pembayaran pun (order terakhir Juli 2026). Jadi ini
-# ranjau pra-peluncuran, bukan kerusakan yang sedang berjalan.
-#
-# Alasannya sama persis dengan data-gateway: fungsi yang mengautentikasi
-# sendiri dengan mekanismenya sendiri tidak boleh dijaga ganda oleh JWT gate
-# platform yang tidak paham mekanisme itu.
-[functions.xendit-webhook]
+[functions.doku-webhook]
 verify_jwt = false
+
+# #!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
+# #!undeclared xendit-disburse — digantikan oleh doku-disburse.
+# #!undeclared xendit-webhook — digantikan oleh doku-webhook.
 
 [functions.financing-api]
 verify_jwt = true

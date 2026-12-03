@@ -172,16 +172,16 @@ Payment PAID
 
 | Function | Purpose |
 |---|---|
-| `create-xendit-invoice` | Create Xendit invoice for an order; reads API key from Vault |
-| `xendit-webhook` | Handle Xendit payment callbacks; credits wallet on PAID |
-| `xendit-disburse` | Trigger Xendit disbursement for an approved withdrawal |
+| `create-doku-invoice` | Create Doku invoice for an order; reads API key from Vault |
+| `doku-webhook` | Handle Doku payment callbacks; credits wallet on PAID |
+| `doku-disburse` | Trigger Doku disbursement for an approved withdrawal |
 | `ai-policy-review` | AI underwriting recommendation for admin |
 | `ai-finance-review` | AI financial health summary |
 | `notify-admin` | Telegram notifications via `sp_bot_config` |
 | `send-insurer-email` | Sends review-link email to insurer (token in `sp_review_tokens`) |
 | `insurer-reminder-cron` | Scheduled (Supabase Cron, every 4h) — emails insurers with pending review links; gated by `CRON_SECRET` (v1.22.0+) |
 
-All edge functions read the Xendit API key from **Supabase Vault** (`get_app_secret('XENDIT_SECRET_KEY')`), never from code.
+All edge functions read the Doku API key from **Supabase Vault** (`get_app_secret('DOKU_SECRET_KEY')`), never from code.
 
 ---
 
@@ -199,7 +199,9 @@ All edge functions read the Xendit API key from **Supabase Vault** (`get_app_sec
 
 | Secret | Description |
 |---|---|
-| `XENDIT_SECRET_KEY` | Xendit secret API key (`xnd_...`) |
+| `DOKU_SECRET_KEY` | Doku secret API key |
+| `DOKU_PARTNER_ID` | Doku merchant partner ID |
+| `DOKU_WEBHOOK_TOKEN` | Doku webhook notification verification token |
 
 ### Supabase `sp_bot_config` table
 

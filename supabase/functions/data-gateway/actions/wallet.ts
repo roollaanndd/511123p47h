@@ -233,8 +233,8 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           return json({ error: 'bank_code, account_number, account_holder_name wajib diisi' }, 400);
         }
 
-        const XENDIT_FEE = 5000;
-        const net_amount = amount - XENDIT_FEE;
+        const DOKU_FEE = 5000;
+        const net_amount = amount - DOKU_FEE;
         if (net_amount <= 0) return json({ error: 'Jumlah terlalu kecil setelah biaya transfer' }, 400);
 
         // FIX v2.7.56 (audit): tangga persetujuan selalu mulai dari L1.
@@ -258,7 +258,7 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
             bank_code: bankCode,
             account_number: accountNumber,
             account_holder_name: accountHolderName,
-            xendit_fee: XENDIT_FEE,
+            xendit_fee: DOKU_FEE,
             net_amount,
             status: initial_status,
             scheduled_disburse_at,
