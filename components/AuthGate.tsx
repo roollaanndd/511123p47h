@@ -563,7 +563,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('Send Reset Link', 'Kirim Link Reset')}<ArrowRight size={14} /></>}
               </button>
             </form>
-            <button onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back', 'Kembali')}</button>
+            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back', 'Kembali')}</button>
           </div>
         )}
 
@@ -575,7 +575,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
               <h3 className="text-2xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
               <p className="text-sm text-slate-500 mb-6">{t('Password reset link sent to ', 'Link reset dikirim ke ')}<span className="text-emerald-700 font-bold">{formData.email}</span>.</p>
             </div>
-            <button onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
+            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
           </div>
         )}
 
@@ -602,12 +602,12 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('Verify & Sign In', 'Verifikasi & Masuk')}<ArrowRight size={14} /></>}
               </button>
             </form>
-            <button onClick={() => { handleSendEmailOtp(); setOtpCode(''); }} disabled={loading}
+            <button type="button" onClick={() => { handleSendEmailOtp(); setOtpCode(''); }} disabled={loading}
               className="w-full py-3 bg-emerald-900/5 border border-emerald-900/10 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-600 hover:bg-emerald-900/10 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
               <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
               {t('Resend Code', 'Kirim Ulang Kode')}
             </button>
-            <button onClick={() => { setMode('LOGIN'); setError(null); setOtpCode(''); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
+            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); setOtpCode(''); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
           </div>
         )}
 

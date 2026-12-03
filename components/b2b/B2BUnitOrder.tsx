@@ -1239,7 +1239,7 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                   <div className="flex items-center gap-3 pr-16">
                     <div className="clay-icon-well">
                       {ins.logo_url ? (
-                        <img src={ins.logo_url} alt="" className="h-full w-full object-contain p-1" loading="lazy" />
+                        <img src={ins.logo_url} alt={`Logo ${ins.name ?? 'perusahaan asuransi'}`} className="h-full w-full object-contain p-1" loading="lazy" />
                       ) : (
                         <ClayIcon icon={ins.icon} size={19} />
                       )}

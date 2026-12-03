@@ -2141,7 +2141,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                     <div className={`flex flex-wrap gap-1.5 mt-1.5 ${m.from === 'user' ? 'justify-end' : ''}`}>
                       {m.attachments!.map(att => (
                         <span key={att.id} className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-xl bg-white dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-white/10">
-                          <img src={att.preview} alt="" className="w-7 h-7 rounded-lg object-cover" />
+                          <img src={att.preview} alt={`Pratinjau ${att.label ?? 'lampiran'}`} className="w-7 h-7 rounded-lg object-cover" />
                           <span className="text-[0.58rem] font-bold text-slate-600 dark:text-slate-300 max-w-[8rem] truncate">{att.label}</span>
                         </span>
                       ))}
@@ -2223,7 +2223,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                   <span key={att.id} className="inline-flex items-center gap-1.5 pl-1 pr-1 py-1 rounded-full bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/20">
                     <img
                       src={att.preview}
-                      alt=""
+                      alt={`Pratinjau ${att.label ?? 'lampiran'}`}
                       className="w-5 h-5 rounded-full object-cover ring-1 ring-emerald-500/30"
                     />
                     <span className="text-[0.6rem] font-black text-emerald-700 dark:text-emerald-300 max-w-[9rem] truncate">

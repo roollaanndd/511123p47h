@@ -42,7 +42,7 @@ const AgentHandlerCard: React.FC = () => {
         <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-white font-black"
              style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}>
           {h.profile_photo_url
-            ? <img loading="lazy" src={h.profile_photo_url} alt="" className="w-full h-full object-cover" />
+            ? <img loading="lazy" src={h.profile_photo_url} alt={`Foto profil ${h.name ?? 'agen'}`} className="w-full h-full object-cover" />
             : <span>{(h.name ?? '?').trim().charAt(0).toUpperCase()}</span>}
         </div>
         <div className="min-w-0 flex-1">

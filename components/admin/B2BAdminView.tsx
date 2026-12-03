@@ -629,7 +629,7 @@ function renderPhotos(it: SpB2BBatchItem): React.ReactElement {
       {photos.slice(0, 3).map((p, i) => (
         <a key={i} href={p.url} target="_blank" rel="noreferrer" title={p.slot}>
           {}
-          <img src={p.url} className="h-7 w-7 rounded-md object-cover border border-ds-border hover:scale-125 transition-transform" />
+          <img src={p.url} alt={`Foto ${p.slot ?? 'dokumen'}`} className="h-7 w-7 rounded-md object-cover border border-ds-border hover:scale-125 transition-transform" />
         </a>
       ))}
       {photos.length > 3 && (
