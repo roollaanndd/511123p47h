@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
         .eq('id', payment.order_id)
         .eq('status', 'SUBMITTED')
       .select('id')
-      .maybeSingle();
+        .maybeSingle();
             if (claimOrderErr) throw claimOrderErr;
             if (!claimedOrder) {
               await supabase.from('sp_admin_notifications').insert({
