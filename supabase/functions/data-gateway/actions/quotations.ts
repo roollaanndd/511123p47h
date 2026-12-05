@@ -33,7 +33,11 @@ function publicPayload(payload: Record<string, unknown> | null): Record<string, 
   const src = payload ?? {};
   const out: Record<string, unknown> = {};
   for (const k of PUBLIC_PAYLOAD_FIELDS) {
-    if (src[k] !== undefined) out[k] = src[k];
+    if (src[k] === undefined) continue;
+    if (k === 'insurerLogoUrl' && typeof src[k] === 'string' && !/^https:\/\//i.test(src[k] as string)) {
+      continue;
+    }
+    out[k] = src[k];
   }
   return out;
 }
@@ -44,17 +48,35 @@ export async function handleQuotationsAction(action: string, ctx: GatewayContext
   switch (action) {
     // ── save_quotation (authed) ─────────────────────────────────────────────
     // Upserts by code so re-downloading the same quotation refreshes the
-    // snapshot instead of duplicating rows.
+    // snapshot instead of duplicating rows. Ownership is checked first so an
+    // agent cannot overwrite another agent's published QR quotation.
     case 'save_quotation': {
       if (!caller.spUser) return json({ error: 'No profile' }, 403);
       const allowed = await checkRateLimit(`user:${caller.spUser.id}`, 60);
       if (!allowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
 
       const code = String(params.code ?? '').trim();
-      const payload = (params.payload ?? {}) as Record<string, unknown>;
+      const rawPayload = params.payload ?? {};
+      if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
+        return json({ error: 'Invalid quotation payload' }, 400);
+      }
+      const payload = rawPayload as Record<string, unknown>;
+      const payloadSize = new TextEncoder().encode(JSON.stringify(payload)).length;
+      if (payloadSize > 65_536) {
+        return json({ error: 'Quotation payload terlalu besar (maks 64 KB)' }, 413);
+      }
       const quotationNumber = String(params.quotation_number ?? payload.quotationNumber ?? '').trim();
       if (!/^[A-Za-z0-9_-]{8,40}$/.test(code)) return json({ error: 'Invalid quotation code' }, 400);
       if (!quotationNumber) return json({ error: 'Missing quotation number' }, 400);
+
+      const { data: existing } = await db
+        .from('sp_quotations')
+        .select('created_by')
+        .eq('code', code)
+        .maybeSingle();
+      if (existing && existing.created_by && existing.created_by !== caller.spUser.id && !caller.isAdmin) {
+        return json({ error: 'Forbidden: kode penawaran sudah dimiliki akun lain.' }, 403);
+      }
 
       const row = {
         code,
@@ -66,10 +88,10 @@ export async function handleQuotationsAction(action: string, ctx: GatewayContext
         insurer_name: params.insurer_name ? String(params.insurer_name).slice(0, 120) : null,
         agent_name: params.agent_name ? String(params.agent_name).slice(0, 120) : null,
         agent_phone: params.agent_phone ? String(params.agent_phone).slice(0, 32) : null,
-        total_premium: typeof params.total_premium === 'number' ? params.total_premium : null,
+        total_premium: typeof params.total_premium === 'number' && Number.isFinite(params.total_premium) ? params.total_premium : null,
         valid_until: params.valid_until ? String(params.valid_until).slice(0, 10) : null,
         source_app: params.source_app ? String(params.source_app).slice(0, 20) : null,
-        created_by: caller.spUser.id,
+        created_by: existing?.created_by ?? caller.spUser.id,
         order_id: params.order_id ? String(params.order_id) : null,
         // QR link lives 14 days from (re)generation — re-downloading the PDF
         // refreshes the window. Separate from valid_until (commercial validity).

@@ -30,6 +30,7 @@
   --ag-ink3: #64748b;
   --ag-glass: rgba(255, 255, 255, 0.62);
   --ag-glass-strong: rgba(255, 255, 255, 0.84);
+  --ag-surface2: rgba(4, 120, 87, 0.06);
   --ag-glass-edge: rgba(255, 255, 255, 0.9);
   --ag-hairline: rgba(4, 120, 87, 0.12);
   --ag-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 0 0 1px var(--ag-hairline),
@@ -58,6 +59,7 @@
   --ag-ink3: #8b9a94;
   --ag-glass: rgba(24, 36, 31, 0.6);
   --ag-glass-strong: rgba(20, 31, 26, 0.86);
+  --ag-surface2: rgba(255, 255, 255, 0.06);
   --ag-glass-edge: rgba(255, 255, 255, 0.09);
   --ag-hairline: rgba(255, 255, 255, 0.09);
   --ag-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 22px 44px -26px rgba(0, 0, 0, 0.7);
@@ -394,8 +396,49 @@
 .ag-rise { animation: ag-rise 0.55s var(--ag-ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
 @keyframes ag-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
 
-.ag-press { transition: transform 0.3s var(--ag-spring); }
-.ag-press:active { transform: scale(0.94); }
+.ag-press { transition: transform 0.28s var(--ag-spring), box-shadow 0.24s var(--ag-ease); }
+.ag-press:active:not(:disabled) { transform: scale(0.945); }
+@media (hover: hover) {
+  .ag-btn.ag-press:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.03); }
+  .ag-btn.ag-press:hover:active:not(:disabled) { transform: scale(0.96); }
+}
+
+/* Pointer-origin click ripple — gives primary buttons, rows, and pressable
+   glass cards crisp tactile confirmation at the exact tap coordinate. */
+.ag-ripple {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ag-ripple::after {
+  content: "";
+  position: absolute;
+  left: var(--ag-ripple-x, 50%);
+  top: var(--ag-ripple-y, 50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ag-ripple-color, rgba(255, 255, 255, 0.4));
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+}
+.ag-ripple.is-rippling::after {
+  animation: ag-ripple-burst 0.56s var(--ag-ease) forwards;
+}
+@keyframes ag-ripple-burst {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(14); opacity: 0; }
+}
+
+/* Error shake for PIN / validation feedback. */
+.ag-shake { animation: ag-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes ag-shake {
+  10%, 90% { transform: translate3d(-2px, 0, 0); }
+  20%, 80% { transform: translate3d(4px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+  40%, 60% { transform: translate3d(5px, 0, 0); }
+}
 
 .ag-skel {
   border-radius: 12px;
@@ -413,10 +456,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ag-aurora i, .ag-hero__sheen, .ag-screen, .ag-rise, .ag-badge, .ag-skel,
-  .ag-hero__path path, .ag-hero__path circle { animation: none !important; }
+  .ag-hero__path path, .ag-hero__path circle, .ag-shake,
+  .ag-ripple.is-rippling::after { animation: none !important; }
   .ag-hero__path path { stroke-dashoffset: 0; }
   .ag-press, .ag-glass--press, .ag-dock__create { transition: none; }
-  .ag-press:active, .ag-glass--press:active { transform: none; }
+  .ag-press:active, .ag-glass--press:active, .ag-btn.ag-press:hover { transform: none !important; }
 }
 
 /* ── 10b. Layar dalam: selaraskan gaya lama ke Kaca Pagi ──────────────────── */

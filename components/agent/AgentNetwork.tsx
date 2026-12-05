@@ -125,17 +125,19 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
   function copyCode() {
     if (!referralCode) return;
-    navigator.clipboard.writeText(referralCode).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    navigator.clipboard.writeText(referralCode)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
   }
 
   function shareWhatsApp() {
     const msg = encodeURIComponent(
       `Halo! Bergabunglah bersama saya di SurePath Insurance sebagai agen.\n\nGunakan kode referral saya: *${referralCode}*\n\nDaftar di: ${referralLink}\n\nBersama kita bisa menghasilkan lebih! 🚀`,
     );
-    window.open(`https://wa.me/?text=${msg}`, '_blank');
+    window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener,noreferrer');
   }
 
   if (loading) {

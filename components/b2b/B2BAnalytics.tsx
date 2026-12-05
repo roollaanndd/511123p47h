@@ -1,22 +1,14 @@
-// B2BAnalytics — roadmap #5 (v2.9.25): analitik belanja klien B2B.
-//
-// Semua perhitungan dilakukan di klien dari data yang sudah dimuat
-// `B2BPortal.loadData()` (submissions, quotes, bulkBatches) — tidak menambah
-// panggilan gateway baru. Ini memberi klien korporat ringkasan portofolio
-// mereka: belanja berjalan, tren bulanan, bauran produk, konsentrasi
-// penanggung, dan status batch — informasi yang sebelumnya hanya terlihat
-// pada CMS admin.
-//
-// Grafik digambar sebagai SVG inline. Tanpa chart library — tema B2B tetap
-// konsisten, tidak menambah vendor bundle, dan ukurannya sepenuhnya responsif.
+// B2BAnalytics — analitik belanja klien B2B dengan grafik interaktif (hover
+// tooltip pada tren 12 bulan) dan ekspor ringkasan portofolio CSV aman formula.
 
-import React, { useMemo } from 'react';
-import { TrendingUp, Banknote, PieChart as PieIcon, Clock, Layers, Shield } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { TrendingUp, Banknote, PieChart as PieIcon, Clock, Layers, Shield, Download } from 'lucide-react';
 import { Language } from '../../types';
 import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService';
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { B2BGlass, B2BKpi, B2BSectionHeader } from './dashboard/ui';
+import { sanitizeCsvCell } from '../../services/b2bSecurity';
+import { B2BGlass, B2BKpi, B2BSectionHeader, B2BButton } from './dashboard/ui';
 
 interface Props {
   submissions: SpB2BSubmission[];
@@ -26,9 +18,9 @@ interface Props {
 }
 
 const PRODUCT_LABEL: Record<string, { id: string; en: string; tone: string }> = {
-  FLEET_MV:     { id: 'Fleet MV',    en: 'Fleet MV',    tone: '#4338ca' },
-  BONDING:      { id: 'Bonding',     en: 'Bonding',     tone: '#8b5cf6' },
-  GROUP_HEALTH: { id: 'Group Health',en: 'Group Health',tone: '#059669' },
+  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#4338ca' },
+  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#8b5cf6' },
+  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#059669' },
 };
 
 const STATUS_TONE: Record<string, string> = {
@@ -40,57 +32,111 @@ const STATUS_TONE: Record<string, string> = {
   CANCELLED: '#ef4444',
 };
 
-// Kecil, reusable SVG horizontal bar row.
 const HBar: React.FC<{ label: string; value: number; max: number; color: string; valueLabel?: string }> = ({ label, value, max, color, valueLabel }) => {
-  const w = max > 0 ? Math.max(2, (value / max) * 100) : 2;
+  const w = max > 0 ? Math.max(3, (value / max) * 100) : 3;
   return (
     <div className="flex items-center gap-3">
       <span className="text-xs font-bold text-slate-600 w-28 flex-shrink-0 truncate">{label}</span>
-      <div className="flex-1 bg-slate-100 dark:bg-white/5 rounded-full h-2 overflow-hidden">
-        <div className="h-full rounded-full transition-all" style={{ width: `${w}%`, background: color }} />
+      <div className="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-500 ease-out"
+          style={{ width: `${w}%`, background: color }}
+        />
       </div>
-      <span className="text-xs font-black text-slate-900 dark:text-white tabular-nums w-20 text-right flex-shrink-0">
+      <span className="text-xs font-black text-slate-900 tabular-nums w-24 text-right flex-shrink-0">
         {valueLabel ?? value.toLocaleString('id-ID')}
       </span>
     </div>
   );
 };
 
-// SVG vertical bar chart for monthly trends.
-const MonthlyBars: React.FC<{ data: { label: string; value: number }[]; lang: Language }> = ({ data, lang }) => {
+// Interactive SVG vertical bar chart for 12-month trends with hover/tap readout.
+const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: number }[]; lang: Language }> = ({ data, lang }) => {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const max = Math.max(1, ...data.map(d => d.value));
-  const H = 140, W = 420, barW = W / data.length * 0.6;
+  const H = 148, W = 520, slot = W / data.length, barW = slot * 0.56;
+  const active = activeIdx !== null ? data[activeIdx] : null;
+
   return (
-    <svg viewBox={`0 0 ${W} ${H + 24}`} className="w-full h-auto" role="img" aria-label="Monthly premium">
-      {data.map((d, i) => {
-        const cx = (i + 0.5) * (W / data.length);
-        const h = (d.value / max) * H;
-        const y = H - h;
-        return (
-          <g key={d.label}>
-            <rect
-              x={cx - barW / 2} y={y} width={barW} height={h}
-              rx="3"
-              fill="url(#b2b-bar-grad)"
-            />
-            <text x={cx} y={H + 14} textAnchor="middle" className="fill-slate-500" style={{ fontSize: 9, fontWeight: 700 }}>
-              {d.label}
-            </text>
-          </g>
-        );
-      })}
-      <defs>
-        <linearGradient id="b2b-bar-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4338ca" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#4338ca" stopOpacity="0.35" />
-        </linearGradient>
-      </defs>
-      {max > 0 && (
-        <text x={W - 4} y={10} textAnchor="end" className="fill-slate-400" style={{ fontSize: 9, fontWeight: 600 }}>
-          {lang === Language.EN ? 'max:' : 'maks:'} {formatIDR(max)}
-        </text>
-      )}
-    </svg>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between min-h-[24px] text-xs">
+        {active ? (
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold">
+            <span>{active.fullLabel}:</span>
+            <span className="font-mono font-black tabular-nums">{formatIDR(active.value)}</span>
+          </div>
+        ) : (
+          <span className="text-2xs text-slate-400">
+            {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan atau ketuk bulan untuk melihat nominal detail.'}
+          </span>
+        )}
+        <span className="text-2xs font-bold text-slate-400 tabular-nums">
+          {lang === Language.EN ? 'Peak:' : 'Puncak:'} {formatIDR(max === 1 && data.every(d => d.value === 0) ? 0 : max)}
+        </span>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H + 26}`} className="w-full h-auto select-none" role="img" aria-label="Monthly premium">
+        {/* Subtle horizontal reference gridlines */}
+        {[0.25, 0.5, 0.75, 1].map((f) => (
+          <line
+            key={f}
+            x1={0}
+            x2={W}
+            y1={H - H * f}
+            y2={H - H * f}
+            stroke="rgba(148,163,184,0.18)"
+            strokeDasharray="3 3"
+          />
+        ))}
+        {data.map((d, i) => {
+          const cx = (i + 0.5) * slot;
+          const h = Math.max(d.value > 0 ? 4 : 2, (d.value / max) * H);
+          const y = H - h;
+          const isHot = activeIdx === i;
+          return (
+            <g
+              key={d.fullLabel}
+              className="cursor-pointer"
+              onMouseEnter={() => setActiveIdx(i)}
+              onMouseLeave={() => setActiveIdx(null)}
+              onClick={() => setActiveIdx(prev => (prev === i ? null : i))}
+            >
+              {/* Invisible wide hit-target for easy hovering */}
+              <rect x={i * slot} y={0} width={slot} height={H + 24} fill="transparent" />
+              <rect
+                x={cx - barW / 2}
+                y={y}
+                width={barW}
+                height={h}
+                rx="4"
+                fill={isHot ? 'url(#b2b-bar-grad-hot)' : 'url(#b2b-bar-grad)'}
+                style={{ transition: 'opacity 180ms ease, filter 180ms ease' }}
+                opacity={activeIdx !== null && !isHot ? 0.45 : 1}
+              />
+              <text
+                x={cx}
+                y={H + 16}
+                textAnchor="middle"
+                className={isHot ? 'fill-indigo-600' : 'fill-slate-500'}
+                style={{ fontSize: 10, fontWeight: isHot ? 800 : 700 }}
+              >
+                {d.label}
+              </text>
+            </g>
+          );
+        })}
+        <defs>
+          <linearGradient id="b2b-bar-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#4338ca" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.35" />
+          </linearGradient>
+          <linearGradient id="b2b-bar-grad-hot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#059669" stopOpacity="1" />
+            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.85" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
   );
 };
 
@@ -105,7 +151,6 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
     const avgPerBatch = paidBatches.length > 0 ? premiumYtd / paidBatches.length : 0;
     const totalUnits = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
 
-    // Monthly (last 12 months) — bucketing paid batches by issued_at or paid created_at
     const now = new Date();
     const buckets = new Map<string, number>();
     for (let i = 11; i >= 0; i--) {
@@ -125,22 +170,20 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
       const dt = new Date(y, m - 1, 1);
       return {
         label: dt.toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { month: 'short' }),
+        fullLabel: dt.toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' }),
         value,
       };
     });
 
-    // Growth MoM: last month vs previous month
     const lastMonth = monthly[monthly.length - 1]?.value ?? 0;
     const prevMonth = monthly[monthly.length - 2]?.value ?? 0;
     const growthPct = prevMonth > 0 ? ((lastMonth - prevMonth) / prevMonth) * 100 : lastMonth > 0 ? 100 : 0;
 
-    // Product mix (submissions)
     const productCounts: Record<string, number> = {};
     for (const s of submissions) {
       productCounts[s.product_type ?? 'OTHER'] = (productCounts[s.product_type ?? 'OTHER'] ?? 0) + 1;
     }
 
-    // Top insurers (batches, paid + issued)
     const insurerPremium: Record<string, number> = {};
     for (const b of paidBatches) {
       const key = b.insurer_name ?? t('Unassigned', 'Belum ditugaskan');
@@ -150,7 +193,6 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5);
 
-    // Status distribution (all batches)
     const statusCounts: Record<string, number> = {};
     for (const b of bulkBatches) {
       statusCounts[b.status] = (statusCounts[b.status] ?? 0) + 1;
@@ -162,7 +204,21 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
       monthly, lastMonth, growthPct,
       productCounts, topInsurers, statusCounts,
     };
-  }, [submissions, quotes, bulkBatches, lang, t]);
+  }, [submissions, quotes, bulkBatches, lang]);
+
+  const exportCsv = () => {
+    const lines = [
+      'month,paid_premium_idr',
+      ...stats.monthly.map(m => `${sanitizeCsvCell(m.fullLabel, true)},${sanitizeCsvCell(m.value)}`),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SurePath-B2B-Analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const productMax = Math.max(1, ...Object.values(stats.productCounts));
   const insurerMax = Math.max(1, ...stats.topInsurers.map(([, v]) => v));
@@ -170,7 +226,6 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
-      {/* KPI strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
         <B2BKpi
           label={t('Premium YTD', 'Premi Lunas YTD')}
@@ -200,8 +255,8 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
           label={t('Growth MoM', 'Pertumbuhan MoM')}
           value={Math.round(stats.growthPct)}
           hint={t(
-            `Last month: ${formatIDR(stats.lastMonth)}`,
-            `Bulan lalu: ${formatIDR(stats.lastMonth)}`,
+            `This month: ${formatIDR(stats.lastMonth)}`,
+            `Bulan ini: ${formatIDR(stats.lastMonth)}`,
           )}
           tone={stats.growthPct >= 0 ? 'success' : 'spark'}
           icon={TrendingUp}
@@ -209,18 +264,21 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
         />
       </div>
 
-      {/* Monthly trend */}
       <B2BGlass className="p-6">
         <B2BSectionHeader
           title={t('12-Month Premium Trend', 'Tren Premi 12 Bulan')}
           subtitle={t('Based on paid or issued batches.', 'Berdasarkan batch yang telah lunas atau terbit.')}
+          action={
+            <B2BButton variant="ghost" icon={Download} onClick={exportCsv}>
+              {t('Export CSV', 'Ekspor CSV')}
+            </B2BButton>
+          }
         />
         <div className="pt-2">
           <MonthlyBars data={stats.monthly} lang={lang} />
         </div>
       </B2BGlass>
 
-      {/* Product mix + Insurer concentration + Status distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
         <B2BGlass className="p-5">
           <B2BSectionHeader
@@ -255,10 +313,10 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
             subtitle={t('By premium paid', 'Berdasarkan premi lunas')}
           />
           {stats.topInsurers.length === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">
+            <div className="text-xs text-slate-500 py-6 text-center">
               <Shield size={24} className="mx-auto text-slate-300 mb-2" />
               {t('No paid batches yet.', 'Belum ada batch lunas.')}
-            </p>
+            </div>
           ) : (
             <div className="space-y-3 pt-2">
               {stats.topInsurers.map(([name, premium], i) => (
@@ -281,10 +339,10 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
             subtitle={t('All time', 'Sepanjang waktu')}
           />
           {Object.keys(stats.statusCounts).length === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">
+            <div className="text-xs text-slate-500 py-6 text-center">
               <Layers size={24} className="mx-auto text-slate-300 mb-2" />
               {t('No batches yet.', 'Belum ada batch.')}
-            </p>
+            </div>
           ) : (
             <div className="space-y-3 pt-2">
               {Object.entries(stats.statusCounts).sort((a, b) => b[1] - a[1]).map(([status, count]) => (
@@ -301,9 +359,8 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
         </B2BGlass>
       </div>
 
-      {/* Summary footer */}
-      <div className="rounded-2xl border border-slate-200/70 bg-white/60 dark:bg-white/5 p-5">
-        <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-3">
+      <B2BGlass className="p-5">
+        <p className="text-2xs font-black uppercase tracking-widest text-slate-500 mb-3">
           {t('Portfolio Summary', 'Ringkasan Portofolio')}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
@@ -324,7 +381,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
             <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">{quotes.filter(q => q.status === 'PENDING').length}</p>
           </div>
         </div>
-      </div>
+      </B2BGlass>
     </div>
   );
 };

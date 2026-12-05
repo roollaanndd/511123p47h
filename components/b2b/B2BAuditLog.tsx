@@ -1,34 +1,33 @@
-// B2BAuditLog — roadmap #10 (v2.9.24): klien B2B melihat seluruh aktivitas
-// akunnya sendiri tanpa perlu minta admin. Data berasal dari
-// sp_b2b_activity_log (deny-all RLS) via gateway action `b2b_my_activity_log`
-// yang otomatis memfilter ke client_id milik caller.
-//
-// Transparansi: setiap tindakan di sistem (impor massal, invoice dibuat,
-// pembayaran, polis induk terbit, unduhan file sumber, dsb.) muncul di sini
-// dengan stempel waktu — klien bisa mengaudit sendiri siapa melakukan apa
-// dan kapan.
+// B2BAuditLog — riwayat aktivitas akun klien B2B dengan filter kategori,
+// pencarian, dan masking privasi operator (selaras dengan server-side scrub).
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { History, RefreshCw, User, Shield, FileText, Download as DownloadIcon } from 'lucide-react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { History, RefreshCw, User, Shield, FileText, Download as DownloadIcon, FileCheck } from 'lucide-react';
 import { Language } from '../../types';
 import { getMyB2BActivity, type SpB2BActivityEntry } from '../../services/b2bBulk';
-import { B2BGlass, B2BPill, B2BSectionHeader, type B2BPillTone } from './dashboard/ui';
+import {
+  B2BGlass, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput,
+  type B2BPillTone, type B2BFilterOption,
+} from './dashboard/ui';
 
 interface Props { lang: Language }
 
-// Label aksi yang manusiawi — mencerminkan daftar admin tetapi dari sudut
-// pandang klien (admin yang menyentuh akun ditampilkan sebagai "Tim SurePath"
-// bukan dengan nama admin, untuk melindungi privasi internal).
+type CategoryKey = 'ALL' | 'BATCH' | 'PAYMENT' | 'QUOTE';
+
 const ACTION_LABEL: Record<string, { id: string; en: string }> = {
-  bulk_batch_created:                 { id: 'Pengajuan impor massal', en: 'Bulk batch created' },
-  bulk_batch_viewed:                  { id: 'Detail batch dibuka',    en: 'Batch viewed' },
-  bulk_invoice_created:               { id: 'Invoice dibuat',         en: 'Invoice created' },
-  bulk_paid:                          { id: 'Pembayaran diterima',    en: 'Payment received' },
-  bulk_invoice_expired:               { id: 'Invoice kadaluarsa',     en: 'Invoice expired' },
-  bulk_insurer_assigned:              { id: 'Asuransi ditugaskan',    en: 'Insurer assigned' },
-  bulk_master_policy_issued:          { id: 'Polis induk terbit',     en: 'Master policy issued' },
-  bulk_insurer_uploaded_master_policy:{ id: 'Polis induk diunggah',   en: 'Master policy uploaded' },
-  bulk_source_file_downloaded:        { id: 'File sumber diunduh',    en: 'Source file downloaded' },
+  bulk_batch_created:                  { id: 'Pengajuan impor massal',     en: 'Bulk batch created' },
+  bulk_batch_viewed:                   { id: 'Detail batch dibuka',        en: 'Batch viewed' },
+  bulk_batch_cancelled:                { id: 'Batch dibatalkan',           en: 'Batch cancelled' },
+  bulk_batch_cancelled_by_admin:       { id: 'Batch dibatalkan admin',     en: 'Batch cancelled by team' },
+  bulk_batch_expired:                  { id: 'Batch kedaluwarsa otomatis', en: 'Batch auto-expired' },
+  bulk_invoice_created:                { id: 'Invoice dibuat',             en: 'Invoice created' },
+  bulk_paid:                           { id: 'Pembayaran diterima',        en: 'Payment received' },
+  bulk_invoice_expired:                { id: 'Invoice kedaluwarsa',        en: 'Invoice expired' },
+  bulk_insurer_assigned:               { id: 'Asuransi ditugaskan',        en: 'Insurer assigned' },
+  bulk_master_policy_issued:           { id: 'Polis induk terbit',         en: 'Master policy issued' },
+  bulk_insurer_uploaded_master_policy: { id: 'Polis induk diunggah',       en: 'Master policy uploaded' },
+  bulk_source_file_downloaded:         { id: 'File sumber diunduh',        en: 'Source file downloaded' },
+  quote_decided:                       { id: 'Keputusan penawaran',        en: 'Quote decided' },
 };
 
 const ACTOR_TONE: Record<string, B2BPillTone> = {
@@ -39,8 +38,7 @@ const ACTOR_TONE: Record<string, B2BPillTone> = {
   SYSTEM:       'neutral',
 };
 
-// Masking label aktor supaya klien tidak melihat nama admin internal.
-const actorLabel = (role: string, lang: Language): string => {
+const actorLabel = (role: string | null, lang: Language): string => {
   const en = lang === Language.EN;
   switch (role) {
     case 'B2B_CLIENT':   return en ? 'You' : 'Anda';
@@ -48,11 +46,18 @@ const actorLabel = (role: string, lang: Language): string => {
     case 'MASTER_ADMIN': return en ? 'SurePath Team' : 'Tim SurePath';
     case 'INSURER':      return en ? 'Insurer' : 'Asuransi';
     case 'SYSTEM':       return 'System';
-    default:             return role;
+    default:             return role ?? 'System';
   }
 };
 
+const actionCategory = (action: string): CategoryKey => {
+  if (action.includes('paid') || action.includes('invoice')) return 'PAYMENT';
+  if (action.includes('quote')) return 'QUOTE';
+  return 'BATCH';
+};
+
 const actionIcon = (action: string) => {
+  if (action.includes('quote')) return FileCheck;
   if (action.startsWith('bulk_paid') || action.includes('invoice')) return FileText;
   if (action.includes('download')) return DownloadIcon;
   if (action.includes('policy') || action.includes('insurer')) return Shield;
@@ -73,6 +78,8 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
   const [loading, setLoading] = useState(true);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const [category, setCategory] = useState<CategoryKey>('ALL');
+  const [search, setSearch] = useState('');
 
   const PAGE_SIZE = 50;
 
@@ -88,6 +95,28 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
 
   useEffect(() => { void load(true); }, []);
 
+  const filterOptions: Array<B2BFilterOption<CategoryKey>> = useMemo(() => [
+    { id: 'ALL',     label: t('All', 'Semua'),                 count: entries.length },
+    { id: 'BATCH',   label: t('Batches & Policy', 'Batch & Polis'), count: entries.filter(e => actionCategory(e.action) === 'BATCH').length },
+    { id: 'PAYMENT', label: t('Payments', 'Pembayaran'),       count: entries.filter(e => actionCategory(e.action) === 'PAYMENT').length },
+    { id: 'QUOTE',   label: t('Quotes', 'Penawaran'),          count: entries.filter(e => actionCategory(e.action) === 'QUOTE').length },
+  ], [entries, lang]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter(e => {
+      if (category !== 'ALL' && actionCategory(e.action) !== category) return false;
+      if (!q) return true;
+      const lbl = ACTION_LABEL[e.action];
+      return (
+        (e.summary ?? '').toLowerCase().includes(q) ||
+        (e.batch_number ?? '').toLowerCase().includes(q) ||
+        (lbl?.id.toLowerCase().includes(q) ?? false) ||
+        (lbl?.en.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [entries, category, search]);
+
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-24">
       <B2BGlass className="p-6">
@@ -98,42 +127,60 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
             'Setiap tindakan pada akun Anda, berikut stempel waktunya.',
           )}
           action={
-            <button
-              type="button"
-              onClick={() => load(true)}
-              disabled={loading}
-              aria-label={t('Reload', 'Muat ulang')}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
-            >
-              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-              {t('Reload', 'Muat ulang')}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <B2BSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={t('Search log or batch…', 'Cari log atau batch…')}
+                className="w-44 sm:w-52"
+              />
+              <button
+                type="button"
+                onClick={() => void load(true)}
+                disabled={loading}
+                aria-label={t('Reload', 'Muat ulang')}
+                className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+              >
+                <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+                {t('Reload', 'Muat ulang')}
+              </button>
+            </div>
           }
+        />
+
+        <B2BFilterTabs
+          options={filterOptions}
+          value={category}
+          onChange={setCategory}
+          layoutId="b2b-audit-filter"
+          className="mb-4"
         />
 
         {loading && entries.length === 0 ? (
           <div className="py-14 text-center text-sm text-slate-500">
             {t('Loading activity…', 'Memuat aktivitas…')}
           </div>
-        ) : entries.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="py-14 text-center">
             <History size={28} className="mx-auto text-slate-400 mb-2" />
             <p className="text-sm text-slate-500">
-              {t('No activity yet. Create a submission or batch to get started.',
-                 'Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.')}
+              {entries.length === 0
+                ? t('No activity yet. Create a submission or batch to get started.',
+                    'Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.')
+                : t('No activity matches your filter.', 'Tidak ada aktivitas sesuai filter.')}
             </p>
           </div>
         ) : (
-          <ol className="space-y-2">
-            {entries.map((e) => {
+          <ol className="space-y-2 b2b-stagger">
+            {visible.map((e) => {
               const label = ACTION_LABEL[e.action];
               const Icon = actionIcon(e.action);
-              const tone = ACTOR_TONE[e.actor_role] ?? 'neutral';
+              const tone = ACTOR_TONE[e.actor_role ?? 'SYSTEM'] ?? 'neutral';
               return (
-                <li key={e.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-white/60 transition-colors border border-slate-200/70">
+                <li key={e.id} className="flex items-start gap-3 p-3.5 rounded-xl hover:bg-white/60 transition-colors border border-slate-200/70">
                   <div
                     className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
-                    style={{ background: 'rgba(99,102,241,0.08)' }}
+                    style={{ background: 'rgba(99,102,241,0.10)' }}
                   >
                     <Icon size={14} className="text-indigo-600" />
                   </div>
@@ -146,11 +193,14 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                         <User size={10} className="inline mr-1" />
                         {actorLabel(e.actor_role, lang)}
                       </B2BPill>
+                      {e.batch_number && (
+                        <span className="font-mono text-2xs font-bold text-slate-500">{e.batch_number}</span>
+                      )}
                     </div>
                     {e.summary && (
                       <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{e.summary}</p>
                     )}
-                    <p className="text-[10px] text-slate-500 mt-1 tabular-nums">
+                    <p className="text-2xs text-slate-500 mt-1 tabular-nums">
                       {fmtTime(e.created_at, lang)}
                     </p>
                   </div>
@@ -164,7 +214,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
           <div className="pt-4 flex justify-center">
             <button
               type="button"
-              onClick={() => load(false)}
+              onClick={() => void load(false)}
               disabled={loading}
               className="text-xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
             >
@@ -174,10 +224,10 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
         )}
       </B2BGlass>
 
-      <p className="text-[11px] text-slate-500 leading-relaxed text-center">
+      <p className="text-2xs text-slate-500 leading-relaxed text-center">
         {t(
-          'Internal staff actions are shown as "SurePath Team" to protect operator privacy.',
-          'Tindakan staf internal ditampilkan sebagai "Tim SurePath" untuk melindungi privasi operator.',
+          'Internal staff details, IPs, and storage paths are scrubbed server-side to protect privacy.',
+          'Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.',
         )}
       </p>
     </div>

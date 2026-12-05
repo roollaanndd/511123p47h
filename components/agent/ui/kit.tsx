@@ -6,9 +6,23 @@
 // berkas ini hanya menyusun markup dan aksesibilitasnya, tanpa logika data.
 
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
+
+const SHEET_SPRING = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.85 };
+const TAB_SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.75 };
+
+function triggerRipple(e: React.MouseEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  el.style.setProperty('--ag-ripple-x', `${e.clientX - rect.left}px`);
+  el.style.setProperty('--ag-ripple-y', `${e.clientY - rect.top}px`);
+  el.classList.remove('is-rippling');
+  void el.offsetWidth;
+  el.classList.add('is-rippling');
+}
 
 /* ── Kartu kaca ─────────────────────────────────────────────────────────── */
 export const AgGlass: React.FC<{
@@ -20,9 +34,17 @@ export const AgGlass: React.FC<{
   ariaLabel?: string;
   style?: React.CSSProperties;
 }> = ({ children, className, strong, onClick, ariaLabel, style }) => {
-  const cls = cx('ag-glass', strong && 'ag-glass--strong', onClick && 'ag-glass--press flex flex-col items-start justify-start text-left w-full', className);
+  const cls = cx('ag-glass', strong && 'ag-glass--strong', onClick && 'ag-glass--press ag-ripple flex flex-col items-start justify-start text-left w-full', className);
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label={ariaLabel} className={cls} style={style}>{children}</button>
+    <button
+      type="button"
+      onClick={(e) => { triggerRipple(e); onClick(); }}
+      aria-label={ariaLabel}
+      className={cls}
+      style={{ ...style, ['--ag-ripple-color' as string]: 'rgba(4, 120, 87, 0.14)' }}
+    >
+      {children}
+    </button>
   ) : (
     <div className={cls} style={style}>{children}</div>
   );
@@ -41,7 +63,7 @@ export const AgSection: React.FC<{
     <div className="mb-3 flex items-center justify-between gap-3 px-5">
       <h2 className="ag-title">{title}</h2>
       {action && (
-        <button type="button" onClick={action.onClick} className="ag-btn ag-btn--quiet -mr-2">
+        <button type="button" onClick={action.onClick} className="ag-btn ag-btn--quiet ag-press -mr-2">
           {action.label}
           <AgIcon name="chevron" size={14} strokeWidth={2.2} />
         </button>
@@ -76,7 +98,7 @@ export const AgPageHeader: React.FC<{
   </header>
 );
 
-/* ── Tombol ─────────────────────────────────────────────────────────────── */
+/* ── Tombol (dengan pointer-origin ripple + spring press) ──────────────── */
 type AgButtonVariant = 'primary' | 'spark' | 'glass' | 'quiet';
 export const AgButton: React.FC<{
   children: React.ReactNode;
@@ -90,22 +112,258 @@ export const AgButton: React.FC<{
   type?: 'button' | 'submit';
   className?: string;
   ariaLabel?: string;
-}> = ({ children, onClick, variant = 'primary', size = 'md', icon, iconRight, disabled, loading, type = 'button', className, ariaLabel }) => (
-  <button
-    type={type}
-    onClick={onClick}
-    disabled={disabled || loading}
-    aria-label={ariaLabel}
-    aria-busy={loading || undefined}
-    className={cx('ag-btn ag-press', `ag-btn--${variant}`, size === 'sm' && 'ag-btn--sm', className)}
-    style={variant === 'primary' || variant === 'spark' ? { ['--ag-icon-accent' as string]: '#fff' } : undefined}
-  >
-    {loading
-      ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-      : icon && <AgIcon name={icon} size={size === 'sm' ? 16 : 18} strokeWidth={2} />}
-    {children}
-    {iconRight && !loading && <AgIcon name={iconRight} size={size === 'sm' ? 14 : 16} strokeWidth={2.2} />}
-  </button>
+}> = ({ children, onClick, variant = 'primary', size = 'md', icon, iconRight, disabled, loading, type = 'button', className, ariaLabel }) => {
+  const isSolid = variant === 'primary' || variant === 'spark';
+  const style: React.CSSProperties & { '--ag-icon-accent'?: string; '--ag-ripple-color'?: string } = {
+    ...(isSolid ? { '--ag-icon-accent': '#fff' } : {}),
+    '--ag-ripple-color': isSolid ? 'rgba(255, 255, 255, 0.42)' : 'rgba(4, 120, 87, 0.16)',
+  };
+  return (
+    <button
+      type={type}
+      onClick={(e) => { triggerRipple(e); onClick?.(); }}
+      disabled={disabled || loading}
+      aria-label={ariaLabel}
+      aria-busy={loading || undefined}
+      className={cx('ag-btn ag-press ag-ripple', `ag-btn--${variant}`, size === 'sm' && 'ag-btn--sm', className)}
+      style={style}
+    >
+      {loading
+        ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+        : icon && <AgIcon name={icon} size={size === 'sm' ? 16 : 18} strokeWidth={2} />}
+      {children}
+      {iconRight && !loading && <AgIcon name={iconRight} size={size === 'sm' ? 14 : 16} strokeWidth={2.2} />}
+    </button>
+  );
+};
+
+/* ── Tab filter animasi (shared-element gliding pill) ───────────────────── */
+export interface AgTabOption<T extends string = string> {
+  id: T;
+  label: string;
+  count?: number;
+}
+export function AgSegmentedTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  layoutId = 'ag-seg-pill',
+  variant = 'pills',
+  className = '',
+}: {
+  options: ReadonlyArray<AgTabOption<T>>;
+  value: T;
+  onChange: (next: NoInfer<T>) => void;
+  layoutId?: string;
+  variant?: 'pills' | 'bar';
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  if (variant === 'bar') {
+    return (
+      <div
+        role="tablist"
+        className={cx('flex gap-1 p-1.5 rounded-2xl', className)}
+        style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}
+      >
+        {options.map(opt => {
+          const active = opt.id === value;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(opt.id)}
+              className="relative flex-1 py-2.5 px-2 rounded-[14px] text-xs font-bold transition-colors ag-press"
+              style={{ color: active ? '#fff' : 'var(--ag-ink2)' }}
+            >
+              {active && (
+                <motion.span
+                  layoutId={layoutId}
+                  transition={reduce ? { duration: 0 } : TAB_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[14px]"
+                  style={{
+                    background: 'linear-gradient(135deg, #059669, #047857)',
+                    boxShadow: '0 8px 18px -10px rgba(4, 120, 87, 0.85)',
+                  }}
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+                {opt.label}
+                {typeof opt.count === 'number' && (
+                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10')}>
+                    {opt.count}
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="tablist"
+      className={cx('flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}
+    >
+      {options.map(opt => {
+        const active = opt.id === value;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(opt.id)}
+            className="relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ag-press"
+            style={active
+              ? { color: '#fff' }
+              : { color: 'var(--ag-ink2)', background: 'var(--ag-glass-strong)', border: '1px solid var(--ag-hairline)' }}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={reduce ? { duration: 0 } : TAB_SPRING}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: 'linear-gradient(135deg, #059669, #047857)',
+                  boxShadow: '0 10px 20px -12px rgba(4, 120, 87, 0.9)',
+                }}
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+            {typeof opt.count === 'number' && (
+              <span
+                className={cx(
+                  'relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none',
+                  active ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                )}
+              >
+                {opt.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Bottom Sheet animasi (spring slide-up + Esc dismiss) ──────────────── */
+export const AgBottomSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  maxHeightClass?: string;
+}> = ({ open, onClose, title, subtitle, children, maxHeightClass = 'max-h-[88dvh]' }) => {
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.2 }}
+            onClick={onClose}
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/50 backdrop-blur-[3px]"
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title ?? 'Detail'}
+            initial={reduce ? { opacity: 0 } : { opacity: 0.4, y: '100%' }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: '100%' }}
+            transition={reduce ? { duration: 0 } : SHEET_SPRING}
+            onClick={e => e.stopPropagation()}
+            className={cx('relative w-full max-w-lg rounded-t-[2rem] shadow-2xl overflow-hidden flex flex-col', maxHeightClass)}
+            style={{
+              background: 'var(--ag-glass-strong, #ffffff)',
+              backdropFilter: 'blur(26px) saturate(160%)',
+              WebkitBackdropFilter: 'blur(26px) saturate(160%)',
+              borderTop: '1px solid var(--ag-glass-edge, rgba(255,255,255,0.85))',
+            }}
+          >
+            <div className="flex justify-center pt-3 pb-1 shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20" />
+            </div>
+            {(title || subtitle) && (
+              <div className="flex items-start justify-between gap-3 px-6 pt-2 pb-3 shrink-0">
+                <div className="min-w-0">
+                  {title && <h3 className="text-base font-bold truncate" style={{ color: 'var(--ag-ink)' }}>{title}</h3>}
+                  {subtitle && <p className="ag-caption mt-0.5 truncate">{subtitle}</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Tutup"
+                  className="ag-iconbtn ag-press !w-9 !h-9 shrink-0"
+                >
+                  <AgIcon name="close" size={16} strokeWidth={2.2} />
+                </button>
+              </div>
+            )}
+            <div className="overflow-y-auto px-6 pb-9 pt-1">{children}</div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+/* ── Bilah pencarian kaca dengan tombol hapus cepat ────────────────────── */
+export const AgSearchInput: React.FC<{
+  value: string;
+  onChange: (next: string) => void;
+  placeholder?: string;
+  className?: string;
+}> = ({ value, onChange, placeholder = 'Cari…', className = '' }) => (
+  <div className={cx('relative', className)}>
+    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-55">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+      </svg>
+    </span>
+    <input
+      type="search"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-sm outline-none transition-all"
+      style={{
+        background: 'var(--ag-glass-strong)',
+        border: '1px solid var(--ag-hairline)',
+        color: 'var(--ag-ink)',
+      }}
+    />
+    {value && (
+      <button
+        type="button"
+        onClick={() => onChange('')}
+        aria-label="Hapus pencarian"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 ag-press"
+      >
+        <AgIcon name="close" size={13} strokeWidth={2.4} />
+      </button>
+    )}
+  </div>
 );
 
 /* ── Chip status ────────────────────────────────────────────────────────── */
@@ -149,7 +407,7 @@ export const AgRow: React.FC<{
     </>
   );
   return onClick
-    ? <button type="button" onClick={onClick} className={cx('ag-row ag-press w-full', className)}>{body}</button>
+    ? <button type="button" onClick={(e) => { triggerRipple(e); onClick(); }} className={cx('ag-row ag-press ag-ripple w-full', className)} style={{ ['--ag-ripple-color' as string]: 'rgba(4, 120, 87, 0.12)' }}>{body}</button>
     : <div className={cx('ag-row', className)}>{body}</div>;
 };
 

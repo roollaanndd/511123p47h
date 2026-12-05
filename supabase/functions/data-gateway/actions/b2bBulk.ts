@@ -88,6 +88,29 @@ function coverageStartError(iso: string): string | null {
   return null;
 }
 
+const MAX_FINANCING_VALUE = 1_000_000_000_000; // Rp 1T sanity ceiling per unit
+
+/**
+ * Verifies a vehicle photo / unit attachment URL points to Supabase Storage
+ * over HTTPS rather than an arbitrary external host (prevents tracking pixels
+ * and untrusted link injection into admin/insurer screens).
+ */
+function isAllowedStoragePhotoUrl(rawUrl: string): boolean {
+  if (!/^https:\/\//i.test(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const configured = (typeof Deno !== 'undefined' ? Deno.env.get('SUPABASE_URL') : '') ?? '';
+    if (configured) {
+      const expected = new URL(configured);
+      return parsed.hostname === expected.hostname && parsed.pathname.startsWith('/storage/v1/');
+    }
+    return parsed.hostname.endsWith('.supabase.co') && parsed.pathname.startsWith('/storage/v1/');
+  } catch {
+    return false;
+  }
+}
+
 function validateItem(raw: unknown, index: number): { item: ClientItemInput; error?: string } | { error: string } {
   if (!raw || typeof raw !== 'object') return { error: `Baris ${index + 1}: data tidak valid.` };
   const r = raw as Record<string, unknown>;
@@ -98,8 +121,15 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
   const zone = Number(r.zone) as Zone;
   if (!ZONES.includes(zone)) return { error: `Baris ${index + 1}: zona tidak valid.` };
   const financingValue = Number(r.financingValue);
-  if (!Number.isFinite(financingValue) || financingValue <= 0) return { error: `Baris ${index + 1}: nilai pencairan/pembiayaan tidak valid.` };
-  const tenorMonths = Number(r.tenorMonths) || 12;
+  if (!Number.isFinite(financingValue) || financingValue <= 0 || financingValue > MAX_FINANCING_VALUE) {
+    return { error: `Baris ${index + 1}: nilai pencairan/pembiayaan tidak valid.` };
+  }
+  const tenorMonths = r.tenorMonths === undefined || r.tenorMonths === null || r.tenorMonths === ''
+    ? 12
+    : Math.round(Number(r.tenorMonths));
+  if (!Number.isFinite(tenorMonths) || tenorMonths < 1 || tenorMonths > MULTI_YEAR_MAX_TENOR_MONTHS) {
+    return { error: `Baris ${index + 1}: jangka waktu harus antara 1 sampai ${MULTI_YEAR_MAX_TENOR_MONTHS} bulan.` };
+  }
   const otr = Number(r.otr) || 0;
 
   const coverageStartDate = r.coverageStartDate ? String(r.coverageStartDate).trim() : undefined;
@@ -144,8 +174,8 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
   }
 
   const planId = r.planId ? String(r.planId).trim() : null;
-  // Foto kendaraan: hanya URL + slot — URL harus diawali https:// supabase
-  // storage; sisanya ditolak agar tidak mengarah ke sumber tak dikenal.
+  // Foto kendaraan: hanya URL + slot — URL harus berasal dari storage Supabase
+  // proyek ini (HTTPS); sisanya ditolak agar tidak mengarah ke sumber tak dikenal.
   const vehiclePhotos: Array<{ slot: string; url: string; size_bytes?: number }> = [];
   if (Array.isArray(r.vehiclePhotos)) {
     for (const p of r.vehiclePhotos) {
@@ -154,7 +184,7 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
       const slot = String(pr.slot ?? '').trim().slice(0, 40);
       const url = String(pr.url ?? '').trim();
       if (!slot || !url) continue;
-      if (!/^https:\/\//i.test(url)) continue;
+      if (!isAllowedStoragePhotoUrl(url)) continue;
       const size = Number(pr.size_bytes);
       vehiclePhotos.push({ slot, url, size_bytes: Number.isFinite(size) ? size : undefined });
       if (vehiclePhotos.length >= 12) break;
@@ -280,9 +310,21 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // b2b-documents SEBELUM memanggil aksi ini dan mengirim PATH storage-nya
       // (bucket privat — path, bukan URL). Tanpa ini file asli jadi yatim:
       // tersimpan di bucket tapi alamatnya tidak terekam di mana pun.
-      const sourceFilePath = params.source_file_path ? String(params.source_file_path).trim() : null;
+      const sourceFilePathRaw = params.source_file_path ? String(params.source_file_path).trim() : null;
+      let sourceFilePath: string | null = null;
+      if (sourceFilePathRaw) {
+        if (
+          sourceFilePathRaw.includes('..') ||
+          sourceFilePathRaw.includes('\0') ||
+          sourceFilePathRaw.startsWith('/') ||
+          !sourceFilePathRaw.startsWith(`${clientId}/bulk-source/`)
+        ) {
+          return err('source_file_path tidak valid untuk akun ini.', 400);
+        }
+        sourceFilePath = sourceFilePathRaw.slice(0, 400);
+      }
       const sourceFileSize = Number.isFinite(Number(params.source_file_size))
-        ? Math.round(Number(params.source_file_size)) : null;
+        ? Math.max(0, Math.round(Number(params.source_file_size))) : null;
       const sourceFileMime = params.source_file_mime ? String(params.source_file_mime).slice(0, 100) : null;
 
       // v2.9.7 — preferensi asuransi dari klien. Diverifikasi ke sp_insurers
@@ -614,18 +656,28 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (caller.role !== 'B2B_CLIENT') return err('Forbidden: keputusan penawaran hanya untuk klien korporat pemiliknya', 403);
       const clientId = caller.spUser?.id;
       if (!clientId) return err('No B2B profile', 403);
+      const allowed = await ctx.checkRateLimit(`b2b-quote:${clientId}`, 40);
+      if (!allowed) return err('Terlalu banyak permintaan keputusan penawaran. Coba lagi nanti.', 429);
+
       const quoteId = String(params.quote_id ?? '');
       const decision = String(params.decision ?? '').toUpperCase();
       if (!quoteId) return err('quote_id required', 400);
       if (decision !== 'ACCEPTED' && decision !== 'REJECTED') return err('decision harus ACCEPTED atau REJECTED', 400);
 
       const { data: quote, error: qErr } = await db.from('sp_b2b_quotes')
-        .select('id, submission_id, client_id, insurer_name, premium_amount, status')
+        .select('id, submission_id, client_id, insurer_name, premium_amount, status, valid_until')
         .eq('id', quoteId).maybeSingle();
       if (qErr) { const _err = safeError(qErr); return err(_err.body.error, _err.status); }
       if (!quote) return err('Penawaran tidak ditemukan', 404);
       if (quote.client_id !== clientId) return err('Forbidden: bukan penawaran Anda', 403);
       if (quote.status !== 'PENDING') return err(`Penawaran sudah diputuskan sebelumnya (status: ${quote.status})`, 409);
+
+      if (decision === 'ACCEPTED' && quote.valid_until) {
+        const expiryMs = Date.parse(String(quote.valid_until));
+        if (Number.isFinite(expiryMs) && expiryMs < Date.now()) {
+          return err('Penawaran sudah melewati masa berlaku. Minta penawaran ulang kepada penanggung.', 409);
+        }
+      }
 
       const ts = new Date().toISOString();
       const { data: updatedQuote, error: updErr } = await db.from('sp_b2b_quotes')
@@ -649,6 +701,17 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         metadata: { quote_id: quoteId, submission_id: quote.submission_id, decision, premium_amount: quote.premium_amount ?? null },
         read: false,
       }).then(() => {}, () => {});
+
+      logB2BActivity(db, {
+        clientId,
+        actorRole: caller.role,
+        actorEmail: caller.email,
+        action: 'quote_decided',
+        summary: `Klien ${decision === 'ACCEPTED' ? 'menerima' : 'menolak'} penawaran ${quote.insurer_name ?? 'penanggung'} senilai Rp ${Number(quote.premium_amount ?? 0).toLocaleString('id-ID')}.`,
+        detail: { quote_id: quoteId, submission_id: quote.submission_id, decision, premium_amount: quote.premium_amount ?? null },
+        ip: ctx.reqIp,
+        userAgent: ctx.reqUserAgent,
+      });
 
       return ok({ quote: updatedQuote, submission: submission ?? null });
     }
@@ -991,6 +1054,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (!batch.source_file_path) {
         return err('File sumber tidak tercatat untuk batch ini (diimpor sebelum v2.9.12 atau tanpa file).', 404);
       }
+      if (batch.source_file_path.includes('..') || batch.source_file_path.startsWith('/')) {
+        return err('Path file sumber tidak valid.', 400);
+      }
       const { data: signed, error: signErr } = await db.storage
         .from('b2b-documents')
         .createSignedUrl(batch.source_file_path, 300);
@@ -1042,18 +1108,34 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
     // (impor massal, invoice dibuat, pembayaran, polis terbit) tanpa perlu
     // minta ke admin. Dibatasi: hanya baris dengan client_id milik caller,
     // maksimum 200 baris per halaman, terbaru dulu.
+    // Server-side scrubbing: kolom sensitif internal (ip, user_agent, detail
+    // path storage, serta email staf internal) tidak pernah dikirim ke klien.
     case 'b2b_my_activity_log': {
       if (!caller.spUser) return err('No profile', 403);
       if (caller.spUser.role !== 'B2B_CLIENT') return err('Forbidden: B2B only', 403);
       const limit = Math.min(Math.max(Number(params.limit) || 100, 1), 200);
       const offset = Math.max(Number(params.offset) || 0, 0);
       const { data, error } = await db.from('sp_b2b_activity_log')
-        .select('*')
+        .select('id, created_at, client_id, actor_role, actor_email, batch_id, batch_number, action, summary')
         .eq('client_id', caller.spUser.id)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1);
       if (error) { const _err = safeError(error); return err(_err.body.error, _err.status); }
-      return ok(data ?? []);
+      const sanitized = (data ?? []).map((row: Record<string, unknown>) => ({
+        id: row.id,
+        created_at: row.created_at,
+        client_id: row.client_id,
+        actor_role: row.actor_role,
+        actor_email: row.actor_role === 'B2B_CLIENT' ? row.actor_email : null,
+        batch_id: row.batch_id,
+        batch_number: row.batch_number,
+        action: row.action,
+        summary: row.summary,
+        detail: null,
+        ip: null,
+        user_agent: null,
+      }));
+      return ok(sanitized);
     }
 
     // ── Klien B2B: riwayat pembayaran (invoice batch + policy order) ────────
@@ -1149,6 +1231,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (caller.role !== 'B2B_CLIENT') return err('Forbidden: B2B client only', 403);
       const clientId = caller.spUser?.id;
       if (!clientId) return err('No B2B profile', 403);
+      const allowed = await ctx.checkRateLimit(`b2b-cancel:${clientId}`, 30);
+      if (!allowed) return err('Terlalu banyak permintaan pembatalan. Coba lagi nanti.', 429);
       const batchId = String(params.batch_id ?? '');
       if (!batchId) return err('batch_id required', 400);
       const reason = String(params.reason ?? '').trim().slice(0, 300);

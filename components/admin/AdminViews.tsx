@@ -23,6 +23,7 @@ import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
+import { safeAdminUrl } from '../../services/adminSecurity';
 import { PERMISSION_MENU_IDS, defaultPermissionsFor, SP_ROLE_PERMISSIONS_KEY } from './navigation';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
@@ -221,11 +222,15 @@ const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: (
             <div className="space-y-2">
               <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Foto ({photos.length})</p>
               <div className="grid grid-cols-3 gap-3">
-                {photos.map((url: string, i: number) => (
-                  <a key={i} href={url} target="_blank" rel="noreferrer">
-                    <img src={url} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
-                  </a>
-                ))}
+                {photos.map((url: string, i: number) => {
+                  const safeUrl = safeAdminUrl(url);
+                  if (!safeUrl) return null;
+                  return (
+                    <a key={i} href={safeUrl} target="_blank" rel="noopener noreferrer">
+                      <img src={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -2777,17 +2782,20 @@ export const PaymentsAdminView = () => {
         { id: 'paid_at', header: 'Bayar Tgl', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
         {
             id: 'invoice', header: 'Invoice',
-            cell: p => p.invoice_url && p.status === 'PENDING' ? (
-                <a
-                    href={p.invoice_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1"
-                >
-                    <Globe size={10} /> Buka
-                </a>
-            ) : <span className="text-ds-ink2">—</span>,
+            cell: p => {
+                const safeInv = p.status === 'PENDING' ? safeAdminUrl(p.invoice_url) : null;
+                return safeInv ? (
+                    <a
+                        href={safeInv}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1"
+                    >
+                        <Globe size={10} /> Buka
+                    </a>
+                ) : <span className="text-ds-ink2">—</span>;
+            },
         },
     ];
 

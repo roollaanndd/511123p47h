@@ -10,7 +10,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
   // Narrowed to what this module actually uses — the wider destructure was
   // boilerplate from the split out of index.ts, and tripped noUnusedLocals once
   // claimPolicyLink.test.ts pulled this file into the typecheck program.
-  const { db, params, caller } = ctx;
+  const { db, params, caller, checkRateLimit } = ctx;
 
   switch (action) {
     case 'get_my_claims': {
@@ -30,8 +30,28 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
     case 'submit_claim': {
         // FIX: previously this dropped 7 of 10 fields the UI sends, AND never set agent_id.
         // Now accepts the full claim payload and derives agent_id from the linked policy order.
-        const claimType = String(params.claim_type ?? params.product_type ?? 'VEHICLE').toUpperCase();
+        if (checkRateLimit && !(await checkRateLimit(`claim:${caller.ownerId}`, 15))) {
+          return json({ error: 'Terlalu banyak pengajuan klaim dalam satu jam. Coba lagi nanti.' }, 429);
+        }
+
+        const claimType = String(params.claim_type ?? params.product_type ?? 'VEHICLE').toUpperCase().slice(0, 50);
         const description = String(params.description ?? params.chronology ?? '').slice(0, 5000);
+        const amountEstimated = params.amount_estimated === undefined || params.amount_estimated === null || params.amount_estimated === ''
+          ? 0
+          : Number(params.amount_estimated);
+        if (!Number.isFinite(amountEstimated) || amountEstimated < 0 || amountEstimated > 10_000_000_000) {
+          return json({ error: 'Estimasi kerugian tidak valid.' }, 400);
+        }
+
+        const rawIncidentDate = params.incident_date ?? params.date ?? null;
+        let incidentDate: string | null = null;
+        if (rawIncidentDate !== null && String(rawIncidentDate).trim() !== '') {
+          const parsedMs = Date.parse(String(rawIncidentDate));
+          if (!Number.isFinite(parsedMs) || parsedMs > Date.now() + 24 * 60 * 60 * 1000) {
+            return json({ error: 'Tanggal kejadian tidak valid atau di masa depan.' }, 400);
+          }
+          incidentDate = String(rawIncidentDate).slice(0, 32);
+        }
 
         // Carried beside insertRow, not inside it, and written in a separate
         // best-effort statement after the claim exists.
@@ -53,7 +73,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
           claim_type: claimType,
           description,
           location: String(params.location ?? '').slice(0, 500),
-          amount_estimated: Number(params.amount_estimated ?? 0),
+          amount_estimated: amountEstimated,
           status: 'SUBMITTED',
           // NEW fields (previously dropped):
           client_name:    params.client_name    ? String(params.client_name).slice(0, 200)    : null,
@@ -61,7 +81,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
           product_type:   params.product_type   ? String(params.product_type).slice(0, 50)    : claimType,
           chronology:     params.chronology     ? String(params.chronology).slice(0, 5000)    : null,
           photos:         params.photos         ? params.photos                               : null,
-          incident_date:  params.incident_date ?? params.date ?? null,
+          incident_date:  incidentDate,
         };
 
         // ── Claim photo fraud analysis: pull TRUSTED, server-computed results ──

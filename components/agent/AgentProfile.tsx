@@ -18,8 +18,10 @@ import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgSection, AgChip } from './ui/kit';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton } from './ui/kit';
 import AgIcon from './ui/AgIcon';
+import { maskAccountNumber } from '../../services/agentSecurity';
+import { markAgentPinLocked } from '../../services/agentPin';
 
 interface Props {
   agent: any;
@@ -645,8 +647,9 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         <div className="ag-glass rounded-2xl p-4">
           <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Kode Referral</p>
           <button
-            onClick={() => { navigator.clipboard.writeText(agent?.agent_code ?? profile?.agent_code ?? ''); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            className="text-xs font-black text-ds-green flex items-center gap-1"
+            type="button"
+            onClick={() => { navigator.clipboard?.writeText(agent?.agent_code ?? profile?.agent_code ?? '').catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            className="ag-press text-xs font-black text-ds-green flex items-center gap-1"
           >
             {agent?.agent_code ?? profile?.agent_code ?? '—'} {copied ? '✓' : <Copy size={10} />}
           </button>
@@ -692,55 +695,52 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             <div className="flex items-center gap-3">
               <Building2 className="w-5 h-5 text-ds-blue" />
               <div>
-                <p className="text-xs font-black text-ds-ink">{savedAccount.bank_code} — {savedAccount.account_number}</p>
+                <p className="text-xs font-black text-ds-ink ag-num">{savedAccount.bank_code} — {maskAccountNumber(savedAccount.account_number)}</p>
                 <p className="text-[10px] text-ds-ink3 font-bold">{savedAccount.account_holder_name}</p>
               </div>
             </div>
-            <button onClick={deleteBankAccount} className="text-ds-red text-[10px] font-black">Hapus</button>
+            <button type="button" onClick={deleteBankAccount} className="ag-press text-ds-red text-[10px] font-black">Hapus</button>
           </div>
         ) : (
-          <button onClick={() => setShowBankForm(true)}
-            className="w-full py-3 rounded-2xl border border-dashed border-ds-border bg-ds-card text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-ds-green hover:text-ds-green transition-all">
+          <button type="button" onClick={() => setShowBankForm(true)}
+            className="ag-press w-full py-3 rounded-2xl border border-dashed border-ds-border bg-ds-card text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-ds-green hover:text-ds-green transition-all">
             + Tambah Rekening Bank
           </button>
         )}
       </div>
 
-      {/* Bank Form Modal */}
-      {showBankForm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowBankForm(false)}>
-          <div className="bg-ds-card rounded-t-[2rem] w-full max-w-lg p-6 pb-10 space-y-4 border-t border-ds-border shadow-ds-lg" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-black text-ds-ink">Tambah Rekening Bank</p>
-              <button onClick={() => setShowBankForm(false)}>
-                <X className="w-5 h-5 text-ds-ink3" />
-              </button>
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 block mb-1">Bank</label>
-              <select value={bankForm.bank_code} onChange={e => setBankForm(p => ({ ...p, bank_code: e.target.value }))} className={inputCls}>
-                <option value="">— Pilih Bank —</option>
-                {INDONESIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 block mb-1">Nomor Rekening</label>
-              <input type="text" value={bankForm.account_number} onChange={e => setBankForm(p => ({ ...p, account_number: e.target.value }))} className={inputCls} placeholder="1234567890" />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 block mb-1">Nama Pemilik Rekening</label>
-              <input type="text" value={bankForm.account_holder_name} onChange={e => setBankForm(p => ({ ...p, account_holder_name: e.target.value }))} className={inputCls} placeholder="Nama sesuai buku tabungan" />
-            </div>
-            <button
-              onClick={saveBankAccount}
-              disabled={!bankForm.bank_code || !bankForm.account_number || !bankForm.account_holder_name}
-              className="w-full py-3.5 rounded-xl bg-ds-green text-ds-on-green font-black text-xs uppercase tracking-widest shadow-ds-green disabled:opacity-40 hover:bg-ds-green-dk transition active:scale-95"
-            >
-              Simpan Rekening
-            </button>
+      {/* Bank Form Bottom Sheet */}
+      <AgBottomSheet
+        open={showBankForm}
+        onClose={() => setShowBankForm(false)}
+        title="Tambah Rekening Bank"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="text-2xs font-bold text-ds-ink3 block mb-1">Bank</label>
+            <select value={bankForm.bank_code} onChange={e => setBankForm(p => ({ ...p, bank_code: e.target.value }))} className={inputCls}>
+              <option value="">— Pilih Bank —</option>
+              {INDONESIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
+            </select>
           </div>
+          <div>
+            <label className="text-2xs font-bold text-ds-ink3 block mb-1">Nomor Rekening</label>
+            <input type="text" inputMode="numeric" value={bankForm.account_number} onChange={e => setBankForm(p => ({ ...p, account_number: e.target.value.replace(/\D/g, '') }))} className={inputCls} placeholder="1234567890" />
+          </div>
+          <div>
+            <label className="text-2xs font-bold text-ds-ink3 block mb-1">Nama Pemilik Rekening</label>
+            <input type="text" value={bankForm.account_holder_name} onChange={e => setBankForm(p => ({ ...p, account_holder_name: e.target.value }))} className={inputCls} placeholder="Nama sesuai buku tabungan" />
+          </div>
+          <AgButton
+            variant="primary"
+            onClick={saveBankAccount}
+            disabled={!bankForm.bank_code || bankForm.account_number.trim().length < 6 || !bankForm.account_holder_name.trim()}
+            className="w-full"
+          >
+            Simpan Rekening
+          </AgButton>
         </div>
-      )}
+      </AgBottomSheet>
 
       {/* Help and settings */}
       <div className="mx-5 mt-5">
@@ -754,14 +754,33 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
       </div>
 
-      <button type="button" onClick={() => setShowChangePassword(true)} className="mx-5 mt-4 w-[calc(100%-2.5rem)] h-12 rounded-xl border border-ds-border bg-ds-card text-ds-ink font-semibold text-sm flex items-center justify-center gap-2">
-        <LockKeyhole className="w-4 h-4" /> {t("Change Password", "Ubah Kata Sandi")}
-      </button>
+      <div className="mx-5 mt-4 grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowChangePassword(true)}
+          className="ag-press h-12 rounded-xl border border-ds-border bg-ds-card text-ds-ink font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
+        >
+          <LockKeyhole className="w-4 h-4 shrink-0" />
+          <span className="truncate">{t('Change Password', 'Ubah Sandi')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (agentId) markAgentPinLocked(agentId);
+            window.location.reload();
+          }}
+          className="ag-press h-12 rounded-xl border border-ds-green/30 bg-ds-green-tint text-ds-green font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
+        >
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span className="truncate">{t('Lock Portal (PIN)', 'Kunci Portal')}</span>
+        </button>
+      </div>
 
       {/* Logout */}
       <button
+        type="button"
         onClick={onLogout}
-        className="mx-5 mt-4 w-[calc(100%-2.5rem)] h-12 rounded-xl border border-ds-red-lt bg-ds-red-lt text-ds-red font-semibold text-sm active:bg-ds-red active:text-white transition-all flex items-center justify-center gap-2"
+        className="ag-press mx-5 mt-3 w-[calc(100%-2.5rem)] h-12 rounded-xl border border-ds-red-lt bg-ds-red-lt text-ds-red font-semibold text-sm active:bg-ds-red active:text-white transition-all flex items-center justify-center gap-2"
       >
         <LogOut className="w-4 h-4" />
         {t('Sign Out', 'Keluar')}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, ChevronDown, ChevronUp, Plus, Trash2, CheckCircle2, AlertTriangle, FileText, Heart, Upload, Loader2, Building2, Copy, KeyRound, FileDown, History, Pencil, ShieldOff, ShieldCheck, X, LayoutDashboard, Clock, FileCheck2, TrendingUp, Banknote, Users } from 'lucide-react';
 import { AdminKpiCard } from './adminUI';
+import { safeAdminUrl } from '../../services/adminSecurity';
 import {
   getAllB2BSubmissions,
   updateB2BSubmissionStatus,
@@ -622,16 +623,19 @@ function renderAddonsAndPlan(
   );
 }
 function renderPhotos(it: SpB2BBatchItem): React.ReactElement {
-  const photos = it.vehicle_photos ?? [];
+  const photos = (it.vehicle_photos ?? []).filter(p => Boolean(safeAdminUrl(p.url)));
   if (!photos.length) return <span className="text-ds-ink3">—</span>;
   return (
     <div className="flex items-center gap-0.5">
-      {photos.slice(0, 3).map((p, i) => (
-        <a key={i} href={p.url} target="_blank" rel="noreferrer" title={p.slot}>
-          {}
-          <img src={p.url} alt={`Foto ${p.slot ?? 'dokumen'}`} className="h-7 w-7 rounded-md object-cover border border-ds-border hover:scale-125 transition-transform" />
-        </a>
-      ))}
+      {photos.slice(0, 3).map((p, i) => {
+        const safeUrl = safeAdminUrl(p.url)!;
+        return (
+          <a key={i} href={safeUrl} target="_blank" rel="noopener noreferrer" title={p.slot}>
+            {}
+            <img src={safeUrl} alt={`Foto ${p.slot ?? 'dokumen'}`} className="h-7 w-7 rounded-md object-cover border border-ds-border hover:scale-125 transition-transform" />
+          </a>
+        );
+      })}
       {photos.length > 3 && (
         <span className="ml-1 text-2xs font-black text-ds-ink3">+{photos.length - 3}</span>
       )}
@@ -660,7 +664,9 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
     const res = await adminGetB2BBulkSourceUrl(batch.id);
     setDownloadingSource(false);
     if ('error' in res) { onToast(res.error); return; }
-    window.open(res.url, '_blank', 'noopener');
+    const safeUrl = safeAdminUrl(res.url);
+    if (!safeUrl) { onToast('Tautan unduhan tidak valid.'); return; }
+    window.open(safeUrl, '_blank', 'noopener,noreferrer');
   };
 
   // FIX v2.8.20 (audit 2026-11-11): admin sebelumnya tidak bisa melihat isi
@@ -903,8 +909,8 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
           {!detailLoading && detailPayment && (
             <p className="text-2xs text-ds-ink3 pt-1 border-t border-ds-border/60">
               Faktur terakhir: <span className="font-bold">{detailPayment.status ?? '—'}</span>
-              {detailPayment.invoice_url && (
-                <> · <a href={detailPayment.invoice_url} target="_blank" rel="noreferrer" className="font-bold text-ds-green hover:underline">buka tautan</a></>
+              {safeAdminUrl(detailPayment.invoice_url) && (
+                <> · <a href={safeAdminUrl(detailPayment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="font-bold text-ds-green hover:underline">buka tautan</a></>
               )}
             </p>
           )}

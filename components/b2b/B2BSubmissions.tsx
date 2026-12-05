@@ -1,21 +1,18 @@
-// B2BSubmissions — list of submissions as a Mercury-style data table.
-//
-// Was mobile-first stack of cards. For a corporate ops team scanning 20+
-// pending submissions on a laptop that layout meant scrolling the same
-// column of near-identical cards. The dashboard table surfaces more rows
-// per viewport, keeps status + company + product on one line, and opens
-// detail in a right-side panel instead of expanding in place.
+// B2BSubmissions — corporate submission list with animated filter tabs,
+// full structured detail side-panel (PIC + product parameters), and quick
+// navigation to Quotes or New Submission.
 
-import React, { useState, useEffect } from 'react';
-import { AlertTriangle, RefreshCw, FileCheck, FileText } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { AlertTriangle, RefreshCw, FileCheck, FileText, Plus, UserCheck, Layers } from 'lucide-react';
 import { Language } from '../../types';
 import {
   getB2BSubmissions, getAllB2BSubmissions, type SpB2BSubmission,
 } from '../../services/supabaseService';
+import { formatIDR } from '../car-wizard/WizardUI';
 import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput,
-  B2BSidePanel, B2BButton,
-  type B2BColumn, type B2BPillTone,
+  B2BSidePanel, B2BButton, B2BFilterTabs,
+  type B2BColumn, type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
 interface Props {
@@ -40,13 +37,28 @@ const PRODUCT_PILL_TONE: Record<string, B2BPillTone> = {
   FLEET_MV: 'info', BONDING: 'accent', GROUP_HEALTH: 'danger',
 };
 
-const FILTERS: Array<{ id: string; en: string; id_: string }> = [
-  { id: 'ALL',       en: 'All',         id_: 'Semua' },
-  { id: 'SUBMITTED', en: 'Awaiting',    id_: 'Menunggu' },
-  { id: 'REVIEWING', en: 'Reviewing',   id_: 'Dikaji' },
-  { id: 'QUOTED',    en: 'Quoted',      id_: 'Siap Tawaran' },
-  { id: 'ACCEPTED',  en: 'Accepted',    id_: 'Diterima' },
-];
+const MONEY_FIELDS = new Set(['fleet_value', 'contract_value', 'bond_amount', 'claim_limit']);
+const DATA_FIELD_LABELS: Record<string, [string, string]> = {
+  num_vehicles:  ['Vehicles', 'Jumlah Kendaraan'],
+  vehicle_types: ['Vehicle Types', 'Jenis Kendaraan'],
+  fleet_value:   ['Fleet Value', 'Nilai Armada'],
+  coverage_type: ['Coverage', 'Pertanggungan'],
+  locations:     ['Locations', 'Lokasi Operasional'],
+  bond_type:     ['Bond Type', 'Jenis Jaminan'],
+  project_name:  ['Project', 'Nama Proyek'],
+  project_owner: ['Project Owner', 'Pemilik Proyek'],
+  contract_value:['Contract Value', 'Nilai Kontrak'],
+  bond_amount:   ['Bond Amount', 'Nilai Jaminan'],
+  bond_period:   ['Bond Period (days)', 'Periode Jaminan (hari)'],
+  num_employees: ['Employees', 'Jumlah Karyawan'],
+  age_min:       ['Min Age', 'Usia Min'],
+  age_max:       ['Max Age', 'Usia Maks'],
+  dependants:    ['Dependants', 'Tanggungan'],
+  benefit_plan:  ['Benefit Plan', 'Paket Manfaat'],
+  claim_limit:   ['Annual Limit', 'Limit Klaim/Orang'],
+  npwp:          ['NPWP', 'NPWP'],
+  industry:      ['Industry', 'Industri'],
+};
 
 const fmtDate = (iso: string, lang: Language) =>
   new Date(iso).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', {
@@ -89,9 +101,26 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
     return () => window.clearInterval(timer);
   }, []);
 
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { ALL: submissions.length };
+    for (const s of submissions) c[s.status] = (c[s.status] ?? 0) + 1;
+    return c;
+  }, [submissions]);
+
+  const filterOptions: B2BFilterOption[] = useMemo(() => [
+    { id: 'ALL',       label: t('All', 'Semua'),            count: counts.ALL ?? 0 },
+    { id: 'SUBMITTED', label: t('Awaiting', 'Menunggu'),    count: counts.SUBMITTED ?? 0 },
+    { id: 'REVIEWING', label: t('Reviewing', 'Dikaji'),     count: counts.REVIEWING ?? 0 },
+    { id: 'QUOTED',    label: t('Quoted', 'Siap Tawaran'),  count: counts.QUOTED ?? 0 },
+    { id: 'ACCEPTED',  label: t('Accepted', 'Diterima'),    count: counts.ACCEPTED ?? 0 },
+    { id: 'REJECTED',  label: t('Rejected', 'Ditolak'),     count: counts.REJECTED ?? 0 },
+  ], [counts, lang]);
+
   const filtered = submissions
     .filter(s => filter === 'ALL' || s.status === filter)
-    .filter(s => !search || s.company_name.toLowerCase().includes(search.toLowerCase()))
+    .filter(s => !search ||
+      s.company_name.toLowerCase().includes(search.toLowerCase()) ||
+      s.id.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const columns: B2BColumn<SpB2BSubmission>[] = [
@@ -100,7 +129,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
       render: (s) => (
         <div>
           <div className="font-bold text-slate-900 truncate max-w-[220px]">{s.company_name}</div>
-          <div className="text-[10px] text-slate-400 mt-0.5">#{s.id.slice(0, 8)}</div>
+          <div className="text-2xs text-slate-400 font-mono mt-0.5">#{s.id.slice(0, 8)}</div>
         </div>
       ),
     },
@@ -126,6 +155,9 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
   ];
 
   const detailStatus = selected ? (STATUS_MAP[selected.status] ?? null) : null;
+  const submissionEntries = selected?.submission_data
+    ? Object.entries(selected.submission_data).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+    : [];
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
@@ -133,26 +165,26 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
         <B2BSectionHeader
           title={allClients ? t('All Client Submissions', 'Ajuan Semua Klien') : t('My Submissions', 'Pengajuan Saya')}
           subtitle={t(`${filtered.length} of ${submissions.length} total`,
-                       `${filtered.length} dari ${submissions.length} total`)}
-          action={<B2BSearchInput value={search} onChange={setSearch} placeholder={t('Search company…', 'Cari perusahaan…')} className="w-48 lg:w-64" />}
+                      `${filtered.length} dari ${submissions.length} total`)}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <B2BSearchInput value={search} onChange={setSearch} placeholder={t('Search company…', 'Cari perusahaan…')} className="w-48 lg:w-64" />
+              {!allClients && (
+                <B2BButton variant="primary" icon={Plus} onClick={() => onNavigate('new-single')}>
+                  {t('New Request', 'Ajuan Baru')}
+                </B2BButton>
+              )}
+            </div>
+          }
         />
 
-        {/* Filter chips — carries status filtering, kept on one row */}
-        <div className="flex gap-1.5 overflow-x-auto b2b-scroll pb-2 mb-3 -mx-1 px-1">
-          {FILTERS.map(f => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${
-                filter === f.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white/60 text-slate-600 hover:bg-indigo-50'
-              }`}
-            >
-              {lang === Language.EN ? f.en : f.id_}
-            </button>
-          ))}
-        </div>
+        <B2BFilterTabs
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+          layoutId="b2b-submissions-filter"
+          className="mb-3"
+        />
 
         {loadError ? (
           <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 flex items-start gap-3">
@@ -198,7 +230,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
         {selected && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</span>
+              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">Status</span>
               {detailStatus && (
                 <B2BPill tone={detailStatus.tone}>
                   {lang === Language.EN ? detailStatus.en : detailStatus.id}
@@ -212,9 +244,40 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
               <DetailRow label={t('Submitted', 'Tgl Ajuan')} value={fmtDate(selected.created_at, lang)} />
             </div>
 
+            {(selected.pic_name || selected.pic_email || selected.pic_phone) && (
+              <div className="border-t border-slate-200/70 pt-3 space-y-2">
+                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                  <UserCheck size={11} /> {t('PIC Contact', 'Kontak PIC')}
+                </span>
+                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
+                  {selected.pic_name && <DetailRow label={t('Name', 'Nama')} value={selected.pic_name} />}
+                  {selected.pic_phone && <DetailRow label={t('Phone', 'Telepon')} value={selected.pic_phone} />}
+                  {selected.pic_email && <DetailRow label="Email" value={selected.pic_email} />}
+                </div>
+              </div>
+            )}
+
+            {submissionEntries.length > 0 && (
+              <div className="border-t border-slate-200/70 pt-3 space-y-2">
+                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                  <Layers size={11} /> {t('Submitted Details', 'Rincian Pengajuan')}
+                </span>
+                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
+                  {submissionEntries.map(([k, v]) => {
+                    const pair = DATA_FIELD_LABELS[k];
+                    const label = pair ? (lang === Language.EN ? pair[0] : pair[1]) : k.replace(/_/g, ' ');
+                    const formatted = MONEY_FIELDS.has(k) && Number.isFinite(Number(v))
+                      ? formatIDR(Number(v))
+                      : String(v);
+                    return <DetailRow key={k} label={label} value={formatted} />;
+                  })}
+                </div>
+              </div>
+            )}
+
             {selected.admin_notes && (
               <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
+                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
                   <FileText size={11} />
                   {t('Admin Notes', 'Catatan Admin')}
                 </span>
@@ -234,7 +297,7 @@ const DetailRow: React.FC<{ label: string; value: string; mono?: boolean }> = ({
   <div className="flex items-start justify-between gap-3">
     <span className="text-xs text-slate-500">{label}</span>
     <span
-      className={`text-xs font-bold text-slate-900 text-right ${mono ? 'font-mono tabular-nums text-[11px]' : ''}`}
+      className={`text-xs font-bold text-slate-900 text-right break-all ${mono ? 'font-mono tabular-nums text-2xs' : ''}`}
       style={mono ? { fontFamily: '"JetBrains Mono",monospace' } : undefined}
     >
       {value}

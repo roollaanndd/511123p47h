@@ -17,6 +17,7 @@
 //   - Esc untuk close (document listener, dibersihkan saat unmount)
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export type AdminModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 export type AdminModalTone = 'default' | 'prominent';
@@ -84,6 +85,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   id,
 }) => {
   const titleId = useAutoId(id ?? 'admin-modal');
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!dismissible) return;
@@ -99,15 +101,21 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       className="fixed inset-0 flex items-center justify-center p-3 sm:p-5"
       style={{ zIndex }}
     >
-      <div
-        className={`absolute inset-0 ${BACKDROP_CLS[tone]} transition-opacity`}
+      <motion.div
+        initial={reduce ? { opacity: 1 } : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.16 }}
+        className={`absolute inset-0 ${BACKDROP_CLS[tone]}`}
         onClick={dismissible ? onClose : undefined}
         aria-hidden="true"
       />
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        initial={reduce ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 32 }}
         className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl shadow-[0_24px_80px_rgba(15,23,42,0.22)] overflow-hidden`}
       >
         {/* Header: non-scroll, dengan close button */}
@@ -149,7 +157,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             {footer}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 };

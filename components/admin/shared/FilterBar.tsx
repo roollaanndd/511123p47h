@@ -7,7 +7,8 @@
 // A later PR wires this into more admin views; PolicyOrdersAdmin is the
 // first production consumer (see git history for that migration).
 import React from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { RefreshCw, Search, X } from 'lucide-react';
+import { triggerAdminRipple } from '../dashboard/ui';
 
 export interface FilterChip {
   id: string;
@@ -36,13 +37,23 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   <div className="flex gap-3 flex-wrap items-center">
     {onSearchChange && (
       <div className="relative flex-1 min-w-48">
-        <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-ink3" />
+        <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         <input
           value={search ?? ''}
           onChange={e => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder ?? 'Cari…'}
-          className="w-full pl-10 pr-4 py-2.5 bg-ds-card2 border border-ds-border rounded-2xl text-sm text-ds-ink transition-colors duration-150 hover:border-ds-ink3/40 focus:outline-none focus:border-ds-admin-forest focus:ring-2 focus:ring-ds-admin-forest/15"
+          className="w-full pl-10 pr-9 py-2.5 bg-ds-card2 border border-ds-border rounded-2xl text-sm text-ds-ink transition-colors duration-150 hover:border-ds-ink3/40 focus:outline-none focus:border-ds-admin-forest focus:ring-2 focus:ring-ds-admin-forest/15"
         />
+        {search && (
+          <button
+            type="button"
+            onClick={() => onSearchChange('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-ds-ink3 hover:text-ds-ink hover:bg-ds-border/40 transition-colors"
+          >
+            <X size={13} />
+          </button>
+        )}
       </div>
     )}
     <div className="flex gap-2 flex-wrap">
@@ -50,10 +61,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <button
           key={chip.id}
           type="button"
-          onClick={() => onActiveChange(chip.id)}
+          onClick={(e) => { triggerAdminRipple(e); onActiveChange(chip.id); }}
           aria-pressed={active === chip.id}
-          className={`px-3 py-2 rounded-full text-2xs font-black uppercase tracking-widest transition-all duration-150 ease-out ${
-            active === chip.id ? 'bg-ds-admin-forest text-white' : 'bg-ds-card2 text-ds-ink3 hover:bg-ds-border/40'
+          className={`adm-ripple adm-press px-3 py-2 rounded-full text-2xs font-black uppercase tracking-widest transition-all duration-150 ease-out ${
+            active === chip.id ? 'bg-ds-admin-forest text-white shadow-sm' : 'bg-ds-card2 text-ds-ink3 hover:bg-ds-border/40'
           }`}
         >
           {chip.label}
@@ -65,9 +76,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     {onRefresh && (
       <button
         type="button"
-        onClick={onRefresh}
+        onClick={(e) => { triggerAdminRipple(e); onRefresh(); }}
         aria-label="Muat ulang"
-        className="w-9 h-9 flex-shrink-0 rounded-full bg-ds-card2 flex items-center justify-center text-ds-ink3 transition-colors duration-150 hover:text-ds-ink hover:bg-ds-border/40"
+        className="adm-ripple adm-press w-9 h-9 flex-shrink-0 rounded-full bg-ds-card2 flex items-center justify-center text-ds-ink3 transition-colors duration-150 hover:text-ds-ink hover:bg-ds-border/40"
       >
         <RefreshCw size={14} className={`transition-transform ${refreshing ? 'animate-spin' : ''}`} />
       </button>
