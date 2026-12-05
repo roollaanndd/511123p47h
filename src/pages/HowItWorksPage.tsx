@@ -1,19 +1,19 @@
 import React from 'react';
 import { ArrowRight, MessageSquare, Search, Shield, HeartHandshake, BarChart2, Leaf } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
-import { SitePageProps, useT, useSiteTheme, Reveal, PromoBanners, SectionLabel, useWebsiteConfig } from './site/siteKit';
+import { SitePageProps, useT, useSiteTheme, Reveal, PromoBanners, SectionLabel, useWebsiteConfig, SITE_ICON_STROKE } from './site/siteKit';
 
 const HowItWorksPage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
-  const { cardBg, cardBorder, cardShadow, textMuted, textMain, videoBg2, videoBg3, accent } = th;
+  const { cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
   const config = useWebsiteConfig('how_it_works');
 
   const STEPS = [
     { n: '01', icon: MessageSquare, color: accent,    title: config?.headline || t('Ceritakan Kebutuhanmu', 'Share Your Needs'), desc: t('Ceritain kebutuhan perlindunganmu ke agen kami yang berpengalaman, atau langsung lewat platform digital kami yang simpel.', 'Consult your protection needs with our experienced agents or through our easy-to-use digital platform.') },
-    { n: '02', icon: Search,        color: '#2563eb', title: t('Temukan yang Tepat', 'Find the Right Fit'),        desc: t('Kami membandingkan puluhan opsi dari berbagai insurer dan mempresentasikan pilihan yang paling sesuai profil risikomu.', 'We compare dozens of options from various insurers and present the choices most suited to your risk profile.') },
+    { n: '02', icon: Search,        color: '#2563eb', title: t('Temukan yang Tepat', 'Find the Right Fit'),        desc: t('Kami membandingkan opsi dari mitra insurer berizin OJK dan mempresentasikan pilihan yang paling sesuai profil risikomu.', 'We compare options from OJK-licensed partner insurers and present the choices most suited to your risk profile.') },
     { n: '03', icon: Shield,        color: '#7c3aed', title: t('Terlindungi dengan Tenang', 'Protected with Ease'), desc: t('Polis aktif dan sepenuhnya dikelola secara digital. Kami tetap hadir mendampingi sepanjang perjalanan perlindunganmu.', 'Policy active and fully managed digitally. We remain present throughout your protection journey.') },
   ];
 
@@ -43,25 +43,21 @@ const HowItWorksPage: React.FC<SitePageProps> = (props) => {
       <section className="pb-28 px-5" style={{ background: videoBg2, borderTop: `1px solid ${cardBorder}` }}>
         <div className="max-w-5xl mx-auto pt-16">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 relative">
-            {/* Connector line */}
             <div className="hidden md:block absolute top-8 left-[22%] right-[22%] h-px"
               style={{ background: `linear-gradient(to right, transparent, ${accent}40, ${accent}40, transparent)` }} />
             {STEPS.map((step, i) => {
               const Icon = step.icon;
               return (
-                <Reveal key={step.n} delay={i * 120}>
+                <Reveal key={step.n} delay={i * 110}>
                   <div className="group relative flex flex-col items-center text-center pt-8">
-                    {/* Giant ordinal watermark */}
                     <div className="transition-opacity duration-300 group-hover:opacity-[0.12]" style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', fontSize: '7rem', fontWeight: 900, lineHeight: 1, color: step.color, opacity: 0.07, pointerEvents: 'none', userSelect: 'none', whiteSpace: 'nowrap' }}>
                       {step.n}
                     </div>
-                    {/* Solid circle icon */}
                     <div className="relative mb-7 z-10">
-                      {/* Pulsing halo */}
                       <div className="absolute inset-0 rounded-full transition-transform duration-500 group-hover:scale-150" style={{ background: step.color, opacity: 0.18, filter: 'blur(10px)' }} />
                       <div className="relative w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
                         style={{ background: step.color }}>
-                        <Icon size={26} color="#fff" />
+                        <Icon size={25} strokeWidth={SITE_ICON_STROKE} color="#fff" />
                       </div>
                     </div>
                     <h3 className="text-lg font-bold mb-2.5" style={{ color: textMain }}>{step.title}</h3>
@@ -87,16 +83,15 @@ const HowItWorksPage: React.FC<SitePageProps> = (props) => {
           </Reveal>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {PILLARS.map((p, i) => (
-              <Reveal key={p.title} delay={i * 100}>
-                <div className="spx-card spx-sheen p-8 rounded-2xl h-full flex flex-col"
-                  style={{ background: cardBg, borderLeft: `4px solid ${p.accent}`, boxShadow: cardShadow, ['--spx-accent' as string]: p.accent }}>
-                  {/* Faded ordinal watermark */}
+              <Reveal key={p.title} delay={i * 90}>
+                <div className="site-card spx-sheen p-8 h-full flex flex-col overflow-hidden"
+                  style={{ borderLeft: `4px solid ${p.accent}`, ['--spx-accent' as string]: p.accent }}>
                   <div style={{ position: 'absolute', top: -8, right: 16, fontSize: '5rem', fontWeight: 900, lineHeight: 1, color: p.accent, opacity: 0.06, pointerEvents: 'none', userSelect: 'none' }}>
                     {p.n}
                   </div>
                   <div className="w-11 h-11 rounded-full flex items-center justify-center mb-5 flex-shrink-0"
                     style={{ background: p.accent }}>
-                    <p.Icon size={20} color="#fff" />
+                    <p.Icon size={20} strokeWidth={SITE_ICON_STROKE} color="#fff" />
                   </div>
                   <h3 className="text-lg font-bold mb-3" style={{ color: textMain }}>{p.title}</h3>
                   <p className="text-sm leading-relaxed mb-5 flex-1" style={{ color: textMuted }}>{p.desc}</p>
@@ -127,33 +122,33 @@ const HowItWorksPage: React.FC<SitePageProps> = (props) => {
             </div>
           </Reveal>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Reveal delay={0}><PromoBanners onSignIn={onSignIn} /></Reveal>
-            <Reveal delay={100}>
-              <div className="spx-card spx-grid spx-sheen rounded-2xl h-full flex flex-col overflow-hidden" style={{ minHeight: 300, background: accent, ['--spx-accent' as string]: accent }}>
+            <Reveal delay={0}><PromoBanners onSignIn={onSignIn} lang={lang} /></Reveal>
+            <Reveal delay={90}>
+              <div className="site-shell spx-grid spx-sheen h-full flex flex-col overflow-hidden" style={{ minHeight: 300, background: accent, borderColor: 'transparent', ['--spx-accent' as string]: accent }}>
                 <div className="spx-grid-tex" style={{ ['--spx-accent' as string]: '#ffffff' }} />
                 <div className="p-8 flex flex-col flex-1 justify-center">
-                  <p style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgba(255,255,255,0.6)', letterSpacing: '0.3em', marginBottom: 14 }}>
+                  <p style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgba(255,255,255,0.68)', letterSpacing: '0.3em', marginBottom: 14 }}>
                     {t('MULAI SEKARANG', 'START NOW')}
                   </p>
                   <h3 className="text-2xl font-bold leading-tight mb-4" style={{ color: '#ffffff' }}>
                     {t('Pertama kali', 'First time')}{' '}
-                    <span style={{ color: 'rgba(255,255,255,0.75)' }}>{t('bersama SurePath?', 'with SurePath?')}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.78)' }}>{t('bersama SurePath?', 'with SurePath?')}</span>
                   </h3>
-                  <p className="text-sm leading-relaxed mb-6" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  <p className="text-sm leading-relaxed mb-6" style={{ color: 'rgba(255,255,255,0.86)' }}>
                     {t('Mulai dengan konsultasi gratis 30 menit bareng agen kami. Santai aja — nggak ada tekanan, nggak ada komitmen.', 'Start with a free 30-minute consultation. No commitment, no pressure.')}
                   </p>
                   <ul className="space-y-2 mb-7">
                     {[t('Analisis kebutuhan perlindunganmu', 'Analyze your protection needs'), t('Perbandingan produk yang relevan', 'Relevant product comparison'), t('Estimasi biaya yang transparan', 'Transparent cost estimate')].map(item => (
-                      <li key={item} className="flex items-center gap-2 text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'rgba(255,255,255,0.6)' }} />
+                      <li key={item} className="flex items-center gap-2 text-sm" style={{ color: 'rgba(255,255,255,0.88)' }}>
+                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'rgba(255,255,255,0.65)' }} />
                         {item}
                       </li>
                     ))}
                   </ul>
-                  <button onClick={onSignIn}
-                    className="self-start flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all hover:scale-[1.03]"
-                    style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff', backdropFilter: 'blur(8px)' }}>
-                    {t('Jadwalkan Konsultasi', 'Schedule Consultation')} <ArrowRight size={14} />
+                  <button type="button" data-pressable onClick={onSignIn}
+                    className="self-start flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all hover:opacity-95"
+                    style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff', backdropFilter: 'blur(8px)' }}>
+                    {t('Jadwalkan Konsultasi', 'Schedule Consultation')} <ArrowRight size={14} strokeWidth={SITE_ICON_STROKE} />
                   </button>
                 </div>
               </div>

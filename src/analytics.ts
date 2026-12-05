@@ -28,6 +28,7 @@ export type TrackedEvent =
   | 'calculator_cta_click'    // CTA setelah hasil kalkulator
   | 'whatsapp_click'          // tombol WhatsApp melayang
   | 'contact_form_submit'     // formulir kontak terkirim ke server
+  | 'ecosystem_click'         // kartu ekosistem (Personal / Mitra / B2B)
   | 'install_app_click';      // tombol Install App / PWA
 
 /**

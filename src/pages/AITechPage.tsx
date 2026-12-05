@@ -5,7 +5,7 @@ import {
   EyeOff, ShieldCheck, UserCheck, Info,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
-import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel } from './site/siteKit';
+import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, SITE_ICON_STROKE } from './site/siteKit';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // /ai — "Teknologi AI SurePath"
@@ -21,7 +21,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, navigate, lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
-  const { cardBg, cardBorder, cardShadow, textMuted, textMain, videoBg2, videoBg3, accent } = th;
+  const { cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
   // Capabilities that are live and wired in the product today.
   const CAPABILITIES = [
@@ -212,13 +212,13 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {CAPABILITIES.map((c, i) => (
-              <Reveal key={c.title} delay={i * 50}>
-                <div className="spx-card rounded-2xl h-full p-7 flex flex-col"
-                  style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow, ['--spx-accent' as string]: c.color }}>
+              <Reveal key={c.title} delay={i * 45}>
+                <div className="site-card h-full p-7 flex flex-col"
+                  style={{ ['--spx-accent' as string]: c.color }}>
                   <div className="flex items-start gap-4 mb-4">
-                    <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ background: `${c.color}14`, border: `1px solid ${c.color}30` }}>
-                      <c.Icon size={20} style={{ color: c.color }} />
+                    <div className="w-11 h-11 site-card-inner flex items-center justify-center flex-shrink-0"
+                      style={{ background: `${c.color}14`, borderColor: `${c.color}32` }}>
+                      <c.Icon size={20} strokeWidth={SITE_ICON_STROKE} style={{ color: c.color }} />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-bold text-base leading-tight mb-1" style={{ color: textMain }}>{c.title}</h3>
@@ -245,9 +245,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
 
           <div className="space-y-3">
             {BEFORE_AFTER.map((row, i) => (
-              <Reveal key={row.step} delay={i * 60}>
-                <div className="rounded-2xl p-6 grid grid-cols-1 md:grid-cols-[1fr_1.3fr_1.3fr] gap-4 md:gap-6 md:items-center"
-                  style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+              <Reveal key={row.step} delay={i * 55}>
+                <div className="site-card p-6 grid grid-cols-1 md:grid-cols-[1fr_1.3fr_1.3fr] gap-4 md:gap-6 md:items-center">
                   <p className="font-bold text-sm" style={{ color: textMain }}>{row.step}</p>
                   <div className="flex items-start gap-2.5">
                     <span className="text-2xs font-bold uppercase tracking-[0.18em] mt-1 flex-shrink-0" style={{ color: textMuted, opacity: 0.7 }}>
@@ -286,12 +285,11 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {SAFEGUARDS.map((sg, i) => (
-              <Reveal key={sg.title} delay={i * 50}>
-                <div className="rounded-2xl h-full p-6"
-                  style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}>
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
-                    style={{ background: `${accent}14`, border: `1px solid ${accent}28` }}>
-                    <sg.Icon size={18} style={{ color: accent }} />
+              <Reveal key={sg.title} delay={i * 45}>
+                <div className="site-card h-full p-6">
+                  <div className="w-10 h-10 site-card-inner flex items-center justify-center mb-4"
+                    style={{ background: 'var(--site-accent-soft)', borderColor: 'var(--site-border-alpha-strong)' }}>
+                    <sg.Icon size={18} strokeWidth={SITE_ICON_STROKE} style={{ color: accent }} />
                   </div>
                   <h3 className="font-bold text-sm mb-2 leading-tight" style={{ color: textMain }}>{sg.title}</h3>
                   <p className="text-sm leading-relaxed" style={{ color: textMuted }}>{sg.desc}</p>
@@ -300,21 +298,19 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
             ))}
           </div>
 
-          {/* Honest note + link to the T&C clause that already discloses this */}
           <Reveal>
-            <div className="mt-10 flex items-start gap-3 p-6 rounded-2xl"
-              style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
-              <Info size={16} className="flex-shrink-0 mt-0.5" style={{ color: textMuted }} />
+            <div className="site-card mt-10 flex items-start gap-3 p-6">
+              <Info size={16} strokeWidth={SITE_ICON_STROKE} className="flex-shrink-0 mt-0.5" style={{ color: textMuted }} />
               <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
                 {t(
                   'Perlu jujur: sistem AI bisa keliru. Karena itu setiap hasil pembacaan dokumen dapat Anda koreksi, setiap estimasi biaya bersifat indikatif, dan keputusan final atas polis maupun klaim tetap berada pada perusahaan asuransi berizin OJK yang menerbitkan polis Anda. Rincian penggunaan AI juga kami cantumkan di ',
                   'To be straightforward: AI systems can be wrong. That is why every document reading is editable by you, every cost estimate is indicative, and the final decision on a policy or claim remains with the OJK-licensed insurer that issues your policy. The details of our AI use are also set out in our ',
                 )}
-                <button onClick={() => navigate('/terms')} className="font-bold underline underline-offset-2" style={{ color: accent }}>
+                <button type="button" onClick={() => navigate('/terms')} className="font-bold underline underline-offset-2" style={{ color: accent }}>
                   {t('Syarat & Ketentuan', 'Terms & Conditions')}
                 </button>
                 {t(' dan ', ' and ')}
-                <button onClick={() => navigate('/privacy')} className="font-bold underline underline-offset-2" style={{ color: accent }}>
+                <button type="button" onClick={() => navigate('/privacy')} className="font-bold underline underline-offset-2" style={{ color: accent }}>
                   {t('Kebijakan Privasi', 'Privacy Policy')}
                 </button>
                 {t('.', '.')}
@@ -339,15 +335,15 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
               )}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button onClick={() => navigate('/kalkulator')}
-                className="flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.03] active:scale-95"
+              <button type="button" data-pressable onClick={() => navigate('/kalkulator')}
+                className="flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:brightness-110"
                 style={{ background: accent }}>
-                {t('Hitung Premi Gratis', 'Calculate Premium Free')} <ArrowRight size={15} />
+                {t('Hitung Premi Gratis', 'Calculate Premium Free')} <ArrowRight size={15} strokeWidth={SITE_ICON_STROKE} />
               </button>
-              <button onClick={onSignIn}
-                className="flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold transition-all hover:scale-[1.03] active:scale-95"
-                style={{ background: cardBg, border: `1px solid ${cardBorder}`, color: textMain }}>
-                {t('Mulai Pengajuan', 'Start a Submission')} <ArrowRight size={15} />
+              <button type="button" data-pressable onClick={onSignIn}
+                className="flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold transition-all site-alpha-border hover:opacity-90"
+                style={{ background: 'var(--site-surface)', color: textMain }}>
+                {t('Mulai Pengajuan', 'Start a Submission')} <ArrowRight size={15} strokeWidth={SITE_ICON_STROKE} />
               </button>
             </div>
           </Reveal>
