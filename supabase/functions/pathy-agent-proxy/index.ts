@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: `Kamu adalah Pathy, asisten AI SurePath. 
+            content: `Kamu adalah Pathy, asisten AI SurePath.
 Aturan wajib:
 - Hanya menjawab terkait asuransi dan layanan SurePath.
 - Jangan pernah memproses pembayaran, mencairkan dana, mengubah polis/klaim.
