@@ -9,6 +9,7 @@ import { useT } from '../../src/i18n';
 import { APP_VERSION } from '../../src/version';
 import { getInsurerDashboard, insurerLogout, type InsurerProfile as InsurerProfileData } from '../../services/insurerService';
 import ModuleIcon from '../shared/ModuleIcon';
+import { triggerAdminRipple } from '../admin/dashboard/ui';
 
 interface Props {
   authToken: string;
@@ -80,31 +81,36 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
 
   return (
     <div className="px-5 pt-5 space-y-6 pb-4">
-      {/* Profile card — bank-style gradient banner (emerald identity) */}
-      <div className="relative overflow-hidden rounded-[1.75rem] p-5 text-white"
-        style={{ background: 'linear-gradient(120deg, #0B1120 0%, #064e3b 55%, #065f46 100%)', boxShadow: '0 16px 44px -14px rgba(11,17,32,0.55)' }}>
-        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.30) 0%, transparent 70%)' }} />
-        <svg aria-hidden className="absolute right-0 bottom-0 h-4/5 opacity-[0.10] pointer-events-none" viewBox="0 0 200 140" fill="none">
+      {/* Profile card — aligned with Admin Dashboard forest-emerald hero */}
+      <div
+        className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+      >
+        <div
+          aria-hidden
+          className="absolute -top-12 -right-12 w-48 h-48 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(227,239,38,0.16) 0%, transparent 70%)' }}
+        />
+        <svg aria-hidden className="absolute right-0 bottom-0 h-4/5 opacity-[0.12] pointer-events-none" viewBox="0 0 200 140" fill="none">
           <circle cx="185" cy="130" r="76" stroke="#fff" strokeWidth="1.2" />
           <circle cx="185" cy="130" r="50" stroke="#fff" strokeWidth="1.2" />
         </svg>
         <div className="relative z-10 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center ring-4 ring-white/15"
-            style={{ background: 'linear-gradient(135deg, #10b981, #047857)' }}>
-            <ModuleIcon id="insurers" size={48} />
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center ring-4 ring-white/15 bg-white/10 backdrop-blur-sm">
+            <ModuleIcon id="insurers" size={44} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-2xs font-bold uppercase tracking-wider text-white/70">Mitra Asuransi</p>
-            <p className="text-lg font-black tracking-tight truncate">{profile?.name ?? insurerName}</p>
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Mitra Asuransi</p>
+            <p className="text-lg font-black tracking-tight truncate mt-0.5">{profile?.name ?? insurerName}</p>
             {profile?.pic_name && (
               <p className="text-xs text-white/80 truncate mt-0.5">PIC: {profile.pic_name}</p>
             )}
-            <div className="flex items-center gap-2 mt-2">
-              <span className="bg-white/15 backdrop-blur px-2 py-0.5 rounded-full text-2xs font-bold">
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="bg-ds-admin-lime/20 border border-ds-admin-lime/30 text-ds-admin-lime backdrop-blur px-2.5 py-0.5 rounded-full text-2xs font-bold">
                 Active
               </span>
               {tokenExpiry && (
-                <span className="bg-white/15 backdrop-blur px-2 py-0.5 rounded-full text-2xs font-bold">
+                <span className="bg-white/15 border border-white/15 backdrop-blur px-2.5 py-0.5 rounded-full text-2xs font-bold">
                   Token: {new Date(tokenExpiry).toLocaleDateString('id-ID')}
                 </span>
               )}
@@ -117,22 +123,22 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       {profile && (
         <div>
           <SectionLabel>Kontak PIC</SectionLabel>
-          <div className="bg-ds-card border border-ds-border rounded-2xl divide-y divide-ds-border overflow-hidden">
+          <div className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm divide-y divide-ds-border overflow-hidden">
             {profile.pic_name && (
               <div className="flex items-center gap-3 p-4">
-                <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center"><User size={16} className="text-ds-ink2" /></div>
+                <div className="w-9 h-9 rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center"><User size={16} /></div>
                 <div className="flex-1"><p className="text-sm font-bold text-ds-ink">{profile.pic_name}</p><p className="text-xs text-ds-ink3">Nama PIC</p></div>
               </div>
             )}
             {profile.pic_email && (
               <div className="flex items-center gap-3 p-4">
-                <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center"><Mail size={16} className="text-ds-ink2" /></div>
+                <div className="w-9 h-9 rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center"><Mail size={16} /></div>
                 <div className="flex-1"><p className="text-sm font-bold text-ds-ink break-all">{profile.pic_email}</p><p className="text-xs text-ds-ink3">Email PIC</p></div>
               </div>
             )}
             {profile.pic_phone && (
               <div className="flex items-center gap-3 p-4">
-                <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center"><Phone size={16} className="text-ds-ink2" /></div>
+                <div className="w-9 h-9 rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center"><Phone size={16} /></div>
                 <div className="flex-1"><p className="text-sm font-bold text-ds-ink">{profile.pic_phone}</p><p className="text-xs text-ds-ink3">Telepon PIC</p></div>
               </div>
             )}
@@ -146,9 +152,13 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       {/* Pengaturan */}
       <div>
         <SectionLabel>Pengaturan</SectionLabel>
-        <div className="bg-ds-card border border-ds-border rounded-2xl divide-y divide-ds-border overflow-hidden">
-          <button onClick={onToggleDark} className="w-full flex items-center gap-3 p-4 hover:bg-ds-card2 active:scale-[0.99] transition-all">
-            <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center">
+        <div className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm divide-y divide-ds-border overflow-hidden">
+          <button
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); onToggleDark(); }}
+            className="adm-ripple adm-press w-full flex items-center gap-3 p-4 hover:bg-ds-card2 transition-all"
+          >
+            <div className="w-9 h-9 rounded-xl bg-ds-card2 flex items-center justify-center">
               {darkMode ? <Sun size={16} className="text-ds-amber" /> : <Moon size={16} className="text-ds-ink2" />}
             </div>
             <span className="flex-1 text-left text-sm font-bold text-ds-ink">{darkMode ? 'Mode Terang' : 'Mode Gelap'}</span>
@@ -160,10 +170,10 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       {/* PWA Install */}
       <div>
         <SectionLabel>Pasang Aplikasi (PWA)</SectionLabel>
-        <div className="bg-ds-card border border-ds-border rounded-2xl p-4">
+        <div className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm p-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center shrink-0">
-              <Smartphone size={18} className="text-ds-green" />
+            <div className="w-10 h-10 rounded-xl bg-ds-admin-lime-tint flex items-center justify-center shrink-0">
+              <Smartphone size={18} className="text-ds-admin-forest" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">{isStandalone ? 'Aplikasi sudah terpasang' : 'Pasang Insurer Portal di perangkat'}</p>
@@ -172,17 +182,18 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
               </p>
               {!isStandalone && (
                 <button
-                  onClick={handleInstall}
+                  type="button"
+                  onClick={(e) => { triggerAdminRipple(e); void handleInstall(); }}
                   disabled={!canInstall}
-                  className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-white active:scale-95 transition-transform disabled:opacity-60"
+                  className="adm-ripple adm-press mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold bg-ds-admin-forest text-white disabled:opacity-60"
                 >
                   <Download size={13} />{canInstall ? 'Pasang Sekarang' : 'Tambahkan ke Layar Utama'}
                 </button>
               )}
               {!canInstall && !isStandalone && (
-                <div className="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                <div className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
                   <p className="text-2xs text-amber-700 dark:text-amber-400 leading-relaxed flex items-start gap-1.5">
-                    <AlertTriangle size={10} className="shrink-0 mt-0.5" />
+                    <AlertTriangle size={12} className="shrink-0 mt-0.5" />
                     <span>iOS Safari: tap Share → Add to Home Screen. Chrome Android: menu ⋮ → Add to Home screen.</span>
                   </p>
                 </div>
@@ -195,16 +206,16 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       {/* Info */}
       <div>
         <SectionLabel>Keamanan & Info</SectionLabel>
-        <div className="bg-ds-card border border-ds-border rounded-2xl divide-y divide-ds-border overflow-hidden">
+        <div className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm divide-y divide-ds-border overflow-hidden">
           <div className="flex items-center gap-3 p-4">
-            <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center"><Shield size={16} className="text-ds-green" /></div>
+            <div className="w-9 h-9 rounded-xl bg-ds-admin-lime-tint flex items-center justify-center"><Shield size={16} className="text-ds-admin-forest" /></div>
             <div className="flex-1">
               <p className="text-sm font-bold text-ds-ink">Sesi Aman</p>
               <p className="text-xs text-ds-ink3">Token-based auth · rolling 7-day</p>
             </div>
           </div>
           <div className="flex items-center gap-3 p-4">
-            <div className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center"><Info size={16} className="text-ds-ink2" /></div>
+            <div className="w-9 h-9 rounded-xl bg-ds-card2 flex items-center justify-center"><Info size={16} className="text-ds-ink2" /></div>
             <div className="flex-1">
               <p className="text-sm font-bold text-ds-ink">Versi Aplikasi</p>
               <p className="text-xs text-ds-ink3">v{APP_VERSION} · PT Ruang Proteksi Indonesia</p>
@@ -215,8 +226,9 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
 
       {/* Logout */}
       <button
-        onClick={handleLogout}
-        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold bg-rose-500 text-white active:scale-[0.98] transition-transform"
+        type="button"
+        onClick={(e) => { triggerAdminRipple(e); void handleLogout(); }}
+        className="adm-ripple adm-press w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold bg-rose-500 text-white"
       >
         <LogOut size={16} /> Keluar
       </button>

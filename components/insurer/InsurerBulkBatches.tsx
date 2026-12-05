@@ -13,6 +13,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Upload, Loader2, CheckCircle2, AlertTriangle, Download, Building2 } from 'lucide-react';
 import { useToast } from '../ui';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
+import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
+import { triggerAdminRipple } from '../admin/dashboard/ui';
 
 const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (s: string) => new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -51,11 +53,18 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
   };
 
   const handleSelectFile = (file: File) => {
+    const check = validatePolicyPdfFile(file);
+    if ('error' in check) {
+      toast.error(check.error);
+      return;
+    }
     setPendingFile(file);
   };
 
   const handleSubmit = async (batchId: string) => {
     if (!policyNumber.trim() || !pendingFile) { toast.error('Nomor polis dan dokumen wajib diisi.'); return; }
+    const check = validatePolicyPdfFile(pendingFile);
+    if ('error' in check) { toast.error(check.error); return; }
     setSubmitting(true);
     try {
       await uploadInsurerBulkMasterPolicy(authToken, batchId, pendingFile, policyNumber.trim());
@@ -84,19 +93,21 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
   }
 
   return (
-    <div className="px-4 py-4 space-y-3">
-      {batches.map(b => (
-        <div key={b.id} className="bg-white dark:bg-ds-card2 border border-ds-border rounded-2xl p-4 space-y-3">
+    <div className="py-1 space-y-3">
+      {batches.map(b => {
+        const safeMasterUrl = safeExternalUrl(b.master_policy_signed_url);
+        return (
+        <div key={b.id} className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm p-4 space-y-3 hover:border-ds-green/40 hover:shadow-ds-md transition-all">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-2xs font-black px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-ds-ink2">{b.batch_number}</span>
-                <span className={`text-2xs font-black uppercase px-2 py-0.5 rounded-full ${b.status === 'ISSUED' ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+                <span className="font-mono text-2xs font-black px-2 py-0.5 rounded-full bg-ds-card2 text-ds-ink2">{b.batch_number}</span>
+                <span className={`text-2xs font-black uppercase px-2.5 py-0.5 rounded-full ${b.status === 'ISSUED' ? 'bg-ds-admin-forest text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
                   {b.status === 'ISSUED' ? 'Terbit' : 'Menunggu Polis'}
                 </span>
               </div>
-              <p className="font-bold text-ds-ink dark:text-white text-sm mt-1">{b.company_name}</p>
-              <p className="text-xs text-ds-ink3">{b.item_count} unit · {fmtIDR(b.total_amount)} · {fmtDate(b.created_at)}</p>
+              <p className="font-bold text-ds-ink text-sm mt-1">{b.company_name}</p>
+              <p className="text-xs text-ds-ink3 tabular-nums">{b.item_count} unit · {fmtIDR(b.total_amount)} · {fmtDate(b.created_at)}</p>
             </div>
           </div>
 
@@ -105,49 +116,61 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
               <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
                 <CheckCircle2 size={13} /> Polis {b.master_policy_number}
               </span>
-              {b.master_policy_signed_url && (
-                <a href={b.master_policy_signed_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-ds-ink3 hover:text-emerald-400 font-semibold">
+              {safeMasterUrl && (
+                <a href={safeMasterUrl} target="_blank" rel="noopener noreferrer"
+                  className="adm-press flex items-center gap-1 text-ds-admin-forest dark:text-emerald-400 hover:underline font-bold">
                   <Download size={12} /> Unduh
                 </a>
               )}
             </div>
           ) : issuingId === b.id ? (
-            <div className="p-3 bg-slate-50 dark:bg-ds-card border border-ds-border rounded-xl space-y-2.5">
+            <div className="p-3.5 bg-ds-card2 border border-ds-border rounded-2xl space-y-2.5">
               <div>
-                <label className="block text-2xs font-semibold text-ds-ink3 mb-1">Nomor Polis Induk</label>
+                <label className="block text-2xs font-bold text-ds-ink3 mb-1">Nomor Polis Induk</label>
                 <input value={policyNumber} onChange={e => setPolicyNumber(e.target.value)}
                   placeholder="e.g. POL-TLO-2026-XXXXX"
-                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-ds-card2 border border-ds-border text-sm text-ds-ink focus:outline-none focus:border-emerald-500/50" />
+                  className="w-full px-3 py-2 rounded-xl bg-ds-card border border-ds-border text-sm text-ds-ink focus:outline-none focus:border-ds-admin-forest" />
               </div>
               <div>
-                <label className="block text-2xs font-semibold text-ds-ink3 mb-1">Dokumen Polis Induk (PDF)</label>
+                <label className="block text-2xs font-bold text-ds-ink3 mb-1">Dokumen Polis Induk (PDF, maks 15 MB)</label>
                 {pendingFile && <p className="text-2xs text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1"><CheckCircle2 size={11} /> {pendingFile.name}</p>}
-                <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-ds-green text-ds-on-green text-xs font-bold cursor-pointer w-fit">
+                <label className="adm-press flex items-center gap-2 px-3 py-2 rounded-xl bg-ds-admin-forest text-white text-xs font-bold cursor-pointer w-fit">
                   <Upload size={13} />
                   {pendingFile ? 'Ganti Dokumen' : 'Pilih Dokumen'}
-                  <input type="file" accept=".pdf" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleSelectFile(f); }} />
+                  <input type="file" accept=".pdf,application/pdf" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleSelectFile(f); }} />
                 </label>
               </div>
               <div className="flex gap-2 pt-1">
-                <button onClick={() => handleSubmit(b.id)} disabled={submitting || !pendingFile}
-                  className="flex-1 py-2 rounded-xl bg-emerald-500 text-white font-semibold text-xs disabled:opacity-40 flex items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => { triggerAdminRipple(e); void handleSubmit(b.id); }}
+                  disabled={submitting || !pendingFile}
+                  className="adm-ripple adm-press flex-1 py-2.5 rounded-xl bg-ds-admin-forest text-white font-bold text-xs disabled:opacity-40 flex items-center justify-center gap-1.5"
+                >
                   {submitting ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                   Terbitkan
                 </button>
-                <button onClick={() => setIssuingId(null)} className="px-4 py-2 rounded-xl bg-ds-card2 border border-ds-border text-ds-ink2 font-semibold text-xs">
+                <button
+                  type="button"
+                  onClick={() => setIssuingId(null)}
+                  className="adm-press px-4 py-2.5 rounded-xl bg-ds-card border border-ds-border text-ds-ink2 font-semibold text-xs"
+                >
                   Batal
                 </button>
               </div>
             </div>
           ) : (
-            <button onClick={() => startIssue(b)}
-              className="w-full py-2 rounded-xl bg-ds-card2 border border-ds-border text-emerald-700 dark:text-emerald-400 font-semibold text-xs flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); startIssue(b); }}
+              className="adm-ripple adm-press w-full py-2.5 rounded-xl bg-ds-card2 border border-ds-border text-ds-admin-forest dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 hover:border-ds-admin-forest/40"
+            >
               <FileText size={13} /> Terbitkan Polis Induk
             </button>
           )}
         </div>
-      ))}
+        );
+      })}
       <p className="text-2xs text-ds-ink3 text-center flex items-center justify-center gap-1 pt-1">
         <AlertTriangle size={11} /> Dokumen hanya terlihat oleh Anda dan admin SurePath — bukan tautan publik.
       </p>

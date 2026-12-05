@@ -2,15 +2,17 @@ import { getStatusMeta } from '../../lib/statusMeta';
 // OperatorOrders.tsx — Polis tab. List of policy orders, filter by status,
 // approve/reject/issue inline. Detail sheet includes document viewer.
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Search, CheckCircle2, XCircle, Eye, Clock, ImageIcon, ExternalLink, Phone, CreditCard, AlertTriangle, Download } from 'lucide-react';
+import { FileText, Search, X, CheckCircle2, XCircle, Eye, Clock, ImageIcon, ExternalLink, Phone, CreditCard, AlertTriangle, Download } from 'lucide-react';
 import { Language } from '../../types';
-import { AgentArtKeyframes, AgentHero, SpotOrders, AgentEmpty } from '../agent/AgentArt';
-import { UnderlineTabs, SkeletonCard, useToast, useConfirmDialog } from '../ui';
+import { AgentArtKeyframes, SpotOrders, AgentEmpty } from '../agent/AgentArt';
+import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
 import { useT } from '../../src/i18n';
 import { listOrders, updateOrderStatus, sendInsurerReviewLink, type OperatorOrder } from '../../services/operatorService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromOperatorOrder } from '../../services/quotationSlipAdapter';
 import { pendingAgeHours } from '../../services/adminMetrics';
+import { safeExternalUrl } from '../../services/opsInsurerSecurity';
+import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
 import ModuleIcon from '../shared/ModuleIcon';
 
@@ -27,7 +29,7 @@ const STATUS_TABS = [
   { id: 'ISSUED',        label: 'Terbit' },
   { id: 'REJECTED',      label: 'Ditolak' },
   { id: 'ALL',           label: 'Semua' },
-];
+] as const;
 
 const fmtIdr = (n: number | null) => n != null ? 'Rp ' + n.toLocaleString('id-ID') : '-';
 
@@ -43,7 +45,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
   void t; // i18n helper — strings will be translated incrementally
   const toast = useToast();
   const confirm = useConfirmDialog();
-  const [activeStatus, setActiveStatus] = useState('SUBMITTED');
+  const [activeStatus, setActiveStatus] = useState<string>('SUBMITTED');
   const [orders, setOrders] = useState<OperatorOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -67,6 +69,17 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
   }, [activeStatus, toast]);
 
   useEffect(() => { load(); }, [load, refreshTick]);
+
+  useEffect(() => {
+    if (!selectedOrder && !lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (lightboxUrl) setLightboxUrl(null);
+      else if (selectedOrder) setSelectedOrder(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedOrder, lightboxUrl]);
 
   const filtered = orders.filter(o => {
     if (!query) return true;
@@ -150,6 +163,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
     }
   };
 
+  const safeVehicleUrl = selectedOrder ? safeExternalUrl(selectedOrder.vehicle_image_url) : null;
+  const safePolicyUrl = selectedOrder ? safeExternalUrl(selectedOrder.policy_document_url) : null;
+
   if (loading) {
     return (
       <div className="px-5 pt-5 space-y-3">
@@ -163,28 +179,55 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
   return (
     <div className="px-5 pt-5 space-y-4 pb-4">
       <AgentArtKeyframes />
-      <AgentHero
-        title="Antrian Polis"
-        subtitle="Review pengajuan, terbitkan polis, dan unduh quotation slip."
-        art={<SpotOrders size={72} />}
-      />
+      <section
+        className="relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-ds-md"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+      >
+        <div aria-hidden className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-white/10 pointer-events-none" />
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Operasional Polis</p>
+            <h1 className="text-xl font-black tracking-tight mt-1">Antrian Polis</h1>
+            <p className="text-xs text-white/80 mt-1 leading-relaxed">
+              Review pengajuan, terbitkan polis, dan unduh quotation slip.
+            </p>
+          </div>
+          <div className="shrink-0 hidden sm:block">
+            <SpotOrders size={68} />
+          </div>
+        </div>
+      </section>
 
       {/* Search */}
       <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3" />
+        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Cari order / nasabah / produk…"
-          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-green"
+          aria-label="Cari pengajuan polis"
+          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
 
       {/* Status tabs */}
-      <UnderlineTabs
-        tabs={STATUS_TABS.map(t => ({ id: t.id, label: t.label }))}
-        activeId={activeStatus}
+      <AdminSegmentedTabs
+        options={STATUS_TABS}
+        value={activeStatus}
         onChange={setActiveStatus}
+        layoutId="op-orders-tab"
+        ariaLabel="Filter status polis"
+        className="w-full"
       />
 
       {/* List */}
@@ -199,7 +242,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
             // FIX v1.42.0: use shared STATUS_META for consistent colors across all apps
             const statusColor = getStatusMeta(o.status).badgeClass;
             return (
-              <div key={o.id} className="p-4 rounded-2xl border border-ds-border bg-ds-card">
+              <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
@@ -208,7 +251,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
                     <p className="text-xs text-ds-ink3 mt-1">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
-                    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full ${statusColor}`}>
+                    <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
                       {o.status.replace('_', ' ')}
                     </span>
                     {/* SLA keputusan 48 jam untuk order yang menunggu keputusan. */}
@@ -220,22 +263,25 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
 
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-ds-border">
                   <button
-                    onClick={() => setSelectedOrder(o)}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 active:scale-95 transition-transform flex items-center justify-center gap-1"
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); setSelectedOrder(o); }}
+                    className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 flex items-center justify-center gap-1"
                   >
                     <Eye size={12} /> Detail
                   </button>
                   {o.status === 'SUBMITTED' && (
                     <>
                       <button
-                        onClick={() => handleApprove(o)}
-                        className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-green text-ds-on-green active:scale-95 transition-transform flex items-center justify-center gap-1"
+                        type="button"
+                        onClick={(e) => { triggerAdminRipple(e); handleApprove(o); }}
+                        className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-admin-forest text-white flex items-center justify-center gap-1"
                       >
                         <CheckCircle2 size={12} /> Setujui
                       </button>
                       <button
-                        onClick={() => handleReject(o)}
-                        className="flex-1 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1"
+                        type="button"
+                        onClick={(e) => { triggerAdminRipple(e); handleReject(o); }}
+                        className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white flex items-center justify-center gap-1"
                       >
                         <XCircle size={12} /> Tolak
                       </button>
@@ -243,16 +289,18 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
                   )}
                   {o.status === 'UNDER_REVIEW' && (
                     <button
-                      onClick={() => handleApprove(o)}
-                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-green text-ds-on-green active:scale-95 transition-transform flex items-center justify-center gap-1"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); handleApprove(o); }}
+                      className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-admin-forest text-white flex items-center justify-center gap-1"
                     >
                       <CheckCircle2 size={12} /> Setujui
                     </button>
                   )}
                   {o.status === 'APPROVED' && (
                     <button
-                      onClick={() => handleIssue(o)}
-                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-green text-ds-on-green active:scale-95 transition-transform flex items-center justify-center gap-1"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); handleIssue(o); }}
+                      className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-admin-forest text-white flex items-center justify-center gap-1"
                     >
                       <Clock size={12} /> Terbitkan
                     </button>
@@ -341,16 +389,16 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
 
               {/* Document viewer — vehicle photo + policy doc */}
               <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Upload" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                {selectedOrder.vehicle_image_url ? (
+                {safeVehicleUrl ? (
                   <button
-                    onClick={() => setLightboxUrl(selectedOrder.vehicle_image_url)}
-                    className={`w-full rounded-xl overflow-hidden border ${SHEET_BORDER} active:scale-[0.98] transition-transform`}
+                    type="button"
+                    onClick={() => setLightboxUrl(safeVehicleUrl)}
+                    className={`adm-press w-full rounded-xl overflow-hidden border ${SHEET_BORDER}`}
                   >
                     <img
-                      src={selectedOrder.vehicle_image_url}
+                      src={safeVehicleUrl}
                       alt="Foto kendaraan"
                       className="w-full h-44 object-cover"
-                      onError={(e) => { (e.currentTarget.parentElement as HTMLElement).innerHTML = '<div class="p-6 text-center text-xs text-gray-500 dark:text-gray-400">Foto gagal dimuat</div>'; }}
                     />
                     <div className={`px-3 py-2 flex items-center gap-2 ${SHEET_INSET}`}>
                       <ImageIcon size={12} className={SHEET_TEXT_MUTED} />
@@ -365,19 +413,19 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
                   </div>
                 )}
 
-                {selectedOrder.policy_document_url && (
+                {safePolicyUrl && (
                   <a
-                    href={selectedOrder.policy_document_url}
+                    href={safePolicyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`mt-2 flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform`}
+                    className={`adm-press mt-2 flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET}`}
                   >
                     <div className="w-9 h-9 rounded-lg bg-rose-100 dark:bg-rose-950/40 flex items-center justify-center">
                       <FileText size={16} className="text-rose-600 dark:text-rose-400" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-bold ${SHEET_TEXT}`}>Polis PDF</p>
-                      <p className={`text-[10px] ${SHEET_TEXT_MUTED}`}>Klik untuk buka di tab baru</p>
+                      <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Klik untuk buka di tab baru</p>
                     </div>
                     <ExternalLink size={14} className={SHEET_TEXT_MUTED} />
                   </a>

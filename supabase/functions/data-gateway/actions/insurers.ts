@@ -687,21 +687,21 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const token = String(params.token ?? '');
         const orderId = String(params.order_id ?? '');
         const action = String(params.action ?? '');
-        const notes = String(params.notes ?? '');
+        const notes = String(params.notes ?? '').trim().slice(0, 2000);
         if (!token || !orderId || !action) return json({ error: 'token, order_id, action required' }, 400);
         const VALID_ACTIONS = ['APPROVED', 'REQUEST_INFO', 'DECLINED'];
         if (!VALID_ACTIONS.includes(action)) return json({ error: 'Invalid action' }, 400);
-        if ((action === 'REQUEST_INFO' || action === 'DECLINED') && notes.trim().length < 5) {
+        if ((action === 'REQUEST_INFO' || action === 'DECLINED') && notes.length < 5) {
           return json({ error: 'Notes required (min 5 chars) for REQUEST_INFO and DECLINED' }, 400);
         }
-        // Validate auth token
-        const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-          .select('id, insurer_id, expires_at')
-          .eq('token', token)
-          .maybeSingle();
+        // Validate auth token (hash-first lookup with legacy UUID fallback)
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (checkRateLimit && !(await checkRateLimit(`insurer-decision:${authToken.insurer_id}`, 120))) {
+          return json({ error: 'Terlalu banyak keputusan dalam satu jam. Coba lagi nanti.' }, 429);
+        }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
           .select('id, order_number, client_name, agent_id, client_id, product_name, insurer_id, status, insurer_decision')
@@ -1079,16 +1079,16 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const token = String(params.token ?? '');
         const orderId = String(params.order_id ?? '');
         const policyDocumentUrl = String(params.policy_document_url ?? '');
-        const policyNumber = String(params.policy_number ?? '');
+        const policyNumber = String(params.policy_number ?? '').trim().slice(0, 100);
         if (!token || !orderId || !policyDocumentUrl) return json({ error: 'token, order_id, policy_document_url required' }, 400);
-        // Validate insurer auth token
-        const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-          .select('id, insurer_id, expires_at')
-          .eq('token', token)
-          .maybeSingle();
+        // Validate insurer auth token (hash-first lookup with legacy UUID fallback)
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (checkRateLimit && !(await checkRateLimit(`insurer-upload-policy:${authToken.insurer_id}`, 60))) {
+          return json({ error: 'Terlalu banyak unggahan polis dalam satu jam. Coba lagi nanti.' }, 429);
+        }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
           .select('id, order_number, insurer_id, status, client_name, agent_id, client_id')

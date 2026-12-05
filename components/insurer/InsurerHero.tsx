@@ -18,29 +18,29 @@ interface Props {
   description?: React.ReactNode;
   /** Chip pills row di bawah deskripsi (optional). */
   chips?: React.ReactNode;
-  /** Extra content di luar slot standar (jarang dipakai). */
+  /** Toolbar aksi kanan-atas (mis. privacy eye, export CSV, refresh). */
+  actions?: React.ReactNode;
+  /** Extra content di luar slot standar. */
   children?: React.ReactNode;
   /** Pulse dot indicator next to eyebrow. Default true. */
   pulse?: boolean;
 }
 
 const InsurerHero: React.FC<Props> = ({
-  eyebrow, title, description, chips, children, pulse = true,
+  eyebrow, title, description, chips, actions, children, pulse = true,
 }) => {
   return (
-    <div
-      className="relative overflow-hidden rounded-3xl text-white"
+    <section
+      className="relative overflow-hidden rounded-[1.75rem] text-white shadow-ds-md"
       style={{
-        background: 'linear-gradient(135deg, #052E1C 0%, #065F46 55%, #047857 100%)',
-        boxShadow: '0 20px 60px -24px rgba(6,78,59,0.55), 0 4px 16px -8px rgba(6,78,59,0.25)',
+        background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))',
       }}
     >
-      {/* Decorative concentric rings — intentionally soft, won't fight with
-          content. Clipped by rounded-3xl + overflow-hidden on parent. */}
+      {/* Decorative concentric rings — aligned with Admin Dashboard hero */}
       <div
         aria-hidden
         className="absolute pointer-events-none"
-        style={{ top: -60, right: -60, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.3), transparent 65%)' }}
+        style={{ top: -60, right: -60, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(227,239,38,0.14), transparent 65%)' }}
       />
       <svg
         aria-hidden
@@ -55,31 +55,40 @@ const InsurerHero: React.FC<Props> = ({
       </svg>
 
       <div className="relative z-10 px-6 py-6 sm:px-7 sm:py-7">
-        <div className="flex items-center gap-2">
-          {pulse && (
-            <span
-              className="inline-block w-2 h-2 rounded-full bg-emerald-400"
-              style={{ animation: 'spHeroPulse 2s ease-in-out infinite' }}
-            />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              {pulse && (
+                <span
+                  className="inline-block w-2 h-2 rounded-full bg-ds-admin-lime"
+                  style={{ animation: 'spHeroPulse 2s ease-in-out infinite' }}
+                />
+              )}
+              <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">
+                {eyebrow}
+              </p>
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+              {title}
+            </h1>
+            {description && (
+              <p className="mt-2 text-xs sm:text-sm text-white/85 leading-relaxed">
+                {description}
+              </p>
+            )}
+          </div>
+          {actions && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {actions}
+            </div>
           )}
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200">
-            {eyebrow}
-          </p>
         </div>
-        <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-2 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
-            {description}
-          </p>
-        )}
+        {children}
         {chips && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center gap-2">
             {chips}
           </div>
         )}
-        {children}
       </div>
 
       <style>{`
@@ -91,7 +100,7 @@ const InsurerHero: React.FC<Props> = ({
           [style*="spHeroPulse"] { animation: none !important; }
         }
       `}</style>
-    </div>
+    </section>
   );
 };
 
@@ -101,12 +110,12 @@ export const InsurerHeroChip: React.FC<{
   tone?: 'neutral' | 'amber' | 'emerald';
 }> = ({ children, tone = 'neutral' }) => {
   const toneCls = tone === 'amber'
-    ? 'bg-amber-400/20 text-amber-100 border border-amber-300/20'
+    ? 'bg-amber-400/20 text-amber-100 border border-amber-300/25'
     : tone === 'emerald'
-    ? 'bg-emerald-400/20 text-emerald-100 border border-emerald-300/20'
-    : 'bg-white/10 text-emerald-50 border border-white/10';
+    ? 'bg-ds-admin-lime/20 text-ds-admin-lime border border-ds-admin-lime/25'
+    : 'bg-white/10 text-white/95 border border-white/15';
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${toneCls}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-bold backdrop-blur-sm ${toneCls}`}>
       {children}
     </span>
   );

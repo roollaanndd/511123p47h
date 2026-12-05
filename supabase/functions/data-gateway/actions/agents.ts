@@ -12,12 +12,14 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
   switch (action) {
     case 'admin_list_pending_agents': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        const rawLim = Number(params.limit ?? 100);
+        const safeLim = Number.isFinite(rawLim) ? Math.max(1, Math.min(Math.trunc(rawLim), 500)) : 100;
         const { data: agents, error: agErr } = await db.from('sp_users')
           .select('id, email, name, phone, agent_code, ktp, address, trust_score, commission_rate, profile_photo_url, ktp_document_url, verified, created_at')
           .eq('role', 'AGENT')
           .eq('verified', false)
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 100));
+          .limit(safeLim);
         if (agErr) { const _err = safeError(agErr); return json(_err.body, _err.status); }
         // Fetch agreements for these agent ids (parallel)
         const agentIds = (agents ?? []).map((a: any) => a.id);
@@ -60,6 +62,9 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
 
     case 'admin_verify_agent': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        if (checkRateLimit && !(await checkRateLimit(`admin-verify-agent:${caller.authId}`, 60))) {
+          return json({ error: 'Terlalu banyak verifikasi agen dalam satu jam. Coba lagi nanti.' }, 429);
+        }
         if (!params.agent_id) return json({ error: 'agent_id required' }, 400);
         // v2.9.17 (audit 2026-11-19): aksi ini hanya untuk akun AGENT.
         // Sebelumnya target tidak diperiksa, sehingga staf bisa memverifikasi

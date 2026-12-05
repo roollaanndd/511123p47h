@@ -7,12 +7,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { Home, FileText, ShieldAlert, Wallet, User } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import PortalHeader from '../shared/PortalHeader';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
 import { supabase } from '../../services/supabaseService';
 import { useToast } from '../ui';
+import { AdminStyles } from '../admin/dashboard/ui';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
 import InsurerDashboard from './InsurerDashboard';
 import InsurerOrders from './InsurerOrders';
@@ -21,6 +23,7 @@ import InsurerPayments from './InsurerPayments';
 import InsurerProfile from './InsurerProfile';
 import InsurerNotifications from './InsurerNotifications';
 import { useDarkMode } from '../shared/theme';
+import '../../src/styles/portal-modernization.css';
 
 interface Props {
   authToken: string;
@@ -38,7 +41,9 @@ const TABS: { id: string; labelId: string; Icon: PortalTab['Icon']; glyph: Porta
 
 const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState('home');
+  const [ordersFilter, setOrdersFilter] = useState<string | undefined>(undefined);
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('INSURER'));
   const [tabKey, setTabKey] = useState(0);
   const [darkMode, setDarkMode] = useDarkMode();
@@ -48,7 +53,11 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const [insurerName, setInsurerName] = useState(() => sessionStorage.getItem('SUREPATH_INSURER_NAME') ?? 'Insurer');
   void setInsurerName; // kept for future profile-name updates
 
-  const handleTabChange = (tab: string) => {
+  const handleTabChange = (rawTarget: string) => {
+    const [tab, filter] = rawTarget.split(':');
+    if (tab === 'orders') {
+      setOrdersFilter(filter || undefined);
+    }
     setTabKey(k => k + 1);
     setActiveTab(tab);
     scrollPortalToTop();
@@ -89,7 +98,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       case 'home':
         return <InsurerDashboard authToken={authToken} lang={lang} onNavigate={handleTabChange} refreshTick={refreshTick} />;
       case 'orders':
-        return <InsurerOrders authToken={authToken} lang={lang} refreshTick={refreshTick} />;
+        return <InsurerOrders authToken={authToken} lang={lang} refreshTick={refreshTick} initialFilter={ordersFilter} />;
       case 'claims':
         return <InsurerClaims authToken={authToken} lang={lang} refreshTick={refreshTick} />;
       case 'payments':
@@ -103,20 +112,14 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora">
+    <div className="sp-modern-app sp-insurer-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora">
+      <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
         <OnboardingFlow role="INSURER" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
-      <style>{`
-        @keyframes spFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-        @media (prefers-reduced-motion: reduce) { [data-sp-anim] { animation: none !important; } }
-      `}</style>
 
       {/* Top Header */}
-      {/* Was a hand-copied PortalHeader whose subtitle crammed portal, insurer
-          name and version onto one line — at 390px it wrapped to three. The
-          shared header gives each its own slot. */}
       <PortalHeader
         portalLabel="Insurer"
         userName={insurerName}
@@ -129,10 +132,18 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       />
 
       {/* Main Content */}
-      <main className="relative z-10 pb-32 min-h-screen" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
-        <div key={tabKey} data-sp-anim className="sp-page-enter">
-          {renderTab()}
-        </div>
+      <main className="relative z-10 pb-32 min-h-screen max-w-4xl mx-auto" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`${activeTab}-${tabKey}`}
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {renderTab()}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Floating bottom tab nav — bank-style pills (emerald identity) */}
