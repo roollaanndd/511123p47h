@@ -45,7 +45,7 @@ const COVERAGE_LABEL: Record<string, [en: string, id: string]> = {
   territory:     ['Territory', 'Wilayah'],
 };
 const COVERAGE_TYPE_LABEL: Record<string, string> = {
-  COMPREHENSIVE: 'Komprehensif', TLO: 'Total Loss Only',
+  COMPREHENSIVE: 'Komprehensif', TLO: 'Total Loss Only (TLO)',
 };
 const MONEY_KEYS = new Set(['deductible', 'sum_insured', 'premium', 'premium_amount']);
 
