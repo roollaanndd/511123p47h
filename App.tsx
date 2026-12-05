@@ -247,10 +247,13 @@ const App = ({ initialRoute }: AppProps = {}) => {
           setAppMode(true);
           setOauthLoading(false);
           const restoredId = user?.supabaseId ?? user?.id;
-          if (restoredId && !isTcCachedLocally(restoredId)) {
+          // Only AGENT role users need to accept T&C, and only once per app version.
+          if (restoredId && user.role === UserRole.AGENT && !isTcCachedLocally(restoredId)) {
             getUserTcStatus(restoredId)
               .then((tcAccepted) => { if (tcAccepted) { cacheTcLocally(restoredId); } else { setShowTc(true); } })
               .catch(() => {});
+          } else if (restoredId && user.role !== UserRole.AGENT) {
+            cacheTcLocally(restoredId);
           }
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
@@ -297,8 +300,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
         setOauthLoading(false);
         if ('profile' in result && result.profile) {
           const profile = result.profile;
-          const tcAccepted = isTcCachedLocally(profile.id)
-            || await getUserTcStatus(profile.id).catch(() => false);
+          const tcAccepted = profile.role === UserRole.AGENT
+            ? (isTcCachedLocally(profile.id)
+                || await getUserTcStatus(profile.id).catch(() => false))
+            : true;
           if (tcAccepted) { cacheTcLocally(profile.id); }
           else { setShowTc(true); }
           handleAuthSuccess({
