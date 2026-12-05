@@ -1,4 +1,3 @@
-
 import { Provider, InsuranceType, CarModelData } from './types';
 import { getBaseRateByBand, getVehicleCategory, OjkBand } from './services/ojkRates';
 
@@ -198,7 +197,6 @@ export const CAR_DATABASE: CarModelData[] = [
   { brand: 'SUZUKI', code: 'SUZERG016', modelName: 'NEW ERTIGA GA M/T', yearPrices: { 2018: 110.4, 2017: 100.4, 2016: 95.4, 2015: 91.3 } }
 ];
 
-// Added missing TRAVEL_PRICING
 export const TRAVEL_PRICING = {
   INTERNATIONAL: {
     INDIVIDUAL: [
@@ -250,7 +248,6 @@ export const TRAVEL_PRICING = {
   }
 };
 
-// Added missing TRAVEL_BENEFITS
 export const TRAVEL_BENEFITS = {
   PLATINUM: { 
     deathBenefit: '1.6 Miliar', 
@@ -279,7 +276,6 @@ export const TRAVEL_BENEFITS = {
   },
 };
 
-// Added missing PA_PLANS
 export const PA_PLANS = {
   GENERAL: [
     { code: 'A', premium: 25000, benefit: '6 Juta' },
@@ -306,13 +302,11 @@ export const PA_PLANS = {
   ]
 };
 
-// Added missing PET_BREEDS
 export const PET_BREEDS = {
   DOG: ['Golden Retriever', 'Bulldog', 'Poodle', 'Beagle', 'German Shepherd', 'Chihuahua', 'Mixed Breed', 'Other'],
   CAT: ['Persian', 'Siamese', 'Maine Coon', 'Bengal', 'Ragdoll', 'Sphynx', 'Domestic Short Hair', 'Other']
 };
 
-// Added missing PET_PLANS
 export const PET_COVERAGE_PLANS = [
   { 
     id: 'LITE', 
@@ -339,7 +333,6 @@ export const PET_COVERAGE_PLANS = [
 
 export const PET_PLANS = PET_COVERAGE_PLANS;
 
-// Added missing MPAR_PRICING
 export const MPAR_PRICING = {
   ELECTRONIC: [
     { min: 1000000, max: 5000000, TV: 50000, NON_TV: 40000 },
