@@ -1,4 +1,6 @@
-// misc.ts — 4 actions
+// misc.ts — 5 actions (pathy_chat, admin_update_b2b_submission,
+// admin_create_b2b_quote, admin_update_life_application, save_quote,
+// wacrm_webhook_event)
 // Auto-generated from data-gateway/index.ts split
 import type { GatewayContext, ActionResult } from './types.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../../_shared/promptSafety.ts';
@@ -206,6 +208,89 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         }).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
+      }
+
+    // ─── wacrm_webhook_event — inbound WhatsApp webhook from wacrm CRM ─────
+    case 'wacrm_webhook_event': {
+        // Inbound webhook from a forked wacrm instance (WhatsApp CRM).
+        // Already HMAC-verified at the edge function level; this action is
+        // in PUBLIC_ACTIONS so no user JWT is required. We log the event
+        // to sp_activity_log for audit and optionally create an admin
+        // notification for inbound messages from B2B clients.
+        const { webhook_event_id, wacrm_event, occurred_at, wacrm_account_id, data } = params as {
+          webhook_event_id?: string;
+          wacrm_event?: string;
+          occurred_at?: string;
+          wacrm_account_id?: string;
+          data?: any;
+        };
+
+        if (!webhook_event_id || !wacrm_event) {
+          return json({ error: 'webhook_event_id and wacrm_event required' }, 400);
+        }
+
+        // Idempotency: skip if we already processed this webhook event
+        const { data: existing } = await db
+          .from('sp_wacrm_webhook_events')
+          .select('id')
+          .eq('webhook_event_id', webhook_event_id)
+          .maybeSingle();
+        if (existing) {
+          return json({ data: { status: 'duplicate', webhook_event_id } });
+        }
+
+        // Record the event for audit
+        const { error: insertErr } = await db.from('sp_wacrm_webhook_events').insert({
+          webhook_event_id,
+          event: wacrm_event,
+          occurred_at: occurred_at ?? new Date().toISOString(),
+          wacrm_account_id: wacrm_account_id ?? null,
+          payload: data ?? {},
+          received_at: new Date().toISOString(),
+        });
+        if (insertErr) {
+          const _err = safeError(insertErr);
+          return json(_err.body, _err.status);
+        }
+
+        // For inbound messages from B2B clients, create an admin notification
+        // so the operations team can follow up in the SurePath CMS.
+        if (wacrm_event === 'message.received' && data?.contact_id && data?.conversation_id) {
+          const contactPhone = data?.phone ?? data?.contact_phone ?? 'unknown';
+          const messageText = data?.text ?? data?.content_text ?? '';
+          await db.from('sp_admin_notifications').insert({
+            type: 'WA_MESSAGE_RECEIVED',
+            title: `WhatsApp dari klien B2B`,
+            body: `Pesan masuk dari ${contactPhone}: ${messageText.slice(0, 200)}${messageText.length > 200 ? '…' : ''}`,
+            metadata: {
+              source: 'wacrm',
+              webhook_event_id,
+              contact_id: data.contact_id,
+              conversation_id: data.conversation_id,
+              phone: contactPhone,
+              message: messageText,
+            },
+            read: false,
+          }).then(() => {}, () => {});
+        }
+
+        // For conversation.created, also notify admins
+        if (wacrm_event === 'conversation.created' && data?.contact_id) {
+          await db.from('sp_admin_notifications').insert({
+            type: 'WA_CONVERSATION_CREATED',
+            title: 'Obrolan WhatsApp baru',
+            body: `Obrolan WhatsApp baru dari kontak ${data?.contact_id}`,
+            metadata: {
+              source: 'wacrm',
+              webhook_event_id,
+              contact_id: data.contact_id,
+              conversation_id: data.conversation_id,
+            },
+            read: false,
+          }).then(() => {}, () => {});
+        }
+
+        return json({ data: { status: 'ok', webhook_event_id, event: wacrm_event } });
       }
 
     default:
