@@ -11,11 +11,36 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Search, ChevronRight, X, Clock, AlertTriangle } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+
+const ADM_SPRING = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.85 };
+
+/**
+ * Spawns a tactile pointer-origin click ripple inside an `.adm-ripple` button
+ * or card. Respects `prefers-reduced-motion: reduce`.
+ */
+export function triggerAdminRipple(e: React.MouseEvent<HTMLElement>) {
+  if (typeof window === 'undefined') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const el = e.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.9;
+  const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+  const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+  const dot = document.createElement('span');
+  dot.className = 'adm-ripple-dot';
+  dot.style.width = `${size}px`;
+  dot.style.height = `${size}px`;
+  dot.style.left = `${x - size / 2}px`;
+  dot.style.top = `${y - size / 2}px`;
+  el.appendChild(dot);
+  window.setTimeout(() => dot.remove(), 560);
+}
 
 /* ──────────────────────────────────────────────────────────────────────────
    One-time global styles for the admin polish pass. Mounted once by the
-   dashboard; keyframes, skeletons, and the row-hover accent live here so
-   every piece of the admin surface opts into the same motion vocabulary.
+   dashboard; keyframes, skeletons, ripples, and the row-hover accent live
+   here so every piece of the admin surface opts into the same motion vocabulary.
 ────────────────────────────────────────────────────────────────────────── */
 export const AdminStyles: React.FC = () => (
   <style>{`
@@ -24,8 +49,36 @@ export const AdminStyles: React.FC = () => (
     @keyframes adm-pulse-ring { 0% { transform: scale(1); opacity: .55 } 70% { opacity: 0 } 100% { transform: scale(2.4); opacity: 0 } }
     @keyframes adm-slide-right { from { opacity: 0; transform: translateX(14px) } to { opacity: 1; transform: translateX(0) } }
     @keyframes adm-toast-in { from { opacity: 0; transform: translateY(-14px) scale(.97) } to { opacity: 1; transform: translateY(0) scale(1) } }
+    @keyframes adm-ripple-burst { from { transform: scale(0); opacity: .34 } to { transform: scale(1); opacity: 0 } }
+    @keyframes adm-shake {
+      0%, 100% { transform: translateX(0) }
+      20% { transform: translateX(-6px) }
+      40% { transform: translateX(5px) }
+      60% { transform: translateX(-4px) }
+      80% { transform: translateX(3px) }
+    }
 
     .adm-fade-up { animation: adm-fade-up .35s cubic-bezier(.2,.8,.2,1) both }
+    .adm-shake { animation: adm-shake .38s cubic-bezier(.36,.07,.19,.97) both }
+
+    .adm-press {
+      transition: transform 160ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+    .adm-press:active:not(:disabled) { transform: scale(0.975) }
+
+    .adm-ripple {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .adm-ripple-dot {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: var(--adm-ripple-color, rgba(7, 102, 83, 0.16));
+      animation: adm-ripple-burst 520ms cubic-bezier(.2,.8,.2,1) forwards;
+      z-index: 0;
+    }
 
     .adm-skel {
       background: linear-gradient(90deg,
@@ -52,7 +105,8 @@ export const AdminStyles: React.FC = () => (
     .adm-table tbody tr[data-active="true"]::before { transform: translateX(0); opacity: 1 }
 
     @media (prefers-reduced-motion: reduce) {
-      .adm-fade-up, .adm-skel { animation: none !important }
+      .adm-fade-up, .adm-skel, .adm-shake, .adm-ripple-dot { animation: none !important }
+      .adm-press:active:not(:disabled) { transform: none !important }
       .adm-table tbody tr::before { transition: none !important }
     }
   `}</style>
@@ -69,18 +123,19 @@ export const AdminCountUp: React.FC<{
   duration?: number;
   format?: (n: number) => string;
 }> = ({ value, duration = 800, format }) => {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(value);
   const prefersReduced = typeof window !== 'undefined'
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const fromRef = useRef(0);
 
   useEffect(() => {
     if (prefersReduced) { setN(value); fromRef.current = value; return; }
-    const start = performance.now();
+    let start: number | null = null;
     const from = fromRef.current;
     let raf = 0;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
+      if (start === null) start = t;
+      const p = Math.max(0, Math.min(1, (t - start) / duration));
       const eased = 1 - Math.pow(1 - p, 4); // ease-out-quart
       const current = Math.round(from + (value - from) * eased);
       setN(current);
@@ -393,16 +448,19 @@ export const AdminLiveDot: React.FC<{
 
 /* ──────────────────────────────────────────────────────────────────────────
    Pill-group range toggle — replaces the native <select> in the hero so
-   the range chooser reads as part of the brand. Keyboard-accessible.
+   the range chooser reads as part of the brand. Keyboard-accessible with
+   spring gliding active pill.
 ────────────────────────────────────────────────────────────────────────── */
 export function AdminRangeToggle<T extends string | number>({
-  options, value, onChange, ariaLabel,
+  options, value, onChange, ariaLabel, layoutId = 'adm-range-pill',
 }: {
   options: Array<{ value: T; label: string }>;
   value: T;
-  onChange: (v: T) => void;
+  onChange: (v: NoInfer<T>) => void;
   ariaLabel?: string;
+  layoutId?: string;
 }) {
+  const reduce = useReducedMotion();
   return (
     <div
       role="radiogroup"
@@ -418,13 +476,91 @@ export function AdminRangeToggle<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(opt.value)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors ${
-              active ? 'bg-white text-ds-admin-forest shadow-sm' : 'text-white/80 hover:text-white'
+            onClick={(e) => { triggerAdminRipple(e); onChange(opt.value); }}
+            className={`relative adm-ripple adm-press px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors ${
+              active ? 'text-ds-admin-forest' : 'text-white/80 hover:text-white'
             }`}
             style={active ? { color: '#0f3d31' } : {}}
           >
-            {opt.label}
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={reduce ? { duration: 0 } : ADM_SPRING}
+                aria-hidden
+                className="absolute inset-0 rounded-full bg-white shadow-sm"
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Segmented filter tabs — shared-element gliding pill for dashboard queues
+   and inline filters (respects 11px floor & light-only surface tokens).
+────────────────────────────────────────────────────────────────────────── */
+export interface AdminTabOption<T extends string = string> {
+  id: T;
+  label: string;
+  count?: number;
+}
+
+export function AdminSegmentedTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  layoutId = 'adm-seg-pill',
+  ariaLabel,
+  className = '',
+}: {
+  options: ReadonlyArray<AdminTabOption<T>>;
+  value: T;
+  onChange: (next: NoInfer<T>) => void;
+  layoutId?: string;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`inline-flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border border-ds-border bg-ds-card2 p-1 ${className}`}
+    >
+      {options.map(opt => {
+        const active = opt.id === value;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={(e) => { triggerAdminRipple(e); onChange(opt.id); }}
+            className={`relative adm-ripple adm-press inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-2xs font-black uppercase tracking-wider whitespace-nowrap transition-colors ${
+              active ? 'text-white' : 'text-ds-ink3 hover:text-ds-ink'
+            }`}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={reduce ? { duration: 0 } : ADM_SPRING}
+                aria-hidden
+                className="absolute inset-0 rounded-xl bg-ds-admin-forest shadow-sm"
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+            {typeof opt.count === 'number' && (
+              <span
+                className={`relative z-10 rounded-full px-1.5 py-0.5 text-2xs font-black leading-none ${
+                  active ? 'bg-white/20 text-white' : 'bg-ds-card text-ds-ink3'
+                }`}
+              >
+                {opt.count}
+              </span>
+            )}
           </button>
         );
       })}
@@ -705,6 +841,7 @@ export const AdminSidePanel: React.FC<{
   footer?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, footer, children }) => {
+  const reduce = useReducedMotion();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -712,43 +849,54 @@ export const AdminSidePanel: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70]">
-      <div
-        onClick={onClose}
-        aria-hidden
-        className="absolute inset-0"
-        style={{ background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(2px)' }}
-      />
-      <aside
-        role="dialog"
-        aria-label={title}
-        className="absolute right-0 top-0 bottom-0 w-full sm:w-[480px] flex flex-col bg-ds-card"
-        style={{
-          borderLeft: '1px solid var(--ds-border, #dce6df)',
-          animation: 'adm-slide-right .26s cubic-bezier(.2,.8,.2,1) both',
-          boxShadow: '-20px 0 60px -30px rgba(15,23,42,0.4)',
-        }}
-      >
-        <header className="flex items-start justify-between gap-3 p-5 border-b border-ds-border">
-          <div className="min-w-0">
-            <h2 className="font-black text-base text-ds-ink" style={{ letterSpacing: '-0.015em' }}>{title}</h2>
-            {subtitle && <p className="text-xs text-ds-ink3 mt-0.5">{subtitle}</p>}
-          </div>
-          <button
-            type="button"
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-[70]">
+          <motion.div
+            initial={reduce ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 0.18 }}
             onClick={onClose}
-            aria-label="Tutup"
-            className="p-1.5 rounded-lg hover:bg-ds-card2 text-ds-ink3 hover:text-ds-ink transition-colors"
+            aria-hidden
+            className="absolute inset-0"
+            style={{ background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(2px)' }}
+          />
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            initial={reduce ? { opacity: 0 } : { x: '100%' }}
+            animate={reduce ? { opacity: 1 } : { x: 0 }}
+            exit={reduce ? { opacity: 0 } : { x: '100%' }}
+            transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }}
+            className="absolute right-0 top-0 bottom-0 w-full sm:w-[480px] flex flex-col bg-ds-card"
+            style={{
+              borderLeft: '1px solid var(--ds-border, #dce6df)',
+              boxShadow: '-20px 0 60px -30px rgba(15,23,42,0.4)',
+            }}
           >
-            <X size={16} />
-          </button>
-        </header>
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <footer className="border-t border-ds-border p-5 bg-ds-card2/40">{footer}</footer>}
-      </aside>
-    </div>
+            <header className="flex items-start justify-between gap-3 p-5 border-b border-ds-border">
+              <div className="min-w-0">
+                <h2 className="font-black text-base text-ds-ink" style={{ letterSpacing: '-0.015em' }}>{title}</h2>
+                {subtitle && <p className="text-xs text-ds-ink3 mt-0.5">{subtitle}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup"
+                className="adm-press p-1.5 rounded-lg hover:bg-ds-card2 text-ds-ink3 hover:text-ds-ink transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </header>
+            <div className="flex-1 overflow-y-auto p-5">{children}</div>
+            {footer && <footer className="border-t border-ds-border p-5 bg-ds-card2/40">{footer}</footer>}
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };
 

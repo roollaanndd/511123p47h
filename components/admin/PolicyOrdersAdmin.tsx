@@ -19,6 +19,7 @@ import { DetailDrawer } from './shared/DetailDrawer';
 import { AdminEmptyState } from './adminUI';
 import ModuleIcon from '../shared/ModuleIcon';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
+import { safeAdminUrl } from '../../services/adminSecurity';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -400,11 +401,11 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                   <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dibayar</p>
                   <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
                 </div>
-              ) : payment.status === 'PENDING' && payment.invoice_url ? (
+              ) : payment.status === 'PENDING' && safeAdminUrl(payment.invoice_url) ? (
                 <div className="space-y-2">
                   <p className="text-xs text-amber-800 dark:text-amber-400 font-semibold">Invoice aktif — menunggu pembayaran</p>
-                  <a href={payment.invoice_url} target="_blank" rel="noopener noreferrer" className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1">
-                    <Link size={10} /> Buka Invoice Xendit
+                  <a href={safeAdminUrl(payment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1">
+                    <Link size={10} /> Buka Invoice
                   </a>
                 </div>
               ) : (

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Download, Search, Archive, FileWarning } from 'lucide-react';
 import { getAllAgreements, callGateway, SpAgentAgreement } from '../../services/supabaseService';
 import { generateAgreementPDF } from '../../services/agreementPdf';
+import { safeAdminUrl } from '../../services/adminSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 
 type Row = SpAgentAgreement & { agent_email?: string; agent_phone?: string };
@@ -41,7 +42,7 @@ const AgentAgreementsAdmin: React.FC = () => {
         path: r.pdf_path,
         expires_in: 300,
       });
-      const signedUrl = (data as any)?.signed_url as string | undefined;
+      const signedUrl = safeAdminUrl((data as any)?.signed_url);
       if (!error && signedUrl) {
         window.open(signedUrl, '_blank', 'noopener,noreferrer');
         return;

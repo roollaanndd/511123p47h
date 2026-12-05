@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, type LucideIcon } from 'lucide-react';
 import { getStatusMeta, type StatusMeta } from '../../lib/statusMeta';
 import { ILLUSTRATION_MAP, type SpEmptyStateVariant } from '../shared/SpEmptyState';
 import ModuleIcon from '../shared/ModuleIcon';
+import { triggerAdminRipple } from './dashboard/ui';
 
 // ─── Admin design-system primitives ──────────────────────────────────────────
 //
@@ -67,18 +68,18 @@ export const AdminKpiCard: React.FC<{
   const cls =
     'group text-left p-4 sm:p-5 rounded-2xl border bg-ds-card border-ds-border shadow-ds-sm transition-all duration-200 ease-out ' +
     (onClick || href
-      ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green/40'
+      ? 'adm-ripple adm-press cursor-pointer hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green/40'
       : '');
   if (href) {
     return (
-      <a href={href} onClick={onClick} className={cls}>
+      <a href={href} onClick={(e) => { triggerAdminRipple(e); onClick?.(); }} className={cls}>
         {inner}
       </a>
     );
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cls}>
+      <button type="button" onClick={(e) => { triggerAdminRipple(e); onClick(); }} className={cls}>
         {inner}
       </button>
     );

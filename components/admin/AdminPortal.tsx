@@ -789,6 +789,7 @@ const AdminPortal = ({
   const headerBg = 'sp-glass-strong border-ds-border shadow-ds-sm transition-[background-color,border-color,box-shadow] duration-300';
   const inputBg  = 'bg-ds-card2 border-ds-border text-ds-ink placeholder-ds-ink3';
 
+  const reduce = useReducedMotion();
   const sectionTabs = activeSection && activeSectionChildren.length > 1 ? (
     <div
       role="tablist"
@@ -802,18 +803,27 @@ const AdminPortal = ({
         return (
           <button
             key={id}
+            type="button"
             role="tab"
             aria-selected={selected}
             onClick={() => goToTab(id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors active:scale-[0.98] ${
               selected
-                ? 'bg-ds-green-tint text-ds-green shadow-ds-sm'
+                ? 'text-ds-green'
                 : 'text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2'
             }`}
           >
-            {leaf?.label ?? id}
+            {selected && (
+              <motion.span
+                layoutId="admin-section-tab-pill"
+                transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                aria-hidden
+                className="absolute inset-0 rounded-xl bg-ds-green-tint shadow-ds-sm border border-ds-green/20"
+              />
+            )}
+            <span className="relative z-10">{leaf?.label ?? id}</span>
             {badge > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-2xs font-black text-emerald-950 flex items-center justify-center">
+              <span className="relative z-10 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-2xs font-black text-emerald-950 flex items-center justify-center">
                 {badge > 99 ? '99+' : badge}
               </span>
             )}
@@ -1156,10 +1166,14 @@ const AdminPortal = ({
                               setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x));
                             }
                             // Navigate to relevant tab if type matches
-                            if (n.type === 'NEW_AGENT') goToTab('agents');
-                            else if (n.type === 'NEW_CUSTOMER') goToTab('user_mgmt');
-                            else if (n.type === 'NEW_ORDER' || n.type === 'ORDER_REJECTED' || n.type === 'ORDER_CANCELLED') goToTab('policy_orders');
-                            else if (n.type === 'NEW_CLAIM' || n.type === 'CLAIM_FRAUD_ALERT') goToTab('claims_admin');
+                            const nType = String(n.type ?? '').toUpperCase();
+                            if (nType === 'NEW_AGENT') goToTab('agents');
+                            else if (nType === 'NEW_CUSTOMER') goToTab('user_mgmt');
+                            else if (nType.includes('WITHDRAWAL')) goToTab('withdrawals');
+                            else if (nType.includes('TIER')) goToTab('tier_promo');
+                            else if (nType.includes('B2B')) goToTab('b2b');
+                            else if (nType === 'NEW_ORDER' || nType === 'ORDER_REJECTED' || nType === 'ORDER_CANCELLED') goToTab('policy_orders');
+                            else if (nType === 'NEW_CLAIM' || nType === 'CLAIM_FRAUD_ALERT' || nType.includes('CLAIM')) goToTab('claims_admin');
                             setShowNotifications(false);
                           }}
                           className={`w-full text-left px-4 py-3 border-b transition-colors ${'border-ds-border hover:bg-ds-card2'} ${!n.read ? 'bg-ds-green-tint' : ''}`}

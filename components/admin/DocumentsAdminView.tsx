@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, Image, User, Eye, Filter, Search, FileImage, Shield, ClipboardCheck, ScrollText } from 'lucide-react';
 import { getAllOrders, getAllAgreements, callGateway, supabase, resolveDocumentUrl } from '../../services/supabaseService';
+import { safeAdminUrl } from '../../services/adminSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -56,21 +57,24 @@ const SkeletonCard = () => (
 
 // ─── Document card ────────────────────────────────────────────────────────────
 
+const SAFE_RASTER_DATA_URI = /^data:image\/(?:png|jpe?g|webp|gif);base64,/i;
+
 const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
   const meta = TYPE_META[doc.type];
   const Icon = meta.icon;
-  const isBase64 = doc.url.startsWith('data:image');
-  const isImageUrl = !doc.isPdf && !isBase64 &&
-    /\.(jpe?g|png|webp|gif|heic|bmp|svg)(\?|$)/i.test(doc.url);
-  const showThumb = isBase64 || isImageUrl;
+  const safeHref = safeAdminUrl(doc.url);
+  const isSafeRasterData = SAFE_RASTER_DATA_URI.test(doc.url);
+  const isImageUrl = !doc.isPdf && !!safeHref &&
+    /\.(jpe?g|png|webp|gif|heic|bmp)(\?|$)/i.test(safeHref);
+  const thumbSrc = isSafeRasterData ? doc.url : isImageUrl ? safeHref : null;
 
   return (
     <div className="group rounded-2xl border border-ds-border bg-ds-card2 hover:border-ds-border hover:bg-ds-card2 overflow-hidden transition-all flex flex-col">
       {/* Thumbnail / icon area */}
       <div className="h-40 bg-ds-card2 flex items-center justify-center relative overflow-hidden">
-        {showThumb ? (
+        {thumbSrc ? (
           <img
-            src={doc.url}
+            src={thumbSrc}
             alt={meta.label}
             className="w-full h-full object-cover"
             loading="lazy"
@@ -112,14 +116,20 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
           </span>
         </div>
         {/* Open button */}
-        <a
-          href={doc.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-ds-card2 hover:bg-ds-card2 border border-ds-border hover:border-ds-border transition-all text-2xs font-black uppercase tracking-widest text-ds-ink2 hover:text-ds-ink"
-        >
-          <Eye size={11} /> Buka
-        </a>
+        {safeHref ? (
+          <a
+            href={safeHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-ds-card2 hover:bg-ds-card border border-ds-border hover:border-ds-green/40 transition-all text-2xs font-black uppercase tracking-widest text-ds-ink2 hover:text-ds-ink"
+          >
+            <Eye size={11} /> Buka
+          </a>
+        ) : (
+          <span className="mt-3 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-ds-card2 border border-ds-border text-2xs font-bold uppercase tracking-widest text-ds-ink3">
+            Tautan tidak valid
+          </span>
+        )}
       </div>
     </div>
   );

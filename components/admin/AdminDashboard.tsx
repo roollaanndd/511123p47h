@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import {
   ArrowDownRight, ArrowUpRight, ChevronRight, RefreshCw, CheckCircle2,
+  Eye, EyeOff, Download, Search, X,
 } from 'lucide-react';
 import { getAllOrders } from '../../services/orders';
 import type { AdminStats, OnlineUsersResult, SpAdminNotification } from '../../services/supabaseService';
@@ -22,14 +23,33 @@ import { formatIDRCompact } from '../../src/i18n';
 import { buildDashboardModel, groupProducts, type DashboardTask } from './dashboardData';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 import { avgClaimTatHours, oldestOpenClaimHours, renewalRiskCount, conversion7d } from '../../services/adminMetrics';
+import {
+  ADMIN_HIDE_AMOUNTS_KEY,
+  buildDashboardSnapshotCsv,
+  maskCurrencyDisplay,
+} from '../../services/adminSecurity';
 import SlaTimer from '../shared/SlaTimer';
 import ModuleIcon from '../shared/ModuleIcon';
 import {
   AdminStyles, AdminCountUp, AdminSkeletonHero, AdminSkeletonKpiRow,
-  AdminAgePill, AdminLiveDot, AdminRangeToggle,
+  AdminAgePill, AdminLiveDot, AdminRangeToggle, AdminSegmentedTabs,
   AdminFocusBar, AdminSidePanel, AdminSparkline,
+  triggerAdminRipple, useAdminToast,
   currentShift, shiftGreeting,
 } from './dashboard/ui';
+
+type TaskFilter = 'ALL' | DashboardTask['kind'];
+
+function routeForAdminNotif(type?: string | null): string {
+  const t = String(type ?? '').toUpperCase();
+  if (t.includes('CLAIM')) return 'claims_admin';
+  if (t.includes('WITHDRAWAL')) return 'withdrawals';
+  if (t.includes('TIER')) return 'tier_promo';
+  if (t.includes('B2B')) return 'b2b';
+  if (t === 'NEW_AGENT') return 'agents';
+  if (t === 'NEW_CUSTOMER') return 'user_mgmt';
+  return 'policy_orders';
+}
 
 interface AdminDashboardProps {
   adminStats: AdminStats | null;
@@ -119,11 +139,34 @@ const dayLabel = (iso?: string) => {
 const AdminDashboard: React.FC<AdminDashboardProps> = ({
   adminStats, claims, withdrawals, tierPending, onlineUsers, notifications, currentUser, onNavigate,
 }) => {
+  const toast = useAdminToast();
   const [orders, setOrders] = useState<SpPolicyOrder[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [range, setRange] = useState<30 | 90 | 365>(30);
   const [loading, setLoading] = useState(true);
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>('ALL');
+  const [recentQuery, setRecentQuery] = useState('');
+  const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
+    try { return sessionStorage.getItem(ADMIN_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
+  });
+
+  const toggleHideAmounts = useCallback(() => {
+    setHideAmounts(prev => {
+      const next = !prev;
+      try { sessionStorage.setItem(ADMIN_HIDE_AMOUNTS_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  const fmtMoney = useCallback(
+    (n: number) => maskCurrencyDisplay(idr(n), hideAmounts),
+    [hideAmounts],
+  );
+  const fmtMoneyCompact = useCallback(
+    (n: number) => maskCurrencyDisplay(formatIDRCompact(n), hideAmounts),
+    [hideAmounts],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -160,19 +203,36 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     [products],
   );
 
-  const now = new Date();
+  const handleExportSnapshot = useCallback(() => {
+    const rows = scopedOrders;
+    if (!rows.length) {
+      toast.info(`Belum ada pesanan pada rentang ${range} hari terakhir untuk diekspor.`);
+      return;
+    }
+    const csv = buildDashboardSnapshotCsv(rows);
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `surepath-admin-ringkasan-${range}h-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Snapshot ${rows.length} pesanan berhasil diekspor.`);
+  }, [scopedOrders, range, toast]);
+
+  const now = useMemo(() => updatedAt ?? new Date(), [updatedAt]);
   const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(now);
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const firstWeekday = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7; // Senin = 0
   const renewalByDay = new Map(model.renewals.map(r => [r.day, r.count]));
 
   const deltaBadge = (value: number | null) => {
-    if (value === null) return <span className="text-2xs font-bold text-ds-ink3">—</span>;
+    if (value === null) return <span className="text-2xs font-bold text-white/60">—</span>;
     const good = value >= 0;
     const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight;
     return (
       <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-black ${
-        good ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 text-rose-700 dark:text-rose-200'
+        good ? 'bg-emerald-400/20 text-emerald-100' : 'bg-rose-400/25 text-rose-100'
       }`}>
         <Icon size={11} /> {Math.abs(value)}%
       </span>
@@ -210,8 +270,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const secondaryStats = [
     { label: 'Total Pesanan', value: String(model.totals.orders), iconId: 'policy_orders', sub: `${model.totals.pendingOrders} perlu keputusan`, tab: 'policy_orders', series: sevenDaySeries.orders },
     { label: 'Klaim Menunggu', value: String(model.totals.pendingClaims), iconId: 'claims_admin', sub: `${claims?.length ?? 0} klaim total`, tab: 'claims_admin', series: sevenDaySeries.claims },
-    { label: 'Penarikan Pending', value: String(model.totals.pendingWithdrawals), iconId: 'withdrawals', sub: formatIDRCompact(model.totals.withdrawalAmount), tab: 'withdrawals', series: sevenDaySeries.withdrawals },
+    { label: 'Penarikan Pending', value: String(model.totals.pendingWithdrawals), iconId: 'withdrawals', sub: fmtMoneyCompact(model.totals.withdrawalAmount), tab: 'withdrawals', series: sevenDaySeries.withdrawals },
     { label: 'Mitra Aktif', value: String(model.totals.activeAgents), iconId: 'agents', sub: `${model.totals.tierPending} tier menunggu`, tab: 'agents', series: undefined as number[] | undefined },
+  ];
+
+  const quickActions = [
+    { id: 'approvals',     label: 'Review Polis', iconId: 'approvals',     count: model.totals.pendingOrders },
+    { id: 'claims_admin',  label: 'Antrean Klaim', iconId: 'claims_admin',  count: model.totals.pendingClaims },
+    { id: 'withdrawals',   label: 'Penarikan',    iconId: 'withdrawals',   count: model.totals.pendingWithdrawals },
+    { id: 'financial',     label: 'Keuangan',     iconId: 'financial',     count: 0 },
+    { id: 'user_mgmt',     label: 'Pengguna',     iconId: 'user_mgmt',     count: 0 },
+    { id: 'activity_log',  label: 'Audit Log',    iconId: 'activity_log',  count: 0 },
   ];
 
   // Mitra terbaik: adminStats.topAgents sudah dihitung server-side (getAdminStats)
@@ -242,7 +311,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : 'Antrean bersih. Gunakan pagi ini untuk tinjauan tier dan rekonsiliasi.')
     : shift === 'midday'
       ? `${model.totals.pendingOrders} ajuan menunggu${bigWithdrawals > 0 ? `, ${bigWithdrawals} penarikan ≥25jt perlu keputusan Anda` : ''}.`
-      : `Rangkum hari ini: ${model.totals.orders} pesanan, ${idr(model.totals.issuedPremium)} premi. Persiapkan antrean besok.`;
+      : `Rangkum hari ini: ${model.totals.orders} pesanan, ${fmtMoney(model.totals.issuedPremium)} premi. Persiapkan antrean besok.`;
 
   // ── Hero skeleton while the initial orders fetch is in-flight ───────────
   // The props (adminStats, claims, withdrawals) can still be null on first
@@ -256,6 +325,40 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const score = (t: DashboardTask) => t.ageDays * 0.6 + Math.min(10, (t.amount ?? 0) / 1_000_000) * 0.4;
     return model.tasks.slice().sort((a, b) => score(b) - score(a));
   }, [model.tasks]);
+
+  const filteredTasks = useMemo(
+    () => (taskFilter === 'ALL' ? smartTasks : smartTasks.filter(t => t.kind === taskFilter)),
+    [smartTasks, taskFilter],
+  );
+
+  const taskFilterOptions = useMemo(() => {
+    const counts = {
+      ALL: smartTasks.length,
+      order: smartTasks.filter(t => t.kind === 'order').length,
+      claim: smartTasks.filter(t => t.kind === 'claim').length,
+      withdrawal: smartTasks.filter(t => t.kind === 'withdrawal').length,
+      tier: smartTasks.filter(t => t.kind === 'tier').length,
+    };
+    return [
+      { id: 'ALL' as const, label: 'Semua', count: counts.ALL },
+      { id: 'order' as const, label: 'Polis', count: counts.order },
+      { id: 'claim' as const, label: 'Klaim', count: counts.claim },
+      { id: 'withdrawal' as const, label: 'Tarik', count: counts.withdrawal },
+      { id: 'tier' as const, label: 'Tier', count: counts.tier },
+    ].filter(opt => opt.id === 'ALL' || opt.count > 0);
+  }, [smartTasks]);
+
+  const filteredRecent = useMemo(() => {
+    const q = recentQuery.trim().toLowerCase();
+    if (!q) return model.recent;
+    return (orders ?? [])
+      .filter(o =>
+        (o.client_name ?? '').toLowerCase().includes(q) ||
+        (o.order_number ?? '').toLowerCase().includes(q) ||
+        (o.product_name ?? o.product_code ?? '').toLowerCase().includes(q),
+      )
+      .slice(0, 8);
+  }, [model.recent, orders, recentQuery]);
 
   // ── Calendar side panel — opens on day click ────────────────────────────
   // Uses the same `end_date` field dashboardData.renewalDays groups by,
@@ -312,7 +415,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </p>
             <p className="mt-5 text-2xs font-bold uppercase tracking-widest text-white/60">Premi Diterbitkan</p>
             <p className="mt-1 text-4xl font-black tracking-tight sm:text-5xl tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>
-              <AdminCountUp value={model.totals.issuedPremium} format={idr} />
+              {hideAmounts
+                ? 'Rp ••••••••'
+                : <AdminCountUp value={model.totals.issuedPremium} format={idr} />}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {deltaBadge(model.deltas.premium)}
@@ -369,15 +474,59 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ]}
             />
             <button
-              onClick={() => void load()}
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); toggleHideAmounts(); }}
+              aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+              title={hideAmounts ? 'Tampilkan nominal (mode presentasi nonaktif)' : 'Sembunyikan nominal (mode presentasi)'}
+              aria-pressed={hideAmounts}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors hover:border-ds-admin-lime/50 hover:bg-white/15"
+              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+            >
+              {hideAmounts ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); handleExportSnapshot(); }}
+              aria-label="Ekspor snapshot CSV"
+              title={`Ekspor CSV (${range} hari terakhir)`}
+              className="adm-ripple adm-press flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-2xs font-black uppercase tracking-widest text-white backdrop-blur-sm transition-colors hover:border-ds-admin-lime/50 hover:bg-white/15"
+              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+            >
+              <Download size={13} />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); void load(); }}
               aria-label="Muat ulang dashboard"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors hover:border-ds-admin-lime/50 hover:bg-white/15"
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors hover:border-ds-admin-lime/50 hover:bg-white/15"
+              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
           </div>
         </div>
       </section>
+
+      {/* ── Executive quick-action launch strip ── */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="navigation" aria-label="Aksi cepat dashboard">
+        {quickActions.map(act => (
+          <button
+            key={act.id}
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); onNavigate(act.id); }}
+            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-ds-admin-forest/40 hover:bg-ds-card2"
+          >
+            <ModuleIcon id={act.iconId} size={20} />
+            <span>{act.label}</span>
+            {act.count > 0 && (
+              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-black text-emerald-950 leading-none">
+                {act.count > 99 ? '99+' : act.count}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
       </>
       )}
 
@@ -393,9 +542,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ── Operational intelligence: apa yang butuh perhatian sekarang ── */}
       <div className="sp-stagger-cards grid gap-4 md:grid-cols-2">
         <button
-          onClick={() => onNavigate('approvals')}
-          className="group relative overflow-hidden rounded-[1.75rem] p-5 text-left text-white shadow-ds-md"
-          style={{ background: 'linear-gradient(120deg, var(--ds-admin-forest), var(--ds-admin-emerald))' }}
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('approvals'); }}
+          className="adm-ripple adm-press group relative overflow-hidden rounded-[1.75rem] p-5 text-left text-white shadow-ds-md hover:-translate-y-0.5 hover:shadow-ds-lg"
+          style={{
+            background: 'linear-gradient(120deg, var(--ds-admin-forest), var(--ds-admin-emerald))',
+            ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.28)',
+          }}
         >
           <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-lime-tint">Perlu keputusan</p>
           <p className="mt-2 text-3xl font-black leading-none">{model.totals.pendingOrders}</p>
@@ -403,22 +556,23 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Pesanan menunggu review. Setiap hari tunggu menunda penerbitan polis.
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-2xs font-black uppercase tracking-widest text-white">
-            Buka antrean <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+            Buka antrean <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
 
         <button
-          onClick={() => onNavigate('withdrawals')}
-          className="group relative overflow-hidden rounded-[1.75rem] border border-ds-border p-5 text-left shadow-ds-sm"
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('withdrawals'); }}
+          className="adm-ripple adm-press group relative overflow-hidden rounded-[1.75rem] border border-ds-border p-5 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-amber-400/50"
           style={{ background: 'linear-gradient(120deg, var(--ds-admin-warm-white), #ffffff)' }}
         >
           <p className="text-2xs font-black uppercase tracking-[0.2em] text-amber-800 dark:text-amber-300">Penarikan mitra</p>
           <p className="mt-2 text-3xl font-black leading-none text-ds-ink">{model.totals.pendingWithdrawals}</p>
           <p className="mt-2 max-w-[260px] text-xs text-ds-ink3">
-            Menunggu persetujuan berlapis, total {idr(model.totals.withdrawalAmount)}.
+            Menunggu persetujuan berlapis, total {fmtMoney(model.totals.withdrawalAmount)}.
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-2xs font-black uppercase tracking-widest text-amber-700">
-            Tinjau penarikan <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+            Tinjau penarikan <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
       </div>
@@ -433,8 +587,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           return (
             <button
               key={kpi.label}
-              onClick={() => onNavigate(kpi.tab)}
-              className="rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm transition-all hover:-translate-y-0.5 hover:shadow-ds-md"
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); onNavigate(kpi.tab); }}
+              className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm transition-all hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
@@ -452,18 +607,25 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         })}
       </div>
 
-      {/* Service quality (roadmap #9/#10): from data already in scope — TAT of
-          settled claims, the oldest open claim on an SLA clock, renewal risk
-          from the retention engine's queue, and 7-day conversion. */}
+      {/* Service quality (roadmap #9/#10): clickable cards routing straight
+          to the queue each metric tracks. */}
       <div className="sp-stagger-cards grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <div className="rounded-[1.5rem] border border-ds-border bg-ds-card p-4 shadow-ds-sm">
+        <button
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
+          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+        >
           <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Rata-rata TAT Klaim Dibayar</p>
           <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">
             {(() => { const h = avgClaimTatHours(claims ?? []); return h === null ? '—' : h >= 48 ? `${(h / 24).toFixed(1)} hari` : `${Math.round(h)} jam`; })()}
           </p>
           <p className="mt-1 text-2xs font-semibold text-ds-ink3">diajukan → dibayar</p>
-        </div>
-        <div className="rounded-[1.5rem] border border-ds-border bg-ds-card p-4 shadow-ds-sm">
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
+          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+        >
           <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Klaim Tertua Menunggu</p>
           <div className="mt-1.5">
             {(() => { const h = oldestOpenClaimHours(claims ?? []); return h === null
@@ -471,19 +633,27 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               : <SlaTimer hours={h} targetHours={24} />; })()}
           </div>
           <p className="mt-1 text-2xs font-semibold text-ds-ink3">SLA review 24 jam</p>
-        </div>
-        <div className="rounded-[1.5rem] border border-ds-border bg-ds-card p-4 shadow-ds-sm">
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
+          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+        >
           <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Risiko Perpanjangan</p>
           <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">{renewalRiskCount(orders ?? [])}</p>
           <p className="mt-1 text-2xs font-semibold text-ds-ink3">polis ≤7 hari / kedaluwarsa</p>
-        </div>
-        <div className="rounded-[1.5rem] border border-ds-border bg-ds-card p-4 shadow-ds-sm">
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { triggerAdminRipple(e); onNavigate('analytics'); }}
+          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+        >
           <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Konversi 7 Hari</p>
           <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">
             {(() => { const c = conversion7d(orders ?? []); return c === null ? '—' : `${Math.round(c * 100)}%`; })()}
           </p>
           <p className="mt-1 text-2xs font-semibold text-ds-ink3">pesanan → diterbitkan</p>
-        </div>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -581,14 +751,40 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Pesanan terbaru */}
           <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-black tracking-tight text-ds-ink">Pesanan Terbaru</h2>
                 <p className="text-2xs text-ds-ink3">{productTotal} pesanan pada {range} hari terakhir</p>
               </div>
-              <button onClick={() => onNavigate('policy_orders')} className="text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:underline">
-                Lihat semua
-              </button>
+              <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                <div className="relative flex-1 sm:w-48 max-w-xs">
+                  <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
+                  <input
+                    value={recentQuery}
+                    onChange={e => setRecentQuery(e.target.value)}
+                    placeholder="Cari nasabah / nomor…"
+                    aria-label="Cari pesanan terbaru"
+                    className="w-full rounded-xl border border-ds-border bg-ds-card2 pl-8 pr-7 py-1.5 text-xs text-ds-ink placeholder-ds-ink3 focus:outline-none focus:border-ds-admin-forest"
+                  />
+                  {recentQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setRecentQuery('')}
+                      aria-label="Hapus pencarian pesanan"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-ds-ink3 hover:text-ds-ink"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
+                  className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:bg-ds-admin-lime-tint/60 whitespace-nowrap"
+                >
+                  Lihat semua
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 min-w-0">
@@ -596,11 +792,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="space-y-3">
                   {[0, 1, 2, 3].map(i => <div key={i} className="h-10 animate-pulse rounded-xl bg-ds-card2" />)}
                 </div>
-              ) : model.recent.length === 0 ? (
+              ) : filteredRecent.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ds-border py-10">
                   <ModuleIcon id="policy_orders" size={36} />
-                  <p className="mt-2 text-xs font-bold text-ds-ink2">Belum ada pesanan</p>
-                  <p className="text-2xs text-ds-ink3">Pesanan dari agen akan muncul di sini.</p>
+                  <p className="mt-2 text-xs font-bold text-ds-ink2">
+                    {recentQuery ? 'Tidak ada pesanan yang cocok' : 'Belum ada pesanan'}
+                  </p>
+                  <p className="text-2xs text-ds-ink3">
+                    {recentQuery ? 'Coba kata kunci nasabah atau nomor lain.' : 'Pesanan dari agen akan muncul di sini.'}
+                  </p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -615,7 +815,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ds-border">
-                      {model.recent.map(o => {
+                      {filteredRecent.map(o => {
                         const st = STATUS_STYLE[o.status] ?? STATUS_STYLE.SUBMITTED;
                         const ageMs = o.created_at ? Date.now() - new Date(o.created_at).getTime() : 0;
                         const ageHours = ageMs / 3_600_000;
@@ -632,7 +832,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <p className="truncate text-2xs text-ds-ink3">{o.product_name ?? o.product_code ?? '—'}</p>
                             </td>
                             <td className="py-2.5 pr-3 font-mono text-2xs text-ds-ink2">{o.order_number ?? '—'}</td>
-                            <td className="py-2.5 pr-3 text-right font-bold text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatIDRCompact(o.total_premium ?? 0)}</td>
+                            <td className="py-2.5 pr-3 text-right font-bold text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtMoneyCompact(o.total_premium ?? 0)}</td>
                             <td className="py-2.5 pr-3 text-right">
                               <span className="inline-flex items-center gap-1.5 justify-end">
                                 {overdue && <AdminAgePill hours={ageHours} />}
@@ -668,8 +868,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ) : topAgents.map((a, i) => (
                 <button
                   key={a.agent_id}
-                  onClick={() => onNavigate('agents')}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 text-left transition-colors hover:border-ds-border hover:bg-ds-card2"
+                  type="button"
+                  onClick={(e) => { triggerAdminRipple(e); onNavigate('agents'); }}
+                  className="adm-ripple adm-press flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 text-left transition-colors hover:border-ds-border hover:bg-ds-card2"
                 >
                   <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-ds-admin-forest text-2xs font-black text-white">
                     {i + 1}
@@ -678,7 +879,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span className="truncate text-xs font-bold text-ds-ink">{a.name}</span>
                     <span className="block text-2xs text-ds-ink3">{a.orders} pesanan</span>
                   </span>
-                  <span className="flex-shrink-0 text-xs font-black text-ds-ink">{formatIDRCompact(a.premium)}</span>
+                  <span className="flex-shrink-0 text-xs font-black text-ds-ink tabular-nums">{fmtMoneyCompact(a.premium)}</span>
                 </button>
               ))}
             </div>
@@ -687,7 +888,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         <div className="space-y-5 xl:col-span-4">
 
-          {/* Activity intelligence: notifikasi platform, data sama dengan bell header */}
+          {/* Activity intelligence: notifikasi platform, clickable ke modul terkait */}
           <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-sm font-black tracking-tight text-ds-ink">Aktivitas Terbaru</h2>
@@ -700,8 +901,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <p className="py-6 text-center text-2xs text-ds-ink3">Belum ada aktivitas.</p>
               ) : recentNotifications.map(n => {
                 const meta = adminNotifMeta(n.type);
+                const targetTab = routeForAdminNotif(n.type);
                 return (
-                  <div key={n.id} className="flex items-start gap-2.5 rounded-xl px-1 py-1.5">
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); onNavigate(targetTab); }}
+                    className="adm-ripple adm-press group flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-ds-card2"
+                  >
                     <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-ds-card2 ${meta.cls}`}>
                       <ModuleIcon id={meta.iconId} size={24} />
                     </span>
@@ -709,7 +916,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <span className="block truncate text-xs font-bold text-ds-ink">{n.title}</span>
                       <span className="block text-2xs text-ds-ink3">{adminNotifTimeAgo(n.created_at)}</span>
                     </span>
-                  </div>
+                    <ChevronRight size={13} className="mt-1.5 flex-shrink-0 text-ds-ink3 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                  </button>
                 );
               })}
             </div>
@@ -742,9 +950,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     key={day}
                     type="button"
                     disabled={!clickable}
-                    onClick={() => clickable && setCalendarDay(day)}
-                    className={`relative flex h-8 items-center justify-center rounded-lg text-2xs font-bold transition-all ${
-                      isToday ? 'bg-ds-admin-forest text-white' : count > 0 ? 'bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 hover:scale-110 cursor-pointer' : 'text-ds-ink2 cursor-default'
+                    onClick={(e) => { if (clickable) { triggerAdminRipple(e); setCalendarDay(day); } }}
+                    className={`relative adm-press flex h-8 items-center justify-center rounded-lg text-2xs font-bold transition-all ${
+                      isToday ? 'bg-ds-admin-forest text-white' : count > 0 ? 'adm-ripple bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 hover:scale-105 cursor-pointer' : 'text-ds-ink2 cursor-default'
                     }`}
                     title={count > 0 ? `${count} polis berakhir — klik untuk detail` : undefined}
                   >
@@ -762,7 +970,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <p className="text-lg font-black leading-none text-ds-ink">{model.renewalCount}</p>
                 <p className="text-2xs text-ds-ink3">polis berakhir bulan ini</p>
               </div>
-              <button onClick={() => onNavigate('policy_orders')} className="text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:underline">
+              <button
+                type="button"
+                onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
+                className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:bg-ds-admin-lime-tint/60"
+              >
                 Lihat
               </button>
             </div>
@@ -773,21 +985,34 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-black tracking-tight text-ds-ink">Tugas Saya</h2>
-                <p className="text-2xs text-ds-ink3">Yang paling lama menunggu lebih dulu</p>
+                <p className="text-2xs text-ds-ink3">Diprioritaskan berdasarkan umur & nominal</p>
               </div>
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
                 <ModuleIcon id="approvals" size={30} />
               </span>
             </div>
 
+            {taskFilterOptions.length > 1 && (
+              <div className="mt-3">
+                <AdminSegmentedTabs<TaskFilter>
+                  layoutId="adm-dash-task-tabs"
+                  ariaLabel="Filter jenis tugas"
+                  value={taskFilter}
+                  onChange={setTaskFilter}
+                  options={taskFilterOptions}
+                  className="w-full"
+                />
+              </div>
+            )}
+
             <div className="mt-4 space-y-2">
-              {smartTasks.length === 0 ? (
+              {filteredTasks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ds-border py-8">
                   <CheckCircle2 size={28} className="text-ds-admin-forest" />
                   <p className="mt-2 text-xs font-bold text-ds-ink2">Tidak ada tugas menunggu</p>
                   <p className="text-2xs text-ds-ink3">Semua antrean bersih.</p>
                 </div>
-              ) : smartTasks.map(task => {
+              ) : filteredTasks.map(task => {
                 const meta = TASK_META[task.kind];
                 const hours = task.ageDays; // dashboardData stores hours in ageDays, label suffix "h"
                 return (
@@ -796,8 +1021,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="group flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 transition-colors hover:border-ds-border hover:bg-ds-card2"
                   >
                     <button
-                      onClick={() => onNavigate(task.tab)}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); onNavigate(task.tab); }}
+                      className="adm-ripple adm-press flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
                     >
                       <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${meta.className}`}>
                         <ModuleIcon id={meta.iconId} size={28} />
@@ -809,15 +1035,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-ds-ink3">
                           <span className="truncate">{task.subtitle}</span>
-                          {task.amount ? <span className="flex-shrink-0 tabular-nums">· {formatIDRCompact(task.amount)}</span> : null}
+                          {task.amount ? <span className="flex-shrink-0 tabular-nums">· {fmtMoneyCompact(task.amount)}</span> : null}
                         </span>
                       </span>
                     </button>
                     <AdminAgePill hours={hours} />
                     <button
-                      onClick={() => onNavigate(task.tab)}
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); onNavigate(task.tab); }}
                       aria-label="Buka"
-                      className="p-1 rounded text-ds-ink3 hover:text-ds-admin-forest hover:bg-ds-admin-lime-tint transition-colors"
+                      className="adm-press p-1 rounded text-ds-ink3 hover:text-ds-admin-forest hover:bg-ds-admin-lime-tint transition-colors"
                     >
                       <ChevronRight size={14} />
                     </button>
@@ -835,7 +1062,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         open={calendarDay !== null}
         onClose={() => setCalendarDay(null)}
         title={calendarDay !== null ? `Polis berakhir — ${calendarDay} ${new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(now)}` : ''}
-        subtitle={`${expiringOnDay.length} polis · total ${idr(expiringOnDay.reduce((s, o) => s + (o.total_premium ?? 0), 0))}`}
+        subtitle={`${expiringOnDay.length} polis · total ${fmtMoney(expiringOnDay.reduce((s, o) => s + (o.total_premium ?? 0), 0))}`}
       >
         {expiringOnDay.length === 0 ? (
           <p className="text-xs text-ds-ink3 text-center py-8">Tidak ada polis yang berakhir hari ini.</p>
@@ -846,8 +1073,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               return (
                 <button
                   key={o.id}
-                  onClick={() => { setCalendarDay(null); onNavigate('policy_orders'); }}
-                  className="w-full flex items-center justify-between gap-3 rounded-xl border border-ds-border bg-ds-card2/60 p-3 text-left transition-colors hover:border-ds-admin-forest/40 hover:bg-ds-admin-lime-tint/40"
+                  type="button"
+                  onClick={(e) => { triggerAdminRipple(e); setCalendarDay(null); onNavigate('policy_orders'); }}
+                  className="adm-ripple adm-press w-full flex items-center justify-between gap-3 rounded-xl border border-ds-border bg-ds-card2/60 p-3 text-left transition-colors hover:border-ds-admin-forest/40 hover:bg-ds-admin-lime-tint/40"
                 >
                   <div className="min-w-0">
                     <p className="font-bold text-sm text-ds-ink truncate">{o.client_name ?? '—'}</p>
@@ -856,7 +1084,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </p>
                   </div>
                   <div className="flex-shrink-0 text-right">
-                    <p className="font-black text-sm text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatIDRCompact(o.total_premium ?? 0)}</p>
+                    <p className="font-black text-sm text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtMoneyCompact(o.total_premium ?? 0)}</p>
                     <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-2xs font-black ${st.className}`}>{st.label}</span>
                   </div>
                 </button>

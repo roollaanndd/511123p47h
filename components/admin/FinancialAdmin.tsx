@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download } from 'lucide-react';
 import { callGateway, getAdminFinancialReports } from '../../services/supabaseService';
+import { sanitizeAdminCsvCell } from '../../services/adminSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -45,12 +46,10 @@ function exportOrdersCSV(rows: OrderRow[]) {
     ['Koin', r => r.coin_reward ?? 0],
     ['Tanggal', r => r.created_at ?? ''],
   ];
-  const escape = (value: string | number) => {
-    let s = String(value);
-    if (/^[=+@\\-]/.test(s)) s = "'" + s;
-    return '"' + s.replace(/"/g, '""') + '"';
-  };
-  const csv = [columns.map(([name]) => escape(name)).join(','), ...rows.map(row => columns.map(([, get]) => escape(get(row))).join(','))].join(String.fromCharCode(13, 10));
+  const csv = [
+    columns.map(([name]) => sanitizeAdminCsvCell(name)).join(','),
+    ...rows.map(row => columns.map(([, get]) => sanitizeAdminCsvCell(get(row))).join(',')),
+  ].join(String.fromCharCode(13, 10));
   const blob = new Blob([String.fromCharCode(65279), csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -114,16 +113,11 @@ const PERIOD_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', '
 
 function downloadCsv(rows: Array<Record<string, string | number>>, filename: string) {
   if (rows.length === 0) return;
-  const escape = (val: string | number) => {
-    let s = String(val);
-    if (/^[=+@\\-]/.test(s)) s = "'" + s; // CSV-injection guard
-    return '"' + s.replace(/"/g, '""') + '"';
-  };
   const headers = Object.keys(rows[0]);
   const csv = [
-    headers.map(escape).join(','),
-    ...rows.map(r => headers.map(h => escape(r[h])).join(',')),
-  ].join('\n');
+    headers.map(sanitizeAdminCsvCell).join(','),
+    ...rows.map(r => headers.map(h => sanitizeAdminCsvCell(r[h])).join(',')),
+  ].join('\r\n');
   const blob = new Blob([String.fromCharCode(65279), csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

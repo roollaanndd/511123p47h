@@ -15,17 +15,22 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
     // SELURUH pengguna, jadi aksesnya sama ketatnya dengan daftar pengguna.
     case 'admin_activity_log': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        const rawLimit = Number(params.limit ?? 200);
+        const safeLimit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(Math.trunc(rawLimit), 1000)) : 200;
         let q = db
           .from('sp_activity_log')
           .select('id, created_at, actor_id, actor_email, actor_role, action, target_id, status, http_status, duration_ms, param_keys, detail, ip, user_agent')
           .order('created_at', { ascending: false })
-          .limit(Math.min(Number(params.limit ?? 200), 1000));
-        if (params.actor_id) q = q.eq('actor_id', String(params.actor_id));
-        if (params.actor_email) q = q.ilike('actor_email', `%${String(params.actor_email)}%`);
-        if (params.action_name) q = q.eq('action', String(params.action_name));
-        if (params.status) q = q.eq('status', String(params.status));
-        if (params.role) q = q.eq('actor_role', String(params.role));
-        if (params.since) q = q.gte('created_at', String(params.since));
+          .limit(safeLimit);
+        if (params.actor_id) q = q.eq('actor_id', String(params.actor_id).slice(0, 64));
+        if (params.actor_email) {
+          const escapedEmail = String(params.actor_email).trim().slice(0, 120).replace(/[\\%_]/g, '\\$&');
+          if (escapedEmail) q = q.ilike('actor_email', `%${escapedEmail}%`);
+        }
+        if (params.action_name) q = q.eq('action', String(params.action_name).slice(0, 80));
+        if (params.status) q = q.eq('status', String(params.status).slice(0, 32));
+        if (params.role) q = q.eq('actor_role', String(params.role).slice(0, 40));
+        if (params.since) q = q.gte('created_at', String(params.since).slice(0, 40));
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
@@ -74,11 +79,13 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
 
     case 'admin_list_users': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        const rawUserLimit = Number(params.limit ?? 200);
+        const safeUserLimit = Number.isFinite(rawUserLimit) ? Math.max(1, Math.min(Math.trunc(rawUserLimit), 1000)) : 200;
         let q = db
           .from('sp_users')
           .select('id, email, name, phone, role, agent_code, tier, verified, commission_rate, allowed_apps, tc_accepted, tc_accepted_at, tnc_ref_number, created_at, profile_photo_url, ktp_document_url, upline_id, referral_code, address, ktp, trust_score, monthly_target')
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 200));
+          .limit(safeUserLimit);
         if (params.role) q = q.eq('role', params.role);
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -114,35 +121,61 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
 
     case 'admin_register_agent': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
-        if (!params.name || !params.email || !params.phone) return json({ error: 'name, email, phone required' }, 400);
+        if (checkRateLimit && !(await checkRateLimit(`admin-reg-agent:${caller.authId}`, 30))) {
+          return json({ error: 'Terlalu banyak pendaftaran agen. Coba lagi nanti.' }, 429);
+        }
+        const regName = String(params.name ?? '').trim().slice(0, 120);
+        const regEmail = String(params.email ?? '').trim().toLowerCase().slice(0, 180);
+        const regPhone = String(params.phone ?? '').trim().slice(0, 32);
+        if (!regName || !regEmail || !regPhone) return json({ error: 'name, email, phone required' }, 400);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(regEmail)) {
+          return json({ error: 'Format email tidak valid' }, 400);
+        }
         const agentCode = 'SP-AGT-' + String(Math.floor(1000 + Math.random() * 9000));
         const { data, error } = await db.from('sp_users').insert({
-          name: params.name, email: params.email, phone: params.phone,
-          ktp: params.ktp ?? null, address: params.address ?? null,
+          name: regName, email: regEmail, phone: regPhone,
+          ktp: params.ktp ? String(params.ktp).trim().slice(0, 32) : null,
+          address: params.address ? String(params.address).trim().slice(0, 500) : null,
           role: 'AGENT', agent_code: agentCode, commission_rate: 0.1,
           monthly_target: 50000000, trust_score: 80, verified: false,
         }).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        logActivity(null, null, 'admin_register_agent', { target_id: data?.id, email: regEmail, agent_code: agentCode });
         return json({ data });
       }
 
     case 'admin_invite_user': {
         if (caller.role !== 'MASTER_ADMIN') return json({ error: 'Forbidden: MASTER_ADMIN only' }, 403);
-        if (!params.email) return json({ error: 'email required' }, 400);
-        const invRole = String(params.role ?? 'ADMIN');
-        const invName = params.name ? String(params.name) : String(params.email).split('@')[0];
-        const { data: inv, error: invErr } = await db.auth.admin.inviteUserByEmail(String(params.email), {
+        if (checkRateLimit && !(await checkRateLimit(`admin-invite:${caller.authId}`, 20))) {
+          return json({ error: 'Terlalu banyak undangan pengguna. Coba lagi nanti.' }, 429);
+        }
+        const invEmail = String(params.email ?? '').trim().toLowerCase().slice(0, 180);
+        if (!invEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(invEmail)) {
+          return json({ error: 'Format email tidak valid' }, 400);
+        }
+        const ALLOWED_INVITE_ROLES = new Set([
+          'CUSTOMER', 'AGENT', 'B2B_CLIENT',
+          'INSURANCE_ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR',
+          'OPERATOR', 'ADMIN', 'MASTER_ADMIN',
+        ]);
+        const invRole = String(params.role ?? 'ADMIN').trim().toUpperCase();
+        if (!ALLOWED_INVITE_ROLES.has(invRole)) {
+          return json({ error: `Peran tidak valid: ${invRole}` }, 400);
+        }
+        const invName = params.name ? String(params.name).trim().slice(0, 120) : invEmail.split('@')[0];
+        const { data: inv, error: invErr } = await db.auth.admin.inviteUserByEmail(invEmail, {
           redirectTo: 'https://myinsurepath.com/admin',
         });
         if (invErr) { const _err = safeError(invErr); return json(_err.body, _err.status); }
         if (inv.user?.id) {
           await db.from('sp_users').upsert({
             id: inv.user.id,
-            email: String(params.email),
+            email: invEmail,
             name: invName,
             role: invRole,
           }, { onConflict: 'id' });
         }
+        logActivity(null, null, 'admin_invite_user', { target_id: inv.user?.id ?? null, email: invEmail, role: invRole });
         return json({ data: { id: inv.user?.id, email: inv.user?.email } });
       }
 
@@ -219,6 +252,9 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const DELETE_ROLES = ['MASTER_ADMIN', 'ADMIN'];
         if (!DELETE_ROLES.includes(caller.role ?? '')) {
           return json({ error: 'Hanya ADMIN atau MASTER_ADMIN yang bisa menghapus pengguna' }, 403);
+        }
+        if (checkRateLimit && !(await checkRateLimit(`admin-del-user:${caller.authId}`, 15))) {
+          return json({ error: 'Terlalu banyak penghapusan pengguna dalam satu jam. Coba lagi nanti.' }, 429);
         }
         if (!params.user_id) return json({ error: 'Missing user_id' }, 400);
         if (params.user_id === caller.authId || params.user_id === caller.spUser?.id) {
@@ -299,10 +335,12 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
 
     case 'admin_list_commissions': {
         if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance only' }, 403);
+        const rawCommLimit = Number(params.limit ?? 1000);
+        const safeCommLimit = Number.isFinite(rawCommLimit) ? Math.max(1, Math.min(Math.trunc(rawCommLimit), 2000)) : 1000;
         const { data, error } = await db.from('sp_commissions')
           .select('*, sp_users!agent_id(name)')
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 1000));
+          .limit(safeCommLimit);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
@@ -340,8 +378,31 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
     case 'admin_create_commission': {
         // FIX v1.44.0 (pentest C2): require isFinanceAdmin (excludes OPERATOR)
         if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance admin only' }, 403);
+        if (checkRateLimit && !(await checkRateLimit(`admin-create-comm:${caller.authId}`, 30))) {
+          return json({ error: 'Terlalu banyak pembuatan komisi dalam satu jam. Coba lagi nanti.' }, 429);
+        }
         if (!params.agent_id) return json({ error: 'agent_id required' }, 400);
-        if (!params.commission_amount) return json({ error: 'commission_amount required' }, 400);
+        const commAmount = Number(params.commission_amount);
+        if (!Number.isFinite(commAmount) || commAmount <= 0 || commAmount > 5_000_000_000) {
+          return json({ error: 'Nominal komisi tidak valid' }, 400);
+        }
+        const VALID_COMM_STATUS = ['PENDING', 'PAID', 'CANCELLED'];
+        const commStatus = String(params.status ?? 'PENDING').trim().toUpperCase();
+        if (!VALID_COMM_STATUS.includes(commStatus)) {
+          return json({ error: 'Status komisi tidak valid' }, 400);
+        }
+        const premAmount = Number(params.premium_amount ?? 0);
+        const commRate = Number(params.commission_rate ?? 0);
+        const discRate = params.discount_rate != null ? Number(params.discount_rate) : 0;
+        const coinReward = params.coin_reward != null ? Number(params.coin_reward) : 0;
+        if (
+          !Number.isFinite(premAmount) || premAmount < 0 ||
+          !Number.isFinite(commRate) || commRate < 0 || commRate > 1 ||
+          !Number.isFinite(discRate) || discRate < 0 || discRate > 1 ||
+          !Number.isFinite(coinReward) || coinReward < 0
+        ) {
+          return json({ error: 'Parameter numerik komisi tidak valid' }, 400);
+        }
 
         const insertRow: Record<string, unknown> = {
           agent_id:         String(params.agent_id),
@@ -351,22 +412,28 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           order_id:         params.order_id         ? String(params.order_id)                     : null,
           order_number:     params.order_number     ? String(params.order_number).slice(0, 100)   : null,
           product_type:     params.product_type     ? String(params.product_type).slice(0, 50)    : 'CAR',
-          premium_amount:   Number(params.premium_amount ?? 0),
-          commission_amount:Number(params.commission_amount),
-          commission_rate:  Number(params.commission_rate ?? 0),
-          discount_rate:    params.discount_rate != null ? Number(params.discount_rate) : 0,
-          coin_reward:      params.coin_reward != null ? Number(params.coin_reward) : 0,
-          status:           String(params.status ?? 'PENDING'),
+          premium_amount:   premAmount,
+          commission_amount:commAmount,
+          commission_rate:  commRate,
+          discount_rate:    discRate,
+          coin_reward:      coinReward,
+          status:           commStatus,
           created_at:       new Date().toISOString(),
           updated_at:       new Date().toISOString(),
         };
-        if (params.status === 'PAID') insertRow.paid_at = new Date().toISOString();
+        if (commStatus === 'PAID') insertRow.paid_at = new Date().toISOString();
 
         const { data, error } = await db.from('sp_commissions').insert(insertRow).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        logActivity(null, null, 'admin_create_commission', {
+          target_id: (data as any)?.id ?? null,
+          agent_id: String(params.agent_id),
+          commission_amount: commAmount,
+          status: commStatus,
+        });
 
         // If status PAID, credit the wallet
-        if (params.status === 'PAID' && data) {
+        if (commStatus === 'PAID' && data) {
           const c = data as any;
           db.rpc('credit_agent_wallet', {
             p_agent_id: c.agent_id,
@@ -463,6 +530,9 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
     case 'admin_backup_export': {
         if (caller.role !== 'MASTER_ADMIN') {
           return json({ error: 'Forbidden: backup export hanya MASTER_ADMIN' }, 403);
+        }
+        if (checkRateLimit && !(await checkRateLimit(`admin-backup:${caller.authId}`, 5))) {
+          return json({ error: 'Terlalu banyak permintaan ekspor backup. Coba lagi nanti.' }, 429);
         }
         const tables = [
           // Core entities
