@@ -59,6 +59,7 @@ import {
   type B2BAttachment, type VehicleCondition,
 } from '../../services/b2bUnitOrder';
 import { normalizeAccent, normalizeBullets, normalizeIcon } from '../../services/clayTheme';
+import { safeExternalUrl } from '../../services/b2bSecurity';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 
 // v2.9.15 — ikon kustom admin. Kuncinya identik dengan CLAY_ICON_OPTIONS dan
@@ -623,25 +624,29 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               'Server sudah menghitung ulang order ini terhadap rate set yang aktif. Selanjutnya: bayar invoice — polis terbit setelah pembayaran dikonfirmasi.',
             )}
           </p>
-          {invoiceUrl ? (
-            <a
-              href={invoiceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-colors"
-            >
-              <ExternalLink size={13} /> {t('Open payment invoice', 'Buka invoice pembayaran')}
-            </a>
-          ) : (
-            <button
-              onClick={handleCreateInvoice}
-              disabled={invoiceLoading}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-colors disabled:opacity-50"
-            >
-              {invoiceLoading ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
-              {t('Create payment invoice', 'Buat invoice pembayaran')}
-            </button>
-          )}
+          {(() => {
+            const safeInvoice = safeExternalUrl(invoiceUrl);
+            return safeInvoice ? (
+              <a
+                href={safeInvoice}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-all active:scale-95"
+              >
+                <ExternalLink size={13} /> {t('Open payment invoice', 'Buka invoice pembayaran')}
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCreateInvoice}
+                disabled={invoiceLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-all active:scale-95 disabled:opacity-50"
+              >
+                {invoiceLoading ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+                {t('Create payment invoice', 'Buat invoice pembayaran')}
+              </button>
+            );
+          })()}
           <div>
             <button onClick={onDone} className="text-xs font-bold text-ds-ink3 hover:text-ds-ink2 underline underline-offset-2">
               {t('View in Batch Fleet list', 'Lihat di daftar Armada Massal')} →

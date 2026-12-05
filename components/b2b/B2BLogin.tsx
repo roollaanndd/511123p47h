@@ -13,10 +13,11 @@
 // portal mounts underneath — the transition reads as the login handing the
 // baton to the portal. All auth logic (must_change_password handoff, profile
 // checks) is untouched by this redesign.
-import React, { useCallback, useRef, useState } from 'react';
-import { ArrowRight, AlertCircle, Mail, Lock, CheckCircle2, Building2, Files, FileCheck, Activity, Sparkle } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, AlertCircle, Mail, Lock, CheckCircle2, Building2, Files, FileCheck, Activity, Sparkle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { supabase } from '../../services/db';
 import { fetchMyProfileForLogin } from '../../services/users';
+import { B2B_LOGIN_MAX_ATTEMPTS, getLoginCooldownRemaining } from '../../services/b2bSecurity';
 import { UserRole } from '../../types';
 
 interface B2BLoginProps {
@@ -39,9 +40,26 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
   const [mode, setMode] = useState<Mode>('LOGIN');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lastFailedAt, setLastFailedAt] = useState(0);
+  const [cooldownMs, setCooldownMs] = useState(0);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const remaining = getLoginCooldownRemaining(failedAttempts, lastFailedAt);
+    setCooldownMs(remaining);
+    if (remaining <= 0) return;
+    const timer = window.setInterval(() => {
+      const next = getLoginCooldownRemaining(failedAttempts, lastFailedAt);
+      setCooldownMs(next);
+      if (next <= 0) window.clearInterval(timer);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [failedAttempts, lastFailedAt]);
 
   // Card continuity: LOGIN ↔ FORGOT ↔ FORGOT_SENT used to swap instantly, so
   // the card jumped to a new height with no explanation. The wrapper measures
@@ -75,6 +93,12 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const remaining = getLoginCooldownRemaining(failedAttempts, lastFailedAt);
+    if (remaining > 0) {
+      setCooldownMs(remaining);
+      setError(`Terlalu banyak percobaan gagal. Coba lagi dalam ${Math.ceil(remaining / 1000)} detik.`);
+      return;
+    }
     if (!email.trim() || !password) { setError('Email dan kata sandi wajib diisi.'); return; }
     setLoading(true);
     setError(null);
@@ -84,7 +108,17 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         password,
       });
       if (authErr || !data.user) {
-        setError(friendlyAuthError(authErr?.message ?? 'unknown error'));
+        const nextAttempts = failedAttempts + 1;
+        const now = Date.now();
+        setFailedAttempts(nextAttempts);
+        setLastFailedAt(now);
+        const lockMs = getLoginCooldownRemaining(nextAttempts, now, now);
+        setCooldownMs(lockMs);
+        setError(
+          lockMs > 0
+            ? `Terlalu banyak percobaan gagal (${B2B_LOGIN_MAX_ATTEMPTS}x). Tunggu ${Math.ceil(lockMs / 1000)} detik sebelum mencoba lagi.`
+            : friendlyAuthError(authErr?.message ?? 'unknown error'),
+        );
         setLoading(false);
         return;
       }
@@ -121,6 +155,9 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         return;
       }
 
+      setFailedAttempts(0);
+      setLastFailedAt(0);
+      setCooldownMs(0);
       setSuccess(true);
       // The wipe panel takes ~500ms to cover the screen; the remaining beat
       // lets the "Berhasil masuk" state register before the portal mounts
@@ -380,7 +417,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>
                 Sure<span style={{ color: '#059669' }}>Path</span> Korporat
               </span>
-              <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                 · Portal Mitra B2B
               </span>
             </div>
@@ -409,7 +446,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               >
                 <div key={mode} ref={attachView} className="b2b-view-enter p-6 space-y-5">
                   {error && (
-                    <div className="b2b-banner p-3 rounded-xl flex items-start gap-2.5" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}>
+                    <div role="alert" className="b2b-banner p-3 rounded-xl flex items-start gap-2.5" style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}>
                       <AlertCircle className="shrink-0 mt-0.5" size={13} style={{ color: '#f87171' }} />
                       <p style={{ fontSize: '0.72rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.5 }}>{error}</p>
                     </div>
@@ -492,21 +529,41 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                         <div className="relative">
                           <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
                           <input
-                            type="password" value={password} onChange={e => setPassword(e.target.value)}
-                            placeholder="••••••••" autoComplete="current-password"
-                            className="b2b-field block w-full pl-10 pr-4 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none"
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            onKeyUp={e => setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')))}
+                            onKeyDown={e => setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')))}
+                            placeholder="••••••••"
+                            autoComplete="current-password"
+                            className="b2b-field block w-full pl-10 pr-11 py-3 rounded-full text-slate-900 placeholder-slate-400 outline-none"
                             style={{ fontSize: '0.8rem' }}
                           />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(v => !v)}
+                            aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                            aria-pressed={showPassword}
+                            className="b2b-press absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-indigo-600"
+                          >
+                            {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                          </button>
                         </div>
+                        {capsLockOn && (
+                          <p className="b2b-banner mt-2 flex items-center gap-1.5 text-amber-700 font-semibold" style={{ fontSize: '0.6875rem' }}>
+                            <ShieldAlert size={12} className="shrink-0" />
+                            Caps Lock aktif — periksa huruf besar/kecil kata sandi.
+                          </p>
+                        )}
                       </div>
 
                       <button
                         type="submit"
-                        disabled={loading || success}
-                        className="b2b-press relative w-full flex justify-center items-center py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-80 overflow-hidden"
+                        disabled={loading || success || cooldownMs > 0}
+                        className="b2b-press relative w-full flex justify-center items-center py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-70 overflow-hidden"
                         style={{
                           color: '#fff',
-                          boxShadow: loading ? 'none' : '0 10px 30px -12px rgba(67,56,202,0.5)',
+                          boxShadow: loading || cooldownMs > 0 ? 'none' : '0 10px 30px -12px rgba(67,56,202,0.5)',
                         }}
                       >
                         {/* Two stacked gradients: a CSS gradient is not
@@ -529,14 +586,16 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                           }} />
                         )}
                         <span
-                          key={success ? 'ok' : loading ? 'loading' : 'idle'}
+                          key={success ? 'ok' : loading ? 'loading' : cooldownMs > 0 ? 'cooldown' : 'idle'}
                           className="b2b-label relative flex items-center gap-2.5"
                         >
                           {success
                             ? <><CheckCircle2 size={15} /> Berhasil masuk</>
                             : loading
                               ? <><div className="w-3.5 h-3.5 rounded-full border-2 border-white/25 border-t-white/90 animate-spin" /> Memverifikasi…</>
-                              : <>Masuk ke Portal <ArrowRight size={14} /></>
+                              : cooldownMs > 0
+                                ? <>Tunggu {Math.ceil(cooldownMs / 1000)} dtk…</>
+                                : <>Masuk ke Portal <ArrowRight size={14} /></>
                           }
                         </span>
                       </button>

@@ -937,6 +937,95 @@
 .sp-b2b-root .no-scrollbar::-webkit-scrollbar { display: none; }
 .sp-b2b-root .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* B2B theme tokens (light + dark twin, 2026-12-04). Keeps B2B glass surfaces,
+   sidebar, topbar, modals, and inputs legible in both themes without leaking
+   into admin or retail portals. */
+.sp-b2b-root {
+  --b2b-canvas: #f5f7fa;
+  --b2b-glass: rgba(255, 255, 255, 0.78);
+  --b2b-glass-strong: rgba(255, 255, 255, 0.90);
+  --b2b-panel: rgba(255, 255, 255, 0.97);
+  --b2b-sidebar: rgba(255, 255, 255, 0.84);
+  --b2b-topbar: rgba(245, 247, 250, 0.78);
+  --b2b-border: rgba(67, 56, 202, 0.12);
+  --b2b-border-strong: rgba(67, 56, 202, 0.24);
+  --b2b-input-bg: rgba(255, 255, 255, 0.82);
+  --b2b-shadow: 0 8px 28px -20px rgba(15, 23, 42, 0.16);
+  --b2b-shadow-strong: 0 20px 48px -28px rgba(15, 23, 42, 0.22);
+  --b2b-hero-bg: linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #eef2ff 100%);
+  --b2b-hero-glass: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(248,250,252,0.82) 100%);
+  background: var(--b2b-canvas);
+  color: #0f172a;
+}
+
+.dark .sp-b2b-root {
+  --b2b-canvas: #0f1422;
+  --b2b-glass: rgba(24, 31, 48, 0.78);
+  --b2b-glass-strong: rgba(28, 36, 56, 0.92);
+  --b2b-panel: rgba(20, 26, 42, 0.97);
+  --b2b-sidebar: rgba(18, 24, 38, 0.90);
+  --b2b-topbar: rgba(15, 20, 34, 0.82);
+  --b2b-border: rgba(129, 140, 248, 0.18);
+  --b2b-border-strong: rgba(129, 140, 248, 0.36);
+  --b2b-input-bg: rgba(30, 39, 60, 0.85);
+  --b2b-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.55);
+  --b2b-shadow-strong: 0 24px 56px -24px rgba(0, 0, 0, 0.72);
+  --b2b-hero-bg: linear-gradient(135deg, #131b2e 0%, #172136 55%, #1d2647 100%);
+  --b2b-hero-glass: linear-gradient(135deg, rgba(24,33,54,0.88) 0%, rgba(19,26,44,0.80) 100%);
+  color: #f1f5f9;
+  color-scheme: dark;
+}
+.dark .sp-b2b-root :where(.text-slate-900, .text-slate-800) { color: #f8fafc !important; }
+.dark .sp-b2b-root :where(.text-slate-700, .text-slate-600) { color: #cbd5e1 !important; }
+.dark .sp-b2b-root :where(.text-slate-500, .text-slate-400) { color: #94a3b8 !important; }
+.dark .sp-b2b-root :where(.bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/50, .bg-slate-100) {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+}
+.dark .sp-b2b-root :where(.bg-white, .bg-white\/60, .bg-white\/70, .bg-white\/80) {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+}
+.dark .sp-b2b-root :where(.border-slate-200, .border-slate-200\/70, .border-slate-100, .border-slate-100\/70, .border-indigo-100, .border-indigo-100\/50, .border-indigo-200\/70) {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.hover\:bg-indigo-50:hover, .hover\:bg-indigo-50\/40:hover, .hover\:bg-indigo-50\/60:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-100:hover) {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+.dark .sp-b2b-root :where(.bg-indigo-50, .bg-indigo-100) {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.text-indigo-700, .text-indigo-600, .text-indigo-900) {
+  color: #a5b4fc !important;
+}
+.dark .sp-b2b-root :where(.text-emerald-700, .text-emerald-800) {
+  color: #6ee7b7 !important;
+}
+.dark .sp-b2b-root :where(.bg-emerald-50) {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+}
+.dark .sp-b2b-root :where(.bg-amber-50, .bg-amber-50\/70) {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+.dark .sp-b2b-root :where(.text-amber-700, .text-amber-800, .text-amber-900) {
+  color: #fcd34d !important;
+}
+.dark .sp-b2b-root :where(.bg-rose-50) {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+}
+.dark .sp-b2b-root :where(.text-rose-700, .text-rose-600) {
+  color: #fda4af !important;
+}
+.dark .sp-b2b-root :where(.bg-blue-50) {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+}
+.dark .sp-b2b-root :where(.text-blue-700) {
+  color: #93c5fd !important;
+}
+.dark .sp-b2b-root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  color: #f8fafc;
+  background-color: var(--b2b-input-bg) !important;
+  border-color: var(--b2b-border-strong) !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sp-admin-root :where(button:not(:disabled), a, [role="button"]:not([aria-disabled="true"])):active {
     transform: scale(0.97);
@@ -951,7 +1040,7 @@
      klik, bukan sekadar skala. Pakai timing function yang sama dengan agent
      .ag-press agar terasa satu keluarga. */
   .sp-b2b-root :where(button:not(:disabled), a, [role="button"]:not([aria-disabled="true"]), .cursor-pointer, [data-pressable]):active {
-    transform: scale(0.96);
+    transform: scale(0.965) translateY(0.5px);
     filter: brightness(0.97);
   }
   /* Hover subtle — angkat sedikit. Hanya untuk elemen klikable di dalam
@@ -959,7 +1048,7 @@
      bukan semua button (yang punya hover-nya sendiri). */
   @media (hover: hover) {
     .sp-b2b-root :where(.cursor-pointer, [data-pressable]):hover {
-      transform: translateY(-1px);
+      transform: translateY(-1.5px);
     }
   }
 }

@@ -1,12 +1,10 @@
-// B2BFleetCalendar — roadmap #12: the fleet's renewal calendar.
+// B2BFleetCalendar — the fleet's renewal calendar & 90-day batch renewal radar.
 //
-// Every ISSUED policy order owned by the B2B client (gateway scopes to the
-// caller) feeds the retention engine's queue, so the finance PIC sees WHICH
-// units expire WHEN — grouped by month, triaged by urgency tier, exportable
-// as CSV for the finance calendar. Honest scope note: units inside bulk
-// batches only appear once they exist as policy orders (single unit orders
-// and issued coverage); a batch_item→policy_order linkage is a planned
-// migration, and this screen says so instead of pretending coverage.
+// Security & flow refinements:
+//   - Neutralizes CSV formula injection (CWE-1236) via sanitizeCsvCell() in
+//     both fleetCsv() and batchRenewalsCsv().
+//   - Adds animated urgency filter tabs + search on the 90-day batch renewal
+//     radar, plus direct CSV export of expiring batch units.
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Download, AlertTriangle, ShieldCheck, Truck } from 'lucide-react';
@@ -18,14 +16,37 @@ import {
   buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN,
   formatEndDate, type RenewalCandidate,
 } from '../../services/renewalEngine';
-import { B2BGlass, B2BKpi, B2BPill, B2BButton, type B2BPillTone } from './dashboard/ui';
+import { sanitizeCsvCell } from '../../services/b2bSecurity';
+import {
+  B2BGlass, B2BKpi, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput,
+  type B2BPillTone, type B2BFilterOption,
+} from './dashboard/ui';
 
-/** Deterministic CSV (finance-calendar paste). Bom-free: rows only. */
+/** Deterministic, formula-safe CSV (finance-calendar paste). */
 export function fleetCsv(queue: RenewalCandidate[]): string {
   const head = 'policy_number,product,end_date,tier,days_left';
-  const rows = queue.map(q =>
-    [q.policyNumber, `"${q.productName.replace(/"/g, '""')}"`, q.endDate.slice(0, 10), q.tier, String(q.daysLeft)].join(','),
-  );
+  const rows = queue.map(q => [
+    sanitizeCsvCell(q.policyNumber),
+    sanitizeCsvCell(q.productName, true),
+    sanitizeCsvCell(q.endDate.slice(0, 10)),
+    sanitizeCsvCell(q.tier),
+    sanitizeCsvCell(String(q.daysLeft)),
+  ].join(','));
+  return [head, ...rows].join('\n');
+}
+
+/** Formula-safe CSV export for the 90-day batch renewal radar. */
+export function batchRenewalsCsv(items: B2BFleetRenewalItem[]): string {
+  const head = 'batch_number,nasabah_name,plate_no,vehicle,coverage_end_date,urgency,days_remaining';
+  const rows = items.map(r => [
+    sanitizeCsvCell(r.batch_number ?? ''),
+    sanitizeCsvCell(r.nasabah_name, true),
+    sanitizeCsvCell(r.plate_no ?? ''),
+    sanitizeCsvCell([r.make, r.model].filter(Boolean).join(' '), true),
+    sanitizeCsvCell(r.coverage_end_date.slice(0, 10)),
+    sanitizeCsvCell(r.urgency),
+    sanitizeCsvCell(String(r.days_remaining)),
+  ].join(','));
   return [head, ...rows].join('\n');
 }
 
@@ -36,9 +57,6 @@ const TIER_TONE: Record<string, B2BPillTone> = {
   EXPIRED:  'danger',
 };
 
-// v2.9.29 — batch-unit renewal radar. A batch item has no policy order, so
-// buildRenewalQueue() cannot see it; the gateway reads coverage_end_date from
-// sp_b2b_batch_items directly and returns the urgency tier.
 const RENEWAL_TONE: Record<B2BFleetRenewalItem['urgency'], B2BPillTone> = {
   CRITICAL: 'danger',
   SOON:     'warn',
@@ -46,8 +64,8 @@ const RENEWAL_TONE: Record<B2BFleetRenewalItem['urgency'], B2BPillTone> = {
 };
 const RENEWAL_LABEL: Record<B2BFleetRenewalItem['urgency'], { en: string; id: string }> = {
   CRITICAL: { en: 'Critical', id: 'Kritis' },
-  SOON:     { en: 'Soon', id: 'Segera' },
-  PLANNED:  { en: 'Planned', id: 'Terjadwal' },
+  SOON:     { en: 'Soon',     id: 'Segera' },
+  PLANNED:  { en: 'Planned',  id: 'Terjadwal' },
 };
 
 interface Props { lang: Language }
@@ -58,15 +76,14 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
   const [loading, setLoading] = useState(true);
   const [renewals, setRenewals] = useState<B2BFleetRenewalItem[]>([]);
   const [renewalError, setRenewalError] = useState(false);
+  const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'SOON' | 'PLANNED'>('ALL');
+  const [renewalSearch, setRenewalSearch] = useState('');
 
   useEffect(() => {
     let alive = true;
     getCustomerOrders('').then(o => { if (alive) setOrders(o); }).finally(() => { if (alive) setLoading(false); });
     getMyB2BFleetRenewals(90)
       .then(items => { if (alive) setRenewals(items); })
-      // getMyB2BFleetRenewals() logs and returns [] on failure; a non-empty
-      // failure would be indistinguishable, so the empty state never claims
-      // "no renewals" without saying it may be incomplete.
       .catch(() => { if (alive) setRenewalError(true); });
     return () => { alive = false; };
   }, []);
@@ -75,7 +92,28 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
   const dueSoon = queue.filter(q => q.tier === 'CRITICAL' || q.tier === 'SOON').length;
   const expired = queue.filter(q => q.tier === 'EXPIRED').length;
 
-  // Group by calendar month of end_date, chronologically.
+  const urgencyOptions: Array<B2BFilterOption<'ALL' | 'CRITICAL' | 'SOON' | 'PLANNED'>> = useMemo(() => [
+    { id: 'ALL',      label: t('All', 'Semua'),          count: renewals.length },
+    { id: 'CRITICAL', label: t('Critical', 'Kritis'),    count: renewals.filter(r => r.urgency === 'CRITICAL').length },
+    { id: 'SOON',     label: t('Soon', 'Segera'),        count: renewals.filter(r => r.urgency === 'SOON').length },
+    { id: 'PLANNED',  label: t('Planned', 'Terjadwal'),  count: renewals.filter(r => r.urgency === 'PLANNED').length },
+  ], [renewals, lang]);
+
+  const filteredRenewals = useMemo(() => {
+    const q = renewalSearch.trim().toLowerCase();
+    return renewals.filter(r => {
+      if (urgencyFilter !== 'ALL' && r.urgency !== urgencyFilter) return false;
+      if (!q) return true;
+      return (
+        r.nasabah_name.toLowerCase().includes(q) ||
+        (r.plate_no ?? '').toLowerCase().includes(q) ||
+        (r.batch_number ?? '').toLowerCase().includes(q) ||
+        (r.make ?? '').toLowerCase().includes(q) ||
+        (r.model ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [renewals, urgencyFilter, renewalSearch]);
+
   const months = useMemo(() => {
     const map = new Map<string, RenewalCandidate[]>();
     for (const q of queue) {
@@ -93,19 +131,27 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
     return d.toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' });
   };
 
-  const downloadCsv = () => {
-    const blob = new Blob([fleetCsv(queue)], { type: 'text/csv;charset=utf-8' });
+  const triggerDownload = (content: string, filename: string) => {
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `SurePath-Fleet-Renewal-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const downloadCsv = () => {
+    triggerDownload(fleetCsv(queue), `SurePath-Fleet-Renewal-${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+
+  const downloadRenewalsCsv = () => {
+    triggerDownload(batchRenewalsCsv(filteredRenewals), `SurePath-Batch-Renewals-${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
-      {/* KPI row — B2B kit, tabular numerals via b2b-numerals */}
+      {/* KPI row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 b2b-stagger">
         <B2BKpi
           label={t('Covered units', 'Unit terlindungi')}
@@ -115,8 +161,8 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
         />
         <B2BKpi
           label={t('Due ≤30 days', 'Tempo ≤30 hari')}
-          value={dueSoon}
-          tone={dueSoon > 0 ? 'warn' : 'default'}
+          value={dueSoon + renewals.filter(r => r.days_remaining <= 30).length}
+          tone={(dueSoon + renewals.filter(r => r.days_remaining <= 30).length) > 0 ? 'warn' : 'default'}
           icon={CalendarDays}
         />
         <B2BKpi
@@ -127,24 +173,32 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
         />
       </div>
 
-      {/* CSV export — glass panel with primary action */}
-      <B2BGlass className="p-5 flex items-center justify-between gap-3">
+      {/* CSV export bar */}
+      <B2BGlass className="p-5 flex items-center justify-between gap-3 flex-wrap">
         <p className="text-xs text-slate-500 m-0 pr-3">
-          {t('Renewal schedule for the finance calendar.', 'Jadwal perpanjangan untuk kalender keuangan.')}
+          {t('Renewal schedule for the finance calendar (formula-safe CSV).',
+             'Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).')}
         </p>
-        <B2BButton
-          variant="primary"
-          icon={Download}
-          onClick={downloadCsv}
-          disabled={queue.length === 0}
-        >
-          CSV
-        </B2BButton>
+        <div className="flex items-center gap-2">
+          {renewals.length > 0 && (
+            <B2BButton variant="ghost" icon={Download} onClick={downloadRenewalsCsv}>
+              {t('Batch Radar CSV', 'CSV Radar Batch')}
+            </B2BButton>
+          )}
+          <B2BButton
+            variant="primary"
+            icon={Download}
+            onClick={downloadCsv}
+            disabled={queue.length === 0}
+          >
+            {t('Policy CSV', 'CSV Polis')}
+          </B2BButton>
+        </div>
       </B2BGlass>
 
-      {/* Renewal radar — units inside bulk batches (v2.9.29) */}
-      <B2BGlass className="p-5">
-        <div className="flex items-start justify-between gap-3 mb-3">
+      {/* Renewal radar — units inside bulk batches */}
+      <B2BGlass className="p-5 space-y-3">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(79,70,229,0.08)' }}>
               <Truck size={16} className="text-indigo-600" />
@@ -156,10 +210,29 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
               </p>
             </div>
           </div>
-          <B2BPill tone={renewals.length > 0 ? 'warn' : 'neutral'}>
-            {renewals.length} {t('units', 'unit')}
-          </B2BPill>
+          <div className="flex items-center gap-2">
+            {renewals.length > 0 && (
+              <B2BSearchInput
+                value={renewalSearch}
+                onChange={setRenewalSearch}
+                placeholder={t('Search plate or name…', 'Cari plat atau nama…')}
+                className="w-44 sm:w-52"
+              />
+            )}
+            <B2BPill tone={renewals.length > 0 ? 'warn' : 'neutral'}>
+              {renewals.length} {t('units', 'unit')}
+            </B2BPill>
+          </div>
         </div>
+
+        {renewals.length > 0 && (
+          <B2BFilterTabs
+            options={urgencyOptions}
+            value={urgencyFilter}
+            onChange={setUrgencyFilter}
+            layoutId="b2b-fleet-urgency"
+          />
+        )}
 
         {renewalError ? (
           <p className="text-xs text-amber-700 flex items-center gap-1.5">
@@ -167,23 +240,25 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
             {t('Renewal radar could not load. This list may be incomplete.',
                'Radar perpanjangan gagal dimuat. Daftar ini mungkin tidak lengkap.')}
           </p>
-        ) : renewals.length === 0 ? (
-          <p className="text-xs text-slate-500">
-            {t('No batch unit cover ends in the next 90 days.',
-               'Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.')}
+        ) : filteredRenewals.length === 0 ? (
+          <p className="text-xs text-slate-500 py-2">
+            {renewals.length === 0
+              ? t('No batch unit cover ends in the next 90 days.',
+                  'Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.')
+              : t('No units match this filter.', 'Tidak ada unit yang cocok dengan filter ini.')}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
-            {renewals.map((r) => (
+            {filteredRenewals.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 truncate">
                     {r.nasabah_name}
                     {r.plate_no && (
-                      <span className="ml-2 font-mono text-[11px] text-slate-500">{r.plate_no}</span>
+                      <span className="ml-2 font-mono text-2xs text-slate-500">{r.plate_no}</span>
                     )}
                   </p>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="text-2xs text-slate-500 truncate mt-0.5">
                     {[r.make, r.model].filter(Boolean).join(' ') || t('Vehicle', 'Kendaraan')}
                     {' · '}{r.batch_number ?? '—'}
                     {' · '}{t('ends', 'berakhir')} {formatEndDate(r.coverage_end_date, lang === Language.EN ? 'EN' : 'ID')}
@@ -210,7 +285,7 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
         </B2BGlass>
       ) : months.map(([key, units]) => (
         <section key={key} className="space-y-2">
-          <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">{monthLabel(key)}</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-slate-500">{monthLabel(key)}</p>
           <div className="space-y-2">
             {units.map(u => {
               const label = lang === Language.EN ? TIER_LABEL_EN[u.tier] : TIER_LABEL_ID[u.tier];
@@ -236,7 +311,7 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
         </section>
       ))}
 
-      <p className="text-[11px] text-slate-500 leading-relaxed">
+      <p className="text-2xs text-slate-500 leading-relaxed">
         {t('Units inside bulk batches appear here once issued as individual policies.',
            'Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.')}
       </p>

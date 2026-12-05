@@ -1,9 +1,12 @@
-// B2BQuotes — insurer quotes list as a data table, with side-panel detail
-// and inline accept/reject. Monitor-mode (allClients) hides decision
-// buttons; quotes still belong to the client, master admin only watches.
+// B2BQuotes — insurer quotes list as a data table, with side-panel detail,
+// expiry countdown, side-by-side quote comparison, and confirmation dialog
+// before irreversible Accept/Reject decisions.
 
-import React, { useState, useEffect } from 'react';
-import { FileDown, ThumbsUp, ThumbsDown, FileText, AlertTriangle, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  FileDown, ThumbsUp, ThumbsDown, FileText, AlertTriangle, RefreshCw,
+  Scale, Clock, CheckCircle2,
+} from 'lucide-react';
 import { Language } from '../../types';
 import {
   getB2BQuotes, getAllB2BQuotes, updateB2BQuoteStatus, type SpB2BQuote,
@@ -13,8 +16,8 @@ import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromB2BQuote } from '../../services/quotationSlipAdapter';
 import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput,
-  B2BSidePanel, B2BButton, useB2BToast,
-  type B2BColumn, type B2BPillTone,
+  B2BSidePanel, B2BButton, B2BFilterTabs, B2BConfirmModal, useB2BToast,
+  type B2BColumn, type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 
@@ -24,6 +27,7 @@ interface Props {
   companyName?: string;
   allClients?: boolean;
   companyByClient?: Record<string, string>;
+  onQuoteChanged?: () => void;
 }
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
@@ -31,13 +35,6 @@ const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> 
   ACCEPTED: { tone: 'success', en: 'Accepted', id: 'Diterima' },
   REJECTED: { tone: 'danger',  en: 'Rejected', id: 'Ditolak' },
 };
-
-const FILTERS: Array<{ id: string; en: string; id_: string }> = [
-  { id: 'ALL',      en: 'All',      id_: 'Semua' },
-  { id: 'PENDING',  en: 'Pending',  id_: 'Menunggu' },
-  { id: 'ACCEPTED', en: 'Accepted', id_: 'Diterima' },
-  { id: 'REJECTED', en: 'Rejected', id_: 'Ditolak' },
-];
 
 const COVERAGE_LABEL: Record<string, [en: string, id: string]> = {
   coverage_type: ['Coverage type', 'Jenis pertanggungan'],
@@ -71,20 +68,29 @@ const fmtDate = (iso?: string | null, lang: Language = Language.ID) => {
   });
 };
 
-const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, companyByClient }) => {
+function daysUntilValid(validUntil?: string | null): number | null {
+  if (!validUntil) return null;
+  const ms = Date.parse(validUntil);
+  if (!Number.isFinite(ms)) return null;
+  return Math.ceil((ms - Date.now()) / 86_400_000);
+}
+
+const B2BQuotes: React.FC<Props> = ({
+  clientId, lang, companyName, allClients, companyByClient, onQuoteChanged,
+}) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const toast = useB2BToast();
   const [quotes, setQuotes] = useState<SpB2BQuote[]>([]);
   const [loading, setLoading] = useState(true);
-  // v2.8.6 — layanan kini melempar; tangkap dan tampilkan panel Coba lagi
-  // alih-alih menyamar jadi "tidak ada penawaran".
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpB2BQuote | null>(null);
+  const [pendingDecision, setPendingDecision] = useState<'ACCEPTED' | 'REJECTED' | null>(null);
   const [acting, setActing] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const load = async () => {
     if (!allClients && !clientId) return;
@@ -101,28 +107,28 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
   };
   useEffect(() => { void load(); }, [clientId, allClients, reloadKey]);
 
-  // Insurer portal quotes are written server-side; refresh the client view
-  // periodically so newly issued offers appear without a manual page reload.
   useEffect(() => {
     const timer = window.setInterval(() => setReloadKey(k => k + 1), 30000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const handleAction = async (status: 'ACCEPTED' | 'REJECTED') => {
+  const executeDecision = async (status: 'ACCEPTED' | 'REJECTED') => {
     if (!selected) return;
     setActing(true);
     const ok = await updateB2BQuoteStatus(selected.id, status);
     setActing(false);
+    setPendingDecision(null);
     if (ok) {
       setQuotes(prev => prev.map(q => q.id === selected.id ? { ...q, status } : q));
       setSelected(prev => prev ? { ...prev, status } : prev);
+      onQuoteChanged?.();
       toast.success(
         status === 'ACCEPTED'
           ? t('Quote accepted. Insurer will be notified.', 'Penawaran diterima. Penanggung akan diberi tahu.')
           : t('Quote rejected.', 'Penawaran ditolak.'),
       );
     } else {
-      toast.error(t('Failed to update quote. Try again.', 'Gagal memperbarui penawaran. Coba lagi.'));
+      toast.error(t('Failed to update quote. It may have expired or already been decided.', 'Gagal memperbarui penawaran. Penawaran mungkin kedaluwarsa atau sudah diputuskan.'));
     }
   };
 
@@ -137,10 +143,25 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
       );
     } catch (err) {
       console.error('Quotation slip download failed:', err);
+      toast.error(t('Failed to download PDF.', 'Gagal mengunduh PDF penawaran.'));
     } finally {
       setDownloading(false);
     }
   };
+
+  const counts = useMemo(() => ({
+    ALL: quotes.length,
+    PENDING: quotes.filter(q => q.status === 'PENDING').length,
+    ACCEPTED: quotes.filter(q => q.status === 'ACCEPTED').length,
+    REJECTED: quotes.filter(q => q.status === 'REJECTED').length,
+  }), [quotes]);
+
+  const filterOptions: B2BFilterOption[] = useMemo(() => [
+    { id: 'ALL',      label: t('All', 'Semua'),        count: counts.ALL },
+    { id: 'PENDING',  label: t('Pending', 'Menunggu'), count: counts.PENDING },
+    { id: 'ACCEPTED', label: t('Accepted', 'Diterima'),count: counts.ACCEPTED },
+    { id: 'REJECTED', label: t('Rejected', 'Ditolak'), count: counts.REJECTED },
+  ], [counts, lang]);
 
   const filtered = quotes
     .filter(q => filter === 'ALL' || q.status === filter)
@@ -153,6 +174,17 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
     })
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
+  // Quotes eligible for side-by-side comparison (top 4 newest or pending)
+  const comparableQuotes = useMemo(() => {
+    const pendingList = quotes.filter(q => q.status === 'PENDING');
+    const source = pendingList.length >= 2 ? pendingList : quotes;
+    return source.slice(0, 4);
+  }, [quotes]);
+  const lowestPremium = useMemo(() => {
+    const nums = comparableQuotes.map(q => Number(q.premium_amount ?? 0)).filter(n => n > 0);
+    return nums.length > 0 ? Math.min(...nums) : null;
+  }, [comparableQuotes]);
+
   const columns: B2BColumn<SpB2BQuote>[] = [
     {
       key: 'insurer', header: t('Insurer', 'Penanggung'),
@@ -160,7 +192,7 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
         <div>
           <div className="font-bold text-slate-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
           {allClients && companyByClient?.[q.client_id] && (
-            <div className="text-[10px] text-slate-500 mt-0.5 truncate max-w-[180px]">
+            <div className="text-2xs text-slate-500 mt-0.5 truncate max-w-[180px]">
               {companyByClient[q.client_id]}
             </div>
           )}
@@ -177,7 +209,26 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
     },
     {
       key: 'valid', header: t('Valid Until', 'Berlaku s.d.'), align: 'right', hideBelow: 'lg',
-      render: (q) => <span className="text-slate-500 tabular-nums">{fmtDate(q.valid_until, lang)}</span>,
+      render: (q) => {
+        const days = daysUntilValid(q.valid_until);
+        const expired = days !== null && days < 0;
+        const expiringSoon = days !== null && days >= 0 && days <= 3;
+        return (
+          <div className="text-right">
+            <span className={`tabular-nums ${expired ? 'text-rose-600 font-bold' : expiringSoon ? 'text-amber-700 font-bold' : 'text-slate-500'}`}>
+              {fmtDate(q.valid_until, lang)}
+            </span>
+            {q.status === 'PENDING' && expired && (
+              <span className="block text-2xs font-bold text-rose-600">{t('Expired', 'Kedaluwarsa')}</span>
+            )}
+            {q.status === 'PENDING' && expiringSoon && (
+              <span className="block text-2xs font-bold text-amber-600">
+                {days === 0 ? t('Ends today', 'Berakhir hari ini') : t(`${days}d left`, `${days} hr lagi`)}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'status', header: 'Status', align: 'right',
@@ -190,6 +241,8 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
 
   const selectedCompany = selected ? (companyByClient?.[selected.client_id] ?? companyName) : undefined;
   const detailStatus = selected ? (STATUS_MAP[selected.status] ?? null) : null;
+  const selectedDaysLeft = selected ? daysUntilValid(selected.valid_until) : null;
+  const selectedExpired = selectedDaysLeft !== null && selectedDaysLeft < 0;
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
@@ -197,24 +250,25 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
         <B2BSectionHeader
           title={allClients ? t('All Client Quotes', 'Penawaran Semua Klien') : t('Insurer Quotes', 'Penawaran Penanggung')}
           subtitle={t(`${filtered.length} of ${quotes.length} total`, `${filtered.length} dari ${quotes.length} total`)}
-          action={<B2BSearchInput value={search} onChange={setSearch} placeholder={t('Search insurer…', 'Cari penanggung…')} className="w-48 lg:w-64" />}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <B2BSearchInput value={search} onChange={setSearch} placeholder={t('Search insurer…', 'Cari penanggung…')} className="w-48 lg:w-64" />
+              {comparableQuotes.length >= 2 && (
+                <B2BButton variant="ghost" icon={Scale} onClick={() => setCompareOpen(true)}>
+                  {t('Compare', 'Bandingkan')} ({comparableQuotes.length})
+                </B2BButton>
+              )}
+            </div>
+          }
         />
 
-        <div className="flex gap-1.5 overflow-x-auto b2b-scroll pb-2 mb-3 -mx-1 px-1">
-          {FILTERS.map(f => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${
-                filter === f.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white/60 text-slate-600 hover:bg-indigo-50'
-              }`}
-            >
-              {lang === Language.EN ? f.en : f.id_}
-            </button>
-          ))}
-        </div>
+        <B2BFilterTabs
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+          layoutId="b2b-quotes-filter"
+          className="mb-3"
+        />
 
         {loadError ? (
           <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 flex items-start gap-3">
@@ -239,32 +293,41 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
         )}
       </B2BGlass>
 
+      {/* Quote Detail Panel */}
       <B2BSidePanel
         open={selected !== null}
-        onClose={() => { setSelected(null); setActing(false); }}
+        onClose={() => { setSelected(null); setActing(false); setPendingDecision(null); }}
         title={selected?.insurer_name ?? t('Insurer', 'Penanggung')}
-        subtitle={selectedCompany ? selectedCompany : undefined}
+        subtitle={selectedCompany}
         footer={
           selected && selected.status === 'PENDING' && !allClients && (
-            <div className="flex gap-2">
-              <B2BButton
-                variant="success"
-                icon={ThumbsUp}
-                onClick={() => handleAction('ACCEPTED')}
-                disabled={acting}
-                className="flex-1"
-              >
-                {t('Accept', 'Terima')}
-              </B2BButton>
-              <B2BButton
-                variant="danger"
-                icon={ThumbsDown}
-                onClick={() => handleAction('REJECTED')}
-                disabled={acting}
-                className="flex-1"
-              >
-                {t('Reject', 'Tolak')}
-              </B2BButton>
+            <div className="space-y-2">
+              {selectedExpired && (
+                <p className="text-2xs font-bold text-rose-600 flex items-center gap-1.5">
+                  <Clock size={12} />
+                  {t('This quote has expired and can no longer be accepted.', 'Penawaran ini sudah kedaluwarsa dan tidak dapat diterima lagi.')}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <B2BButton
+                  variant="success"
+                  icon={ThumbsUp}
+                  onClick={() => setPendingDecision('ACCEPTED')}
+                  disabled={acting || selectedExpired}
+                  className="flex-1"
+                >
+                  {t('Accept', 'Terima')}
+                </B2BButton>
+                <B2BButton
+                  variant="danger"
+                  icon={ThumbsDown}
+                  onClick={() => setPendingDecision('REJECTED')}
+                  disabled={acting}
+                  className="flex-1"
+                >
+                  {t('Reject', 'Tolak')}
+                </B2BButton>
+              </div>
             </div>
           )
         }
@@ -273,7 +336,7 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
           <div className="space-y-4">
             {/* Premium card */}
             <div className="rounded-xl p-4" style={{ background: 'linear-gradient(115deg, rgba(5,150,105,0.08), rgba(5,150,105,0.04))', border: '1px solid rgba(5,150,105,0.2)' }}>
-              <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest">
+              <div className="text-2xs font-bold text-emerald-700 uppercase tracking-widest">
                 {t('Annual Premium', 'Premi Tahunan')}
               </div>
               <div
@@ -286,7 +349,7 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
 
             {/* Status */}
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</span>
+              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">Status</span>
               {detailStatus && (
                 <B2BPill tone={detailStatus.tone}>
                   {lang === Language.EN ? detailStatus.en : detailStatus.id}
@@ -297,7 +360,7 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
             {/* Coverage */}
             {Object.keys(selected.coverage_details ?? {}).filter(key => !key.startsWith('__')).length > 0 && (
               <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
                   {t('Coverage', 'Pertanggungan')}
                 </span>
                 <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-2">
@@ -320,7 +383,9 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
               {selected.valid_until && (
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-500">{t('Valid until', 'Berlaku s.d.')}</span>
-                  <span className="font-bold text-slate-900">{fmtDate(selected.valid_until, lang)}</span>
+                  <span className={`font-bold ${selectedExpired ? 'text-rose-600' : 'text-slate-900'}`}>
+                    {fmtDate(selected.valid_until, lang)}
+                  </span>
                 </div>
               )}
             </div>
@@ -328,7 +393,7 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
             {/* Terms */}
             {selected.terms && (
               <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
+                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
                   <FileText size={11} />
                   {t('Terms & Conditions', 'Syarat & Ketentuan')}
                 </span>
@@ -338,20 +403,119 @@ const B2BQuotes: React.FC<Props> = ({ clientId, lang, companyName, allClients, c
               </div>
             )}
 
-            {/* Download PDF */}
+            {/* Download PDF + 1-page invoice */}
             <B2BButton
               variant="ghost"
               icon={FileDown}
               onClick={handleDownload}
-              disabled={downloading}
+              loading={downloading}
               className="w-full"
             >
               {downloading ? t('Preparing PDF…', 'Menyiapkan PDF…') : t('Download Quotation (PDF)', 'Unduh Penawaran (PDF)')}
             </B2BButton>
-       <B2BInvoiceButton data={fromB2BQuote(selected, companyByClient?.[selected.client_id] ?? companyName)} lang={lang === Language.EN ? 'en' : 'id'} className="w-full" />
+            <B2BInvoiceButton
+              data={fromB2BQuote(selected, companyByClient?.[selected.client_id] ?? companyName)}
+              lang={lang === Language.EN ? 'en' : 'id'}
+              className="w-full"
+            />
           </div>
         )}
       </B2BSidePanel>
+
+      {/* Side-by-side Quote Comparison SidePanel */}
+      <B2BSidePanel
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        title={t('Compare Quotes', 'Perbandingan Penawaran')}
+        subtitle={t(`Comparing ${comparableQuotes.length} quotes side-by-side`, `Membandingkan ${comparableQuotes.length} penawaran`)}
+      >
+        <div className="space-y-3">
+          {comparableQuotes.map((q) => {
+            const isBest = lowestPremium !== null && Number(q.premium_amount ?? 0) === lowestPremium;
+            const st = STATUS_MAP[q.status] ?? { tone: 'neutral' as B2BPillTone, en: q.status, id: q.status };
+            const details = Object.entries(q.coverage_details ?? {}).filter(([k]) => !k.startsWith('__'));
+            return (
+              <div
+                key={q.id}
+                className={`rounded-2xl p-4 border transition-all ${
+                  isBest ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200/70 bg-slate-50/50'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-black text-slate-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</span>
+                      {isBest && (
+                        <B2BPill tone="success">
+                          <CheckCircle2 size={10} /> {t('Best Price', 'Terhemat')}
+                        </B2BPill>
+                      )}
+                    </div>
+                    <span className="text-2xs text-slate-500">{t('Valid until', 'Berlaku s.d.')} {fmtDate(q.valid_until, lang)}</span>
+                  </div>
+                  <B2BPill tone={st.tone}>{lang === Language.EN ? st.en : st.id}</B2BPill>
+                </div>
+                <div
+                  className="text-xl font-black text-emerald-700 tabular-nums my-2"
+                  style={{ fontFamily: '"JetBrains Mono",monospace' }}
+                >
+                  {formatIDR(q.premium_amount ?? 0)}
+                </div>
+                {details.length > 0 && (
+                  <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                    {details.slice(0, 4).map(([k, v]) => (
+                      <div key={k} className="flex justify-between text-2xs">
+                        <span className="text-slate-500">{coverageLabel(k, lang)}</span>
+                        <span className="font-bold text-slate-800">{coverageValue(k, v)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3 pt-2 border-t border-slate-200/70 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => { setCompareOpen(false); setSelected(q); }}
+                    className="text-2xs font-black uppercase tracking-wider text-indigo-600 hover:text-indigo-800"
+                  >
+                    {t('Inspect & Decide →', 'Lihat Detail & Putuskan →')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </B2BSidePanel>
+
+      {/* Irreversible Quote Decision Confirmation Modal */}
+      <B2BConfirmModal
+        open={pendingDecision !== null && selected !== null}
+        title={
+          pendingDecision === 'ACCEPTED'
+            ? t('Accept this quotation?', 'Terima penawaran ini?')
+            : t('Reject this quotation?', 'Tolak penawaran ini?')
+        }
+        description={
+          selected && (
+            <>
+              {pendingDecision === 'ACCEPTED'
+                ? t(
+                    `You are about to accept the quote from ${selected.insurer_name ?? 'the insurer'} for ${formatIDR(selected.premium_amount ?? 0)}. SurePath ops and the insurer will be notified immediately.`,
+                    `Anda akan menerima penawaran dari ${selected.insurer_name ?? 'penanggung'} senilai ${formatIDR(selected.premium_amount ?? 0)}. Tim operasional SurePath dan penanggung akan segera menerima pemberitahuan.`,
+                  )
+                : t(
+                    `You are about to reject the quote from ${selected.insurer_name ?? 'the insurer'}. This action cannot be undone.`,
+                    `Anda akan menolak penawaran dari ${selected.insurer_name ?? 'penanggung'}. Tindakan ini tidak dapat dibatalkan.`,
+                  )}
+            </>
+          )
+        }
+        confirmLabel={pendingDecision === 'ACCEPTED' ? t('Confirm Accept', 'Ya, Terima') : t('Confirm Reject', 'Ya, Tolak')}
+        cancelLabel={t('Cancel', 'Batal')}
+        variant={pendingDecision === 'ACCEPTED' ? 'success' : 'danger'}
+        loading={acting}
+        onConfirm={() => { if (pendingDecision) void executeDecision(pendingDecision); }}
+        onCancel={() => setPendingDecision(null)}
+      />
     </div>
   );
 };

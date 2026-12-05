@@ -34,6 +34,7 @@ export interface SpB2BBatch {
   insurer_name: string | null;
   master_policy_number: string | null;
   master_policy_document_url: string | null;
+  master_policy_signed_url?: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;

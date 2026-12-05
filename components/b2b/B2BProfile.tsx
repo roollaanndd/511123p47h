@@ -1,11 +1,19 @@
-// B2BProfile — corporate account details, two-column dashboard layout.
-// Form on the left, identity + status card on the right. Master-admin
-// monitor view shows a single identity card with no form.
+// B2BProfile — corporate account details & account security center.
+//
+// Refinements:
+//   - Account Security card: Change Password modal (reuses ChangePasswordModal),
+//     session auto-lock indicator (30 min), and quick jump to Activity Log.
+//   - Theme-aware inputs (--b2b-input-bg / --b2b-border) for seamless dark mode.
+//   - Dirty-form tracking so save button clearly indicates pending edits.
 
 import React, { useState, useEffect } from 'react';
-import { Loader2, Save, ShieldCheck, LayoutGrid, LogOut, Mail, Phone, Building2 } from 'lucide-react';
+import {
+  Loader2, Save, ShieldCheck, LayoutGrid, LogOut, Mail, Phone, Building2,
+  KeyRound, Lock, ClipboardList, CheckCircle2,
+} from 'lucide-react';
 import { Language } from '../../types';
 import { getB2BProfile, updateB2BProfile, type SpUser } from '../../services/supabaseService';
+import ChangePasswordModal from '../shared/ChangePasswordModal';
 import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, useB2BToast } from './dashboard/ui';
 
 interface Props {
@@ -14,9 +22,10 @@ interface Props {
   lang: Language;
   onLogout: () => void;
   masterView?: boolean;
+  onNavigate?: (section: string) => void;
 }
 
-const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterView }) => {
+const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterView, onNavigate }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const toast = useB2BToast();
 
@@ -24,6 +33,8 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
 
   useEffect(() => {
     if (!clientId) return;
@@ -39,11 +50,13 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
         company_reg_no: client?.company_reg_no ?? '',
         company_industry: client?.company_industry ?? '',
       });
+      setDirty(false);
       setLoading(false);
     });
   }, [clientId]);
 
   const update = (key: keyof SpUser, value: string) => {
+    setDirty(true);
     setProfile(prev => (prev ? { ...prev, [key]: value } : prev));
   };
 
@@ -59,8 +72,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
     });
     setSaving(false);
     if (ok) {
+      setDirty(false);
       setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      setTimeout(() => setSaved(false), 2200);
       toast.success(t('Profile saved successfully.', 'Profil berhasil tersimpan.'));
     } else {
       toast.error(t('Failed to save profile. Try again.', 'Gagal menyimpan profil. Coba lagi.'));
@@ -101,8 +115,8 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
-                <ShieldCheck size={11} />
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
+                <ShieldCheck size={12} />
                 {t('Master Admin · Monitor', 'Master Admin · Mode Pantau')}
               </div>
             </div>
@@ -133,17 +147,17 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
     );
   }
 
-  /* ── Client view — full form ──────────────────────────────────────────── */
-  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-colors';
+  /* ── Client view — full form + security center ────────────────────────── */
+  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-indigo-500/35';
   const inputStyle: React.CSSProperties = {
-    background: 'rgba(255,255,255,0.72)',
-    border: '1px solid rgba(67,56,202,0.14)',
+    background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
+    border: '1px solid var(--b2b-border, rgba(67,56,202,0.14))',
   };
-  const labelClass = 'block text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-widest';
+  const labelClass = 'block text-2xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest';
 
   return (
     <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
-      {/* Identity card — right column on desktop, top on mobile */}
+      {/* Identity + Security sidebar */}
       <aside className="lg:col-span-1 lg:order-last space-y-4">
         <B2BGlass className="p-6 text-center">
           <div
@@ -181,6 +195,52 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
           </div>
         </B2BGlass>
 
+        {/* Corporate Account Security Card */}
+        <B2BGlass className="p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+              <ShieldCheck size={15} className="text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-slate-900">{t('Account Security', 'Keamanan Akun')}</p>
+              <p className="text-2xs text-slate-500">{t('Corporate session protection', 'Perlindungan sesi korporat')}</p>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3 space-y-1.5 text-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500 flex items-center gap-1.5"><Lock size={11} /> {t('Idle auto-lock', 'Kunci otomatis')}</span>
+              <span className="font-bold text-emerald-700">30 {t('min', 'mnt')}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500 flex items-center gap-1.5"><CheckCircle2 size={11} /> {t('Encrypted gateway', 'Gateway terenkripsi')}</span>
+              <span className="font-bold text-emerald-700">RLS + JWT</span>
+            </div>
+          </div>
+
+          {profile?.email && (
+            <B2BButton
+              variant="ghost"
+              icon={KeyRound}
+              onClick={() => setPwModalOpen(true)}
+              className="w-full"
+            >
+              {t('Change Password', 'Ubah Kata Sandi')}
+            </B2BButton>
+          )}
+
+          {onNavigate && (
+            <B2BButton
+              variant="ghost"
+              icon={ClipboardList}
+              onClick={() => onNavigate('audit')}
+              className="w-full"
+            >
+              {t('View Activity Log', 'Lihat Log Aktivitas')}
+            </B2BButton>
+          )}
+        </B2BGlass>
+
         <B2BButton
           variant="ghost"
           icon={LogOut}
@@ -198,6 +258,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             title={t('Account Details', 'Detail Akun')}
             subtitle={t('Update your company and PIC information.',
                         'Perbarui informasi perusahaan dan PIC.')}
+            action={dirty ? <B2BPill tone="warn">{t('Unsaved changes', 'Belum disimpan')}</B2BPill> : undefined}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -230,7 +291,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             </div>
 
             <div className="sm:col-span-2 border-t border-slate-200/70 pt-4 mt-2">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">
                 {t('PIC Contact', 'Kontak PIC')}
               </span>
             </div>
@@ -267,16 +328,23 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
           <div className="mt-6 pt-6 border-t border-slate-200/70 flex justify-end">
             <B2BButton
               variant={saved ? 'success' : 'primary'}
-              icon={saving ? undefined : Save}
+              icon={Save}
+              loading={saving}
               onClick={handleSave}
-              disabled={saving}
             >
-              {saving && <Loader2 size={13} className="animate-spin" />}
               {saved ? t('Saved!', 'Tersimpan!') : t('Save Changes', 'Simpan Perubahan')}
             </B2BButton>
           </div>
         </B2BGlass>
       </div>
+
+      {pwModalOpen && profile?.email && (
+        <ChangePasswordModal
+          email={profile.email}
+          lang={lang}
+          onClose={() => setPwModalOpen(false)}
+        />
+      )}
     </div>
   );
 };
