@@ -66,6 +66,19 @@ const fmtDate = (iso: string, lang: Language) =>
     day: '2-digit', month: 'short', year: '2-digit',
   });
 
+// Helper: format count with proper singular/plural in both languages
+const formatCount = (
+  count: number,
+  enSingle: string,
+  enPlural: string,
+  idSingle: string,
+  idPlural: string,
+): string => {
+  const en = count === 1 ? `${count} ${enSingle}` : `${count} ${enPlural}`;
+  const id = count === 1 ? `${count} ${idSingle}` : `${count} ${idPlural}`;
+  return { en, id };
+};
+
 const B2BDashboard: React.FC<Props> = ({
   client, submissions, quotes, bulkBatches, onNavigate, onNavigateBulk,
   onPathyOpen, companyByClient, lang, loading = false, loadError, loadErrorDetail, onRetry,
@@ -88,28 +101,37 @@ const B2BDashboard: React.FC<Props> = ({
   const actionItems: Array<{ id: string; label: string; detail: string; tone: 'warn' | 'info' | 'accent'; target: string }> = [];
   if (invoicedBatches.length > 0) {
     const unpaidSum = invoicedBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    const count = invoicedBatches.length;
+    const enText = count === 1 ? `${count} invoice awaiting payment` : `${count} invoices awaiting payment`;
+    const idText = count === 1 ? `${count} tagihan menunggu pembayaran` : `${count} tagihan menunggu pembayaran`;
     actionItems.push({
       id: 'act-invoiced',
-      label: t(`${invoicedBatches.length} invoice awaiting payment`, `${invoicedBatches.length} invoice menunggu pembayaran`),
+      label: t(enText, idText),
       detail: formatIDR(unpaidSum),
       tone: 'warn',
       target: 'batches:INVOICED',
     });
   }
   if (quoted > 0) {
+    const count = quoted;
+    const enText = count === 1 ? `${count} quote ready for review` : `${count} quotes ready for review`;
+    const idText = count === 1 ? `${count} penawaran menunggu keputusan` : `${count} penawaran menunggu keputusan`;
     actionItems.push({
       id: 'act-quotes',
-      label: t(`${quoted} quote(s) ready for review`, `${quoted} penawaran menunggu keputusan`),
+      label: t(enText, idText),
       detail: t('Compare & decide', 'Bandingkan & putuskan'),
       tone: 'accent',
       target: 'quotes',
     });
   }
   if (submittedBatches.length > 0) {
+    const count = submittedBatches.length;
+    const enText = count === 1 ? `${count} batch ready for invoice` : `${count} batches ready for invoice`;
+    const idText = count === 1 ? `${count} batch siap dibuatkan tagihan` : `${count} batch siap dibuatkan tagihan`;
     actionItems.push({
       id: 'act-submitted',
-      label: t(`${submittedBatches.length} batch ready for invoice`, `${submittedBatches.length} batch siap dibuatkan invoice`),
-      detail: t('Create invoice to proceed', 'Buat invoice untuk lanjut'),
+      label: t(enText, idText),
+      detail: t('Create invoice to proceed', 'Buat tagihan untuk lanjut'),
       tone: 'info',
       target: 'batches:SUBMITTED',
     });
