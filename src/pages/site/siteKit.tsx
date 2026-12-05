@@ -2,8 +2,35 @@ import React, { useState, useEffect, useRef, useCallback, createContext, useCont
 import {
   ArrowRight, MessageSquare, Gift, Smartphone, Award,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../../types';
 import { fetchWebsiteSection, SpWebsiteConfig } from '../../../services/supabaseService';
+
+/** Matched Lucide stroke weight across the marketing site craft system. */
+export const SITE_ICON_STROKE = 1.75;
+
+/** Blurred icon swap for theme toggles, menu buttons, and interactive affordances. */
+export const SiteIconSwap: React.FC<{
+  swapKey: string;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ swapKey, children, className = 'inline-flex items-center justify-center' }) => {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={swapKey}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.78, filter: 'blur(4px)' }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.78, filter: 'blur(4px)' }}
+        transition={reduce ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        className={className}
+      >
+        {children}
+      </motion.span>
+    </AnimatePresence>
+  );
+};
 
 // ─── Shared page props (every marketing page receives these) ──────────────────
 export interface SitePageProps {
@@ -182,6 +209,7 @@ export const useReveal = (threshold = 0.12) => {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const el = ref.current; if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
     const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } }, { threshold });
     obs.observe(el);
     return () => obs.disconnect();
@@ -381,15 +409,67 @@ export const PRODUCTS: SiteProduct[] = [
   { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#0891b2', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
+export function getProducts(lang: Language): SiteProduct[] {
+  if (lang !== Language.EN) return PRODUCTS;
+  return [
+    { Icon: IconVehicle,          slug: 'car',      name: 'Car Insurance',       sub: 'Comprehensive & TLO',  color: '#16a34a', desc: 'All-round vehicle protection from collisions to theft' },
+    { Icon: IconTravel,           slug: 'travel',   name: 'Travel Insurance',    sub: 'Domestic & Overseas',  color: '#2563eb', desc: 'Stay protected on every journey, wherever you fly' },
+    { Icon: IconPersonalAccident, slug: 'pa',       name: 'Personal Accident',   sub: 'Individual & Family',  color: '#7c3aed', desc: 'Clear, timely benefits when unexpected accidents happen' },
+    { Icon: IconProperty,         slug: 'property', name: 'Property Protection', sub: 'Gadget & Electronics', color: '#d97706', desc: 'Protect essential devices against accidental damage & loss' },
+    { Icon: IconHealth,           slug: 'health',   name: 'Health Insurance',    sub: 'Individual & Family',  color: '#dc2626', desc: 'Access quality healthcare without financial surprises' },
+    { Icon: IconClimate,          slug: 'climate',  name: 'Climate Shield',      sub: 'Parametric Weather',   color: '#0891b2', desc: 'Protection from flood and extreme weather — coming soon', comingSoon: true },
+  ];
+}
+
 // ─── Promo banners ────────────────────────────────────────────────────────────
 const BANNERS = [
-  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #064e3b 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
-  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', accent: '#818cf8', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#a5b4fc' },
-  { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)', accent: '#c084fc', badgeBg: 'rgba(192,132,252,0.15)', badgeColor: '#e879f9' },
+  {
+    badge: ['Gratis', 'Free'] as const,
+    title: [['Konsultasi', 'dengan Mitra Kami'], ['Consult', 'with Our Partners']] as const,
+    sub: [
+      'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.',
+      'Get honest coverage guidance tailored to your needs — zero sales pressure.',
+    ] as const,
+    cta: ['Mulai Chat', 'Start Chat'] as const,
+    icon: MessageSquare,
+    grad: 'linear-gradient(135deg, #052e16 0%, #064e3b 100%)',
+    accent: '#22c55e',
+    badgeBg: 'rgba(34,197,94,0.15)',
+    badgeColor: '#4ade80',
+  },
+  {
+    badge: ['Program Referral', 'Referral Program'] as const,
+    title: [['Ajak Teman,', 'Raih Keuntungan'], ['Invite Friends,', 'Earn Rewards']] as const,
+    sub: [
+      'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.',
+      'Every verified referral unlocks mutual benefits for both you and your friends.',
+    ] as const,
+    cta: ['Lihat Syarat', 'View Terms'] as const,
+    icon: Gift,
+    grad: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
+    accent: '#818cf8',
+    badgeBg: 'rgba(129,140,248,0.15)',
+    badgeColor: '#a5b4fc',
+  },
+  {
+    badge: ['Produk Unggulan', 'Featured Product'] as const,
+    title: [['Proteksi Gadget', '& Elektronik'], ['Gadget & Device', 'Protection']] as const,
+    sub: [
+      'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.',
+      'One simple plan for your everyday devices — clear terms, digital claims.',
+    ] as const,
+    cta: ['Cek Harga', 'Check Pricing'] as const,
+    icon: Smartphone,
+    grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)',
+    accent: '#c084fc',
+    badgeBg: 'rgba(192,132,252,0.15)',
+    badgeColor: '#e879f9',
+  },
 ];
 
-export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => {
+export const PromoBanners: React.FC<{ onSignIn: () => void; lang?: Language }> = ({ onSignIn, lang = Language.ID }) => {
   const [active, setActive] = useState(0);
+  const idx = lang === Language.EN ? 1 : 0;
   useEffect(() => {
     const iv = setInterval(() => setActive(a => (a + 1) % BANNERS.length), 5000);
     return () => clearInterval(iv);
@@ -398,42 +478,51 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
   const Icon = b.icon;
   return (
     <div className="space-y-4">
-      <div key={active} className="animate-banner relative overflow-hidden rounded-3xl p-7"
-        style={{ background: b.grad, border: '1px solid rgba(255,255,255,0.07)' }}>
+      <div key={active} className="animate-banner relative overflow-hidden p-7 site-shell"
+        style={{ background: b.grad, border: '1px solid rgba(255,255,255,0.10)' }}>
         <div className="absolute top-0 right-0 w-48 h-48 rounded-full opacity-10"
           style={{ background: `radial-gradient(circle, ${b.accent}, transparent)`, filter: 'blur(30px)', transform: 'translate(30%,-30%)' }} />
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex-1">
-            <span className="inline-block text-2xs font-black uppercase tracking-[0.3em] px-3 py-1 rounded-full mb-4"
-              style={{ background: b.badgeBg, color: b.badgeColor, border: `1px solid ${b.accent}30` }}>{b.badge}</span>
+            <span className="inline-block text-2xs font-black uppercase tracking-[0.28em] px-3 py-1 rounded-full mb-4"
+              style={{ background: b.badgeBg, color: b.badgeColor, border: `1px solid ${b.accent}35` }}>{b.badge[idx]}</span>
             <h3 className="text-2xl font-black text-white leading-tight mb-2">
-              {b.title[0]}<br /><span style={{ color: b.accent }}>{b.title[1]}</span>
+              {b.title[idx][0]}<br /><span style={{ color: b.accent }}>{b.title[idx][1]}</span>
             </h3>
-            <p className="text-sm text-gray-400 mb-5 max-w-xs leading-relaxed">{b.sub}</p>
-            <button onClick={onSignIn}
+            <p className="text-sm text-slate-300 mb-5 max-w-xs leading-relaxed">{b.sub[idx]}</p>
+            <button type="button" data-pressable onClick={onSignIn}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white transition-all hover:opacity-90"
-              style={{ background: b.accent }}>{b.cta} <ArrowRight size={14} /></button>
+              style={{ background: b.accent }}>{b.cta[idx]} <ArrowRight size={14} strokeWidth={SITE_ICON_STROKE} /></button>
           </div>
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0"
-            style={{ background: `${b.accent}18`, border: `1px solid ${b.accent}30` }}>
-            <Icon size={28} style={{ color: b.accent }} />
+          <div className="w-16 h-16 site-card-inner flex items-center justify-center flex-shrink-0"
+            style={{ background: `${b.accent}18`, borderColor: `${b.accent}35` }}>
+            <Icon size={28} strokeWidth={SITE_ICON_STROKE} style={{ color: b.accent }} />
           </div>
         </div>
         <div className="flex gap-1.5 mt-5">
           {BANNERS.map((_, i) => (
-            <button key={i} onClick={() => setActive(i)} className="h-1 rounded-full transition-all"
-              style={{ width: i === active ? '24px' : '6px', background: i === active ? b.accent : 'rgba(255,255,255,0.2)' }} />
+            <button key={i} type="button" aria-label={`Slide ${i + 1}`} onClick={() => setActive(i)} className="h-1.5 rounded-full transition-all"
+              style={{ width: i === active ? '26px' : '7px', background: i === active ? b.accent : 'rgba(255,255,255,0.22)' }} />
           ))}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3">
-        <div className="relative overflow-hidden rounded-2xl p-4"
-          style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.08), rgba(109,40,217,0.04))', border: '1px solid rgba(124,58,237,0.15)' }}>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2" style={{ background: 'rgba(124,58,237,0.12)' }}>
-            <Award size={16} style={{ color: '#7c3aed' }} />
+        <div className="site-card relative overflow-hidden p-4 flex items-center gap-3.5"
+          style={{ background: 'linear-gradient(135deg, rgba(22,163,74,0.10), rgba(16,185,129,0.04))' }}>
+          <div className="w-10 h-10 site-card-inner flex items-center justify-center flex-shrink-0"
+            style={{ background: 'rgba(22,163,74,0.14)', borderColor: 'rgba(22,163,74,0.28)' }}>
+            <Award size={18} strokeWidth={SITE_ICON_STROKE} style={{ color: '#16a34a' }} />
           </div>
-          <p className="text-xs font-black text-white leading-tight">Trusted<br />Partner</p>
-          <p className="text-2xs text-gray-500 mt-1">18+ Insurer</p>
+          <div>
+            <p className="text-xs font-black leading-tight" style={{ color: 'var(--site-ink)' }}>
+              {lang === Language.EN ? 'OJK-Licensed Insurer Partners' : 'Mitra Asuransi Berizin OJK'}
+            </p>
+            <p className="text-2xs mt-0.5" style={{ color: 'var(--site-ink-muted)' }}>
+              {lang === Language.EN
+                ? 'Every policy is issued directly by supervised partner insurers.'
+                : 'Setiap polis diterbitkan langsung oleh perusahaan asuransi mitra resmi.'}
+            </p>
+          </div>
         </div>
       </div>
     </div>

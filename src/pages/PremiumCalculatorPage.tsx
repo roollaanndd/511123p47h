@@ -1,488 +1,545 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft, ArrowRight, Shield, Car, CheckCircle, Sparkles,
+  CloudRain, Activity, ShieldAlert, Users, MessageCircle, RotateCcw,
+} from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { submitContactLead } from '../../services/supabaseService';
+import {
+  calcPremium,
+  getActiveOjkRateMeta,
+  TPL_OPTIONS,
+  type Zone,
+  type CoverageType,
+  type AddOns,
+} from '../../services/ojkRates';
+import SiteLayout from './site/SiteLayout';
+import {
+  Reveal, SectionLabel, SITE_ICON_STROKE, useSiteTheme,
+} from './site/siteKit';
 
-// Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
-// [allRisk%, tlo%]
-const OJK_RATES = {
-  wilayah1: [ // Sumatera, Kep Riau, Bangka, NTT, Maluku, Papua
-    [3.82, 0.47], // ≤ 125 juta
-    [2.67, 0.65], // 125–200 juta
-    [2.18, 0.44], // 200–400 juta
-    [1.20, 0.53], // 400–800 juta
-    [1.05, 0.27], // > 800 juta
-  ],
-  wilayah2: [ // DKI Jakarta, Banten, Jawa Barat
-    [3.82, 0.63],
-    [2.67, 0.63],
-    [2.18, 0.53],
-    [1.20, 0.53],
-    [1.05, 0.27],
-  ],
-  wilayah3: [ // Jateng, Jatim, Bali, Kalimantan, Sulawesi, dll
-    [3.18, 0.51],
-    [2.56, 0.44],
-    [2.18, 0.37],
-    [1.20, 0.27],
-    [1.05, 0.24],
-  ],
-};
-
-function getCategory(valueJuta: number): number {
-  if (valueJuta <= 125) return 0;
-  if (valueJuta <= 200) return 1;
-  if (valueJuta <= 400) return 2;
-  if (valueJuta <= 800) return 3;
-  return 4;
-}
-
-type WilayahKey = 'wilayah1' | 'wilayah2' | 'wilayah3';
-type Coverage = 'allRisk' | 'tlo';
 type Step = 'form' | 'results' | 'success';
 
 interface Props {
   lang: Language;
+  setLang?: (lang: Language) => void;
+  darkMode?: boolean;
+  setDarkMode?: (dark: boolean) => void;
+  navigate?: (path: string) => void;
   onSignIn: () => void;
   onBack: () => void;
 }
 
-const GREEN = 'hsl(119,99%,46%)';
-const BG = 'rgba(6,9,18,0.86)';
-const CARD_BG = 'rgba(255,255,255,0.06)';
-const CARD_BORDER = 'rgba(255,255,255,0.10)';
-const INPUT_BG = 'rgba(255,255,255,0.08)';
+const DEFAULT_ADDONS: AddOns = {
+  flood: false,
+  earthquake: false,
+  riot: false,
+  terrorism: false,
+  tplLimit: 0,
+  paDriver: false,
+  paPassengerSeats: 0,
+};
 
 function formatRupiah(n: number): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 }
 
-const wilayahOptions: { key: WilayahKey; label: string; desc: string }[] = [
-  { key: 'wilayah1', label: 'Wilayah 1', desc: 'Sumatera, Papua, Maluku, NTT, Kep. Riau, Bangka' },
-  { key: 'wilayah2', label: 'Wilayah 2', desc: 'Jakarta, Banten, Jawa Barat' },
-  { key: 'wilayah3', label: 'Wilayah 3', desc: 'Jateng, Jatim, Bali, Kalimantan, Sulawesi' },
-];
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 14px',
-  background: INPUT_BG,
-  border: `1px solid ${CARD_BORDER}`,
-  borderRadius: 8,
-  color: '#fff',
-  fontSize: 15,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
-
-const cardStyle: React.CSSProperties = {
-  background: CARD_BG,
-  border: `1px solid ${CARD_BORDER}`,
-  borderRadius: 12,
-  padding: '16px 20px',
-};
-
-export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props) {
+export default function PremiumCalculatorPage({
+  lang,
+  setLang = () => {},
+  darkMode = false,
+  setDarkMode = () => {},
+  navigate,
+  onSignIn,
+  onBack,
+}: Props) {
+  const go = navigate ?? (() => onBack());
   const isEN = lang === Language.EN;
   const t = (id: string, en: string) => (isEN ? en : id);
-  const wilayahDescEN: Record<WilayahKey, string> = {
-    wilayah1: 'Sumatra, Papua, Maluku, East Nusa Tenggara, Riau Islands, Bangka',
-    wilayah2: 'Jakarta, Banten, West Java',
-    wilayah3: 'Central Java, East Java, Bali, Kalimantan, Sulawesi',
-  };
+  const th = useSiteTheme(darkMode);
+  const { textMain, textMuted, textSubtle, videoBg2, accent } = th;
+  const ojkMeta = getActiveOjkRateMeta();
 
-  // Form state
   const [hargaJuta, setHargaJuta] = useState(250);
-  const [wilayah, setWilayah] = useState<WilayahKey>('wilayah2');
-  const [coverage, setCoverage] = useState<Coverage>('allRisk');
-
-  // Results state
+  const [zone, setZone] = useState<Zone>(2);
+  const [coverage, setCoverage] = useState<CoverageType>('COMPREHENSIVE');
+  const [addons, setAddons] = useState<AddOns>(DEFAULT_ADDONS);
   const [step, setStep] = useState<Step>('form');
-  const [annualPremium, setAnnualPremium] = useState(0);
-  const [rateUsed, setRateUsed] = useState(0);
 
-  // Lead form state
   const [leadName, setLeadName] = useState('');
+  const [leadEmail, setLeadEmail] = useState('');
   const [leadWa, setLeadWa] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  function calculate() {
-    const cat = getCategory(hargaJuta);
-    const rates = OJK_RATES[wilayah][cat];
-    const rate = coverage === 'allRisk' ? rates[0] : rates[1];
-    const premium = Math.round((rate / 100) * hargaJuta * 1_000_000);
-    setRateUsed(rate);
-    setAnnualPremium(premium);
-    setStep('results');
+  const sumInsured = hargaJuta * 1_000_000;
+
+  // Canonical single-source OJK calculation across all 3 bands
+  const bands = useMemo(() => ({
+    min: calcPremium('CAR', coverage, sumInsured, zone, addons, 'MIN'),
+    mid: calcPremium('CAR', coverage, sumInsured, zone, addons, 'MID'),
+    max: calcPremium('CAR', coverage, sumInsured, zone, addons, 'MAX'),
+  }), [coverage, sumInsured, zone, addons]);
+
+  const zoneOptions: { key: Zone; label: string; desc: string }[] = [
+    {
+      key: 1,
+      label: t('Wilayah 1', 'Zone 1'),
+      desc: t('Sumatera, Kep. Riau, Bangka Belitung, Aceh, Lampung', 'Sumatra, Riau Islands, Bangka Belitung, Aceh, Lampung'),
+    },
+    {
+      key: 2,
+      label: t('Wilayah 2', 'Zone 2'),
+      desc: t('DKI Jakarta, Banten, Jawa Barat', 'DKI Jakarta, Banten, West Java'),
+    },
+    {
+      key: 3,
+      label: t('Wilayah 3', 'Zone 3'),
+      desc: t('Jateng, Jatim, Bali, Kalimantan, Sulawesi, NTT, Maluku, Papua', 'Central & East Java, Bali, Kalimantan, Sulawesi, NTT, Maluku, Papua'),
+    },
+  ];
+
+  const zoneLabel = zoneOptions.find(z => z.key === zone)?.label ?? `Wilayah ${zone}`;
+
+  async function handleLeadSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+
+    const covLabel = coverage === 'COMPREHENSIVE' ? 'All Risk (Comprehensive)' : 'TLO';
+    const summaryText = `Estimasi Kalkulator OJK: Mobil Rp ${hargaJuta}jt, ${zoneLabel}, ${covLabel}. Rentang premi ${formatRupiah(bands.min.total)} – ${formatRupiah(bands.max.total)}/thn (tengah ${formatRupiah(bands.mid.total)}).`;
+
+    try {
+      const existing = JSON.parse(localStorage.getItem('sp_calc_leads') || '[]');
+      existing.push({
+        name: leadName,
+        wa: leadWa,
+        hargaJuta,
+        coverage,
+        zone,
+        midTotal: bands.mid.total,
+        ts: new Date().toISOString(),
+      });
+      localStorage.setItem('sp_calc_leads', JSON.stringify(existing));
+    } catch {
+      // ignore localStorage restrictions
+    }
+
+    // Best-effort save to CRM leads if email provided
+    if (leadEmail.trim()) {
+      void submitContactLead({
+        name: leadName.trim(),
+        email: leadEmail.trim(),
+        phone: leadWa.trim(),
+        message: summaryText,
+        source_path: '/kalkulator',
+      });
+    }
+
+    const waText = encodeURIComponent(
+      `Halo SurePath, saya ${leadName}. ${summaryText} Mohon bantu bandingkan penawaran insurer resmi.`,
+    );
+    window.open(`https://wa.me/${SUREPATH_WHATSAPP}?text=${waText}`, '_blank', 'noopener,noreferrer');
+    setSubmitting(false);
+    setStep('success');
   }
 
   function reset() {
     setStep('form');
     setLeadName('');
+    setLeadEmail('');
     setLeadWa('');
   }
 
-  function handleLeadSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    // Store to localStorage
-    const existing = JSON.parse(localStorage.getItem('sp_calc_leads') || '[]');
-    existing.push({
-      name: leadName,
-      wa: leadWa,
-      hargaJuta,
-      coverage,
-      wilayah,
-      annualPremium,
-      ts: new Date().toISOString(),
-    });
-    localStorage.setItem('sp_calc_leads', JSON.stringify(existing));
-
-    // Open WhatsApp
-    const coverageLabel = coverage === 'allRisk' ? 'All Risk' : 'TLO';
-    const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? wilayah;
-    const text = encodeURIComponent(
-      `Halo SurePath, saya ${leadName} ingin tanya asuransi mobil ${coverageLabel} harga Rp${hargaJuta}juta di ${wilayahLabel}`
-    );
-    window.open(`https://wa.me/${SUREPATH_WHATSAPP}?text=${text}`, '_blank');
-    setStep('success');
-  }
-
-  const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
+  const siteProps = {
+    onSignIn,
+    navigate: go,
+    lang,
+    setLang,
+    darkMode,
+    setDarkMode,
+  };
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg4.mp4" type="video/mp4" />
-      </video>
-      {/* SurePath badge — covers Gemini watermark */}
-      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 7, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
-        <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" style={{ height: 13, width: 'auto', objectFit: 'contain' }}
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-        <span style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '-0.01em', color: '#fff' }}>
-          Sure<span style={{ color: 'hsl(119 99% 46%)' }}>Path</span>
-        </span>
-      </div>
-      {/* Top bar */}
-      <div style={{ maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
-        <button
-          onClick={onBack}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)',
-            cursor: 'pointer', fontSize: 14, padding: '6px 0', marginBottom: 24,
-          }}
-        >
-          <ArrowLeft size={16} /> {t('Kembali', 'Back')}
-        </button>
+    <SiteLayout {...siteProps} active="products" bgVideo="/bg4.mp4">
+      <section className="pt-32 pb-24 px-5 site-dvh-full" style={{ background: videoBg2 }}>
+        <div className="max-w-4xl mx-auto">
+          <button
+            type="button"
+            data-pressable
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-xs font-bold mb-6 px-3 py-1.5 rounded-xl site-alpha-border transition-opacity hover:opacity-80"
+            style={{ background: 'var(--site-surface)', color: textMuted }}
+          >
+            <ArrowLeft size={14} strokeWidth={SITE_ICON_STROKE} />
+            {t('Kembali', 'Back')}
+          </button>
 
-        {/* Header */}
-        <div style={{ marginBottom: 28, display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Car size={26} color={GREEN} />
-            <div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
-                {t('Kalkulator Premi Asuransi Mobil', 'Car Insurance Premium Calculator')}
+          <Reveal>
+            <div className="mb-8">
+              <SectionLabel darkMode={darkMode}>{t(`Tarif Resmi ${ojkMeta.sourceReference}`, `Official ${ojkMeta.sourceReference} Rates`)}</SectionLabel>
+              <h1 className="font-bold leading-tight tracking-tight mb-2" style={{ fontSize: 'clamp(1.85rem,4.5vw,2.85rem)', color: textMain }}>
+                {t('Kalkulator Premi ', 'Car Insurance ')}
+                <span style={{ color: accent }}>{t('Asuransi Mobil', 'Premium Calculator')}</span>
               </h1>
-              <span style={{
-                display: 'inline-block', marginTop: 6,
-                background: 'rgba(57,255,20,0.12)', color: GREEN,
-                border: `1px solid rgba(57,255,20,0.3)`,
-                borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600, letterSpacing: 0.3,
-              }}>
-                {t('Tarif Resmi OJK', 'Official OJK Rates')}
-              </span>
+              <p className="text-sm sm:text-base max-w-2xl" style={{ color: textMuted }}>
+                {t('Simulasi transparan batas bawah, tengah, dan batas atas OJK lengkap dengan perluasan jaminan.',
+                   'Transparent lower, midpoint, and upper OJK rate simulation complete with optional riders.')}
+              </p>
             </div>
-          </div>
-        </div>
+          </Reveal>
 
-        {/* STEP 1: Form */}
-        {step === 'form' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 48 }}>
-
-            {/* Harga Kendaraan */}
-            <div style={cardStyle}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: 12, fontSize: 15 }}>
-                {t('Harga Kendaraan', 'Vehicle Value')}
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                <input
-                  type="number"
-                  min={50} max={2000}
-                  value={hargaJuta}
-                  onChange={e => setHargaJuta(Math.max(50, Math.min(2000, Number(e.target.value))))}
-                  style={{ ...inputStyle, width: 130, flexShrink: 0 }}
-                />
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>{t('juta rupiah', 'million rupiah')}</span>
-                <span style={{ marginLeft: 'auto', color: GREEN, fontWeight: 700, fontSize: 15 }}>
-                  {formatRupiah(hargaJuta * 1_000_000)}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={50} max={2000} step={5}
-                value={hargaJuta}
-                onChange={e => setHargaJuta(Number(e.target.value))}
-                style={{ width: '100%', accentColor: GREEN, cursor: 'pointer' }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 4 }}>
-                <span>{t('Rp 50 juta', 'Rp 50 million')}</span><span>{t('Rp 2.000 juta', 'Rp 2,000 million')}</span>
-              </div>
-            </div>
-
-            {/* Wilayah */}
-            <div style={cardStyle}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: 12, fontSize: 15 }}>
-                {t('Wilayah Kendaraan', 'Vehicle Region')}
-              </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {wilayahOptions.map(opt => (
-                  <label
-                    key={opt.key}
-                    style={{
-                      display: 'flex', alignItems: 'flex-start', gap: 12,
-                      padding: '12px 14px', borderRadius: 8, cursor: 'pointer',
-                      background: wilayah === opt.key ? 'rgba(57,255,20,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${wilayah === opt.key ? 'rgba(57,255,20,0.4)' : CARD_BORDER}`,
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="wilayah"
-                      value={opt.key}
-                      checked={wilayah === opt.key}
-                      onChange={() => setWilayah(opt.key)}
-                      style={{ accentColor: GREEN, marginTop: 2, flexShrink: 0 }}
-                    />
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{isEN ? opt.label.replace('Wilayah', 'Region') : opt.label}</div>
-                      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>{isEN ? wilayahDescEN[opt.key] : opt.desc}</div>
-                    </div>
+          {step === 'form' && (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              {/* Left Inputs */}
+              <div className="lg:col-span-7 space-y-5">
+                {/* Vehicle value */}
+                <div className="site-card p-6">
+                  <label htmlFor="calc-page-value" className="block text-xs font-black uppercase tracking-[0.18em] mb-3" style={{ color: textMuted }}>
+                    {t('1. Harga Kendaraan', '1. Vehicle Value')}
                   </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Jenis Perlindungan */}
-            <div style={cardStyle}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: 12, fontSize: 15 }}>
-                {t('Jenis Perlindungan', 'Coverage Type')}
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                {([
-                  {
-                    key: 'allRisk' as Coverage,
-                    title: 'All Risk',
-                    sub: t('Komprehensif', 'Comprehensive'),
-                    desc: t('Menanggung semua jenis kerusakan — goresan ringan, kecelakaan, hingga bencana alam.', 'Covers all types of damage — from minor scratches and accidents to natural disasters.'),
-                    icon: <Shield size={22} color={GREEN} />,
-                  },
-                  {
-                    key: 'tlo' as Coverage,
-                    title: 'TLO',
-                    sub: 'Total Loss Only',
-                    desc: t('Menanggung kehilangan atau kerusakan total ≥ 75% dari nilai kendaraan.', 'Covers loss or total damage of ≥ 75% of the vehicle value.'),
-                    icon: <Car size={22} color={coverage === 'tlo' ? GREEN : 'rgba(255,255,255,0.4)'} />,
-                  },
-                ] as const).map(opt => (
-                  <label
-                    key={opt.key}
-                    style={{
-                      display: 'flex', flexDirection: 'column', gap: 8,
-                      padding: '14px 14px', borderRadius: 10, cursor: 'pointer',
-                      background: coverage === opt.key ? 'rgba(57,255,20,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${coverage === opt.key ? 'rgba(57,255,20,0.4)' : CARD_BORDER}`,
-                      transition: 'all 0.15s',
-                    }}
-                  >
+                  <div className="flex items-center gap-3 mb-4 flex-wrap">
                     <input
-                      type="radio"
-                      name="coverage"
-                      value={opt.key}
-                      checked={coverage === opt.key}
-                      onChange={() => setCoverage(opt.key)}
-                      style={{ display: 'none' }}
+                      id="calc-page-value"
+                      type="number"
+                      min={50}
+                      max={2000}
+                      value={hargaJuta}
+                      onChange={e => setHargaJuta(Math.max(50, Math.min(2000, Number(e.target.value) || 50)))}
+                      className="w-32 px-3.5 py-2.5 rounded-xl text-sm font-bold outline-none site-alpha-border"
+                      style={{ background: 'var(--site-surface-solid)', color: textMain }}
                     />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {opt.icon}
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: 14 }}>{opt.title}</div>
-                        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>{opt.sub}</div>
+                    <span className="text-xs font-semibold" style={{ color: textMuted }}>{t('juta rupiah', 'million IDR')}</span>
+                    <span className="ml-auto text-base font-black" style={{ color: accent }}>
+                      {formatRupiah(sumInsured)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label={t('Slider harga kendaraan', 'Vehicle value slider')}
+                    min={50}
+                    max={2000}
+                    step={5}
+                    value={hargaJuta}
+                    onChange={e => setHargaJuta(Number(e.target.value))}
+                    className="w-full cursor-pointer"
+                    style={{ accentColor: accent }}
+                  />
+                  <div className="flex justify-between text-2xs mt-1.5" style={{ color: textSubtle }}>
+                    <span>Rp 50jt</span>
+                    <span>Rp 2.000jt</span>
+                  </div>
+                </div>
+
+                {/* Zone */}
+                <div className="site-card p-6">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] mb-3" style={{ color: textMuted }}>
+                    {t('2. Wilayah Plat Kendaraan', '2. Vehicle Plate Zone')}
+                  </p>
+                  <div className="space-y-2.5">
+                    {zoneOptions.map(opt => {
+                      const active = zone === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          data-pressable
+                          onClick={() => setZone(opt.key)}
+                          className="w-full text-left px-4 py-3 transition-all flex items-start gap-3"
+                          style={{
+                            borderRadius: 'var(--site-r-inner)',
+                            border: `1.5px solid ${active ? accent : 'var(--site-border-alpha)'}`,
+                            background: active ? 'var(--site-accent-soft)' : 'var(--site-surface-solid)',
+                          }}
+                        >
+                          <span
+                            className="w-4 h-4 rounded-full mt-0.5 flex items-center justify-center shrink-0"
+                            style={{ border: `2px solid ${active ? accent : textSubtle}` }}
+                          >
+                            {active && <span className="w-2 h-2 rounded-full" style={{ background: accent }} />}
+                          </span>
+                          <div>
+                            <div className="text-sm font-bold" style={{ color: active ? accent : textMain }}>{opt.label}</div>
+                            <div className="text-xs mt-0.5" style={{ color: textMuted }}>{opt.desc}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Coverage */}
+                <div className="site-card p-6">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] mb-3" style={{ color: textMuted }}>
+                    {t('3. Jenis Perlindungan', '3. Coverage Type')}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {([
+                      {
+                        key: 'COMPREHENSIVE' as CoverageType,
+                        title: 'All Risk',
+                        sub: t('Komprehensif', 'Comprehensive'),
+                        desc: t('Goresan ringan, tabrakan, hingga kehilangan.', 'Minor scratches, collisions, through total loss.'),
+                        Icon: Shield,
+                      },
+                      {
+                        key: 'TLO' as CoverageType,
+                        title: 'TLO',
+                        sub: 'Total Loss Only',
+                        desc: t('Kerusakan ≥75% atau kehilangan kendaraan.', 'Damage ≥75% or vehicle theft.'),
+                        Icon: Car,
+                      },
+                    ]).map(item => {
+                      const active = coverage === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          data-pressable
+                          onClick={() => setCoverage(item.key)}
+                          className="p-4 text-left transition-all"
+                          style={{
+                            borderRadius: 'var(--site-r-inner)',
+                            border: `1.5px solid ${active ? accent : 'var(--site-border-alpha)'}`,
+                            background: active ? 'var(--site-accent-soft)' : 'var(--site-surface-solid)',
+                          }}
+                        >
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <item.Icon size={17} strokeWidth={SITE_ICON_STROKE} style={{ color: active ? accent : textMuted }} />
+                            <span className="text-sm font-bold" style={{ color: active ? accent : textMain }}>{item.title}</span>
+                            <span className="text-2xs font-semibold" style={{ color: textSubtle }}>· {item.sub}</span>
+                          </div>
+                          <p className="text-xs leading-relaxed" style={{ color: textMuted }}>{item.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Riders */}
+                <div className="site-card p-6">
+                  <p className="text-xs font-black uppercase tracking-[0.18em] mb-3" style={{ color: textMuted }}>
+                    {t('4. Perluasan Jaminan (Opsional)', '4. Optional Riders')}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+                    {[
+                      { key: 'flood',      icon: CloudRain,   label: t('Banjir & Angin Topan', 'Flood & Windstorm'), active: addons.flood,      onClick: () => setAddons(a => ({ ...a, flood: !a.flood })) },
+                      { key: 'earthquake', icon: Activity,    label: t('Gempa & Tsunami', 'Earthquake & Tsunami'),   active: addons.earthquake, onClick: () => setAddons(a => ({ ...a, earthquake: !a.earthquake })) },
+                      { key: 'riot',       icon: ShieldAlert, label: t('Huru-hara (SRCC)', 'Riot & Civil Commotion'), active: addons.riot,      onClick: () => setAddons(a => ({ ...a, riot: !a.riot })) },
+                      { key: 'paDriver',   icon: Users,       label: t('PA Pengemudi', 'Driver PA'),                 active: addons.paDriver,   onClick: () => setAddons(a => ({ ...a, paDriver: !a.paDriver })) },
+                    ].map(r => (
+                      <button
+                        key={r.key}
+                        type="button"
+                        data-pressable
+                        aria-pressed={r.active}
+                        onClick={r.onClick}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-left transition-all"
+                        style={{
+                          borderRadius: 'var(--site-r-inner)',
+                          border: `1.5px solid ${r.active ? accent : 'var(--site-border-alpha)'}`,
+                          background: r.active ? 'var(--site-accent-soft)' : 'var(--site-surface-solid)',
+                          color: r.active ? accent : textMain,
+                        }}
+                      >
+                        <r.icon size={14} strokeWidth={SITE_ICON_STROKE} />
+                        <span className="flex-1">{r.label}</span>
+                        {r.active && <CheckCircle size={13} strokeWidth={SITE_ICON_STROKE} />}
+                      </button>
+                    ))}
+                  </div>
+                  <div>
+                    <label htmlFor="calc-tpl-select" className="block text-2xs font-bold uppercase tracking-wider mb-1.5" style={{ color: textMuted }}>
+                      {t('Tanggung Jawab Hukum Pihak Ketiga (TJH / TPL)', 'Third-Party Liability (TPL)')}
+                    </label>
+                    <select
+                      id="calc-tpl-select"
+                      value={addons.tplLimit}
+                      onChange={e => setAddons(a => ({ ...a, tplLimit: Number(e.target.value) }))}
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold outline-none site-alpha-border"
+                      style={{ background: 'var(--site-surface-solid)', color: textMain }}
+                    >
+                      {TPL_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Live Summary Sticky Card */}
+              <div className="lg:col-span-5 lg:sticky lg:top-24">
+                <div className="site-shell p-6">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full mb-4" style={{ background: 'var(--site-accent-soft)', color: accent }}>
+                    <Sparkles size={12} strokeWidth={SITE_ICON_STROKE} />
+                    <span className="text-2xs font-black uppercase tracking-[0.18em]">
+                      {t('Ringkasan Live', 'Live Summary')}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5 mb-5">
+                    {([
+                      { key: 'min', label: t('Batas Bawah OJK', 'OJK Lower'), data: bands.min, highlight: false },
+                      { key: 'mid', label: t('Tarif Tengah OJK', 'OJK Mid'),  data: bands.mid, highlight: true },
+                      { key: 'max', label: t('Batas Atas OJK', 'OJK Upper'),  data: bands.max, highlight: false },
+                    ] as const).map(item => (
+                      <div key={item.key} className="site-shell-inner px-4 py-3 flex items-center justify-between"
+                        style={{
+                          background: item.highlight ? 'var(--site-accent-soft)' : 'var(--site-surface-solid)',
+                          borderColor: item.highlight ? 'var(--site-border-alpha-strong)' : 'var(--site-border-alpha)',
+                        }}>
+                        <div>
+                          <div className="text-2xs font-black uppercase tracking-wider" style={{ color: item.highlight ? accent : textSubtle }}>
+                            {item.label}
+                          </div>
+                          <div className="text-xs" style={{ color: textMuted }}>
+                            {(item.data.rate * 100).toFixed(2)}%
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-black" style={{ fontSize: item.highlight ? '1.2rem' : '0.98rem', color: item.highlight ? accent : textMain }}>
+                            {formatRupiah(item.data.total)}
+                          </div>
+                          <div className="text-2xs" style={{ color: textMuted }}>
+                            ≈ {formatRupiah(Math.round(item.data.total / 12))}/{t('bln', 'mo')}
+                          </div>
+                        </div>
                       </div>
+                    ))}
+                  </div>
+
+                  <div className="text-xs space-y-1.5 pb-4 mb-5 border-b site-alpha-divider" style={{ color: textMuted }}>
+                    <div className="flex justify-between">
+                      <span>{t('Premi dasar (tengah)', 'Base premium (mid)')}</span>
+                      <span className="font-bold" style={{ color: textMain }}>{formatRupiah(bands.mid.basePremium)}</span>
                     </div>
-                    <p style={{ margin: 0, fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>{opt.desc}</p>
-                    {coverage === opt.key && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: GREEN, fontSize: 12, fontWeight: 600 }}>
-                        <CheckCircle size={13} /> {t('Dipilih', 'Selected')}
+                    {bands.mid.addonPremium > 0 && (
+                      <div className="flex justify-between">
+                        <span>{t('Total perluasan', 'Total riders')}</span>
+                        <span className="font-bold" style={{ color: textMain }}>{formatRupiah(bands.mid.addonPremium)}</span>
                       </div>
                     )}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* CTA */}
-            <button
-              onClick={calculate}
-              style={{
-                width: '100%', padding: '15px 24px', borderRadius: 10, border: 'none',
-                background: GREEN, color: '#000', fontWeight: 700, fontSize: 16,
-                cursor: 'pointer', letterSpacing: 0.3,
-              }}
-            >
-              {t('Hitung Premi', 'Calculate Premium')} →
-            </button>
-          </div>
-        )}
-
-        {/* STEP 2 & 3: Results + Lead Capture */}
-        {(step === 'results' || step === 'success') && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 48 }}>
-
-            {/* Premium Result Card */}
-            <div style={{
-              ...cardStyle,
-              background: 'rgba(57,255,20,0.07)',
-              border: '1px solid rgba(57,255,20,0.25)',
-              textAlign: 'center', padding: '28px 24px',
-            }}>
-              <p style={{ margin: '0 0 4px', fontSize: 13, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
-              </p>
-              <p style={{ margin: '0 0 8px', fontSize: 36, fontWeight: 800, color: GREEN, lineHeight: 1.1 }}>
-                {formatRupiah(annualPremium)}
-              </p>
-              <p style={{ margin: '0 0 20px', fontSize: 16, color: 'rgba(255,255,255,0.55)' }}>
-                {formatRupiah(Math.round(annualPremium / 12))} <span style={{ fontSize: 13 }}>{t('/bulan', '/month')}</span>
-              </p>
-
-              {/* Summary grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'left', marginTop: 8 }}>
-                {[
-                  { label: t('Tarif Digunakan', 'Rate Applied'), value: `${rateUsed.toFixed(2)}% ${t('(batas bawah OJK)', '(OJK lower limit)')}` },
-                  { label: t('Harga Kendaraan', 'Vehicle Value'), value: `Rp ${hargaJuta} ${t('juta', 'million')}` },
-                  { label: t('Perlindungan', 'Coverage'), value: coverage === 'allRisk' ? 'All Risk' : 'TLO' },
-                  { label: t('Wilayah', 'Region'), value: isEN ? wilayahLabel.replace('Wilayah', 'Region') : wilayahLabel },
-                ].map(item => (
-                  <div key={item.label} style={{
-                    background: 'rgba(255,255,255,0.05)', borderRadius: 8, padding: '10px 12px',
-                  }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 3 }}>{item.label}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{item.value}</div>
+                    <div className="flex justify-between">
+                      <span>{t('Biaya polis & materai', 'Policy fee & stamp duty')}</span>
+                      <span className="font-bold" style={{ color: textMain }}>{formatRupiah(bands.mid.adminFee + bands.mid.stampDuty)}</span>
+                    </div>
                   </div>
-                ))}
-              </div>
 
-              <p style={{
-                margin: '18px 0 0', fontSize: 11, color: 'rgba(255,255,255,0.35)',
-                lineHeight: 1.6, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 14,
-              }}>
-                {t('Estimasi berdasarkan tarif batas bawah OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK lower-limit rates (SE OJK No.06/SEOJK.05/2017).')}<br />
-                {t('Premi final ditentukan oleh perusahaan asuransi.', 'The final premium is determined by the insurance company.')}
-              </p>
-            </div>
-
-            <button
-              onClick={reset}
-              style={{
-                background: 'none', border: 'none', color: 'rgba(255,255,255,0.45)',
-                cursor: 'pointer', fontSize: 13, textDecoration: 'underline', textAlign: 'left', padding: 0,
-              }}
-            >
-              ← {t('Hitung Ulang', 'Recalculate')}
-            </button>
-
-            {/* Lead Capture */}
-            <div style={cardStyle}>
-              <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
-                {t('Dapatkan penawaran resmi dari agen SurePath', 'Get an official quote from a SurePath agent')}
-              </h3>
-              <p style={{ margin: '0 0 16px', fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>
-                {t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')}
-              </p>
-
-              {step === 'success' ? (
-                <div style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'center',
-                  gap: 10, padding: '20px 0', textAlign: 'center',
-                }}>
-                  <CheckCircle size={36} color={GREEN} />
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('Terima kasih!', 'Thank you!')}</p>
-                  <p style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>
-                    {t('Mitra kami akan segera menghubungi kamu.', 'Our partner will contact you shortly.')}
-                  </p>
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      data-pressable
+                      onClick={() => setStep('results')}
+                      className="w-full py-3.5 rounded-xl text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-all hover:brightness-110"
+                      style={{ background: accent, boxShadow: `0 12px 26px -12px ${accent}` }}
+                    >
+                      {t('Kirim Estimasi ke Agen', 'Send Estimate to Agent')} <ArrowRight size={15} strokeWidth={SITE_ICON_STROKE} />
+                    </button>
+                    <button
+                      type="button"
+                      data-pressable
+                      onClick={onSignIn}
+                      className="w-full py-3 rounded-xl text-xs font-bold site-alpha-border transition-all hover:opacity-90"
+                      style={{ background: 'var(--site-surface-solid)', color: textMain }}
+                    >
+                      {t('Masuk & Beli Polis Online', 'Sign In & Buy Online')}
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'rgba(255,255,255,0.7)' }}>
-                      {t('Nama Lengkap', 'Full Name')}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder={t('Nama kamu', 'Your name')}
-                      value={leadName}
-                      onChange={e => setLeadName(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'rgba(255,255,255,0.7)' }}>
-                      {t('No. WhatsApp', 'WhatsApp Number')}
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="08xxxxxxxxxx"
-                      value={leadWa}
-                      onChange={e => setLeadWa(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    style={{
-                      padding: '13px 20px', borderRadius: 9, border: 'none',
-                      background: GREEN, color: '#000', fontWeight: 700, fontSize: 15,
-                      cursor: 'pointer', marginTop: 4,
-                    }}
-                  >
-                    {t('Kirim & Dapatkan Penawaran', 'Send & Get Quote')}
-                  </button>
-                </form>
-              )}
+              </div>
             </div>
+          )}
 
-            {/* Secondary CTAs */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
-              <button
-                onClick={onSignIn}
-                style={{
-                  width: '100%', padding: '13px 20px', borderRadius: 9,
-                  border: `1px solid ${CARD_BORDER}`, background: CARD_BG,
-                  color: '#fff', fontWeight: 600, fontSize: 15, cursor: 'pointer',
-                }}
-              >
-                {t('Beli Langsung di App', 'Buy Directly in App')}
-              </button>
-              <p style={{ textAlign: 'center', margin: 0, fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>
-                {t('Sudah punya akun?', 'Already have an account?')}{' '}
-                <button
-                  onClick={onSignIn}
-                  style={{
-                    background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)',
-                    cursor: 'pointer', fontSize: 13, textDecoration: 'underline', padding: 0,
-                  }}
-                >
-                  {t('Masuk dulu', 'Sign in first')}
-                </button>
+          {step === 'results' && (
+            <div className="max-w-xl mx-auto site-shell p-7 sm:p-9">
+              <h2 className="text-xl font-bold mb-2" style={{ color: textMain }}>
+                {t('Kirim Estimasi & Minta Penawaran Insurer', 'Send Estimate & Request Insurer Quotes')}
+              </h2>
+              <p className="text-sm mb-6" style={{ color: textMuted }}>
+                {t('Agen berlisensi kami akan membandingkan penawaran resmi dari mitra insurer berizin OJK untuk mobil Anda.',
+                   'Our licensed partner will compare official quotes from OJK-licensed insurers for your vehicle.')}
               </p>
+
+              <div className="site-card-inner p-4 mb-6" style={{ background: 'var(--site-accent-soft)', borderColor: 'var(--site-border-alpha-strong)' }}>
+                <div className="text-2xs font-black uppercase tracking-wider mb-1" style={{ color: accent }}>
+                  {coverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} · {zoneLabel} · {formatRupiah(sumInsured)}
+                </div>
+                <div className="text-lg font-black" style={{ color: textMain }}>
+                  {formatRupiah(bands.min.total)} – {formatRupiah(bands.max.total)} <span className="text-xs font-semibold" style={{ color: textMuted }}>/ {t('tahun', 'year')}</span>
+                </div>
+              </div>
+
+              <form onSubmit={handleLeadSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold mb-1.5" style={{ color: textMuted }}>{t('Nama Lengkap', 'Full Name')}</label>
+                  <input required value={leadName} onChange={e => setLeadName(e.target.value)}
+                    placeholder={t('Nama Anda', 'Your name')}
+                    className="w-full px-4 py-3 rounded-xl text-sm outline-none site-alpha-border"
+                    style={{ background: 'var(--site-surface-solid)', color: textMain }} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5" style={{ color: textMuted }}>{t('Nomor WhatsApp', 'WhatsApp Number')}</label>
+                    <input required type="tel" value={leadWa} onChange={e => setLeadWa(e.target.value)}
+                      placeholder="08xx-xxxx-xxxx"
+                      className="w-full px-4 py-3 rounded-xl text-sm outline-none site-alpha-border"
+                      style={{ background: 'var(--site-surface-solid)', color: textMain }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5" style={{ color: textMuted }}>{t('Email (Opsional)', 'Email (Optional)')}</label>
+                    <input type="email" value={leadEmail} onChange={e => setLeadEmail(e.target.value)}
+                      placeholder="nama@email.com"
+                      className="w-full px-4 py-3 rounded-xl text-sm outline-none site-alpha-border"
+                      style={{ background: 'var(--site-surface-solid)', color: textMain }} />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button type="submit" data-pressable disabled={submitting}
+                    className="flex-1 py-3.5 rounded-xl text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-60"
+                    style={{ background: accent }}>
+                    <MessageCircle size={16} strokeWidth={SITE_ICON_STROKE} />
+                    {t('Lanjut ke WhatsApp Agen', 'Continue via WhatsApp')}
+                  </button>
+                  <button type="button" data-pressable onClick={() => setStep('form')}
+                    className="px-5 py-3.5 rounded-xl text-xs font-bold site-alpha-border"
+                    style={{ background: 'var(--site-surface-solid)', color: textMain }}>
+                    {t('Ubah Data', 'Edit Inputs')}
+                  </button>
+                </div>
+              </form>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+
+          {step === 'success' && (
+            <div className="max-w-lg mx-auto site-shell p-10 text-center">
+              <div className="w-14 h-14 rounded-2xl mx-auto mb-5 flex items-center justify-center" style={{ background: 'var(--site-accent-soft)', color: accent }}>
+                <CheckCircle size={28} strokeWidth={SITE_ICON_STROKE} />
+              </div>
+              <h2 className="text-2xl font-bold mb-2" style={{ color: textMain }}>
+                {t('Estimasi Siap Dibandingkan!', 'Estimate Ready to Compare!')}
+              </h2>
+              <p className="text-sm mb-7 leading-relaxed" style={{ color: textMuted }}>
+                {t('Pesan estimasi Anda telah dibuka di WhatsApp. Anda juga bisa langsung masuk ke portal SurePath untuk memantau penawaran secara digital.',
+                   'Your estimate message has opened in WhatsApp. You can also sign in to SurePath to track quotes digitally.')}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <button type="button" data-pressable onClick={onSignIn}
+                  className="px-6 py-3.5 rounded-xl text-sm font-bold text-white"
+                  style={{ background: accent }}>
+                  {t('Masuk Portal SurePath', 'Sign In to SurePath')}
+                </button>
+                <button type="button" data-pressable onClick={reset}
+                  className="inline-flex items-center justify-center gap-1.5 px-6 py-3.5 rounded-xl text-sm font-bold site-alpha-border"
+                  style={{ background: 'var(--site-surface-solid)', color: textMain }}>
+                  <RotateCcw size={14} strokeWidth={SITE_ICON_STROKE} />
+                  {t('Hitung Ulang', 'Recalculate')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </SiteLayout>
   );
 }

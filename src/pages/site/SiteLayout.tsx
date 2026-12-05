@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, Menu, X, Globe, Lock, Mail, Building2 } from 'lucide-react';
+import {
+  ChevronRight, ChevronDown, Menu, X, Globe, Lock, Mail, Building2,
+  Sun, Moon, Calculator, Users, LayoutGrid,
+} from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../../types';
 import { SurePathLogo } from '../../../components/Navbar';
 import {
   SitePageProps, useT, useSiteTheme,
-  SectionBackground, SiteChromeContext, ACCENT,
+  SectionBackground, SiteChromeContext, ACCENT, SITE_ICON_STROKE, SiteIconSwap,
 } from './siteKit';
 import { FloatingWhatsApp } from '../../../components/ui';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
+import '../../styles/site-craft.css';
 
 // ─── PWA install state hook ───────────────────────────────────────────────────
 //
@@ -61,103 +66,333 @@ const NAV_LINKS = [
   { path: '/blog',         id: 'blog',         label: ['Blog', 'Blog'] as const },
 ];
 
-const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navigate, lang, setLang, darkMode, active }) => {
+const SiteNav: React.FC<SitePageProps & { active?: string }> = ({
+  onSignIn, navigate, lang, setLang, darkMode, setDarkMode, active,
+}) => {
   const t = useT(lang);
   const th = useSiteTheme(darkMode);
+  const reduce = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [portalMenuOpen, setPortalMenuOpen] = useState(false);
+  const portalMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 50);
+    const fn = () => setScrolled(window.scrollY > 40);
+    fn();
     window.addEventListener('scroll', fn, { passive: true });
     return () => window.removeEventListener('scroll', fn);
   }, []);
 
-  const go = (path: string) => { setMenuOpen(false); navigate(path); };
+  useEffect(() => {
+    if (!portalMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (portalMenuRef.current && !portalMenuRef.current.contains(e.target as Node)) {
+        setPortalMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPortalMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [portalMenuOpen]);
+
+  const go = (path: string) => {
+    setMenuOpen(false);
+    setPortalMenuOpen(false);
+    navigate(path);
+  };
   const isActive = (id: string) => active === id;
+  const toggleLanguage = () => {
+    const next = lang === Language.EN ? Language.ID : Language.EN;
+    setLang(next);
+    try {
+      localStorage.setItem('SUREPATH_LANG', next === Language.EN ? 'EN' : 'ID');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  // Hero on HomePage has a dark full-bleed backdrop before scrolling:
+  // keep nav foreground light until scrolled so Daylight-mode users get sharp contrast.
+  const overDarkHero = active === 'home' && !scrolled;
+  const navTextMain = overDarkHero ? '#f8fafc' : th.textMain;
+  const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
+  const navPillBg = overDarkHero ? 'rgba(255,255,255,0.10)' : th.navBtnBg;
+  const navPillColor = overDarkHero ? '#f8fafc' : th.navBtnColor;
+  const navActiveAccent = overDarkHero ? '#4ade80' : th.accent;
+
+  const PORTAL_ITEMS = [
+    {
+      path: '/b2bapps',
+      icon: Building2,
+      label: t('Portal B2B', 'B2B Portal'),
+      desc: t('Korporasi & asuransi armada', 'Corporate & fleet insurance'),
+      color: '#16a34a',
+    },
+    {
+      path: '/agents',
+      icon: Users,
+      label: t('Program Mitra', 'Partner Program'),
+      desc: t('Portal agen berlisensi', 'Licensed agent partners'),
+      color: '#2563eb',
+    },
+    {
+      path: '/admin',
+      icon: Lock,
+      label: 'Admin Console',
+      desc: t('Manajemen internal SurePath', 'Internal SurePath operations'),
+      color: '#7c3aed',
+    },
+  ];
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-14 py-4 transition-all duration-300 ${scrolled ? 'backdrop-blur-md' : ''}`}
-      style={{ background: scrolled ? th.navBg : 'transparent', borderBottom: scrolled ? `1px solid ${th.navBorder}` : 'none' }}>
-
+    <nav
+      className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-5 lg:px-12 py-3.5 transition-all duration-300 ${scrolled ? 'backdrop-blur-xl shadow-xs' : ''}`}
+      style={{
+        background: scrolled
+          ? 'var(--site-nav-bg)'
+          : overDarkHero
+            ? 'linear-gradient(to bottom, rgba(4,10,8,0.62) 0%, rgba(4,10,8,0) 100%)'
+            : 'var(--site-nav-bg)',
+        borderBottom: scrolled || !overDarkHero ? '1px solid var(--site-border-alpha)' : '1px solid transparent',
+      }}
+    >
       {/* Logo */}
       <a href="/" onClick={e => { e.preventDefault(); go('/'); }} className="flex items-center gap-2.5 group flex-shrink-0">
         <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" className="h-7 w-auto object-contain"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-        <span className="text-xl font-semibold tracking-tight" style={{ color: th.textMain }}>
-          Sure<span style={{ color: ACCENT }}>Path</span>
+        <span className="text-xl font-bold tracking-tight transition-colors" style={{ color: navTextMain }}>
+          Sure<span style={{ color: overDarkHero ? '#4ade80' : ACCENT }}>Path</span>
         </span>
       </a>
 
-      {/* Desktop links */}
-      <div className="hidden md:flex items-center gap-7">
+      {/* Desktop links + dedicated Portal taskbar menu */}
+      <div className="hidden lg:flex items-center gap-6">
         {NAV_LINKS.map(l => (
           <a key={l.id} href={l.path} onClick={e => { e.preventDefault(); go(l.path); }}
-            className="text-[0.8rem] font-medium transition-colors"
-            style={{ color: isActive(l.id) ? th.accent : th.textMuted }}>
+            className="text-[0.8125rem] font-semibold transition-colors hover:opacity-90"
+            style={{ color: isActive(l.id) ? navActiveAccent : navTextMuted }}>
             {t(l.label[0], l.label[1])}
           </a>
         ))}
+
+        {/* Dedicated Portal taskbar dropdown */}
+        <div ref={portalMenuRef} className="relative">
+          <button
+            type="button"
+            data-pressable
+            aria-haspopup="menu"
+            aria-expanded={portalMenuOpen}
+            onClick={() => setPortalMenuOpen(o => !o)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[0.8125rem] font-semibold transition-all hover:opacity-90"
+            style={{
+              background: portalMenuOpen ? 'var(--site-accent-soft)' : 'transparent',
+              color: portalMenuOpen ? navActiveAccent : navTextMuted,
+            }}
+          >
+            <LayoutGrid size={13} strokeWidth={SITE_ICON_STROKE} />
+            {t('Portal', 'Portals')}
+            <ChevronDown
+              size={13}
+              strokeWidth={SITE_ICON_STROKE}
+              className={`transition-transform duration-200 ${portalMenuOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          <AnimatePresence>
+            {portalMenuOpen && (
+              <motion.div
+                role="menu"
+                aria-label={t('Menu Portal SurePath', 'SurePath Portal Menu')}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96, filter: 'blur(4px)' }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+                transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="site-shell absolute right-0 top-full mt-2.5 w-72 p-2 z-50"
+              >
+                <p className="px-3 pt-1.5 pb-1 text-2xs font-black uppercase tracking-[0.22em]" style={{ color: 'var(--site-ink-subtle)' }}>
+                  {t('Akses Ekosistem', 'Ecosystem Access')}
+                </p>
+                <div className="space-y-1">
+                  {PORTAL_ITEMS.map(item => (
+                    <button
+                      key={item.path}
+                      type="button"
+                      role="menuitem"
+                      data-pressable
+                      onClick={() => go(item.path)}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                      style={{ borderRadius: 'var(--site-r-shell-inner)' }}
+                    >
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{ background: `${item.color}16`, color: item.color }}
+                      >
+                        <item.icon size={16} strokeWidth={SITE_ICON_STROKE} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-bold leading-tight" style={{ color: 'var(--site-ink)' }}>
+                          {item.label}
+                        </span>
+                        <span className="block text-2xs leading-tight mt-0.5 truncate" style={{ color: 'var(--site-ink-muted)' }}>
+                          {item.desc}
+                        </span>
+                      </span>
+                      <ChevronRight size={13} strokeWidth={SITE_ICON_STROKE} style={{ color: 'var(--site-ink-subtle)' }} />
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Right actions */}
+      {/* Right actions: Theme toggle, Language, Hitung Premi, Masuk */}
       <div className="flex items-center gap-2">
-        <button onClick={() => setLang(lang === Language.EN ? Language.ID : Language.EN)} aria-label="Switch language"
-          className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all hover:opacity-80"
-          style={{ background: th.navBtnBg, color: th.navBtnColor }}>
-          <Globe size={12} /> {lang}
+        <button
+          type="button"
+          data-pressable
+          onClick={() => setDarkMode(!darkMode)}
+          aria-label={darkMode ? t('Beralih ke mode terang', 'Switch to daylight mode') : t('Beralih ke mode gelap', 'Switch to dark mode')}
+          title={darkMode ? t('Mode Terang', 'Daylight Mode') : t('Mode Gelap', 'Dark Mode')}
+          className="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-85 site-alpha-border"
+          style={{ background: navPillBg, color: navPillColor }}
+        >
+          <SiteIconSwap swapKey={darkMode ? 'night' : 'day'}>
+            {darkMode
+              ? <Sun size={15} strokeWidth={SITE_ICON_STROKE} />
+              : <Moon size={15} strokeWidth={SITE_ICON_STROKE} />}
+          </SiteIconSwap>
         </button>
-        {/* B2B client portal — no self-registration (admin-provisioned accounts
-            only), so this is the only discoverable way to reach /b2bapps; the
-            portal existed with no entry point anywhere on the site before. */}
-        <button onClick={() => go('/b2bapps')}
-          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all hover:opacity-80"
-          style={{ background: th.navBtnBg, color: th.navBtnColor }}>
-          <Building2 size={12} /> {t('Portal B2B', 'B2B Portal')}
+
+        <button
+          type="button"
+          data-pressable
+          onClick={toggleLanguage}
+          aria-label="Switch language"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-xl text-xs font-bold transition-all hover:opacity-85 site-alpha-border"
+          style={{ background: navPillBg, color: navPillColor }}
+        >
+          <Globe size={13} strokeWidth={SITE_ICON_STROKE} /> {lang}
         </button>
-        <button onClick={() => go('/admin')}
-          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all hover:opacity-80"
-          style={{ background: th.navBtnBg, color: th.navBtnColor }}>
-          <Lock size={12} /> Admin
+
+        <button
+          type="button"
+          data-pressable
+          onClick={() => go('/kalkulator')}
+          className="hidden md:inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-xs font-bold transition-all hover:opacity-90 site-alpha-border"
+          style={{
+            background: overDarkHero ? 'rgba(255,255,255,0.12)' : 'var(--site-accent-soft)',
+            color: overDarkHero ? '#ffffff' : 'var(--site-accent)',
+          }}
+        >
+          <Calculator size={13} strokeWidth={SITE_ICON_STROKE} />
+          {t('Hitung Premi', 'Calc Premium')}
         </button>
-        <button onClick={onSignIn}
-          className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all active:scale-[0.97] hover:opacity-90"
-          style={{ background: th.textMain, color: darkMode ? '#0f172a' : '#ffffff' }}>
+
+        <button
+          type="button"
+          data-pressable
+          onClick={onSignIn}
+          className="hidden md:inline-flex items-center gap-2 px-4 h-9 rounded-xl text-xs font-bold transition-all hover:opacity-90"
+          style={{
+            background: overDarkHero ? 'hsl(119 99% 46%)' : 'var(--site-accent)',
+            color: overDarkHero ? '#05150a' : '#ffffff',
+          }}
+        >
           {t('Masuk', 'Get Started')}
         </button>
-        <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"
-          className="md:hidden p-2.5 rounded-lg transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-          style={{ background: th.navBtnBg, color: th.navBtnColor }}>
-          {menuOpen ? <X size={16} /> : <Menu size={16} />}
+
+        <button
+          type="button"
+          data-pressable
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+          className="lg:hidden p-2.5 rounded-xl transition-all min-h-[42px] min-w-[42px] flex items-center justify-center site-alpha-border"
+          style={{ background: navPillBg, color: navPillColor }}
+        >
+          <SiteIconSwap swapKey={menuOpen ? 'close' : 'open'}>
+            {menuOpen
+              ? <X size={16} strokeWidth={SITE_ICON_STROKE} />
+              : <Menu size={16} strokeWidth={SITE_ICON_STROKE} />}
+          </SiteIconSwap>
         </button>
       </div>
 
       {/* Mobile menu */}
-      {menuOpen && (
-        <div className="md:hidden absolute top-full left-4 right-4 mt-2 rounded-2xl border p-4 shadow-lg"
-          style={{ background: th.mobilMenuBg, borderColor: th.mobileMenuBorder, backdropFilter: 'blur(24px)' }}>
-          {NAV_LINKS.map(l => (
-            <a key={l.id} href={l.path} onClick={e => { e.preventDefault(); go(l.path); }}
-              className="flex items-center justify-between w-full py-3 border-b text-sm font-medium"
-              style={{ borderColor: th.mobileMenuBorder, color: isActive(l.id) ? th.accent : th.textMuted, textDecoration: 'none' }}>
-              <span>{t(l.label[0], l.label[1])}</span><ChevronRight size={14} />
-            </a>
-          ))}
-          <div className="flex gap-2 mt-2">
-            <button onClick={() => go('/b2bapps')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
-              style={{ borderColor: th.cardBorder, color: th.textMuted }}>B2B</button>
-            <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
-              style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
-            <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white"
-              style={{ background: th.textMain }}>{t('Masuk', 'Get Started')}</button>
-          </div>
-          <button onClick={() => { setLang(lang === Language.EN ? Language.ID : Language.EN); localStorage.setItem('SUREPATH_LANG', lang === Language.EN ? 'ID' : 'EN'); }}
-            className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold border transition-all"
-            style={{ borderColor: th.cardBorder, color: th.textMuted }}>
-            <Globe size={12} /> {lang === Language.EN ? 'Switch to Bahasa' : 'Switch to English'}
-          </button>
-        </div>
-      )}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+            transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:hidden site-shell absolute top-full left-4 right-4 mt-2 p-4 z-50"
+          >
+            {NAV_LINKS.map(l => (
+              <a key={l.id} href={l.path} onClick={e => { e.preventDefault(); go(l.path); }}
+                className="flex items-center justify-between w-full py-3 border-b site-alpha-divider text-sm font-semibold"
+                style={{ color: isActive(l.id) ? th.accent : th.textMain, textDecoration: 'none' }}>
+                <span>{t(l.label[0], l.label[1])}</span>
+                <ChevronRight size={14} strokeWidth={SITE_ICON_STROKE} style={{ color: th.textMuted }} />
+              </a>
+            ))}
+
+            {/* Portal group in mobile taskbar */}
+            <div className="pt-3 pb-2">
+              <p className="text-2xs font-black uppercase tracking-[0.22em] mb-2" style={{ color: th.textSubtle }}>
+                {t('Portal Ekosistem', 'Ecosystem Portals')}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {PORTAL_ITEMS.map(item => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    data-pressable
+                    onClick={() => go(item.path)}
+                    className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-2xs font-bold site-alpha-border"
+                    style={{ background: th.navBtnBg, color: th.textMain }}
+                  >
+                    <item.icon size={14} strokeWidth={SITE_ICON_STROKE} style={{ color: item.color }} />
+                    <span className="truncate max-w-full">{item.label.replace(' Console', '')}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <button type="button" data-pressable onClick={() => go('/kalkulator')}
+                className="py-2.5 rounded-xl text-xs font-bold site-alpha-border"
+                style={{ background: 'var(--site-accent-soft)', color: 'var(--site-accent)' }}>
+                {t('Hitung Premi', 'Calc Premium')}
+              </button>
+              <button type="button" data-pressable onClick={() => { setMenuOpen(false); onSignIn(); }}
+                className="py-2.5 rounded-xl text-xs font-bold text-white"
+                style={{ background: 'var(--site-accent)' }}>
+                {t('Masuk', 'Get Started')}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-pressable
+              onClick={toggleLanguage}
+              className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold site-alpha-border transition-all"
+              style={{ color: th.textMuted }}
+            >
+              <Globe size={12} strokeWidth={SITE_ICON_STROKE} /> {lang === Language.EN ? 'Switch to Bahasa Indonesia' : 'Switch to English'}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 };
@@ -389,7 +624,7 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
     const video = bgVideoRef.current;
     if (!video) return;
     const attemptPlay = () => {
-      if (video.paused) video.play().catch(() => {});
+      if (video.paused) video.play()?.catch?.(() => {});
     };
     attemptPlay();
     document.addEventListener('visibilitychange', attemptPlay);
@@ -398,10 +633,10 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
 
   return (
     <SiteChromeContext.Provider value={{ onInstall: pwa.handleInstallClick, installed: pwa.pwaInstalled }}>
-      <div className="min-h-screen font-sora"
+      <div className={`sp-site-root site-dvh-full font-sora ${page.darkMode ? 'is-dark' : ''}`}
         style={{ background: bgVideo ? 'transparent' : th.sectionBg1, color: th.textMain }}>
 
-        {/* Fixed looping video background — sits behind all page content */}
+        {/* Fixed looping video background — preserved across all marketing pages */}
         {bgVideo && bgReady && (
           <video ref={bgVideoRef} autoPlay muted loop playsInline preload="auto"
             style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
@@ -423,7 +658,9 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
         <SectionBackground darkMode={page.darkMode} />
         <SiteNav {...page} active={active} />
         <PlatformBroadcastBanner target="website" wrapperClassName="max-w-6xl mx-auto px-4 pt-20 relative z-20" />
-        {children}
+        <main className="site-page-enter">
+          {children}
+        </main>
         <SiteFooter {...page} />
 
 
