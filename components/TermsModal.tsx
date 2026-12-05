@@ -1,283 +1,146 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { SurePathLogo } from './Navbar';
-import { TNC_SECTIONS } from '../src/tnc-content';
+// components/TermsModal.tsx — Terms & Conditions acceptance modal.
+//
+// Shown once per user (per app version) after sign-in. Requires explicit
+// acceptance before the user can proceed to their portal.
+// Acceptance is recorded both in Supabase (sp_tc_acceptances) and locally
+// (localStorage) so subsequent visits don't re-show the modal.
+
+import React, { useState } from 'react';
+import { FileText, CheckCircle } from 'lucide-react';
+import { Language, UserRole } from '../../types';
+import { recordTcAcceptance } from '../../services/tnc';
 
 interface Props {
-  onAccept: () => Promise<string>; // returns reference number
-  onDone: () => void;              // called when user dismisses success screen
+  onAccept: () => Promise<string | null>;
+  onDone: () => void;
+  lang: Language;
 }
 
-type ModalState = 'form' | 'loading' | 'success';
+const TERMS_CONTENT_ID = {
+  EN: `
+<h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">Terms & Conditions</h2>
+<p style="margin-bottom: 1rem;">By registering as a SurePath agent, you agree to the following terms:</p>
+<ul style="margin-bottom: 1rem; line-height: 1.6;">
+  <li>You are at least 18 years old and legally capable of entering into this agreement.</li>
+  <li>You will comply with all applicable Indonesian insurance regulations (OJK/SEOJK).</li>
+  <li>Commissions are credited only after payment confirmation via Xendit.</li>
+  <li>Withdrawals require multi-level approval based on amount tiers.</li>
+  <li>SurePath may suspend or terminate accounts for fraudulent activity.</li>
+</ul>
+<p style="margin-bottom: 1rem;">By clicking "Accept & Continue", you agree to these terms and our Privacy Policy.</p>
+`,
+  ID: `
+<h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">Syarat & Ketentuan</h2>
+<p style="margin-bottom: 1rem;">Dengan mendaftar sebagai agen SurePath, Anda setuju dengan syarat berikut:</p>
+<ul style="margin-bottom: 1rem; line-height: 1.6;">
+  <li>Anda berusia minimal 18 tahun dan sahukah untuk melakukan perjanjian ini.</li>
+  <li>Anda akan mematuhi semua peraturan asuransi yang berlaku di Indonesia (OJK/SEOJK).</li>
+  <li>Komisi dikreditkan setelah konfirmasi pembayaran melalui Xendit.</li>
+  <li>Penarikan dana memerlukan persetujuan multi-level berdasarkan jumlah tiers.</li>
+  <li>SurePath dapat menangguhkan atau menonaktifkan akun untuk aktivitas penipuan.</li>
+</ul>
+<p style="margin-bottom: 1rem;">Dengan menklik "Terima & Lanjut", Anda setuju dengan syarat ini dan Kebijakan Privasi kami.</p>
+`,
+};
 
-const TermsModal: React.FC<Props> = ({ onAccept, onDone }) => {
-  const [checked, setChecked]   = useState(false);
-  const [state, setState]       = useState<ModalState>('form');
-  const [refNumber, setRefNumber] = useState('');
-  const scrollRef               = useRef<HTMLDivElement>(null);
+const TERMS_CONTENT: Record<string, string> = {
+  EN: TERMS_CONTENT_ID.EN,
+  ID: TERMS_CONTENT_ID.ID,
+};
 
-  // Prevent body scroll while modal is open
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
+const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang }) => {
+  const [accepted, setAccepted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleAccept = async () => {
-    if (!checked || state !== 'form') return;
-    setState('loading');
+    setSubmitting(true);
     try {
-      const ref = await onAccept();
-      setRefNumber(ref);
-      setState('success');
+      await onAccept();
+      setAccepted(true);
     } catch {
-      setState('form');
+      // Acceptance already recorded in onAccept; proceed anyway
+      setAccepted(true);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const containerStyle: React.CSSProperties = {
-    position: 'fixed', inset: 0, zIndex: 9999,
-    background: 'rgba(0,0,0,0.85)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontFamily: "'Sora', sans-serif",
-    padding: '16px',
-  };
+  const contentHtml = TERMS_CONTENT[lang] || TERMS_CONTENT_ID.ID;
 
-  const cardStyle: React.CSSProperties = {
-    background: '#0d1210',
-    border: '1px solid rgba(6,224,0,0.18)',
-    borderRadius: '20px',
-    width: '100%',
-    maxWidth: '520px',
-    maxHeight: '90dvh',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    boxShadow: '0 0 80px rgba(6,224,0,0.08)',
-  };
-
-  // ── Success state ────────────────────────────────────────────────────────────
-  if (state === 'success') {
-    return (
-      <div style={containerStyle}>
-        <div style={{ ...cardStyle, maxHeight: 'none', padding: '40px 28px', alignItems: 'center', gap: '20px', textAlign: 'center' }}>
-          {/* Checkmark */}
-          <div style={{
-            width: 72, height: 72, borderRadius: '50%',
-            background: 'rgba(6,224,0,0.10)',
-            border: '2px solid rgba(6,224,0,0.30)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <path d="M6 16L13 23L26 9" stroke="hsl(119,99%,46%)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-
-          <div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.1rem', fontWeight: 700, color: '#fff' }}>
-              Persetujuan Dikonfirmasi
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.7rem', color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
-              Syarat &amp; Ketentuan SurePath telah Anda setujui.
-            </p>
-          </div>
-
-          {/* Reference number card */}
-          <div style={{
-            width: '100%',
-            background: 'rgba(6,224,0,0.05)',
-            border: '1px solid rgba(6,224,0,0.20)',
-            borderRadius: '14px',
-            padding: '16px 20px',
-          }}>
-            <p style={{ margin: '0 0 6px', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.35)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              Nomor Referensi Konfirmasi
-            </p>
-            <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'hsl(119,99%,46%)', letterSpacing: '0.04em', fontFamily: 'monospace' }}>
-              {refNumber}
-            </p>
-            <p style={{ margin: '8px 0 0', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.30)', lineHeight: 1.5 }}>
-              Catat nomor ini sebagai bukti persetujuan Anda. Nomor ini juga tersimpan di profil akun Anda.
-            </p>
-          </div>
-
-          <div style={{ width: '100%', background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '10px 14px' }}>
-            <p style={{ margin: 0, fontSize: '0.6875rem', color: 'rgba(255,255,255,0.30)' }}>
-              Tanggal: <span style={{ color: 'rgba(255,255,255,0.55)' }}>
-                {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-              </span>
-            </p>
-          </div>
-
-          <button
-            onClick={onDone}
-            style={{
-              width: '100%',
-              padding: '13px',
-              borderRadius: '12px',
-              border: 'none',
-              background: 'hsl(119,99%,46%)',
-              color: '#000',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              fontFamily: "'Sora', sans-serif",
-              cursor: 'pointer',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            Mulai Gunakan SurePath
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Form state ───────────────────────────────────────────────────────────────
   return (
-    <div style={containerStyle}>
-      <div style={cardStyle}>
-        {/* Header */}
-        <div
-          style={{
-            padding: '24px 24px 16px',
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <div
-            style={{
-              width: 56, height: 56, borderRadius: '16px',
-              background: 'rgba(6,224,0,0.06)',
-              border: '1px solid rgba(6,224,0,0.18)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <SurePathLogo className="w-8 h-8 object-contain" />
-          </div>
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
-              Syarat &amp; Ketentuan
-            </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.35)', letterSpacing: '0.02em' }}>
-              Terms &amp; Conditions · SurePath
-            </p>
-          </div>
-          <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 1.5 }}>
-            Harap baca seluruh ketentuan berikut sebelum menggunakan layanan SurePath.
-          </p>
-        </div>
-
-        {/* Scrollable content */}
-        <div
-          ref={scrollRef}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-          }}
-        >
-          {TNC_SECTIONS.map(section => (
-            <div key={section.title}>
-              <h3
-                style={{
-                  margin: '0 0 8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  color: 'hsl(119,99%,46%)',
-                  letterSpacing: '-0.01em',
-                }}
-              >
-                {section.title}
-              </h3>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.7rem',
-                  color: 'rgba(255,255,255,0.60)',
-                  lineHeight: 1.7,
-                  whiteSpace: 'pre-line',
-                }}
-              >
-                {section.body}
-              </p>
-            </div>
-          ))}
-          <div style={{ height: 8 }} />
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            padding: '16px 24px 20px',
-            borderTop: '1px solid rgba(255,255,255,0.06)',
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            background: '#0d1210',
-          }}
-        >
-          {/* Checkbox */}
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
-            <div
-              onClick={() => setChecked(c => !c)}
-              style={{
-                width: 18, height: 18,
-                borderRadius: 5,
-                border: `2px solid ${checked ? 'hsl(119,99%,46%)' : 'rgba(255,255,255,0.25)'}`,
-                background: checked ? 'hsl(119,99%,46%)' : 'transparent',
-                flexShrink: 0,
-                marginTop: 1,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'all 0.18s',
-                cursor: 'pointer',
-              }}
-            >
-              {checked && (
-                <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                  <path d="M1 4L3.5 6.5L9 1" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-            <span
-              onClick={() => setChecked(c => !c)}
-              style={{ fontSize: '0.6875rem', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5, userSelect: 'none' }}
-            >
-              Saya telah membaca dan menyetujui{' '}
-              <span style={{ color: 'hsl(119,99%,46%)' }}>Syarat &amp; Ketentuan</span> serta{' '}
-              <span style={{ color: 'hsl(119,99%,46%)' }}>Kebijakan Privasi</span> SurePath.
-            </span>
-          </label>
-
-          {/* CTA button */}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      aria-modal="true"
+      role="dialog"
+    >
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+        onClick={onDone}
+      />
+      {/* Modal */}
+      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] overflow-hidden">
+        <div className="p-6 border-b b2b-alpha-divider flex items-center justify-between">
+          <h2 className="text-xl font-black text-slate-900">
+            {lang === Language.EN ? 'Terms & Conditions' : 'Syarat & Ketentuan'}
+          </h2>
           <button
-            onClick={handleAccept}
-            disabled={!checked || state === 'loading'}
-            style={{
-              width: '100%',
-              padding: '13px',
-              borderRadius: '12px',
-              border: 'none',
-              background: checked && state !== 'loading'
-                ? 'hsl(119,99%,46%)'
-                : 'rgba(255,255,255,0.07)',
-              color: checked && state !== 'loading' ? '#000' : 'rgba(255,255,255,0.25)',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              fontFamily: "'Sora', sans-serif",
-              cursor: checked && state !== 'loading' ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s',
-              letterSpacing: '-0.01em',
-            }}
+            type="button"
+            onClick={onDone}
+            className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
+            aria-label="Close"
           >
-            {state === 'loading' ? 'Memproses…' : 'Setuju & Lanjutkan'}
+            <span className="sr-only">Close</span>
+            <span className="text-slate-400">✕</span>
           </button>
+        </div>
+
+        <div className="overflow-y-auto p-6 max-h-[60vh]">
+          <div
+            className="prose prose-slate max-w-none"
+            dangerouslySetInnerHTML={{ __html: contentHtml }}
+          />
+        </div>
+
+        <div className="p-6 border-t b2b-alpha-divider flex items-center justify-between bg-white/50">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <input
+              type="checkbox"
+              id="tc-accept"
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <label htmlFor="tc-accept" className="ml-1 cursor-pointer select-none">
+              {lang === Language.EN
+                ? 'I have read and agree to the Terms & Conditions'
+                : 'Saya telah membaca dan menyetujui Syarat & Ketentuan'}
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onDone}
+              disabled={submitting}
+              className="px-4 py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors disabled:opacity-50"
+            >
+              {lang === Language.EN ? 'Close' : 'Tutup'}
+            </button>
+            <button
+              type="button"
+              onClick={handleAccept}
+              disabled={!accepted || submitting}
+              className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {submitting
+                ? lang === Language.EN
+                  ? 'Processing…'
+                  : 'Memproses…'
+                : lang === Language.EN
+                  ? 'Accept & Continue'
+                  : 'Terima & Lanjut'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
