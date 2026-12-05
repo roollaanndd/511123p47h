@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Language } from '../../types';
 import {
   createEndorsement,
@@ -10,6 +10,7 @@ import {
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, SpotEndorse, AgentEmpty } from './AgentArt';
+import { AgBottomSheet, AgButton } from './ui/kit';
 
 interface Props {
   agentId: string;
@@ -194,126 +195,115 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       )}
 
       {/* ── Modal ───────────────────────────────────────────────────────── */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-ds-card2 rounded-[2rem] w-full max-w-md p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                {t('Request Endorsement', 'Ajukan Endorsemen')}
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center"
+      <AgBottomSheet
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={t('Request Endorsement', 'Ajukan Endorsemen')}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Order select */}
+          <div>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
+              {t('Select Policy', 'Pilih Polis')}
+            </label>
+            {issuedOrders.length === 0 ? (
+              <p className="text-xs text-rose-500">{t('No issued policies found.', 'Tidak ada polis yang diterbitkan.')}</p>
+            ) : (
+              <select
+                required
+                value={formOrderId}
+                onChange={(e) => setFormOrderId(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
               >
-                <X size={14} className="text-slate-600 dark:text-slate-300" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Order select */}
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
-                  {t('Select Policy', 'Pilih Polis')}
-                </label>
-                {issuedOrders.length === 0 ? (
-                  <p className="text-xs text-rose-500">{t('No issued policies found.', 'Tidak ada polis yang diterbitkan.')}</p>
-                ) : (
-                  <select
-                    required
-                    value={formOrderId}
-                    onChange={(e) => setFormOrderId(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
-                  >
-                    <option value="">{t('— Select —', '— Pilih —')}</option>
-                    {issuedOrders.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.order_number ?? o.id.slice(0, 8)} — {o.client_name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Type */}
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
-                  {t('Type of Change', 'Jenis Perubahan')}
-                </label>
-                <select
-                  value={formType}
-                  onChange={(e) => setFormType(e.target.value as SpEndorsement['type'])}
-                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
-                >
-                  {ENDORSEMENT_TYPES.map((type) => (
-                    <option key={type} value={type}>{TYPE_LABELS[type]}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Old / New value */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
-                    {t('Current Value', 'Nilai Sekarang')}
-                  </label>
-                  <input
-                    type="text"
-                    value={formOldValue}
-                    onChange={(e) => setFormOldValue(e.target.value)}
-                    placeholder={t('e.g. B 1234 ABC', 'mis. B 1234 ABC')}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
-                    {t('New Value', 'Nilai Baru')}
-                  </label>
-                  <input
-                    type="text"
-                    value={formNewValue}
-                    onChange={(e) => setFormNewValue(e.target.value)}
-                    placeholder={t('e.g. B 5678 XYZ', 'mis. B 5678 XYZ')}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
-                  {t('Description', 'Keterangan')} *
-                </label>
-                <textarea
-                  required
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  rows={3}
-                  placeholder={t('Describe the requested change…', 'Jelaskan perubahan yang diminta…')}
-                  className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green resize-none"
-                />
-              </div>
-
-              {/* Fee notice */}
-              <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-4 py-3">
-                <span className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest">
-                  {t('Endorsement Fee', 'Biaya Endorsemen')}
-                </span>
-                <span className="text-sm font-black text-amber-700 dark:text-amber-400">
-                  {formatIDR(ENDORSEMENT_FEE)}
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting || !formOrderId}
-                className="w-full py-3 bg-gradient-to-br from-ds-green to-ds-green-dk hover:brightness-105 disabled:opacity-50 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all"
-              >
-                {submitting ? t('Submitting…', 'Mengirim…') : t('Submit Request', 'Kirim Permintaan')}
-              </button>
-            </form>
+                <option value="">{t('— Select —', '— Pilih —')}</option>
+                {issuedOrders.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.order_number ?? o.id.slice(0, 8)} — {o.client_name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-        </div>
-      )}
+
+          {/* Type */}
+          <div>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
+              {t('Type of Change', 'Jenis Perubahan')}
+            </label>
+            <select
+              value={formType}
+              onChange={(e) => setFormType(e.target.value as SpEndorsement['type'])}
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
+            >
+              {ENDORSEMENT_TYPES.map((type) => (
+                <option key={type} value={type}>{TYPE_LABELS[type]}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Old / New value */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
+                {t('Current Value', 'Nilai Sekarang')}
+              </label>
+              <input
+                type="text"
+                value={formOldValue}
+                onChange={(e) => setFormOldValue(e.target.value)}
+                placeholder={t('e.g. B 1234 ABC', 'mis. B 1234 ABC')}
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
+                {t('New Value', 'Nilai Baru')}
+              </label>
+              <input
+                type="text"
+                value={formNewValue}
+                onChange={(e) => setFormNewValue(e.target.value)}
+                placeholder={t('e.g. B 5678 XYZ', 'mis. B 5678 XYZ')}
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
+              />
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1.5">
+              {t('Description', 'Keterangan')} *
+            </label>
+            <textarea
+              required
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+              rows={3}
+              placeholder={t('Describe the requested change…', 'Jelaskan perubahan yang diminta…')}
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green resize-none"
+            />
+          </div>
+
+          {/* Fee notice */}
+          <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-4 py-3">
+            <span className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest">
+              {t('Endorsement Fee', 'Biaya Endorsemen')}
+            </span>
+            <span className="text-sm font-black text-amber-700 dark:text-amber-400">
+              {formatIDR(ENDORSEMENT_FEE)}
+            </span>
+          </div>
+
+          <AgButton
+            type="submit"
+            disabled={submitting || !formOrderId}
+            loading={submitting}
+            className="w-full"
+          >
+            {submitting ? t('Submitting…', 'Mengirim…') : t('Submit Request', 'Kirim Permintaan')}
+          </AgButton>
+        </form>
+      </AgBottomSheet>
     </div>
   );
 };

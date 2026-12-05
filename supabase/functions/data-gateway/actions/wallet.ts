@@ -170,8 +170,13 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (caller.spUser.role === 'AGENT' && caller.spUser.verified === false) {
           return json({ error: 'Akun agen Anda belum diverifikasi.' }, 403);
         }
+        if (!(await checkRateLimit(`coins-redeem:${caller.spUser.id}`, 10))) {
+          return json({ error: 'Terlalu banyak permintaan penukaran koin. Coba lagi nanti.' }, 429);
+        }
         const coins = Number(params.coins);
-        if (!coins || coins <= 0) return json({ error: 'coins must be positive' }, 400);
+        if (!Number.isInteger(coins) || coins <= 0 || coins > 10_000_000) {
+          return json({ error: 'Jumlah koin harus berupa bilangan bulat positif.' }, 400);
+        }
         const { data: ledger } = await db.from('sp_coin_ledger').select('type, coins').eq('agent_id', caller.spUser.id);
         const balance = (ledger ?? []).reduce((s: number, r: any) => s + (r.type === 'REDEEMED' ? -Math.abs(Number(r.coins) || 0) : Number(r.coins) || 0), 0);
         if (balance < coins) return json({ error: 'Insufficient balance' }, 400);
@@ -180,7 +185,7 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           type: 'REDEEMED',
           coins: -Math.abs(coins),
           rp_value: -(coins * 1000),
-          description: params.description ?? 'Pencairan koin',
+          description: String(params.description ?? 'Pencairan koin').slice(0, 200),
         });
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         await db.rpc('increment_coins_balance', { p_agent_id: caller.spUser.id, p_delta: -coins });
@@ -214,23 +219,38 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
     // Previously services/wallet.ts requestWithdrawal() called supabase directly with user JWT,
     // bypassing the gateway entirely. RLS on sp_withdrawals only checks auth.uid() = agent_id,
     // NOT verified status — so unverified agents could submit withdrawal requests.
-    // This action enforces: (1) caller is AGENT, (2) caller is verified, (3) amount > Xendit fee,
-    // (4) atomic wallet deduction via request_withdrawal_deduct RPC.
+    // This action enforces: (1) caller is AGENT, (2) caller is verified, (3) per-agent rate limit,
+    // (4) strict amount/bank/account validation, (5) atomic wallet deduction via request_withdrawal_deduct RPC.
     case 'agent_request_withdrawal': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
         if (caller.spUser.role !== 'AGENT') return json({ error: 'Hanya agen yang dapat melakukan penarikan' }, 403);
         if (caller.spUser.verified === false) {
           return json({ error: 'Akun agen Anda belum diverifikasi. Penarikan tidak diizinkan.' }, 403);
         }
+        if (!(await checkRateLimit(`wd:${caller.authId}`, 10))) {
+          return json({ error: 'Terlalu banyak permintaan penarikan dalam satu jam. Coba lagi nanti.' }, 429);
+        }
 
+        const ALLOWED_BANKS = new Set(['BCA', 'MANDIRI', 'BNI', 'BRI', 'CIMB', 'PERMATA', 'DANAMON', 'BSI']);
         const amount = Number(params.amount ?? 0);
-        const bankCode = String(params.bank_code ?? '').slice(0, 20);
-        const accountNumber = String(params.account_number ?? '').slice(0, 50);
-        const accountHolderName = String(params.account_holder_name ?? '').slice(0, 200);
+        const bankCode = String(params.bank_code ?? '').trim().toUpperCase().slice(0, 20);
+        const accountNumber = String(params.account_number ?? '').trim().slice(0, 50);
+        const accountHolderName = String(params.account_holder_name ?? '').trim().slice(0, 200);
 
-        if (amount <= 0) return json({ error: 'Jumlah harus lebih besar dari 0' }, 400);
-        if (!bankCode || !accountNumber || !accountHolderName) {
-          return json({ error: 'bank_code, account_number, account_holder_name wajib diisi' }, 400);
+        if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 10_000) {
+          return json({ error: 'Minimum penarikan Rp 10.000 (bilangan bulat)' }, 400);
+        }
+        if (amount > 500_000_000) {
+          return json({ error: 'Jumlah penarikan melebihi batas maksimum per transaksi' }, 400);
+        }
+        if (!ALLOWED_BANKS.has(bankCode)) {
+          return json({ error: 'Kode bank tidak didukung' }, 400);
+        }
+        if (!/^\d{6,25}$/.test(accountNumber)) {
+          return json({ error: 'Nomor rekening harus 6–25 digit angka' }, 400);
+        }
+        if (accountHolderName.length < 2) {
+          return json({ error: 'Nama pemegang rekening wajib diisi' }, 400);
         }
 
         const DOKU_FEE = 5000;
@@ -266,7 +286,10 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           .select('id')
           .single();
 
-        if (wdErr || !wd) return json({ error: wdErr?.message ?? 'Gagal membuat penarikan' }, 400);
+        if (wdErr || !wd) {
+          if (wdErr) { const _err = safeError(wdErr); return json(_err.body, _err.status); }
+          return json({ error: 'Gagal membuat permintaan penarikan' }, 400);
+        }
 
         // Atomically deduct wallet via RPC (SECURITY DEFINER)
         const { error: deductErr } = await db.rpc('request_withdrawal_deduct', {

@@ -319,7 +319,24 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     };
   }, [agent?.id]);
 
-  const handleTabChange = (tab: string) => {
+  const [quoteDeepLink, setQuoteDeepLink] = useState<{
+    product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
+    clientId?: string | null;
+  }>({});
+
+  const handleTabChange = (rawTarget: string) => {
+    let tab = rawTarget;
+    if (rawTarget.startsWith('quotes:client:')) {
+      const cid = rawTarget.slice('quotes:client:'.length);
+      tab = 'quotes';
+      setQuoteDeepLink({ clientId: cid || null, product: null });
+    } else if (rawTarget.startsWith('quotes:')) {
+      const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
+      tab = 'quotes';
+      setQuoteDeepLink({ product: prod, clientId: null });
+    } else {
+      setQuoteDeepLink({});
+    }
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
@@ -399,7 +416,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           />
         );
       case 'clients':
-        return <AgentCRM agentId={agent?.id ?? ''} lang={lang} />;
+        return (
+          <AgentCRM
+            agentId={agent?.id ?? ''}
+            lang={lang}
+            onQuoteForClient={(client) => handleTabChange(`quotes:client:${client.id}`)}
+          />
+        );
       case 'quotes':
         return (
           <AgentQuoteBuilder
@@ -409,6 +432,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             onBack={() => handleTabChange('home')}
             agent={agent}
             quoteOnly
+            initialProduct={quoteDeepLink.product ?? null}
+            initialClientId={quoteDeepLink.clientId ?? null}
           />
         );
       case 'claims':

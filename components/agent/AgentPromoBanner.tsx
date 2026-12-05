@@ -18,6 +18,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { fetchWebsiteSection, type SpWebsiteConfig } from '../../services/supabaseService';
+import { safeAgentUrl } from '../../services/agentSecurity';
 import { Language } from '../../types';
 import { PROMO_ART, PromoArtKeyframes, type PromoArtKey } from './AgentPromoArt';
 
@@ -111,16 +112,18 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
       } catch { /* penyimpanan dimatikan — anggap belum ditutup */ }
       setCmsKey(key);
       setCmsDismissed(alreadyDismissed);
+      const safeImg = safeAgentUrl(data.extra_json?.image_url as string | undefined) ?? undefined;
+      const safeCta = safeAgentUrl(data.extra_json?.cta_url as string | undefined) ?? undefined;
       setCmsSlide({
         id: `cms-${key}`,
         art: 'car',
-        imageUrl: (data.extra_json?.image_url as string | undefined) || undefined,
+        imageUrl: safeImg,
         eyebrow: t('Promo', 'Promo'),
         headline: data.headline,
         body: data.subtitle || t('Running for all SurePath partners.', 'Berlaku untuk seluruh mitra SurePath.'),
         cta: data.cta_text || t('See products', 'Lihat produk'),
-        target: 'quotes',
-        ctaUrl: (data.extra_json?.cta_url as string | undefined) || undefined,
+        target: safeCta ? null : 'quotes',
+        ctaUrl: safeCta,
       });
       return true;
     };
@@ -161,7 +164,8 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
 
   const activate = (slide: PromoSlide) => {
     if (slide.ctaUrl) {
-      window.open(slide.ctaUrl, '_blank', 'noopener,noreferrer');
+      const safe = safeAgentUrl(slide.ctaUrl);
+      if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
       return;
     }
     if (slide.target && onNavigate) { onNavigate(slide.target); return; }

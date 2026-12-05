@@ -22,6 +22,7 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
+import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { InsurerLogo, INSURER_BRANDS } from '../shared/InsurerLogos';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -2038,12 +2039,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       total_premium: breakdown.total + 26000 + deliveryFee,
     });
     setPayLoading(false);
-    if (!result?.invoice_url) {
+    const safeInvoice = safeAgentUrl(result?.invoice_url);
+    if (!safeInvoice) {
       setPayError('Gagal membuat invoice pembayaran. Silakan coba lagi.');
       return;
     }
-    setInvoiceUrl(result.invoice_url);
-    window.open(result.invoice_url, '_blank', 'noopener,noreferrer');
+    setInvoiceUrl(safeInvoice);
+    window.open(safeInvoice, '_blank', 'noopener,noreferrer');
   };
 
   const renderStep7 = () => (
@@ -2109,7 +2111,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <p className="text-xs text-slate-400 mb-3">Halaman pembayaran telah dibuka di tab baru.</p>
               <button
                 type="button"
-                onClick={() => window.open(invoiceUrl, '_blank', 'noopener,noreferrer')}
+                onClick={() => {
+                  const safe = safeAgentUrl(invoiceUrl);
+                  if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
+                }}
                 className="text-xs font-bold text-ds-green underline"
               >
                 Buka Kembali Link Pembayaran

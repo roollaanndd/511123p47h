@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -33,22 +34,32 @@ interface Props {
  *                      dirinya menuju satu titik oranye; tiga aksi dompet
  *                      dan tiga angka bulan ini di dalam kartu yang sama
  *   jual sekarang    — rel produk; tiap kartu membuka pembuat penawaran
- *   promo            — AgentPromoBanner (CMS + kartu bawaan), tidak berubah
+ *                      langsung pada produk yang dipilih
+ *   promo            — AgentPromoBanner (CMS + kartu bawaan)
  *   fitur mitra      — delapan tujuan yang sama, ikon keluarga Jalur
  *   kinerja          — GWP estimasi + cincin konversi
  *   Pathy            — tip harian + satu tombol bertanya
  *   perpanjangan, komisi terbaru — dipertahankan
- *
- * Tidak ada tujuan atau angka yang hilang dari beranda sebelumnya. "Lainnya"
- * (Dompet, Komisi, Pathy, Profil) tidak lagi berupa grid kedua karena
- * keempatnya kini satu ketukan dari mana pun: dock, top menu, dan kartu saldo.
  */
+
+const HIDE_BALANCE_KEY = 'sp_agent_hide_balance';
 
 const AgentHome: React.FC<Props> = ({
   agent, agentId, stats, recentCommissions, onNavigate, lang, walletBalance,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const [savedDraftProduct, setSavedDraftProduct] = useState<string | null>(null);
+  const [hideBalance, setHideBalance] = useState<boolean>(() => {
+    try { return localStorage.getItem(HIDE_BALANCE_KEY) === '1'; } catch { return false; }
+  });
+
+  const toggleHideBalance = () => {
+    setHideBalance(prev => {
+      const next = !prev;
+      try { localStorage.setItem(HIDE_BALANCE_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!agentId) return;
@@ -92,12 +103,12 @@ const AgentHome: React.FC<Props> = ({
     { id: 'rank',       label: t('Ranking', 'Peringkat'),   icon: 'rank',       target: 'leaderboard' },
   ];
 
-  const products: Array<{ id: string; icon: AgIconName; title: string; note: string }> = [
-    { id: 'car',    icon: 'car',    title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
-    { id: 'motor',  icon: 'motor',  title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
-    { id: 'travel', icon: 'travel', title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
-    { id: 'pa',     icon: 'health', title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
-    { id: 'gadget', icon: 'gadget', title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
+  const products: Array<{ id: string; productCode: string; icon: AgIconName; title: string; note: string }> = [
+    { id: 'car',    productCode: 'CAR',        icon: 'car',    title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
+    { id: 'motor',  productCode: 'MOTORCYCLE', icon: 'motor',  title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
+    { id: 'travel', productCode: 'TRAVEL',     icon: 'travel', title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
+    { id: 'pa',     productCode: 'PA',         icon: 'health', title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
+    { id: 'gadget', productCode: 'MPAR',       icon: 'gadget', title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
   ];
 
   // Delapan tujuan "Fitur Mitra" — sama persis dengan beranda sebelumnya.
@@ -129,6 +140,16 @@ const AgentHome: React.FC<Props> = ({
 
           <div className="flex items-center justify-between gap-3">
             <p className="text-[0.8125rem] font-medium text-white/75">{t('Wallet balance', 'Saldo dompet')}</p>
+            <button
+              type="button"
+              onClick={toggleHideBalance}
+              aria-label={hideBalance ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
+              aria-pressed={hideBalance}
+              className="ag-hero__glass ag-press inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-semibold text-white/85"
+            >
+              {hideBalance ? <Eye size={13} /> : <EyeOff size={13} />}
+              <span>{hideBalance ? t('Show', 'Tampil') : t('Hide', 'Privasi')}</span>
+            </button>
           </div>
 
           <button
@@ -138,7 +159,11 @@ const AgentHome: React.FC<Props> = ({
             className="ag-press mt-2 flex items-end gap-2 text-left"
           >
             <span className="ag-display text-[clamp(1.75rem,8.6vw,2.375rem)] text-white">
-              {walletBalance === null ? '—' : <AgCountUp value={walletBalance} format={formatIDR} />}
+              {walletBalance === null
+                ? '—'
+                : hideBalance
+                  ? 'Rp •••••••'
+                  : <AgCountUp value={walletBalance} format={formatIDR} />}
             </span>
             <AgIcon name="chevron" size={18} strokeWidth={2.2} className="mb-1.5 text-white/60" />
           </button>
@@ -167,7 +192,7 @@ const AgentHome: React.FC<Props> = ({
 
           <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/15 pt-4">
             {[
-              { k: t('This month', 'Bulan ini'), v: formatIDRCompact(stats.totalCommissionMonth ?? 0, lang) },
+              { k: t('This month', 'Bulan ini'), v: hideBalance ? '••••' : formatIDRCompact(stats.totalCommissionMonth ?? 0, lang) },
               { k: t('Policies', 'Polis'),       v: String(stats.policiesCount ?? 0) },
               { k: t('Clients', 'Klien'),        v: String(stats.clientsCount ?? 0) },
             ].map(s => (
@@ -200,7 +225,7 @@ const AgentHome: React.FC<Props> = ({
             <AgGlass
               key={p.id}
               strong
-              onClick={() => onNavigate('quotes')}
+              onClick={() => onNavigate(`quotes:${p.productCode}`)}
               ariaLabel={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
               className="!w-[8.5rem] shrink-0 p-3.5"
               style={{ scrollSnapAlign: 'start' }}
@@ -215,7 +240,7 @@ const AgentHome: React.FC<Props> = ({
 
       {/* ── Promo ────────────────────────────────────────────────────────── */}
       <div className="ag-rise px-5" style={{ ['--i' as string]: 2 }}>
-        <AgentPromoBanner lang={lang} onCta={() => onNavigate('quotes')} />
+        <AgentPromoBanner lang={lang} onNavigate={onNavigate} onCta={() => onNavigate('quotes')} />
       </div>
 
       {/* ── Fitur mitra ──────────────────────────────────────────────────── */}

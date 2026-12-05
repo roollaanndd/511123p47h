@@ -37,6 +37,10 @@ interface Props {
   onBack: () => void;
   agent?: any;
   quoteOnly?: boolean;
+  /** Optional product deep-link from Home "Jual sekarang" cards. */
+  initialProduct?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
+  /** Optional client deep-link from CRM "Buat Penawaran untuk Klien Ini". */
+  initialClientId?: string | null;
 }
 
 type ProductType = 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
@@ -112,7 +116,9 @@ const calcPremium = (product: ProductType, inputs: any, addonState?: AddonState)
   return 0;
 };
 
-const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, agent }) => {
+const AgentQuoteBuilder: React.FC<Props> = ({
+  agentId, clients, lang, onBack, agent, initialProduct = null, initialClientId = null,
+}) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
 
@@ -123,7 +129,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, ag
 
   const [step, setStep] = useState<Step>('product');
   const [clientMode, setClientMode] = useState<ClientMode>(clients.length > 0 ? 'select' : 'new');
-  const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [selectedClientId, setSelectedClientId] = useState<string>(initialClientId ?? '');
   const [onetimeName, setOnetimeName] = useState('');
   const [onetimePhone, setOnetimePhone] = useState('');
   // Quick-add klien inline — tersimpan otomatis ke sp_clients (CRM) tanpa
@@ -132,7 +138,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, ag
   const [newClient, setNewClient] = useState({ name: '', phone: '' });
   const [createdClientId, setCreatedClientId] = useState<string>('');
   const [addingClient, setAddingClient] = useState(false);
-  const [product, setProduct] = useState<ProductType | null>(null);
+  const [product, setProduct] = useState<ProductType | null>(initialProduct ?? null);
   const [quoteMode, setQuoteMode] = useState<QuoteMode>(null);
   const [discountRate, setDiscountRate] = useState(0); // percent, capped by the selected insurer's allowance
   const [insurerOptions, setInsurerOptions] = useState<SpInsurer[]>([]);
@@ -181,17 +187,17 @@ const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, ag
             price: price ?? v.price,
           }));
           toast.success(t(
-            `STNK terbaca: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Data kendaraan terisi otomatis.`,
             `STNK read: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Vehicle data filled automatically.`,
+            `STNK terbaca: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Data kendaraan terisi otomatis.`,
           ));
         } else {
           toast.error(t(
-            'STNK tidak terbaca. Isi data kendaraan secara manual di bawah.',
             'The STNK could not be read. Fill the vehicle data manually below.',
+            'STNK tidak terbaca. Isi data kendaraan secara manual di bawah.',
           ));
         }
       } catch {
-        toast.error(t('Gagal memindai STNK. Coba lagi ya.', 'Failed to scan the STNK. Please try again.'));
+        toast.error(t('Failed to scan the STNK. Please try again.', 'Gagal memindai STNK. Coba lagi ya.'));
       } finally {
         setStnkScanning(false);
       }
@@ -300,14 +306,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, ag
     if (!agentId) { setDraftRestoredForAgent(null); return; }
     try {
       const raw = window.sessionStorage.getItem(draftStorageKey);
-      if (raw) {
+      if (raw && !initialProduct) {
         const draft = JSON.parse(raw);
         if (draft && draft.version === 1 && draft.agentId === agentId) {
           if (draft.step && draft.step !== 'success') setStep(draft.step as Step);
           if (draft.product) setProduct(draft.product as ProductType);
           if (draft.quoteMode) setQuoteMode(draft.quoteMode as QuoteMode);
           if (draft.clientMode) setClientMode(draft.clientMode as ClientMode);
-          if (draft.selectedClientId) setSelectedClientId(draft.selectedClientId);
+          if (draft.selectedClientId && !initialClientId) setSelectedClientId(draft.selectedClientId);
           if (draft.carInputs) setCarInputs(draft.carInputs);
           if (draft.addons) setAddons(draft.addons);
           if (draft.travelInputs) setTravelInputs(draft.travelInputs);
@@ -316,12 +322,21 @@ const AgentQuoteBuilder: React.FC<Props> = ({ agentId, clients, lang, onBack, ag
           setDraftSavedAt(draft.updatedAt ?? null);
         }
       }
+      if (initialProduct) {
+        setProduct(initialProduct);
+        setStep(initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE' ? 'product' : 'inputs');
+        setQuoteMode(initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE' ? null : 'penawaran');
+      }
+      if (initialClientId) {
+        setClientMode('select');
+        setSelectedClientId(initialClientId);
+      }
     } catch (error) {
       console.warn('Could not restore agent quote draft:', error);
     } finally {
       setDraftRestoredForAgent(agentId);
     }
-  }, [agentId, draftStorageKey]);
+  }, [agentId, draftStorageKey, initialProduct, initialClientId]);
 
   useEffect(() => {
     if (!agentId || draftRestoredForAgent !== agentId) return;

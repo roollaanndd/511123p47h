@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { CheckCircle, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { CheckCircle, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check } from 'lucide-react';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { Language } from '../../types';
 import {
@@ -8,9 +8,11 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { resolveDocumentUrl } from '../../services/supabaseService';
+import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
 import { AgentArtKeyframes, AgentHero, SpotOrders, AgentEmpty } from './AgentArt';
+import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
 
 interface Props {
@@ -25,10 +27,22 @@ const STATUS_META = Object.fromEntries(
   Object.entries(ORDER_STATUS_META).map(([k, m]) => [k, { en: m.labelEn, id: m.label, color: m.badgeClass, Icon: m.Icon }]),
 ) as Record<SpPolicyOrder['status'], { en: string; id: string; color: string; Icon: any }>;
 
+const LIFECYCLE_STEPS = [
+  { key: 'SUBMITTED',    en: 'Submitted', id: 'Diajukan' },
+  { key: 'UNDER_REVIEW', en: 'Review',    id: 'Review' },
+  { key: 'APPROVED',     en: 'Approved',  id: 'Disetujui' },
+  { key: 'ISSUED',       en: 'Issued',    id: 'Terbit' },
+] as const;
+
+function lifecycleStepIndex(status: SpPolicyOrder['status']): number {
+  const idx = LIFECYCLE_STEPS.findIndex(s => s.key === status);
+  return idx >= 0 ? idx : -1;
+}
+
 // ── Detail Sheet ─────────────────────────────────────────────────────────────
 
 const OrderSheet: React.FC<{
-  order: SpPolicyOrder;
+  order: SpPolicyOrder | null;
   lang: Language;
   onClose: () => void;
   payment?: SpPayment | null;
@@ -36,152 +50,212 @@ const OrderSheet: React.FC<{
   paying?: boolean;
 }> = ({ order, lang, onClose, payment, onPay, paying }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
-  const meta = STATUS_META[order.status];
-  const v    = order.vehicle_details ?? {};
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Foto kendaraan kini diarsipkan pada bucket privat order-documents
   // (audit 28 Okt 2026) — URL kanoniknya harus ditandatangani lewat gateway
   // sebelum bisa dirender (pemilik order diizinkan).
   const [vehicleImgSrc, setVehicleImgSrc] = useState<string | null>(null);
   useEffect(() => {
+    if (!order?.vehicle_image_url) { setVehicleImgSrc(null); return; }
     let cancelled = false;
     resolveDocumentUrl(order.vehicle_image_url).then(u => {
       if (!cancelled) setVehicleImgSrc(u);
     });
     return () => { cancelled = true; };
-  }, [order.vehicle_image_url]);
+  }, [order?.vehicle_image_url]);
+
+  const copyRef = (label: string, val?: string | null) => {
+    if (!val) return;
+    navigator.clipboard?.writeText(val).catch(() => {});
+    setCopiedKey(label);
+    setTimeout(() => setCopiedKey(null), 1800);
+  };
+
+  const meta = order ? STATUS_META[order.status] : null;
+  const v    = order?.vehicle_details ?? {};
+  const stepIdx = order ? lifecycleStepIndex(order.status) : -1;
+  const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col" onClick={onClose}>
-      <div className="flex-1 bg-black/60 backdrop-blur-sm" />
-      <div
-        className="bg-white dark:bg-ds-card rounded-t-[2.5rem] p-6 pb-10 max-h-[85dvh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <p className="font-black text-base">{order.order_number ?? '—'}</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{order.product_name}</p>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-500">✕</button>
-        </div>
-
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-5 ${meta.color}`}>
-          <meta.Icon size={10} />
-          {lang === Language.EN ? meta.en : meta.id}
-        </span>
-
-        <div className="space-y-2.5 mb-5">
-          {[
-            [t('Client', 'Klien'), order.client_name],
-            [t('Vehicle', 'Kendaraan'), `${v.make ?? ''} ${v.model ?? ''} ${v.year ?? ''}`],
-            [t('Plate', 'Plat'), v.plate ?? '-'],
-            [t('Coverage', 'Pertanggungan'), order.coverage_type],
-            [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
-            [t('Zone', 'Zona'), `Zona ${order.zone}`],
-            [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-            [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
-          ].map(([k, val]) => (
-            <div key={k} className="flex justify-between py-2.5 border-b border-slate-50 dark:border-white/5">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{k}</span>
-              <span className="text-sm font-bold">{val}</span>
-            </div>
-          ))}
-        </div>
-
-        {vehicleImgSrc && (
-          <img
-            src={vehicleImgSrc}
-            alt="Vehicle"
-            className="rounded-2xl w-full object-cover max-h-40 border border-slate-100 dark:border-white/10 mb-4"
-          />
-        )}
-
-        {order.ai_score !== undefined && (
-          <div className={`p-4 rounded-2xl mb-4 text-center ${
-            order.ai_score >= 80 ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-amber-50 dark:bg-amber-500/10'
-          }`}>
-            <p className={`text-3xl font-black ${order.ai_score >= 80 ? 'text-ds-green' : 'text-ds-amber'}`}>
-              {order.ai_score}
-            </p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">AI Survey Score</p>
-          </div>
-        )}
-
-        {order.reviewer_notes && (
-          <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-2xl mb-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
-            <p className="text-sm text-blue-700 dark:text-blue-300">{order.reviewer_notes}</p>
-          </div>
-        )}
-
-        {/* Payment section */}
-        {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
-          <div className={`p-4 rounded-2xl mb-4 ${
-            payment?.status === 'PAID'
-              ? 'bg-emerald-50 dark:bg-emerald-500/10'
-              : payment?.status === 'PENDING'
-              ? 'bg-amber-50 dark:bg-amber-500/10'
-              : 'bg-slate-50 dark:bg-white/5'
-          }`}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-1.5">
-              <CreditCard size={10} /> {t('Payment', 'Pembayaran')}
-            </p>
-            {payment?.status === 'PAID' ? (
-              <p className="text-sm font-bold text-ds-green dark:text-emerald-400">
-                ✓ {t('Premium Paid', 'Premi Telah Dibayar')}
-                {payment.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
-              </p>
-            ) : payment?.status === 'PENDING' && payment.invoice_url ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-xs text-ds-amber dark:text-amber-400 font-semibold">
-                  {t('Awaiting payment', 'Menunggu pembayaran')}
-                </p>
-                <a
-                  href={payment.invoice_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-xs font-black text-white bg-amber-500 rounded-xl px-4 py-2.5 justify-center active:scale-95 transition-transform"
+    <AgBottomSheet
+      open={!!order}
+      onClose={onClose}
+      title={order?.order_number ?? '—'}
+      subtitle={order?.product_name ?? undefined}
+      maxHeightClass="max-h-[88dvh]"
+    >
+      {order && meta && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-2xs font-bold ${meta.color}`}>
+              <meta.Icon size={11} />
+              {lang === Language.EN ? meta.en : meta.id}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {order.order_number && (
+                <button
+                  type="button"
+                  onClick={() => copyRef('order', order.order_number)}
+                  className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-black/5 dark:bg-white/10"
+                  style={{ color: 'var(--ag-ink2)' }}
                 >
-                  <ExternalLink size={12} />
-                  {t('Continue Payment', 'Lanjutkan Pembayaran')}
-                </a>
-              </div>
-            ) : (
-              <button
-                onClick={onPay}
-                disabled={paying}
-                className="w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-br from-ds-green to-ds-green-dk disabled:opacity-50 text-white rounded-xl font-black text-xs uppercase tracking-widest active:scale-95 motion-reduce:active:scale-100 hover:brightness-105 transition-all"
-              >
-                {paying ? <Loader2 size={12} className="animate-spin" /> : <CreditCard size={12} />}
-                {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium', 'Bayar Premi')}
-              </button>
-            )}
+                  {copiedKey === 'order' ? <Check size={11} className="text-ds-green" /> : <Copy size={11} />}
+                  {copiedKey === 'order' ? t('Copied', 'Disalin') : t('Copy No.', 'Salin No.')}
+                </button>
+              )}
+              {order.policy_number && (
+                <button
+                  type="button"
+                  onClick={() => copyRef('policy', order.policy_number)}
+                  className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-emerald-500/10 text-ds-green"
+                >
+                  {copiedKey === 'policy' ? <Check size={11} /> : <Copy size={11} />}
+                  {copiedKey === 'policy' ? t('Copied', 'Disalin') : t('Copy Policy', 'Salin Polis')}
+                </button>
+              )}
+            </div>
           </div>
-        )}
 
-        {order.policy_document_url && (
-          <SecureDocLink
-            url={order.policy_document_url}
-            className="w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-emerald-500/20 active:scale-95 transition-transform"
-          >
-            <Download size={15} />
-            {t('Download Policy', 'Unduh Polis')} — {order.policy_number}
-          </SecureDocLink>
-        )}
-      </div>
-    </div>
+          {/* 4-stage visual lifecycle stepper */}
+          {stepIdx >= 0 && (
+            <div className="grid grid-cols-4 gap-1.5 p-3 rounded-2xl" style={{ background: 'var(--ag-surface2)' }}>
+              {LIFECYCLE_STEPS.map((st, idx) => {
+                const done = idx <= stepIdx;
+                return (
+                  <div key={st.key} className="flex flex-col items-center gap-1 text-center">
+                    <div
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold transition-colors ${
+                        done ? 'bg-ds-green text-white' : 'bg-black/10 dark:bg-white/10 text-ds-ink3'
+                      }`}
+                    >
+                      {done ? <Check size={12} /> : idx + 1}
+                    </div>
+                    <span className={`text-2xs font-semibold truncate w-full ${done ? 'text-ds-green' : 'text-ds-ink3'}`}>
+                      {lang === Language.EN ? st.en : st.id}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            {[
+              [t('Client', 'Klien'), order.client_name],
+              [t('Vehicle', 'Kendaraan'), `${v.make ?? ''} ${v.model ?? ''} ${v.year ?? ''}`.trim() || '-'],
+              [t('Plate', 'Plat'), v.plate ?? '-'],
+              [t('Coverage', 'Pertanggungan'), order.coverage_type],
+              [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
+              [t('Zone', 'Zona'), `Zona ${order.zone}`],
+              [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
+              [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
+            ].map(([k, val]) => (
+              <div key={k} className="flex justify-between py-2.5 border-b border-slate-100 dark:border-white/5">
+                <span className="text-2xs font-bold text-slate-400">{k}</span>
+                <span className="text-sm font-bold text-right">{val}</span>
+              </div>
+            ))}
+          </div>
+
+          {vehicleImgSrc && (
+            <img
+              src={vehicleImgSrc}
+              alt="Vehicle"
+              className="rounded-2xl w-full object-cover max-h-40 border border-slate-100 dark:border-white/10"
+            />
+          )}
+
+          {order.ai_score !== undefined && (
+            <div className={`p-4 rounded-2xl text-center ${
+              order.ai_score >= 80 ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-amber-50 dark:bg-amber-500/10'
+            }`}>
+              <p className={`text-3xl font-black ${order.ai_score >= 80 ? 'text-ds-green' : 'text-ds-amber'}`}>
+                {order.ai_score}
+              </p>
+              <p className="text-2xs font-bold text-slate-400 mt-1">AI Survey Score</p>
+            </div>
+          )}
+
+          {order.reviewer_notes && (
+            <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-2xl">
+              <p className="text-2xs font-bold text-blue-500 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
+              <p className="text-sm text-blue-700 dark:text-blue-300">{order.reviewer_notes}</p>
+            </div>
+          )}
+
+          {/* Payment section */}
+          {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
+            <div className={`p-4 rounded-2xl ${
+              payment?.status === 'PAID'
+                ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                : payment?.status === 'PENDING'
+                ? 'bg-amber-50 dark:bg-amber-500/10'
+                : 'bg-slate-50 dark:bg-white/5'
+            }`}>
+              <p className="text-2xs font-bold text-slate-400 mb-2 flex items-center gap-1.5">
+                <CreditCard size={11} /> {t('Payment', 'Pembayaran')}
+              </p>
+              {payment?.status === 'PAID' ? (
+                <p className="text-sm font-bold text-ds-green dark:text-emerald-400">
+                  ✓ {t('Premium Paid', 'Premi Telah Dibayar')}
+                  {payment.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
+                </p>
+              ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs text-ds-amber dark:text-amber-400 font-semibold">
+                    {t('Awaiting payment', 'Menunggu pembayaran')}
+                  </p>
+                  <a
+                    href={safeInvoiceHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ag-press flex items-center gap-2 text-xs font-bold text-white bg-amber-500 rounded-xl px-4 py-2.5 justify-center"
+                  >
+                    <ExternalLink size={12} />
+                    {t('Continue Payment', 'Lanjutkan Pembayaran')}
+                  </a>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPay}
+                  disabled={paying}
+                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-br from-ds-green to-ds-green-dk disabled:opacity-50 text-white rounded-xl font-bold text-xs hover:brightness-105 transition-all"
+                >
+                  {paying ? <Loader2 size={12} className="animate-spin" /> : <CreditCard size={12} />}
+                  {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium', 'Bayar Premi')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {order.policy_document_url && (
+            <SecureDocLink
+              url={order.policy_document_url}
+              className="ag-press w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-bold text-xs shadow-lg shadow-emerald-500/20"
+            >
+              <Download size={15} />
+              {t('Download Policy', 'Unduh Polis')} — {order.policy_number}
+            </SecureDocLink>
+          )}
+        </div>
+      )}
+    </AgBottomSheet>
   );
 };
 
 // ── Main ──────────────────────────────────────────────────────────────────────
+
+type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
 const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<string>('ALL');
+  const [filter, setFilter] = useState<OrderFilter>('ALL');
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpPolicyOrder | null>(null);
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
@@ -214,7 +288,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
       product_name: order.product_name,
       total_premium: order.total_premium,
     });
-    if (result?.invoice_url) {
+    const safeUrl = safeAgentUrl(result?.invoice_url);
+    if (result && safeUrl) {
       setPayments(prev => ({
         ...prev,
         [order.id]: {
@@ -222,13 +297,13 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
           order_id: order.id,
           external_id: result.external_id,
           xendit_invoice_id: result.xendit_invoice_id,
-          invoice_url: result.invoice_url,
+          invoice_url: safeUrl,
           amount: order.total_premium,
           currency: 'IDR',
           status: 'PENDING',
         } as SpPayment,
       }));
-      window.open(result.invoice_url, '_blank', 'noopener,noreferrer');
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
     } else {
       setPayError(
         `Tagihan untuk ${order.order_number ?? order.id} gagal dibuat. ` +
@@ -241,16 +316,30 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
 
   useEffect(() => { load().catch(() => setLoading(false)); }, [agentId]);
 
-  const FILTERS = [
-    { id: 'ALL',          en: 'All',       id_: 'Semua' },
-    { id: 'SUBMITTED',    en: 'Pending',   id_: 'Menunggu' },
-    { id: 'UNDER_REVIEW', en: 'Review',    id_: 'Review' },
-    { id: 'ISSUED',       en: 'Issued',    id_: 'Terbit' },
-    { id: 'REJECTED',     en: 'Rejected',  id_: 'Ditolak' },
-    { id: 'CANCELLED',    en: 'Cancelled', id_: 'Dibatalkan' },
-  ];
+  const filterOptions: Array<AgTabOption<OrderFilter>> = useMemo(() => [
+    { id: 'ALL',          label: t('All', 'Semua'),            count: orders.length },
+    { id: 'SUBMITTED',    label: t('Pending', 'Menunggu'),     count: orders.filter(o => o.status === 'SUBMITTED').length },
+    { id: 'UNDER_REVIEW', label: t('Review', 'Review'),        count: orders.filter(o => o.status === 'UNDER_REVIEW').length },
+    { id: 'ISSUED',       label: t('Issued', 'Terbit'),        count: orders.filter(o => o.status === 'ISSUED').length },
+    { id: 'REJECTED',     label: t('Rejected', 'Ditolak'),     count: orders.filter(o => o.status === 'REJECTED').length },
+    { id: 'CANCELLED',    label: t('Cancelled', 'Dibatalkan'), count: orders.filter(o => o.status === 'CANCELLED').length },
+  ], [orders, lang]);
 
-  const visible = filter === 'ALL' ? orders : orders.filter(o => o.status === filter);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter(o => {
+      if (filter !== 'ALL' && o.status !== filter) return false;
+      if (!q) return true;
+      return (
+        (o.client_name ?? '').toLowerCase().includes(q) ||
+        (o.order_number ?? '').toLowerCase().includes(q) ||
+        (o.policy_number ?? '').toLowerCase().includes(q) ||
+        (o.vehicle_details?.make ?? '').toLowerCase().includes(q) ||
+        (o.vehicle_details?.model ?? '').toLowerCase().includes(q) ||
+        (o.vehicle_details?.plate ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, filter, search]);
 
   return (
     <div className="font-sora">
@@ -262,26 +351,33 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
         art={<SpotOrders size={76} />}
         className="mb-4"
       />
-      {/* Filter row */}
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar">
-        {FILTERS.map(f => (
-          <button
-            key={f.id}
-            onClick={() => setFilter(f.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-              filter === f.id
-                ? 'bg-ds-green text-ds-on-green shadow-md shadow-ds-green/25'
-                : 'bg-white dark:bg-white/5 text-slate-400 border border-slate-100 dark:border-white/10'
-            }`}
-          >
-            {lang === Language.EN ? f.en : f.id_}
-            {` (${f.id === 'ALL' ? orders.length : orders.filter(o => o.status === f.id).length})`}
-          </button>
-        ))}
-        <button onClick={load} className="flex-shrink-0 w-8 h-8 rounded-full bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center text-slate-400">
-          <RefreshCw size={12} />
+
+      {/* Search + Refresh */}
+      <div className="flex items-center gap-2 mb-3">
+        <AgSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('Search client, order no., or plate…', 'Cari klien, no. order, atau plat…')}
+          className="flex-1"
+        />
+        <button
+          type="button"
+          onClick={load}
+          aria-label={t('Refresh orders', 'Muat ulang order')}
+          className="ag-iconbtn ag-press shrink-0"
+        >
+          <RefreshCw size={15} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
         </button>
       </div>
+
+      {/* Animated Filter row */}
+      <AgSegmentedTabs
+        options={filterOptions}
+        value={filter}
+        onChange={setFilter}
+        layoutId="ag-order-filter"
+        className="mb-4"
+      />
 
       {loading ? (
         <div className="flex justify-center py-12">
@@ -289,8 +385,10 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
         </div>
       ) : visible.length === 0 ? (
         <AgentEmpty
-          title={t('No orders yet', 'Belum ada order')}
-          desc={t('Create a quote and submit it to see it tracked here.', 'Buat penawaran dan ajukan untuk melihat statusnya di sini.')}
+          title={search ? t('No matching orders', 'Order tidak ditemukan') : t('No orders yet', 'Belum ada order')}
+          desc={search
+            ? t('Try another client name, order number, or plate.', 'Coba kata kunci nama klien, nomor order, atau plat lain.')
+            : t('Create a quote and submit it to see it tracked here.', 'Buat penawaran dan ajukan untuk melihat statusnya di sini.')}
         />
       ) : (
         <div className="space-y-3">
@@ -300,47 +398,48 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
             return (
               <button
                 key={order.id}
+                type="button"
                 onClick={() => setSelected(order)}
-                className="w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[1.75rem] p-4 flex items-start gap-3 active:scale-[0.98] transition-transform shadow-sm"
+                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[1.75rem] p-4 flex items-start gap-3 shadow-sm"
               >
                 <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
                   <ModuleIcon id={vehicleIconId} size={30} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="font-black text-sm truncate">{order.client_name}</p>
+                    <p className="font-bold text-sm truncate">{order.client_name}</p>
                     <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
                   </div>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                  <p className="text-2xs font-semibold text-slate-400 mb-1.5 truncate">
                     {order.order_number} · {order.vehicle_details?.make} {order.vehicle_details?.model}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${meta.color}`}>
-                      <meta.Icon size={9} />
+                    <span className={`inline-flex items-center gap-1 text-2xs font-bold px-2.5 py-0.5 rounded-full ${meta.color}`}>
+                      <meta.Icon size={10} />
                       {lang === Language.EN ? meta.en : meta.id}
                     </span>
-                    <span className="text-[9px] font-bold text-ds-green">{formatIDR(order.total_premium)}</span>
+                    <span className="text-2xs font-bold text-ds-green">{formatIDR(order.total_premium)}</span>
                     {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (() => {
                       const pmt = payments[order.id];
                       if (pmt?.status === 'PAID') return (
-                        <span className="text-[9px] font-bold text-ds-green flex items-center gap-0.5">
-                          <CheckCircle size={9} /> {t('Paid', 'Lunas')}
+                        <span className="text-2xs font-bold text-ds-green flex items-center gap-0.5">
+                          <CheckCircle size={10} /> {t('Paid', 'Lunas')}
                         </span>
                       );
                       if (pmt?.status === 'PENDING') return (
-                        <span className="text-[9px] font-bold text-ds-amber flex items-center gap-0.5">
-                          <CreditCard size={9} /> {t('Pending', 'Bayar')}
+                        <span className="text-2xs font-bold text-ds-amber flex items-center gap-0.5">
+                          <CreditCard size={10} /> {t('Pending', 'Bayar')}
                         </span>
                       );
                       return (
-                        <span className="text-[9px] font-bold text-slate-400 flex items-center gap-0.5">
-                          <CreditCard size={9} /> {t('Unpaid', 'Belum Bayar')}
+                        <span className="text-2xs font-bold text-slate-400 flex items-center gap-0.5">
+                          <CreditCard size={10} /> {t('Unpaid', 'Belum Bayar')}
                         </span>
                       );
                     })()}
                     {order.policy_document_url && (
-                      <span className="text-[9px] font-bold text-ds-green flex items-center gap-0.5">
-                        <Download size={9} /> {t('Download', 'Unduh')}
+                      <span className="text-2xs font-bold text-ds-green flex items-center gap-0.5">
+                        <Download size={10} /> {t('Download', 'Unduh')}
                       </span>
                     )}
                   </div>
@@ -352,27 +451,26 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
       )}
 
       {payError && (
-        <div className="mx-4 mb-4 p-4 rounded-2xl bg-ds-amber-lt border border-ds-amber/30 flex items-start gap-3">
-          <p className="text-[0.7rem] text-ds-amber font-semibold leading-relaxed flex-1">{payError}</p>
+        <div role="alert" className="mx-4 mt-4 mb-4 p-4 rounded-2xl bg-ds-amber-lt border border-ds-amber/30 flex items-start gap-3">
+          <p className="text-xs text-ds-amber font-semibold leading-relaxed flex-1">{payError}</p>
           <button
+            type="button"
             onClick={() => setPayError(null)}
-            className="text-[0.6rem] font-black uppercase tracking-widest text-ds-amber shrink-0"
+            className="text-2xs font-bold text-ds-amber shrink-0"
           >
             Tutup
           </button>
         </div>
       )}
 
-      {selected && (
-        <OrderSheet
-          order={selected}
-          lang={lang}
-          onClose={() => setSelected(null)}
-          payment={payments[selected.id]}
-          onPay={() => handlePay(selected)}
-          paying={payingOrderId === selected.id}
-        />
-      )}
+      <OrderSheet
+        order={selected}
+        lang={lang}
+        onClose={() => setSelected(null)}
+        payment={selected ? payments[selected.id] : undefined}
+        onPay={() => { if (selected) void handlePay(selected); }}
+        paying={selected ? payingOrderId === selected.id : false}
+      />
     </div>
   );
 };

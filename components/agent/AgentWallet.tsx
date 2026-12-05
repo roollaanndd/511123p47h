@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowUpRight, CheckCircle2, XCircle, AlertCircle, RefreshCw, Info } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ArrowUpRight, CheckCircle2, XCircle, AlertCircle, Info, Eye, EyeOff, Download } from 'lucide-react';
 import {
   getMyWallet, getMyWalletTransactions, getMyWithdrawals,
   requestWithdrawal, getAgentCoinBalance,
   supabase,
   type AgentWallet, type WalletTransaction, type Withdrawal
 } from '../../services/supabaseService';
+import {
+  maskAccountNumber, sanitizeCsvCell, validateWithdrawalInput,
+} from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
-import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton } from './ui/kit';
+import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 
 const BANKS = [
@@ -50,44 +53,50 @@ interface SavedAccount {
   label?: string;
 }
 
-// ─── T&C Modal ──────────────────────────────────────────────────────────────────────────────
-const WithdrawalTnCModal: React.FC<{ amount: number; fee: number; onAccept: () => void; onCancel: () => void }> = ({ amount, fee, onAccept, onCancel }) => {
+// ─── T&C Bottom Sheet (animated + accessible checkbox + Esc dismiss) ────────
+const WithdrawalTnCModal: React.FC<{
+  open: boolean;
+  amount: number;
+  fee: number;
+  onAccept: () => void;
+  onCancel: () => void;
+}> = ({ open, amount, fee, onAccept, onCancel }) => {
   const [agreed, setAgreed] = useState(false);
+  useEffect(() => { if (!open) setAgreed(false); }, [open]);
+
   return (
-    <div className="fixed inset-0 z-50 bg-sp-emerald/70 backdrop-blur-sm flex items-end justify-center p-4">
-      <div className="bg-ds-card border border-ds-border rounded-[2rem] w-full max-w-md p-6 space-y-5">
-        <h3 className="text-base font-black text-ds-ink">Syarat Penarikan Dana</h3>
-        <div className="space-y-2.5 text-[11px] text-ds-ink2 leading-relaxed">
-          <div className="flex gap-2"><span className="text-ds-green font-black">①</span> Biaya transfer: <span className="text-ds-ink font-bold">{IDR(fee)}</span> per transaksi</div>
-          <div className="flex gap-2"><span className="text-ds-green font-black">②</span> Minimum penarikan: <span className="text-ds-ink font-bold">Rp 10.000</span></div>
-          <div className="flex gap-2"><span className="text-ds-green font-black">③</span> Proses pencairan: <span className="text-ds-ink font-bold">1–3 hari kerja</span> setelah semua persetujuan</div>
-          <div className="flex gap-2"><span className="text-ds-amber font-black">④</span> Penarikan <span className="text-ds-ink font-bold">&gt; Rp 10 juta</span> memerlukan persetujuan L1 + L2</div>
-          <div className="flex gap-2"><span className="text-ds-red font-black">⑤</span> Penarikan <span className="text-ds-ink font-bold">&gt; Rp 25 juta</span> memerlukan persetujuan L1 + L2 + L3 (24 jam)</div>
-          <div className="flex gap-2"><span className="text-ds-green font-black">⑥</span> Dana hanya ditransfer ke rekening yang telah terdaftar atas nama agen</div>
-          <div className="flex gap-2"><span className="text-ds-green font-black">⑦</span> SurePath tidak bertanggung jawab atas kesalahan data rekening yang diinput agen</div>
+    <AgBottomSheet open={open} onClose={onCancel} title="Syarat Penarikan Dana">
+      <div className="space-y-4">
+        <div className="space-y-2.5 text-xs text-ds-ink2 leading-relaxed">
+          <div className="flex gap-2"><span className="text-ds-green font-bold">①</span> Biaya transfer: <span className="text-ds-ink font-bold">{IDR(fee)}</span> per transaksi</div>
+          <div className="flex gap-2"><span className="text-ds-green font-bold">②</span> Minimum penarikan: <span className="text-ds-ink font-bold">Rp 10.000</span></div>
+          <div className="flex gap-2"><span className="text-ds-green font-bold">③</span> Proses pencairan: <span className="text-ds-ink font-bold">1–3 hari kerja</span> setelah semua persetujuan</div>
+          <div className="flex gap-2"><span className="text-ds-amber font-bold">④</span> Penarikan <span className="text-ds-ink font-bold">&gt; Rp 10 juta</span> memerlukan persetujuan L1 + L2</div>
+          <div className="flex gap-2"><span className="text-ds-red font-bold">⑤</span> Penarikan <span className="text-ds-ink font-bold">&gt; Rp 25 juta</span> memerlukan persetujuan L1 + L2 + L3 (24 jam)</div>
+          <div className="flex gap-2"><span className="text-ds-green font-bold">⑥</span> Dana hanya ditransfer ke rekening yang telah terdaftar atas nama agen</div>
+          <div className="flex gap-2"><span className="text-ds-green font-bold">⑦</span> SurePath tidak bertanggung jawab atas kesalahan data rekening yang diinput agen</div>
         </div>
         <div className="bg-ds-card2 rounded-2xl px-4 py-3 flex justify-between items-center">
           <span className="text-xs font-bold text-ds-ink2">Jumlah yang diterima</span>
-          <span className="text-sm font-black text-ds-ink">{IDR(Math.max(0, amount - fee))}</span>
+          <span className="text-sm font-bold text-ds-ink ag-num">{IDR(Math.max(0, amount - fee))}</span>
         </div>
-        <label className="flex items-start gap-3 cursor-pointer" onClick={() => setAgreed(v => !v)}>
-          <div className={`mt-0.5 w-5 h-5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-all ${agreed ? 'bg-ds-green border-ds-green' : 'border-ds-border'}`}>
-            {agreed && <CheckCircle2 size={12} className="text-white" />}
-          </div>
-          <span className="text-[11px] text-ds-ink2 leading-relaxed">Saya membaca dan menyetujui seluruh syarat dan ketentuan penarikan dana SurePath.</span>
+        <label className="flex items-start gap-3 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={e => setAgreed(e.target.checked)}
+            className="mt-0.5 h-5 w-5 rounded-md accent-emerald-600 shrink-0"
+          />
+          <span className="text-xs text-ds-ink2 leading-relaxed">
+            Saya membaca dan menyetujui seluruh syarat dan ketentuan penarikan dana SurePath.
+          </span>
         </label>
-        <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-3.5 rounded-2xl border border-ds-border text-ds-ink3 font-black text-xs uppercase tracking-widest">Batal</button>
-          <button
-            onClick={onAccept}
-            disabled={!agreed}
-            className="flex-1 py-3.5 bg-ds-green hover:bg-ds-green-dk text-ds-on-green rounded-2xl font-black text-xs uppercase tracking-widest disabled:opacity-40 active:scale-[0.97] transition-all motion-reduce:transition-none motion-reduce:active:scale-100"
-          >
-            Lanjut
-          </button>
+        <div className="flex gap-3 pt-1">
+          <AgButton variant="glass" onClick={onCancel} className="flex-1">Batal</AgButton>
+          <AgButton variant="primary" onClick={onAccept} disabled={!agreed} className="flex-1">Lanjut</AgButton>
         </div>
       </div>
-    </div>
+    </AgBottomSheet>
   );
 };
 
@@ -129,6 +138,12 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
     setAddingNew(false);
   };
 
+  const applyPreset = (ratio: number) => {
+    const val = Math.floor((balance * ratio) / 1000) * 1000;
+    if (val >= 10_000) setAmount(String(val));
+    else if (balance >= 10_000) setAmount(String(Math.floor(balance)));
+  };
+
   const doSubmit = async () => {
     setErr('');
     setLoading(true);
@@ -158,43 +173,49 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
 
   const handleSubmitClick = () => {
     setErr('');
-    if (amt < 10000) return setErr('Minimum penarikan Rp 10.000');
-    if (amt > balance) return setErr('Saldo tidak mencukupi');
-    if (!bankCode) return setErr('Pilih bank');
-    if (!accNum.trim()) return setErr('Masukkan nomor rekening');
-    if (!accName.trim()) return setErr('Masukkan nama pemegang rekening');
+    const check = validateWithdrawalInput({
+      amount: amt,
+      balance,
+      bankCode,
+      accountNumber: accNum,
+      accountHolderName: accName,
+    });
+    if ('error' in check) {
+      setErr(check.error);
+      return;
+    }
     setShowTnC(true);
   };
 
   return (
     <>
-      {showTnC && (
-        <WithdrawalTnCModal
-          amount={amt}
-          fee={fee}
-          onAccept={() => { setShowTnC(false); doSubmit(); }}
-          onCancel={() => setShowTnC(false)}
-        />
-      )}
-      <div className="space-y-4">
+      <WithdrawalTnCModal
+        open={showTnC}
+        amount={amt}
+        fee={fee}
+        onAccept={() => { setShowTnC(false); void doSubmit(); }}
+        onCancel={() => setShowTnC(false)}
+      />
+      <div className="space-y-4 px-4">
         {/* Registered bank accounts */}
         {savedAccounts.length > 0 && (
           <div className="space-y-2">
-            <p className="text-[0.55rem] font-black uppercase tracking-widest text-ds-ink3">Rekening Terdaftar</p>
+            <p className="text-2xs font-bold text-ds-ink3">Rekening Terdaftar</p>
             {savedAccounts.map((acc, idx) => (
-              <div key={idx} className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${bankCode === acc.bank_code && accNum === acc.account_number ? 'border-ds-green bg-ds-green-tint' : 'border-ds-border bg-ds-card'}`}>
-                <button className="flex-1 text-left" onClick={() => fillAccount(acc)}>
-                  <p className="text-xs font-black text-ds-ink">{acc.bank_code} · {acc.account_number}</p>
-                  <p className="text-[10px] text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
+              <div key={idx} className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition-colors ${bankCode === acc.bank_code && accNum === acc.account_number ? 'border-ds-green bg-ds-green-tint' : 'border-ds-border bg-ds-card'}`}>
+                <button type="button" className="flex-1 text-left" onClick={() => fillAccount(acc)}>
+                  <p className="text-xs font-bold text-ds-ink ag-num">{acc.bank_code} · {maskAccountNumber(acc.account_number)}</p>
+                  <p className="text-2xs text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
                 </button>
-                <button onClick={() => onDeleteAccount(idx)} className="p-1.5 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-ds-red transition-colors">
+                <button type="button" onClick={() => onDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-1.5 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={14} />
                 </button>
               </div>
             ))}
             <button
+              type="button"
               onClick={() => { setBankCode(''); setAccNum(''); setAccName(''); setAccLabel(''); setAddingNew(true); }}
-              className="w-full py-3 rounded-2xl border border-dashed border-ds-border text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-ds-ink2 transition-colors"
+              className="ag-press w-full py-3 rounded-2xl border border-dashed border-ds-border text-2xs font-bold text-ds-ink3 hover:border-ds-ink2 transition-colors"
             >
               + Tambah Rekening Baru
             </button>
@@ -204,48 +225,67 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         {/* New account form */}
         {addingNew && (
           <div className="space-y-3 p-4 rounded-2xl border border-ds-border bg-ds-card2">
-            <p className="text-[0.55rem] font-black uppercase tracking-widest text-ds-ink3">Rekening Baru</p>
+            <p className="text-2xs font-bold text-ds-ink3">Rekening Baru</p>
             <select className="w-full bg-ds-card border border-ds-border rounded-2xl py-3.5 px-4 text-sm font-bold text-ds-ink outline-none focus:border-ds-green" value={bankCode} onChange={e => setBankCode(e.target.value)}>
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all font-mono" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all font-mono" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
             {accName && profileName && accName.toUpperCase() !== profileName.toUpperCase() && (
-              <p className="text-[10px] text-ds-amber flex items-center gap-1"><AlertCircle size={10} />Nama tidak cocok dengan nama terdaftar: {profileName}</p>
+              <p className="text-2xs text-ds-amber flex items-center gap-1"><AlertCircle size={11} />Nama tidak cocok dengan nama terdaftar: {profileName}</p>
             )}
             {bankCode && accNum.trim() && accName.trim() && (
-              <button
-                type="button"
+              <AgButton
+                variant="primary"
                 onClick={() => {
                   onSaveAccount({ bank_code: bankCode, account_number: accNum.trim(), account_holder_name: accName.trim(), label: accLabel.trim() || undefined });
                   setBankCode(''); setAccNum(''); setAccName(''); setAccLabel(''); setAddingNew(false);
                 }}
-                className="w-full h-12 mt-4 rounded-xl bg-ds-green hover:bg-ds-green-dk text-ds-on-green font-semibold text-sm active:scale-[0.97] transition-all flex items-center justify-center gap-2"
+                className="w-full mt-2"
               >
                 <CheckCircle2 size={14} />
                 Simpan Rekening
-              </button>
+              </AgButton>
             )}
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label className="text-[0.55rem] font-black uppercase tracking-widest text-ds-ink3">Jumlah Penarikan</label>
+        <div className="space-y-2">
+          <label className="text-2xs font-bold text-ds-ink3">Jumlah Penarikan</label>
           <input
             className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all font-mono"
+            inputMode="numeric"
             placeholder="0"
             value={amount ? parseInt(amount.replace(/\D/g, '') || '0').toLocaleString('id-ID') : ''}
             onChange={e => setAmount(e.target.value.replace(/\D/g, ''))}
           />
-          <p className="text-[0.5rem] text-ds-ink3 ml-1">Saldo: {IDR(balance)} · Biaya: {IDR(fee)} · Diterima: {amt > fee ? IDR(net) : IDR(0)}</p>
+          {balance >= 10_000 && (
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: '25%', ratio: 0.25 },
+                { label: '50%', ratio: 0.5 },
+                { label: 'Semua', ratio: 1 },
+              ].map(p => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => applyPreset(p.ratio)}
+                  className="ag-press py-2 rounded-xl text-xs font-bold text-ds-green bg-ds-green-tint hover:brightness-95 transition-all"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-2xs text-ds-ink3 ml-1 ag-num">Saldo: {IDR(balance)} · Biaya: {IDR(fee)} · Diterima: {amt > fee ? IDR(net) : IDR(0)}</p>
         </div>
 
         {coinBalance > 0 && (
           <div role="note" className="rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4 space-y-1.5">
-            <p className="text-xs font-black text-ds-ink">Saldo koin: {coinBalance.toLocaleString('id-ID')} poin</p>
-            <p className="text-[10px] leading-relaxed text-ds-ink3">
+            <p className="text-xs font-bold text-ds-ink">Saldo koin: {coinBalance.toLocaleString('id-ID')} poin</p>
+            <p className="text-2xs leading-relaxed text-ds-ink3">
               Penukaran koin ke rekening sedang dinonaktifkan sementara untuk memastikan pencatatan saldo dan penarikan tetap akurat. Poin kamu tetap tersimpan dan tidak digunakan dalam penarikan ini.
             </p>
           </div>
@@ -255,30 +295,32 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
           <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl">
             <AlertCircle size={16} className="text-ds-red mt-0.5 flex-shrink-0" />
             <div>
-              <p className="text-xs font-black text-ds-red">3 Level Persetujuan Diperlukan</p>
-              <p className="text-[0.55rem] text-red-300/70 mt-0.5">Penarikan di atas Rp 25 juta memerlukan L1 + L2 + L3. Pencairan 24 jam setelah semua persetujuan.</p>
+              <p className="text-xs font-bold text-ds-red">3 Level Persetujuan Diperlukan</p>
+              <p className="text-2xs text-red-500/80 dark:text-red-300/80 mt-0.5">Penarikan di atas Rp 25 juta memerlukan L1 + L2 + L3. Pencairan 24 jam setelah semua persetujuan.</p>
             </div>
           </div>
         )}
         {needsL2 && !needsL3 && (
           <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
             <Info size={16} className="text-ds-amber mt-0.5 flex-shrink-0" />
-            <p className="text-xs text-amber-300">Penarikan di atas Rp 10 juta memerlukan persetujuan L1 + L2.</p>
+            <p className="text-xs text-ds-amber">Penarikan di atas Rp 10 juta memerlukan persetujuan L1 + L2.</p>
           </div>
         )}
 
-        {err && <p className="text-xs text-ds-red font-bold px-1">{err}</p>}
+        {err && <p role="alert" className="text-xs text-ds-red font-bold px-1">{err}</p>}
 
         <div className="flex gap-3 pt-2">
-          <button onClick={onCancel} className="flex-1 py-4 rounded-2xl border-2 border-ds-border text-ds-ink3 font-black text-xs uppercase tracking-widest active:scale-95 transition-all">Batal</button>
-          <button
+          <AgButton variant="glass" onClick={onCancel} className="flex-1">Batal</AgButton>
+          <AgButton
+            variant="primary"
             onClick={handleSubmitClick}
+            loading={loading}
             disabled={loading || amt < 10000 || !bankCode || !accNum || !accName}
-            className="flex-2 flex-grow h-12 bg-ds-green hover:bg-ds-green-dk text-ds-on-green rounded-xl font-semibold text-sm active:scale-[0.97] transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+            className="flex-[2]"
           >
-            {loading ? <RefreshCw size={16} className="animate-spin motion-reduce:animate-none" /> : <ArrowUpRight size={16} />}
+            <ArrowUpRight size={16} />
             {loading ? 'Memproses...' : 'Tarik Dana'}
-          </button>
+          </AgButton>
         </div>
       </div>
     </>
@@ -291,12 +333,15 @@ const SAVED_BANKS_KEY = 'SUREPATH_SAVED_BANKS';
 // Previously bank account numbers + holder names persisted indefinitely in localStorage.
 const BANK_STORAGE: Storage | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
 
+type WalletTab = 'ledger' | 'withdrawals' | 'accounts';
+
 const AgentWalletView: React.FC = () => {
   const [wallet, setWallet] = useState<AgentWallet | null>(null);
   const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [tab, setTab] = useState<'ledger' | 'withdrawals' | 'accounts'>('ledger');
+  const [tab, setTab] = useState<WalletTab>('ledger');
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
+  const [hideSensitive, setHideSensitive] = useState(false);
   // Bank account management (accounts tab)
   const [newBankCode, setNewBankCode] = useState('');
   const [newAccNum, setNewAccNum] = useState('');
@@ -365,6 +410,30 @@ const AgentWalletView: React.FC = () => {
 
   useEffect(() => { load(); }, []);
 
+  const tabOptions: Array<AgTabOption<WalletTab>> = useMemo(() => [
+    { id: 'ledger',      label: 'Riwayat',   count: txns.length },
+    { id: 'withdrawals', label: 'Penarikan', count: withdrawals.length },
+    { id: 'accounts',    label: 'Rekening',  count: savedAccounts.length },
+  ], [txns.length, withdrawals.length, savedAccounts.length]);
+
+  const exportLedgerCsv = () => {
+    const header = ['Tanggal', 'Jenis', 'Keterangan', 'Nominal (IDR)', 'Saldo Akhir (IDR)'].map(h => sanitizeCsvCell(h, true)).join(',');
+    const rows = txns.map(tx => [
+      new Date(tx.created_at).toISOString().slice(0, 19).replace('T', ' '),
+      tx.type ?? '',
+      tx.description ?? '',
+      tx.amount,
+      tx.balance_after,
+    ].map(v => sanitizeCsvCell(v)).join(','));
+    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SurePath-Mutasi-Dompet-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-24 ag-rise">
@@ -409,59 +478,67 @@ const AgentWalletView: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Balance card — premium bank-card look */}
-      <div className="ag-rise mx-5 mt-5 rounded-[2rem] p-5 text-white relative overflow-hidden"
-        style={{ background: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 55%, #0B5E3B 100%)', boxShadow: '0 16px 44px -14px rgba(11,17,32,0.55)' }}>
-        <div aria-hidden className="absolute -top-14 -right-12 w-52 h-52 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(0,193,106,0.26), transparent 70%)' }} />
-        <svg aria-hidden className="absolute right-0 bottom-0 h-4/5 opacity-[0.10] pointer-events-none" viewBox="0 0 200 140" fill="none">
-          <circle cx="180" cy="130" r="80" stroke="#fff" strokeWidth="1.2" />
-          <circle cx="180" cy="130" r="54" stroke="#fff" strokeWidth="1.2" />
-          <circle cx="180" cy="130" r="30" stroke="#fff" strokeWidth="1.2" />
-        </svg>
-        <div className="space-y-6 relative z-10">
-          <div className="flex justify-between items-start">
+      {/* Balance card — unified Kaca Pagi emerald glass */}
+      <div className="ag-rise mx-5 mt-5 ag-hero p-5 text-white">
+        <span className="ag-hero__sheen" aria-hidden="true" />
+        <div className="space-y-5 relative z-10">
+          <div className="flex justify-between items-start gap-2">
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="inline-block w-8 h-6 rounded-md" style={{ background: 'linear-gradient(135deg, #FDE047, #EAB308)', boxShadow: 'inset 0 0 0 1px rgba(113,63,18,0.35)' }}>
                   <svg viewBox="0 0 32 24" className="w-full h-full" fill="none"><path d="M0 12h32M16 0v24" stroke="rgba(113,63,18,0.45)" strokeWidth="1.3" /></svg>
                 </span>
-                <p className="text-white/60 text-xs font-medium uppercase tracking-wide">Saldo Tersedia</p>
+                <p className="text-white/75 text-xs font-medium">Saldo Tersedia</p>
               </div>
-              <h2 className="text-3xl font-bold font-mono text-white" style={{ fontVariantNumeric: 'tabular-nums' }}>{IDR(wallet?.balance ?? 0)}</h2>
-              <p className="text-white/40 text-xs mt-1">Saldo Dompet</p>
+              <h2 className="ag-display text-3xl font-bold text-white">
+                {hideSensitive ? 'Rp •••••••' : IDR(wallet?.balance ?? 0)}
+              </h2>
+              <p className="text-white/60 text-xs mt-1">Saldo Dompet Komisi</p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
-              <ModuleIcon id="transactions" glyph="wallet" size={34} />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHideSensitive(v => !v)}
+                aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
+                aria-pressed={hideSensitive}
+                className="ag-hero__glass ag-press w-10 h-10 rounded-xl flex items-center justify-center text-white/90"
+              >
+                {hideSensitive ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+              <div className="w-11 h-11 rounded-2xl ag-hero__glass flex items-center justify-center">
+                <ModuleIcon id="transactions" glyph="wallet" size={30} />
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white/15 rounded-2xl p-4">
-              <p className="text-[0.5rem] font-black text-white/50 uppercase tracking-widest">Total Diterima</p>
-              <p className="text-base font-black text-white mt-1">{IDR(wallet?.total_earned ?? 0)}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="ag-hero__glass rounded-2xl p-3.5">
+              <p className="text-2xs font-bold text-white/65">Total Diterima</p>
+              <p className="ag-num text-base font-bold text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}</p>
             </div>
-            <div className="bg-white/15 rounded-2xl p-4">
-              <p className="text-[0.5rem] font-black text-white/50 uppercase tracking-widest">Total Ditarik</p>
-              <p className="text-base font-black text-white mt-1">{IDR(wallet?.total_withdrawn ?? 0)}</p>
+            <div className="ag-hero__glass rounded-2xl p-3.5">
+              <p className="text-2xs font-bold text-white/65">Total Ditarik</p>
+              <p className="ag-num text-base font-bold text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}</p>
             </div>
-            <div className="bg-white/15 rounded-2xl p-4">
-              <p className="text-[9px] font-black uppercase tracking-widest text-white/50 mb-1">Saldo Koin</p>
-              <p className="text-base font-black text-amber-400">🪙 {coinBalance.toLocaleString('id-ID')} Poin</p>
-              <p className="text-[10px] text-white/50 font-bold">≈ {IDR(coinBalance * 1000)}</p>
+            <div className="ag-hero__glass rounded-2xl p-3.5">
+              <p className="text-2xs font-bold text-white/65 mb-1">Saldo Koin</p>
+              <p className="ag-num text-base font-bold text-amber-300">{coinBalance.toLocaleString('id-ID')} Poin</p>
+              <p className="text-2xs text-white/60 font-semibold">≈ {IDR(coinBalance * 1000)}</p>
             </div>
-            <div className="bg-white/15 rounded-2xl p-4">
-              <p className="text-[9px] font-black uppercase tracking-widest text-white/50 mb-1">Pending Tarik</p>
-              <p className="text-base font-black text-orange-400">
-                {IDR(withdrawals.filter(w => w.status?.startsWith('PENDING')).reduce((s, w) => s + (w.amount ?? 0), 0))}
+            <div className="ag-hero__glass rounded-2xl p-3.5">
+              <p className="text-2xs font-bold text-white/65 mb-1">Pending Tarik</p>
+              <p className="ag-num text-base font-bold text-orange-300">
+                {hideSensitive ? '••••' : IDR(withdrawals.filter(w => w.status?.startsWith('PENDING')).reduce((s, w) => s + (w.amount ?? 0), 0))}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setShowWithdrawForm(true)}
             disabled={(wallet?.balance ?? 0) < 10000}
-            className="w-full h-12 mt-4 rounded-xl bg-white hover:bg-white/90 text-ds-green font-semibold text-sm active:scale-[0.97] transition-all disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg"
+            className="ag-press w-full h-12 rounded-xl bg-white hover:bg-white/95 text-emerald-800 font-bold text-sm disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg transition-all"
           >
             <ArrowUpRight size={18} />
-            TARIK DANA
+            Tarik Dana
           </button>
         </div>
       </div>
@@ -474,7 +551,9 @@ const AgentWalletView: React.FC = () => {
               <AgGlass key={idx} className="flex items-center gap-3 px-4 py-3">
                 <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold truncate" style={{ color: 'var(--ag-ink)', fontVariantNumeric: 'tabular-nums' }}>{acc.bank_code} · {acc.account_number}</p>
+                  <p className="text-sm font-semibold truncate ag-num" style={{ color: 'var(--ag-ink)' }}>
+                    {acc.bank_code} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
+                  </p>
                   <p className="ag-caption truncate">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
                 </div>
                 <button type="button" onClick={() => handleDeleteAccount(idx)} className="ag-iconbtn ag-press shrink-0" aria-label="Hapus rekening">
@@ -486,93 +565,101 @@ const AgentWalletView: React.FC = () => {
         </AgSection>
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-1.5 mx-5 mt-4 p-1.5 rounded-2xl" style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}>
-        {(['ledger', 'withdrawals', 'accounts'] as const).map(t => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`ag-press flex-1 py-2.5 rounded-[14px] text-[0.6rem] font-black uppercase tracking-widest transition-all ${tab === t ? 'text-white' : 'ag-caption'}`}
-            style={tab === t ? { background: 'var(--ag-green)', color: '#fff', boxShadow: '0 2px 8px -2px var(--ag-green)' } : {}}
-          >
-            {t === 'ledger' ? 'Riwayat' : t === 'withdrawals' ? 'Penarikan' : 'Rekening'}
-          </button>
-        ))}
+      {/* Animated Segmented Tabs */}
+      <div className="mx-5 mt-4">
+        <AgSegmentedTabs
+          options={tabOptions}
+          value={tab}
+          onChange={setTab}
+          variant="bar"
+          layoutId="ag-wallet-tabs"
+        />
       </div>
 
       {/* Ledger */}
       {tab === 'ledger' && (
-        <AgSection title="Riwayat Mutasi" className="mx-5 mt-4" index={1}>
-          <AgGlass className="overflow-hidden">
-            {txns.length === 0 && (
-              <AgEmpty icon="wallet" title="Belum ada transaksi" body="Riwayat mutasi dompet akan tampil di sini." />
-            )}
-            {txns.map(tx => (
-              <div key={tx.id} className="ag-row" style={{ borderBottom: '1px solid var(--ag-hairline)' }}>
-                <span className="ag-tile h-9 w-9 shrink-0" style={{ borderRadius: 12 }}>
-                  <AgIcon name={tx.amount > 0 ? 'download' : 'withdraw'} size={17} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{tx.description ?? tx.type}</span>
-                  <span className="ag-caption mt-0.5 block truncate">{new Date(tx.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                </span>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-semibold" style={{ color: tx.amount > 0 ? 'var(--ag-green)' : 'var(--ag-amber,#F59E0B)', fontVariantNumeric: 'tabular-nums' }}>
-                    {tx.amount > 0 ? '+' : ''}{IDR(tx.amount)}
-                  </p>
-                  <p className="ag-caption" style={{ fontVariantNumeric: 'tabular-nums' }}>{IDR(tx.balance_after)}</p>
+        <AgSection
+          title="Riwayat Mutasi"
+          className="mt-4"
+          index={1}
+          action={txns.length > 0 ? { label: 'CSV', onClick: exportLedgerCsv } : undefined}
+        >
+          <div className="px-5">
+            <AgGlass className="overflow-hidden">
+              {txns.length === 0 && (
+                <AgEmpty icon="wallet" title="Belum ada transaksi" body="Riwayat mutasi dompet akan tampil di sini." />
+              )}
+              {txns.map(tx => (
+                <div key={tx.id} className="ag-row" style={{ borderBottom: '1px solid var(--ag-hairline)' }}>
+                  <span className="ag-tile h-9 w-9 shrink-0" style={{ borderRadius: 12 }}>
+                    <AgIcon name={tx.amount > 0 ? 'download' : 'withdraw'} size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{tx.description ?? tx.type}</span>
+                    <span className="ag-caption mt-0.5 block truncate">{new Date(tx.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                  </span>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold ag-num" style={{ color: tx.amount > 0 ? 'var(--ag-green)' : 'var(--ag-amber,#F59E0B)' }}>
+                      {tx.amount > 0 ? '+' : ''}{IDR(tx.amount)}
+                    </p>
+                    <p className="ag-caption ag-num">{hideSensitive ? '••••' : IDR(tx.balance_after)}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </AgGlass>
+              ))}
+            </AgGlass>
+          </div>
         </AgSection>
       )}
 
       {/* Withdrawals */}
       {tab === 'withdrawals' && (
-        <AgSection title="Riwayat Penarikan" className="mx-5 mt-4" index={1}>
-          {withdrawals.length === 0 && (
-            <AgEmpty icon="wallet" title="Belum ada riwayat penarikan" body="Ajukan penarikan dana dan pantau statusnya di sini." />
-          )}
-          <div className="space-y-3">
-            {withdrawals.map(wd => {
-              const { label } = statusBadge(wd.status);
-              const isPending = wd.status?.startsWith('PENDING');
-              const tone = isPending ? 'spark' : wd.status === 'DISBURSED' ? 'green' : wd.status?.includes('REJECTED') ? 'danger' : 'mute';
-              return (
-                <AgGlass key={wd.id} className="px-4 py-3 space-y-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{wd.bank_code} · {wd.account_number}</p>
-                        <p className="ag-caption">{wd.account_holder_name}</p>
+        <AgSection title="Riwayat Penarikan" className="mt-4" index={1}>
+          <div className="px-5">
+            {withdrawals.length === 0 && (
+              <AgEmpty icon="wallet" title="Belum ada riwayat penarikan" body="Ajukan penarikan dana dan pantau statusnya di sini." />
+            )}
+            <div className="space-y-3">
+              {withdrawals.map(wd => {
+                const { label } = statusBadge(wd.status);
+                const isPending = wd.status?.startsWith('PENDING');
+                const tone = isPending ? 'spark' : wd.status === 'DISBURSED' ? 'green' : wd.status?.includes('REJECTED') ? 'danger' : 'mute';
+                return (
+                  <AgGlass key={wd.id} className="px-4 py-3 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
+                        <div>
+                          <p className="text-sm font-semibold ag-num" style={{ color: 'var(--ag-ink)' }}>
+                            {wd.bank_code} · {hideSensitive ? maskAccountNumber(wd.account_number) : wd.account_number}
+                          </p>
+                          <p className="ag-caption">{wd.account_holder_name}</p>
+                        </div>
+                      </div>
+                      <AgChip tone={tone as any}>{label}</AgChip>
+                    </div>
+                    <div className="flex justify-between items-end pt-2" style={{ borderTop: '1px solid var(--ag-hairline)' }}>
+                      <div className="ag-caption space-y-0.5">
+                        <p className="ag-num">Diminta: {IDR(wd.amount)}</p>
+                        <p className="ag-num">Biaya: {IDR(wd.xendit_fee)} · Diterima: {IDR(wd.net_amount)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold ag-num" style={{ color: 'var(--ag-ink)' }}>{IDR(wd.net_amount)}</p>
+                        <p className="ag-caption">{new Date(wd.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                       </div>
                     </div>
-                    <AgChip tone={tone as any}>{label}</AgChip>
-                  </div>
-                  <div className="flex justify-between items-end pt-2" style={{ borderTop: '1px solid var(--ag-hairline)' }}>
-                    <div className="ag-caption space-y-0.5">
-                      <p style={{ fontVariantNumeric: 'tabular-nums' }}>Diminta: {IDR(wd.amount)}</p>
-                      <p style={{ fontVariantNumeric: 'tabular-nums' }}>Biaya: {IDR(wd.xendit_fee)} · Diterima: {IDR(wd.net_amount)}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold" style={{ color: 'var(--ag-ink)', fontVariantNumeric: 'tabular-nums' }}>{IDR(wd.net_amount)}</p>
-                      <p className="ag-caption">{new Date(wd.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                    </div>
-                  </div>
-                  {wd.rejection_reason && (
-                    <p className="ag-caption rounded-xl px-3 py-2" style={{ background: 'var(--ag-red-bg,rgba(239,68,68,0.08))', color: 'var(--ag-red,#EF4444)' }}>Alasan ditolak: {wd.rejection_reason}</p>
-                  )}
-                  {wd.scheduled_disburse_at && wd.status !== 'DISBURSED' && (
-                    <p className="ag-caption flex items-center gap-1.5">
-                      <AgIcon name="history" size={11} />
-                      Dijadwalkan cair: {new Date(wd.scheduled_disburse_at).toLocaleString('id-ID')}
-                    </p>
-                  )}
-                </AgGlass>
-              );
-            })}
+                    {wd.rejection_reason && (
+                      <p className="ag-caption rounded-xl px-3 py-2" style={{ background: 'var(--ag-red-bg,rgba(239,68,68,0.08))', color: 'var(--ag-red,#EF4444)' }}>Alasan ditolak: {wd.rejection_reason}</p>
+                    )}
+                    {wd.scheduled_disburse_at && wd.status !== 'DISBURSED' && (
+                      <p className="ag-caption flex items-center gap-1.5">
+                        <AgIcon name="history" size={11} />
+                        Dijadwalkan cair: {new Date(wd.scheduled_disburse_at).toLocaleString('id-ID')}
+                      </p>
+                    )}
+                  </AgGlass>
+                );
+              })}
+            </div>
           </div>
         </AgSection>
       )}
@@ -584,7 +671,7 @@ const AgentWalletView: React.FC = () => {
             <div className="text-center py-12 text-ds-ink3 text-sm">
               <ModuleIcon id="bank" glyph="bank" size={56} className="mx-auto mb-3 opacity-80" />
               <p>Belum ada rekening tersimpan</p>
-              <p className="text-[10px] mt-1">Tambahkan rekening untuk memudahkan penarikan</p>
+              <p className="text-2xs mt-1">Tambahkan rekening untuk memudahkan penarikan</p>
             </div>
           ) : (
             savedAccounts.map((acc, idx) => (
@@ -592,11 +679,13 @@ const AgentWalletView: React.FC = () => {
                 <div className="w-11 h-11 rounded-xl bg-ds-green-tint flex items-center justify-center">
                   <ModuleIcon id="bank" glyph="bank" size={30} />
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-black text-ds-ink">{acc.bank_code} · {acc.account_number}</p>
-                  <p className="text-[10px] text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-ds-ink ag-num truncate">
+                    {acc.bank_code} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
+                  </p>
+                  <p className="text-2xs text-ds-ink3 truncate">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
                 </div>
-                <button onClick={() => handleDeleteAccount(idx)} className="p-2 rounded-lg text-ds-ink3 hover:text-ds-red transition-colors">
+                <button type="button" onClick={() => handleDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-2 rounded-lg text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={16} />
                 </button>
               </div>
@@ -604,25 +693,31 @@ const AgentWalletView: React.FC = () => {
           )}
           {/* Add new account form */}
           <div className="p-4 rounded-2xl border border-dashed border-ds-border space-y-3">
-            <p className="text-[0.55rem] font-black uppercase tracking-widest text-ds-ink3">Tambah Rekening Baru</p>
+            <p className="text-2xs font-bold text-ds-ink3">Tambah Rekening Baru</p>
             <select className="w-full bg-ds-card border border-ds-border rounded-2xl py-3 px-4 text-sm font-bold text-ds-ink outline-none focus:border-ds-green" value={newBankCode} onChange={e => setNewBankCode(e.target.value)}>
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all font-mono" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all font-mono" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-ds-green/30 focus:border-ds-green outline-none transition-all" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
-            {newBankCode && newAccNum.trim() && newAccName.trim() && (
-              <button
+            {newBankCode && newAccNum.trim().length >= 6 && newAccName.trim().length >= 2 && (
+              <AgButton
+                variant="primary"
                 onClick={() => {
                   handleSaveAccount({ bank_code: newBankCode, account_number: newAccNum.trim(), account_holder_name: newAccName.trim() });
                   setNewBankCode(''); setNewAccNum(''); setNewAccName('');
                 }}
-                className="w-full h-12 rounded-xl bg-ds-green text-ds-on-green font-bold text-sm active:scale-95 transition-transform flex items-center justify-center gap-2"
+                className="w-full"
               >
                 <CheckCircle2 size={16} /> Simpan Rekening
-              </button>
+              </AgButton>
             )}
           </div>
+          {txns.length > 0 && (
+            <button type="button" onClick={exportLedgerCsv} className="ag-press w-full py-2.5 text-xs font-semibold text-ds-green flex items-center justify-center gap-1.5">
+              <Download size={13} /> Unduh Mutasi CSV
+            </button>
+          )}
         </div>
       )}
     </div>

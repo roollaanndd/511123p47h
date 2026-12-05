@@ -12,6 +12,8 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, SpotRenewal } from './AgentArt';
 import RenewalModal from './RenewalModal';
+import { AgSegmentedTabs } from './ui/kit';
+import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
 interface Props {
   agentId: string;
@@ -47,7 +49,7 @@ function daysPillClass(days: number): string {
   return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400';
 }
 
-function buildWALink(phone: string, order: SpPolicyOrder, days: number): string {
+function buildWALink(phone: string, order: SpPolicyOrder, days: number): string | null {
   const text = [
     `Halo ${order.client_name},`,
     ``,
@@ -58,8 +60,7 @@ function buildWALink(phone: string, order: SpPolicyOrder, days: number): string 
     `Terima kasih,`,
     `Mitra SurePath`,
   ].join('\n');
-  const normalized = phone.replace(/\D/g, '').replace(/^0/, '62');
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+  return safeWhatsAppUrl(phone, text);
 }
 
 function fmt(d?: string): string {
@@ -168,21 +169,16 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {BANDS.map((b) => (
-          <button
-            key={b.id}
-            onClick={() => setFilter(b.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
-              filter === b.id
-                ? 'bg-ds-green text-ds-on-green shadow-md shadow-ds-green/25'
-                : 'bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            {lang === Language.EN ? b.labelEn : b.labelId}
-          </button>
-        ))}
-      </div>
+      <AgSegmentedTabs<FilterBand>
+        layoutId="ag-renewal-band-tabs"
+        value={filter}
+        onChange={setFilter}
+        options={BANDS.map((b) => ({
+          id: b.id,
+          label: lang === Language.EN ? b.labelEn : b.labelId,
+          count: b.id === 'ALL' ? orders.length : b.id === '7' ? count7 : b.id === '14' ? count14 : count30,
+        }))}
+      />
 
       {/* Policy list */}
       {filtered.length === 0 ? (
@@ -201,6 +197,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
             const alreadySent = sentIds.has(order.id) || !!renewal?.reminder_sent_at;
             const hasRenewal  = !!renewal?.renewal_order_id;
             const productKey  = order.product_code?.split('-')[0] ?? '';
+            const waLink      = order.client_phone ? buildWALink(order.client_phone, order, days) : null;
 
             return (
               <div key={order.id} className="bg-white dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/10 shadow-sm overflow-hidden">
@@ -232,9 +229,9 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
                   {/* Actions */}
                   <div className="flex gap-2">
-                    {order.client_phone ? (
+                    {waLink ? (
                       <a
-                        href={buildWALink(order.client_phone, order, days)}
+                        href={waLink}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => handleWAClick(order)}
