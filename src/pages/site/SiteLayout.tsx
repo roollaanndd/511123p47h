@@ -7,6 +7,7 @@ import {
   SectionBackground, SiteChromeContext, ACCENT,
 } from './siteKit';
 import { FloatingWhatsApp } from '../../../components/ui';
+import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
 
 // ─── PWA install state hook ───────────────────────────────────────────────────
@@ -421,6 +422,7 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
 
         <SectionBackground darkMode={page.darkMode} />
         <SiteNav {...page} active={active} />
+        <PlatformBroadcastBanner target="website" wrapperClassName="max-w-6xl mx-auto px-4 pt-20 relative z-20" />
         {children}
         <SiteFooter {...page} />
 

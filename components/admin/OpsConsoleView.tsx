@@ -18,10 +18,13 @@
 // berguna hari ini juga dan tidak ikut antre di belakang deploy edge function.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Inbox, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Inbox, Radio, RefreshCw, Activity } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getAllOrders, getAdminPayments } from '../../services/orders';
 import type { SpPolicyOrder, SpPayment } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
+import { AdminSkeleton, AdminSkeletonTable, ADMIN_ICON_STROKE } from './dashboard/ui';
+import PlatformControlCenter from './PlatformControlCenter';
 
 /** Hari penuh sejak `iso`. Null kalau tanggalnya tidak ada — dibedakan dari 0
  *  supaya baris tanpa tanggal tidak menyamar sebagai baris paling segar. */
@@ -86,6 +89,8 @@ interface FunnelStage {
 }
 
 const OpsConsoleView: React.FC = () => {
+  const reduce = useReducedMotion();
+  const [opsTab, setOpsTab] = useState<'queue' | 'broadcast'>('queue');
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [payments, setPayments] = useState<SpPayment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,31 +178,107 @@ const OpsConsoleView: React.FC = () => {
     [tasks],
   );
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24 text-ds-ink3">
-        <Loader2 className="animate-spin mr-2" size={18} /> Memuat konsol operasi…
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-xl font-bold text-ds-ink">Konsol Operasi</h2>
           <p className="text-ds-sm text-ds-ink3 mt-1">
-            Apa yang perlu dikerjakan hari ini, dan di tahap mana uang berhenti mengalir.
+            Apa yang perlu dikerjakan hari ini, dan pusat kendali siaran lintas-platform SurePath.
           </p>
         </div>
-        <button
-          onClick={() => void load()}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-ds-card2 border border-ds-border text-ds-sm text-ds-ink2 hover:text-ds-ink transition-colors"
-        >
-          <RefreshCw size={14} /> Muat ulang
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div
+            role="tablist"
+            aria-label="Mode Konsol Operasi"
+            className="inline-flex items-center gap-1 p-1 rounded-2xl bg-ds-card adm-alpha-border"
+          >
+            {([
+              { id: 'queue' as const, label: 'Antrean Operasi', icon: Activity },
+              { id: 'broadcast' as const, label: 'Siaran & Kendali Platform', icon: Radio },
+            ]).map((tab) => {
+              const Icon = tab.icon;
+              const active = opsTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setOpsTab(tab.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                    active ? 'text-white' : 'text-ds-ink3 hover:text-ds-ink'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="ops-console-tab-pill"
+                      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute inset-0 rounded-xl bg-emerald-600 shadow-xs"
+                      aria-hidden
+                    />
+                  )}
+                  <Icon size={13} strokeWidth={ADMIN_ICON_STROKE} className="relative z-10" />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {opsTab === 'queue' && (
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-ds-card2 adm-alpha-border text-ds-sm text-ds-ink2 hover:text-ds-ink transition-colors"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Muat ulang
+            </button>
+          )}
+        </div>
       </div>
 
+      <AnimatePresence mode="wait" initial={false}>
+        {opsTab === 'broadcast' ? (
+          <motion.div
+            key="ops-broadcast"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(3px)' }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
+            transition={reduce ? { duration: 0.01 } : { duration: 0.18 }}
+          >
+            <PlatformControlCenter />
+          </motion.div>
+        ) : loading ? (
+          <motion.div
+            key="ops-loading"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="space-y-5"
+            role="status"
+            aria-busy="true"
+          >
+            <div className="adm-concentric-card adm-alpha-border bg-ds-card p-5 space-y-4">
+              <AdminSkeleton width={120} height={16} />
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <AdminSkeleton key={i} height={96} rounded="lg" />
+                ))}
+              </div>
+            </div>
+            <div className="adm-concentric-card adm-alpha-border bg-ds-card p-5 space-y-3">
+              <AdminSkeleton width={160} height={16} />
+              <AdminSkeletonTable rows={5} cols={4} />
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="ops-queue"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(3px)' }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
+            transition={reduce ? { duration: 0.01 } : { duration: 0.18 }}
+            className="space-y-6"
+          >
       {err && (
         <div className="flex items-start gap-3 p-4 rounded-xl bg-ds-red-lt border border-ds-red/30">
           <AlertTriangle size={18} className="text-ds-red shrink-0 mt-0.5" />
@@ -210,7 +291,7 @@ const OpsConsoleView: React.FC = () => {
           ditampilkan DI ANTARA tahap, bukan sebagai kolom terpisah, supaya
           kebocorannya terbaca sebagai bagian dari alur — bukan sebagai statistik
           yang harus dicari sendiri. */}
-      <section className="bg-ds-card border border-ds-border rounded-2xl p-5">
+      <section className="adm-craft-card bg-ds-card p-5">
         <h3 className="font-semibold text-ds-ink mb-1">Corong</h3>
         <p className="text-ds-sm text-ds-ink3 mb-5">
           Order dibuat → invoice terbit → dibayar → polis terbit.
@@ -329,6 +410,9 @@ const OpsConsoleView: React.FC = () => {
           </div>
         )}
       </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

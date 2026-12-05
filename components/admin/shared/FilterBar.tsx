@@ -42,7 +42,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           value={search ?? ''}
           onChange={e => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder ?? 'Cari…'}
-          className="w-full pl-10 pr-9 py-2.5 bg-ds-card2 border border-ds-border rounded-2xl text-sm text-ds-ink transition-colors duration-150 hover:border-ds-ink3/40 focus:outline-none focus:border-ds-admin-forest focus:ring-2 focus:ring-ds-admin-forest/15"
+          className="w-full pl-10 pr-9 py-2.5 bg-ds-card2 adm-alpha-border rounded-2xl text-sm text-ds-ink transition-colors duration-150 hover:border-ds-ink3/40 focus:outline-none focus:border-ds-admin-forest focus:ring-2 focus:ring-ds-admin-forest/15"
         />
         {search && (
           <button
@@ -56,15 +56,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         )}
       </div>
     )}
-    <div className="flex gap-2 flex-wrap">
+    <div className="adm-mask-x flex gap-2 overflow-x-auto no-scrollbar px-1 -mx-1 py-0.5">
       {chips.map(chip => (
         <button
           key={chip.id}
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onActiveChange(chip.id); }}
           aria-pressed={active === chip.id}
-          className={`adm-ripple adm-press px-3 py-2 rounded-full text-2xs font-black uppercase tracking-widest transition-all duration-150 ease-out ${
-            active === chip.id ? 'bg-ds-admin-forest text-white shadow-sm' : 'bg-ds-card2 text-ds-ink3 hover:bg-ds-border/40'
+          className={`adm-ripple adm-press flex-shrink-0 px-3 py-2 rounded-full text-2xs font-black uppercase tracking-widest transition-all duration-150 ease-out ${
+            active === chip.id ? 'bg-ds-admin-forest text-white shadow-sm' : 'bg-ds-card2 adm-alpha-border text-ds-ink3 hover:bg-ds-border/40'
           }`}
         >
           {chip.label}
@@ -78,7 +78,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         type="button"
         onClick={(e) => { triggerAdminRipple(e); onRefresh(); }}
         aria-label="Muat ulang"
-        className="adm-ripple adm-press w-9 h-9 flex-shrink-0 rounded-full bg-ds-card2 flex items-center justify-center text-ds-ink3 transition-colors duration-150 hover:text-ds-ink hover:bg-ds-border/40"
+        className="adm-ripple adm-press w-9 h-9 flex-shrink-0 rounded-full bg-ds-card2 adm-alpha-border flex items-center justify-center text-ds-ink3 transition-colors duration-150 hover:text-ds-ink hover:bg-ds-border/40"
       >
         <RefreshCw size={14} className={`transition-transform ${refreshing ? 'animate-spin' : ''}`} />
       </button>

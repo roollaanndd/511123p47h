@@ -217,7 +217,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         const { data, error } = await db.from('sp_insurers').insert({
           name: String(params.name ?? ''), code: String(params.code ?? ''),
-          description: String(params.description ?? ''), is_active: true,
+          description: String(params.description ?? ''), is_active: params.is_active !== false,
           admin_name: String(params.admin_name ?? ''), admin_email: String(params.admin_email ?? ''),
           pic_name: String(params.pic_name ?? ''), pic_email: String(params.pic_email ?? ''),
           pic_phone: String(params.pic_phone ?? ''),
@@ -236,8 +236,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
         const insurerId = String(params.insurer_id ?? '');
         if (!insurerId) return json({ error: 'insurer_id required' }, 400);
+        // NOTE: sp_insurers does NOT have an updated_at column; including it
+        // caused Postgres 42703 / PGRST204 on every insurer edit, logo upload,
+        // and active toggle.
         const ALLOWED = ['name', 'code', 'description', 'is_active', 'admin_name', 'admin_email', 'pic_name', 'pic_email', 'pic_phone', 'logo_url'];
-        const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        const updates: Record<string, unknown> = {};
         for (const k of ALLOWED) { if (k in params) updates[k] = params[k]; }
         // v2.9.15 — patch hanya field yang dikirim; toggle status tidak boleh
         // menghapus warna/ikon/bullet yang sudah diatur admin.
@@ -254,8 +257,13 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           if (!bullets.ok) return json({ error: 'highlight_bullets harus array string' }, 400);
           updates.highlight_bullets = bullets.value;
         }
+        if (Object.keys(updates).length === 0) {
+          return json({ error: 'No valid fields to update' }, 400);
+        }
         const { data, error } = await db.from('sp_insurers').update(updates).eq('id', insurerId).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!data) return json({ error: 'Perusahaan asuransi tidak ditemukan', code: 'NOT_FOUND' }, 404);
+        logActivity(null, null, 'INSURER_UPDATED', { insurer_id: insurerId, fields: Object.keys(updates) });
         return json({ data });
       }
 
@@ -287,6 +295,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           insurerId = String(existing.insurer_id ?? '');
         }
         if (!insurerId) return json({ error: 'insurer_id required' }, 400);
+        const rawBand = params.ojk_rate_band !== undefined ? String(params.ojk_rate_band).toUpperCase() : undefined;
+        if (rawBand !== undefined && !['MIN', 'MID', 'MAX'].includes(rawBand)) {
+          return json({ error: 'ojk_rate_band harus MIN, MID, atau MAX' }, 400);
+        }
         const payload: Record<string, unknown> = {
           insurer_id: insurerId,
           product_type: String(params.product_type ?? 'CAR'),
@@ -300,6 +312,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           authorized_garage_max_age_years: Number(params.authorized_garage_max_age_years ?? 5),
           is_active: params.is_active !== false,
         };
+        if (rawBand) payload.ojk_rate_band = rawBand;
         // 0 berarti "tanpa batas usia"; truthy-check lama membuang nilai itu.
         if (params.max_vehicle_age_years !== undefined) {
           payload.max_vehicle_age_years = Number(params.max_vehicle_age_years) || 0;

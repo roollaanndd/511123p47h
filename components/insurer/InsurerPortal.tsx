@@ -11,6 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import PortalHeader from '../shared/PortalHeader';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
 import { supabase } from '../../services/supabaseService';
 import { useToast } from '../ui';
@@ -133,6 +134,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
 
       {/* Main Content */}
       <main className="relative z-10 pb-32 min-h-screen max-w-4xl mx-auto" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+        <PlatformBroadcastBanner target="insurer" wrapperClassName="px-4 pt-3" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${activeTab}-${tabKey}`}

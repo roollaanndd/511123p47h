@@ -11,6 +11,7 @@ import {
   isTtsSupported, speakAnswer, stopSpeaking,
 } from '../../services/speech';
 import { dayPartOf } from './superapp/SuperAppBackdrop';
+import { usePlatformControl } from './PlatformBroadcastBanner';
 
 type Lang = Language | 'EN' | 'ID';
 const isEN = (lang: Lang) => lang === Language.EN;
@@ -1297,6 +1298,7 @@ function readThread(key: string): { at: string; msgs: SavedThreadMsg[] } | null 
 const PIPELINE_OPEN_STATUSES = new Set(['SUBMITTED', 'UNDER_REVIEW', 'ANALYZING']);
 
 const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher = false }) => {
+  const platformControl = usePlatformControl();
   const en = isEN(lang);
   const isAgent = AGENT_ROLES.has(String(currentUser?.role ?? '').toUpperCase());
   // Stable across renders so the callbacks below are not rebuilt on every keystroke.
@@ -1973,6 +1975,8 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
       : ttsSpeaking
         ? t('Membacakan jawaban…', 'Reading the answer…')
         : t('AI Assistant SurePath · siap membantu', 'SurePath AI Assistant · ready to help');
+
+  if (!platformControl.controls.pathyEnabled) return null;
 
   return (
     <>

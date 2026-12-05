@@ -1,7 +1,8 @@
 
 import React, { useState, useEffect, useRef, useCallback, Component, lazy, Suspense } from 'react';
 import '../../src/styles/portal-modernization.css';
-import { LogOut, Search, Menu, Bell, CheckCircle, X, Upload, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
+import '../../src/styles/admin-craft.css';
+import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Upload, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
 // AdminPortal chunk was 724 KB (largest in the app). Each admin view is
@@ -65,7 +66,7 @@ import PathyAiView from './PathyAiView';
 import ContactLeadsAdmin from './ContactLeadsAdmin';
 import AdminWorkspaceSwitcher from './AdminWorkspaceSwitcher';
 import ModuleIcon from '../shared/ModuleIcon';
-import { AdminToastProvider, AdminPageSkeleton, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
+import { AdminToastProvider, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 // v2.9.6 — Suspense fallback kini menampilkan skeleton sesuai bentuk konten
@@ -606,16 +607,18 @@ const AdminPortal = ({
             title={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
             aria-label={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
           >
-            {isRail ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            <AdminIconSwap swapKey={isRail ? 'open' : 'close'}>
+              {isRail ? <PanelLeftOpen size={15} strokeWidth={ADMIN_ICON_STROKE} /> : <PanelLeftClose size={15} strokeWidth={ADMIN_ICON_STROKE} />}
+            </AdminIconSwap>
           </button>
         )}
       </div>
 
-      {/* Nav — scrollable */}
+      {/* Nav — scrollable with masked top/bottom edges */}
       <nav
         ref={setSidebarNavRef}
         onScroll={event => { sidebarScrollTop.current = event.currentTarget.scrollTop; }}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar space-y-0.5 pr-1"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar space-y-0.5 pr-1"
       >
         {visibleNav.map(({ group, sections }, groupIndex) => (
           <div key={group.id} className="sp-nav-group">
@@ -794,7 +797,7 @@ const AdminPortal = ({
     <div
       role="tablist"
       aria-label={`Tab ${activeSection.label}`}
-      className={`flex gap-1 overflow-x-auto no-scrollbar p-1 rounded-2xl border ${'bg-ds-card border-ds-border'}`}
+      className="adm-mask-x flex gap-1 overflow-x-auto no-scrollbar p-1 adm-concentric-card adm-alpha-border bg-ds-card"
     >
       {activeSectionChildren.map(id => {
         const leaf = MENU_ITEMS.find(m => !m.isSeparator && m.id === id) as { label?: string } | undefined;
@@ -867,9 +870,9 @@ const AdminPortal = ({
           .sp-nav-group, .sp-accent-bar, .sp-badge-pop { animation: none; }
         }
       `}</style>
-      <div style={{ position:'fixed', top:'10%', left:'5%', width:600, height:600, borderRadius:'50%', background:'rgba(16,185,129,0.07)', filter:'blur(120px)', animation:'orb1 18s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
-      <div style={{ position:'fixed', top:'30%', right:'8%', width:500, height:500, borderRadius:'50%', background:'rgba(59,130,246,0.05)', filter:'blur(120px)', animation:'orb2 24s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
-      <div style={{ position:'fixed', bottom:'10%', left:'40%', width:700, height:700, borderRadius:'50%', background:'rgba(245,158,11,0.05)', filter:'blur(120px)', animation:'orb3 20s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
+      <div className="adm-blend-ambient" style={{ position:'fixed', top:'10%', left:'5%', width:600, height:600, borderRadius:'50%', background:'rgba(16,185,129,0.07)', filter:'blur(120px)', animation:'orb1 18s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
+      <div className="adm-blend-ambient" style={{ position:'fixed', top:'30%', right:'8%', width:500, height:500, borderRadius:'50%', background:'rgba(59,130,246,0.05)', filter:'blur(120px)', animation:'orb2 24s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
+      <div className="adm-blend-ambient" style={{ position:'fixed', bottom:'10%', left:'40%', width:700, height:700, borderRadius:'50%', background:'rgba(245,158,11,0.05)', filter:'blur(120px)', animation:'orb3 20s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
 
       {/* ── Watermark SurePath (v2.8.8) — penanda kepemilikan layar admin.
           Non-interaktif dan transparan, selalu di atas konten (di bawah modal),
@@ -910,18 +913,18 @@ const AdminPortal = ({
       {/* ── Command palette (Ctrl/Cmd+K) — replaces the old dead search input ── */}
       {paletteVisible && (
         <div
-          className={`fixed inset-0 z-[1100] flex items-start justify-center pt-[12vh] px-4 transition-opacity duration-150 ${paletteOpen ? 'opacity-100' : 'opacity-0'}`}
+          className={`fixed inset-0 adm-dvh-full z-[1100] flex items-start justify-center pt-[12dvh] px-4 transition-opacity duration-150 ${paletteOpen ? 'opacity-100' : 'opacity-0'}`}
           onMouseDown={() => setPaletteOpen(false)}
         >
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <div
-            className={`relative w-full max-w-lg rounded-3xl border bg-ds-card border-ds-border shadow-2xl overflow-hidden ${paletteOpen ? 'sp-palette-pop' : 'sp-palette-pop-out'}`}
+            className={`relative w-full max-w-lg adm-concentric-shell adm-alpha-border-strong bg-ds-card shadow-2xl overflow-hidden ${paletteOpen ? 'sp-palette-pop' : 'sp-palette-pop-out'}`}
             onMouseDown={e => e.stopPropagation()}
             role="dialog"
             aria-label="Cari menu"
           >
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-ds-border">
-              <Search size={17} className="text-ds-ink3 flex-shrink-0" />
+            <div className="flex items-center gap-3 px-5 py-4 border-b adm-alpha-divider">
+              <Search size={17} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-ink3 flex-shrink-0" />
               <input
                 ref={paletteInputRef}
                 value={paletteQuery}
@@ -934,9 +937,9 @@ const AdminPortal = ({
                 placeholder="Cari menu atau aksi… (mis. penarikan, tier, muat ulang)"
                 className="flex-1 bg-transparent outline-none text-sm font-semibold text-ds-ink placeholder-ds-ink3"
               />
-              <kbd className="px-1.5 py-0.5 rounded-md bg-ds-card2 border border-ds-border text-2xs font-black text-ds-ink3">ESC</kbd>
+              <kbd className="px-1.5 py-0.5 rounded-md bg-ds-card2 adm-alpha-border text-2xs font-black text-ds-ink3">ESC</kbd>
             </div>
-            <div className="max-h-80 overflow-y-auto p-2">
+            <div className="max-h-80 overflow-y-auto adm-mask-y p-2">
               {paletteRows.length === 0 ? (
                 <p className="text-center py-8 text-xs font-bold text-ds-ink3">Tidak ada menu atau aksi yang cocok.</p>
               ) : paletteRows.map((r, i) => (
@@ -950,11 +953,11 @@ const AdminPortal = ({
                   <button
                     onMouseEnter={() => setPaletteIndex(i)}
                     onClick={r.onSelect}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${i === paletteIndex ? 'bg-ds-green-tint' : 'hover:bg-ds-card2'}`}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 adm-concentric-inner transition-colors text-left ${i === paletteIndex ? 'bg-ds-green-tint' : 'hover:bg-ds-card2'}`}
                   >
-                    {r.iconId ? <ModuleIcon id={r.iconId} size={24} /> : r.icon ? <r.icon size={16} className={i === paletteIndex ? 'text-ds-green' : 'text-ds-ink3'} /> : null}
+                    {r.iconId ? <ModuleIcon id={r.iconId} size={24} /> : r.icon ? <r.icon size={16} strokeWidth={ADMIN_ICON_STROKE} className={i === paletteIndex ? 'text-ds-green' : 'text-ds-ink3'} /> : null}
                     <span className={`text-xs font-bold flex-1 min-w-0 truncate ${i === paletteIndex ? 'text-ds-ink' : 'text-ds-ink2'}`}>{r.label}</span>
-                    {i === paletteIndex && <CornerDownLeft size={13} className="text-ds-green flex-shrink-0" />}
+                    {i === paletteIndex && <CornerDownLeft size={13} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-green flex-shrink-0" />}
                   </button>
                 </React.Fragment>
               ))}
@@ -965,18 +968,18 @@ const AdminPortal = ({
 
       {/* ── Shortcut overlay (?) ──────────────────────────────────────────── */}
       {shortcutsOpen && (
-        <div className="fixed inset-0 z-[1100] flex items-start justify-center pt-[16vh] px-4" onMouseDown={() => setShortcutsOpen(false)}>
+        <div className="fixed inset-0 adm-dvh-full z-[1100] flex items-start justify-center pt-[16dvh] px-4" onMouseDown={() => setShortcutsOpen(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <div
-            className="relative w-full max-w-md rounded-3xl border bg-ds-card border-ds-border shadow-2xl overflow-hidden sp-pop-in"
+            className="relative w-full max-w-md adm-concentric-shell adm-alpha-border-strong bg-ds-card shadow-2xl overflow-hidden sp-pop-in"
             onMouseDown={e => e.stopPropagation()}
             role="dialog"
             aria-label="Bantuan shortcut keyboard"
           >
-            <div className={`px-5 py-4 border-b flex items-center gap-2.5 ${'border-ds-border'}`}>
-              <Keyboard size={16} className="text-ds-green flex-shrink-0" />
+            <div className="px-5 py-4 border-b adm-alpha-divider flex items-center gap-2.5">
+              <Keyboard size={16} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-green flex-shrink-0" />
               <p className="text-sm font-black text-ds-ink">Shortcut Keyboard</p>
-              <kbd className={`ml-auto px-1.5 py-0.5 rounded-md bg-ds-card2 border border-ds-border text-2xs font-black text-ds-ink3`}>ESC</kbd>
+              <kbd className="ml-auto px-1.5 py-0.5 rounded-md bg-ds-card2 adm-alpha-border text-2xs font-black text-ds-ink3">ESC</kbd>
             </div>
             <div className="p-3">
               {[
@@ -988,7 +991,7 @@ const AdminPortal = ({
               ].map(s => (
                 <div key={s.keys} className="flex items-center justify-between px-3 py-2.5 rounded-xl">
                   <span className="text-xs font-bold text-ds-ink2">{s.desc}</span>
-                  <kbd className="px-2 py-1 rounded-lg bg-ds-card2 border border-ds-border text-2xs font-black text-ds-ink2 whitespace-nowrap">{s.keys}</kbd>
+                  <kbd className="px-2 py-1 rounded-lg bg-ds-card2 adm-alpha-border text-2xs font-black text-ds-ink2 whitespace-nowrap">{s.keys}</kbd>
                 </div>
               ))}
             </div>
@@ -1002,18 +1005,20 @@ const AdminPortal = ({
         <header className={`min-h-16 border-b flex items-center justify-between px-4 sm:px-6 lg:px-8 z-10 flex-shrink-0 ${headerBg}`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", minHeight: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {isMobile && (
-              <button onClick={() => setMobileOpen(true)} className={`p-2 rounded-xl ${'bg-ds-card2 text-ds-ink3'}`}>
-                <Menu size={20} />
+              <button onClick={() => setMobileOpen(o => !o)} className="p-2 rounded-xl bg-ds-card2 text-ds-ink3" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}>
+                <AdminIconSwap swapKey={mobileMenuOpen ? 'close' : 'menu'}>
+                  {mobileMenuOpen ? <X size={20} strokeWidth={ADMIN_ICON_STROKE} /> : <Menu size={20} strokeWidth={ADMIN_ICON_STROKE} />}
+                </AdminIconSwap>
               </button>
             )}
             <button
               onClick={() => setPaletteOpen(true)}
               title="Cari menu (Ctrl+K)"
-              className={`flex items-center gap-2 flex-1 min-w-0 max-w-xs rounded-xl py-2 px-3 text-xs font-medium outline-none border transition-all hover:border-ds-green/50 focus:border-ds-green/60 ${inputBg}`}
+              className={`flex items-center gap-2 flex-1 min-w-0 max-w-xs rounded-xl py-2 px-3 text-xs font-medium outline-none adm-alpha-border transition-all hover:border-ds-green/50 focus:border-ds-green/60 ${inputBg}`}
             >
-              <Search size={15} className="text-ds-ink3 flex-shrink-0" />
+              <Search size={15} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-ink3 flex-shrink-0" />
               <span className="text-ds-ink3 truncate">Cari menu…</span>
-              <span className="ml-auto hidden sm:flex items-center flex-shrink-0 px-1.5 py-0.5 rounded-md bg-ds-bg/60 border border-ds-border text-2xs font-black text-ds-ink3 tracking-wider">
+              <span className="ml-auto hidden sm:flex items-center flex-shrink-0 px-1.5 py-0.5 rounded-md bg-ds-bg/60 adm-alpha-border text-2xs font-black text-ds-ink3 tracking-wider">
                 {/Mac/i.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}
               </span>
             </button>
@@ -1021,8 +1026,8 @@ const AdminPortal = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {currentUser?.email && (
-              <span className={`hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl text-2xs font-bold uppercase tracking-wider border ${'bg-ds-card2 border-ds-border text-ds-ink3'}`}>
-                <span className={`w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 flex items-center justify-center font-black text-badge`}>
+              <span className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl text-2xs font-bold uppercase tracking-wider adm-alpha-border bg-ds-card2 text-ds-ink3">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 flex items-center justify-center font-black text-badge">
                   {(currentUser.name ?? currentUser.email)[0].toUpperCase()}
                 </span>
                 {currentUser.email}
@@ -1035,7 +1040,7 @@ const AdminPortal = ({
                 onClick={() => { setHealthOpen(v => !v); refreshStats(); }}
                 title="Kesegaran data per sumber — klik untuk rincian"
                 aria-label={`Kesegaran data: ${syncState === 'partial' ? `${failedSourceCount} sumber gagal dimuat` : 'tersinkron'}`}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-2xs font-bold whitespace-nowrap shrink-0 transition-colors ${'bg-ds-card2 border-ds-border text-ds-ink3 hover:border-ds-green/50'}`}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl adm-alpha-border text-2xs font-bold whitespace-nowrap shrink-0 transition-colors bg-ds-card2 text-ds-ink3 hover:border-ds-green/50"
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${syncState === 'partial' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                 <span>
@@ -1050,9 +1055,9 @@ const AdminPortal = ({
               {healthOpen && (
                 <>
                 <div className="fixed inset-0 z-40" onClick={() => setHealthOpen(false)} aria-hidden />
-                <div className={`absolute right-0 top-full mt-2 w-72 rounded-2xl border shadow-2xl z-50 overflow-hidden sp-pop-in ${'bg-ds-card border-ds-border shadow-ds-lg'}`}>
-                  <div className={`px-4 py-3 border-b flex items-center justify-between ${'border-ds-border'}`}>
-                    <p className={`text-2xs font-black uppercase tracking-widest ${'text-ds-ink3'}`}>Kesegaran Data</p>
+                <div className="absolute right-0 top-full mt-2 w-72 adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg">
+                  <div className="px-4 py-3 border-b adm-alpha-divider flex items-center justify-between">
+                    <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Kesegaran Data</p>
                     <button onClick={refreshStats} className="text-2xs font-bold text-ds-green hover:text-emerald-400">Muat ulang</button>
                   </div>
                   <div className="py-1">
@@ -1070,7 +1075,7 @@ const AdminPortal = ({
                       </div>
                     ))}
                   </div>
-                  <p className={`px-4 py-2.5 border-t text-2xs font-bold ${'border-ds-border text-ds-ink3'}`}>
+                  <p className="px-4 py-2.5 border-t adm-alpha-divider text-2xs font-bold text-ds-ink3">
                     Semua angka berasal dari poll gateway nyata — bukan angka karangan.
                   </p>
                 </div>
@@ -1082,9 +1087,9 @@ const AdminPortal = ({
               onClick={() => setShortcutsOpen(true)}
               title="Bantuan shortcut (tekan ?)"
               aria-label="Bantuan shortcut keyboard"
-              className={`hidden lg:flex items-center p-2 rounded-xl border text-ds-ink3 transition-colors ${'bg-ds-card2 border-ds-border hover:border-ds-green/50'}`}
+              className="hidden lg:flex items-center p-2 rounded-xl adm-alpha-border text-ds-ink3 transition-colors bg-ds-card2 hover:border-ds-green/50"
             >
-              <Keyboard size={15} />
+              <Keyboard size={15} strokeWidth={ADMIN_ICON_STROKE} />
             </button>
             {/* Auto-backup status indicator.
                 Hidden below `sm` on purpose: the header already carries the
@@ -1109,12 +1114,16 @@ const AdminPortal = ({
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(v => !v)}
-                className={`relative p-2 rounded-xl border ${'bg-ds-card2 border-ds-border text-ds-ink3'}`}
+                className="relative p-2 rounded-xl adm-alpha-border bg-ds-card2 text-ds-ink3"
                 aria-label={`Notifikasi${unreadNotifCount > 0 ? `, ${unreadNotifCount} belum dibaca` : ''}`}
               >
-                <Bell size={17} />
+                <AdminIconSwap swapKey={unreadNotifCount > 0 ? 'bell-active' : 'bell-idle'}>
+                  {unreadNotifCount > 0
+                    ? <BellRing size={17} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-green" />
+                    : <Bell size={17} strokeWidth={ADMIN_ICON_STROKE} />}
+                </AdminIconSwap>
                 {unreadNotifCount > 0 && (
-                  <span style={{ color: '#FFFFFF' }} className={`absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-2xs font-black flex items-center justify-center border-2 ${'border-ds-bg'}`}>
+                  <span style={{ color: '#FFFFFF' }} className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-2xs font-black flex items-center justify-center border-2 border-ds-bg">
                     {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                   </span>
                 )}
@@ -1125,14 +1134,14 @@ const AdminPortal = ({
                     onMouseLeave, yang membuat panel menempel terbuka). */}
                 <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} aria-hidden />
                 <div
-                  className={`absolute right-0 top-full mt-2 w-80 rounded-2xl border shadow-2xl z-50 overflow-hidden sp-pop-in ${'bg-ds-card border-ds-border shadow-ds-lg'}`}
+                  className="absolute right-0 top-full mt-2 w-80 adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg"
                 >
-                  <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${'border-ds-border'}`}>
+                  <div className="px-4 py-3 border-b adm-alpha-divider flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <p className={`text-2xs font-black uppercase tracking-widest ${'text-ds-ink3'}`}>Notifikasi</p>
+                      <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Notifikasi</p>
                       <button
                         onClick={() => setNotifUnreadOnly(v => !v)}
-                        className={`px-2 py-0.5 rounded-full text-2xs font-black transition-colors whitespace-nowrap ${notifUnreadOnly ? 'bg-emerald-500 text-white' : 'bg-ds-card2 text-ds-ink3 border border-ds-border hover:border-ds-green/50'}`}
+                        className={`px-2 py-0.5 rounded-full text-2xs font-black transition-colors whitespace-nowrap ${notifUnreadOnly ? 'bg-emerald-500 text-white' : 'bg-ds-card2 text-ds-ink3 adm-alpha-border hover:border-ds-green/50'}`}
                       >
                         Belum dibaca{unreadNotifCount > 0 ? ` (${unreadNotifCount})` : ''}
                       </button>
@@ -1149,7 +1158,7 @@ const AdminPortal = ({
                       </button>
                     )}
                   </div>
-                  <div className="max-h-80 overflow-y-auto no-scrollbar">
+                  <div className="max-h-80 overflow-y-auto adm-mask-y no-scrollbar">
                     {visibleNotifications.length === 0 ? (
                       <p className={`text-center py-8 text-xs font-bold ${'text-ds-ink3'}`}>
                         {notifUnreadOnly ? 'Semua notifikasi sudah dibaca.' : 'Tidak ada notifikasi'}

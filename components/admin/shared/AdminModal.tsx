@@ -98,7 +98,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 adm-dvh-full flex items-center justify-center p-3 sm:p-5"
       style={{ zIndex }}
     >
       <motion.div
@@ -116,7 +116,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         initial={reduce ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 32 }}
-        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl shadow-[0_24px_80px_rgba(15,23,42,0.22)] overflow-hidden`}
+        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white adm-alpha-border-strong adm-concentric-shell shadow-[0_24px_80px_rgba(15,23,42,0.22)] overflow-hidden`}
       >
         {/* Header: non-scroll, dengan close button */}
         <div className="flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 pb-3">
@@ -141,19 +141,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               aria-label="Tutup"
               className="shrink-0 -mt-1 -mr-1 w-9 h-9 flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-ds-ink3 dark:hover:text-white dark:hover:bg-white/5 transition-colors"
             >
-              <X size={18} />
+              <X size={18} strokeWidth={1.75} />
             </button>
           )}
         </div>
 
-        {/* Body: scroll-area */}
-        <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-5 sm:px-7 pb-5">
+        {/* Body: scroll-area with masked edges */}
+        <div className="flex-1 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar px-5 sm:px-7 pb-5">
           {children}
         </div>
 
         {/* Footer: sticky di luar scroll-area supaya selalu terlihat */}
         {footer && (
-          <div className="border-t border-slate-100 dark:border-ds-border px-5 sm:px-7 py-4 bg-white dark:bg-ds-card">
+          <div className="border-t adm-alpha-divider px-5 sm:px-7 py-4 adm-safe-pb bg-white dark:bg-ds-card">
             {footer}
           </div>
         )}

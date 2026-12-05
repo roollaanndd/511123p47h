@@ -94,7 +94,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${closing ? 'opacity-0' : 'opacity-100'}`}
+      className={`fixed inset-0 adm-dvh-full z-50 flex justify-end bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${closing ? 'opacity-0' : 'opacity-100'}`}
       role="presentation"
     >
       {/* Clicking the backdrop closes the drawer; the panel itself stops the click. */}
@@ -109,9 +109,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        className={`relative flex h-full w-full max-w-[480px] flex-col bg-ds-card shadow-2xl ${closing ? 'animate-slide-out-right' : 'animate-slide-in-right'}`}
+        className={`relative flex adm-dvh-full w-full max-w-[480px] flex-col bg-ds-card border-l adm-alpha-divider shadow-2xl ${closing ? 'animate-slide-out-right' : 'animate-slide-in-right'}`}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-ds-border p-5">
+        <div className="flex items-start justify-between gap-3 border-b adm-alpha-divider p-5">
           <div className="min-w-0">
             <h3 className="truncate text-lg font-black tracking-tight text-ds-ink">{title}</h3>
             {subtitle && (
@@ -126,15 +126,15 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               aria-label="Tutup panel"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-ds-card2 text-ds-ink3 transition-colors hover:text-ds-ink"
             >
-              <X size={14} />
+              <X size={14} strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="flex-1 overflow-y-auto adm-mask-y p-5">{children}</div>
 
         {footer && (
-          <div className="flex-shrink-0 border-t border-ds-border p-5">{footer}</div>
+          <div className="flex-shrink-0 border-t adm-alpha-divider p-5 adm-safe-pb">{footer}</div>
         )}
       </div>
     </div>
