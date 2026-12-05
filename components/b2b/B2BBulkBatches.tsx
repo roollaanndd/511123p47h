@@ -11,7 +11,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Loader2, ChevronLeft, ExternalLink, FileDown, CheckCircle2, Clock,
+  ChevronLeft, ExternalLink, FileDown, CheckCircle2, Clock,
   AlertTriangle, RefreshCw, XCircle, Copy, Check, Plus, Filter,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
@@ -26,7 +26,7 @@ import { downloadBulkQuoteExcel, quoteRowFromBatchItem } from '../../services/b2
 import { safeExternalUrl, sanitizeCsvCell } from '../../services/b2bSecurity';
 import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput, B2BButton,
-  B2BFilterTabs, useB2BToast,
+  B2BFilterTabs, B2BListSkeleton, useB2BToast,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
@@ -661,7 +661,7 @@ const B2BBulkBatches: React.FC<Props> = ({
             />
 
             {detailLoading && (
-              <div className="py-4 text-center"><Loader2 size={18} className="animate-spin text-indigo-500 mx-auto" /></div>
+              <div className="py-2"><B2BListSkeleton rows={3} showIcon={false} /></div>
             )}
             {loadError ? (
               <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 flex items-start gap-3">

@@ -24,9 +24,11 @@ import {
 } from '../../services/supabaseService';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { useDarkMode } from '../shared/theme';
+import '../../src/styles/b2b-craft.css';
 import {
   B2BAmbient, B2BShell, B2BGlass, B2BToastProvider, B2BCommandPalette,
-  B2BPageSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill,
+  B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill,
+  B2B_ICON_STROKE,
   type B2BNavItem, type B2BCommandAction,
 } from './dashboard/ui';
 import B2BDashboard from './B2BDashboard';
@@ -561,7 +563,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   return (
     <B2BToastProvider>
       <div
-        className="sp-b2b-root min-h-screen relative transition-colors duration-200"
+        className="sp-b2b-root b2b-dvh-min relative transition-colors duration-200"
         style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
       >
         <B2BAmbient />
@@ -582,6 +584,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             <button
               type="button"
               onClick={openPathy}
+              data-pressable
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-all duration-150 hover:scale-[1.03] active:scale-95"
               style={{
                 background: 'linear-gradient(115deg, #087a58 0%, #059669 100%)',
@@ -589,7 +592,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               }}
               aria-label={t('Ask Pathy', 'Tanya Pathy')}
             >
-              <Sparkles size={13} strokeWidth={2.5} />
+              <Sparkles size={13} strokeWidth={B2B_ICON_STROKE} />
               <span className="hidden sm:inline">Pathy</span>
             </button>
           }
@@ -616,19 +619,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 onClick={handleMarkAllNotifs}
                 className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors"
               >
-                <CheckCheck size={14} /> {t('Mark all as read', 'Tandai semua sudah dibaca')}
+                <CheckCheck size={14} strokeWidth={B2B_ICON_STROKE} /> {t('Mark all as read', 'Tandai semua sudah dibaca')}
               </button>
             ) : undefined
           }
         >
           {notifLoading && notifications.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500">
-              {t('Loading notifications…', 'Memuat notifikasi…')}
-            </div>
+            <B2BListSkeleton rows={4} />
           ) : notifications.length === 0 ? (
             <div className="py-14 text-center space-y-2">
               <div className="mx-auto w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                <Bell size={18} className="text-indigo-500" />
+                <Bell size={18} strokeWidth={B2B_ICON_STROKE} className="text-indigo-500" />
               </div>
               <p className="text-sm font-bold text-slate-900">{t('No notifications yet', 'Belum ada notifikasi')}</p>
               <p className="text-xs text-slate-500">
@@ -637,25 +638,26 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               </p>
             </div>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2 b2b-stagger">
               {notifications.map((n) => {
                 const isPolicy = String(n.type ?? '').includes('ISSUED');
                 return (
                   <li key={n.id}>
                     <button
                       type="button"
+                      data-pressable
                       onClick={() => void handleNotificationTap(n)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all hover:border-indigo-300 ${
+                      className={`w-full text-left p-3.5 b2b-concentric-inner b2b-alpha-border transition-all hover:border-indigo-300 ${
                         n.read
-                          ? 'border-slate-200/70 bg-white/50 opacity-80'
-                          : 'border-indigo-200 bg-indigo-50/40'
+                          ? 'bg-white/50 opacity-80'
+                          : 'bg-indigo-50/40'
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                           isPolicy ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'
                         }`}>
-                          {isPolicy ? <FileCheck size={14} /> : <Layers size={14} />}
+                          {isPolicy ? <FileCheck size={14} strokeWidth={B2B_ICON_STROKE} /> : <Layers size={14} strokeWidth={B2B_ICON_STROKE} />}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
@@ -709,17 +711,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   );
 };
 
-/* Smooth page transition: light vertical glide + fade, reduced-motion safe. */
+/* Smooth page transition: light vertical glide + subtle blur morph, reduced-motion safe. */
 const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> = ({ pageKey, children }) => {
   const reduce = useReducedMotion();
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-        transition={reduce ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, filter: 'blur(3px)' }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(2px)' }}
+        transition={reduce ? { duration: 0.01 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       >
         {children}
       </motion.div>

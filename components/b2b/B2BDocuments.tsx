@@ -7,7 +7,7 @@ import { Language } from '../../types';
 import { getMyB2BBatchesWithDocuments, type SpB2BBatchWithSignedUrl } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
-import { B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, type B2BPillTone } from './dashboard/ui';
+import { B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, B2BCardGridSkeleton, type B2BPillTone } from './dashboard/ui';
 
 interface Props { lang: Language }
 
@@ -109,9 +109,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
       </B2BGlass>
 
       {loading && batches.length === 0 ? (
-        <B2BGlass className="p-10 text-center text-sm text-slate-500">
-          {t('Loading documents…', 'Memuat dokumen…')}
-        </B2BGlass>
+        <B2BCardGridSkeleton count={4} />
       ) : filtered.length === 0 ? (
         <B2BGlass className="p-14 text-center">
           <FolderOpen size={32} className="mx-auto text-slate-400 mb-3" />

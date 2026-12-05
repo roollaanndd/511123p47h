@@ -189,23 +189,23 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Hero glassmorphism — theme-aware light + dark ───────────────── */}
-      <div className="relative overflow-hidden rounded-3xl">
-        <div aria-hidden className="absolute inset-0 pointer-events-none rounded-3xl overflow-hidden">
+      {/* ── Hero glassmorphism — theme-aware OKLCH + multiply ambient glow ── */}
+      <div className="relative overflow-hidden b2b-concentric-shell">
+        <div aria-hidden className="absolute inset-0 pointer-events-none b2b-concentric-shell overflow-hidden">
           <div className="absolute inset-0" style={{
             background: 'var(--b2b-hero-bg, linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #eef2ff 100%))',
           }} />
-          <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full" style={{
-            background: 'radial-gradient(circle at 60% 30%, rgba(99,102,241,0.16), transparent 65%)',
+          <div className="b2b-blend-ambient absolute -right-24 -top-24 w-80 h-80 rounded-full" style={{
+            background: 'radial-gradient(circle at 60% 30%, var(--b2b-accent-soft, rgba(99,102,241,0.16)), transparent 65%)',
           }} />
         </div>
         <div
-          className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 p-6 lg:p-8 rounded-3xl transition-colors duration-200"
+          className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 p-6 lg:p-8 b2b-concentric-shell transition-colors duration-200"
           style={{
             background: 'var(--b2b-hero-glass, linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(248,250,252,0.82) 100%))',
-            backdropFilter: 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-            border: '1px solid var(--b2b-border, rgba(67,56,202,0.12))',
+            backdropFilter: 'blur(18px) saturate(145%)',
+            WebkitBackdropFilter: 'blur(18px) saturate(145%)',
+            border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
             boxShadow: 'var(--b2b-shadow-strong, 0 20px 60px -24px rgba(15, 23, 42, 0.14))',
           }}
         >
