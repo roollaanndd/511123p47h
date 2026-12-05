@@ -1,23 +1,11 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Loader2, ShieldAlert, ChevronLeft } from 'lucide-react';
-import OpenAI from 'openai';
-import { CHAT_MODEL } from '../services/geminiService';
+import { CHAT_MODEL, callAiProxy } from '../services/geminiService';
 import { PageTransition } from './car-wizard/WizardUI';
 import { Language } from '../types';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../services/promptSafety';
 import ModuleIcon from './shared/ModuleIcon';
-
-const SUPABASE_URL  = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-const AI_PROXY_URL  = `${SUPABASE_URL}/functions/v1/ai-proxy`;
-
-const chatClient = new OpenAI({
-  baseURL: AI_PROXY_URL,
-  apiKey:  SUPABASE_ANON,
-  defaultHeaders: { apikey: SUPABASE_ANON },
-  dangerouslyAllowBrowser: true,
-});
 
 /* Fix: Added lang prop to HealthChat component */
 const HealthChat = ({ onBack, lang }: { onBack: () => void, lang?: Language }) => {
@@ -48,7 +36,7 @@ const HealthChat = ({ onBack, lang }: { onBack: () => void, lang?: Language }) =
         content: m.role === 'model' ? m.text : wrapUserContent(m.text),
       }));
 
-      const response = await chatClient.chat.completions.create({
+      const response = await callAiProxy({
         model: CHAT_MODEL,
         messages: [
           {

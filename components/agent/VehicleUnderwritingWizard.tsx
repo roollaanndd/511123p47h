@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, User, ChevronRight, Upload, CheckCircle, AlertTriangle, XCircle, ArrowLeft, Loader2, FileText, Mail, Package, Smartphone, Coins, ShieldCheck, Star } from 'lucide-react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
-import { analyzeVehicleSurvey, validateVehiclePhoto, SurveyAnalysisResult } from '../../services/geminiService';
+import { validateVehiclePhoto, SurveyAnalysisResult } from '../../services/geminiService';
+import { pathyAnalyzeVehiclePhotos } from '../../services/pathyVision';
 import { extractStnkOcr, type StnkOcrResult } from '../../services/stnkOcr';
 import { StnkCaptureCard, StnkOcrNotice } from '../shared/StnkScanCard';
 import { lookupPlate } from '../../services/plateCodes';
@@ -538,7 +539,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       const images = await Promise.all(
         entries.map(async ([id, file]: [string, File]) => ({ id, data: await fileToBase64(file) }))
       );
-      const result = await analyzeVehicleSurvey(images, {
+      const result = await pathyAnalyzeVehiclePhotos(images, {
         brand: vehicleDetails.make,
         model: vehicleDetails.model,
         color: vehicleDetails.color,
@@ -1725,13 +1726,23 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-4 flex flex-col gap-3 mb-4">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black">
                   <AlertTriangle className="w-5 h-5" />
-                  Perlu Persetujuan Manual Admin
+                  {aiUnavailable ? 'Analisa AI Tidak Tersedia — Verifikasi Manual' : 'Perlu Persetujuan Manual Admin'}
                 </div>
                 <p className="text-sm text-amber-700 dark:text-amber-300">
                   {isPendingApprovalAgent
                     ? 'Skor AI di bawah 80. Order akan dibuat dengan status SUBMITTED dan perlu persetujuan admin/penanggung sebelum pembayaran dapat diproses.'
-                    : 'Skor AI belum tersedia (analisa butuh minimal 3 foto, atau analisa foto gagal). Order akan diajukan dengan proses approval manual admin — pembayaran dibuka setelah foto dan data kendaraan disetujui.'}
+                    : 'Analisa foto AI belum berhasil diproses. Anda dapat mencoba analisa ulang atau melanjutkan dengan verifikasi manual oleh admin.'}
                 </p>
+                {aiUnavailable && aiResult.error && (
+                  <p role="alert" className="rounded-xl bg-amber-100/80 dark:bg-amber-950/50 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                    {aiResult.error}
+                  </p>
+                )}
+                {aiUnavailable && photoCount >= 3 && (
+                  <SecondaryBtn onClick={handleRunAI}>
+                    Coba Analisa Ulang ({photoCount} foto)
+                  </SecondaryBtn>
+                )}
               </div>
             )}
 

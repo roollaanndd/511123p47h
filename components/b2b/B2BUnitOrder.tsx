@@ -53,6 +53,8 @@ import {
 import { uploadB2BUnitDocument, uploadB2BVehiclePhoto } from '../../services/storage';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { extractStnkOcr, type StnkOcrResult } from '../../services/stnkOcr';
+import { validateVehiclePhoto, type SurveyAnalysisResult } from '../../services/geminiService';
+import { pathyAnalyzeVehiclePhotos } from '../../services/pathyVision';
 import {
   fromB2BUnitOrder, hasEnoughUsedVehiclePhotos, hasNewVehicleDocument,
   isPolicyCopyStillValid, validateB2BUnitOrder,
@@ -182,6 +184,10 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
   // Satu array untuk SEMUA lampiran: foto (BEKAS), BSTK/faktur (BARU),
   // copy polis, dan STNK hasil pemindaian. Slot menentukan kewajibannya.
   const [photos, setPhotos] = useState<B2BAttachment[]>([]);
+  const [photoDataUrls, setPhotoDataUrls] = useState<Record<string, string>>({});
+  const [photoValidation, setPhotoValidation] = useState<Record<string, { status: 'LOADING' | 'VALID' | 'INVALID'; msg?: string }>>({});
+  const [surveyAiLoading, setSurveyAiLoading] = useState(false);
+  const [surveyAiResult, setSurveyAiResult] = useState<SurveyAnalysisResult | null>(null);
   const [uploadingSlot, setUploadingSlot] = useState<string>('');
   const [photoError, setPhotoError] = useState('');
   // v2.9.13 — kondisi unit & data pendukung dari STNK/copy polis.
@@ -407,21 +413,97 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
     });
   };
 
-  // ── Foto kendaraan ──────────────────────────────────────────────────────
+  // ── Foto kendaraan + Analisa Survei AI (Pathy) ──────────────────────────
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error('Gagal membaca berkas foto.'));
+      reader.readAsDataURL(file);
+    });
+
   const handlePhotoUpload = async (slot: string, label: string, file: File | undefined) => {
     if (!file) return;
     setPhotoError('');
     setUploadingSlot(slot);
-    const res = await uploadB2BVehiclePhoto(clientId, slot, file);
+    const [res, dataUrl] = await Promise.all([
+      uploadB2BVehiclePhoto(clientId, slot, file),
+      readFileAsDataUrl(file).catch(() => ''),
+    ]);
     setUploadingSlot('');
     if ('error' in res) { setPhotoError(res.error); return; }
     setPhotos(prev => {
       const without = prev.filter(p => p.slot !== slot);
       return [...without, { slot, label, url: res.url, size_bytes: res.size_bytes }];
     });
+    if (dataUrl) {
+      setPhotoDataUrls(prev => ({ ...prev, [slot]: dataUrl }));
+      setSurveyAiResult(null);
+      setPhotoValidation(prev => ({ ...prev, [slot]: { status: 'LOADING' } }));
+      void validateVehiclePhoto(dataUrl, label)
+        .then(v => {
+          setPhotoValidation(prev => ({
+            ...prev,
+            [slot]: { status: v.valid ? 'VALID' : 'INVALID', msg: v.issue },
+          }));
+        })
+        .catch(() => {
+          setPhotoValidation(prev => ({ ...prev, [slot]: { status: 'VALID' } }));
+        });
+    }
   };
 
-  const removePhoto = (slot: string) => setPhotos(prev => prev.filter(p => p.slot !== slot));
+  const removePhoto = (slot: string) => {
+    setPhotos(prev => prev.filter(p => p.slot !== slot));
+    setPhotoDataUrls(prev => {
+      if (!(slot in prev)) return prev;
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+    setPhotoValidation(prev => {
+      if (!(slot in prev)) return prev;
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+    setSurveyAiResult(null);
+  };
+
+  const surveyPhotoEntries = useMemo(
+    () =>
+      Object.entries(photoDataUrls)
+        .filter(([slot, data]) => /^(depan|belakang|rangka|samping-|dashboard)/.test(slot) && Boolean(data))
+        .map(([id, data]) => ({ id, data })),
+    [photoDataUrls],
+  );
+
+  const runB2BSurveyAi = async () => {
+    if (surveyPhotoEntries.length < 3 || surveyAiLoading) return;
+    setSurveyAiLoading(true);
+    setSurveyAiResult(null);
+    try {
+      const result = await pathyAnalyzeVehiclePhotos(
+        surveyPhotoEntries,
+        make.trim()
+          ? {
+              brand: make.trim(),
+              model: model.trim() || '-',
+              color: color.trim() || 'N/A',
+              plate: plateNo.trim() || '-',
+            }
+          : undefined,
+      );
+      setSurveyAiResult(result);
+    } catch (e: any) {
+      setSurveyAiResult({
+        success: false,
+        error: `Analisa Pathy gagal: ${String(e?.message ?? e).slice(0, 200)}`,
+      });
+    } finally {
+      setSurveyAiLoading(false);
+    }
+  };
 
   /** BSTK / faktur / copy polis — sama seperti foto, tapi menerima PDF. */
   const handleDocumentUpload = async (slot: string, label: string, file: File | undefined) => {
@@ -1405,11 +1487,27 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               {PHOTO_SLOTS.map(ps => {
                 const existing = photos.find(p => p.slot === ps.slot);
                 const uploading = uploadingSlot === ps.slot;
+                const val = photoValidation[ps.slot];
                 return (
                   <label key={ps.slot} className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-slate-50/60 dark:bg-ds-card/60 cursor-pointer overflow-hidden transition-colors group">
                     {existing ? (
                       <>
                         <img src={existing.url} className="absolute inset-0 w-full h-full object-cover" alt={ps.label} />
+                        {val?.status === 'LOADING' && (
+                          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <Loader2 size={10} className="animate-spin" /> AI
+                          </span>
+                        )}
+                        {val?.status === 'VALID' && (
+                          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <CheckCircle2 size={10} /> OK
+                          </span>
+                        )}
+                        {val?.status === 'INVALID' && (
+                          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-rose-600/95 px-2 py-0.5 text-[10px] font-bold text-white max-w-[80%] truncate" title={val.msg}>
+                            <AlertTriangle size={10} className="shrink-0" /> {val.msg || t('Check photo', 'Cek foto')}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={e => { e.preventDefault(); removePhoto(ps.slot); }}
@@ -1443,6 +1541,113 @@ const B2BUnitOrder: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                   </label>
                 );
               })}
+            </div>
+          )}
+
+          {/* Pathy AI Vehicle Photo Survey Analysis for BEKAS vehicles */}
+          {vehicleCondition === 'BEKAS' && (
+            <div className="pt-2 border-t border-ds-border/70 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-black text-ds-ink dark:text-white flex items-center gap-1.5">
+                    <Sparkles size={13} className="text-emerald-600 dark:text-emerald-400" />
+                    {t('Pathy AI Photo Survey Analysis', 'Analisa Survei Foto AI (Pathy)')}
+                  </p>
+                  <p className="text-2xs text-ds-ink3">
+                    {surveyPhotoEntries.length >= 3
+                      ? t(`Ready to analyze ${surveyPhotoEntries.length} uploaded vehicle photos.`, `Siap menganalisa ${surveyPhotoEntries.length} foto kendaraan terunggah.`)
+                      : t('Upload at least 3 vehicle photos to run AI survey pre-check.', 'Unggah minimal 3 foto kendaraan untuk menjalankan pra-analisa survei AI.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={surveyPhotoEntries.length < 3 || surveyAiLoading}
+                  onClick={runB2BSurveyAi}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed px-3.5 py-2 text-2xs font-black uppercase tracking-wider text-white transition-colors"
+                >
+                  {surveyAiLoading ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin" />
+                      {t('Analyzing…', 'Menganalisa…')}
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={13} />
+                      {surveyAiResult ? t('Re-run AI Analysis', 'Analisa Ulang AI') : t('Run AI Survey', 'Analisa Survei AI')}
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {surveyAiResult && surveyAiResult.success && (
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className={`text-3xl font-black ${(surveyAiResult.score ?? 0) >= 80 ? 'text-emerald-700 dark:text-emerald-300' : (surveyAiResult.score ?? 0) >= 65 ? 'text-amber-600 dark:text-amber-300' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {surveyAiResult.score ?? 0}
+                      </span>
+                      <div>
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-2xs font-black uppercase ${
+                          surveyAiResult.auditVerdict === 'CLEAN'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                            : surveyAiResult.auditVerdict === 'REJECTED'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
+                              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                        }`}>
+                          {surveyAiResult.auditVerdict === 'CLEAN'
+                            ? t('Clean / Eligible', 'Lolos / Layak')
+                            : surveyAiResult.auditVerdict === 'REJECTED'
+                              ? t('Rejected', 'Ditolak AI')
+                              : t('Review Required', 'Perlu Review')}
+                        </span>
+                        <p className="text-2xs text-ds-ink3 mt-0.5">{t('AI Vehicle Condition Score', 'Skor Kondisi Kendaraan AI')}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-2xs font-bold">
+                      {surveyAiResult.bodyConditionScore !== undefined && (
+                        <span className="rounded-lg bg-white/80 dark:bg-ds-card px-2 py-1 text-ds-ink2">Bodi: {surveyAiResult.bodyConditionScore}</span>
+                      )}
+                      {surveyAiResult.paintConditionScore !== undefined && (
+                        <span className="rounded-lg bg-white/80 dark:bg-ds-card px-2 py-1 text-ds-ink2">Cat: {surveyAiResult.paintConditionScore}</span>
+                      )}
+                      {surveyAiResult.identityMatchScore !== undefined && (
+                        <span className="rounded-lg bg-white/80 dark:bg-ds-card px-2 py-1 text-ds-ink2">Identitas: {surveyAiResult.identityMatchScore}</span>
+                      )}
+                      {surveyAiResult.fraudRiskScore !== undefined && (
+                        <span className="rounded-lg bg-white/80 dark:bg-ds-card px-2 py-1 text-ds-ink2">Risiko Fraud: {surveyAiResult.fraudRiskScore}</span>
+                      )}
+                    </div>
+                  </div>
+                  {surveyAiResult.summary && (
+                    <p className="text-xs text-ds-ink dark:text-slate-200 leading-relaxed">{surveyAiResult.summary}</p>
+                  )}
+                  {surveyAiResult.detailedIssues && surveyAiResult.detailedIssues.length > 0 && (
+                    <ul className="space-y-1">
+                      {surveyAiResult.detailedIssues.map((iss, idx) => (
+                        <li key={idx} className="text-2xs text-ds-ink2 flex items-start gap-1.5">
+                          <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-600" />
+                          <span><strong className="text-ds-ink dark:text-white">{iss.part}:</strong> {iss.description}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {surveyAiResult && !surveyAiResult.success && (
+                <div role="alert" className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-3.5 space-y-1.5">
+                  <p className="text-xs font-black text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                    <AlertTriangle size={14} />
+                    {t('AI Photo Survey Unavailable', 'Analisa Foto AI Belum Tersedia')}
+                  </p>
+                  {surveyAiResult.error && (
+                    <p className="text-2xs font-semibold text-amber-900 dark:text-amber-300 leading-relaxed">{surveyAiResult.error}</p>
+                  )}
+                  <p className="text-2xs text-amber-700 dark:text-amber-400">
+                    {t('You can retry or still submit this unit order for manual underwriter review.', 'Anda dapat mencoba analisa ulang atau tetap mengirim order unit ini untuk review manual underwriter.')}
+                  </p>
+                </div>
+              )}
             </div>
           )}
           {photoError && <p className="text-xs font-bold text-rose-600" role="alert">{photoError}</p>}

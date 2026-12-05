@@ -404,6 +404,9 @@ Deno.serve(async (req) => {
           detail: (payload as any)?.error?.message ?? JSON.stringify(payload).slice(0, 300),
           userId: ownerId, userEmail: email,
         });
+        if (res.status === 402) {
+          return json({ error: 'Layanan AI kehabisan kredit OpenRouter (HTTP 402). Silakan isi ulang kredit.' }, 402);
+        }
         return json({ error: 'Asisten AI sedang tidak tersedia. Coba lagi sebentar lagi.' }, 502);
       }
 

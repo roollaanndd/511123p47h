@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from './promptSafety';
 import { supabase } from './db';
 
@@ -11,31 +10,98 @@ export const CHAT_MODEL = 'anthropic/claude-3.5-haiku-20241022'; // health chatb
 // ─── Proxy through Supabase edge function — keeps OpenRouter key server-side ──
 const AI_PROXY_URL  = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/ai-proxy`;
 const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const AI_PROXY_TIMEOUT_MS = 60_000;
+
+export interface AiProxyMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }>;
+}
+
+export interface AiProxyRequest {
+  model: string;
+  messages: AiProxyMessage[];
+  max_tokens?: number;
+  temperature?: number;
+  response_format?: { type: 'json_object' | 'text' };
+}
+
+/** Extract a human-readable error message from flat or nested OpenRouter error payloads. */
+export function extractAiErrorMessage(body: any, status: number): string {
+  const raw =
+    typeof body?.error === 'string'
+      ? body.error
+      : typeof body?.error?.message === 'string'
+        ? body.error.message
+        : typeof body?.message === 'string'
+          ? body.message
+          : '';
+  if (status === 401) {
+    return raw || 'Sesi login berakhir (401). Silakan login ulang untuk menggunakan fitur AI.';
+  }
+  if (status === 402 || /insufficient credits|never purchased credits/i.test(raw)) {
+    return 'Kredit AI OpenRouter habis (HTTP 402). Silakan isi ulang kredit di openrouter.ai/settings/credits.';
+  }
+  if (status === 429) {
+    return raw || 'Batas permintaan AI tercapai (429). Coba lagi dalam beberapa menit.';
+  }
+  if (status === 503) {
+    return raw || 'Layanan AI belum dikonfigurasi (503).';
+  }
+  return raw || `AI proxy error (HTTP ${status})`;
+}
 
 /**
- * FIX v2.1.0 — every vision/text call in this file was authenticating with the
- * ANON KEY. The ai-proxy edge function verifies the bearer token with
- * `auth.getUser()`, and the anon key is a project JWT with no `sub` claim, so
- * that check failed and every request came back 401. Each caller swallowed the
- * error and returned `{ success: false }`, which is why KTP scanning (and photo
- * validation, claim analysis, the vehicle survey…) silently did nothing.
+ * Direct fetch to `ai-proxy` with ONLY CORS-safe headers (`Authorization`,
+ * `apikey`, `Content-Type`).
  *
- * ai-proxy wants the signed-in user's access token. Fetching it is async, so
- * this is now async too — every call site awaits it.
+ * Previously this file instantiated `new OpenAI({ dangerouslyAllowBrowser: true })`,
+ * which in `openai@6.x` injects `x-stainless-*` headers on every request and
+ * appends `/chat/completions` — causing browsers to fail CORS preflight against
+ * Supabase Edge Functions before the function is even reached.
  */
-const getClient = async () => {
-  const { data: { session } } = await supabase.auth.getSession();
+export async function callAiProxy(payload: AiProxyRequest): Promise<{ choices: Array<{ message?: { content?: string | null } }>; model?: string; usage?: any }> {
+  let { data: { session } } = await supabase.auth.getSession();
+  const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+  if (!session || (expiresAtMs && expiresAtMs - Date.now() < 60_000)) {
+    try {
+      const refreshed = await supabase.auth.refreshSession?.();
+      if (refreshed?.data?.session) session = refreshed.data.session;
+    } catch {
+      /* fall through and try existing session token if any */
+    }
+  }
   const token = session?.access_token;
   if (!token) {
     throw new Error('Silakan login terlebih dahulu untuk memakai fitur AI.');
   }
-  return new OpenAI({
-    baseURL: AI_PROXY_URL,
-    apiKey: token,
-    defaultHeaders: { apikey: SUPABASE_ANON },
-    dangerouslyAllowBrowser: true,
-  });
-};
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_PROXY_TIMEOUT_MS);
+  try {
+    const res = await fetch(AI_PROXY_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: SUPABASE_ANON,
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(extractAiErrorMessage(body, res.status));
+    }
+    return body;
+  } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      throw new Error('Permintaan analisa AI melebihi batas waktu (60 detik). Coba lagi.', { cause: e });
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Strip markdown code-fences that some models add around JSON
 function parseJSON(text: string): any {
@@ -201,7 +267,7 @@ export async function compressImageBase64(base64: string, maxWidthPx = 1024): Pr
 
 export const analyzeHealthReceipt = async (base64Image: string): Promise<{ success: boolean; data?: HealthClaimData; error?: string }> => {
   try {
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -241,7 +307,7 @@ Gunakan Bahasa Indonesia. Jika data tidak ada, gunakan null. Kembalikan JSON saj
 // automatically generated summary and points to the product page for terms.
 export const explainProductAI = async (productName: string, lang: 'ID' | 'EN'): Promise<{ success: boolean; data?: ProductExplanation; error?: string }> => {
   try {
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: TEXT_MODEL,
       messages: [{
         role: 'user',
@@ -282,7 +348,7 @@ ${UNTRUSTED_INPUT_NOTICE}`,
 
 export const analyzeClaimPhoto = async (base64Image: string): Promise<{ success: boolean; data?: ClaimAnalysisData; error?: string }> => {
   try {
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -320,7 +386,7 @@ Return JSON only:
 
 export const summarizeClaimDocument = async (base64Doc: string): Promise<{ success: boolean; data?: DocumentSummary; error?: string }> => {
   try {
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -341,7 +407,7 @@ export const summarizeClaimDocument = async (base64Doc: string): Promise<{ succe
 export const extractStnkData = async (base64: string, mimeType: string = 'image/jpeg'): Promise<{ success: boolean; data?: any }> => {
   try {
     const compressed = await compressImageBase64(base64, 1200);
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -376,7 +442,7 @@ Return JSON only: { "owner": string, "plate": string, "brand": string, "model": 
 export const validateVehiclePhoto = async (base64: string, slotLabel: string): Promise<{ valid: boolean; issue?: string }> => {
   try {
     const compressed = await compressImageBase64(base64, 800);
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -494,7 +560,7 @@ Return JSON only (tidak ada teks di luar JSON):
     })));
     const imagesParts = compressedImages.map(img => imageContent(img.data));
 
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: SURVEY_MODEL,
       messages: [{
         role: 'user',
@@ -528,7 +594,7 @@ Return JSON only (tidak ada teks di luar JSON):
 
 export const extractKtpData = async (base64: string): Promise<{ success: boolean; data?: any }> => {
   try {
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',
@@ -570,7 +636,7 @@ export const extractDocumentData = async (
 ): Promise<{ success: boolean; data?: any }> => {
   try {
     const compressed = await compressImageBase64(base64, 1280);
-    const res = await (await getClient()).chat.completions.create({
+    const res = await callAiProxy({
       model: VISION_MODEL,
       messages: [{
         role: 'user',

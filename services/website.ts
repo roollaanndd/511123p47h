@@ -424,7 +424,7 @@ export async function validatePromoCode(
 // askPathy() is now only a degraded fallback for when pathy-agent itself is
 // unreachable, and real errors are surfaced with their own code.
 
-export type PathyErrorCode = 'AUTH' | 'RATE_LIMIT' | 'NOT_CONFIGURED' | 'UNAVAILABLE';
+export type PathyErrorCode = 'AUTH' | 'RATE_LIMIT' | 'NOT_CONFIGURED' | 'CREDITS_EXHAUSTED' | 'UNAVAILABLE';
 
 export class PathyError extends Error {
   code: PathyErrorCode;
@@ -602,19 +602,22 @@ async function pathyChatInner(
   const timeoutId = setTimeout(() => controller.abort(), PATHY_TIMEOUT_MS);
   let res: Response;
 
-  // FIX v2.7.11: pathy-agent-proxy (OpenCode path) was built for plain prose —
-  // it drops `documents` on the floor and runs with tools disabled. When the
-  // user has gone to the trouble of photographing an STNK/KTP, routing through
-  // the proxy meant the OCR "succeeded" while Pathy replied context-blind.
-  // Documents-demanding turns go straight to the tool-capable agent.
-  const primaryUrl = (documents?.length ?? 0) > 0
+  // FIX v2.7.11 + v2.9.31: pathy-agent-proxy (OpenCode path) was built for
+  // plain prose — it drops `documents` and `images` on the floor and runs with
+  // tools disabled. Turns carrying documents OR photos go straight to the
+  // tool- and vision-capable pathy-agent.
+  const primaryUrl = (documents?.length ?? 0) > 0 || (images?.length ?? 0) > 0
     ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/pathy-agent`
     : `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/pathy-agent-proxy`;
 
   try {
     res = await fetch(primaryUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string) ?? '',
+      },
       body: JSON.stringify({
         message,
         history: conversationHistory ?? [],
@@ -631,7 +634,11 @@ async function pathyChatInner(
       const timeoutId2 = setTimeout(() => controller2.abort(), PATHY_TIMEOUT_MS);
       res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/pathy-agent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          apikey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string) ?? '',
+        },
         body: JSON.stringify({
           message,
           history: conversationHistory ?? [],
@@ -668,7 +675,12 @@ async function pathyChatInner(
   }
 
   const errBody = await res.json().catch(() => ({}));
-  const detail = typeof errBody?.error === 'string' ? errBody.error : '';
+  const detail =
+    typeof errBody?.error === 'string'
+      ? errBody.error
+      : typeof errBody?.error?.message === 'string'
+        ? errBody.error.message
+        : '';
 
   if (res.status === 401) {
     // Detail dari platform (mis. UNAUTHORIZED_INVALID_JWT_FORMAT) dan dari
@@ -680,6 +692,16 @@ async function pathyChatInner(
     });
     throw new PathyError('AUTH', detail || 'Sesi kamu sudah berakhir. Silakan login ulang.');
   }
+  if (res.status === 402 || /insufficient credits|never purchased credits|kehabisan kredit/i.test(detail)) {
+    await logPathyFailure({
+      code: 'CREDITS_EXHAUSTED', httpStatus: 402, detail: detail || 'OpenRouter credits exhausted',
+      sessionPresent: true, tokenExpiresAt,
+    });
+    throw new PathyError(
+      'CREDITS_EXHAUSTED',
+      detail || 'Kredit AI Pathy sedang habis (OpenRouter 402). Tim admin perlu mengisi ulang kredit AI.',
+    );
+  }
   if (res.status === 429) {
     await logPathyFailure({ code: 'RATE_LIMIT', httpStatus: 429, detail, sessionPresent: true, tokenExpiresAt });
     throw new PathyError('RATE_LIMIT', detail || 'Terlalu banyak pesan. Coba lagi dalam satu jam ya.');
@@ -687,7 +709,7 @@ async function pathyChatInner(
   if (res.status === 404 || res.status >= 500) {
     await logPathyFailure({
       code: 'UNAVAILABLE', httpStatus: res.status,
-      detail: detail || 'path- agent tidak tersedia', sessionPresent: true, tokenExpiresAt,
+      detail: detail || 'pathy-agent tidak tersedia', sessionPresent: true, tokenExpiresAt,
     });
     return await pathyKnowledgeFallback(message, conversationHistory);
   }
@@ -713,11 +735,16 @@ async function pathyKnowledgeFallback(
     return { reply, cards: [], toolsUsed: [], degraded: true };
   } catch (e: any) {
     const msg = String(e?.message ?? '');
+    const creditsExhausted = /insufficient credits|never purchased credits|kehabisan kredit|HTTP 402/i.test(msg);
     const notConfigured = /not configured|belum dikonfigurasi/i.test(msg);
     await logPathyFailure({
-      code: notConfigured ? 'NOT_CONFIGURED' : 'UNAVAILABLE', httpStatus: null,
+      code: creditsExhausted ? 'CREDITS_EXHAUSTED' : notConfigured ? 'NOT_CONFIGURED' : 'UNAVAILABLE',
+      httpStatus: creditsExhausted ? 402 : null,
       detail: msg || 'Fallback basis pengetahuan gagal',
     });
+    if (creditsExhausted) {
+      throw new PathyError('CREDITS_EXHAUSTED', msg);
+    }
     if (notConfigured) {
       throw new PathyError('NOT_CONFIGURED', msg);
     }
