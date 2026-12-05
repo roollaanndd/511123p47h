@@ -178,10 +178,10 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={clampedStep}
-            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-3"
           >
             {children}
@@ -191,7 +191,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
       {!hideFooter && (onNext || secondaryActions || livePremiumValue) && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-emerald-950/10 dark:border-white/10 bg-white/95 dark:bg-ds-card2/95 backdrop-blur-md">
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-emerald-950/10 dark:border-white/10 bg-white/95 dark:bg-ds-card2/95 backdrop-blur-md pb-[max(0px,env(safe-area-inset-bottom))]">
           <div className={`mx-auto ${maxWidthClass} px-4 py-2.5 flex items-center gap-2.5`}>
             {livePremiumValue ? (
               <div className="flex-1 min-w-0">
@@ -216,7 +216,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                   onClick={onBack}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-slate-300 active:scale-95 transition-all"
                 >
-                  <ChevronLeft size={14} /> {lang === 'EN' ? 'Back' : 'Kembali'}
+                  <ChevronLeft size={14} strokeWidth={1.75} /> {lang === 'EN' ? 'Back' : 'Kembali'}
                 </button>
               </div>
             )}
@@ -235,7 +235,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 ) : (
                   <>
                     <span>{nextLabel ?? (lang === 'EN' ? 'Continue' : 'Lanjut')}</span>
-                    <ChevronRight size={15} />
+                    <ChevronRight size={15} strokeWidth={1.75} />
                   </>
                 )}
               </button>
@@ -259,16 +259,18 @@ export const StepInfoDrawer: React.FC<{
   children: React.ReactNode;
 }> = ({ title, summary, defaultOpen = false, children }) => {
   const [open, setOpen] = useState(defaultOpen);
+  const reduceMotion = useReducedMotion();
   return (
-    <div className="rounded-xl border border-emerald-950/10 dark:border-white/10 bg-white dark:bg-ds-card2 overflow-hidden">
+    <div className="b2b-concentric-card rounded-2xl border border-emerald-950/10 dark:border-white/10 bg-white dark:bg-ds-card2 overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
+        data-pressable
         className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <Info size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <Info size={14} strokeWidth={1.75} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{title}</span>
           {summary && !open && (
             <span className="hidden sm:inline text-2xs text-slate-400 truncate">· {summary}</span>
@@ -276,14 +278,25 @@ export const StepInfoDrawer: React.FC<{
         </span>
         <ChevronDown
           size={15}
+          strokeWidth={1.75}
           className={`text-slate-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && (
-        <div className="px-3.5 pb-3 pt-1 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
-          {children}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={reduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }}
+            animate={reduceMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="px-3.5 pb-3 pt-1 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+              {children}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

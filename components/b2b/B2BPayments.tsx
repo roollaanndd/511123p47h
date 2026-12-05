@@ -13,7 +13,7 @@ import { getMyB2BPayments, type B2BPaymentEntry } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
 import {
-  B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput,
+  B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
@@ -167,9 +167,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
         />
 
         {loading && rows.length === 0 ? (
-          <div className="py-14 text-center text-sm text-slate-500">
-            {t('Loading payments…', 'Memuat pembayaran…')}
-          </div>
+          <B2BListSkeleton rows={5} />
         ) : visible.length === 0 ? (
           <div className="py-14 text-center">
             <Banknote size={28} className="mx-auto text-slate-400 mb-2" />

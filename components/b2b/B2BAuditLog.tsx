@@ -6,7 +6,7 @@ import { History, RefreshCw, User, Shield, FileText, Download as DownloadIcon, F
 import { Language } from '../../types';
 import { getMyB2BActivity, type SpB2BActivityEntry } from '../../services/b2bBulk';
 import {
-  B2BGlass, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput,
+  B2BGlass, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
@@ -157,9 +157,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
         />
 
         {loading && entries.length === 0 ? (
-          <div className="py-14 text-center text-sm text-slate-500">
-            {t('Loading activity…', 'Memuat aktivitas…')}
-          </div>
+          <B2BListSkeleton rows={5} />
         ) : visible.length === 0 ? (
           <div className="py-14 text-center">
             <History size={28} className="mx-auto text-slate-400 mb-2" />

@@ -18,7 +18,7 @@ import {
 } from '../../services/renewalEngine';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
 import {
-  B2BGlass, B2BKpi, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput,
+  B2BGlass, B2BKpi, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
@@ -276,8 +276,8 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
 
       {/* Month sections */}
       {loading ? (
-        <B2BGlass className="p-10 text-center text-sm text-slate-500">
-          {t('Loading fleet…', 'Memuat armada…')}
+        <B2BGlass className="p-5">
+          <B2BListSkeleton rows={4} />
         </B2BGlass>
       ) : months.length === 0 ? (
         <B2BGlass className="p-10 text-center text-sm text-slate-500">

@@ -8,13 +8,13 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  Loader2, Save, ShieldCheck, LayoutGrid, LogOut, Mail, Phone, Building2,
+  Save, ShieldCheck, LayoutGrid, LogOut, Mail, Phone, Building2,
   KeyRound, Lock, ClipboardList, CheckCircle2,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { getB2BProfile, updateB2BProfile, type SpUser } from '../../services/supabaseService';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
-import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, useB2BToast } from './dashboard/ui';
+import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, B2BPageSkeleton, useB2BToast } from './dashboard/ui';
 
 interface Props {
   client: any;
@@ -87,11 +87,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
     .trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || 'B2B';
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={24} className="animate-spin text-indigo-500" />
-      </div>
-    );
+    return <B2BPageSkeleton variant="form" />;
   }
 
   /* ── Monitor view — Master Admin ──────────────────────────────────────── */

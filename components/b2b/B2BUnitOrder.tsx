@@ -60,9 +60,10 @@ import {
   isPolicyCopyStillValid, validateB2BUnitOrder,
   type B2BAttachment, type VehicleCondition,
 } from '../../services/b2bUnitOrder';
-import { normalizeAccent, normalizeBullets, normalizeIcon } from '../../services/clayTheme';
+import { normalizeAccent, normalizeIcon } from '../../services/clayTheme';
 import { safeExternalUrl } from '../../services/b2bSecurity';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
+import { B2BInsurerPicker } from './B2BInsurerPicker';
 import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
 
 // v2.9.15 — ikon kustom admin. Kuncinya identik dengan CLAY_ICON_OPTIONS dan
@@ -241,12 +242,15 @@ const B2BUnitOrder: React.FC<Props> = ({
   // v2.9.7 — pilihan asuransi (opsional). Server memverifikasi ulang; nama
   // insurer tersimpan di `notes` batch sebagai catatan admin.
   const [insurers, setInsurers] = useState<SpInsurer[]>([]);
+  const [loadingInsurers, setLoadingInsurers] = useState(true);
   const [preferredInsurerId, setPreferredInsurerId] = useState<string>(initialDraft?.preferredInsurerId ?? '');
 
   useEffect(() => {
     let alive = true;
     listActiveB2BPlans().then(ps => { if (alive) setPlans(ps); });
-    listActiveInsurers().then(ins => { if (alive) setInsurers(ins); });
+    listActiveInsurers()
+      .then(ins => { if (alive) setInsurers(ins); })
+      .finally(() => { if (alive) setLoadingInsurers(false); });
     return () => { alive = false; };
   }, []);
 
@@ -1193,45 +1197,28 @@ const B2BUnitOrder: React.FC<Props> = ({
         </StepInfoDrawer>
       )}
 
-      {insurers.length > 0 && (
+      {(loadingInsurers || insurers.length > 0) && (
         <StepInfoDrawer
           title={t('Preferred insurance company', 'Pilihan perusahaan asuransi')}
-          summary={preferredInsurer ? preferredInsurer.name : t('Optional (required for branded PDF)', 'Opsional (wajib untuk PDF berlogo)')}
-          defaultOpen={isQuoteMode}
+          summary={
+            loadingInsurers
+              ? t('Loading active insurers…', 'Memuat penanggung aktif…')
+              : preferredInsurer
+                ? preferredInsurer.name
+                : t('Optional (required for branded PDF)', 'Opsional (wajib untuk PDF berlogo)')
+          }
+          defaultOpen
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {insurers.map(ins => {
-              const selected = preferredInsurerId === ins.id;
-              const accent = normalizeAccent(ins.accent_color);
-              const bullets = normalizeBullets(ins.highlight_bullets);
-              return (
-                <button
-                  key={ins.id}
-                  type="button"
-                  onClick={() => setPreferredInsurerId(selected ? '' : ins.id)}
-                  aria-pressed={selected}
-                  data-pressable
-                  className="clay-tile !p-3 text-left"
-                  style={{ '--clay-accent': accent } as React.CSSProperties}
-                >
-                  <span className="clay-accent-bar" aria-hidden />
-                  <div className="flex items-center gap-2.5">
-                    <div className="clay-icon-well !w-9 !h-9">
-                      {ins.logo_url ? (
-                        <img src={ins.logo_url} alt={`Logo ${ins.name ?? 'asuransi'}`} className="h-full w-full object-contain p-1" loading="lazy" />
-                      ) : (
-                        <ClayIcon icon={ins.icon} size={16} />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">{ins.name}</p>
-                      <p className="text-[10px] text-ds-ink3 truncate">{bullets[0] ?? ins.description ?? ins.code ?? ''}</p>
-                    </div>
-                    {selected && <Check size={14} className="text-emerald-600 shrink-0" />}
-                  </div>
-                </button>
-              );
-            })}
+          <div className="pt-1.5">
+            <B2BInsurerPicker
+              insurers={insurers}
+              selectedId={preferredInsurerId}
+              onSelect={setPreferredInsurerId}
+              lang={lang}
+              loading={loadingInsurers}
+              disabled={submitting}
+              compact
+            />
           </div>
         </StepInfoDrawer>
       )}
