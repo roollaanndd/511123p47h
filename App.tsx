@@ -29,26 +29,9 @@ import { verifySecurityIntegrity } from './services/security';
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
 
-// ── Effective app list (role-authoritative) ──────────────────────────────────
-// Dipindah ke src/app/routeHelpers.ts (v2.8.9) supaya App.tsx, isolation.tsx,
-// dan selector memakai satu aturan yang sama — termasuk kebijakan baru: agen
-// tidak pernah mendapatkan app pelanggan dari allowed_apps (arahan owner:
-// pastikan agen tidak berpindah ke app nasabah).
 const effectiveApps = effectiveAppsFor;
 
-// Decide where to route a signed-in user.
-// 1. If the effective app list has 2+ entries → '/select-app' (multi-app selector)
-// 2. Else if it has 1 entry → that app
-// 3. Else fall back to role-based routing (no allowed_apps at all)
 const rolePath = (user: any) => {
-  // B2B_CLIENT deliberately bypasses the allowed_apps/multi-app-selector
-  // system entirely (see effectiveApps' own comment above: its role-derived
-  // app id is CUSTOMER, specifically so the union below never grants it
-  // /agapps). That same collapse means the allowed.length===1 branch below
-  // sees a plain 'CUSTOMER' app id for a B2B_CLIENT too and would send it to
-  // /custapp — never actually broken (b2b.tsx's signed-in catch-all claims
-  // any pathname for this role regardless), but the URL bar showed the
-  // wrong portal. Special-cased here, before effectiveApps ever runs.
   if (user?.role === UserRole.B2B_CLIENT) return '/b2bapps';
   const allowed = effectiveApps(user);
   if (allowed.length > 1) return '/select-app';
@@ -60,31 +43,16 @@ const rolePath = (user: any) => {
     if (app === 'AGENT') return '/agapps';
     return '/custapp';
   }
-  // Legacy single-role routing (unreachable with effectiveApps, kept as a guard)
   const role = user?.role;
   return ADMIN_ROLES.includes(role) ? '/admin'
     : role === UserRole.OPERATOR ? '/operatorapp'
     : role === UserRole.MARKETING ? '/marketingapp'
     : role === UserRole.AGENT ? '/agapps'
-    // FIX 2026-11-05: B2B_CLIENT had no branch here — it fell through to
-    // '/custapp'. src/app/routes/b2b.tsx's signed-in catch-all (B2BRoutes)
-    // claims ANY pathname for a B2B_CLIENT regardless, so this never broke
-    // functionality, but the URL bar showed the wrong portal after login —
-    // confusing, and the one thing a dedicated B2B login screen should get
-    // right.
     : role === UserRole.B2B_CLIENT ? '/b2bapps' : '/custapp';
 };
 
-// Public standalone pages that must NEVER be hijacked by the post-login
-// portal redirect. A logged-in agent scanning the QR on their own quotation
-// PDF lands on /q/{code} — redirecting them to their portal breaks the QR
-// flow entirely (the reported "QR goes to the app" bug).
 const isPublicStandalonePath = (path: string) =>
   /^\/(q|review)\//.test(path) || path.startsWith('/payment/');
-
-// Every route-level lazy import moved to src/app/routes/* — App no longer
-// renders a single portal, page or gate itself; the dispatcher there owns
-// them (and each module keeps its own Suspense fallbacks).
 
 const detectLang = (): Language => {
   const s = localStorage.getItem('SUREPATH_LANG');
@@ -124,9 +92,6 @@ function cacheTcLocally(userId: string): void {
 }
 
 type AppProps = {
-  /** Phase-2 role entries: pin the boot route (e.g. '/custapp') instead of
-   *  seeding it from window.location.pathname. Omitted by the universal
-   *  shell — behaviour is then byte-identical to the pre-phase-2 app. */
   initialRoute?: string;
 };
 
@@ -141,11 +106,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
   );
   const [oauthLoading, setOauthLoading] = useState(() => {
     if (typeof window === 'undefined') return false;
-    // Exact param match — a naive substring check on the raw query string
-    // (previously `.includes('code=')`) false-positives on any unrelated
-    // param ending in "code" (promo_code, referral_code, agent_code, all
-    // used elsewhere in this app), leaving oauthLoading stuck true for
-    // users who never went through an OAuth redirect at all.
     const recoveryHash = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
     return new URLSearchParams(window.location.search).has('code')
       || (window.location.hash.includes('access_token=') && !recoveryHash);
@@ -154,36 +114,23 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const [lang, setLang]           = useState<Language>(detectLang);
   const [entryUser, setEntryUser] = useState<{ name: string } | null>(null);
   const [currentPath, setCurrentPath] = useState(() => initialRoute ?? window.location.pathname);
-  // An authenticated user with no profile yet, waiting to pick an account
-  // type. Reached from Google OAuth, email OTP, or any other sign-in that
-  // carries no role — not OAuth-only, hence the name.
   const [pendingRoleUser, setPendingRoleUser] = useState<{ id: string; name: string; email: string; intendedRole?: 'CUSTOMER' | 'AGENT' } | null>(null);
   const [showTc, setShowTc] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  // v2.9.16 — kunci PIN agen. `pinChecking` mencegah portal sempat terlihat
-  // sebelum status PIN dari gateway selesai dimuat.
   const [pinGate, setPinGate] = useState<{ mode: 'setup' | 'unlock'; userId: string } | null>(null);
   const [pinChecking, setPinChecking] = useState(false);
   const agentUserId = currentUser?.role === UserRole.AGENT
     ? String(currentUser.id ?? currentUser.supabaseId ?? '')
     : '';
 
-  // Prefer the CMS-managed OJK rate set over the compiled-in defaults, if one
-  // is active — falls back silently to services/ojkRates.ts's built-in values.
   useEffect(() => {
     getActiveOjkRateSet().then(row => { if (row) applyOjkRateSet(row as any); }).catch(() => {});
   }, []);
 
-  // Same pattern for the B2B bulk-fleet-specific rates (pickup/truck, heavy
-  // equipment, discounts, admin fees, min premium) — calcBulkPremium falls
-  // back silently to services/b2bFleetRating.ts's built-in defaults if no
-  // admin-edited set is active yet.
   useEffect(() => {
     getActiveB2BFleetRateConfig().then(row => { if (row) setActiveBulkRateConfig(row.rates); }).catch(() => {});
   }, []);
 
-  // Harga kendaraan dikelola di CMS. Muat sekali saat boot, lalu segarkan saat
-  // app kembali fokus supaya perubahan admin tidak menunggu reload penuh.
   useEffect(() => {
     void initVehicleOverrides();
     const refresh = () => { void initVehicleOverrides(true); };
@@ -196,8 +143,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     };
   }, []);
 
-  // Security integrity check — verifikasi fungsi auth penting tidak
-  // telah dimodifikasi di runtime. Hanya run sekali di client.
   useEffect(() => {
     if (typeof window !== 'undefined') {
       void verifySecurityIntegrity();
@@ -227,7 +172,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     loadCustomProducts();
   }, []);
 
-  // Apply saved UI scale on mount
   useEffect(() => {
     const scale = parseFloat(localStorage.getItem('sp_ui_scale') ?? '1');
     if (!isNaN(scale) && scale !== 1) {
@@ -238,8 +182,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const navigate = useCallback((path: string) => {
     window.history.pushState({}, '', path);
     setCurrentPath(path);
-    // Scroll to top on route change — without this, footer links appear
-    // broken because the viewport stays pinned at the bottom of the page.
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -249,16 +191,12 @@ const App = ({ initialRoute }: AppProps = {}) => {
       const spUser = await getAgentByEmail(user.email).catch(() => null);
       if (spUser) enrichedUser = { ...user, supabaseId: spUser.id, agent_code: spUser.agent_code };
     }
-    // Login email/password sudah membuktikan identitas. Tandai kunci PIN
-    // terbuka untuk sesi baru; status PIN tetap dicek ulang dari gateway.
-    // Kalau PIN belum dibuat, efek pengecek tetap memunculkan layar setup.
     if (enrichedUser.role === UserRole.AGENT) {
       const freshAgentId = String(enrichedUser.id ?? enrichedUser.supabaseId ?? '');
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
     }
     setEntryUser({ name: enrichedUser.name?.split(' ')[0] || 'Pengguna' });
 
-    // ── Analytics: identify the user + fire login event ────────────────────
     try {
       const { setUserId, track } = await import('./services/analytics');
       setUserId(enrichedUser.id ?? enrichedUser.supabaseId ?? '', {
@@ -268,24 +206,12 @@ const App = ({ initialRoute }: AppProps = {}) => {
       track('login', { role: enrichedUser.role, method: enrichedUser.method ?? 'email' });
     } catch { /* analytics is non-blocking */ }
 
-    // Note: Lock-screen push notifications (FCM) are deferred to a future
-    // sprint. In-app notifications (bell icon) work without Firebase.
-
     setTimeout(() => {
-      // Tag the session with the current app version so we can detect
-      // stale sessions on next load and force a refresh (see useEffect below).
       const userWithVersion = { ...enrichedUser, __appVersion: APP_VERSION };
       setCurrentUser(userWithVersion);
       localStorage.setItem(SESSION_KEY, JSON.stringify(userWithVersion));
       setAppMode(true);
-      // Keep the visitor on public standalone pages (/q/, /review/, /payment/)
-      // — only route to the portal from regular entry points.
       if (!isPublicStandalonePath(window.location.pathname)) {
-        // v2.8.1 — Hormati layar login tempat pengguna masuk. /b2bapps satu-
-        // satunya layar login per-portal dengan gate peran sendiri: klien B2B
-        // dan MASTER_ADMIN (mode pantau) yang mengetik kredensialnya di sana
-        // berharap mendarat di portal B2B — bukan dipantulkan rolePath ke
-        // CMS admin. Entry path lain tetap memakai rolePath.
         const entryPath = window.location.pathname;
         const b2bEntryEligible = userWithVersion.role === UserRole.B2B_CLIENT ||
                                  userWithVersion.role === UserRole.MASTER_ADMIN;
@@ -306,26 +232,15 @@ const App = ({ initialRoute }: AppProps = {}) => {
     injectVercelAnalytics({ mode: 'auto' });
     seedDatabase().catch(console.error);
     const saved = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
-    // Tracks whether a cached session was restored successfully, so we know
-    // below whether to fall through to the fresh Supabase Auth listener
-    // (which is also what resolves oauthLoading — including its 10s safety
-    // timeout — for anyone who doesn't end up with a restored session).
     let sessionRestored = false;
     if (saved) {
       try {
         const user = JSON.parse(saved);
-        // ── Version-gated session refresh ──────────────────────────────────
-        // If the saved session's app version doesn't match the current
-        // APP_VERSION, the session shape may be stale (e.g., missing
-        // allowed_apps in v1.19.0). Clear it and let the Supabase Auth
-        // listener rebuild the session from the gateway profile.
         const savedVersion = (user as any)?.__appVersion;
         if (savedVersion && savedVersion !== APP_VERSION) {
           console.warn(`[SurePath] Session version mismatch (${savedVersion} → ${APP_VERSION}), clearing session for refresh.`);
           localStorage.removeItem(SESSION_KEY);
           sessionStorage.removeItem(SESSION_KEY);
-          // Don't set currentUser — fall through to the Supabase Auth
-          // listener below (sessionRestored stays false).
         } else {
           sessionRestored = true;
           setCurrentUser(user);
@@ -337,17 +252,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
               .then((tcAccepted) => { if (tcAccepted) { cacheTcLocally(restoredId); } else { setShowTc(true); } })
               .catch(() => {});
           }
-          // ── Background profile refresh ──────────────────────────────────
-          // Fetch the latest profile from the gateway (in case allowed_apps
-          // or other fields changed server-side since the session was saved).
-          // Non-blocking — the UI renders immediately with the cached session.
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
               .then(({ data, error }: any) => {
                 if (!error && data) {
-                  // Sync every field the portals render from the session object.
-                  // Tier/commission_rate/name used to be missing here, so admin
-                  // changes only reached agents after a full logout/login.
                   const refreshedUser = {
                     ...user,
                     allowed_apps: (data as any).allowed_apps ?? null,
@@ -361,10 +269,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
                   };
                   setCurrentUser(refreshedUser);
                   localStorage.setItem(SESSION_KEY, JSON.stringify(refreshedUser));
-                  // A cached session can leave a user on the wrong portal after
-                  // their server-side role/app access changes. Reconcile portal
-                  // routes with the freshly verified profile instead of rendering
-                  // CustomerPortal as the catch-all for a stale /custapp path.
                   const activePath = (initialRoute ?? window.location.pathname).replace(/\/+$/, '') || '/';
                   const desiredPath = rolePath(refreshedUser);
                   if (['/custapp', '/agapps', '/agentapp', '/select-app'].includes(activePath) && activePath !== desiredPath) {
@@ -389,17 +293,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if (new URLSearchParams(window.location.search).has('code') || window.location.hash.includes('access_token=')) {
           window.history.replaceState({}, '', window.location.pathname);
         }
-        // Single retrying fetch that distinguishes "no profile" (404) from
-        // transient failures (5xx / network). This is the guard that prevents
-        // the "loading → back to login" loop that could otherwise send an
-        // existing partner through the role picker after a network hiccup.
         const result = await fetchMyProfileForLogin();
         setOauthLoading(false);
         if ('profile' in result && result.profile) {
           const profile = result.profile;
-          // FIX v1.42.0: fail-closed — if T&C status fetch errors, show the T&C modal.
-          // Previously this was fail-open (`.catch(() => true)`) which let users bypass
-          // legal consent on any network blip.
           const tcAccepted = isTcCachedLocally(profile.id)
             || await getUserTcStatus(profile.id).catch(() => false);
           if (tcAccepted) { cacheTcLocally(profile.id); }
@@ -412,13 +309,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
             allowed_apps: (profile as any).allowed_apps ?? null,
           });
         } else if (result.noProfile) {
-          // Server explicitly confirmed no sp_users row for this auth ID.
-          //
-          // Email/password signup already recorded the chosen account type in
-          // the Supabase Auth metadata, and that metadata is what survives the
-          // email-confirmation round trip (possibly on another device). Honor
-          // it instead of asking again — re-asking here would let someone who
-          // registered as Mitra land back on the picker and answer Nasabah.
           const metaRole = String(u.user_metadata?.role ?? '').toUpperCase();
           const entryPath = initialRoute ?? window.location.pathname;
           const entryRole: 'AGENT' | 'CUSTOMER' | null = entryPath === '/agapps' ? 'AGENT' : entryPath === '/custapp' ? 'CUSTOMER' : null;
@@ -446,18 +336,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
               });
               return;
             }
-            // Creation failed — fall through to the picker rather than
-            // stranding them; it calls ensure_profile again with a role.
           }
 
-          // No account type on record: this sign-in carried none (Google
-          // OAuth, and any other method without signup metadata). Ask.
           setPendingRoleUser({ id: u.id, name: displayName, email: u.email!, intendedRole: entryRole ?? undefined });
         } else {
-          // Transient error (5xx, network, timeout). Do NOT show the role
-          // picker — that would risk creating a wrong-role profile for an
-          // existing user. Sign them out of the failed session so they can
-          // retry cleanly, and surface an error on the login screen.
           console.error('Profile lookup failed transiently:', (result as { lastError?: string }).lastError);
           setLoginError(
             'Tidak bisa memuat profil kamu. Cek koneksi lalu coba masuk lagi.'
@@ -479,18 +361,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
         }
       });
 
-      // Safety valve for a sign-in that never resolves. It must not fire while
-      // a profile lookup is still running: dropping to AuthGate mid-flight is
-      // how a brand-new OAuth user used to get a profile created underneath
-      // the role picker. AuthGate no longer creates one blindly, but keeping
-      // the guard honest also avoids a pointless flash of the login screen.
       const oauthTimeout = setTimeout(() => {
         if (!resolved) setOauthLoading(false);
       }, 10000);
       return () => { subscription.unsubscribe(); clearTimeout(oauthTimeout); };
     }
-    // initialRoute is a boot-only constant (a phase-2 role entry pins it once
-    // at mount); including it keeps the exhaustive-deps contract honest.
   }, [handleAuthSuccess, initialRoute]);
 
   const handleSetLang = useCallback((l: Language) => {
@@ -504,8 +379,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     return () => window.removeEventListener('popstate', fn);
   }, []);
 
-  // Apply the shared motion primitive when switching between any SurePath route.
-  // styles.css respects prefers-reduced-motion for this class.
   const previousPathRef = useRef(currentPath);
   useEffect(() => {
     if (previousPathRef.current === currentPath) return;
@@ -519,13 +392,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
     return () => window.clearTimeout(timeoutId);
   }, [currentPath]);
 
-  // SEO: apply per-route <title>/description/canonical/OG/JSON-LD on every route
-  // change. Without this every marketing/product/blog page inherited the
-  // homepage metadata from index.html (duplicate-content signal). See src/seo/seo.ts.
   useEffect(() => {
     applyDocumentHead(resolveSeo(currentPath));
-    // GA4's own page_view fires once per document load, so SPA navigations were
-    // invisible to it — report them here, after the head (and so the title) is set.
     trackPageView(currentPath.replace(/\/+$/, '') || '/');
   }, [currentPath]);
 
@@ -542,11 +410,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     };
   }, [currentUser?.id, currentUser?.role]);
 
-  // ── v2.9.16 — PIN agen + kunci idle 30 menit ─────────────────────────────
-  //
-  // Status PIN selalu dimuat ulang dari gateway: localStorage hanya menyimpan
-  // kapan terakhir aktif dan apakah layar sedang terkunci. Fail-closed — kalau
-  // gateway gagal, agen tetap melihat gate, bukan masuk ke portal.
   useEffect(() => {
     if (!agentUserId) { setPinChecking(false); setPinGate(null); return; }
     let cancelled = false;
@@ -567,9 +430,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     return () => { cancelled = true; };
   }, [agentUserId]);
 
-  // Aktivitas apa pun memperbarui cap waktu. Kalau jeda sudah ≥30 menit,
-  // kunci LEBIH DULU sebelum mencatat aktivitas, supaya event pertama setelah
-  // kembali (focus/klik) tidak menghapus penanda idle.
   useEffect(() => {
     if (!agentUserId) return;
     const lockIfIdle = () => {
@@ -596,9 +456,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     };
   }, [agentUserId]);
 
-  // Penanda "aplikasi sudah diunduh" hanya dikirim sekali per akun, dan hanya
-  // saat benar-benar berjalan sebagai PWA/native standalone — `appMode` tidak
-  // dipakai di sini karena ia juga bernilai true setelah login biasa.
   useEffect(() => {
     if (!agentUserId) return;
     const report = () => {
@@ -674,19 +531,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     new URLSearchParams(window.location.search).get('reset') === '1' ||
     new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
 
-  // ── Route splitting ──────────────────────────────────────────────────────
-  // Every branch that used to follow here — the recovery gate, the standalone
-  // payment/review/e-quotation pages, the insurer token flow, the public
-  // marketing pages, all three login gates and every portal catch-all — now
-  // lives behind src/app/routes/index.tsx, which restores the original
-  // if-chain order via one dispatcher component. Global pre-emptive states
-  // (splash, oauth loading, pending role selection, entry screen, T&C above)
-  // intentionally stayed in App.tsx: they depend on App state, not routes.
-  //
-  // rolePath is passed through as the ONLY routing authority. Do not swap in
-  // routeHelpers.rolePath here — it carries unwired default_app/active_app
-  // semantics, and switching to it silently would resurrect the "everyone
-  // lands in the customer app" class of bug fixed in v1.57.0.
   return (
     <AppRoutes
       pathname={pathname}
@@ -731,11 +575,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     />
   );
 };
-
-// ─── Wrap the entire App in the ToastProvider + ConfirmDialogProvider ────────
-// These two context providers power the new useToast() and useConfirmDialog()
-// hooks (components/ui/Toast.tsx, components/ui/ConfirmDialog.tsx). They must
-// wrap the entire app so any component can show a toast or confirm dialog.
 
 import { ToastProvider, ConfirmDialogProvider } from './components/ui';
 
