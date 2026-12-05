@@ -5,9 +5,10 @@
 // app's route. The choice is NOT persisted across sessions — boot routing
 // always re-derives from role + allowed_apps (resolvePortalPath).
 
-import React, { useState } from 'react';
-import { ArrowRight, LogOut } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, LogOut, ShieldCheck } from 'lucide-react';
 import { moduleIcon } from './shared/ModuleIcon';
+import { AdminStyles, triggerAdminRipple } from './admin/dashboard/ui';
 
 type AppId = 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'ADMIN' | 'MARKETING';
 
@@ -25,7 +26,6 @@ const APPS: Array<{
   label: string;
   desc: string;
   Icon: React.FC<any>;
-  color: string;
   bg: string;
 }> = [
   {
@@ -33,106 +33,113 @@ const APPS: Array<{
     label: 'Customer App',
     desc: 'Beli polis, klaim, lacak proteksi Anda',
     Icon: moduleIcon('home'),
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-50 dark:bg-emerald-950/30',
+    bg: 'bg-ds-admin-lime-tint',
   },
   {
     id: 'AGENT',
     label: 'Agent App',
     desc: 'Buat penawaran, kelola nasabah, komisi',
     Icon: moduleIcon('agents'),
-    color: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-50 dark:bg-blue-950/30',
+    bg: 'bg-ds-admin-lime-tint',
   },
   {
     id: 'OPERATOR',
     label: 'Operator App',
     desc: 'Approve polis, klaim, verifikasi agen',
     Icon: moduleIcon('ops_console'),
-    color: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-50 dark:bg-amber-950/30',
+    bg: 'bg-ds-admin-lime-tint',
   },
   {
     id: 'ADMIN',
     label: 'Admin CMS',
     desc: 'Kelola produk, rates, users, laporan',
     Icon: moduleIcon('settings'),
-    color: 'text-purple-600 dark:text-purple-400',
-    bg: 'bg-purple-50 dark:bg-purple-950/30',
+    bg: 'bg-ds-admin-lime-tint',
   },
   {
     id: 'MARKETING',
     label: 'Marketing App',
     desc: 'CRM, KPI tim sales, dan pipeline mitra',
     Icon: moduleIcon('analytics'),
-    color: 'text-rose-600 dark:text-rose-400',
-    bg: 'bg-rose-50 dark:bg-rose-950/30',
+    bg: 'bg-ds-admin-lime-tint',
   },
 ];
 
 const AppSelector: React.FC<AppSelectorProps> = ({ user, apps, onSelect, onLogout }) => {
   const allowedApps: string[] = apps ?? (Array.isArray(user?.allowed_apps) ? user.allowed_apps : []);
   const visibleApps = APPS.filter(a => allowedApps.includes(a.id));
-  const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <div className="min-h-screen bg-ds-bg dark:bg-[#080B12] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sora">
+    <div className="min-h-screen bg-ds-bg dark:bg-[#080B12] flex flex-col items-center justify-center p-5 sm:p-8 relative overflow-x-hidden font-sora">
+      <AdminStyles />
       <div aria-hidden className="sp-ambient" />
 
-      {/* Header */}
-      <div className="relative z-10 text-center mb-8">
-        <div className="w-16 h-16 rounded-2xl sp-glass mx-auto mb-4 flex items-center justify-center">
-          <img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-11 h-12 object-contain" />
+      <div className="relative z-10 w-full max-w-md space-y-5">
+        {/* Greeting hero — aligned with Admin Dashboard */}
+        <section
+          className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md"
+          style={{ background: 'var(--ds-admin-hero, linear-gradient(125deg, #0b3329 0%, #0f3d31 52%, #076653 100%))' }}
+        >
+          <div
+            aria-hidden
+            className="absolute -right-10 -top-12 h-36 w-36 rounded-full pointer-events-none"
+            style={{ background: 'radial-gradient(circle, rgba(227,239,38,0.16) 0%, transparent 66%)' }}
+          />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/12 border border-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+              <img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-9 h-10 object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-lime">
+                Selamat datang kembali
+              </p>
+              <h1 className="text-2xl font-black tracking-tight mt-0.5 truncate">
+                {user?.name?.split(' ')[0] ?? 'Pengguna'}
+              </h1>
+              <p className="text-xs text-white/80 mt-1 leading-relaxed">
+                Pilih ruang kerja yang ingin Anda buka.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* App cards */}
+        <div className="space-y-3">
+          {visibleApps.map(({ id, label, desc, Icon, bg }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={(e) => { triggerAdminRipple(e); onSelect(id); }}
+              className="adm-ripple adm-press group w-full flex items-center gap-4 p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:border-ds-admin-forest/45 hover:shadow-ds-md transition-all duration-200"
+            >
+              <div className={`w-12 h-12 rounded-xl ${bg} flex items-center justify-center shrink-0`}>
+                <Icon size={34} />
+              </div>
+              <div className="flex-1 text-left min-w-0">
+                <p className="text-sm font-black text-ds-ink">{label}</p>
+                <p className="text-xs text-ds-ink3 mt-0.5 truncate">{desc}</p>
+              </div>
+              <ArrowRight size={18} className="text-ds-ink3 shrink-0 transition-transform group-hover:translate-x-1 group-hover:text-ds-admin-forest" />
+            </button>
+          ))}
         </div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3">
-          Selamat datang kembali
-        </p>
-        <h1 className="text-2xl font-black tracking-tight text-ds-ink mt-1">
-          {user?.name?.split(' ')[0] ?? 'Pengguna'}
-        </h1>
-        <p className="text-xs text-ds-ink3 mt-2 max-w-xs">
-          Anda memiliki akses ke beberapa aplikasi. Pilih yang ingin Anda buka.
-        </p>
-      </div>
 
-      {/* App cards */}
-      <div className="relative z-10 w-full max-w-md space-y-3">
-        {visibleApps.map(({ id, label, desc, Icon, bg }) => (
+        {/* Logout + footer */}
+        <div className="flex flex-col items-center gap-3 pt-2">
           <button
-            key={id}
-            onClick={() => onSelect(id)}
-            onMouseEnter={() => setHovered(id)}
-            onMouseLeave={() => setHovered(null)}
-            className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 active:scale-[0.98] ${
-              hovered === id
-                ? 'border-emerald-400 dark:border-emerald-500 shadow-ds-md'
-                : 'border-ds-border bg-ds-card'
-            }`}
-            style={{ background: hovered === id ? undefined : 'var(--ds-card)' }}
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); onLogout(); }}
+            className="adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-ds-ink3 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
           >
-            <div className={`w-12 h-12 rounded-xl ${bg} flex items-center justify-center shrink-0`}>
-              <Icon size={36} />
-            </div>
-            <div className="flex-1 text-left min-w-0">
-              <p className="text-sm font-black text-ds-ink">{label}</p>
-              <p className="text-xs text-ds-ink3 mt-0.5 truncate">{desc}</p>
-            </div>
-            <ArrowRight size={18} className="text-ds-ink3 shrink-0" />
+            <LogOut size={13} /> Keluar
           </button>
-        ))}
+
+          <p className="inline-flex items-center gap-1.5 text-2xs text-ds-ink3 font-bold uppercase tracking-widest">
+            <ShieldCheck size={12} className="text-ds-admin-forest" />
+            SurePath · PT Ruang Proteksi Indonesia
+          </p>
+        </div>
       </div>
-
-      {/* Logout */}
-      <button
-        onClick={onLogout}
-        className="relative z-10 mt-8 flex items-center gap-2 text-xs font-bold text-ds-ink3 hover:text-rose-500 transition-colors"
-      >
-        <LogOut size={12} /> Keluar
-      </button>
-
-      <p className="relative z-10 mt-6 text-[10px] text-ds-ink3 font-bold uppercase tracking-widest">
-        SurePath · PT Ruang Proteksi Indonesia
-      </p>
     </div>
   );
 };
