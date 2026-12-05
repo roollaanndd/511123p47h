@@ -177,6 +177,14 @@ Deno.serve(async (req) => {
     if (!orRes.ok) {
       const errText = await orRes.text();
       console.error('OpenRouter error:', orRes.status, errText);
+      if (orRes.status === 402) {
+        return json({
+          status: 'ERROR',
+          confidence: 0,
+          fields: {},
+          notes: 'Kredit AI OpenRouter habis (HTTP 402).',
+        } satisfies StnkOcrResponse, 402);
+      }
       return json({
         status: 'ERROR',
         confidence: 0,

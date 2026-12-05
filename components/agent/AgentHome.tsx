@@ -220,6 +220,23 @@ const AgentHome: React.FC<Props> = ({
 
       {/* ── Jual sekarang ────────────────────────────────────────────────── */}
       <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={1}>
+        <div className="grid grid-cols-3 gap-2 px-5 mb-3">
+          {[
+            { id: 'calc',  target: 'quotes:calc',  label: t('Calculator', 'Kalkulator'),  sub: t('1-screen OJK', 'Simulasi 1 layar') },
+            { id: 'quote', target: 'quotes:quote', label: t('Quick Quote', 'Penawaran'), sub: t('PDF & WA', 'PDF & WhatsApp') },
+            { id: 'buy',   target: 'quotes:buy',   label: t('Buy Policy', 'Beli Polis'), sub: t('Full order', 'Proses polis') },
+          ].map(shortcut => (
+            <button
+              key={shortcut.id}
+              type="button"
+              onClick={() => onNavigate(shortcut.target)}
+              className="ag-glass ag-glass--strong ag-press rounded-2xl px-2.5 py-2.5 text-left border border-emerald-950/10"
+            >
+              <span className="block text-xs font-extrabold truncate" style={{ color: 'var(--ag-ink)' }}>{shortcut.label}</span>
+              <span className="block text-[10px] truncate mt-0.5 opacity-70" style={{ color: 'var(--ag-ink)' }}>{shortcut.sub}</span>
+            </button>
+          ))}
+        </div>
         <div className="flex gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity' }}>
           {products.map(p => (
             <AgGlass

@@ -12,7 +12,7 @@
 import React from 'react';
 import {
   FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
-  TrendingUp, AlertTriangle, Car, CreditCard, BellRing,
+  TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
@@ -232,6 +232,9 @@ const B2BDashboard: React.FC<Props> = ({
           </div>
 
           <div className="relative flex items-center gap-2 flex-wrap flex-shrink-0">
+            <B2BButton variant="ghost" icon={Calculator} onClick={() => onNavigate('new-quote')}>
+              {t('Calculator & Quote', 'Kalkulator & Penawaran')}
+            </B2BButton>
             <B2BButton variant="primary" icon={Car} onClick={() => onNavigate('new-unit')}>
               {t('Unit Order', 'Order Unit')}
             </B2BButton>

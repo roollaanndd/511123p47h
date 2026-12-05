@@ -1820,6 +1820,9 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
         : code === 'RATE_LIMIT'
           ? t('Kita sudah ngobrol banyak jam ini 😅 Coba lagi sebentar lagi ya.',
               "We have chatted a lot this hour 😅 Please try again a little later.")
+        : code === 'CREDITS_EXHAUSTED'
+          ? t('Kuota/kredit layanan AI Pathy sedang habis. Tim admin SurePath perlu mengisi ulang kredit AI agar Pathy aktif kembali.',
+              'Pathy AI service credits are currently exhausted. The SurePath admin team needs to top up AI credits to restore Pathy.')
         : code === 'NOT_CONFIGURED'
           ? t('Layanan AI Pathy belum aktif di lingkungan ini. Sementara ini hubungi agen lewat WhatsApp ya.',
               'Pathy AI is not enabled in this environment yet. Please reach an agent on WhatsApp for now.')

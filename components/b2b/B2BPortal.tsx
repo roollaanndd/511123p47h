@@ -31,6 +31,7 @@ import {
 } from './dashboard/ui';
 import B2BDashboard from './B2BDashboard';
 import B2BFleetCalendar from './B2BFleetCalendar';
+import type { B2BUnitDraft } from './B2BUnitOrder';
 
 const B2BNewSubmission  = lazy(() => import('./B2BNewSubmission'));
 const B2BUnitOrder      = lazy(() => import('./B2BUnitOrder'));
@@ -54,7 +55,7 @@ interface Props {
 type Section =
   | 'dashboard'
   | 'fleet'
-  | 'new-unit' | 'new-single' | 'new-bulk'
+  | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
   | 'quotes'
   | 'workshops'
@@ -79,6 +80,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const isMaster = client?.role === UserRole.MASTER_ADMIN;
 
   const [activeId, setActiveId] = useState<Section>('dashboard');
+  const [unitOrderDraft, setUnitOrderDraft] = useState<Partial<B2BUnitDraft> | null>(null);
   const [batchInitialFilter, setBatchInitialFilter] = useState<string>('ALL');
   const [darkMode, setDarkMode] = useDarkMode();
   const [submissions, setSubmissions] = useState<SpB2BSubmission[]>([]);
@@ -192,7 +194,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       setActiveId('batches');
       return;
     }
-    if (id === 'new-order') { setActiveId('new-unit'); return; }
+    if (id === 'new-order' || id === 'new-unit') { setUnitOrderDraft(null); setActiveId('new-unit'); return; }
     if (id === 'history')   { setBatchInitialFilter('ALL'); setActiveId('batches'); return; }
     if (id === 'batches')   { setBatchInitialFilter('ALL'); }
     setActiveId(id as Section);
@@ -212,6 +214,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       featured: true,
       groupLabel: t('Create', 'Aksi'),
       children: [
+        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran') },
         { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit') },
         { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal') },
         { id: 'new-single', label: t('Other Request', 'Pengajuan Lain') },
@@ -246,6 +249,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       case 'dashboard':   return [root, t('Dashboard', 'Dashboard')];
       case 'fleet':       return [root, t('Fleet Calendar', 'Kalender Armada')];
       case 'workshops':   return [root, crMonitor, t('Workshop directory', 'Direktori Bengkel')];
+      case 'new-quote':   return [root, crCreate, t('Calculator & Quote', 'Kalkulator & Penawaran')];
       case 'new-unit':    return [root, crCreate, t('Unit Order', 'Order Unit')];
       case 'new-single':  return [root, crCreate, t('Other Request', 'Pengajuan Lain')];
       case 'new-bulk':    return [root, crCreate, t('Bulk Import', 'Impor Massal')];
@@ -373,13 +377,32 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             onRetry={() => { void loadData(); }}
           />
         );
+      case 'new-quote':
+        return (
+          <Suspense fallback={<B2BPageSkeleton variant="form" />}>
+            <B2BUnitOrder
+              mode="quote"
+              clientId={client?.id ?? ''}
+              client={client}
+              onDone={() => handleSelect('dashboard')}
+              onUpgradeToOrder={(draft) => {
+                setUnitOrderDraft(draft);
+                setActiveId('new-unit');
+              }}
+              lang={lang}
+            />
+          </Suspense>
+        );
       case 'new-unit':
         return (
           <Suspense fallback={<B2BPageSkeleton variant="form" />}>
             <B2BUnitOrder
+              key={unitOrderDraft ? 'from-quote' : 'fresh'}
+              mode="order"
+              initialDraft={unitOrderDraft}
               clientId={client?.id ?? ''}
               client={client}
-              onDone={() => { void loadData(); handleSelect('batches'); }}
+              onDone={() => { setUnitOrderDraft(null); void loadData(); handleSelect('batches'); }}
               lang={lang}
             />
           </Suspense>

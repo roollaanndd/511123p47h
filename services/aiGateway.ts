@@ -80,7 +80,16 @@ async function callAiProxyFallback(
   extraMessages?: Array<{ role: 'user' | 'assistant'; content: string }>,
 ): Promise<AIResponse> {
   const { supabase } = await import('./db');
-  const { data: { session } } = await supabase.auth.getSession();
+  let { data: { session } } = await supabase.auth.getSession();
+  const expiresAtMs = session?.expires_at ? session.expires_at * 1000 : 0;
+  if (!session || (expiresAtMs && expiresAtMs - Date.now() < 60_000)) {
+    try {
+      const refreshed = await supabase.auth.refreshSession?.();
+      if (refreshed?.data?.session) session = refreshed.data.session;
+    } catch {
+      /* continue with existing session if refresh fails */
+    }
+  }
   const token = session?.access_token;
   if (!token) throw new Error('Silakan login terlebih dahulu untuk menggunakan asisten AI.');
 
@@ -90,6 +99,7 @@ async function callAiProxyFallback(
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
+      apikey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string) ?? '',
     },
     body: JSON.stringify({
       model: 'openai/gpt-4o-mini',
@@ -105,7 +115,13 @@ async function callAiProxyFallback(
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(body?.error ?? `AI proxy error (HTTP ${res.status})`);
+    const errMsg =
+      typeof body?.error === 'string'
+        ? body.error
+        : typeof body?.error?.message === 'string'
+          ? body.error.message
+          : `AI proxy error (HTTP ${res.status})`;
+    throw new Error(errMsg);
   }
 
   const content: string = body?.choices?.[0]?.message?.content ?? '';
