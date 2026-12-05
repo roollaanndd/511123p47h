@@ -3,6 +3,7 @@ import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
 import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
+import { TC_ACCEPTED_KEY, isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
 import {
   cachedPinConfigured, clearAgentPinSession, getAgentPinStatus, isAgentPinIdle,
@@ -69,27 +70,6 @@ const INITIAL_PRODUCTS = [
 ];
 
 const SESSION_KEY = 'SUREPATH_SESSION';
-const TC_ACCEPTED_KEY = 'sp_tc_accepted_ids';
-
-function isTcCachedLocally(userId: string): boolean {
-  try {
-    const raw = localStorage.getItem(TC_ACCEPTED_KEY);
-    if (!raw) return false;
-    const ids: string[] = JSON.parse(raw);
-    return ids.includes(userId);
-  } catch { return false; }
-}
-
-function cacheTcLocally(userId: string): void {
-  try {
-    const raw = localStorage.getItem(TC_ACCEPTED_KEY);
-    const ids: string[] = raw ? JSON.parse(raw) : [];
-    if (!ids.includes(userId)) {
-      ids.push(userId);
-      localStorage.setItem(TC_ACCEPTED_KEY, JSON.stringify(ids));
-    }
-  } catch {}
-}
 
 type AppProps = {
   initialRoute?: string;
@@ -250,7 +230,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
           // Only AGENT role users need to accept T&C, and only once per app version.
           if (restoredId && user.role === UserRole.AGENT && !isTcCachedLocally(restoredId)) {
             getUserTcStatus(restoredId)
-              .then((tcAccepted) => { if (tcAccepted) { cacheTcLocally(restoredId); } else { setShowTc(true); } })
+              .then((tcAccepted) => { if (tcAccepted) { cacheTcAcceptedId(restoredId); } else { setShowTc(true); } })
               .catch(() => {});
           } else if (restoredId && user.role !== UserRole.AGENT) {
             cacheTcLocally(restoredId);
@@ -304,7 +284,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
             ? (isTcCachedLocally(profile.id)
                 || await getUserTcStatus(profile.id).catch(() => false))
             : true;
-          if (tcAccepted) { cacheTcLocally(profile.id); }
+          if (tcAccepted) { cacheTcAcceptedId(profile.id); }
           else { setShowTc(true); }
           handleAuthSuccess({
             id: profile.id, name: profile.name, email: profile.email,
