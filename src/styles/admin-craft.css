@@ -1,0 +1,242 @@
+/* ==========================================================================
+ * SurePath Admin Craft Design System (`src/styles/admin-craft.css`)
+ *
+ * Scoped strictly to `.sp-admin-root` (imported by AdminPortal — never leaks
+ * into B2BLogin, Customer, Agent, Operator, Insurer, or Marketing portals).
+ *
+ * Implements the unified SurePath UI craft standard:
+ *  1. Perceptually uniform OKLCH palettes (light + dark) with sRGB fallbacks
+ *  2. Concentric border radii (`r_inner = max(6px, r_outer - pad)`)
+ *  3. Translucent alpha borders (`oklch(... / alpha)`)
+ *  4. Matched Lucide icon stroke weight (`--adm-icon-stroke: 1.75`)
+ *  5. Masked scroll edges (`mask-image: linear-gradient(...)`)
+ *  6. Multiply blending for insurer logo plates & ambient light layers
+ *  7. Dynamic viewport sizing (`100dvh`) + safe-area insets
+ *  8. Tactile animated click & OKLCH shimmer skeleton loading states
+ *  9. Full `prefers-reduced-motion: reduce` safety
+ * ========================================================================== */
+
+.sp-admin-root {
+  /* Concentric radius scale */
+  --adm-r-shell: 24px;
+  --adm-r-card: 20px;
+  --adm-r-pad: 12px;
+  --adm-r-inner: calc(var(--adm-r-card) - var(--adm-r-pad));
+  --adm-r-shell-inner: calc(var(--adm-r-shell) - var(--adm-r-pad));
+
+  /* Matched icon stroke weight calibrated to Admin typography */
+  --adm-icon-stroke: 1.75;
+
+  /* Dynamic viewport */
+  --adm-vh: 100vh;
+
+  /* sRGB fallbacks */
+  --adm-border-alpha: rgba(15, 39, 31, 0.09);
+  --adm-border-alpha-strong: rgba(7, 102, 83, 0.28);
+  --adm-inner-highlight: rgba(255, 255, 255, 0.72);
+  --adm-emerald: #076653;
+  --adm-emerald-soft: rgba(7, 102, 83, 0.11);
+  --adm-lime: #c8db21;
+  --adm-amber: #d97706;
+  --adm-rose: #e11d48;
+  --adm-blue: #2563eb;
+  --adm-skel-base: rgba(7, 102, 83, 0.07);
+  --adm-skel-peak: rgba(7, 102, 83, 0.16);
+  --adm-logo-plate: #f7faf8;
+  --adm-surface-glass: rgba(255, 255, 255, 0.86);
+  --adm-shadow-card: 0 12px 32px -22px rgba(11, 51, 41, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+@supports (color: oklch(0% 0 0)) {
+  .sp-admin-root {
+    --adm-border-alpha: oklch(0.24 0.04 168 / 0.10);
+    --adm-border-alpha-strong: oklch(0.46 0.11 168 / 0.30);
+    --adm-inner-highlight: oklch(1 0 0 / 0.76);
+    --adm-emerald: oklch(0.47 0.11 168);
+    --adm-emerald-soft: oklch(0.52 0.12 168 / 0.11);
+    --adm-lime: oklch(0.89 0.19 112);
+    --adm-amber: oklch(0.68 0.16 74);
+    --adm-rose: oklch(0.58 0.22 14);
+    --adm-blue: oklch(0.56 0.19 258);
+    --adm-skel-base: oklch(0.50 0.08 168 / 0.075);
+    --adm-skel-peak: oklch(0.52 0.11 168 / 0.175);
+    --adm-logo-plate: oklch(0.982 0.006 164);
+    --adm-surface-glass: oklch(0.996 0.003 164 / 0.86);
+    --adm-shadow-card: 0 12px 32px -22px oklch(0.22 0.05 168 / 0.20), inset 0 1px 0 oklch(1 0 0 / 0.76);
+  }
+
+  .dark .sp-admin-root {
+    --adm-border-alpha: oklch(0.88 0.03 168 / 0.11);
+    --adm-border-alpha-strong: oklch(0.72 0.13 166 / 0.36);
+    --adm-inner-highlight: oklch(0.96 0.02 168 / 0.07);
+    --adm-emerald: oklch(0.72 0.14 166);
+    --adm-emerald-soft: oklch(0.68 0.14 166 / 0.16);
+    --adm-lime: oklch(0.91 0.18 112);
+    --adm-amber: oklch(0.80 0.15 76);
+    --adm-rose: oklch(0.72 0.19 16);
+    --adm-blue: oklch(0.72 0.16 254);
+    --adm-skel-base: oklch(0.72 0.08 168 / 0.10);
+    --adm-skel-peak: oklch(0.74 0.12 166 / 0.22);
+    --adm-logo-plate: oklch(0.968 0.006 164);
+    --adm-surface-glass: oklch(0.20 0.024 168 / 0.84);
+    --adm-shadow-card: 0 16px 40px -22px oklch(0.05 0.02 168 / 0.68), inset 0 1px 0 oklch(0.96 0.02 168 / 0.07);
+  }
+}
+
+@supports (height: 100dvh) {
+  .sp-admin-root {
+    --adm-vh: 100dvh;
+  }
+}
+
+/* ── Dynamic viewport helpers ───────────────────────────────────────────── */
+.adm-dvh-full {
+  height: 100vh;
+  height: 100dvh;
+}
+.adm-dvh-max {
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+.adm-safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* ── Concentric radii ───────────────────────────────────────────────────── */
+.adm-concentric-shell {
+  --adm-r-outer: var(--adm-r-shell, 24px);
+  --adm-r-inset: 12px;
+  border-radius: var(--adm-r-outer);
+}
+.adm-concentric-card {
+  --adm-r-outer: var(--adm-r-card, 20px);
+  --adm-r-inset: var(--adm-r-pad, 12px);
+  border-radius: var(--adm-r-outer);
+}
+.adm-concentric-inner {
+  border-radius: max(6px, calc(var(--adm-r-outer, 20px) - var(--adm-r-inset, 12px)));
+}
+
+/* ── Alpha borders ──────────────────────────────────────────────────────── */
+.adm-alpha-border {
+  border: 1px solid var(--adm-border-alpha);
+}
+.adm-alpha-border-strong {
+  border: 1px solid var(--adm-border-alpha-strong);
+}
+.adm-alpha-divider {
+  border-color: var(--adm-border-alpha);
+}
+
+/* ── Matched Lucide icon stroke weight ──────────────────────────────────── */
+.sp-admin-root svg.lucide {
+  stroke-width: var(--adm-icon-stroke, 1.75);
+}
+
+/* ── Masked scroll edges ────────────────────────────────────────────────── */
+.adm-mask-x {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    #000 14px,
+    #000 calc(100% - 14px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    #000 14px,
+    #000 calc(100% - 14px),
+    transparent 100%
+  );
+}
+.adm-mask-r {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 20px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 20px),
+    transparent 100%
+  );
+}
+.adm-mask-y {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 10px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 10px,
+    #000 calc(100% - 12px),
+    transparent 100%
+  );
+}
+
+/* ── Multiply blending for logos & ambient depth ────────────────────────── */
+.adm-logo-stage {
+  background: var(--adm-logo-plate);
+  border: 1px solid var(--adm-border-alpha);
+}
+.adm-blend-logo {
+  mix-blend-mode: multiply;
+}
+.adm-blend-ambient {
+  mix-blend-mode: multiply;
+}
+.dark .sp-admin-root .adm-blend-ambient {
+  mix-blend-mode: screen;
+}
+
+/* ── OKLCH shimmer skeleton upgrade ─────────────────────────────────────── */
+.sp-admin-root .adm-skel {
+  background: linear-gradient(
+    100deg,
+    var(--adm-skel-base) 0%,
+    var(--adm-skel-peak) 42%,
+    var(--adm-skel-base) 82%
+  );
+  background-size: 720px 100%;
+  animation: adm-shimmer 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ── Futuristic interactive Admin card surface ──────────────────────────── */
+.adm-craft-card {
+  --adm-card-accent: var(--adm-emerald);
+  --adm-r-outer: 20px;
+  --adm-r-inset: 12px;
+  position: relative;
+  border-radius: var(--adm-r-outer);
+  border: 1px solid var(--adm-border-alpha);
+  box-shadow: var(--adm-shadow-card);
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease;
+}
+.adm-craft-card:hover {
+  border-color: color-mix(in oklch, var(--adm-card-accent) 42%, var(--adm-border-alpha));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-admin-root [data-pressable]:active {
+    transform: scale(0.972) translateY(0.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-admin-root .adm-skel,
+  .sp-admin-root .adm-craft-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

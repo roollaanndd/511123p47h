@@ -14,6 +14,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import PortalHeader from '../shared/PortalHeader';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
 import { AdminStyles } from '../admin/dashboard/ui';
 import { supabase } from '../../services/supabaseService';
@@ -177,6 +178,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
       {/* Main Content — smooth Admin-aligned page transitions */}
       <main className="relative z-10 pb-[calc(6rem+env(safe-area-inset-bottom))] min-h-screen" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
         <div className="max-w-4xl mx-auto">
+          <PlatformBroadcastBanner target="operator" wrapperClassName="px-4 pt-3" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}

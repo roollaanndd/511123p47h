@@ -32,6 +32,7 @@ import { buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN, TIER_COLOR, formatEndD
 import { parkRenewalPrefill } from '../../services/renewalHandoff';
 import ClaimTimeline from '../shared/ClaimTimeline';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { CLAIM_OPEN_EVENT } from '../../services/claimHandoff';
 import OrderDetailSheet from './OrderDetailSheet';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
@@ -727,6 +728,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
               {refreshing ? t('Refreshing…', 'Memuat ulang…') : t('Refresh data', 'Muat ulang data')}
             </button>
           </div>
+        )}
+        {!isFullscreen && (
+          <PlatformBroadcastBanner target="customer" wrapperClassName="px-4 pt-2 max-w-4xl mx-auto" />
         )}
         <Suspense fallback={<WizardLoader />}>
           <div key={activePage} className="sp-page-enter">

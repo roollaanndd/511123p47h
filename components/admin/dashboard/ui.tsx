@@ -13,6 +13,34 @@ import type { LucideIcon } from 'lucide-react';
 import { Search, ChevronRight, X, Clock, AlertTriangle } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
+/** Matched Lucide stroke weight calibrated for Admin typography. */
+export const ADMIN_ICON_STROKE = 1.75;
+
+/** Blurred icon swap primitive — smooth blur + scale + opacity morph on state changes. */
+export const AdminIconSwap: React.FC<{
+  swapKey: string;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ swapKey, children, className = '' }) => {
+  const reduce = useReducedMotion();
+  return (
+    <span className={`inline-flex items-center justify-center relative ${className}`}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={swapKey}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.72, filter: 'blur(4px)' }}
+          animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.72, filter: 'blur(4px)' }}
+          transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-flex items-center justify-center"
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+};
+
 const ADM_SPRING = { type: 'spring' as const, stiffness: 460, damping: 34, mass: 0.85 };
 
 /**
@@ -220,6 +248,32 @@ export const AdminSkeletonTable: React.FC<{ rows?: number; cols?: number }> = ({
             width={j === 0 ? '30%' : j === cols - 1 ? '10%' : '16%'}
           />
         ))}
+      </div>
+    ))}
+  </div>
+);
+
+export const AdminCardGridSkeleton: React.FC<{ count?: number; columnsClass?: string }> = ({
+  count = 4,
+  columnsClass = 'grid-cols-1 lg:grid-cols-2',
+}) => (
+  <div className={`grid ${columnsClass} gap-5`} role="status" aria-busy="true" aria-label="Memuat…">
+    {Array.from({ length: count }).map((_, i) => (
+      <div key={i} className="adm-concentric-card adm-alpha-border bg-ds-card2 p-6 space-y-4">
+        <div className="flex items-center gap-3.5">
+          <AdminSkeleton width={48} height={48} rounded="lg" className="flex-shrink-0" />
+          <div className="flex-1 min-w-0 space-y-2">
+            <AdminSkeleton width="55%" height={14} />
+            <AdminSkeleton width="35%" height={10} />
+          </div>
+          <AdminSkeleton width={64} height={24} rounded="full" />
+        </div>
+        <AdminSkeleton width="88%" height={11} />
+        <div className="flex gap-2">
+          <AdminSkeleton width={76} height={30} rounded="lg" />
+          <AdminSkeleton width={76} height={30} rounded="lg" />
+          <AdminSkeleton width={112} height={30} rounded="lg" />
+        </div>
       </div>
     ))}
   </div>

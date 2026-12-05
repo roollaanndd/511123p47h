@@ -23,6 +23,7 @@ import {
   type SpB2BSubmission, type SpB2BQuote, type SpB2BBatch, type SpNotification,
 } from '../../services/supabaseService';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { useDarkMode } from '../shared/theme';
 import '../../src/styles/b2b-craft.css';
 import {
@@ -597,6 +598,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             </button>
           }
         >
+          <PlatformBroadcastBanner target="b2b" className="mb-4 max-w-7xl mx-auto" />
           <PageTransition pageKey={activeId}>
             {renderContent()}
           </PageTransition>

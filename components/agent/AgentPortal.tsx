@@ -36,6 +36,7 @@ import AgentNetwork from './AgentNetwork';
 import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { SectionLabel } from '../shared/cards';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
@@ -548,6 +549,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
+            <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
             {dataLoadError && (
               <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
                 <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, ToggleLeft, ToggleRight, X, Save, Package, RefreshCw, Upload, Loader2, Copy, Check, Ban } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, ToggleLeft, ToggleRight, X, Save, Package, RefreshCw, Upload, Loader2, Copy, Check, Ban, Sparkles } from 'lucide-react';
 import { supabase, uploadInsurerLogo, callGateway } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
 import {
@@ -8,7 +8,10 @@ import {
 } from '../../services/ojkRates';
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerApiConfig from './InsurerApiConfig';
-import { CLAY_ICON_OPTIONS } from '../../services/clayTheme';
+import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
+import {
+  ADMIN_ICON_STROKE, AdminCardGridSkeleton, AdminIconSwap, AdminSkeletonTable,
+} from './dashboard/ui';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -73,19 +76,19 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 );
 
 const inputCls =
-  'bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500/50 w-full text-ds-ink';
+  'bg-ds-card2 adm-alpha-border rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500/50 w-full text-ds-ink transition-colors';
 
 const primaryBtn =
-  'bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl px-4 py-2.5 font-black text-xs uppercase tracking-widest transition-colors';
+  'bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl px-4 py-2.5 font-black text-xs uppercase tracking-widest transition-all active:scale-[0.97]';
 
 const secondaryBtn =
-  'bg-ds-card2 border border-ds-border hover:bg-ds-card2 text-ds-ink rounded-xl px-4 py-2.5 font-black text-xs uppercase tracking-widest transition-colors';
+  'bg-ds-card2 adm-alpha-border hover:bg-ds-card text-ds-ink rounded-xl px-4 py-2.5 font-black text-xs uppercase tracking-widest transition-all active:scale-[0.97]';
 
 const dangerBtn =
-  'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 hover:bg-rose-500 hover:text-white rounded-xl px-3 py-2 font-black text-xs transition-colors';
+  'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 hover:bg-rose-500 hover:text-white rounded-xl px-3 py-2 font-black text-xs transition-all active:scale-[0.97]';
 
 const editBtn =
-  'bg-ds-card2 border border-ds-border hover:bg-ds-card2 text-ds-ink2 rounded-xl px-3 py-2 font-black text-xs transition-colors';
+  'bg-ds-card2 adm-alpha-border hover:bg-ds-card text-ds-ink2 rounded-xl px-3 py-2 font-black text-xs transition-all active:scale-[0.97]';
 
 // ─── Rate Slider ──────────────────────────────────────────────────────────────
 
@@ -154,15 +157,15 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   onClose,
   children,
 }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div className="bg-ds-card border border-ds-border rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-y-auto">
-      <div className="flex items-center justify-between px-7 pt-7 pb-4 border-b border-ds-border">
+  <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="bg-ds-card adm-concentric-shell adm-alpha-border-strong w-full max-w-lg adm-dvh-max flex flex-col overflow-hidden shadow-2xl">
+      <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b adm-alpha-divider flex-shrink-0">
         <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">{title}</h2>
-        <button onClick={onClose} className="text-ds-ink3 hover:text-ds-ink transition-colors">
-          <X size={18} />
+        <button type="button" onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-xl text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors">
+          <X size={18} strokeWidth={ADMIN_ICON_STROKE} />
         </button>
       </div>
-      <div className="px-7 py-6">{children}</div>
+      <div className="px-7 py-6 overflow-y-auto adm-mask-y no-scrollbar">{children}</div>
     </div>
   </div>
 );
@@ -190,10 +193,12 @@ interface InsurerFormData {
 interface InsurerModalProps {
   initial?: SpInsurer;
   onSave: (data: InsurerFormData) => Promise<void>;
+  onLogoUpdated?: () => void;
   onClose: () => void;
 }
 
-const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onClose }) => {
+const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpdated, onClose }) => {
+  const toast = useToast();
   const [form, setForm] = useState<InsurerFormData>({
     name: initial?.name ?? '',
     code: initial?.code ?? '',
@@ -219,22 +224,36 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onClose })
     const file = e.target.files?.[0];
     if (!file || !initial) return;
     setLogoUploading(true);
-    const url = await uploadInsurerLogo(initial.id, file);
-    if (url) {
+    try {
+      const url = await uploadInsurerLogo(initial.id, file);
+      if (!url) {
+        toast.error('Gagal mengunggah file logo. Periksa format & ukuran gambar.');
+        return;
+      }
       // v2.9.15 — lewat gateway, bukan update RLS langsung.
-      await callGateway('admin_update_insurer', { insurer_id: initial.id, logo_url: url });
+      const { error } = await callGateway('admin_update_insurer', { insurer_id: initial.id, logo_url: url });
+      if (error) {
+        toast.error(`Gagal menyimpan logo penanggung: ${error}`);
+        return;
+      }
       setLogoUrl(url);
+      toast.success('Logo perusahaan disimpan');
+      onLogoUpdated?.();
+    } finally {
+      setLogoUploading(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
     }
-    setLogoUploading(false);
-    if (logoInputRef.current) logoInputRef.current.value = '';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.code.trim()) return;
     setSaving(true);
-    await onSave(form);
-    setSaving(false);
+    try {
+      await onSave(form);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -244,9 +263,9 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onClose })
           <div>
             <SectionLabel>Logo</SectionLabel>
             <div className="flex items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-ds-card2 border border-ds-border flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div className="adm-logo-stage adm-concentric-inner w-14 h-14 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                 {logoUrl ? (
-                  <img loading="lazy" src={logoUrl} alt={form.name} className="w-full h-full object-contain p-1.5" />
+                  <img loading="lazy" src={logoUrl} alt={form.name} className="adm-blend-logo w-full h-full object-contain" />
                 ) : (
                   <ModuleIcon id="insurers" size={30} />
                 )}
@@ -255,7 +274,9 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onClose })
                 className="hidden" onChange={handleLogoUpload} />
               <button type="button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}
                 className={`${secondaryBtn} flex items-center gap-1.5`}>
-                {logoUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                <AdminIconSwap swapKey={logoUploading ? 'up' : 'idle'}>
+                  {logoUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                </AdminIconSwap>
                 {logoUploading ? 'Mengupload...' : logoUrl ? 'Ganti Logo' : 'Upload Logo'}
               </button>
             </div>
@@ -818,7 +839,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
   };
 
   if (loading) {
-    return <p className="text-xs text-ds-ink3 py-4 text-center">Memuat produk...</p>;
+    return <div className="py-2"><AdminSkeletonTable rows={3} cols={6} /></div>;
   }
 
   return (
@@ -835,10 +856,10 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
       {products.length === 0 ? (
         <p className="text-xs text-ds-ink3 text-center py-3">Belum ada produk.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
+        <div className="overflow-x-auto adm-mask-r">
+          <table className="adm-table w-full text-[11px]">
             <thead>
-              <tr className="text-2xs font-black uppercase tracking-widest text-ds-ink3 border-b border-ds-border">
+              <tr className="text-2xs font-black uppercase tracking-widest text-ds-ink3 border-b adm-alpha-divider">
                 <th className="text-left py-2 pr-4">Produk</th>
                 <th className="text-left py-2 pr-4">Coverage</th>
                 <th className="text-left py-2 pr-4">Maks. Usia</th>
@@ -922,6 +943,8 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const toast = useToast();
+  const accent = normalizeAccent(insurer.accent_color, '#076653');
+  const bullets = normalizeBullets(insurer.highlight_bullets, 3);
 
   const handleAddProduct = async (data: ProductFormData) => {
     const { error } = await callGateway('admin_save_insurer_product', { ...data, insurer_id: insurer.id });
@@ -936,9 +959,17 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
   };
 
   return (
-    <div className={`bg-ds-card2 border border-ds-border rounded-[2rem] p-6 space-y-4 transition-all duration-300 ${
-      !insurer.is_active ? 'opacity-60' : ''
-    }`}>
+    <div
+      className={`adm-craft-card bg-ds-card2 p-6 space-y-4 overflow-hidden ${
+        !insurer.is_active ? 'opacity-65' : ''
+      }`}
+      style={{ '--adm-card-accent': accent } as React.CSSProperties}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{ background: `linear-gradient(90deg, ${accent}, color-mix(in oklch, ${accent} 45%, #10b981))` }}
+      />
       {showAddProduct && (
         <ProductModal
           insurerName={insurer.name}
@@ -949,9 +980,9 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
 
       {/* Header row */}
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+        <div className="adm-logo-stage adm-concentric-inner w-12 h-12 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
           {insurer.logo_url ? (
-            <img loading="lazy" src={insurer.logo_url} alt={insurer.name} className="w-full h-full object-contain p-1" />
+            <img loading="lazy" src={insurer.logo_url} alt={insurer.name} className="adm-blend-logo w-full h-full object-contain" />
           ) : (
             <ModuleIcon id="insurers" size={28} />
           )}
@@ -959,23 +990,41 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-black text-ds-ink text-sm leading-tight">{insurer.name}</h3>
-            <span className="text-2xs font-black uppercase tracking-widest bg-ds-card2 border border-ds-border text-ds-ink3 rounded-full px-2 py-0.5">
+            <span className="text-2xs font-black uppercase tracking-widest bg-ds-card adm-alpha-border text-ds-ink3 rounded-full px-2 py-0.5 font-mono">
               {insurer.code}
             </span>
+            {insurer.featured && (
+              <span className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 adm-alpha-border rounded-full px-2 py-0.5">
+                <Sparkles size={10} /> Unggulan
+              </span>
+            )}
           </div>
           {insurer.description && (
-            <p className="text-[11px] text-ds-ink3 mt-1 leading-snug">{insurer.description}</p>
+            <p className="text-[11px] text-ds-ink3 mt-1 leading-snug line-clamp-2">{insurer.description}</p>
+          )}
+          {bullets.length > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap mt-2">
+              {bullets.map((b, i) => (
+                <span key={i} className="text-2xs font-bold px-2 py-0.5 rounded-full bg-ds-card adm-alpha-border text-ds-ink2 truncate max-w-[200px]">
+                  • {b}
+                </span>
+              ))}
+            </div>
           )}
         </div>
         <button
+          type="button"
           onClick={() => onToggleActive(insurer)}
+          data-pressable
           className="flex-shrink-0 flex items-center gap-1.5 text-2xs font-black uppercase tracking-widest"
         >
-          {insurer.is_active ? (
-            <ToggleRight size={20} className="text-emerald-700 dark:text-emerald-400" />
-          ) : (
-            <ToggleLeft size={20} className="text-ds-ink3" />
-          )}
+          <AdminIconSwap swapKey={insurer.is_active ? 'on' : 'off'}>
+            {insurer.is_active ? (
+              <ToggleRight size={20} className="text-emerald-700 dark:text-emerald-400" />
+            ) : (
+              <ToggleLeft size={20} className="text-ds-ink3" />
+            )}
+          </AdminIconSwap>
           <span className={insurer.is_active ? 'text-emerald-700 dark:text-emerald-400' : 'text-ds-ink3'}>
             {insurer.is_active ? 'Aktif' : 'Nonaktif'}
           </span>
@@ -984,25 +1033,28 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
 
       {/* Actions */}
       <div className="flex items-center gap-2 flex-wrap">
-        <button onClick={() => onEdit(insurer)} className={editBtn}>
+        <button type="button" onClick={() => onEdit(insurer)} className={editBtn}>
           <Pencil size={10} className="inline mr-1" />Edit
         </button>
-        <button onClick={() => onDelete(insurer.id)} className={dangerBtn}>
+        <button type="button" onClick={() => onDelete(insurer.id)} className={dangerBtn}>
           <Trash2 size={10} className="inline mr-1" />Hapus
         </button>
         <button
+          type="button"
           onClick={() => setExpanded(v => !v)}
           className={`${secondaryBtn} flex items-center gap-1.5`}
         >
           <Package size={11} />
           Lihat Produk
-          {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+          <AdminIconSwap swapKey={expanded ? 'up' : 'down'}>
+            {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+          </AdminIconSwap>
         </button>
       </div>
 
       {/* Product accordion */}
       {expanded && (
-        <div className="pt-2 border-t border-ds-border">
+        <div className="pt-2 border-t adm-alpha-divider">
           <ProductTable
             key={refreshKey}
             insurerId={insurer.id}
@@ -1031,31 +1083,48 @@ const InsurerAdmin: React.FC = () => {
 
   const fetchInsurers = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase.from('sp_insurers').select('*').order('name');
-    setInsurers((data ?? []) as SpInsurer[]);
+    const { data, error } = await supabase.from('sp_insurers').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true });
+    if (error) {
+      toast.error(`Gagal memuat daftar asuransi: ${error.message}`);
+    } else {
+      setInsurers((data ?? []) as SpInsurer[]);
+    }
     setLoading(false);
-  }, []);
+  }, [toast]);
 
   useEffect(() => { fetchInsurers(); }, [fetchInsurers]);
 
   const toClayPayload = (data: InsurerFormData) => ({
     ...data,
+    name: data.name.trim(),
+    code: data.code.trim().toUpperCase(),
     accent_color: /^#[0-9a-fA-F]{6}$/.test(data.accent_color) ? data.accent_color : null,
     sort_order: Number(data.sort_order) || 0,
     highlight_bullets: data.highlight_bullets.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 5),
   });
 
   const handleAdd = async (data: InsurerFormData) => {
-    await callGateway('admin_create_insurer', toClayPayload(data) as any);
+    const { error } = await callGateway('admin_create_insurer', toClayPayload(data) as any);
+    if (error) {
+      toast.error(`Gagal menambah perusahaan asuransi: ${error}`);
+      return;
+    }
+    toast.success('Perusahaan asuransi berhasil ditambahkan');
     setShowAdd(false);
-    fetchInsurers();
+    await fetchInsurers();
   };
 
   const handleEdit = async (data: InsurerFormData) => {
     if (!editTarget) return;
-    await callGateway('admin_update_insurer', { insurer_id: editTarget.id, ...toClayPayload(data) });
+    const { error } = await callGateway('admin_update_insurer', { insurer_id: editTarget.id, ...toClayPayload(data) });
+    if (error) {
+      // Keep modal open so admin never loses edited values when save fails.
+      toast.error(`Gagal menyimpan perubahan asuransi: ${error}`);
+      return;
+    }
+    toast.success('Perubahan perusahaan asuransi berhasil disimpan');
     setEditTarget(null);
-    fetchInsurers();
+    await fetchInsurers();
   };
 
   const handleDelete = async (id: string) => {
@@ -1066,14 +1135,24 @@ const InsurerAdmin: React.FC = () => {
       cancelLabel: 'Batal',
     });
     if (!ok) return;
-    await callGateway('admin_delete_insurer', { insurer_id: id });
+    const { error } = await callGateway('admin_delete_insurer', { insurer_id: id });
+    if (error) {
+      toast.error(`Gagal menghapus perusahaan asuransi: ${error}`);
+      return;
+    }
     toast.success('Perusahaan asuransi dihapus');
-    fetchInsurers();
+    await fetchInsurers();
   };
 
   const handleToggleActive = async (ins: SpInsurer) => {
-    await callGateway('admin_update_insurer', { insurer_id: ins.id, is_active: !ins.is_active });
-    fetchInsurers();
+    const nextActive = !ins.is_active;
+    const { error } = await callGateway('admin_update_insurer', { insurer_id: ins.id, is_active: nextActive });
+    if (error) {
+      toast.error(`Gagal mengubah status asuransi: ${error}`);
+      return;
+    }
+    toast.success(nextActive ? `${ins.name} diaktifkan` : `${ins.name} dinonaktifkan`);
+    await fetchInsurers();
   };
 
   return (
@@ -1085,6 +1164,7 @@ const InsurerAdmin: React.FC = () => {
         <InsurerModal
           initial={editTarget}
           onSave={handleEdit}
+          onLogoUpdated={() => { void fetchInsurers(); }}
           onClose={() => setEditTarget(null)}
         />
       )}
@@ -1100,13 +1180,15 @@ const InsurerAdmin: React.FC = () => {
         {activeTab === 'insurers' && (
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={fetchInsurers}
               className={`${secondaryBtn} flex items-center gap-2`}
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
               Refresh
             </button>
             <button
+              type="button"
               onClick={() => setShowAdd(true)}
               className={`${primaryBtn} flex items-center gap-2`}
             >
@@ -1118,7 +1200,7 @@ const InsurerAdmin: React.FC = () => {
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex items-center gap-1 border-b border-ds-border">
+      <div className="adm-mask-x flex items-center gap-1 border-b adm-alpha-divider overflow-x-auto no-scrollbar">
         {([
           { id: 'insurers',      label: 'Perusahaan',    iconId: 'insurers' },
           { id: 'tokens',        label: 'Token Akses',   iconId: 'security' },
@@ -1128,8 +1210,9 @@ const InsurerAdmin: React.FC = () => {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+              className={`flex items-center gap-2 px-4 py-3 text-xs font-black uppercase tracking-widest border-b-2 transition-colors whitespace-nowrap ${
                 active
                   ? 'border-emerald-400 text-emerald-700 dark:text-emerald-400'
                   : 'border-transparent text-ds-ink3 hover:text-ds-ink2'
@@ -1146,16 +1229,16 @@ const InsurerAdmin: React.FC = () => {
       {activeTab === 'insurers' && (
         <>
           {/* Stats */}
-          <div className="flex items-center gap-6 flex-wrap">
-            <div className="bg-ds-card2 border border-ds-border rounded-2xl px-5 py-3">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="bg-ds-card2 adm-concentric-card adm-alpha-border px-5 py-3">
               <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Total</p>
               <p className="text-xl font-black text-ds-ink">{insurers.length}</p>
             </div>
-            <div className="bg-ds-card2 border border-ds-border rounded-2xl px-5 py-3">
+            <div className="bg-ds-card2 adm-concentric-card adm-alpha-border px-5 py-3">
               <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Aktif</p>
               <p className="text-xl font-black text-emerald-700 dark:text-emerald-400">{insurers.filter(i => i.is_active).length}</p>
             </div>
-            <div className="bg-ds-card2 border border-ds-border rounded-2xl px-5 py-3">
+            <div className="bg-ds-card2 adm-concentric-card adm-alpha-border px-5 py-3">
               <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Nonaktif</p>
               <p className="text-xl font-black text-rose-700 dark:text-rose-300">{insurers.filter(i => !i.is_active).length}</p>
             </div>
@@ -1163,7 +1246,7 @@ const InsurerAdmin: React.FC = () => {
 
           {/* Grid */}
           {loading ? (
-            <div className="text-center py-16 text-ds-ink3 text-sm font-bold">Memuat data...</div>
+            <AdminCardGridSkeleton count={4} />
           ) : insurers.length === 0 ? (
             <div className="text-center py-16 text-ds-ink3 text-sm font-bold">
               Belum ada perusahaan asuransi. Klik "Tambah Perusahaan" untuk memulai.
