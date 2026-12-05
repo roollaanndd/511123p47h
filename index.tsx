@@ -118,12 +118,6 @@ const root = createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      {/* No router here, deliberately. Routing is hand-rolled on the History
-          API in App.tsx: `currentPath` is seeded from window.location.pathname,
-          navigate() calls history.pushState, and a popstate listener keeps the
-          two in sync. This spot used to hold a <HashRouter> whose API nothing
-          in the app ever used — no Route, no Link, no hook — so it shipped
-          react-router-dom to every visitor on first load for nothing. */}
       <App />
     </ErrorBoundary>
   </React.StrictMode>
