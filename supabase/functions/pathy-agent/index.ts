@@ -34,7 +34,15 @@ import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { logPathyError } from '../_shared/pathyErrors.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
 import { loadRateSet } from '../_shared/ojk.ts';
-import { runTool, toolSchemas, type PathyCaller, type PathyCard, type PathyDocument, type PathyDocumentType, type ToolContext } from './tools.ts';
+import {
+  runTool,
+  toolSchemas,
+  type PathyCaller,
+  type PathyCard,
+  type PathyDocument,
+  type PathyDocumentType,
+  type ToolContext,
+} from './tools.ts';
 import { DOCUMENT_TYPES } from './common.ts';
 import { archiveDocuments } from './documents.ts';
 import { turnDisclaimer } from './disclaimers.ts';
@@ -56,7 +64,6 @@ const MAX_DOC_FIELD_CHARS = 500;
 // row_1..row_N berisi JSON; butuh anggaran field lebih besar dari dokumen OCR.
 const MAX_SHEET_FIELDS = 300;
 const MAX_SHEET_FIELD_CHARS = 700;
-
 // v2.8.0 — lampiran foto (vision). Klien mengirim data URI terkompresi; server
 // menginspeksinya lewat mesin vision Pathy (_shared/pathyVision.ts) SEBELUM
 // model utama berjalan, hasilnya menjadi dokumen virtual yang dibaca lewat
