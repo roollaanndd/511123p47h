@@ -320,20 +320,30 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   }, [agent?.id]);
 
   const [quoteDeepLink, setQuoteDeepLink] = useState<{
+    intent?: 'calculator' | 'quote' | 'buy' | null;
     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
     clientId?: string | null;
   }>({});
 
   const handleTabChange = (rawTarget: string) => {
     let tab = rawTarget;
-    if (rawTarget.startsWith('quotes:client:')) {
+    if (rawTarget === 'quotes:calc' || rawTarget === 'quotes:calculator') {
+      tab = 'quotes';
+      setQuoteDeepLink({ intent: 'calculator', product: null, clientId: null });
+    } else if (rawTarget === 'quotes:quote') {
+      tab = 'quotes';
+      setQuoteDeepLink({ intent: 'quote', product: null, clientId: null });
+    } else if (rawTarget === 'quotes:buy') {
+      tab = 'quotes';
+      setQuoteDeepLink({ intent: 'buy', product: null, clientId: null });
+    } else if (rawTarget.startsWith('quotes:client:')) {
       const cid = rawTarget.slice('quotes:client:'.length);
       tab = 'quotes';
-      setQuoteDeepLink({ clientId: cid || null, product: null });
+      setQuoteDeepLink({ intent: 'quote', clientId: cid || null, product: null });
     } else if (rawTarget.startsWith('quotes:')) {
       const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
       tab = 'quotes';
-      setQuoteDeepLink({ product: prod, clientId: null });
+      setQuoteDeepLink({ intent: 'quote', product: prod, clientId: null });
     } else {
       setQuoteDeepLink({});
     }
@@ -432,6 +442,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             onBack={() => handleTabChange('home')}
             agent={agent}
             quoteOnly
+            initialIntent={quoteDeepLink.intent ?? null}
             initialProduct={quoteDeepLink.product ?? null}
             initialClientId={quoteDeepLink.clientId ?? null}
           />
