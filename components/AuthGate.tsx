@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Eye, EyeOff, Mail, KeyRound, User,
   AlertCircle, Smartphone, Briefcase,
-  ArrowRight, Shield, CheckCircle2, RefreshCw, Building2
+  ArrowRight, Shield, CheckCircle2, RefreshCw, Building2,
+  FileText, Wallet, ShieldCheck, Sparkles, ShieldAlert,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SurePathLogo } from './Navbar';
 import { Language, UserRole } from '../types';
 import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
@@ -12,6 +14,8 @@ import { initializeGoogleButton } from '../services/googleAuth';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
 import { OjkBadge, EncryptionBadge } from './ui';
+import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from './shared/LoginSplitShell';
+import { triggerAdminRipple } from './admin/dashboard/ui';
 
 interface AuthGateProps {
   onAuthSuccess: (user: any) => void;
@@ -43,8 +47,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
   intendedRole,
 }) => {
   type AuthMode = 'LOGIN' | 'REGISTER' | 'CHECK_EMAIL' | 'FORGOT_PASSWORD' | 'FORGOT_SENT' | 'EMAIL_OTP_VERIFY' | 'RESET_PASSWORD';
+  const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<AuthMode>(initialMode as AuthMode);
   const [showPass, setShowPass]     = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [loading, setLoading]       = useState(false);
   const [resending, setResending]   = useState(false);
   const [error, setError]           = useState<string | null>(null);
@@ -476,383 +482,600 @@ const AuthGate: React.FC<AuthGateProps> = ({
     );
   }
 
-  // ── Design tokens (emerald brand) ──────────────────────────────────────
-  const GRAD = 'linear-gradient(135deg, #15803d 0%, #059669 58%, #f59e0b 140%)';
-  const inputCls = 'w-full h-12 pl-11 pr-4 rounded-full border border-white bg-white text-slate-900 text-sm placeholder:text-slate-400 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.35)] focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600 transition-all duration-150';
+  // ── Role-aware brand configuration (Agent Apps /agapps vs Customer /custapp) ──
+  const isAgentPortal = intendedRole === UserRole.AGENT;
+  const isCustomerPortal = intendedRole === UserRole.CUSTOMER;
+
+  const eyebrow = isAgentPortal
+    ? t('SurePath Partner Portal', 'Portal Mitra & Agen Resmi')
+    : isCustomerPortal
+    ? t('SurePath Customer Portal', 'Portal Nasabah SurePath')
+    : t('SurePath Digital Insurance', 'Asuransi Digital SurePath');
+
+  const portalTitle = mode === 'REGISTER'
+    ? (isAgentPortal
+      ? t('Join as a SurePath Partner', 'Daftar sebagai Mitra SurePath')
+      : t('Create your account', 'Buat akun kamu'))
+    : mode === 'FORGOT_PASSWORD' || mode === 'FORGOT_SENT'
+    ? t('Reset Password', 'Atur Ulang Password')
+    : mode === 'RESET_PASSWORD'
+    ? t('Create New Password', 'Buat Password Baru')
+    : isAgentPortal
+    ? t('Agent App Sign In', 'Masuk ke Agent App')
+    : isCustomerPortal
+    ? t('Customer Sign In', 'Masuk sebagai Nasabah')
+    : t('Welcome back', 'Selamat datang kembali');
+
+  const portalSubtitle = mode === 'REGISTER'
+    ? t('Join SurePath and protect what matters, in a few easy steps.', 'Gabung dengan SurePath, lindungi yang penting dalam beberapa langkah mudah.')
+    : isAgentPortal
+    ? t('Manage quotes, policies, and real-time commissions from one place.', 'Kelola penawaran, terbit polis, dan pantau komisi secara real-time.')
+    : t('Sign in to keep your protection moving forward.', 'Masuk untuk melanjutkan perlindungan dan pantau polis Anda.');
+
+  const heroHeadline = isAgentPortal ? (
+    <>
+      {t('Grow your insurance', 'Tumbuhkan bisnis')}
+      <br />
+      <span className="text-ds-admin-lime">
+        {t('business, faster.', 'asuransi Anda, lebih cepat.')}
+      </span>
+    </>
+  ) : (
+    <>
+      {t('Smart protection', 'Perlindungan cerdas')}
+      <br />
+      <span className="text-ds-admin-lime">
+        {t('without the paperwork.', 'tanpa proses rumit.')}
+      </span>
+    </>
+  );
+
+  const heroDescription = isAgentPortal
+    ? t(
+        'Issue 4-page quotation slips in seconds, track underwriting status, and withdraw commissions with complete transparency.',
+        'Buat slip penawaran 4 halaman dalam hitungan detik, pantau underwriting, dan cairkan komisi secara transparan.',
+      )
+    : t(
+        'Compare OJK-compliant rates, issue digital policies, and track claims in real time — all from your phone or desktop.',
+        'Bandingkan tarif resmi OJK, terbitkan polis digital, dan pantau klaim real-time dari satu aplikasi terpadu.',
+      );
+
+  const features = isAgentPortal
+    ? [
+        {
+          icon: <FileText size={17} />,
+          title: t('Instant 4-page Quotation Slips', 'Slip Penawaran PDF instan'),
+          desc: t('Calculate OJK rates, apply promo tiers, and share PDFs directly to clients.', 'Hitung tarif OJK, terapkan promo tier, dan kirim PDF langsung ke nasabah.'),
+        },
+        {
+          icon: <Wallet size={17} />,
+          title: t('Transparent Wallet & Commissions', 'Dompet & komisi transparan'),
+          desc: t('Monitor every policy commission, override tier, and withdrawal status live.', 'Pantau komisi setiap polis, override jaringan, dan status pencairan secara live.'),
+        },
+        {
+          icon: <ShieldCheck size={17} />,
+          title: t('Real-time Policy & Claim Tracking', 'Pantau polis & klaim real-time'),
+          desc: t('Follow every submission from survey photos to issued policy PDF.', 'Ikuti status pengajuan dari foto survey hingga polis PDF diterbitkan.'),
+        },
+      ]
+    : [
+        {
+          icon: <Sparkles size={17} />,
+          title: t('Instant OJK-compliant Quotes', 'Simulasi premi resmi OJK'),
+          desc: t('Transparent coverage comparison across trusted Indonesian insurers.', 'Perbandingan perlindungan transparan dari mitra asuransi tepercaya.'),
+        },
+        {
+          icon: <ShieldCheck size={17} />,
+          title: t('Digital Policy Vault 24/7', 'Polis digital siap akses 24/7'),
+          desc: t('Download certificates, endorsements, and renewal reminders anytime.', 'Unduh e-polis, endorsemen, dan pengingat perpanjangan kapan saja.'),
+        },
+        {
+          icon: <FileText size={17} />,
+          title: t('Guided Claims & Live Status', 'Pengajuan klaim terpandu'),
+          desc: t('Submit incident photos and monitor every step directly in the app.', 'Unggah bukti kejadian dan pantau progres klaim langsung dari aplikasi.'),
+        },
+      ];
+
+  const sessionLabel = isAgentPortal
+    ? 'Agent Session'
+    : isCustomerPortal
+    ? 'Customer Session'
+    : 'SurePath Session';
+
+  const inputCls = `${LOGIN_INPUT_CLS} pl-11 pr-4`;
+  const handleCapsCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')));
+  };
+
+  const viewKey = mode === 'LOGIN' || mode === 'REGISTER' ? 'AUTH_MAIN' : mode;
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-10 sm:py-12" style={{ fontFamily: "'Sora', sans-serif", background: 'linear-gradient(160deg, #fbfdf9 0%, #f3fbf6 48%, #fef9f0 100%)', paddingTop: 'max(2.5rem, env(safe-area-inset-top))', paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))' }}>
-
-      {/* Ambient wash — a single soft glow instead of a busy multi-gradient + dot-matrix */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{
-        background: 'radial-gradient(640px 520px at 50% -8%, rgba(16,185,129,0.14), transparent 62%), radial-gradient(520px 460px at 100% 100%, rgba(249,115,22,0.08), transparent 68%)' }} />
-
-      <div className="relative z-10 w-full max-w-md mx-auto px-1 sm:px-3 flex flex-col items-center gap-7">
-
-        {/* Brand mark + warm greeting — one unified header instead of a separate hero banner */}
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="relative">
-            <div aria-hidden="true" className="absolute -inset-7 rounded-full blur-3xl opacity-25" style={{ background: GRAD }} />
-            <div className="relative w-[4.5rem] h-[4.5rem] rounded-[1.6rem] flex items-center justify-center bg-white shadow-[0_14px_34px_-14px_rgba(6,95,70,0.35)]">
-              <SurePathLogo className="w-9 h-9 object-contain" />
-            </div>
-          </div>
-          <p style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a' }}>
-            Sure<span style={{ background: 'linear-gradient(135deg,#15803d,#059669 65%,#f97316 140%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Path</span>
+    <LoginSplitShell
+      eyebrow={eyebrow}
+      portalTitle={portalTitle}
+      portalSubtitle={portalSubtitle}
+      heroHeadline={heroHeadline}
+      heroDescription={heroDescription}
+      features={features}
+      sessionLabel={sessionLabel}
+      brandMark={<SurePathLogo className="w-8 h-8 object-contain" />}
+      maxWidthClass="max-w-[440px]"
+      cardFooter={
+        <>
+          <p className="inline-flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.22em] text-slate-400">
+            <Shield size={11} className="text-ds-admin-forest" />
+            {t('SurePath · Secure connection', 'SurePath · Koneksi aman')}
           </p>
-          <div>
-            <h1 style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.045em', lineHeight: 1.05, color: '#0f172a' }}>
-              {mode === 'REGISTER'
-                ? t('Create your account', 'Buat akun kamu')
-                : t('Welcome back 👋', 'Selamat datang kembali 👋')}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500 max-w-[19rem] mx-auto">
-              {mode === 'REGISTER'
-                ? t("Join SurePath and protect what matters, in a few easy steps.", 'Gabung dengan SurePath, lindungi yang penting dalam beberapa langkah mudah.')
-                : t('Sign in to keep your protection moving forward.', 'Masuk untuk melanjutkan perlindunganmu.')}
-            </p>
+          <div className="flex flex-wrap gap-1.5 justify-center">
+            <OjkBadge />
+            <EncryptionBadge />
           </div>
-        </div>
-
-        {/* Check-email screen */}
-        {mode === 'CHECK_EMAIL' && (
-          <div className="w-full rounded-[2rem] border border-emerald-100 bg-white p-8 text-center space-y-5 shadow-[0_16px_44px_-30px_rgba(6,95,70,0.22)]">
-            <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center mx-auto" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.30)' }}>
-              <CheckCircle2 size={32} className="text-emerald-600" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
-              <p className="text-sm text-slate-500 mb-6">
-                {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
-                <span className="text-emerald-700 font-bold">{formData.email}</span>.
-                {t(' Click it to activate your account.', ' Klik untuk mengaktifkan akunmu.')}
-              </p>
-            </div>
-            <button
-              onClick={handleResend}
-              disabled={resending}
-              className="w-full py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-emerald-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              style={{ background: 'rgba(16,185,129,0.10)', border: '1px solid rgba(16,185,129,0.25)' }}
-            >
-              <RefreshCw size={13} className={resending ? 'animate-spin' : ''} />
-              {resending ? t('Sent!', 'Terkirim!') : t('Resend Email', 'Kirim Ulang Email')}
-            </button>
-            <button
-              onClick={() => setMode('LOGIN')}
-              className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors"
-            >
-              {t('Back to Login', 'Kembali ke Login')}
-            </button>
-          </div>
-        )}
-
-        {/* Forgot password — enter email */}
-        {mode === 'FORGOT_PASSWORD' && (
-          <div className="w-full rounded-[2rem] border border-emerald-100 bg-white p-8 space-y-5 shadow-[0_16px_44px_-30px_rgba(6,95,70,0.22)]">
-            <h3 className="text-2xl font-black text-slate-900 mb-1 text-center">{t('Reset Password', 'Atur Ulang Password')}</h3>
-            <p className="text-sm text-slate-500 mb-6 text-center">{t('Enter your email and we will send a reset link.', 'Masukkan email kamu, kami kirim link reset.')}</p>
-            <form onSubmit={handleForgotPassword} className="space-y-3">
-              <div className="relative">
-                <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/50" />
-                <input required type="email" placeholder="email@contoh.com" value={formData.email}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
-                  className={inputCls} />
+        </>
+      }
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={viewKey}
+          initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+          transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {/* Check-email screen */}
+          {mode === 'CHECK_EMAIL' && (
+            <div className="text-center space-y-5 py-2">
+              <div className="w-16 h-16 rounded-2xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center mx-auto">
+                <CheckCircle2 size={30} />
               </div>
-              {error && <p className="text-rose-600 text-xs font-bold">{error}</p>}
-              <button type="submit" disabled={loading} className="w-full h-12 rounded-2xl text-white font-bold text-sm transition-all duration-150 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: GRAD, boxShadow: '0 12px 26px -10px rgba(5,150,105,0.55)' }}>
-                {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('Send Reset Link', 'Kirim Link Reset')}<ArrowRight size={14} /></>}
+              <div>
+                <h3 className="text-xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
+                <p className="text-sm text-slate-500">
+                  {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
+                  <span className="text-ds-admin-forest font-bold">{formData.email}</span>.
+                  {t(' Click it to activate your account.', ' Klik untuk mengaktifkan akunmu.')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => { triggerAdminRipple(e); void handleResend(); }}
+                disabled={resending}
+                className="adm-ripple adm-press w-full py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-ds-admin-forest bg-ds-admin-lime-tint/70 border border-ds-admin-forest/20 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={resending ? 'animate-spin' : ''} />
+                {resending ? t('Sent!', 'Terkirim!') : t('Resend Email', 'Kirim Ulang Email')}
               </button>
-            </form>
-            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back', 'Kembali')}</button>
-          </div>
-        )}
-
-        {/* Forgot password — sent */}
-        {mode === 'FORGOT_SENT' && (
-          <div className="w-full rounded-[2rem] border border-emerald-100 bg-white p-8 text-center space-y-5 shadow-[0_16px_44px_-30px_rgba(6,95,70,0.22)]">
-            <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center mx-auto" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.30)' }}><CheckCircle2 size={32} className="text-emerald-600" /></div>
-            <div>
-              <h3 className="text-2xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
-              <p className="text-sm text-slate-500 mb-6">{t('Password reset link sent to ', 'Link reset dikirim ke ')}<span className="text-emerald-700 font-bold">{formData.email}</span>.</p>
+              <button
+                type="button"
+                onClick={() => setMode('LOGIN')}
+                className="adm-press w-full h-10 rounded-xl text-slate-500 font-semibold text-sm hover:text-ds-admin-forest transition-colors"
+              >
+                {t('Back to Login', 'Kembali ke Login')}
+              </button>
             </div>
-            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
-          </div>
-        )}
+          )}
 
-        {/* Email OTP — verify */}
-        {mode === 'EMAIL_OTP_VERIFY' && (
-          <div className="w-full rounded-[2rem] border border-emerald-100 bg-white p-8 space-y-5 shadow-[0_16px_44px_-30px_rgba(6,95,70,0.22)]">
-            <div className="w-14 h-14 rounded-[1.2rem] flex items-center justify-center mx-auto" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.30)' }}>
-              <Mail size={26} className="text-emerald-600" />
-            </div>
-            <div className="text-center">
-              <h3 className="text-2xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
-              <p className="text-sm text-slate-500 mb-6">
-                {t('Enter the 6-digit code sent to ', 'Masukkan kode 6 digit yang dikirim ke ')}
-                <span className="text-emerald-700 font-bold">{formData.email}</span>.<br/>
-                {t('Or click the link in the email.', 'Atau klik link di email.')}
+          {/* Forgot password — enter email */}
+          {mode === 'FORGOT_PASSWORD' && (
+            <div className="space-y-5">
+              <p className="text-xs sm:text-sm text-slate-600 text-center leading-relaxed">
+                {t('Enter your email and we will send a reset link.', 'Masukkan email kamu, kami kirim link reset.')}
               </p>
-            </div>
-            <form onSubmit={handleVerifyEmailOtp} className="space-y-3">
-              <input required type="text" inputMode="numeric" autoComplete="one-time-code" aria-label={t('6-digit code', 'Kode 6 digit')} maxLength={6} placeholder="· · · · · ·" value={otpCode}
-                onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                className="w-full text-center py-4 bg-white/80 border border-emerald-900/10 rounded-2xl outline-none text-2xl font-black tracking-[0.5em] text-slate-900 placeholder:text-slate-300 focus:border-emerald-500/60 transition-all" />
-              {error && <p className="text-rose-600 text-xs font-bold text-center">{error}</p>}
-              <button type="submit" disabled={loading || otpCode.length < 6} className="w-full h-12 rounded-2xl text-white font-bold text-sm transition-all duration-150 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: GRAD, boxShadow: '0 12px 26px -10px rgba(5,150,105,0.55)' }}>
-                {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('Verify & Sign In', 'Verifikasi & Masuk')}<ArrowRight size={14} /></>}
-              </button>
-            </form>
-            <button type="button" onClick={() => { handleSendEmailOtp(); setOtpCode(''); }} disabled={loading}
-              className="w-full py-3 bg-emerald-900/5 border border-emerald-900/10 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-600 hover:bg-emerald-900/10 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
-              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-              {t('Resend Code', 'Kirim Ulang Kode')}
-            </button>
-            <button type="button" onClick={() => { setMode('LOGIN'); setError(null); setOtpCode(''); }} className="w-full h-10 rounded-xl text-slate-500 font-medium text-sm hover:text-emerald-700 transition-colors">{t('Back to Login', 'Kembali ke Login')}</button>
-          </div>
-        )}
-
-        {/* Reset password (from email link) */}
-        {mode === 'RESET_PASSWORD' && (
-          <div className="w-full sp-glass rounded-[2.25rem] p-8 space-y-5">
-            <h3 className="text-2xl font-black text-slate-900 mb-1 text-center">{t('New Password', 'Password Baru')}</h3>
-            <form onSubmit={handleResetPassword} className="space-y-3">
-              <div className="relative">
-                <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/50" />
-                <input required type={showNewPass ? 'text' : 'password'} placeholder={t('New password (min 6 chars)', 'Password baru (min 6 karakter)')} aria-label={t('New password', 'Password baru')} autoComplete="new-password" minLength={6} value={newPassword}
-                  onChange={e => setNewPass(e.target.value)}
-                  className={inputCls} />
-                <button type="button" onClick={() => setShowNewPass(!showNewPass)} aria-label={showNewPass ? t('Hide password', 'Sembunyikan kata sandi') : t('Show password', 'Tampilkan kata sandi')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 transition-colors">
-                  {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+              <form onSubmit={handleForgotPassword} className="space-y-3.5">
+                <div className="relative">
+                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" />
+                  <input
+                    required
+                    type="email"
+                    aria-label={t('Email address', 'Alamat email')}
+                    placeholder="email@contoh.com"
+                    value={formData.email}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                {error && (
+                  <p role="alert" className="adm-shake text-rose-600 text-xs font-bold">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  onClick={(e) => triggerAdminRipple(e)}
+                  className="adm-ripple adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.14em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
+                  style={{ ...LOGIN_CTA_STYLE, ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)' }}
+                >
+                  {loading
+                    ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    : <>{t('Send Reset Link', 'Kirim Link Reset')}<ArrowRight size={14} /></>}
                 </button>
-              </div>
-              {error && <p className="text-rose-600 text-xs font-bold">{error}</p>}
-              <button type="submit" disabled={loading} className="w-full h-12 rounded-2xl text-white font-bold text-sm transition-all duration-150 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: GRAD, boxShadow: '0 12px 26px -10px rgba(5,150,105,0.55)' }}>
-                {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('Save Password', 'Simpan Password')}<ArrowRight size={14} /></>}
-              </button>
-            </form>
-          </div>
-        )}
-
-
-        {/* Main form */}
-        {(mode === 'LOGIN' || mode === 'REGISTER') && (
-          /* Gradient-border card wrapper */
-          <div className="w-full rounded-[1.75rem] sm:rounded-[2rem] border border-emerald-100 bg-white p-5 sm:p-7 md:p-8 space-y-6 shadow-[0_18px_50px_-32px_rgba(6,95,70,0.24)]">
-          <div className="w-full space-y-6">
-
-            {/* Sliding-pill tab switcher */}
-            <div role="tablist" aria-label={t('Sign in or register', 'Masuk atau daftar')} className="relative flex bg-white p-1 rounded-2xl border border-emerald-100">
-              {/* Sliding pill */}
-              <div className="absolute top-1 bottom-1 rounded-xl transition-all duration-300 ease-out pointer-events-none"
-                style={{
-                  left: mode === 'LOGIN' ? '4px' : '50%',
-                  right: mode === 'LOGIN' ? '50%' : '4px',
-                  background: GRAD,
-                  boxShadow: '0 6px 22px -6px rgba(22,163,74,0.7)',
-                }} />
+              </form>
               <button
-                type="button" role="tab" aria-selected={mode === 'LOGIN'}
+                type="button"
                 onClick={() => { setMode('LOGIN'); setError(null); }}
-                className={`relative flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors duration-200 ${mode === 'LOGIN' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
+                className="adm-press w-full h-10 rounded-xl text-slate-500 font-semibold text-sm hover:text-ds-admin-forest transition-colors"
               >
-                {t('Sign In', 'Masuk')}
-              </button>
-              <button
-                type="button" role="tab" aria-selected={mode === 'REGISTER'}
-                onClick={() => { setMode('REGISTER'); setRegRole(null); setError(null); }}
-                className={`relative flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors duration-200 ${mode === 'REGISTER' ? 'text-white' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                {t('Register', 'Daftar')}
+                {t('Back', 'Kembali')}
               </button>
             </div>
+          )}
 
-            <form onSubmit={mode === 'LOGIN' ? handleLogin : handleRegister} className="space-y-3">
-
-              {mode === 'REGISTER' && (
-                <>
-                  <div className="relative">
-                    <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/50" />
-                    <input
-                      required
-                      placeholder={t('Full Name', 'Nama Lengkap')}
-                      aria-label={t('Full name', 'Nama lengkap')}
-                      autoComplete="name"
-                      className={inputCls}
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    />
-                  </div>
-                  {intendedRole ? (
-                    <p className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-                      Akun ini akan dibuat sebagai {intendedRole === UserRole.AGENT ? 'Mitra' : 'Nasabah'} sesuai aplikasi yang kamu pilih.
-                    </p>
-                  ) : <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setRegRole(UserRole.CUSTOMER)}
-                      aria-pressed={regRole === UserRole.CUSTOMER}
-                      className={`py-3 rounded-2xl text-xs font-bold uppercase border transition-all flex items-center justify-center gap-2 ${regRole === UserRole.CUSTOMER ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700' : 'border-emerald-100 bg-white text-slate-600 hover:border-emerald-500/50 hover:bg-emerald-50/50 hover:text-emerald-700'}`}
-                    >
-                      <Smartphone size={14} /> {t('Customer', 'Nasabah')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRegRole(UserRole.AGENT)}
-                      aria-pressed={regRole === UserRole.AGENT}
-                      className={`py-3 rounded-2xl text-xs font-bold uppercase border transition-all flex items-center justify-center gap-2 ${regRole === UserRole.AGENT ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700' : 'border-emerald-100 bg-white text-slate-600 hover:border-emerald-500/50 hover:bg-emerald-50/50 hover:text-emerald-700'}`}
-                    >
-                      <Briefcase size={14} /> {t('Partner', 'Mitra')}
-                    </button>
-                  </div>}
-                </>
-              )}
-
-              {/* Email */}
-              <div className="relative">
-                <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/50" />
-                <input
-                  required
-                  type="email"
-                  aria-label={t('Email address', 'Alamat email')}
-                  autoComplete="email"
-                  placeholder="email@contoh.com"
-                  className={inputCls}
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
+          {/* Forgot password — sent */}
+          {mode === 'FORGOT_SENT' && (
+            <div className="text-center space-y-5 py-2">
+              <div className="w-16 h-16 rounded-2xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center mx-auto">
+                <CheckCircle2 size={30} />
               </div>
+              <div>
+                <h3 className="text-xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
+                <p className="text-sm text-slate-500">
+                  {t('Password reset link sent to ', 'Link reset dikirim ke ')}
+                  <span className="text-ds-admin-forest font-bold">{formData.email}</span>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setMode('LOGIN'); setError(null); }}
+                className="adm-press w-full h-10 rounded-xl text-slate-500 font-semibold text-sm hover:text-ds-admin-forest transition-colors"
+              >
+                {t('Back to Login', 'Kembali ke Login')}
+              </button>
+            </div>
+          )}
 
-              {/* Password */}
-              <div className="relative">
-                <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/50" />
+          {/* Email OTP — verify */}
+          {mode === 'EMAIL_OTP_VERIFY' && (
+            <div className="space-y-5">
+              <div className="w-14 h-14 rounded-2xl bg-ds-admin-lime-tint text-ds-admin-forest flex items-center justify-center mx-auto">
+                <Mail size={26} />
+              </div>
+              <div className="text-center">
+                <h3 className="text-xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
+                <p className="text-xs sm:text-sm text-slate-500">
+                  {t('Enter the 6-digit code sent to ', 'Masukkan kode 6 digit yang dikirim ke ')}
+                  <span className="text-ds-admin-forest font-bold">{formData.email}</span>.<br />
+                  {t('Or click the link in the email.', 'Atau klik link di email.')}
+                </p>
+              </div>
+              <form onSubmit={handleVerifyEmailOtp} className="space-y-3.5">
                 <input
                   required
-                  type={showPass ? 'text' : 'password'}
-                  aria-label={t('Password', 'Kata sandi')}
-                  autoComplete={mode === 'LOGIN' ? 'current-password' : 'new-password'}
-                  placeholder="Password"
-                  minLength={mode === 'REGISTER' ? 6 : 1}
-                  className={inputCls}
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  aria-label={t('6-digit code', 'Kode 6 digit')}
+                  maxLength={6}
+                  placeholder="· · · · · ·"
+                  value={otpCode}
+                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                  className="sp-login-field w-full text-center py-4 rounded-2xl outline-none text-2xl font-black tracking-[0.5em] text-slate-900 placeholder:text-slate-300"
+                />
+                {error && (
+                  <p role="alert" className="adm-shake text-rose-600 text-xs font-bold text-center">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading || otpCode.length < 6}
+                  onClick={(e) => triggerAdminRipple(e)}
+                  className="adm-ripple adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.14em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
+                  style={{ ...LOGIN_CTA_STYLE, ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)' }}
+                >
+                  {loading
+                    ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    : <>{t('Verify & Sign In', 'Verifikasi & Masuk')}<ArrowRight size={14} /></>}
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={(e) => { triggerAdminRipple(e); void handleSendEmailOtp(); setOtpCode(''); }}
+                disabled={loading}
+                className="adm-ripple adm-press w-full py-3 bg-emerald-950/5 border border-emerald-950/10 rounded-2xl font-bold text-2xs uppercase tracking-widest text-slate-600 hover:bg-emerald-950/10 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+                {t('Resend Code', 'Kirim Ulang Kode')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode('LOGIN'); setError(null); setOtpCode(''); }}
+                className="adm-press w-full h-10 rounded-xl text-slate-500 font-semibold text-sm hover:text-ds-admin-forest transition-colors"
+              >
+                {t('Back to Login', 'Kembali ke Login')}
+              </button>
+            </div>
+          )}
+
+          {/* Reset password (from email link) */}
+          {mode === 'RESET_PASSWORD' && (
+            <div className="space-y-5">
+              <p className="text-xs sm:text-sm text-slate-600 text-center leading-relaxed">
+                {t('Choose a strong new password (min 6 characters).', 'Masukkan password baru yang kuat (minimal 6 karakter).')}
+              </p>
+              <form onSubmit={handleResetPassword} className="space-y-3.5">
+                <div className="relative">
+                  <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" />
+                  <input
+                    required
+                    type={showNewPass ? 'text' : 'password'}
+                    placeholder={t('New password (min 6 chars)', 'Password baru (min 6 karakter)')}
+                    aria-label={t('New password', 'Password baru')}
+                    autoComplete="new-password"
+                    minLength={6}
+                    value={newPassword}
+                    onChange={e => setNewPass(e.target.value)}
+                    className={`${LOGIN_INPUT_CLS} pl-11 pr-11`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPass(!showNewPass)}
+                    aria-label={showNewPass ? t('Hide password', 'Sembunyikan kata sandi') : t('Show password', 'Tampilkan kata sandi')}
+                    className="adm-press absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-ds-admin-forest transition-colors"
+                  >
+                    {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                {error && (
+                  <p role="alert" className="adm-shake text-rose-600 text-xs font-bold">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  onClick={(e) => triggerAdminRipple(e)}
+                  className="adm-ripple adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.14em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
+                  style={{ ...LOGIN_CTA_STYLE, ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)' }}
+                >
+                  {loading
+                    ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    : <>{t('Save Password', 'Simpan Password')}<ArrowRight size={14} /></>}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Main LOGIN / REGISTER view */}
+          {(mode === 'LOGIN' || mode === 'REGISTER') && (
+            <div className="space-y-5">
+              {/* Sliding-pill tab switcher — aligned with Admin forest emerald */}
+              <div
+                role="tablist"
+                aria-label={t('Sign in or register', 'Masuk atau daftar')}
+                className="relative flex bg-slate-100/90 p-1 rounded-2xl border border-emerald-950/10"
+              >
+                <div
+                  aria-hidden
+                  className="absolute top-1 bottom-1 rounded-xl transition-all duration-300 ease-out pointer-events-none bg-ds-admin-forest shadow-sm"
+                  style={{
+                    left: mode === 'LOGIN' ? '4px' : '50%',
+                    right: mode === 'LOGIN' ? '50%' : '4px',
+                  }}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  aria-label={showPass ? t('Hide password', 'Sembunyikan kata sandi') : t('Show password', 'Tampilkan kata sandi')}
-                  aria-pressed={showPass}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 transition-colors"
+                  role="tab"
+                  aria-selected={mode === 'LOGIN'}
+                  onClick={(e) => { triggerAdminRipple(e); setMode('LOGIN'); setError(null); }}
+                  className={`adm-ripple relative flex-1 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest transition-colors duration-200 ${
+                    mode === 'LOGIN' ? 'text-white' : 'text-slate-500 hover:text-slate-800'
+                  }`}
                 >
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {t('Sign In', 'Masuk')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'REGISTER'}
+                  onClick={(e) => { triggerAdminRipple(e); setMode('REGISTER'); setRegRole(intendedRole ?? null); setError(null); }}
+                  className={`adm-ripple relative flex-1 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest transition-colors duration-200 ${
+                    mode === 'REGISTER' ? 'text-white' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {t('Register', 'Daftar')}
                 </button>
               </div>
-              {mode === 'REGISTER' && !regRole && (
-                <p className="text-xs text-amber-700 font-semibold px-1" role="status">
-                  {t('Select Nasabah or Mitra to continue.', 'Pilih Nasabah atau Mitra untuk melanjutkan.')}
-                </p>
-              )}
-              {mode === 'REGISTER' && formData.password.length > 0 && formData.password.length < 6 && (
-                <p className="text-xs text-amber-700 font-semibold px-1" role="status">
-                  {t('Password must be at least 6 characters', 'Password minimal 6 karakter')}
-                </p>
-              )}
 
-              {mode === 'LOGIN' && (
-                <div className="flex justify-end">
-                  <button type="button" onClick={() => { setMode('FORGOT_PASSWORD'); setError(null); }}
-                    className="py-1 text-[0.7rem] font-bold text-slate-500 hover:text-emerald-600 transition-colors uppercase tracking-wider">
-                    {t('Forgot password?', 'Lupa password?')}
-                  </button>
-                </div>
-              )}
-
-              {(error || externalError) && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 text-xs">
-                  <AlertCircle size={14} className="flex-shrink-0" />
-                  <span>{error ?? externalError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading || (mode === 'REGISTER' && !regRole)}
-                className="w-full h-12 rounded-2xl text-white font-bold text-sm transition-all duration-150 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: GRAD, boxShadow: '0 12px 26px -10px rgba(5,150,105,0.55)' }}
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
+              <form onSubmit={mode === 'LOGIN' ? handleLogin : handleRegister} className="space-y-3.5">
+                {mode === 'REGISTER' && (
                   <>
-                    {mode === 'LOGIN'
-                      ? t('Sign In', 'Masuk')
-                      : regRole === UserRole.AGENT
-                        ? t('Continue to Partner Setup', 'Lanjut ke Setup Mitra')
-                        : regRole === UserRole.CUSTOMER
-                          ? t('Create Account', 'Buat Akun')
-                          : t('Choose Account Type', 'Pilih Tipe Akun')}
-                    <ArrowRight size={14} />
+                    <div className="relative">
+                      <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" />
+                      <input
+                        required
+                        placeholder={t('Full Name', 'Nama Lengkap')}
+                        aria-label={t('Full name', 'Nama lengkap')}
+                        autoComplete="name"
+                        className={inputCls}
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      />
+                    </div>
+                    {intendedRole ? (
+                      <p className="rounded-xl border border-ds-admin-forest/15 bg-ds-admin-lime-tint/50 px-3.5 py-2.5 text-xs font-semibold text-ds-admin-forest">
+                        Akun ini akan dibuat sebagai {intendedRole === UserRole.AGENT ? 'Mitra' : 'Nasabah'} sesuai aplikasi yang kamu pilih.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => { triggerAdminRipple(e); setRegRole(UserRole.CUSTOMER); }}
+                          aria-pressed={regRole === UserRole.CUSTOMER}
+                          className={`adm-ripple adm-press py-3 rounded-2xl text-2xs font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-2 ${
+                            regRole === UserRole.CUSTOMER
+                              ? 'border-ds-admin-forest bg-ds-admin-lime-tint/60 text-ds-admin-forest'
+                              : 'border-emerald-950/10 bg-white text-slate-600 hover:border-ds-admin-forest/40 hover:text-ds-admin-forest'
+                          }`}
+                        >
+                          <Smartphone size={14} /> {t('Customer', 'Nasabah')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { triggerAdminRipple(e); setRegRole(UserRole.AGENT); }}
+                          aria-pressed={regRole === UserRole.AGENT}
+                          className={`adm-ripple adm-press py-3 rounded-2xl text-2xs font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-2 ${
+                            regRole === UserRole.AGENT
+                              ? 'border-ds-admin-forest bg-ds-admin-lime-tint/60 text-ds-admin-forest'
+                              : 'border-emerald-950/10 bg-white text-slate-600 hover:border-ds-admin-forest/40 hover:text-ds-admin-forest'
+                          }`}
+                        >
+                          <Briefcase size={14} /> {t('Partner', 'Mitra')}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
-              </button>
-            </form>
 
-            {(mode === 'LOGIN' || mode === 'REGISTER') && (
-              <div className="space-y-3 mt-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-emerald-900/10" />
-                  <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">{mode === 'REGISTER' ? t('Or register with', 'Atau daftar dengan') : t('Or continue with', 'Atau lanjutkan dengan')}</span>
-                  <div className="flex-1 h-px bg-emerald-900/10" />
+                {/* Email */}
+                <div className="relative">
+                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" />
+                  <input
+                    required
+                    type="email"
+                    aria-label={t('Email address', 'Alamat email')}
+                    autoComplete="email"
+                    placeholder="email@contoh.com"
+                    className={inputCls}
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  />
                 </div>
-                {/* v2.9.28: tombol resmi Google (GIS renderButton) langsung di
-                    halaman — bukan SVG kita + onClick yang memanggil prompt().
-                    Mengurangi popup One Tap yang bisa cooldown dan membuat klik
-                    kedua terasa "mati". Container dipasang <div ref> dan GIS
-                    menanamkan tombolnya di dalam. Lebar diatur ke lebar
-                    container agar mengisi slot yang sama. */}
+
+                {/* Password */}
+                <div>
+                  <div className="relative">
+                    <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" />
+                    <input
+                      required
+                      type={showPass ? 'text' : 'password'}
+                      aria-label={t('Password', 'Kata sandi')}
+                      autoComplete={mode === 'LOGIN' ? 'current-password' : 'new-password'}
+                      placeholder="Password"
+                      minLength={mode === 'REGISTER' ? 6 : 1}
+                      className={`${LOGIN_INPUT_CLS} pl-11 pr-11`}
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      onKeyUp={handleCapsCheck}
+                      onKeyDown={handleCapsCheck}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass(!showPass)}
+                      aria-label={showPass ? t('Hide password', 'Sembunyikan kata sandi') : t('Show password', 'Tampilkan kata sandi')}
+                      aria-pressed={showPass}
+                      className="adm-press absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-ds-admin-forest transition-colors"
+                    >
+                      {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {capsLockOn && (
+                    <p className="mt-1.5 inline-flex items-center gap-1.5 text-2xs font-bold text-amber-700 px-1">
+                      <ShieldAlert size={12} /> {t('Caps Lock is on', 'Caps Lock sedang aktif')}
+                    </p>
+                  )}
+                </div>
+
+                {mode === 'REGISTER' && !regRole && (
+                  <p className="text-xs text-amber-700 font-semibold px-1" role="status">
+                    {t('Select Nasabah or Mitra to continue.', 'Pilih Nasabah atau Mitra untuk melanjutkan.')}
+                  </p>
+                )}
+                {mode === 'REGISTER' && formData.password.length > 0 && formData.password.length < 6 && (
+                  <p className="text-xs text-amber-700 font-semibold px-1" role="status">
+                    {t('Password must be at least 6 characters', 'Password minimal 6 karakter')}
+                  </p>
+                )}
+
+                {mode === 'LOGIN' && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => { setMode('FORGOT_PASSWORD'); setError(null); }}
+                      className="py-1 text-2xs font-bold text-slate-500 hover:text-ds-admin-forest transition-colors uppercase tracking-wider"
+                    >
+                      {t('Forgot password?', 'Lupa password?')}
+                    </button>
+                  </div>
+                )}
+
+                {(error || externalError) && (
+                  <div
+                    key={error ?? externalError}
+                    role="alert"
+                    className="adm-shake flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-700 text-xs font-semibold"
+                  >
+                    <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-500" />
+                    <span className="leading-relaxed">{error ?? externalError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading || (mode === 'REGISTER' && !regRole)}
+                  onClick={(e) => triggerAdminRipple(e)}
+                  className="adm-ripple adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.16em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
+                  style={{ ...LOGIN_CTA_STYLE, ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)' }}
+                >
+                  {loading ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      {mode === 'LOGIN'
+                        ? t('Sign In', 'Masuk')
+                        : regRole === UserRole.AGENT
+                          ? t('Continue to Partner Setup', 'Lanjut ke Setup Mitra')
+                          : regRole === UserRole.CUSTOMER
+                            ? t('Create Account', 'Buat Akun')
+                            : t('Choose Account Type', 'Pilih Tipe Akun')}
+                      <ArrowRight size={15} />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-px bg-emerald-950/10" />
+                  <span className="text-2xs font-bold text-slate-400 uppercase tracking-[0.16em] whitespace-nowrap">
+                    {mode === 'REGISTER' ? t('Or register with', 'Atau daftar dengan') : t('Or continue with', 'Atau lanjutkan dengan')}
+                  </span>
+                  <div className="flex-1 h-px bg-emerald-950/10" />
+                </div>
+
+                {/* v2.9.28: tombol resmi Google (GIS renderButton) langsung di halaman */}
                 <div
                   ref={googleButtonRef}
                   className="w-full h-12 flex items-center justify-center"
                   aria-label={mode === 'REGISTER' ? t('Sign up with Google', 'Daftar dengan Google') : t('Continue with Google', 'Lanjut dengan Google')}
                 />
+
                 {mode === 'LOGIN' && (
-                  <button onClick={handleSendEmailOtp} disabled={loading}
-                    className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2.5 text-emerald-700 transition-all active:scale-[0.98] disabled:opacity-50"
-                    style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.22)' }}>
-                    <Mail size={16} />
-                    <span className="text-2xs font-bold uppercase tracking-widest">{t('Email OTP / Magic Link', 'OTP Email / Magic Link')}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); void handleSendEmailOtp(); }}
+                    disabled={loading}
+                    className="adm-ripple adm-press w-full py-3 rounded-2xl flex items-center justify-center gap-2.5 text-ds-admin-forest bg-ds-admin-lime-tint/55 border border-ds-admin-forest/15 hover:bg-ds-admin-lime-tint/85 disabled:opacity-50 transition-colors"
+                  >
+                    <Mail size={15} />
+                    <span className="text-2xs font-black uppercase tracking-widest">{t('Email OTP / Magic Link', 'OTP Email / Magic Link')}</span>
                   </button>
                 )}
-                {/* FIX v2.7.56: akun korporat B2B masuk lewat portalnya sendiri —
-                    tautan eksplisit supaya klien korporat tidak tersesat di
-                    form perorangan (ditambahkan bersama fitur pendaftaran
-                    pengguna B2B oleh admin). */}
+
                 {mode === 'LOGIN' && (
-                  <a href="/b2bapps"
-                    className="w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-slate-500 transition-all active:scale-[0.98] hover:text-emerald-700"
-                    style={{ border: '1px dashed rgba(15,23,42,0.15)' }}>
+                  <a
+                    href="/b2bapps"
+                    className="adm-press w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-slate-500 hover:text-ds-admin-forest border border-dashed border-emerald-950/15 hover:border-ds-admin-forest/40 transition-colors"
+                  >
                     <Building2 size={14} />
                     <span className="text-2xs font-bold uppercase tracking-widest">{t('Corporate / B2B Portal', 'Portal Korporat (B2B)')}</span>
                   </a>
                 )}
               </div>
-            )}
-          </div>
-          </div>
-        )}
-
-        <p style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'rgba(15,23,42,0.50)', letterSpacing: '0.3em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Shield size={10} style={{ color: 'rgba(5,150,105,0.55)' }} />
-          {t('SurePath · Secure connection', 'SurePath · Koneksi aman')}
-        </p>
-
-        {/* Trust signals — Indonesian insurance buyers explicitly look for
-            OJK licensing + encryption at the signup moment. Previously buried
-            in the footer of the marketing site only. */}
-        <div style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center' }}>
-          <OjkBadge />
-          <EncryptionBadge />
-        </div>
-      </div>
-    </div>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </LoginSplitShell>
   );
 };
 
