@@ -2,15 +2,18 @@
 // 3 decision buttons (Setujui/Minta Info/Tolak) + policy PDF upload.
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Search, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download } from 'lucide-react';
+import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download } from 'lucide-react';
 import { Language } from '../../types';
-import { AgentArtKeyframes, AgentHero, SpotOrders as SpotOrdersArt, AgentEmpty } from '../agent/AgentArt';
-import { UnderlineTabs, SkeletonCard, useToast } from '../ui';
+import { AgentEmpty } from '../agent/AgentArt';
+import { SkeletonCard, useToast } from '../ui';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, submitInsurerDecisionAuthed, uploadInsurerPolicy, listInsurerOrderDocuments, type InsurerOrder, type InsurerOrderDocument } from '../../services/insurerService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { getStatusMeta } from '../../lib/statusMeta';
+import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
+import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
+import InsurerHero from './InsurerHero';
 import InsurerAIPanel from '../shared/InsurerAIPanel';
 import InsurerBulkBatches from './InsurerBulkBatches';
 import InsurerB2BRequests from './InsurerB2BRequests';
@@ -20,6 +23,7 @@ interface Props {
   authToken: string;
   lang: Language;
   refreshTick: number;
+  initialFilter?: string;
 }
 
 const STATUS_TABS = [
@@ -29,7 +33,13 @@ const STATUS_TABS = [
   { id: 'ISSUED',        label: 'Terbit' },
   { id: 'REJECTED',      label: 'Ditolak' },
   { id: 'ALL',           label: 'Semua' },
-];
+] as const;
+
+const VIEW_MODES = [
+  { id: 'individual', label: 'Polis Individual' },
+  { id: 'bulk',       label: 'Batch B2B' },
+  { id: 'corporate',  label: 'Corporate B2B' },
+] as const;
 
 const fmtIdr = (n: number | null) => n != null ? 'Rp ' + n.toLocaleString('id-ID') : '-';
 
@@ -57,18 +67,24 @@ const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
 const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
 
-const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
+const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
   void t; // i18n helper — strings will be translated incrementally
   const toast = useToast();
   const [allOrders, setAllOrders] = useState<InsurerOrder[]>([]);
-  const [activeStatus, setActiveStatus] = useState('SUBMITTED');
+  const [activeStatus, setActiveStatus] = useState<string>(() => {
+    if (initialFilter && STATUS_TABS.some(s => s.id === initialFilter)) return initialFilter;
+    return 'SUBMITTED';
+  });
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   // Batch B2B lives inside this tab rather than a 6th bottom-nav entry —
   // PortalTabBar is already full at 5 (same reasoning as B2BPortal.tsx's
   // bulkMode toggle this session).
-  const [viewMode, setViewMode] = useState<'individual' | 'bulk' | 'corporate'>('individual');
+  const [viewMode, setViewMode] = useState<'individual' | 'bulk' | 'corporate'>(() => {
+    if (initialFilter === 'bulk' || initialFilter === 'corporate') return initialFilter;
+    return 'individual';
+  });
   const [selectedOrder, setSelectedOrder] = useState<InsurerOrder | null>(null);
   const [decisionMode, setDecisionMode] = useState<'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null>(null);
   const [notes, setNotes] = useState('');
@@ -83,6 +99,31 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
   // laporan audit foto — signed URL server-side, TTL 5 menit.
   const [orderDocs, setOrderDocs] = useState<InsurerOrderDocument[]>([]);
   const [orderDocsLoading, setOrderDocsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!initialFilter) return;
+    if (initialFilter === 'bulk' || initialFilter === 'corporate') {
+      setViewMode(initialFilter);
+    } else if (STATUS_TABS.some(s => s.id === initialFilter)) {
+      setViewMode('individual');
+      setActiveStatus(initialFilter);
+    }
+  }, [initialFilter]);
+
+  useEffect(() => {
+    if (!selectedOrder && !lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (lightboxUrl) setLightboxUrl(null);
+      else if (selectedOrder) {
+        setSelectedOrder(null);
+        setDecisionMode(null);
+        setUploadMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedOrder, lightboxUrl]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -164,12 +205,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
       toast.error('Pilih file PDF terlebih dahulu');
       return;
     }
-    if (file.type !== 'application/pdf') {
-      toast.error('File harus PDF');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Ukuran file maksimal 10MB');
+    const check = validatePolicyPdfFile(file);
+    if ('error' in check) {
+      toast.error(check.error);
       return;
     }
     if (!policyNumber.trim()) {
@@ -192,6 +230,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
     }
   };
 
+  const safeVehicleUrl = selectedOrder ? safeExternalUrl(selectedOrder.vehicle_image_url) : null;
+  const safePolicyUrl = selectedOrder ? safeExternalUrl(selectedOrder.policy_document_url) : null;
+
   if (loading) {
     return (
       <div className="px-5 pt-5 space-y-3">
@@ -204,32 +245,21 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
 
   return (
     <div className="px-5 pt-5 space-y-4 pb-4">
-      <AgentArtKeyframes />
-      <AgentHero
-        tone="emerald"
+      <InsurerHero
+        eyebrow="Underwriting & Penerbitan"
         title="Pengajuan Polis"
-        subtitle="Review, putuskan, dan terbitkan polis dari penempatan SurePath."
-        art={<SpotOrdersArt size={72} />}
+        description="Review, putuskan, dan terbitkan polis dari penempatan SurePath."
       />
 
-      {/* Individual / Batch B2B toggle */}
-      <div className="flex gap-2 p-1 bg-ds-card2 border border-ds-border rounded-2xl">
-        {([
-          { id: 'individual', label: 'Polis Individual' },
-          { id: 'bulk', label: 'Batch B2B' },
-          { id: 'corporate', label: 'Corporate B2B' },
-        ] as const).map(m => (
-          <button
-            key={m.id}
-            onClick={() => setViewMode(m.id)}
-            className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors ${
-              viewMode === m.id ? 'bg-emerald-500 text-white' : 'text-ds-ink3'
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      {/* Individual / Batch B2B / Corporate B2B toggle */}
+      <AdminSegmentedTabs
+        options={VIEW_MODES}
+        value={viewMode}
+        onChange={setViewMode}
+        layoutId="ins-orders-mode"
+        ariaLabel="Mode pengajuan polis"
+        className="w-full"
+      />
 
       {viewMode === 'bulk' ? (
         <InsurerBulkBatches authToken={authToken} refreshTick={refreshTick} />
@@ -239,19 +269,37 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
       <>
       {/* Search */}
       <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3" />
+        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Cari order / nasabah / produk…"
-          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-emerald-500"
+          aria-label="Cari pengajuan polis"
+          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
 
-      <UnderlineTabs
-        tabs={STATUS_TABS.map(t => ({ id: t.id, label: t.label }))}
-        activeId={activeStatus}
+      <AdminSegmentedTabs
+        options={STATUS_TABS.map(s => ({
+          id: s.id,
+          label: s.label,
+          count: s.id === 'ALL' ? allOrders.length : allOrders.filter(o => o.status === s.id).length,
+        }))}
+        value={activeStatus}
         onChange={setActiveStatus}
+        layoutId="ins-orders-status"
+        ariaLabel="Filter status polis"
+        className="w-full"
       />
 
       {filtered.length === 0 ? (
@@ -264,38 +312,41 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
           {filtered.map(o => {
             const meta = getStatusMeta(o.status);
             return (
-              <div key={o.id} className="p-4 rounded-2xl border border-ds-border bg-ds-card">
+              <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
-                    <p className="text-xs text-ds-ink3 mt-1">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
                   </div>
-                  <span className={`text-2xs font-black uppercase tracking-wider px-2 py-1 rounded-full ${meta.badgeClass}`}>
+                  <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
                     {meta.label}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-ds-border">
                   <button
-                    onClick={() => { setSelectedOrder(o); setDecisionMode(null); setUploadMode(false); }}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 active:scale-95 transition-transform flex items-center justify-center gap-1"
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); setSelectedOrder(o); setDecisionMode(null); setUploadMode(false); }}
+                    className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 flex items-center justify-center gap-1"
                   >
                     <Eye size={12} /> Detail
                   </button>
                   {canDecideOrder(o) && (
                     <button
-                      onClick={() => { setSelectedOrder(o); setDecisionMode('APPROVED'); }}
-                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); setSelectedOrder(o); setDecisionMode('APPROVED'); }}
+                      className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-admin-forest text-white flex items-center justify-center gap-1"
                     >
                       <CheckCircle2 size={12} /> Review
                     </button>
                   )}
                   {o.status === 'APPROVED' && !o.policy_document_url && (
                     <button
-                      onClick={() => { setSelectedOrder(o); setUploadMode(true); }}
-                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); setSelectedOrder(o); setUploadMode(true); }}
+                      className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-admin-forest text-white flex items-center justify-center gap-1"
                     >
                       <Upload size={12} /> Upload Polis
                     </button>
@@ -458,16 +509,16 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
 
                   {/* Document viewer */}
                   <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Upload" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                    {selectedOrder.vehicle_image_url ? (
+                    {safeVehicleUrl ? (
                       <button
-                        onClick={() => setLightboxUrl(selectedOrder.vehicle_image_url)}
-                        className={`w-full rounded-xl overflow-hidden border ${SHEET_BORDER} active:scale-[0.98] transition-transform`}
+                        type="button"
+                        onClick={() => setLightboxUrl(safeVehicleUrl)}
+                        className={`adm-press w-full rounded-xl overflow-hidden border ${SHEET_BORDER}`}
                       >
                         <img
-                          src={selectedOrder.vehicle_image_url}
+                          src={safeVehicleUrl}
                           alt="Foto kendaraan"
                           className="w-full h-44 object-cover"
-                          onError={(e) => { (e.currentTarget.parentElement as HTMLElement).innerHTML = '<div class="p-6 text-center text-xs text-gray-500 dark:text-gray-400">Foto gagal dimuat</div>'; }}
                         />
                         <div className={`px-3 py-2 flex items-center gap-2 ${SHEET_INSET}`}>
                           <ImageIcon size={12} className={SHEET_TEXT_MUTED} />
@@ -481,12 +532,12 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
                         Tidak ada foto kendaraan
                       </div>
                     )}
-                    {selectedOrder.policy_document_url && (
+                    {safePolicyUrl && (
                       <a
-                        href={selectedOrder.policy_document_url}
+                        href={safePolicyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`mt-2 flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform`}
+                        className={`adm-press mt-2 flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET}`}
                       >
                         <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
                           <FileText size={16} className="text-ds-green dark:text-emerald-400" />
@@ -523,12 +574,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
                             ? 'Foto Kendaraan'
                             : d.doc_type;
                           const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT';
+                          const safeSignedUrl = safeExternalUrl(d.signed_url);
                           return (
                             <button
                               key={d.id}
-                              disabled={!d.signed_url}
-                              onClick={() => d.signed_url && setLightboxUrl(d.signed_url)}
-                              className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform disabled:opacity-50`}
+                              type="button"
+                              disabled={!safeSignedUrl}
+                              onClick={() => safeSignedUrl && setLightboxUrl(safeSignedUrl)}
+                              className={`adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
                             >
                               <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-cyan-100 dark:bg-cyan-950/40' : 'bg-slate-100 dark:bg-slate-900/60'}`}>
                                 <FileText size={16} className={isReport ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-400'} />
@@ -536,7 +589,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
                               <div className="flex-1 min-w-0">
                                 <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>
                                 <p className={`text-2xs truncate ${SHEET_TEXT_MUTED}`}>
-                                  {d.signed_url ? 'Klik untuk melihat / mengunduh (tautan 5 menit)' : 'Tautan tidak tersedia'}
+                                  {safeSignedUrl ? 'Klik untuk melihat / mengunduh (tautan 5 menit)' : 'Tautan tidak tersedia'}
                                 </p>
                               </div>
                               <ExternalLink size={14} className={SHEET_TEXT_MUTED} />

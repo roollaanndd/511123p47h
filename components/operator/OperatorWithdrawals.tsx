@@ -3,12 +3,18 @@
 // call); the gateway rejects `admin_approve_withdrawal` from an operator, so
 // this screen no longer offers it.
 import React, { useEffect, useState, useCallback } from 'react';
-import { XCircle, Eye } from 'lucide-react';
+import { XCircle, Eye, EyeOff } from 'lucide-react';
 import { Language } from '../../types';
 import { useT } from '../../src/i18n';
-import { AgentArtKeyframes, AgentHero, SpotWallet, AgentEmpty } from '../agent/AgentArt';
-import { UnderlineTabs, SkeletonCard, useToast } from '../ui';
+import { AgentArtKeyframes, SpotWallet, AgentEmpty } from '../agent/AgentArt';
+import { SkeletonCard, useToast } from '../ui';
 import { listWithdrawals, rejectWithdrawal, type OperatorWithdrawal } from '../../services/operatorService';
+import {
+  OPERATOR_HIDE_AMOUNTS_KEY,
+  maskAmount,
+  maskBankAccount,
+} from '../../services/opsInsurerSecurity';
+import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 
 interface Props {
   operator: any;
@@ -24,19 +30,31 @@ const STATUS_TABS = [
   { id: 'DISBURSED',     label: 'Dicairkan' },
   { id: 'REJECTED',      label: 'Ditolak' },
   { id: 'ALL',           label: 'Semua' },
-];
+] as const;
 
 const fmtIdr = (n: number | null) => n != null ? 'Rp ' + n.toLocaleString('id-ID') : '-';
 
 const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
   const t = useT(lang);
   const toast = useToast();
-  const [activeStatus, setActiveStatus] = useState('PENDING_L1');
+  const [activeStatus, setActiveStatus] = useState<string>('PENDING_L1');
   const [withdrawals, setWithdrawals] = useState<OperatorWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<OperatorWithdrawal | null>(null);
   const [rejectModal, setRejectModal] = useState<OperatorWithdrawal | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
+    try { return sessionStorage.getItem(OPERATOR_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
+  });
+
+  const togglePrivacy = (e: React.MouseEvent<HTMLButtonElement>) => {
+    triggerAdminRipple(e);
+    setHideAmounts(prev => {
+      const next = !prev;
+      try { sessionStorage.setItem(OPERATOR_HIDE_AMOUNTS_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -90,16 +108,44 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
   return (
     <div className="px-5 pt-5 space-y-4 pb-4">
       <AgentArtKeyframes />
-      <AgentHero
-        title="Antrian Penarikan"
-        subtitle="Persetujuan L1/L2/L3 ada di tim finance. Di sini kamu meninjau dan menolak."
-        art={<SpotWallet size={72} />}
-      />
+      <section
+        className="relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-ds-md"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+      >
+        <div aria-hidden className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-white/10 pointer-events-none" />
+        <div className="relative z-10 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Keuangan & Payout</p>
+            <h1 className="text-xl font-black tracking-tight mt-1">Antrian Penarikan</h1>
+            <p className="text-xs text-white/80 mt-1 leading-relaxed">
+              Persetujuan L1/L2/L3 ada di tim finance. Di sini kamu meninjau dan menolak.
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={togglePrivacy}
+              aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+              aria-pressed={hideAmounts}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
+              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+            >
+              {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+            <div className="hidden sm:block">
+              <SpotWallet size={64} />
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <UnderlineTabs
-        tabs={STATUS_TABS.map(t => ({ id: t.id, label: t.label }))}
-        activeId={activeStatus}
+      <AdminSegmentedTabs
+        options={STATUS_TABS}
+        value={activeStatus}
         onChange={setActiveStatus}
+        layoutId="op-withdrawals-tab"
+        ariaLabel="Filter status penarikan"
+        className="w-full"
       />
 
       {withdrawals.length === 0 ? (
@@ -120,24 +166,27 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               CANCELLED:     'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
             }[w.status] ?? 'bg-ds-card2 text-ds-ink3';
             return (
-              <div key={w.id} className="p-4 rounded-2xl border border-ds-border bg-ds-card">
+              <div key={w.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-ds-ink">{w.agent_name ?? 'Agen'}</p>
                     <p className="text-xs text-ds-ink3 truncate">{w.agent_email ?? '-'}</p>
-                    <p className="text-sm font-black text-ds-green mt-1">{fmtIdr(w.amount)}</p>
-                    <p className="text-[10px] text-ds-ink3 mt-0.5">Net: {fmtIdr(w.net_amount)} · {w.bank_code ?? '-'} · {w.account_number ?? '-'}</p>
-                    <p className="text-[10px] text-ds-ink3 mt-1">{new Date(w.created_at).toLocaleString('id-ID')}</p>
+                    <p className="text-sm font-black text-ds-green mt-1 tabular-nums">{maskAmount(fmtIdr(w.amount), hideAmounts)}</p>
+                    <p className="text-2xs text-ds-ink3 mt-0.5 tabular-nums">
+                      Net: {maskAmount(fmtIdr(w.net_amount), hideAmounts)} · {w.bank_code ?? '-'} · {maskBankAccount(w.account_number)}
+                    </p>
+                    <p className="text-2xs text-ds-ink3 mt-1">{new Date(w.created_at).toLocaleString('id-ID')}</p>
                   </div>
-                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full ${statusColor}`}>
+                  <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
                     {w.status.replace('_', ' ')}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-ds-border">
                   <button
-                    onClick={() => setSelected(w)}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 active:scale-95 transition-transform flex items-center justify-center gap-1"
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); setSelected(w); }}
+                    className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 flex items-center justify-center gap-1"
                   >
                     <Eye size={12} /> Detail
                   </button>
@@ -147,8 +196,9 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                       no operator exit short of finance. Align with the server. */}
                   {w.status.startsWith('PENDING') && (
                     <button
-                      onClick={() => handleReject(w)}
-                      className="flex-1 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1"
+                      type="button"
+                      onClick={(e) => { triggerAdminRipple(e); handleReject(w); }}
+                      className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white flex items-center justify-center gap-1"
                     >
                       <XCircle size={12} /> Tolak
                     </button>
@@ -171,7 +221,14 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               <div className="w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between px-5">
                 <h3 className="text-lg font-black text-gray-900 dark:text-white">Detail Penarikan</h3>
-                <button onClick={() => setSelected(null)} className="w-8 h-8 rounded-full bg-gray-50 dark:bg-[#162035] text-gray-500 dark:text-gray-400 flex items-center justify-center text-lg">✕</button>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  aria-label="Tutup"
+                  className="w-8 h-8 rounded-full bg-gray-50 dark:bg-[#162035] text-gray-500 dark:text-gray-400 flex items-center justify-center text-lg"
+                >
+                  ✕
+                </button>
               </div>
             </div>
             <div className="px-5 pb-8 space-y-2 text-sm">
@@ -179,11 +236,11 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               <Row label="Agen" value={selected.agent_name ?? '-'} />
               <Row label="Email" value={selected.agent_email ?? '-'} />
               <Row label="Telepon" value={selected.agent_phone ?? '-'} />
-              <Row label="Jumlah" value={fmtIdr(selected.amount)} />
-              <Row label="Biaya Doku" value={fmtIdr(selected.xendit_fee)} />
-              <Row label="Net" value={fmtIdr(selected.net_amount)} />
+              <Row label="Jumlah" value={maskAmount(fmtIdr(selected.amount), hideAmounts)} />
+              <Row label="Biaya Doku" value={maskAmount(fmtIdr(selected.xendit_fee), hideAmounts)} />
+              <Row label="Net" value={maskAmount(fmtIdr(selected.net_amount), hideAmounts)} />
               <Row label="Bank" value={selected.bank_code ?? '-'} />
-              <Row label="No. Rekening" value={selected.account_number ?? '-'} />
+              <Row label="No. Rekening" value={hideAmounts ? maskBankAccount(selected.account_number) : (selected.account_number ?? '-')} />
               <Row label="Nama Pemilik" value={selected.account_holder_name ?? '-'} />
               <Row label="Status" value={selected.status.replace('_', ' ')} />
               <Row label="Dijadwalkan" value={selected.scheduled_disburse_at ? new Date(selected.scheduled_disburse_at).toLocaleString('id-ID') : '-'} />
@@ -212,15 +269,17 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               />
               <div className="flex gap-2 mt-4">
                 <button
+                  type="button"
                   onClick={() => setRejectModal(null)}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold border border-gray-200 dark:border-[#1E2D3D] text-gray-500 dark:text-gray-400 active:scale-95 transition-transform"
+                  className="adm-press flex-1 py-2.5 rounded-xl text-sm font-bold border border-gray-200 dark:border-[#1E2D3D] text-gray-500 dark:text-gray-400"
                 >
                   {t('Cancel', 'Batal')}
                 </button>
                 <button
+                  type="button"
                   onClick={confirmReject}
                   disabled={!rejectReason.trim()}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-rose-500 text-white active:scale-95 transition-transform disabled:opacity-50"
+                  className="adm-ripple adm-press flex-1 py-2.5 rounded-xl text-sm font-bold bg-rose-500 text-white disabled:opacity-50"
                 >
                   {t('Reject', 'Tolak')}
                 </button>
@@ -235,7 +294,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
 
 const Row: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex justify-between gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#1E2D3D] bg-white dark:bg-[#0F1829]">
-    <span className="text-gray-500 dark:text-gray-400 text-[10px] font-bold uppercase tracking-widest">{label}</span>
+    <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">{label}</span>
     <span className="text-gray-900 dark:text-white text-xs font-medium text-right break-all max-w-[60%]">{value}</span>
   </div>
 );

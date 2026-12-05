@@ -77,28 +77,27 @@ const OperatorProfile: React.FC<Props> = ({ operator, lang, onLogout, darkMode, 
 
   return (
     <div className="px-5 pt-5 space-y-6 pb-4">
-      {/* Profile card — bank-style gradient banner */}
-      <div className="relative overflow-hidden rounded-[1.75rem] p-5 text-white"
-        style={{ background: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 55%, #0B5E3B 100%)', boxShadow: '0 16px 44px -14px rgba(11,17,32,0.55)' }}>
-        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(0,193,106,0.28) 0%, transparent 70%)' }} />
-        <svg aria-hidden className="absolute right-0 bottom-0 h-4/5 opacity-[0.10] pointer-events-none" viewBox="0 0 200 140" fill="none">
-          <circle cx="185" cy="130" r="76" stroke="#fff" strokeWidth="1.2" />
-          <circle cx="185" cy="130" r="50" stroke="#fff" strokeWidth="1.2" />
-        </svg>
+      {/* Profile card — aligned with Admin Dashboard forest-emerald hero */}
+      <div
+        className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+      >
+        <div aria-hidden className="absolute -right-14 -top-16 h-48 w-48 rounded-full border border-white/10 pointer-events-none" />
+        <div aria-hidden className="absolute -right-24 top-10 h-56 w-56 rounded-full border border-white/5 pointer-events-none" />
         <div className="relative z-10 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black ring-4 ring-white/15"
+          <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black ring-4 ring-white/15 shrink-0"
             style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}>
             {operator?.name?.charAt(0)?.toUpperCase() ?? 'O'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">Operator Internal</p>
-            <p className="text-lg font-black tracking-tight truncate">{operator?.name ?? 'Operator'}</p>
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Operator Internal</p>
+            <p className="text-lg font-black tracking-tight truncate mt-0.5">{operator?.name ?? 'Operator'}</p>
             <p className="text-xs text-white/80 truncate">{operator?.email ?? '-'}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="bg-white/15 backdrop-blur px-2 py-0.5 rounded-full text-[10px] font-bold">
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className="bg-white/15 border border-white/15 backdrop-blur px-2.5 py-0.5 rounded-full text-2xs font-bold">
                 {operator?.nodeId ?? 'SP-OP'}
               </span>
-              <span className="bg-ds-green text-ds-on-green px-2 py-0.5 rounded-full text-[10px] font-bold">Active</span>
+              <span className="bg-ds-admin-lime text-emerald-950 px-2.5 py-0.5 rounded-full text-2xs font-black">Active</span>
             </div>
           </div>
         </div>

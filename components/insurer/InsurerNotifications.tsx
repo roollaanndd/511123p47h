@@ -7,6 +7,7 @@ import { Language } from '../../types';
 import { SkeletonCard } from '../ui';
 import { AgentEmpty } from '../agent/AgentArt';
 import { getInsurerDashboard, type InsurerOrder } from '../../services/insurerService';
+import { triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 
 interface Props {
@@ -50,15 +51,21 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
 
   useEffect(() => { load(); }, [load]);
 
-  const handleClick = () => {
-    onNavigate('orders');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const handleClick = (status: string) => {
+    onNavigate(`orders:${status}`);
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full bg-ds-card rounded-t-3xl max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90vh] flex flex-col">
         <div className="w-12 h-1 bg-ds-border rounded-full mx-auto mt-3 shrink-0" />
 
         <div className="flex items-center justify-between p-4 border-b border-ds-border shrink-0">
@@ -66,7 +73,14 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
             <ModuleIcon id="notifications" size={30} />
             <h3 className="text-base font-black text-ds-ink">Aktivitas Terbaru</h3>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-ds-card2 text-ds-ink3 active:scale-95 transition-transform">✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup aktivitas"
+            className="adm-press w-8 h-8 rounded-full bg-ds-card2 text-ds-ink3 flex items-center justify-center"
+          >
+            ✕
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-3">
@@ -89,18 +103,19 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
                 return (
                   <button
                     key={o.id}
-                    onClick={() => handleClick()}
-                    className="w-full text-left p-3 rounded-2xl border border-ds-border bg-ds-card hover:shadow-ds-sm active:scale-[0.99] transition-all"
+                    type="button"
+                    onClick={(e) => { triggerAdminRipple(e); handleClick(o.status); }}
+                    className="adm-ripple adm-press w-full text-left p-3 rounded-2xl border border-ds-border bg-ds-card hover:border-ds-green/40 hover:shadow-ds-sm transition-all"
                   >
                     <div className="flex items-start gap-3">
-                      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${color}`}>
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
                         <Icon size={15} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-ds-ink truncate">{o.client_name}</p>
                         <p className="text-xs text-ds-ink2 mt-0.5 truncate">{o.order_number} · {o.product_name}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className={`text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full ${color}`}>
+                          <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${color}`}>
                             {o.status.replace('_', ' ')}
                           </span>
                           <span className="text-2xs text-ds-ink3">{new Date(o.created_at).toLocaleString('id-ID')}</span>

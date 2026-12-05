@@ -1,11 +1,13 @@
 // InsurerClaims.tsx — Klaim tab. Lists claims for this insurer's orders.
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { SkeletonCard, useToast } from '../ui';
 import { useT } from '../../src/i18n';
-import { AgentArtKeyframes, AgentHero, SpotClaims, AgentEmpty } from '../agent/AgentArt';
+import { AgentEmpty } from '../agent/AgentArt';
 import { getInsurerDashboard, type InsurerOrder } from '../../services/insurerService';
+import { AdminCountUp } from '../admin/dashboard/ui';
+import InsurerHero from './InsurerHero';
 import ModuleIcon from '../shared/ModuleIcon';
 
 interface Props {
@@ -45,7 +47,8 @@ const InsurerClaims: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
     if (!query) return true;
     const q = query.toLowerCase();
     return (o.order_number ?? '').toLowerCase().includes(q)
-      || (o.client_name ?? '').toLowerCase().includes(q);
+      || (o.client_name ?? '').toLowerCase().includes(q)
+      || (o.policy_number ?? '').toLowerCase().includes(q);
   });
 
   if (loading) {
@@ -60,35 +63,46 @@ const InsurerClaims: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
 
   return (
     <div className="px-5 pt-5 space-y-4 pb-4">
-      <AgentArtKeyframes />
-      <AgentHero
-        tone="emerald"
+      <InsurerHero
+        eyebrow="Manajemen Klaim"
         title="Klaim Polis"
-        subtitle="Klaim dari nasabah atas polis yang Anda terbitkan muncul otomatis di sini."
-        art={<SpotClaims size={72} />}
+        description="Klaim dari nasabah atas polis yang Anda terbitkan muncul otomatis di sini."
       />
 
-      <div className="bg-ds-card border border-ds-border rounded-2xl p-4">
+      <div className="bg-ds-card border border-ds-border rounded-[1.5rem] shadow-ds-sm p-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center">
-            <ModuleIcon id="claims_admin" size={32} />
+          <div className="w-11 h-11 rounded-xl bg-ds-admin-lime-tint flex items-center justify-center shrink-0">
+            <ModuleIcon id="claims_admin" size={30} />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-ds-ink">Polis Aktif yang Dapat Diajukan Klaim</p>
             <p className="text-xs text-ds-ink3 mt-0.5">Daftar polis yang sudah diterbitkan. Klaim dari nasabah akan muncul otomatis.</p>
           </div>
-          <span className="text-2xl font-black text-blue-500">{filtered.length}</span>
+          <span className="text-2xl font-black text-ds-admin-forest dark:text-emerald-400 tabular-nums">
+            <AdminCountUp value={filtered.length} />
+          </span>
         </div>
       </div>
 
       <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3" />
+        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Cari no. polis / nasabah…"
-          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-blue-500"
+          placeholder="Cari no. polis / order / nasabah…"
+          aria-label="Cari polis aktif"
+          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
 
       {filtered.length === 0 ? (
@@ -99,7 +113,7 @@ const InsurerClaims: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
       ) : (
         <div className="space-y-3">
           {filtered.map(o => (
-            <div key={o.id} className="p-4 rounded-2xl border border-ds-border bg-ds-card">
+            <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
@@ -109,10 +123,7 @@ const InsurerClaims: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
                     <p className="text-2xs font-mono text-ds-green mt-1">Polis: {o.policy_number}</p>
                   )}
                 </div>
-                <span className={`text-2xs font-black uppercase tracking-wider px-2 py-1 rounded-full shrink-0 ${
-                  o.status === 'ISSUED' ? 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400'
-                  : 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400'
-                }`}>
+                <span className="text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400">
                   {o.status}
                 </span>
               </div>

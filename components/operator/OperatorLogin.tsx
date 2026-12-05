@@ -117,6 +117,17 @@ const OperatorLogin: React.FC<OperatorLoginProps> = ({ onLoginSuccess, onBack })
       <style>{`
         @keyframes op-scan { 0% { transform: translateY(-100%) } 100% { transform: translateY(200vh) } }
         @keyframes op-ping  { 0%,100% { opacity:.12; transform:scale(1) } 50% { opacity:.22; transform:scale(1.18) } }
+        @keyframes op-shake {
+          0%, 100% { transform: translateX(0) }
+          20% { transform: translateX(-6px) }
+          40% { transform: translateX(5px) }
+          60% { transform: translateX(-4px) }
+          80% { transform: translateX(3px) }
+        }
+        .op-shake { animation: op-shake 0.36s cubic-bezier(.36,.07,.19,.97) both }
+        @media (prefers-reduced-motion: reduce) {
+          .op-shake { animation: none !important }
+        }
       `}</style>
 
       <div className="absolute inset-0 pointer-events-none" style={{
@@ -180,8 +191,12 @@ const OperatorLogin: React.FC<OperatorLoginProps> = ({ onLoginSuccess, onBack })
           <div className="rounded-2xl p-6 space-y-5">
 
             {error && (
-              <div className="p-3 rounded-xl flex items-start gap-2.5"
-                style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}>
+              <div
+                key={error}
+                role="alert"
+                className="op-shake p-3 rounded-xl flex items-start gap-2.5"
+                style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)' }}
+              >
                 <AlertCircle className="shrink-0 mt-0.5" size={13} style={{ color: '#f87171' }} />
                 <p style={{ fontSize: '0.72rem', fontWeight: 600, color: '#dc2626', lineHeight: 1.5 }}>{error}</p>
               </div>
@@ -241,9 +256,9 @@ const OperatorLogin: React.FC<OperatorLoginProps> = ({ onLoginSuccess, onBack })
                 type="submit" disabled={loading}
                 className="w-full flex justify-center items-center gap-2.5 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-all duration-200 active:scale-[0.98] disabled:opacity-40 hover:brightness-[1.08]"
                 style={{
-                  background: 'linear-gradient(115deg, #15803d 0%, #059669 62%, #f97316 145%)',
+                  background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))',
                   color: '#f0fdf4',
-                  boxShadow: loading ? 'none' : '0 8px 28px -10px rgba(22,163,74,0.55)',
+                  boxShadow: loading ? 'none' : '0 8px 28px -10px rgba(7,102,83,0.55)',
                 }}
               >
                 {loading

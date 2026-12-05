@@ -10,10 +10,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import '../../src/styles/portal-modernization.css';
 import { Home, FileText, ShieldAlert, Wallet, User, UserCheck } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import PortalHeader from '../shared/PortalHeader';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
+import { AdminStyles } from '../admin/dashboard/ui';
 import { supabase } from '../../services/supabaseService';
 import { useToast } from '../ui';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
@@ -43,9 +45,9 @@ const TABS: { id: string; labelId: string; Icon: PortalTab['Icon']; glyph: Porta
 
 const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   const toast = useToast();
+  const reduce = useReducedMotion();
   const [activeTab, setActiveTab] = useState('home');
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('OPERATOR'));
-  const [tabKey, setTabKey] = useState(0);
   const [darkMode, setDarkMode] = useDarkMode();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -53,8 +55,8 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   const [refreshTick, setRefreshTick] = useState(0);
   const lastNotifIdRef = useRef<string | null>(null);
 
-  const handleTabChange = (tab: string) => {
-    setTabKey(k => k + 1);
+  const handleTabChange = (rawTab: string) => {
+    const tab = rawTab.split(':')[0];
     setActiveTab(tab);
     scrollPortalToTop();
   };
@@ -119,14 +121,22 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
 
   const onNotificationsClose = () => {
     setShowNotifications(false);
-    // unreadCount will be re-fetched by OperatorNotifications on mount
+    setRefreshTick(t => t + 1);
     setTimeout(() => setUnreadCount(0), 300);
   };
 
   const renderTab = () => {
     switch (activeTab) {
       case 'home':
-        return <OperatorDashboard operator={operator} lang={lang} onNavigate={handleTabChange} refreshTick={refreshTick} />;
+        return (
+          <OperatorDashboard
+            operator={operator}
+            lang={lang}
+            onNavigate={handleTabChange}
+            onOpenNotifications={onNotificationsOpen}
+            refreshTick={refreshTick}
+          />
+        );
       case 'orders':
         return <OperatorOrders operator={operator} lang={lang} refreshTick={refreshTick} />;
       case 'claims':
@@ -145,23 +155,13 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
 
   return (
     <div className="sp-modern-app sp-operator-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora antialiased">
+      <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
         <OnboardingFlow role="OPERATOR" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
-      <style>{`
-        @keyframes spFadeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [data-sp-anim] { animation: none !important; }
-        }
-      `}</style>
 
       {/* Top Header */}
-      {/* Was a hand-copied PortalHeader. Consolidated so the shared one's
-          fixes reach this portal too, instead of being re-applied by hand. */}
       <PortalHeader
         portalLabel="Operator"
         userName={operator?.name ?? 'Operator'}
@@ -174,14 +174,24 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
         labels={{ notifications: 'Notifikasi', theme: 'Ganti tema', profile: 'Profil' }}
       />
 
-      {/* Main Content */}
+      {/* Main Content — smooth Admin-aligned page transitions */}
       <main className="relative z-10 pb-[calc(6rem+env(safe-area-inset-bottom))] min-h-screen" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
-        <div key={tabKey} data-sp-anim className="sp-page-enter">
-          {renderTab()}
+        <div className="max-w-4xl mx-auto">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: 'blur(4px)' }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
+              transition={reduce ? { duration: 0 } : { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+            >
+              {renderTab()}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
 
-      {/* Floating bottom tab nav — bank-style pills */}
+      {/* Floating bottom tab nav */}
       <PortalTabBar
         tabs={TABS.map(({ id, labelId, Icon, glyph }) => ({ id, label: labelId, Icon, glyph }))}
         activeId={activeTab}
