@@ -48,6 +48,9 @@ verify_jwt = false
 [functions.insurer-reminder-cron]
 verify_jwt = false
 
+[functions.renewal-reminder-cron]
+verify_jwt = false
+
 # ── Selebihnya: JWT diverifikasi platform lebih dulu ──────────────────────────
 
 [functions.pathy-agent]

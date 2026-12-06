@@ -276,7 +276,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.96 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b3329] via-[#0f3d31] to-[#076653] px-4 sm:px-5 h-11 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-emerald-900/20 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-5 sm:px-6 h-11 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_22px_-10px_rgba(0,168,89,0.65)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />

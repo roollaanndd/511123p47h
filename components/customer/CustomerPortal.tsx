@@ -27,7 +27,7 @@ import { PageTransition } from '../car-wizard/WizardUI';
 import { getCustomerOrders, getCustomerClaims, getNotifications, type SpPolicyOrder, type SpClaim, type SpNotification } from '../../services/supabaseService';
 import { HeroCard, AICard, StatCard, SectionLabel, FeaturedCard } from '../shared/cards';
 import { EmptyStateSearch } from '../shared/Illustrations';
-import { CircularActionGrid, ClayCard, ReferralCard } from '../ui';
+import { ClayCard, ReferralCard } from '../ui';
 import { buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN, TIER_COLOR, formatEndDate } from '../../services/renewalEngine';
 import { parkRenewalPrefill } from '../../services/renewalHandoff';
 import ClaimTimeline from '../shared/ClaimTimeline';
@@ -227,51 +227,97 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 </button>
               </div>
 
-              {/* Protection score — modern, data-led card; no person/stock illustration */}
-              <section className="relative overflow-hidden rounded-[1.75rem] border border-emerald-300/20 bg-gradient-to-br from-[#092E2A] via-[#0B4539] to-[#08785A] p-5 text-white shadow-[0_18px_48px_rgba(3,72,53,0.18)]">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full border border-white/10 animate-pulse motion-reduce:animate-none" />
-                <div aria-hidden="true" className="pointer-events-none absolute -right-3 -top-7 h-28 w-28 rounded-full border border-white/10 animate-pulse motion-reduce:animate-none" />
-                <div className="relative z-10 flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-white/[0.08] px-2.5 py-1">
-                      <ShieldCheck size={13} className="text-emerald-300" />
-                      <span className="text-2xs font-bold uppercase tracking-[0.11em] text-emerald-50/85">{t('Your protection score','Skor proteksi kamu')}</span>
-                    </div>
-                    <h4 className="text-xl font-extrabold tracking-tight">{t('Protection, at a glance','Proteksi dalam satu ringkasan')}</h4>
-                    <p className="mt-1 max-w-[16rem] text-xs leading-relaxed text-white/65">{t('A quick view of your SurePath account score and coverage.','Ringkasan skor akun dan perlindungan SurePath kamu.')}</p>
-                  </div>
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/20 bg-white/[0.09] shadow-inner">
-                    <ModuleIcon id="security" size={36} />
-                  </div>
+              {/* AVG-Style Polished White Protection Hub (no dark slab in light mode) */}
+              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(15,23,42,0.12)]">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#00C16A] to-transparent opacity-80" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_top,rgba(0,193,106,0.10),transparent_70%)]" />
+
+                <div className="relative z-10 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <ShieldCheck size={13} className="text-emerald-600 dark:text-emerald-400" />
+                    <span>{latestPolicy ? t('Protection Active', 'Proteksi Aktif') : t('Protection Status', 'Status Proteksi')}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {customerPolicies.length > 0
+                      ? t(`${customerPolicies.length} active`, `${customerPolicies.length} polis aktif`)
+                      : t('Ready to protect', 'Siap lindungi')}
+                  </span>
                 </div>
-                <div className="relative z-10 mt-5 flex items-center gap-4">
-                  <div className="relative h-[94px] w-[94px] shrink-0">
-                    <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" role="img" aria-label={t('Protection score meter','Meter skor proteksi')}>
-                      <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.13)" strokeWidth="7" />
-                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && <circle cx="50" cy="50" r="40" fill="none" stroke="#6EE7B7" strokeWidth="7" strokeLinecap="round" strokeDasharray={251.33} strokeDashoffset={251.33 * (1 - Math.max(0,Math.min(100,currentUser.trustScore))/100)} className="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none" />}
+
+                {/* Centered AVG-Style Dual-Ring Circular Protection Gauge */}
+                <div className="relative z-10 mt-5 flex flex-col items-center text-center">
+                  <div className="relative h-[116px] w-[116px]">
+                    <div aria-hidden="true" className="absolute inset-2 rounded-full bg-emerald-50/75 dark:bg-emerald-500/10" />
+                    <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" role="img" aria-label={t('Protection score meter', 'Meter skor proteksi')}>
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(15,23,42,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
+                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
+                        <circle
+                          cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
+                          strokeDasharray={263.89}
+                          strokeDashoffset={263.89 * (1 - Math.max(0, Math.min(100, currentUser.trustScore)) / 100)}
+                          className="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none"
+                        />
+                      ) : (
+                        <circle
+                          cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
+                          strokeDasharray={263.89}
+                          strokeDashoffset={263.89 * (latestPolicy ? 0.15 : 0.65)}
+                          className="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none"
+                        />
+                      )}
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? <>
-                        <span className="text-[1.7rem] font-black leading-none tracking-tight animate-pop-in motion-reduce:animate-none">{Math.round(Math.max(0,Math.min(100,currentUser.trustScore)))}</span>
-                        <span className="mt-1 text-2xs font-semibold text-white/50">/ 100</span>
-                      </> : <span className="px-2 text-center text-2xs font-bold leading-tight text-white/70">{t('Not available','Belum tersedia')}</span>}
+                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
+                        <>
+                          <span className="text-[1.85rem] font-black leading-none tracking-tight text-slate-900 dark:text-white tabular-nums">
+                            {Math.round(Math.max(0, Math.min(100, currentUser.trustScore)))}
+                          </span>
+                          <span className="mt-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">/ 100</span>
+                        </>
+                      ) : (
+                        <ShieldCheck size={34} className="text-emerald-600 dark:text-emerald-400" />
+                      )}
                     </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (currentUser.trustScore >= 80 ? t('Strong account score','Skor akun kuat') : currentUser.trustScore >= 50 ? t('Room to improve','Masih bisa ditingkatkan') : t('Build your protection profile','Lengkapi profil proteksi')) : t('Your coverage','Perlindungan kamu')}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-white/60">{latestPolicy ? t('Your policy details are available in your protection history.','Detail polis tersedia di riwayat proteksi.') : t('Explore available plans to start building your protection.','Lihat pilihan produk untuk mulai membangun proteksi.')}</p>
-                    {latestPolicy && <div className="mt-3 flex flex-wrap gap-1.5">{coverageLabels.map(label => <span key={label} className="rounded-full border border-white/10 bg-white/[0.08] px-2.5 py-1 text-2xs font-semibold text-white/85">{label}</span>)}</div>}
-                  </div>
-                </div>
-                <div className="relative z-10 mt-5 flex items-center justify-between border-t border-white/10 pt-3">
-                  <span className="text-[11px] text-white/55">{t('Updated from your account profile','Mengikuti data profil akun')}</span>
-                  <button onClick={() => navigate(latestPolicy ? 'history' : 'products')} className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-emerald-300 px-3 py-2 text-xs font-extrabold text-[#073B2E] transition hover:bg-emerald-200 active:scale-[0.98]">
-                    {latestPolicy ? t('View history','Lihat riwayat') : t('Explore plans','Lihat produk')} <ArrowRight size={13} />
+
+                  <h4 className="mt-3.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore)
+                      ? (currentUser.trustScore >= 80
+                          ? t('You are well protected', 'Kamu terlindungi dengan baik')
+                          : currentUser.trustScore >= 50
+                            ? t('Good start — strengthen coverage', 'Perlindungan baik — bisa ditingkatkan')
+                            : t('Build your protection shield', 'Mulai bangun perisai proteksi'))
+                      : (latestPolicy ? t('Your protection is active', 'Proteksi kamu aktif') : t('Protect what matters most', 'Lindungi aset berhargamu'))}
+                  </h4>
+                  <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {latestPolicy
+                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap diakses dalam 1 ketukan.')
+                      : t('Choose vehicle, travel, or personal protection with instant OJK pricing.', 'Pilih proteksi kendaraan, perjalanan, atau diri dengan tarif resmi OJK.')}
+                  </p>
+
+                  {latestPolicy && coverageLabels.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                      {coverageLabels.map(label => (
+                        <span key={label} className="rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* AVG Signature Full-Pill Primary CTA */}
+                  <button
+                    type="button"
+                    onClick={() => navigate(latestPolicy ? 'history' : 'products')}
+                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
+                  >
+                    <span>{latestPolicy ? t('View My Policies', 'Lihat Riwayat Polis') : t('Explore Protection Plans', 'Mulai Proteksi Sekarang')}</span>
+                    <ArrowRight size={15} />
                   </button>
                 </div>
               </section>
 
-              {/* My Protection — 3 metrics (wrapped in ClayCard for tangible feel) */}
+              {/* My Protection — 3 metrics */}
               {latestPolicy && (
                 <div>
                   <SectionLabel>{t('My Protection', 'Proteksi Saya')}</SectionLabel>
@@ -285,9 +331,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 </div>
               )}
 
-              {/* Renewal — retention circle: countdown + one-tap renew. The
-                  CTA parks the order's vehicle snapshot for the wizard, so
-                  "Perpanjang" arrives pre-filled instead of starting over. */}
+              {/* Renewal — retention circle */}
               {topRenewal && (() => {
                 const src = customerPolicies.find(p => p.id === topRenewal.orderId);
                 const label = lang === Language.EN ? TIER_LABEL_EN[topRenewal.tier] : TIER_LABEL_ID[topRenewal.tier];
@@ -299,7 +343,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 return (
                   <div>
                     <SectionLabel>{t('Renewal', 'Perpanjangan')}</SectionLabel>
-                    <div className="rounded-2xl border bg-ds-card p-4" style={{ borderColor: `${TIER_COLOR[topRenewal.tier]}55` }}>
+                    <div className="rounded-2xl border bg-white dark:bg-ds-card2 p-4 shadow-xs" style={{ borderColor: `${TIER_COLOR[topRenewal.tier]}55` }}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <span className="text-2xs font-black uppercase tracking-wider" style={{ color: TIER_COLOR[topRenewal.tier] }}>{label}</span>
@@ -313,7 +357,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                             parkRenewalPrefill({ order_number: src.order_number, product_name: src.product_name, vehicle: src.vehicle_details });
                             navigate('buy-car');
                           }}
-                          className="flex-shrink-0 rounded-xl bg-ds-green px-4 py-2.5 text-xs font-black text-ds-on-green active:scale-95 transition-transform cursor-pointer"
+                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#059669] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
                         >
                           {t('Renew', 'Perpanjang')}
                         </button>
@@ -328,19 +372,63 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 );
               })()}
 
-              {/* Quick actions — Livin'-style circular action grid */}
+              {/* AVG-Style 2×2 Crisp White Protection Modules */}
               <div>
-                <SectionLabel>{t('Quick Actions', 'Aksi Cepat')}</SectionLabel>
-                <ClayCard padding="md" variant="default">
-                  <CircularActionGrid
-                    actions={[
-                      { id: 'buy', label: t('Buy', 'Beli'), icon: moduleIcon('product'), color: '#00C16A', onClick: () => navigate('products') },
-                      { id: 'claim', label: t('Claim', 'Klaim'), icon: moduleIcon('claims'), color: '#EF4444', onClick: () => navigate('claim') },
-                      { id: 'history', label: t('Policies', 'Polis'), icon: moduleIcon('policy'), color: '#3B82F6', onClick: () => navigate('history') },
-                      { id: 'pathy', label: 'Pathy', icon: moduleIcon('pathy'), color: '#7C3AED', onClick: openPathy },
-                    ]}
-                  />
-                </ClayCard>
+                <SectionLabel>{t('Protection Modules', 'Layanan Utama')}</SectionLabel>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      id: 'buy',
+                      label: t('Buy Protection', 'Beli Proteksi'),
+                      sub: t('Car, Travel, PA & Gadget', 'Mobil, Travel & Gadget'),
+                      iconId: 'product' as const,
+                      tint: 'bg-emerald-50 dark:bg-emerald-500/15',
+                      onClick: () => navigate('products'),
+                    },
+                    {
+                      id: 'claim',
+                      label: t('File a Claim', 'Ajukan Klaim'),
+                      sub: t('Fast AI photo triage', 'Foto & pantau cepat'),
+                      iconId: 'claims' as const,
+                      tint: 'bg-rose-50 dark:bg-rose-500/15',
+                      onClick: () => navigate('claim'),
+                    },
+                    {
+                      id: 'history',
+                      label: t('My Policies', 'Polis Saya'),
+                      sub: customerPolicies.length > 0 ? t(`${customerPolicies.length} policies`, `${customerPolicies.length} polis tersimpan`) : t('e-Policy & receipts', 'e-Polis & kwitansi'),
+                      iconId: 'policy' as const,
+                      tint: 'bg-sky-50 dark:bg-sky-500/15',
+                      onClick: () => navigate('history'),
+                    },
+                    {
+                      id: 'pathy',
+                      label: t('Ask Pathy AI', 'Tanya Pathy AI'),
+                      sub: t('24/7 smart assistant', 'Asisten pintar 24/7'),
+                      iconId: 'pathy' as const,
+                      tint: 'bg-violet-50 dark:bg-violet-500/15',
+                      onClick: openPathy,
+                    },
+                  ].map(mod => {
+                    const Icon = moduleIcon(mod.iconId);
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={mod.onClick}
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(15,23,42,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
+                      >
+                        <span className={`grid h-11 w-11 place-items-center rounded-2xl ${mod.tint}`}>
+                          <Icon size={26} />
+                        </span>
+                        <div>
+                          <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight">{mod.label}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{mod.sub}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Pathy AI card */}
@@ -690,7 +778,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
   };
 
   return (
-    <div className="sp-modern-app min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink transition-colors duration-300 font-sora">
+    <div className="sp-modern-app min-h-screen bg-[#F7F9FB] dark:bg-ds-dk-bg text-ds-ink transition-colors duration-300 font-sora">
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
         <OnboardingFlow role="CUSTOMER" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />

@@ -2,11 +2,13 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendEmail, emailConfigFor } from '../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
+import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 
-// Admin daily digest — new users, orders, claims, payments for the day.
-// Delivered via Telegram AND email (Resend), so admins get it even if only one
-// channel is configured. Called by Supabase cron (see cron.job daily-report),
-// never from a browser.
+// Admin daily digest — new users, orders, claims, payments, plus Operations SLA
+// & Finance Reconciliation telemetry for the day.
+// Delivered via Telegram, Email (Resend), AND WhatsApp Executive Brief (wacrm /
+// Fonnte via send-whatsapp) so admins get it on their preferred channel.
+// Called by Supabase cron (see cron.job daily-report), never from a browser.
 //
 // Auth: requires Authorization: Bearer <CRON_SECRET>. A custom request header
 // such as x-supabase-cron is not proof of origin because any caller can spoof it.
@@ -35,28 +37,56 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
-    const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const BOT_TOKEN    = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
-    const CHAT_ID      = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID') ?? '';
-    const RESEND_KEY   = Deno.env.get('RESEND_API_KEY') ?? Deno.env.get('RESEND_KEY') ?? '';
-    const ADMIN_EMAIL  = Deno.env.get('ADMIN_DIGEST_EMAIL') ?? '';
+    const SUPABASE_URL   = Deno.env.get('SUPABASE_URL') ?? '';
+    const SUPABASE_KEY   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const BOT_TOKEN      = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
+    const CHAT_ID        = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID') ?? '';
+    const RESEND_KEY     = Deno.env.get('RESEND_API_KEY') ?? Deno.env.get('RESEND_KEY') ?? '';
+    const ADMIN_EMAIL    = Deno.env.get('ADMIN_DIGEST_EMAIL') ?? '';
+    const ADMIN_WHATSAPP = Deno.env.get('ADMIN_DIGEST_WHATSAPP') ?? '';
 
     const db  = createClient(SUPABASE_URL, SUPABASE_KEY);
     const now = new Date();
+    const nowISO = now.toISOString();
     const todayStart = new Date(now);
     todayStart.setHours(0, 0, 0, 0);
     const todayISO = todayStart.toISOString();
+    const twentyFourHoursAgoISO = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
 
-    const [usersRes, paymentsRes, ordersRes, agentsRes, customersRes, claimsRes, adminEmailsRes] = await Promise.all([
+    const [
+      usersRes,
+      paymentsRes,
+      ordersRes,
+      agentsRes,
+      customersRes,
+      claimsRes,
+      adminUsersRes,
+      slaBreachOrdersRes,
+      mismatchPaymentsRes,
+      overdueReviewsRes,
+    ] = await Promise.all([
       db.from('sp_users').select('id, name, role, created_at').gte('created_at', todayISO),
       db.from('sp_payments').select('amount, paid_amount, paid_at').eq('status', 'PAID').gte('paid_at', todayISO),
       db.from('sp_policy_orders').select('status, total_premium, product_name, created_at').gte('created_at', todayISO),
       db.from('sp_users').select('id', { count: 'exact', head: true }).eq('role', 'AGENT').eq('verified', true),
       db.from('sp_users').select('id', { count: 'exact', head: true }).eq('role', 'CUSTOMER'),
       db.from('sp_claims').select('id, status').gte('created_at', todayISO),
-      // Admin recipients for the email channel
-      db.from('sp_users').select('email').in('role', ['MASTER_ADMIN', 'ADMIN']),
+      // Admin recipients for Email + WhatsApp Executive Brief
+      db.from('sp_users').select('name, email, phone').in('role', ['MASTER_ADMIN', 'ADMIN']),
+      // Operations & Finance Reconciliation telemetry
+      db.from('sp_policy_orders')
+        .select('id', { count: 'exact', head: true })
+        .in('status', ['UNDER_REVIEW', 'APPROVED'])
+        .is('policy_number', null)
+        .lt('updated_at', twentyFourHoursAgoISO),
+      db.from('sp_payments')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'AMOUNT_MISMATCH'),
+      db.from('sp_review_tokens')
+        .select('id', { count: 'exact', head: true })
+        .is('insurer_action', null)
+        .gt('expires_at', nowISO)
+        .lt('created_at', twentyFourHoursAgoISO),
     ]);
 
     const newUsers    = usersRes.data ?? [];
@@ -72,8 +102,12 @@ Deno.serve(async (req) => {
     const ordersSubmitted = orders.filter(o => o.status === 'SUBMITTED').length;
     const ordersIssued    = orders.filter(o => o.status === 'ISSUED').length;
 
-    const totalAgents    = agentsRes.count ?? 0;
-    const totalCustomers = customersRes.count ?? 0;
+    const totalAgents           = agentsRes.count ?? 0;
+    const totalCustomers        = customersRes.count ?? 0;
+    const slaBreachCount        = slaBreachOrdersRes.count ?? 0;
+    const mismatchPaymentsCount = mismatchPaymentsRes.count ?? 0;
+    const overdueReviewsCount   = overdueReviewsRes.count ?? 0;
+    const hasOpsAttention       = slaBreachCount > 0 || mismatchPaymentsCount > 0 || overdueReviewsCount > 0;
 
     const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
@@ -85,6 +119,10 @@ Deno.serve(async (req) => {
     msg += `  Pembayaran sukses: <b>${payments.length}</b>\n`;
     msg += `  Order masuk: <b>${ordersSubmitted}</b>\n`;
     msg += `  Polis terbit: <b>${ordersIssued}</b>\n\n`;
+    msg += `${hasOpsAttention ? '🚨' : '🛡️'} <b>Rekonsiliasi &amp; SLA Operasi</b>\n`;
+    msg += `  Order lunas &gt;24 jam belum terbit: <b>${slaBreachCount}</b>\n`;
+    msg += `  Mismatch nominal pembayaran: <b>${mismatchPaymentsCount}</b>\n`;
+    msg += `  Review asuransi tertunda (&gt;24 jam): <b>${overdueReviewsCount}</b>\n\n`;
     msg += `👥 <b>Pendaftaran Baru</b>\n`;
     msg += `  🏢 Agen baru: <b>${newAgents.length}</b>\n`;
     msg += `  👤 Nasabah baru: <b>${newCustomers.length}</b>\n`;
@@ -117,17 +155,18 @@ Deno.serve(async (req) => {
     }
 
     // ── Email (Resend) — to configured ADMIN_DIGEST_EMAIL + all admin accounts ──
+    const adminRows = (adminUsersRes.data ?? []) as Array<{ name?: string | null; email?: string | null; phone?: string | null }>;
     const recipients = [
       ...(ADMIN_EMAIL ? [ADMIN_EMAIL] : []),
-      ...((adminEmailsRes.data ?? []).map((r: { email: string }) => r.email).filter(Boolean)),
+      ...adminRows.map((r) => r.email).filter((v): v is string => Boolean(v)),
     ];
     const uniqueRecipients = [...new Set(recipients)];
     const mailCfg = emailConfigFor(RESEND_KEY);
     if (mailCfg && uniqueRecipients.length > 0) {
       const html = renderEmail({
         title: `Laporan harian SurePath — ${dateStr}`,
-        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk.`,
-        eyebrow: 'Ringkasan harian',
+        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk, ${slaBreachCount} SLA >24j.`,
+        eyebrow: 'Ringkasan harian & rekonsiliasi',
         heading: 'Laporan harian SurePath',
         intro: `${dateStr} · ${timeStr} WIB`,
         blocks: [
@@ -136,6 +175,9 @@ Deno.serve(async (req) => {
             { label: 'Pembayaran sukses', value: String(payments.length) },
             { label: 'Order masuk', value: String(ordersSubmitted) },
             { label: 'Polis terbit', value: String(ordersIssued) },
+            { label: 'Order lunas >24 jam belum terbit', value: String(slaBreachCount), emphasis: slaBreachCount > 0 },
+            { label: 'Mismatch pembayaran (AMOUNT_MISMATCH)', value: String(mismatchPaymentsCount), emphasis: mismatchPaymentsCount > 0 },
+            { label: 'Review asuransi tertunda (>24 jam)', value: String(overdueReviewsCount), emphasis: overdueReviewsCount > 0 },
             { label: 'Agen baru', value: String(newAgents.length) },
             { label: 'Nasabah baru', value: String(newCustomers.length) },
             { label: 'Klien korporat', value: String(newB2B.length) },
@@ -162,7 +204,63 @@ Deno.serve(async (req) => {
       channels.email = { ok: false, skipped: RESEND_KEY ? 'no admin recipients' : 'RESEND_API_KEY not set' };
     }
 
-    return new Response(JSON.stringify({ ok: true, channels }), {
+    // ── WhatsApp Executive Morning Brief (wacrm / Fonnte via send-whatsapp) ───
+    const envWaPhones = ADMIN_WHATSAPP
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const adminWaPhones = adminRows
+      .map((r) => (r.phone ?? '').trim())
+      .filter(Boolean);
+    const uniqueWaPhones = [...new Set([...envWaPhones, ...adminWaPhones])];
+
+    if (uniqueWaPhones.length > 0) {
+      const waBrief = [
+        `📊 *Briefing Harian SurePath*`,
+        `📅 ${dateStr} · ${timeStr} WIB`,
+        ``,
+        `💰 *Transaksi Hari Ini*`,
+        `• GWP Terbayar: *${fmtIDR(gwpToday)}* (${payments.length} transaksi)`,
+        `• Order Masuk: *${ordersSubmitted}* · Polis Terbit: *${ordersIssued}*`,
+        ``,
+        `${hasOpsAttention ? '🚨' : '🛡️'} *Rekonsiliasi & SLA Operasi*`,
+        `• Order lunas >24j belum terbit: *${slaBreachCount}*`,
+        `• Mismatch pembayaran: *${mismatchPaymentsCount}*`,
+        `• Review asuransi tertunda >24j: *${overdueReviewsCount}*`,
+        ``,
+        `👥 *Pertumbuhan & Klaim*`,
+        `• Agen baru: ${newAgents.length} · Nasabah baru: ${newCustomers.length} · B2B: ${newB2B.length}`,
+        `• Klaim masuk: ${claimsToday.length} · Total agen aktif: ${totalAgents.toLocaleString('id-ID')}`,
+        ``,
+        `🔗 https://myinsurepath.com/admin`,
+      ].join('\n');
+
+      for (const phone of uniqueWaPhones) {
+        dispatchAutomatedWhatsApp({
+          phone,
+          contact_name: 'Admin SurePath',
+          event_type: 'DAILY_DIGEST',
+          message: waBrief,
+        });
+      }
+      channels.whatsapp = { ok: true, recipients: uniqueWaPhones.length };
+    } else {
+      channels.whatsapp = { ok: false, skipped: 'no admin whatsapp recipients' };
+    }
+
+    return new Response(JSON.stringify({
+      ok: true,
+      channels,
+      metrics: {
+        gwpToday,
+        paymentsCount: payments.length,
+        ordersSubmitted,
+        ordersIssued,
+        slaBreachCount,
+        mismatchPaymentsCount,
+        overdueReviewsCount,
+      },
+    }), {
       status: 200, headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
