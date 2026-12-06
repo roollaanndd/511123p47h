@@ -6,9 +6,42 @@
 //   collapsible reference drawers, sticky bottom CTA bar with live premium).
 // - Smooth horizontal transitions respecting prefers-reduced-motion.
 // - Clickable completed step pills so users can jump back without losing state.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+
+/**
+ * Shimmer loading skeleton for card grids (insurer picker, AI scoring, order submit).
+ */
+export const FlowCardSkeleton: React.FC<{ count?: number; columns?: 1 | 2 }> = ({
+  count = 4,
+  columns = 2,
+}) => (
+  <div
+    role="status"
+    aria-label="Memuat…"
+    className={`grid gap-2.5 ${columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}
+  >
+    {Array.from({ length: count }).map((_, i) => (
+      <div
+        key={i}
+        className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.04] p-3.5 space-y-2.5 animate-pulse"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-slate-200/80 dark:bg-white/10 shrink-0" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-3.5 w-2/3 rounded-md bg-slate-200/80 dark:bg-white/10" />
+            <div className="h-2.5 w-1/2 rounded-md bg-slate-100 dark:bg-white/5" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <div className="h-9 rounded-lg bg-slate-100 dark:bg-white/5" />
+          <div className="h-9 rounded-lg bg-slate-100 dark:bg-white/5" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 export interface StepFlowShellProps {
   /** Short intent badge shown in the top bar (e.g. "Kalkulator", "Penawaran", "Beli Polis", "Order Unit"). */
@@ -86,6 +119,18 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   const reduceMotion = useReducedMotion();
   const totalSteps = Math.max(1, steps.length);
   const clampedStep = Math.min(Math.max(0, currentStep), totalSteps - 1);
+  const prevStepRef = useRef(clampedStep);
+  const direction = clampedStep >= prevStepRef.current ? 1 : -1;
+
+  useEffect(() => {
+    if (prevStepRef.current !== clampedStep) {
+      prevStepRef.current = clampedStep;
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }
+  }, [clampedStep, reduceMotion]);
+
   const stepCounter = lang === 'EN'
     ? `Step ${clampedStep + 1}/${totalSteps}`
     : `Langkah ${clampedStep + 1}/${totalSteps}`;
@@ -97,14 +142,15 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
         <div className="rounded-2xl border border-emerald-950/10 dark:border-white/10 bg-white/95 dark:bg-ds-card2/95 backdrop-blur-md px-3.5 py-3 shadow-xs space-y-2.5">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <button
+              <motion.button
                 type="button"
+                whileTap={reduceMotion ? undefined : { scale: 0.92 }}
                 onClick={onBack}
                 aria-label={lang === 'EN' ? 'Back' : 'Kembali'}
-                className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-700 active:scale-95 transition-all shrink-0"
+                className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-700 transition-colors shrink-0"
               >
                 <ChevronLeft size={17} />
-              </button>
+              </motion.button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-black uppercase tracking-wider ${TONE_CLASSES[intentTone]}`}>
@@ -143,7 +189,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                       disabled={!clickable}
                       onClick={() => clickable && onStepSelect?.(idx)}
                       title={label}
-                      className={`group flex-1 text-left focus-visible:outline-none ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
+                      className={`group flex-1 text-left focus-visible:outline-none active:scale-[0.98] transition-transform ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                       <span
                         className={`block h-1.5 rounded-full transition-all duration-300 ${
@@ -174,14 +220,14 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
           )}
         </div>
 
-        {/* Single-screen focused step canvas */}
+        {/* Single-screen focused step canvas with directional slide transition */}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={clampedStep}
-            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6, filter: 'blur(3px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
-            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: direction * 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -14 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-3"
           >
             {children}
@@ -211,24 +257,26 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
               </div>
             ) : (
               <div className="flex-1 min-w-0">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                   onClick={onBack}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-slate-300 active:scale-95 transition-all"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-slate-300 transition-colors"
                 >
                   <ChevronLeft size={14} strokeWidth={1.75} /> {lang === 'EN' ? 'Back' : 'Kembali'}
-                </button>
+                </motion.button>
               </div>
             )}
 
             {secondaryActions}
 
             {onNext && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.96 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b3329] via-[#0f3d31] to-[#076653] px-4 sm:px-5 h-11 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-emerald-900/20 hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0b3329] via-[#0f3d31] to-[#076653] px-4 sm:px-5 h-11 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-emerald-900/20 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
@@ -238,7 +286,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                     <ChevronRight size={15} strokeWidth={1.75} />
                   </>
                 )}
-              </button>
+              </motion.button>
             )}
           </div>
         </div>

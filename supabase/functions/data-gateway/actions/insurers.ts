@@ -200,11 +200,43 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const insurerId = String(params.insurer_id ?? '');
         if (!insurerId) return json({ error: 'insurer_id required' }, 400);
         const { data, error } = await db.from('sp_insurer_api_configs')
-          .select('*')
+          .select('id, insurer_id, endpoint_url, is_active, partner_key_prefix, partner_key_rotated_at, updated_at')
           .eq('insurer_id', insurerId)
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
+      }
+
+    case 'admin_rotate_insurer_partner_key': {
+        if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
+        const insurerId = String(params.insurer_id ?? '');
+        if (!insurerId) return json({ error: 'insurer_id required' }, 400);
+
+        const bytes = new Uint8Array(24);
+        crypto.getRandomValues(bytes);
+        const rawHex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+        const plainKey = `sp_ins_live_${rawHex}`;
+        const prefix = `${plainKey.slice(0, 18)}…`;
+
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(plainKey));
+        const keyHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        const nowIso = new Date().toISOString();
+
+        const { data, error } = await db.from('sp_insurer_api_configs')
+          .upsert({
+            insurer_id: insurerId,
+            partner_key_hash: keyHash,
+            partner_key_prefix: prefix,
+            partner_key_rotated_at: nowIso,
+            is_active: true,
+            updated_at: nowIso,
+          }, { onConflict: 'insurer_id' })
+          .select('id, insurer_id, partner_key_prefix, partner_key_rotated_at, is_active')
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        logActivity(insurerId, null, 'PARTNER_API_KEY_ROTATED', { prefix, actor: caller.email });
+        // Return the plaintext key ONCE; DB stores only the SHA-256 hash.
+        return json({ data: { ...data, partner_api_key: plainKey } });
       }
 
     case 'admin_create_insurer': {

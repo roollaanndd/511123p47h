@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Users, UserPlus, Download, ClipboardList, FileText, Calculator, ShoppingBag } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Download, ClipboardList, FileText, Calculator, ShoppingBag, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import {
@@ -26,7 +27,7 @@ import VehicleUnderwritingWizard from './VehicleUnderwritingWizard';
 import AgentOrderStatus from './AgentOrderStatus';
 import LifeInsuranceWizard from './LifeInsuranceWizard';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
-import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
+import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
 import PAInsuranceWizard from '../PAInsuranceWizard';
 import MPARInsuranceWizard from '../MPARInsuranceWizard';
@@ -60,7 +61,6 @@ type ProductType = 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
 type Step = 'product' | 'insurer' | 'inputs' | 'client' | 'quote_summary' | 'summary' | 'success';
 type QuoteTab = 'new' | 'orders';
 type QuoteMode = 'penawaran' | 'beli' | null;
-type ClientMode = 'select' | 'new' | 'onetime';
 
 interface CarInputs { province: string; brand: string; model: string; year: number; price: number; coverage: 'COMPREHENSIVE' | 'TLO'; }
 
@@ -132,6 +132,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+    }
+  }, []);
 
   // All hooks must come before any conditional return (Rules of Hooks)
   const [quoteTab, setQuoteTab] = useState<QuoteTab>('new');
@@ -142,14 +150,15 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const [activeProduct, setActiveProduct] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>('product');
-  const [clientMode, setClientMode] = useState<ClientMode>(clients.length > 0 ? 'select' : 'new');
-  const [selectedClientId, setSelectedClientId] = useState<string>(initialClientId ?? '');
-  const [onetimeName, setOnetimeName] = useState('');
-  const [onetimePhone, setOnetimePhone] = useState('');
-  // Quick-add klien inline — tersimpan otomatis ke sp_clients (CRM) tanpa
-  // harus keluar ke tab Klien dulu.
+  // Unified customer input — no 3-tab split between existing/new/one-time clients.
   const [localClients, setLocalClients] = useState<SpClient[]>(clients);
-  const [newClient, setNewClient] = useState({ name: '', phone: '' });
+  const initialMatchedClient = useMemo(
+    () => clients.find(c => c.id === initialClientId) ?? null,
+    [clients, initialClientId],
+  );
+  const [selectedClientId, setSelectedClientId] = useState<string>(initialClientId ?? '');
+  const [customerName, setCustomerName] = useState<string>(initialMatchedClient?.name ?? '');
+  const [customerPhone, setCustomerPhone] = useState<string>(initialMatchedClient?.phone ?? '');
   const [createdClientId, setCreatedClientId] = useState<string>('');
   const [addingClient, setAddingClient] = useState(false);
   const [product, setProduct] = useState<ProductType | null>(initialProduct ?? null);
@@ -327,8 +336,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           if (draft.step && draft.step !== 'success') setStep(draft.step as Step);
           if (draft.product) setProduct(draft.product as ProductType);
           if (draft.quoteMode) setQuoteMode(draft.quoteMode as QuoteMode);
-          if (draft.clientMode) setClientMode(draft.clientMode as ClientMode);
-          if (draft.selectedClientId && !initialClientId) setSelectedClientId(draft.selectedClientId);
+          if (draft.selectedClientId && !initialClientId) {
+            setSelectedClientId(draft.selectedClientId);
+            const matched = clients.find(c => c.id === draft.selectedClientId);
+            if (matched) {
+              setCustomerName(matched.name ?? '');
+              setCustomerPhone(matched.phone ?? '');
+            }
+          }
           if (draft.carInputs) setCarInputs(draft.carInputs);
           if (draft.addons) setAddons(draft.addons);
           if (draft.travelInputs) setTravelInputs(draft.travelInputs);
@@ -348,15 +363,19 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         setStep(initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE' ? 'insurer' : 'inputs');
       }
       if (initialClientId) {
-        setClientMode('select');
         setSelectedClientId(initialClientId);
+        const matched = clients.find(c => c.id === initialClientId);
+        if (matched) {
+          setCustomerName(matched.name ?? '');
+          setCustomerPhone(matched.phone ?? '');
+        }
       }
     } catch (error) {
       console.warn('Could not restore agent quote draft:', error);
     } finally {
       setDraftRestoredForAgent(agentId);
     }
-  }, [agentId, draftStorageKey, initialIntent, initialProduct, initialClientId]);
+  }, [agentId, draftStorageKey, initialIntent, initialProduct, initialClientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!agentId || draftRestoredForAgent !== agentId) return;
@@ -378,7 +397,6 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         step,
         product,
         quoteMode,
-        clientMode,
         selectedClientId,
         carInputs,
         addons,
@@ -392,7 +410,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       // Private browsing / storage quota must never block quote creation.
       console.warn('Could not save agent quote draft:', error);
     }
-  }, [draftRestoredForAgent, agentId, draftStorageKey, step, product, quoteMode, clientMode, selectedClientId, carInputs, addons, travelInputs, paInputs, mparInputs]);
+  }, [draftRestoredForAgent, agentId, draftStorageKey, step, product, quoteMode, selectedClientId, carInputs, addons, travelInputs, paInputs, mparInputs]);
 
   const handleCalculatorToQuote = (prefill: AgentCalculatorPrefill) => {
     setProduct(prefill.vehicleType);
@@ -429,17 +447,32 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     setVehicleWizardType(prefill.vehicleType);
   };
 
-  const clientName = clientMode === 'select'
-    ? (localClients.find(c => c.id === selectedClientId)?.name ?? '')
-    : clientMode === 'new' ? newClient.name : onetimeName;
-  const clientPhone = clientMode === 'select'
-    ? (localClients.find(c => c.id === selectedClientId)?.phone ?? '')
-    : clientMode === 'new' ? newClient.phone : onetimePhone;
+  const handleSelectInsurerQuickQuote = (insurer: SpInsurer) => {
+    if (!insurer.logo_url) return;
+    setSelectedInsurerId(insurer.id);
+    setSelectedInsurerProduct(null);
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+    }
+    autoAdvanceTimerRef.current = window.setTimeout(() => {
+      autoAdvanceTimerRef.current = null;
+      setStep('inputs');
+    }, reduceMotion ? 0 : 160);
+  };
+
+  const suggestedClients = useMemo(() => {
+    const q = (customerName || customerPhone).trim().toLowerCase();
+    const list = !q
+      ? localClients
+      : localClients.filter(c => c.name.toLowerCase().includes(q) || (c.phone ?? '').includes(q));
+    return list.slice(0, 6);
+  }, [localClients, customerName, customerPhone]);
+
+  const clientName = customerName;
+  const clientPhone = customerPhone;
   const selectedInsurer = insurerOptions.find(insurer => insurer.id === selectedInsurerId) ?? null;
 
-  const clientId = clientMode === 'select'
-    ? selectedClientId
-    : clientMode === 'new' ? (createdClientId || undefined) : undefined;
+  const clientId = selectedClientId || createdClientId || undefined;
 
   // Route OJK products to full underwriting wizard
   if (vehicleWizardType) {
@@ -453,7 +486,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         initialQuote={convertQuoteToPurchase ? {
           clientId,
           clientName,
-          clientPhone: clientMode === 'new' ? newClient.phone : (localClients.find(client => client.id === clientId)?.phone ?? ''),
+          clientPhone,
           province: carInputs.province,
           brand: carInputs.brand,
           model: carInputs.model,
@@ -527,15 +560,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     ? (insurerQuotePricing?.totalPremium ?? 0)
     : Math.max(0, basePremium - discountAmount);
 
-  const canProceedClient = clientMode === 'select'
-    ? !!selectedClientId
-    : clientMode === 'new'
-      ? !!newClient.name.trim() && !!newClient.phone.trim()
-      : !!onetimeName.trim();
+  const canProceedClient = customerName.trim().length > 0;
 
-  // Lanjut dari step client → ringkasan. Mode 'new' menyimpan klien ke CRM
-  // dulu (non-blocking untuk UX: kalau gagal simpan, penawaran tetap lanjut
-  // dengan nama yang diisi).
+  // Lanjut dari step client → ringkasan. Jika nama + HP belum tersimpan di CRM,
+  // otomatis simpan ke sp_clients tanpa memisahkan flow klien lama/baru.
   const proceedAfterClient = () => {
     if ((product === 'CAR' || product === 'MOTORCYCLE') && quoteMode === 'penawaran') {
       setStep('quote_summary');
@@ -545,21 +573,27 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   };
 
   const handleClientNext = async () => {
-    if (clientMode === 'new' && !createdClientId) {
-      setAddingClient(true);
-      const c = await addClient({
-        agent_id: agentId,
-        name: newClient.name.trim(),
-        phone: newClient.phone.trim(),
-        status: 'PROSPECT',
-      });
-      setAddingClient(false);
-      if (c) {
-        setLocalClients(prev => [c, ...prev]);
-        setCreatedClientId(c.id);
-        toast.success(t('Client saved to your client list', 'Klien otomatis tersimpan di daftar Klien Anda'));
+    const trimmedName = customerName.trim();
+    const trimmedPhone = customerPhone.trim();
+    if (!selectedClientId && !createdClientId && trimmedName && trimmedPhone) {
+      const normalize = (s: string) => s.replace(/\D/g, '');
+      const existing = localClients.find(c => normalize(c.phone ?? '') === normalize(trimmedPhone));
+      if (existing) {
+        setSelectedClientId(existing.id);
       } else {
-        toast.error(t('Could not save client — continuing as one-time client.', 'Gagal menyimpan klien — penawaran tetap dilanjutkan.'));
+        setAddingClient(true);
+        const c = await addClient({
+          agent_id: agentId,
+          name: trimmedName,
+          phone: trimmedPhone,
+          status: 'PROSPECT',
+        });
+        setAddingClient(false);
+        if (c) {
+          setLocalClients(prev => [c, ...prev]);
+          setCreatedClientId(c.id);
+          toast.success(t('Client saved to your CRM', 'Nasabah otomatis tersimpan di CRM Anda'));
+        }
       }
     }
     proceedAfterClient();
@@ -783,7 +817,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     insurer: {
       title: t('Select Insurance Partner', 'Pilih Perusahaan Asuransi'),
-      subtitle: t('Determines eligibility, policy fees, discount ceiling, and official PDF logo.', 'Menentukan kelayakan, biaya polis, batas diskon, dan logo resmi PDF.'),
+      subtitle: t('Tap any active insurer card to continue directly to Vehicle Details.', 'Ketuk salah satu kartu asuransi untuk langsung lanjut ke Data Kendaraan.'),
       nextLabel: t('Vehicle Details', 'Data Kendaraan'),
       canNext: Boolean(selectedInsurerId && selectedInsurer?.logo_url),
       onNext: () => setStep('inputs'),
@@ -801,7 +835,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     client: {
       title: t('Who Is This Quote For?', 'Penawaran Ini Untuk Siapa?'),
-      subtitle: t('Pick an existing client, add a new one, or type a one-time name.', 'Pilih klien lama, tambah klien baru, atau ketik nama saja.'),
+      subtitle: t('Type customer name & phone or tap a CRM contact — new clients save automatically.', 'Ketik nama & HP atau ketuk kontak CRM — nasabah baru tersimpan otomatis.'),
       nextLabel: t('Review & Export', 'Lihat Penawaran'),
       canNext: canProceedClient && !addingClient,
       onNext: handleClientNext,
@@ -873,11 +907,12 @@ const AgentQuoteBuilder: React.FC<Props> = ({
             const Icon = lane.icon;
             const active = quoteTab === 'new' && journeyIntent === lane.id;
             return (
-              <button
+              <motion.button
                 key={lane.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                 onClick={() => {
                   setQuoteTab('new');
                   setJourneyIntent(lane.id);
@@ -885,7 +920,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     setStep('product');
                   }
                 }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all active:scale-95 ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all ${
                   active
                     ? 'bg-emerald-700 text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
@@ -893,15 +928,16 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               >
                 <Icon size={13} className="shrink-0" />
                 <span className="truncate">{lane.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={reduceMotion ? undefined : { scale: 0.95 }}
           onClick={() => setQuoteTab(quoteTab === 'orders' ? 'new' : 'orders')}
-          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-all active:scale-95 ${
+          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-all ${
             quoteTab === 'orders'
               ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
               : 'border-emerald-950/10 dark:border-white/10 bg-white dark:bg-ds-card2 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
@@ -909,7 +945,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         >
           <ClipboardList size={14} />
           <span className="hidden sm:inline">{t('My Orders', 'Order Saya')}</span>
-        </button>
+        </motion.button>
       </div>
 
       {draftSavedAt && quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' && (
@@ -944,16 +980,17 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               {t('Select a product to start full underwriting', 'Pilih produk untuk langsung ajukan polis')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('Each step fits in 1 screen with AI survey & instant payment link.', 'Setiap langkah ringkas 1 layar lengkap dengan survei AI & link pembayaran.')}
+              {t('Vehicle-first 5-step flow: specs & premium → insurer → AI survey → client → pay.', 'Alur 5 langkah cepat: kendaraan & premi → asuransi → foto AI → nasabah → bayar.')}
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {PRODUCTS.map(p => {
               const Icon = p.icon;
               return (
-                <button
+                <motion.button
                   key={p.type}
                   type="button"
+                  whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => {
                     setQuoteMode('beli');
                     setConvertQuoteToPurchase(false);
@@ -967,7 +1004,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       setActiveProduct('buy_MPAR');
                     }
                   }}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-emerald-500 hover:bg-emerald-50/50 text-left transition-all active:scale-95"
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-emerald-500 hover:bg-emerald-50/50 text-left transition-all"
                 >
                   <div className={`w-10 h-10 ${p.bgColor} rounded-xl flex items-center justify-center mb-2`}>
                     <Icon size={28} />
@@ -975,16 +1012,17 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                     {lang === Language.EN ? p.enLabel : p.idLabel}
                   </p>
-                  <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                  <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                     {lang === Language.EN ? p.enDesc : p.idDesc}
                   </p>
-                </button>
+                </motion.button>
               );
             })}
-            <button
+            <motion.button
               type="button"
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               onClick={() => { setProduct(null); setActiveProduct('life'); }}
-              className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-emerald-500 hover:bg-emerald-50/50 text-left transition-all active:scale-95"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-emerald-500 hover:bg-emerald-50/50 text-left transition-all"
             >
               <div className="w-10 h-10 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-2">
                 <ModuleIcon id="family_health" size={28} />
@@ -992,10 +1030,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                 {lang === Language.EN ? 'Life Insurance' : 'Asuransi Jiwa'}
               </p>
-              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                 {lang === Language.EN ? 'Term, Whole Life & Unit Link' : 'Jiwa, Seumur Hidup & Unit Link'}
               </p>
-            </button>
+            </motion.button>
           </div>
         </div>
       )}
@@ -1028,9 +1066,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 const Icon = p.icon;
                 const active = product === p.type;
                 return (
-                  <button
+                  <motion.button
                     key={p.type}
                     type="button"
+                    whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                     onClick={() => {
                       setProduct(p.type);
                       setActiveProduct(null);
@@ -1045,7 +1084,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         setStep('inputs');
                       }
                     }}
-                    className={`p-3.5 rounded-xl border text-left transition-all active:scale-95 ${
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
                       active
                         ? 'border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
                         : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 hover:border-emerald-400'
@@ -1057,25 +1096,28 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                       {lang === Language.EN ? p.enLabel : p.idLabel}
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                    <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                       {lang === Language.EN ? p.enDesc : p.idDesc}
                     </p>
                     {p.ojk && (
-                      <span className="mt-1.5 inline-block text-[9px] font-black uppercase tracking-wider bg-ds-green/10 text-ds-green px-2 py-0.5 rounded-full">OJK</span>
+                      <span className="mt-1.5 inline-block text-[10px] font-black uppercase tracking-wider bg-ds-green/10 text-ds-green px-2 py-0.5 rounded-full">OJK</span>
                     )}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
           )}
 
-          {/* ─── STEP 2: INSURER SELECTION (vehicle Quick Quote only) ─── */}
+          {/* ─── STEP 2: INSURER SELECTION (1-Tap Auto-Advance + Shimmer Skeleton) ─── */}
           {step === 'insurer' && (product === 'CAR' || product === 'MOTORCYCLE') && (
             <div className="space-y-2.5">
               {loadingInsurers && (
-                <div className="rounded-xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
-                  <RefreshCw size={14} className="inline animate-spin mr-2" />
-                  {t('Loading insurer partners…', 'Memuat perusahaan asuransi…')}
+                <div className="space-y-2">
+                  <p className="text-2xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <Sparkles size={13} className="animate-pulse" />
+                    {t('Loading active insurer partners…', 'Memuat mitra perusahaan asuransi aktif…')}
+                  </p>
+                  <FlowCardSkeleton count={4} columns={2} />
                 </div>
               )}
               {!loadingInsurers && insurerLoadError && (
@@ -1087,14 +1129,15 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     const selected = selectedInsurerId === insurer.id;
                     const hasOfficialLogo = !!insurer.logo_url;
                     return (
-                      <button
+                      <motion.button
                         key={insurer.id}
                         type="button"
                         disabled={!hasOfficialLogo}
-                        onClick={() => { setSelectedInsurerId(insurer.id); setSelectedInsurerProduct(null); }}
+                        whileTap={reduceMotion || !hasOfficialLogo ? undefined : { scale: 0.97 }}
+                        onClick={() => handleSelectInsurerQuickQuote(insurer)}
                         className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all ${
-                          selected ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2'
-                        } ${!hasOfficialLogo ? 'opacity-60 cursor-not-allowed' : 'hover:border-emerald-400'}`}
+                          selected ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2'
+                        } ${!hasOfficialLogo ? 'opacity-60 cursor-not-allowed' : 'hover:border-emerald-400 hover:shadow-xs'}`}
                       >
                         <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1.5">
                           {hasOfficialLogo ? (
@@ -1106,11 +1149,11 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">{insurer.name}</span>
                           <span className="block text-[11px] text-slate-500 truncate">
-                            {hasOfficialLogo ? t('Active product ready', 'Produk aktif siap') : t('Logo missing', 'Logo belum siap')}
+                            {hasOfficialLogo ? t('Tap to continue →', 'Ketuk untuk langsung lanjut →') : t('Logo missing', 'Logo belum siap')}
                           </span>
                         </span>
                         {selected && <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1330,81 +1373,104 @@ const AgentQuoteBuilder: React.FC<Props> = ({
             </div>
           )}
 
-          {/* ─── STEP 4: CLIENT ─── */}
+          {/* ─── STEP 4: UNIFIED CLIENT INPUT (No Old/New/One-time Tab Split) ─── */}
           {step === 'client' && (
             <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3">
-              <div className="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-white/5 p-1 rounded-xl">
-                <button type="button" onClick={() => setClientMode('select')}
-                  className={`py-2 rounded-lg text-2xs font-black flex items-center justify-center gap-1 transition-all ${clientMode === 'select' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'}`}>
-                  <Users size={12} /> {t('My Clients', 'Klien Saya')}
-                </button>
-                <button type="button" onClick={() => setClientMode('new')}
-                  className={`py-2 rounded-lg text-2xs font-black flex items-center justify-center gap-1 transition-all ${clientMode === 'new' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'}`}>
-                  <UserPlus size={12} /> {t('New Client', 'Klien Baru')}
-                </button>
-                <button type="button" onClick={() => setClientMode('onetime')}
-                  className={`py-2 rounded-lg text-2xs font-black flex items-center justify-center gap-1 transition-all ${clientMode === 'onetime' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'}`}>
-                  <User size={12} /> {t('One-time', 'Satu Kali')}
-                </button>
-              </div>
-
-              {clientMode === 'select' && (
-                <div className="space-y-1.5 max-h-60 overflow-y-auto">
-                  {localClients.length === 0 ? (
-                    <div className="text-center py-4 space-y-1.5">
-                      <p className="text-slate-400 text-xs">{t('No clients yet.', 'Belum ada klien.')}</p>
-                      <button type="button" onClick={() => setClientMode('new')} className="inline-flex items-center gap-1 text-ds-green text-xs font-bold">
-                        <UserPlus size={13} /> {t('Add a new client here', 'Tambah klien baru di sini')}
-                      </button>
-                    </div>
-                  ) : localClients.map(c => (
-                    <button key={c.id} type="button" onClick={() => setSelectedClientId(c.id)}
-                      className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl border transition-all text-left ${selectedClientId === c.id ? 'border-emerald-500 bg-emerald-50' : 'border-slate-100 bg-slate-50/50'}`}>
-                      <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
-                        {c.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-xs text-slate-900 truncate">{c.name}</p>
-                        <p className="text-2xs text-slate-400">{c.phone}</p>
-                      </div>
-                      {selectedClientId === c.id && <CheckCircle2 size={15} className="text-ds-green shrink-0" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {clientMode === 'new' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className={labelClass}>{t('Client Name', 'Nama Klien')} *</label>
-                    <input type="text" placeholder={t('Enter client name…', 'Masukkan nama klien…')}
-                      value={newClient.name} onChange={e => { setNewClient(v => ({ ...v, name: e.target.value })); setCreatedClientId(''); }} className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>{t('Phone (WhatsApp)', 'No. HP (WhatsApp)')} *</label>
-                    <input type="tel" placeholder="08xxxxxxxxxx"
-                      value={newClient.phone} onChange={e => { setNewClient(v => ({ ...v, phone: e.target.value })); setCreatedClientId(''); }} className={inputClass} />
-                  </div>
-                  <p className="sm:col-span-2 text-2xs text-ds-green font-medium flex items-center gap-1">
-                    <CheckCircle2 size={12} /> {t('Saved automatically to your client list.', 'Otomatis tersimpan ke daftar Klien Anda.')}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <User size={15} className="text-ds-green" />
+                  <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    {t('Customer Details', 'Data Calon Nasabah')}
                   </p>
                 </div>
-              )}
+                {selectedClientId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedClientId('');
+                      setCreatedClientId('');
+                      setCustomerName('');
+                      setCustomerPhone('');
+                    }}
+                    className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                  >
+                    {t('CRM client selected · Change', 'Klien CRM terpilih · Ganti')}
+                  </button>
+                )}
+              </div>
 
-              {clientMode === 'onetime' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className={labelClass}>{t('Customer name', 'Nama calon nasabah')} *</label>
-                    <input type="text" placeholder={t('Enter customer name…', 'Masukkan nama calon nasabah…')}
-                      value={onetimeName} onChange={e => setOnetimeName(e.target.value)} className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>{t('Phone / WhatsApp (optional)', 'Telepon / WA (opsional)')}</label>
-                    <input type="tel" placeholder="08xxxxxxxxxx" value={onetimePhone}
-                      onChange={e => setOnetimePhone(e.target.value)} className={inputClass} />
+              {/* 1-Tap CRM Suggestion Pills (filtered live as agent types) */}
+              {suggestedClients.length > 0 && !selectedClientId && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-400">
+                    {t('Quick-fill from your CRM (or type below):', 'Isi cepat dari kontak CRM Anda (atau ketik di bawah):')}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestedClients.map(c => (
+                      <motion.button
+                        key={c.id}
+                        type="button"
+                        whileTap={reduceMotion ? undefined : { scale: 0.95 }}
+                        onClick={() => {
+                          setSelectedClientId(c.id);
+                          setCreatedClientId('');
+                          setCustomerName(c.name ?? '');
+                          setCustomerPhone(c.phone ?? '');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                      >
+                        <span className="w-4 h-4 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-black">
+                          {c.name.charAt(0).toUpperCase()}
+                        </span>
+                        <span className="truncate max-w-[130px]">{c.name}</span>
+                        {c.phone && <span className="text-slate-400 font-medium hidden sm:inline">· {c.phone}</span>}
+                      </motion.button>
+                    ))}
                   </div>
                 </div>
               )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className={labelClass}>{t('Customer Name', 'Nama Nasabah')} *</label>
+                  <input
+                    type="text"
+                    placeholder={t('Enter customer name…', 'Masukkan nama nasabah…')}
+                    value={customerName}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setCustomerName(val);
+                      setSelectedClientId('');
+                      setCreatedClientId('');
+                    }}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>{t('Phone / WhatsApp (optional)', 'No. HP / WhatsApp (opsional)')}</label>
+                  <input
+                    type="tel"
+                    placeholder="08xxxxxxxxxx"
+                    value={customerPhone}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setCustomerPhone(val);
+                      setSelectedClientId('');
+                      setCreatedClientId('');
+                    }}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <p className="text-2xs text-ds-green font-medium flex items-center gap-1.5">
+                <CheckCircle2 size={12} className="shrink-0" />
+                {selectedClientId
+                  ? t('Linked to your CRM contact.', 'Terhubung dengan kontak CRM Anda.')
+                  : customerPhone.trim()
+                    ? t('New contacts with phone number save automatically to CRM.', 'Kontak baru dengan nomor HP otomatis tersimpan ke CRM Anda.')
+                    : t('Add phone number to auto-save to CRM, or continue with name only.', 'Isi nomor HP agar otomatis tersimpan ke CRM, atau lanjut dengan nama saja.')}
+              </p>
             </div>
           )}
 
@@ -1437,6 +1503,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   ))}
                 </div>
               </div>
+
+              {loadingInsurerProduct && <FlowCardSkeleton count={1} columns={1} />}
 
               {/* Collapsible Extensions so Quote Summary stays in 1 screen */}
               <StepInfoDrawer
@@ -1624,8 +1692,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10">
                   <input
                     type="text"
-                    value={onetimeName}
-                    onChange={e => setOnetimeName(e.target.value)}
+                    value={customerName}
+                    onChange={e => setCustomerName(e.target.value)}
                     placeholder={t('Customer name (optional)', 'Nama calon nasabah (opsional)')}
                     className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/50 focus:outline-none"
                   />

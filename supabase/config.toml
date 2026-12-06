@@ -109,6 +109,12 @@ verify_jwt = false
 [functions.wacrm-proxy]
 verify_jwt = true
 
+# insurer-partner-api — REST API link khusus perusahaan asuransi mitra (/openapi.json,
+# /orders, /orders/:id/decision, /orders/:id/policy). verify_jwt = false karena
+# mengautentikasi Bearer key khusus insurer (`sp_ins_live_...`) via SHA-256 hash di DB.
+[functions.insurer-partner-api]
+verify_jwt = false
+
 [functions.financing-api]
 verify_jwt = true
 
