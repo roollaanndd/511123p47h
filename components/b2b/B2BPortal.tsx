@@ -11,7 +11,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 import {
   LayoutDashboard, Plus, User, Sparkles, ShieldCheck, CalendarDays, History,
   Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
-  RefreshCw, Sun, Moon, FileCheck, Layers,
+  RefreshCw, Sun, Moon, FileCheck, Layers, MessageSquare,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
@@ -47,6 +47,7 @@ const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
 const B2BAnalytics      = lazy(() => import('./B2BAnalytics'));
 const B2BDocuments      = lazy(() => import('./B2BDocuments'));
+const B2BWaCrm          = lazy(() => import('./B2BWaCrm'));
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 
 interface Props {
@@ -58,6 +59,7 @@ interface Props {
 type Section =
   | 'dashboard'
   | 'fleet'
+  | 'wacrm'
   | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
   | 'quotes'
@@ -236,6 +238,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       ],
     },
     { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Monitor', 'Pantau') },
+    { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare, groupLabel: t('Monitor', 'Pantau') },
     { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Monitor', 'Pantau') },
     { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Monitor', 'Pantau') },
     { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Monitor', 'Pantau') },
@@ -251,6 +254,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     switch (activeId) {
       case 'dashboard':   return [root, t('Dashboard', 'Dashboard')];
       case 'fleet':       return [root, t('Fleet Calendar', 'Kalender Armada')];
+      case 'wacrm':       return [root, t('WhatsApp CRM', 'WA CRM')];
       case 'workshops':   return [root, crMonitor, t('Workshop directory', 'Direktori Bengkel')];
       case 'new-quote':   return [root, crCreate, t('Calculator & Quote', 'Kalkulator & Penawaran')];
       case 'new-unit':    return [root, crCreate, t('Unit Order', 'Order Unit')];
@@ -279,6 +283,13 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const openPathy = () => window.dispatchEvent(new CustomEvent(PATHY_OPEN_EVENT));
 
   const commandActions: B2BCommandAction[] = useMemo(() => [
+    {
+      id: 'cmd-wacrm',
+      label: t('Open WhatsApp CRM Hub', 'Buka WhatsApp CRM Hub'),
+      group: t('Quick Action', 'Aksi Cepat'),
+      icon: MessageSquare,
+      onRun: () => setActiveId('wacrm'),
+    },
     {
       id: 'cmd-pathy',
       label: t('Ask Pathy AI Assistant', 'Tanya Asisten Pathy AI'),
@@ -354,6 +365,13 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     switch (activeId) {
       case 'fleet':
         return <B2BFleetCalendar lang={lang} />;
+
+      case 'wacrm':
+        return (
+          <Suspense fallback={<B2BPageSkeleton variant="dashboard" />}>
+            <B2BWaCrm client={client} submissions={submissions} lang={lang} />
+          </Suspense>
+        );
 
       case 'workshops':
         return (
