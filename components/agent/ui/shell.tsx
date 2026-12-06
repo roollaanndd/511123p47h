@@ -19,6 +19,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { triggerAgRipple } from './kit';
 
 export interface AgMenuItem {
   id: string;
@@ -31,6 +32,7 @@ export interface AgMenuItem {
 }
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.8 };
+const ICON_HOP = { type: 'spring' as const, stiffness: 520, damping: 24, mass: 0.7 };
 
 /* ── Bar atas ───────────────────────────────────────────────────────────── */
 export const AgTopBar: React.FC<{
@@ -42,6 +44,8 @@ export const AgTopBar: React.FC<{
   badge?: React.ReactNode;
   unreadCount: number;
   darkMode: boolean;
+  /** True saat berada di atas kanopi lengkung OVO sehingga header menyatu bening sebelum scroll. */
+  heroStage?: boolean;
   onBellClick: () => void;
   onToggleDark: () => void;
   onAvatarClick: () => void;
@@ -50,7 +54,7 @@ export const AgTopBar: React.FC<{
   activeId: string;
   onSelect: (id: string) => void;
 }> = ({
-  eyebrow, title, initial, badge, unreadCount, darkMode, onBellClick, onToggleDark, onAvatarClick,
+  eyebrow, title, initial, badge, unreadCount, darkMode, heroStage = false, onBellClick, onToggleDark, onAvatarClick,
   labels, menu, activeId, onSelect,
 }) => {
   const [scrolled, setScrolled] = useState(false);
@@ -58,7 +62,7 @@ export const AgTopBar: React.FC<{
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 6);
+    const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -70,27 +74,47 @@ export const AgTopBar: React.FC<{
     const el = rail?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!rail || !el) return;
     const target = el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2;
-    rail.scrollTo({ left: Math.max(0, target), behavior: reduce ? 'auto' : 'smooth' });
+    rail.scrollTo?.({ left: Math.max(0, target), behavior: reduce ? 'auto' : 'smooth' });
   }, [activeId, reduce]);
 
+  const overHero = heroStage && !scrolled;
+
   return (
-    <div className="ag-topbar" data-scrolled={scrolled}>
+    <div className="ag-topbar" data-scrolled={scrolled} data-hero-stage={overHero}>
       <div className="ag-topbar__inner">
         <div className="flex items-center gap-3 px-4 pb-2 pt-2.5">
-          <button type="button" onClick={onAvatarClick} aria-label={labels.profile} className="ag-avatar ag-press shrink-0">
+          <button
+            type="button"
+            onClick={(e) => { triggerAgRipple(e); onAvatarClick(); }}
+            aria-label={labels.profile}
+            className="ag-avatar ag-press ag-ripple shrink-0"
+            style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.45)' }}
+          >
             {initial}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="ag-caption truncate leading-tight">{eyebrow}</p>
+            <p className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors">{eyebrow}</p>
             <div className="flex items-center gap-2">
-              <p className="truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em]" style={{ color: 'var(--ag-ink)' }}>{title}</p>
+              <p className="ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] transition-colors" style={{ color: 'var(--ag-ink)' }}>{title}</p>
               {badge}
             </div>
           </div>
-          <button type="button" onClick={onToggleDark} aria-label={labels.theme} className="ag-iconbtn ag-press shrink-0">
+          <button
+            type="button"
+            onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
+            aria-label={labels.theme}
+            className="ag-iconbtn ag-press ag-ripple shrink-0"
+            style={{ ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 193, 106, 0.22)' }}
+          >
             <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
           </button>
-          <button type="button" onClick={onBellClick} aria-label={unreadCount > 0 ? `${labels.notifications} (${unreadCount})` : labels.notifications} className="ag-iconbtn ag-press shrink-0">
+          <button
+            type="button"
+            onClick={(e) => { triggerAgRipple(e); onBellClick(); }}
+            aria-label={unreadCount > 0 ? `${labels.notifications} (${unreadCount})` : labels.notifications}
+            className="ag-iconbtn ag-press ag-ripple shrink-0"
+            style={{ ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 193, 106, 0.22)' }}
+          >
             <AgIcon name="bell" size={19} managedId="notifications" />
             {unreadCount > 0 && <span className="ag-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
@@ -103,10 +127,17 @@ export const AgTopBar: React.FC<{
               <button
                 key={item.id}
                 type="button"
-                onClick={() => (item.onPress ? item.onPress() : onSelect(item.id))}
+                onClick={(e) => {
+                  triggerAgRipple(e);
+                  if (item.onPress) item.onPress();
+                  else onSelect(item.id);
+                }}
                 aria-current={active ? 'page' : undefined}
-                className="ag-menu__item ag-press"
-                style={active ? { ['--ag-icon-accent' as string]: '#fff' } : undefined}
+                className="ag-menu__item ag-press ag-ripple"
+                style={{
+                  ...(active && !overHero ? { ['--ag-icon-accent' as string]: '#fff' } : {}),
+                  ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 193, 106, 0.22)',
+                }}
               >
                 {active && (
                   <motion.span layoutId="ag-menu-pill" className="ag-menu__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
@@ -127,7 +158,7 @@ export interface AgDockTab {
   id: string;
   label: string;
   icon: AgIconName;
-  /** Tombol oranye di tengah. */
+  /** Tombol utama mengambang di tengah. */
   create?: boolean;
 }
 
@@ -151,11 +182,14 @@ export const AgDock: React.FC<{
         if (tab.create) {
           return (
             <button
-              key={tab.id} type="button" onClick={() => onSelect(tab.id)}
-              aria-label={ariaLabel} aria-current={active ? 'page' : undefined}
+              key={tab.id}
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); onSelect(tab.id); }}
+              aria-label={ariaLabel}
+              aria-current={active ? 'page' : undefined}
               className="ag-dock__item ag-dock__item--create ag-press"
             >
-              <span className="ag-dock__create" aria-hidden="true">
+              <span className="ag-dock__create ag-ripple" aria-hidden="true" style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}>
                 <AgIcon name={tab.icon} size={26} strokeWidth={2.4} managedId={tab.id} />
               </span>
               <span>{tab.label}</span>
@@ -165,15 +199,34 @@ export const AgDock: React.FC<{
         }
         return (
           <button
-            key={tab.id} type="button" onClick={() => onSelect(tab.id)}
-            aria-label={ariaLabel} aria-current={active ? 'page' : undefined}
-            className="ag-dock__item ag-press"
+            key={tab.id}
+            type="button"
+            onClick={(e) => { triggerAgRipple(e); onSelect(tab.id); }}
+            aria-label={ariaLabel}
+            aria-current={active ? 'page' : undefined}
+            className="ag-dock__item ag-press ag-ripple"
+            style={{ ['--ag-ripple-color' as string]: 'rgba(0, 193, 106, 0.22)' }}
           >
             {active && (
               <motion.span layoutId="ag-dock-pill" className="ag-dock__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
             )}
-            <AgIcon name={tab.icon} size={23} strokeWidth={active ? 2 : 1.7} managedId={tab.id} />
+            <motion.span
+              aria-hidden="true"
+              animate={reduce ? undefined : { y: active ? -2 : 0, scale: active ? 1.08 : 1 }}
+              transition={ICON_HOP}
+              className="inline-flex items-center justify-center"
+            >
+              <AgIcon name={tab.icon} size={23} strokeWidth={active ? 2.1 : 1.7} managedId={tab.id} />
+            </motion.span>
             <span>{tab.label}</span>
+            {active && (
+              <motion.span
+                layoutId="ag-dock-dot"
+                className="ag-dock__dot"
+                transition={reduce ? { duration: 0 } : SPRING}
+                aria-hidden="true"
+              />
+            )}
             {lock}
           </button>
         );
