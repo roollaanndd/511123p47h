@@ -243,14 +243,103 @@ export const AnimatedCounter: React.FC<{ target: number; suffix: string; duratio
   return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
 };
 
+// ─── Shared autoplay helper ──────────────────────────────────────────────────
+// React does not always mirror the JSX `muted` prop onto the DOM `muted`
+// attribute before first paint/hydration, causing Safari/iOS/Chrome autoplay
+// policies to silently block playback (`NotAllowedError`). Setting the DOM
+// properties imperatively and retrying on `canplay`, `loadeddata`,
+// `visibilitychange`, and first pointer/touch guarantees smooth autoplay.
+function useReliableAutoplay(ref: React.RefObject<HTMLVideoElement | null>, src?: string) {
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !src) return;
+
+    v.defaultMuted = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+
+    let disposed = false;
+    const tryPlay = () => {
+      if (disposed || !v.paused) return;
+      v.muted = true;
+      const p = v.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { /* retry on canplay / visibility / first interaction */ });
+      }
+    };
+
+    const onReady = () => tryPlay();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tryPlay();
+    };
+    const onGesture = () => {
+      tryPlay();
+      if (!v.paused) {
+        window.removeEventListener('pointerdown', onGesture);
+        window.removeEventListener('touchstart', onGesture);
+      }
+    };
+
+    v.addEventListener('loadedmetadata', onReady);
+    v.addEventListener('loadeddata', onReady);
+    v.addEventListener('canplay', onReady);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('touchstart', onGesture, { passive: true });
+
+    // Trigger load when src changes and kick off playback immediately
+    if (v.readyState === 0) v.load();
+    tryPlay();
+
+    return () => {
+      disposed = true;
+      v.removeEventListener('loadedmetadata', onReady);
+      v.removeEventListener('loadeddata', onReady);
+      v.removeEventListener('canplay', onReady);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
+    };
+  }, [ref, src]);
+}
+
+// ─── Fixed ambient background video (sits at zIndex: 0 inside an isolated root) ─
+export const AmbientBgVideo: React.FC<{ src: string; opacity?: number }> = ({ src, opacity = 1 }) => {
+  const ref = useRef<HTMLVideoElement>(null);
+  useReliableAutoplay(ref, src);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        zIndex: 0,
+        opacity,
+      }}
+    />
+  );
+};
+
 // ─── Hero video ───────────────────────────────────────────────────────────────
-// Mounted ONCE per page. The poster paints immediately (LCP); the 1.1 MB mp4 is
-// attached only after the element is on screen, so it never blocks first load —
-// and never downloads twice for hidden desktop/mobile variants.
-// `desktopPosition` applies object-position at ≥1024px without a second <video>.
+// Mounted ONCE per page. Poster paints immediately (LCP); mp4 starts buffering
+// right away with reliable muted autoplay across desktop & mobile browsers.
 export const HeroVideo: React.FC<{ position?: string; desktopPosition?: string }> = ({ position, desktopPosition }) => {
   const ref = useRef<HTMLVideoElement>(null);
-  const [srcReady, setSrcReady] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
   );
@@ -262,30 +351,20 @@ export const HeroVideo: React.FC<{ position?: string; desktopPosition?: string }
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
-    const v = ref.current; if (!v) return;
-    const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setSrcReady(true); obs.disconnect(); }
-    }, { rootMargin: '200px' });
-    obs.observe(v);
-    return () => obs.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!srcReady) return;
-    const v = ref.current; if (!v) return;
-    // Some browsers silently block autoplay even with muted. Retry once on visibility.
-    const tryPlay = () => { v.play().catch(() => {}); };
-    tryPlay();
-    document.addEventListener('visibilitychange', tryPlay);
-    return () => document.removeEventListener('visibilitychange', tryPlay);
-  }, [srcReady]);
+  useReliableAutoplay(ref, '/hero.mp4');
 
   const objectPosition = (isDesktop && desktopPosition) ? desktopPosition : position;
   return (
-    <video ref={ref} autoPlay muted loop playsInline preload="none"
+    <video
+      ref={ref}
+      src="/hero.mp4"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
       poster="/promo-poster.jpg"
-      src={srcReady ? '/hero.mp4' : undefined}
+      aria-hidden="true"
       className="absolute inset-0 w-full h-full object-cover"
       style={objectPosition ? { objectPosition } : undefined}
     />
@@ -448,7 +527,7 @@ export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }
       <div className="relative p-5 flex items-center gap-4">
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 animate-glow"
           style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)' }}>
-          <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" className="w-10 h-10 object-contain" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
+          <img loading="lazy" src="/logo.png" alt="SurePath" className="w-8 h-8 object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.35)]" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-white font-black text-sm">Install SurePath</p>

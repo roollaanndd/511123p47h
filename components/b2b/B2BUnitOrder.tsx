@@ -65,6 +65,11 @@ import { safeExternalUrl } from '../../services/b2bSecurity';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
+import {
+  DEFAULT_PAYMENT_SELECTION,
+  type QuotationPaymentSelection,
+} from '../../services/quotationPayment';
+import QuotationPaymentSelector from '../shared/QuotationPaymentSelector';
 
 // v2.9.15 — ikon kustom admin. Kuncinya identik dengan CLAY_ICON_OPTIONS dan
 // validasi gateway; fallback Building2 bila data lama belum punya ikon.
@@ -243,6 +248,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   // insurer tersimpan di `notes` batch sebagai catatan admin.
   const [insurers, setInsurers] = useState<SpInsurer[]>([]);
   const [loadingInsurers, setLoadingInsurers] = useState(true);
+  const [paymentSelection, setPaymentSelection] = useState<QuotationPaymentSelection>(DEFAULT_PAYMENT_SELECTION);
   const [preferredInsurerId, setPreferredInsurerId] = useState<string>(initialDraft?.preferredInsurerId ?? '');
 
   useEffect(() => {
@@ -680,6 +686,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       discountShown,
       line: built,
       attachments: photos,
+      payment: paymentSelection,
     });
   };
 
@@ -1329,6 +1336,13 @@ const B2BUnitOrder: React.FC<Props> = ({
               placeholder={t('Leave blank for generic estimate', 'Kosongkan bila hanya simulasi')}
             />
           </div>
+          <QuotationPaymentSelector
+            value={paymentSelection}
+            onChange={setPaymentSelection}
+            insurerName={preferredInsurer?.name}
+            lang={lang === Language.EN ? 'EN' : 'ID'}
+            compact
+          />
           {renderPremiumPreviewCard()}
           {error && <p role="alert" className="text-xs font-bold text-rose-600">{error}</p>}
         </div>
@@ -1598,6 +1612,13 @@ const B2BUnitOrder: React.FC<Props> = ({
           <PreviewRow label={t('Insurer', 'Penanggung')} value={preferredInsurer?.name ?? t('Auto / Admin', 'Otomatis / Admin')} />
           <PreviewRow label={t('Attachments', 'Lampiran')} value={isHeavy ? t('Not required', 'Tidak wajib') : `${photos.length} ${t('files', 'berkas')}`} />
         </div>
+        <QuotationPaymentSelector
+          value={paymentSelection}
+          onChange={setPaymentSelection}
+          insurerName={preferredInsurer?.name}
+          lang={lang === Language.EN ? 'EN' : 'ID'}
+          compact
+        />
         {renderPremiumPreviewCard()}
         {error && <p role="alert" className="text-xs font-bold text-rose-600">{error}</p>}
       </div>

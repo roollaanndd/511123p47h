@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Clock, Calendar } from 'lucide-react';
+import { AmbientBgVideo } from './site/siteKit';
 
 interface Props { slug?: string; onBack: () => void; onSignIn: () => void; navigate: (path: string) => void; }
 
@@ -177,18 +178,14 @@ function SchemaScript({ a }: { a: Article }) {
 /* ── Article Detail ───────────────────────────────────────────────────────── */
 function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; onSignIn: () => void }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'rgba(6,9,18,0.86)', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background — matches the rest of the site. These two
-          pages sit outside SiteLayout, so they carry their own copy, the same way
-          PremiumCalculatorPage already does. */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg2.mp4" type="video/mp4" />
-      </video>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      <AmbientBgVideo src="/bg2.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
 
       <style>{BLOG_CSS}</style>
       <SchemaScript a={a} />
 
+      <div style={{ position: 'relative', zIndex: 10 }}>
       {/* Illustrated hero banner */}
       <div style={{ position: 'relative', height: 260, overflow: 'hidden' }}>
         <Illo kind={a.illo} tint={a.tint} />
@@ -227,6 +224,7 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
             Hitung Sekarang <ArrowRight size={16} />
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -284,17 +282,12 @@ function ArticleCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
 function BlogListing({ onBack, onSelect }: { onBack: () => void; onSelect: (slug: string) => void }) {
   const [featured, ...rest] = ARTICLES;
   return (
-    <div style={{ minHeight: '100vh', background: 'rgba(6,9,18,0.86)', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background — matches the rest of the site. These two
-          pages sit outside SiteLayout, so they carry their own copy, the same way
-          PremiumCalculatorPage already does. */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg2.mp4" type="video/mp4" />
-      </video>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      <AmbientBgVideo src="/bg2.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
 
       <style>{BLOG_CSS}</style>
-      <div style={{ maxWidth: 1040, margin: '0 auto', padding: '48px 24px 80px' }}>
+      <div style={{ position: 'relative', zIndex: 10, maxWidth: 1040, margin: '0 auto', padding: '48px 24px 80px' }}>
         <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, color: GREEN, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, marginBottom: 36, fontSize: 15 }}>
           <ArrowLeft size={16} /> Kembali
         </button>

@@ -3,6 +3,7 @@ import { ArrowLeft, Car, Plane, Shield, Smartphone, Heart, CloudRain, CheckCircl
 import { SurePathLogo } from '../../components/Navbar';
 import { Language } from '../../types';
 import { PRODUCT_CONTENT, Loc } from './productInfoContent';
+import { AmbientBgVideo } from './site/siteKit';
 
 interface Props {
   productId: string;
@@ -59,25 +60,19 @@ const ProductInfoPage: React.FC<Props> = ({ productId, lang, onBack, onSignIn })
     : (isEN ? 'Buy Now' : 'Beli Sekarang');
 
   return (
-    <div className="min-h-screen font-sora text-white" style={{ background: 'transparent', position: 'relative' }}>
+    <div className="relative isolate min-h-screen font-sora text-white" style={{ background: 'transparent' }}>
       <style>{PAGE_CSS}</style>
-      {/* Fixed looping video background — matches the rest of the site. These two
-          pages sit outside SiteLayout, so they carry their own copy, the same way
-          PremiumCalculatorPage already does. */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -2 }}>
-        <source src="/bg3.mp4" type="video/mp4" />
-      </video>
-      {/* v2.9.1 — overlay fixed, bukan background wrapper. Saat zoom-out atau
-          halaman lebih pendek dari viewport, overlay tetap menutup penuh
-          sehingga tidak ada bagian video terang yang bocor di tepi layar. */}
+      {/* Fixed looping video background — zIndex: 0 inside isolated root above body */}
+      <AmbientBgVideo src="/bg3.mp4" />
       <div aria-hidden className="fixed inset-0 pointer-events-none"
-        style={{ background: 'rgba(6,9,18,0.86)', zIndex: -1 }} />
+        style={{ background: 'rgba(6,9,18,0.82)', zIndex: 1 }} />
 
       <div className="fixed inset-0 pointer-events-none opacity-[0.03]"
-        style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+        style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px)', backgroundSize: '40px 40px', zIndex: 2 }} />
       <div className="fixed top-0 inset-x-0 h-px pointer-events-none"
-        style={{ background: `linear-gradient(90deg, transparent 12%, ${color}55 50%, transparent 88%)` }} />
+        style={{ background: `linear-gradient(90deg, transparent 12%, ${color}55 50%, transparent 88%)`, zIndex: 2 }} />
+
+      <div className="relative z-10">
 
       {/* Navbar */}
       <nav className="sticky top-0 z-50 px-6 py-4 flex items-center justify-between"
@@ -235,6 +230,7 @@ const ProductInfoPage: React.FC<Props> = ({ productId, lang, onBack, onSignIn })
             </p>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
