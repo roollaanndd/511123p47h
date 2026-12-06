@@ -1,31 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // pathy-agent — Pathy, the SurePath customer/agent assistant, with tools.
-//
-// Why this exists as its own function instead of an action in data-gateway:
-// a tool-calling loop makes several model round-trips, which does not fit the
-// gateway's 15s client timeout, and it must not share a code path with the
-// money actions. It follows the same shape as the other standalone AI
-// functions (ai-proxy, ai-policy-review, stnk-ocr).
-//
-//   browser ──(Supabase JWT)──▶ pathy-agent ──▶ Groq (tool calls)
-//                                    │
-//                                    └─(service_role, caller-scoped)──▶ Postgres
-//
-// Trust rules:
-//   • Identity (agent_id/client_id) always comes from the verified JWT, never
-//     from model arguments — see tools.ts.
-//   • User free text never enters the system prompt; it is wrapped in
-//     untrusted-input delimiters inside user-role messages.
-//   • Three write tools: create_quote and build_quotation (both → sp_quotes as
-//     DRAFT) and save_document_data (v2.5.0 → the caller's own profile, or an
-//     agent's own client row, from a document they just had read). No
-//     money-table writes, no order or claim writes. The v2.3.0 service tools
-//     (coverage, claims, renewal, payment, pipeline) are all read-only or
-//     prepare-only — see serviceTools.ts for why the claim and payment commits
-//     deliberately stay in their existing guarded paths.
-//   • Pathy never decides liability. Cover answers are indications; the insurer
-//     decides. Every turn carries a disclaimer computed server-side in
-//     disclaimers.ts, so it is there whether or not the model cooperated.
+// Uses Groq llama-3.1-8b-instant (free tier) for AI responses.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -48,7 +23,6 @@ import { archiveDocuments } from './documents.ts';
 import { turnDisclaimer } from './disclaimers.ts';
 import { catalogSection } from './catalog.ts';
 import { inspectImages } from '../_shared/pathyVision.ts';
-import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
 
 const MODEL = 'llama-3.1-8b-instant';
 const MAX_TOOL_ROUNDS = 4;
@@ -57,7 +31,6 @@ const MAX_MESSAGE_CHARS = 2000;
 const HOURLY_LIMIT = 60;
 
 const MAX_DOCUMENTS = 4;
-
 const DOC_TYPE_SET = new Set<string>(DOCUMENT_TYPES);
 const MAX_DOC_FIELDS = 40;
 const MAX_DOC_FIELD_CHARS = 500;
@@ -75,9 +48,7 @@ function sanitizeImages(raw: unknown): PathyImage[] {
   for (const img of raw.slice(0, MAX_IMAGES)) {
     if (!img || typeof img !== 'object') continue;
     const rec = img as Record<string, unknown>;
-    const dataUrl = typeof rec.dataUrl === 'string'
-      ? rec.dataUrl
-      : (typeof rec.data_url === 'string' ? rec.data_url : '');
+    const dataUrl = typeof rec.dataUrl === 'string' ? rec.dataUrl : (typeof rec.data_url === 'string' ? rec.data_url : '');
     if (!dataUrl || dataUrl.length > MAX_IMAGE_CHARS || !IMAGE_URL_RE.test(dataUrl)) continue;
     out.push({ label: typeof rec.label === 'string' ? rec.label.slice(0, 80) : undefined, dataUrl });
   }
@@ -93,7 +64,6 @@ function sanitizeDocuments(raw: unknown): PathyDocument[] {
     const type = String(rec.type ?? '').toUpperCase();
     if (!DOC_TYPE_SET.has(type)) continue;
     if (!rec.fields || typeof rec.fields !== 'object' || Array.isArray(rec.fields)) continue;
-
     const fields: Record<string, unknown> = {};
     const fieldLimit = type === 'SHEET' ? MAX_SHEET_FIELDS : MAX_DOC_FIELDS;
     const fieldChars = type === 'SHEET' ? MAX_SHEET_FIELD_CHARS : MAX_DOC_FIELD_CHARS;
@@ -103,10 +73,7 @@ function sanitizeDocuments(raw: unknown): PathyDocument[] {
       if (typeof v === 'string') { fields[k.slice(0, 40)] = v.slice(0, fieldChars); continue; }
     }
     if (Object.keys(fields).length === 0) continue;
-
-    const conf = typeof rec.confidence === 'number' && Number.isFinite(rec.confidence)
-      ? Math.max(0, Math.min(1, rec.confidence))
-      : undefined;
+    const conf = typeof rec.confidence === 'number' && Number.isFinite(rec.confidence) ? Math.max(0, Math.min(1, rec.confidence)) : undefined;
     const label = typeof rec.label === 'string' ? rec.label.slice(0, 80) : undefined;
     out.push({ type: type as PathyDocumentType, label, fields, confidence: conf });
   }
@@ -226,6 +193,36 @@ function sanitizeHistory(raw: unknown): Array<{ role: string; content: string }>
   return out;
 }
 
+async function groqChat(apiKey: string, messages: any[], tools: any[] | null, tool_choice: any, temperature: number): Promise<any> {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      max_tokens: 900,
+      temperature,
+      ...(lastRound ? {} : { tools, tool_choice }),
+    }),
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`Groq API error ${res.status}: ${errorText}`);
+  }
+
+  const data = await res.json();
+  const choice = data.choices?.[0];
+  return {
+    content: choice?.message?.content ?? '',
+    tool_calls: Array.isArray(choice?.message?.tool_calls) ? choice.message.tool_calls : [],
+    model: data.model ?? MODEL,
+  };
+}
+
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -290,8 +287,10 @@ Deno.serve(async (req) => {
 
   let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
   if (!GROQ_API_KEY) {
-    const { data } = await db.rpc('get_app_secret', { secret_name: 'GROQ_API_KEY' });
-    GROQ_API_KEY = data ?? '';
+    try {
+      const { data } = await db.rpc('get_app_secret', { secret_name: 'GROQ_API_KEY' });
+      GROQ_API_KEY = data ?? '';
+    } catch {}
   }
   if (!GROQ_API_KEY) {
     console.error('pathy-agent: GROQ_API_KEY not configured');
@@ -299,7 +298,7 @@ Deno.serve(async (req) => {
       source: 'agent', code: 'NOT_CONFIGURED', httpStatus: 503, route: 'pathy-agent',
       detail: 'GROQ_API_KEY missing', userId: ownerId, userEmail: email,
     });
-    return json({ error: 'Layanan AI belum dikonfigurasi.' }, 503);
+    return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath untuk mengaktifkan GROQ_API_KEY.' }, 503);
   }
 
   const body = await req.json().catch(() => ({}));
@@ -328,16 +327,10 @@ Deno.serve(async (req) => {
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const lastRound = round === MAX_TOOL_ROUNDS;
-      const res = await groqChat(GROQ_API_KEY, {
-        model: MODEL,
-        messages,
-        max_tokens: 900,
-        temperature: 0.4,
-        ...(lastRound ? {} : { tools, tool_choice: 'auto' }),
-      });
+      const groqResult = await groqChat(GROQ_API_KEY, messages, tools, lastRound ? 'none' : 'auto', 0.4);
 
-      const msg = res;
-      if (!msg) {
+      const msg = groqResult;
+      if (!msg || !msg.content) {
         await logPathyError(db, {
           source: 'agent', code: 'EMPTY_REPLY', httpStatus: 502, route: 'pathy-agent',
           detail: 'Model returned no message', userId: ownerId, userEmail: email,
