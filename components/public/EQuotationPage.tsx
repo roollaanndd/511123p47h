@@ -233,20 +233,39 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
 
         {/* ── Payment info ─────────────────────────────────────────────── */}
         {!isExpired && (
-          <div className="bg-[#0E2A1C] rounded-2xl p-5 text-white">
+          <div className="bg-[#0E2A1C] rounded-2xl p-5 text-white space-y-2">
             <p className="text-[11px] font-bold text-emerald-400 tracking-widest flex items-center gap-2">
-              <Landmark size={13} /> PEMBAYARAN — TRANSFER KE
+              <Landmark size={13} />
+              {p.paymentMethod === 'PAYMENT_GATEWAY'
+                ? 'PEMBAYARAN — PAYMENT GATEWAY ONLINE (DOKU)'
+                : p.paymentMethod === 'INSURER_BANK'
+                  ? 'PEMBAYARAN — TRANSFER MANUAL BANK ASURANSI'
+                  : 'PEMBAYARAN — TRANSFER REKENING SUREPATH'}
             </p>
-            <p className="mt-2 text-lg font-extrabold">{p.bankName ?? 'BANK BCA'}</p>
-            <p className="font-mono text-xl text-emerald-300 tracking-wider">{p.bankAccount ?? '5730 - 807 - 807'}</p>
-            <p className="text-xs text-emerald-100/70">a.n. {p.bankAccountName ?? 'PT. Ruang Proteksi Indonesia'}</p>
-            {p.transferMemo && (
-              <p className="mt-3 text-[11px] text-emerald-100/60">
-                Berita transfer: <span className="font-mono text-emerald-200">{p.transferMemo}</span>
-              </p>
+            {p.paymentMethod === 'PAYMENT_GATEWAY' ? (
+              <>
+                <p className="text-lg font-extrabold">{p.bankName ?? 'DOKU Payment Gateway'}</p>
+                <p className="text-xs font-semibold text-emerald-300">
+                  Virtual Account (BCA · Mandiri · BNI · BRI · Permata) · QRIS · Kartu Kredit/Debit
+                </p>
+                <p className="text-xs text-emerald-100/75">
+                  Konfirmasi penawaran di atas untuk menerima tautan pembayaran otomatis DOKU dengan verifikasi instan.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-extrabold">{p.bankName ?? 'BANK BCA'}</p>
+                <p className="font-mono text-xl text-emerald-300 tracking-wider">{p.bankAccount ?? '5730 - 807 - 807'}</p>
+                <p className="text-xs text-emerald-100/70">a.n. {p.bankAccountName ?? 'PT. Ruang Proteksi Indonesia'}</p>
+                {p.transferMemo && (
+                  <p className="pt-1 text-[11px] text-emerald-100/65">
+                    Berita transfer: <span className="font-mono text-emerald-200">{p.transferMemo}</span>
+                  </p>
+                )}
+              </>
             )}
-            <p className="mt-2 text-2xs text-emerald-100/50">
-              Setelah transfer, kirim bukti pembayaran ke agen Anda atau tim SurePath untuk verifikasi.
+            <p className="text-2xs text-emerald-100/55">
+              {p.paymentNote ?? 'Setelah pembayaran, kirim bukti transfer ke agen Anda atau tim SurePath untuk verifikasi & penerbitan polis.'}
             </p>
           </div>
         )}

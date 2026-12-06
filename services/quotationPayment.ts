@@ -1,0 +1,124 @@
+// services/quotationPayment.ts
+// Selectable payment routing options for SurePath quotation PDFs & e-Quotations.
+// Supports three official settlement channels:
+//   1. SUREPATH_BANK   — Direct transfer to SurePath corporate account (BCA)
+//   2. PAYMENT_GATEWAY — Online checkout via DOKU Payment Gateway (VA, QRIS, Card)
+//   3. INSURER_BANK    — Manual transfer directly to the selected insurer's bank account
+
+export type QuotationPaymentMethod = 'SUREPATH_BANK' | 'PAYMENT_GATEWAY' | 'INSURER_BANK';
+
+export interface QuotationPaymentSelection {
+  method: QuotationPaymentMethod;
+  /** Used when method === 'INSURER_BANK' (or custom override). */
+  bankName?: string;
+  bankAccount?: string;
+  bankAccountName?: string;
+  paymentNote?: string;
+}
+
+export const SUREPATH_DEFAULT_BANK = {
+  bankName: 'BANK BCA',
+  bankNameShort: 'BCA',
+  bankAccount: '5730 - 807 - 807',
+  bankAccountName: 'PT. Ruang Proteksi Indonesia',
+} as const;
+
+export const DOKU_GATEWAY_DEFAULT = {
+  label: 'DOKU Payment Gateway',
+  channels: 'Virtual Account (BCA · Mandiri · BNI · BRI · Permata) · QRIS · Kartu',
+} as const;
+
+export const DEFAULT_PAYMENT_SELECTION: QuotationPaymentSelection = {
+  method: 'SUREPATH_BANK',
+};
+
+export interface ResolvedPaymentDetails {
+  paymentMethod: QuotationPaymentMethod;
+  paymentMethodLabel: string;
+  bankName: string;
+  bankNameShort: string;
+  bankAccount: string;
+  bankAccountName: string;
+  paymentGatewayLabel: string;
+  paymentGatewayChannels: string;
+  paymentNote: string;
+}
+
+const deriveBankShort = (bankName: string): string => {
+  const cleaned = bankName.replace(/^BANK\s+/i, '').trim();
+  return cleaned || bankName.trim() || 'BANK';
+};
+
+/**
+ * Resolves a user's payment selection into concrete, display-ready fields for
+ * both the 3-page Quotation PDF and the public E-Quotation page.
+ */
+export function resolveQuotationPayment(
+  selection?: QuotationPaymentSelection | null,
+  insurerName?: string | null,
+  fallback?: {
+    bankName?: string;
+    bankNameShort?: string;
+    bankAccount?: string;
+    bankAccountName?: string;
+  },
+): ResolvedPaymentDetails {
+  const method: QuotationPaymentMethod = selection?.method ?? 'SUREPATH_BANK';
+
+  if (method === 'PAYMENT_GATEWAY') {
+    return {
+      paymentMethod: 'PAYMENT_GATEWAY',
+      paymentMethodLabel: 'Payment Gateway Online (DOKU)',
+      bankName: DOKU_GATEWAY_DEFAULT.label,
+      bankNameShort: 'DOKU',
+      bankAccount: 'Bayar via QR / Link E-Quotation',
+      bankAccountName: 'Verifikasi Otomatis Instan — PT. Ruang Proteksi Indonesia',
+      paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
+      paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+      paymentNote:
+        selection?.paymentNote?.trim() ||
+        'Scan QR atau buka tautan e-Quotation untuk memilih Virtual Account, QRIS, atau Kartu via DOKU Payment Gateway.',
+    };
+  }
+
+  if (method === 'INSURER_BANK') {
+    const bankName = (selection?.bankName ?? '').trim() || 'Bank Rekening Resmi Penanggung';
+    const bankAccount = (selection?.bankAccount ?? '').trim() || 'Sesuai Billing Resmi Penanggung';
+    const bankAccountName =
+      (selection?.bankAccountName ?? '').trim() ||
+      (insurerName ?? '').trim() ||
+      'Perusahaan Asuransi (Penanggung)';
+
+    return {
+      paymentMethod: 'INSURER_BANK',
+      paymentMethodLabel: 'Transfer Manual — Rekening Bank Asuransi',
+      bankName,
+      bankNameShort: deriveBankShort(bankName),
+      bankAccount,
+      bankAccountName,
+      paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
+      paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+      paymentNote:
+        selection?.paymentNote?.trim() ||
+        'Transfer langsung ke rekening resmi Penanggung di atas, lalu kirimkan bukti transfer ke agen/tim SurePath untuk penerbitan polis.',
+    };
+  }
+
+  // Default: SUREPATH_BANK
+  const bankName = (selection?.bankName ?? fallback?.bankName ?? SUREPATH_DEFAULT_BANK.bankName).trim();
+  const bankAccount = (selection?.bankAccount ?? fallback?.bankAccount ?? SUREPATH_DEFAULT_BANK.bankAccount).trim();
+  const bankAccountName = (selection?.bankAccountName ?? fallback?.bankAccountName ?? SUREPATH_DEFAULT_BANK.bankAccountName).trim();
+  return {
+    paymentMethod: 'SUREPATH_BANK',
+    paymentMethodLabel: 'Transfer Rekening Resmi SurePath',
+    bankName,
+    bankNameShort: fallback?.bankNameShort ?? deriveBankShort(bankName),
+    bankAccount,
+    bankAccountName,
+    paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
+    paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+    paymentNote:
+      selection?.paymentNote?.trim() ||
+      'Lakukan transfer sesuai nominal tagihan & berita transfer ke rekening resmi SurePath, lalu unggah/kirim bukti transfer.',
+  };
+}

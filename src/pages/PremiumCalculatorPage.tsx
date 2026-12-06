@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { AmbientBgVideo } from './site/siteKit';
 
 // Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
 // [allRisk%, tlo%]
@@ -149,22 +150,20 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
   const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg4.mp4" type="video/mp4" />
-      </video>
-      {/* SurePath badge — covers Gemini watermark */}
-      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 7, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
-        <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" style={{ height: 13, width: 'auto', objectFit: 'contain' }}
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      {/* Fixed looping video background — zIndex: 0 above body, behind overlay & content */}
+      <AmbientBgVideo src="/bg4.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: BG, pointerEvents: 'none', zIndex: 1 }} />
+      {/* SurePath badge — crisp transparent emblem */}
+      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
+        <img loading="lazy" src="/logo.png" alt="SurePath" style={{ height: 14, width: 'auto', objectFit: 'contain' }}
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         <span style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '-0.01em', color: '#fff' }}>
           Sure<span style={{ color: 'hsl(119 99% 46%)' }}>Path</span>
         </span>
       </div>
       {/* Top bar */}
-      <div style={{ maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
+      <div style={{ position: 'relative', zIndex: 10, maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
         <button
           onClick={onBack}
           style={{

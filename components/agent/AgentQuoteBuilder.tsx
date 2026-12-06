@@ -9,6 +9,11 @@ import {
 import { calculateInsurerQuotePricing, getInsurerQuoteDiscountCapPercent } from '../../services/agentQuotePricing';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromAgentQuote } from '../../services/quotationSlipAdapter';
+import {
+  DEFAULT_PAYMENT_SELECTION,
+  type QuotationPaymentSelection,
+} from '../../services/quotationPayment';
+import QuotationPaymentSelector from '../shared/QuotationPaymentSelector';
 // v2.7.50 — pintu masuk STNK memakai kartu pindai yang sama dengan portal
 // Nasabah (StnkScanCard) dan layanan OCR yang sama (stnk-ocr). Pipeline stub
 // `extractSTNKAndRecommend` (aiGateway) dihapus: ia hanya mengirim 100 karakter
@@ -157,6 +162,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const [loadingInsurerProduct, setLoadingInsurerProduct] = useState(false);
   const [insurerLoadError, setInsurerLoadError] = useState('');
   const [convertQuoteToPurchase, setConvertQuoteToPurchase] = useState(false);
+  const [paymentSelection, setPaymentSelection] = useState<QuotationPaymentSelection>(DEFAULT_PAYMENT_SELECTION);
 
   // v2.7.50 — STNK OCR memakai layanan yang sama dengan portal Nasabah.
   // Hasilnya otomatis mengisi brand/model/tahun/harga di form langkah ini.
@@ -749,6 +755,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         rows: quoteRows,
         discountAmount,
         totalPremium: premium,
+        payment: paymentSelection,
       }), { sourceApp: 'AGENT', totalPremiumNumeric: premium });
       toast.success(t('Quotation slip generated!', 'Slip penawaran berhasil dibuat!'));
     } catch (e: any) {
@@ -1539,6 +1546,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 </StepInfoDrawer>
               )}
 
+              <QuotationPaymentSelector
+                value={paymentSelection}
+                onChange={setPaymentSelection}
+                insurerName={selectedInsurer?.name}
+                lang={lang === Language.EN ? 'EN' : 'ID'}
+                compact
+              />
+
               {/* Compact 2×2 Action Grid — all exports + 1-tap Buy handoff visible without scroll */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -1548,7 +1563,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   className="h-11 px-3 rounded-xl bg-gradient-to-r from-[#0b3329] to-[#076653] text-white font-bold text-xs shadow-sm active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
                   {printingQuote ? <RefreshCw size={13} className="animate-spin" /> : <Download size={13} />}
-                  Cetak PDF (4 hal.)
+                  Cetak PDF (3 hal.)
                 </button>
                 <button
                   type="button"
@@ -1621,6 +1636,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   </div>
                 </div>
               </div>
+
+              <QuotationPaymentSelector
+                value={paymentSelection}
+                onChange={setPaymentSelection}
+                lang={lang === Language.EN ? 'EN' : 'ID'}
+                compact
+              />
 
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={handlePrintQuote} disabled={printingQuote}

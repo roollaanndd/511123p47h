@@ -157,7 +157,7 @@ function ensurePathyChatKeyframes() {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background-image: url('/surepath-logo.png');
+      background-image: url('/logo-full.png');
       background-repeat: no-repeat;
       background-position: center 58%;
       background-size: min(62vw, 360px) auto;
