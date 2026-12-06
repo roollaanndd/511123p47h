@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -56,7 +57,7 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!params.withdrawal_id) return json({ error: 'withdrawal_id required' }, 400);
 
         const { data: wd, error: fetchErr } = await db.from('sp_withdrawals')
-          .select('amount, status, l1_approved_by, l2_approved_by')
+          .select('agent_id, amount, status, l1_approved_by, l2_approved_by')
           .eq('id', params.withdrawal_id)
           .single();
         if (fetchErr || !wd) return json({ error: 'Withdrawal not found' }, 404);
@@ -102,6 +103,24 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Withdrawal state changed, please retry' }, 409);
+
+        if (updates.status === 'APPROVED' && (wd as any).agent_id) {
+          db.from('sp_users')
+            .select('name, phone')
+            .eq('id', String((wd as any).agent_id))
+            .maybeSingle()
+            .then(({ data: ag }: { data: { name?: string; phone?: string } | null }) => {
+              if (!ag?.phone) return;
+              const amtFmt = `Rp ${Number(wd.amount ?? 0).toLocaleString('id-ID')}`;
+              dispatchAutomatedWhatsApp({
+                phone: ag.phone,
+                contact_name: ag.name ?? 'Mitra SurePath',
+                event_type: 'WITHDRAWAL_APPROVED',
+                template_params: [ag.name ?? 'Mitra', amtFmt],
+                message: `💸 *Pencairan Komisi Disetujui*\n\nHalo ${ag.name ?? 'Mitra'}, penarikan dana sebesar *${amtFmt}* telah disetujui penuh oleh tim Finance SurePath dan sedang diproses ke rekening terdaftar Anda.\n\nPT Ruang Proteksi Indonesia`,
+              });
+            }, () => {});
+        }
         return json({ data });
       }
 

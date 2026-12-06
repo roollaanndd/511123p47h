@@ -5,6 +5,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { sendEmailSafe, emailConfigFor } from '../../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../../_shared/emailLayout.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -258,7 +259,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Fetch current row for notification targeting
         const { data: current } = await db.from('sp_policy_orders')
-          .select('id, agent_id, client_name, order_number, status, total_premium')
+          .select('id, agent_id, client_name, client_phone, order_number, status, total_premium, policy_number')
           .eq('id', String(params.order_id))
           .maybeSingle();
 
@@ -277,6 +278,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             CANCELLED:    'Dibatalkan',
           };
           const newLabel = statusLabels[s] ?? s;
+          const policyNo = String(params.policy_number ?? cur.policy_number ?? '').trim();
 
           // Notify the agent (whoever is recorded as agent_id on the order)
           if (cur.agent_id) {
@@ -288,6 +290,39 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               read: false,
               metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null },
             }).then(() => {}, () => {});
+
+            if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
+              db.from('sp_users')
+                .select('name, phone')
+                .eq('id', String(cur.agent_id))
+                .maybeSingle()
+                .then(({ data: ag }: { data: { name?: string; phone?: string } | null }) => {
+                  if (!ag?.phone) return;
+                  const eventType = s === 'ISSUED' || s === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
+                  dispatchAutomatedWhatsApp({
+                    phone: ag.phone,
+                    contact_name: ag.name ?? 'Mitra SurePath',
+                    event_type: eventType,
+                    template_params: [cur.client_name ?? 'Nasabah', policyNo || cur.order_number || cur.id],
+                    message: s === 'ISSUED'
+                      ? `✅ *Polis Diterbitkan*\n\nOrder ${cur.order_number ?? ''} atas nama *${cur.client_name ?? 'Nasabah'}* telah terbit${policyNo ? ` (No. Polis: *${policyNo}*)` : ''}.\n\nPT Ruang Proteksi Indonesia`
+                      : `📋 *Update Pengajuan: ${newLabel}*\n\nOrder ${cur.order_number ?? ''} (${cur.client_name ?? 'Nasabah'}) berstatus *${newLabel}*.${params.reviewer_notes ? `\nCatatan: ${String(params.reviewer_notes).slice(0, 180)}` : ''}\n\nPT Ruang Proteksi Indonesia`,
+                  });
+                }, () => {});
+            }
+          }
+
+          // Automated WA notification to the customer when policy is approved/issued
+          if ((s === 'ISSUED' || s === 'APPROVED') && cur.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: String(cur.client_phone),
+              contact_name: String(cur.client_name ?? 'Nasabah SurePath'),
+              event_type: 'POLICY_ISSUED',
+              template_params: [String(cur.client_name ?? 'Nasabah'), policyNo || String(cur.order_number ?? cur.id)],
+              message: s === 'ISSUED'
+                ? `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${cur.client_name ?? 'Nasabah'}, polis untuk pesanan *${cur.order_number ?? ''}*${policyNo ? ` (No. Polis: *${policyNo}*)` : ''} kini resmi aktif. Anda dapat mengunduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`
+                : `✅ *Pengajuan Polis Disetujui*\n\nHalo ${cur.client_name ?? 'Nasabah'}, pengajuan asuransi Anda (${cur.order_number ?? ''}) telah disetujui dan sedang dalam proses penerbitan polis.\n\nPT Ruang Proteksi Indonesia`,
+            });
           }
 
           // For REJECTED/CANCELLED, also insert an admin notification so it shows up in the operations feed

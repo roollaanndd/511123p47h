@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleAgentsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -107,7 +108,7 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
             updated_at: new Date().toISOString(),
           })
           .eq('id', String(params.agent_id))
-          .select('id, name, email, verified, trust_score, role, allowed_apps')
+          .select('id, name, email, phone, verified, trust_score, role, allowed_apps')
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         // Insert admin notification about the decision
@@ -129,6 +130,18 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
           read: false,
           metadata: { agent_id: params.agent_id, approved: approve, reviewer_id: caller.authId },
         }).then(() => {}, () => {});
+        // Automated WA CRM notification when agent account is approved
+        const verifiedPhone = String((data as any)?.phone ?? '').trim();
+        if (approve && verifiedPhone) {
+          const agentName = String((data as any)?.name ?? 'Mitra SurePath');
+          dispatchAutomatedWhatsApp({
+            phone: verifiedPhone,
+            contact_name: agentName,
+            event_type: 'AGENT_VERIFIED',
+            template_params: [agentName],
+            message: `🎉 *Selamat ${agentName}!*\n\nAkun Mitra SurePath Anda telah *TERVERIFIKASI & AKTIF*. Anda kini dapat membuat penawaran, mengajukan polis, dan menerima komisi penuh melalui aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`,
+          });
+        }
         return json({ data });
       }
 
