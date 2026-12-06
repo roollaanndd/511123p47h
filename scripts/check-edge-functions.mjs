@@ -85,6 +85,7 @@ const verifyJwtFalseAllowlist = new Map([
   ['daily-report', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['insurer-reminder-cron', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['doku-webhook', 'Authenticates server callbacks with the Doku X-SIGNATURE (HMAC-SHA512).'],
+  ['insurer-partner-api', 'Authenticates partner insurer API calls via SHA-256 hashed per-insurer Bearer API keys (sp_ins_live_*) + OpenAPI spec.'],
 ]);
 
 // Parse each function block and require an explicit verify_jwt setting.
