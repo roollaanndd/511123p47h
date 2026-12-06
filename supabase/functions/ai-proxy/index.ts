@@ -139,14 +139,16 @@ async function runBatchedGroqVision(
   }
 
   const batchPrompt = (startIndex: number, count: number) =>
-    `Kamu adalah inspektor visual kendaraan asuransi SurePath. Periksa ${count} foto berikut (foto ke-${startIndex + 1} s.d. ke-${startIndex + count} dari total ${cappedImages.length} foto).
+    `Kamu adalah inspektor visual & auditor forensik kendaraan asuransi SurePath. Periksa ${count} foto berikut (foto ke-${startIndex + 1} s.d. ke-${startIndex + count} dari total ${cappedImages.length} foto).
 Untuk SETIAP foto secara terpisah, catat fakta visual yang terlihat jelas:
 - sudut / bagian kendaraan (depan, belakang, kiri, kanan, interior, odometer, STNK, dll)
 - kondisi bodi, cat, kaca, lampu, ban, kebersihan (kotor/berlumpur/bersih)
 - setiap goresan, penyok, retak, karat, atau kerusakan yang terlihat beserta tingkat keparahannya (Minor/Moderate/Severe)
 - plat nomor, warna, merk/model kendaraan yang tampak
-- indikasi kualitas/fraud: foto layar monitor/HP, watermark/stok foto, buram, terlalu gelap, tidak cocok dengan kendaraan lain.
-Tulis ringkas & faktual per nomor foto dalam Bahasa Indonesia.`;
+- FORENSIK MANIPULASI DIGITAL (EDITED IMAGE): cek apakah ada tanda Photoshop/editan (clone-stamp berulang, halo blur/sharpen di sekitar goresan/penyok, bayangan/pencahayaan panel tidak konsisten, plat nomor ditempel/dihapus, blok kompresi berbeda)
+- FORENSIK GAMBAR BUATAN AI (AI-GENERATED / SINTETIS): cek apakah foto tampak dibuat oleh AI generator (huruf/angka plat nomor atau logo/emblem terdistorsi atau acak, velg/jeruji/grille/lampu meleleh atau asimetris, refleksi kaca/cat tidak masuk akal secara fisika, tekstur cat/aspal terlalu mulus seperti CGI/plastik, garis latar belakang bengkok, atau ikon/watermark AI)
+- indikasi kualitas/fraud lain: foto layar monitor/HP, watermark/stok foto, buram, terlalu gelap, tidak cocok dengan kendaraan lain.
+Tulis ringkas, jujur, & faktual per nomor foto dalam Bahasa Indonesia.`;
 
   const batchResults = await Promise.all(
     batches.map(async (batch) => {

@@ -20,6 +20,11 @@ import {
   fetchChatCompletion,
   resolveAiProvider,
 } from '../_shared/aiProvider.ts';
+import {
+  PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
+  PATHY_PUBLIC_MODEL_ID,
+  sanitizePathyIdentity,
+} from '../_shared/pathyIdentity.ts';
 
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_HISTORY_TURNS = 8;
@@ -117,6 +122,8 @@ Deno.serve(async (req) => {
     if (agentRes.ok) {
       const data = await agentRes.json().catch(() => ({}));
       if (data?.data?.reply) {
+        data.data.reply = sanitizePathyIdentity(data.data.reply, userMessage);
+        data.data.model = PATHY_PUBLIC_MODEL_ID;
         return json(data, 200);
       }
     } else if (agentRes.status === 401 || agentRes.status === 429 || agentRes.status === 400) {
@@ -124,7 +131,7 @@ Deno.serve(async (req) => {
       return json(data, agentRes.status);
     }
   } catch (e) {
-    console.warn('pathy-agent-proxy: pathy-agent unreachable, using direct Groq path:', e);
+    console.warn('pathy-agent-proxy: pathy-agent unreachable, using direct AI path:', e);
   }
 
   // 2. Direct Groq (primary) / OpenRouter fallback
@@ -142,6 +149,7 @@ Deno.serve(async (req) => {
       {
         role: 'system',
         content: `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform distribusi asuransi digital di Indonesia yang berizin dan diawasi OJK.
+${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}
 Aturan wajib:
 - Sebut dirimu "aku". Bahasa Indonesia santai-profesional (atau English jika pengguna memakai English). Ringkas 1-4 kalimat kecuali diminta langkah rinci.
 - Hanya menjawab terkait asuransi (kendaraan, kesehatan, properti, perjalanan, jiwa, kargo, fleet B2B) dan layanan SurePath.
@@ -184,8 +192,8 @@ ${UNTRUSTED_INPUT_NOTICE}`,
     }
 
     const payload = await res.json().catch(() => ({}));
-    const reply = String(payload?.choices?.[0]?.message?.content ?? '').trim();
-    if (!reply) {
+    const rawReply = String(payload?.choices?.[0]?.message?.content ?? '').trim();
+    if (!rawReply) {
       await logPathyError(db, {
         source: 'proxy', code: 'EMPTY_REPLY', httpStatus: 502, route: 'pathy-agent-proxy',
         detail: `(${providerCfg.provider}:${modelUsed}) empty content`, userId: ownerId, userEmail: email,
@@ -193,6 +201,7 @@ ${UNTRUSTED_INPUT_NOTICE}`,
       return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
     }
 
+    const reply = sanitizePathyIdentity(rawReply, userMessage);
     const toolsUsed: string[] = [];
     const cards: unknown[] = [];
     return json({
@@ -201,8 +210,8 @@ ${UNTRUSTED_INPUT_NOTICE}`,
         cards,
         toolsUsed,
         disclaimer: turnDisclaimer(reply, toolsUsed),
-        model: payload?.model ?? modelUsed,
-        source: `${providerCfg.provider}-proxy`,
+        model: PATHY_PUBLIC_MODEL_ID,
+        source: 'pathy-surepath',
       },
     });
   } catch (e) {

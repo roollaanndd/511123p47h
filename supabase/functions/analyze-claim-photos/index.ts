@@ -55,6 +55,8 @@ interface ForensicAi {
   damageAssessment: DamageAssessmentItem[];
   isScreenPhoto: boolean;
   isStockOrDownloaded: boolean;
+  isEdited: boolean;
+  isAiGenerated: boolean;
   plateVisible: boolean;
   confidence: number;
   severity: 'Ringan' | 'Sedang' | 'Berat' | 'Total Loss';
@@ -78,7 +80,7 @@ const RATE_LIMIT_PER_HOUR = 15;
 const HAMMING_DUPLICATE_THRESHOLD = 6; // out of 64 bits — conservative "near duplicate"
 const RATE_LIMIT_ACTION = 'analyze_claim_photos';
 
-const DAMAGE_FRAUD_PROMPT = `Anda adalah Investigator Klaim Neural SurePath — gabungan surveyor kerusakan kendaraan senior DAN auditor anti-fraud. Analisa SATU foto klaim kendaraan ini secara menyeluruh.
+const DAMAGE_FRAUD_PROMPT = `Anda adalah Investigator Klaim Neural SurePath — gabungan surveyor kerusakan kendaraan senior DAN auditor forensik anti-fraud. Analisa SATU foto klaim kendaraan ini secara menyeluruh.
 
 BAGIAN 1 — ASESMEN KERUSAKAN
 1. Identifikasi SETIAP panel terdampak (Bumper, Lampu, Fender, dll) yang terlihat di foto ini.
@@ -87,14 +89,15 @@ BAGIAN 1 — ASESMEN KERUSAKAN
 4. Estimasi harga dalam Rupiah (IDR) per item.
 5. Tentukan severity keseluruhan foto ini: 'Ringan', 'Sedang', 'Berat', atau 'Total Loss'.
 
-BAGIAN 2 — DETEKSI FRAUD / MANIPULASI (per foto ini saja)
+BAGIAN 2 — DETEKSI FRAUD, EDITING DIGITAL & GAMBAR AI-GENERATED (per foto ini saja)
 Cari tanda-tanda berikut di foto INI:
 a) Foto layar / foto-dalam-foto: piksel kasar, cahaya tidak alami, refleksi monitor/layar/HP
 b) Foto stok atau unduhan internet: background terlalu bersih, watermark, kualitas terlalu sempurna, tidak ada konteks lokasi nyata
-c) Hasil editing digital: bayangan tidak konsisten dalam foto, artefak kompresi tidak wajar di sekitar area kerusakan, tepi yang terlalu tajam/blur selektif di sekitar "kerusakan", warna kerusakan yang tidak menyatu dengan cat sekitarnya
-d) Apakah plat nomor kendaraan terlihat di foto ini?
+c) Hasil editing digital / manipulasi (isEdited): bayangan tidak konsisten dalam foto, artefak kompresi tidak wajar di sekitar area kerusakan, tepi terlalu tajam/blur selektif di sekitar "kerusakan", warna kerusakan tidak menyatu dengan cat sekitarnya, clone-stamp, atau plat nomor ditempel/dihapus
+d) Gambar buatan AI / AI-generated / generative inpainting (isAiGenerated): huruf/angka plat nomor atau logo/emblem terdistorsi atau acak, tekstur cat/aspal/kulit terlalu halus seperti CGI/plastik, refleksi kaca/bodi tidak masuk akal secara fisika, jeruji velg/lampu/grille meleleh atau asimetris, garis latar bengkok, kerusakan tampak ditempel generative AI, atau watermark/ikon generator AI
+e) Apakah plat nomor kendaraan terlihat di foto ini?
 
-Berikan authenticityScore (0-100, semakin TINGGI = semakin OTENTIK/asli, semakin RENDAH = semakin mencurigakan) dan confidence (0-100, seberapa yakin Anda dengan asesmen ini).
+Berikan authenticityScore (0-100, semakin TINGGI = semakin OTENTIK/asli, semakin RENDAH = semakin mencurigakan; jika isAiGenerated=true atau isEdited=true, authenticityScore HARUS <= 30) dan confidence (0-100).
 
 Return JSON only (tanpa teks lain, tanpa markdown fence):
 {
@@ -104,6 +107,8 @@ Return JSON only (tanpa teks lain, tanpa markdown fence):
   "tamperIndicators": string[],
   "isScreenPhoto": boolean,
   "isStockOrDownloaded": boolean,
+  "isEdited": boolean,
+  "isAiGenerated": boolean,
   "plateVisible": boolean,
   "confidence": number
 }`;
@@ -180,13 +185,21 @@ function buildVerdict(exif: ForensicExif, duplicate: ForensicDuplicate, ai: Fore
   const flagReasons: string[] = [];
 
   if (duplicate.isDuplicate) flagReasons.push(`Foto sangat mirip dengan foto lain di ${duplicate.matchedSourceType === 'SURVEY' ? 'survei kendaraan' : 'klaim'} sebelumnya.`);
+  if (ai.isAiGenerated) flagReasons.push('Terindikasi gambar buatan AI (AI-generated / sintetis), bukan foto asli.');
+  if (ai.isEdited) flagReasons.push('Terindikasi foto telah diedit atau dimanipulasi secara digital.');
   if (ai.isScreenPhoto) flagReasons.push('Terindikasi foto dari layar (foto-dalam-foto).');
   if (ai.isStockOrDownloaded) flagReasons.push('Terindikasi foto stok / unduhan, bukan foto asli kejadian.');
   if (ai.tamperIndicators.length > 0) flagReasons.push(...ai.tamperIndicators);
   if (exif.editingSoftware) flagReasons.push(`Metadata foto menunjukkan telah diedit dengan ${exif.editingSoftware}.`);
   if (ai.authenticityScore < 70) flagReasons.push('Skor keaslian AI di bawah ambang batas normal.');
 
-  const highRisk = duplicate.isDuplicate || ai.isScreenPhoto || ai.isStockOrDownloaded || ai.authenticityScore < 40;
+  const highRisk =
+    duplicate.isDuplicate ||
+    ai.isAiGenerated ||
+    ai.isEdited ||
+    ai.isScreenPhoto ||
+    ai.isStockOrDownloaded ||
+    ai.authenticityScore < 40;
   const flagged = !highRisk && (flagReasons.length > 0 || ai.authenticityScore < 70);
 
   return { verdict: highRisk ? 'HIGH_RISK' : flagged ? 'FLAGGED' : 'CLEAN', flagReasons };
@@ -311,8 +324,8 @@ Deno.serve(async (req) => {
       // ── AI damage + fraud read ──────────────────────────────────────────
       let ai: ForensicAi = {
         authenticityScore: 70, tamperIndicators: [], damageAssessment: [],
-        isScreenPhoto: false, isStockOrDownloaded: false, plateVisible: false,
-        confidence: 0, severity: 'Sedang',
+        isScreenPhoto: false, isStockOrDownloaded: false, isEdited: false, isAiGenerated: false,
+        plateVisible: false, confidence: 0, severity: 'Sedang',
       };
       // FIX v2.7.56 (audit): gagal AI tidak lagi fail-open. Sebelumnya skor
       // default 70 identik dengan hasil model yang lolos, verdict berakhir
@@ -353,6 +366,8 @@ Deno.serve(async (req) => {
             damageAssessment: clampDamage(parsed.damageAssessment) as unknown as DamageAssessmentItem[],
             isScreenPhoto: Boolean(parsed.isScreenPhoto),
             isStockOrDownloaded: Boolean(parsed.isStockOrDownloaded),
+            isEdited: Boolean(parsed.isEdited),
+            isAiGenerated: Boolean(parsed.isAiGenerated),
             plateVisible: Boolean(parsed.plateVisible),
             confidence: typeof parsed.confidence === 'number' ? Math.max(0, Math.min(100, parsed.confidence)) : 50,
             severity: ['Ringan', 'Sedang', 'Berat', 'Total Loss'].includes(String(parsed.severity)) ? parsed.severity as 'Ringan' | 'Sedang' | 'Berat' | 'Total Loss' : 'Sedang',

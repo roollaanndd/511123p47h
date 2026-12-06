@@ -99,8 +99,8 @@ export async function inspectWithPrompt(
   return content ? parseJsonContent(content) : null;
 }
 
-const MULTI_INSPECT_PROMPT = `Kamu adalah mesin inspeksi foto Pathy untuk platform asuransi SurePath.
-Periksa SETIAP gambar yang diberikan dan kembalikan HANYA JSON valid dengan bentuk:
+const MULTI_INSPECT_PROMPT = `Kamu adalah mesin inspeksi foto & auditor forensik Pathy untuk platform asuransi SurePath.
+Periksa SETIAP gambar secara teliti (termasuk deteksi manipulasi digital/Photoshop DAN gambar buatan AI / AI-generated) dan kembalikan HANYA JSON valid dengan bentuk:
 
 {
   "per_image": [
@@ -112,7 +112,9 @@ Periksa SETIAP gambar yang diberikan dan kembalikan HANYA JSON valid dengan bent
       "readable_fields": { "field": "nilai yang terbaca jelas" },
       "damage_visible": true | false,
       "damage_summary": "ringkasan kerusakan yang terlihat, atau null",
-      "fraud_flags": ["screen_photo", "stock_photo", "watermark", "timestamp_mismatch", "edited", ...yang relevan],
+      "is_edited": true | false,
+      "is_ai_generated": true | false,
+      "fraud_flags": ["ai_generated", "edited_image", "generative_inpaint", "screen_photo", "stock_photo", "watermark", "timestamp_mismatch", ...yang benar-benar terlihat],
       "quality": "GOOD | FAIR | POOR"
     }
   ],
@@ -121,9 +123,11 @@ Periksa SETIAP gambar yang diberikan dan kembalikan HANYA JSON valid dengan bent
   "follow_up_needed": ["pertanyaan yang perlu ditanyakan ke pengguna"]
 }
 
-ATURAN:
+ATURAN FORENSIK:
 - Hanya tulis nilai yang BENAR-BENAR terbaca di foto. Jangan menebak; pakai null.
-- fraud_flags hanya bila ada indikasi nyata (foto layar, watermark stok, tanda edit).
+- Tandai is_ai_generated=true & tambahkan "ai_generated" jika terlihat ciri gambar sintetis/AI: huruf/angka plat nomor atau emblem terdistorsi/acak, tekstur cat/aspal terlalu halus seperti CGI/plastik, refleksi kaca/bodi tidak masuk akal secara fisika, velg/jeruji/lampu meleleh atau asimetris, latar belakang bengkok, atau ikon/watermark generator AI.
+- Tandai is_edited=true & tambahkan "edited_image" / "generative_inpaint" jika terlihat ciri editan digital: halo blur/sharpen tidak wajar di sekitar goresan/penyok, pola clone-stamp berulang, bayangan atau pencahayaan panel tidak konsisten, plat nomor ditempel/dihapus, atau blok kompresi berbeda di area tertentu.
+- fraud_flags hanya diisi jika ada indikasi nyata (kosongkan [] jika foto terlihat asli).
 - Jangan memvonis klaim atau menyebut nominal ganti rugi — ini inspeksi, bukan keputusan.
 - Bahasa Indonesia untuk semua teks.`;
 

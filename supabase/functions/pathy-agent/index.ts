@@ -45,6 +45,11 @@ import {
   fetchChatCompletion,
   resolveAiProvider,
 } from '../_shared/aiProvider.ts';
+import {
+  PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
+  PATHY_PUBLIC_MODEL_ID,
+  sanitizePathyIdentity,
+} from '../_shared/pathyIdentity.ts';
 
 const MODEL = GROQ_DEFAULT_TEXT_MODEL;
 const MAX_TOOL_ROUNDS = 4;
@@ -138,6 +143,8 @@ function systemPrompt(role: string, attachedTypes: string[] = [], hasPhotos = fa
     ? `\n\nUNTUK MITRA B2B\n- Lampirkan Excel/CSV daftar kendaraan armada, lalu minta "bedah file ini" → analyze_bulk_pricing menghitung estimasi premi per baris + total (tarif OJK berjalan). Sampaikan ringkasannya, jangan salin seluruh tabel — kartu sudah menampilkannya.\n- Hasil analisa indikatif: final setelah underwriting insurer. Untuk pengajuan resmi, arahkan ke alur "Buat Pengajuan" di portal, bukan lewat chat.`
     : '';
   return `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform distribusi asuransi digital di Indonesia yang berizin dan diawasi OJK.
+
+${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}
 
 PENGGUNA
 Kamu sedang berbicara dengan pengguna ber-role: ${role}.
@@ -409,8 +416,9 @@ Deno.serve(async (req) => {
 
       const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       if (toolCalls.length === 0) {
-        const reply = String(msg.content ?? '').trim();
-        if (!reply) return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
+        const rawReply = String(msg.content ?? '').trim();
+        if (!rawReply) return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
+        const reply = sanitizePathyIdentity(rawReply, userMessage);
         return json({
           data: {
             reply,
@@ -420,7 +428,7 @@ Deno.serve(async (req) => {
             // the caveat is present even on the turns where the model forgot
             // it. The client renders it under the bubble.
             disclaimer: turnDisclaimer(reply, toolsUsed),
-            model: payload?.model ?? MODEL,
+            model: PATHY_PUBLIC_MODEL_ID,
             latencyMs: Date.now() - started,
           },
         });
