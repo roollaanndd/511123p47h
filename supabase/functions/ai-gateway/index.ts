@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
 
   } catch (e) {
     console.error('AI Gateway error:', e);
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
+    return new Response(JSON.stringify({ error: 'Terjadi gangguan pada asisten AI. Coba lagi.' }), {
       status: 500, headers: { ...CORS, 'Content-Type': 'application/json' } });
   }
 });
