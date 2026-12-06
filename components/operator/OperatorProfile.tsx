@@ -77,27 +77,27 @@ const OperatorProfile: React.FC<Props> = ({ operator, lang, onLogout, darkMode, 
 
   return (
     <div className="px-5 pt-5 space-y-6 pb-4">
-      {/* Profile card — aligned with Admin Dashboard forest-emerald hero */}
+      {/* Profile card — AVG Polished White hero with dark-mode twin */}
       <div
-        className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md"
-        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+        className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 dark:border-emerald-900/60 p-6 text-slate-900 dark:text-white shadow-ds-sm"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%))' }}
       >
-        <div aria-hidden className="absolute -right-14 -top-16 h-48 w-48 rounded-full border border-white/10 pointer-events-none" />
-        <div aria-hidden className="absolute -right-24 top-10 h-56 w-56 rounded-full border border-white/5 pointer-events-none" />
+        <div aria-hidden className="absolute -right-14 -top-16 h-48 w-48 rounded-full border border-emerald-500/15 dark:border-white/10 pointer-events-none" />
+        <div aria-hidden className="absolute -right-24 top-10 h-56 w-56 rounded-full border border-emerald-500/10 dark:border-white/5 pointer-events-none" />
         <div className="relative z-10 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black ring-4 ring-white/15 shrink-0"
-            style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}>
+          <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black text-white ring-4 ring-emerald-500/20 shrink-0"
+            style={{ background: 'linear-gradient(135deg, #00C46C, #047857)' }}>
             {operator?.name?.charAt(0)?.toUpperCase() ?? 'O'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Operator Internal</p>
-            <p className="text-lg font-black tracking-tight truncate mt-0.5">{operator?.name ?? 'Operator'}</p>
-            <p className="text-xs text-white/80 truncate">{operator?.email ?? '-'}</p>
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-emerald-700 dark:text-ds-admin-lime">Operator Internal</p>
+            <p className="text-lg font-black tracking-tight truncate mt-0.5 text-slate-900 dark:text-white">{operator?.name ?? 'Operator'}</p>
+            <p className="text-xs text-slate-600 dark:text-white/80 truncate">{operator?.email ?? '-'}</p>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span className="bg-white/15 border border-white/15 backdrop-blur px-2.5 py-0.5 rounded-full text-2xs font-bold">
+              <span className="bg-slate-100 border border-slate-200 text-slate-700 dark:bg-white/15 dark:border-white/15 dark:text-white px-2.5 py-0.5 rounded-full text-2xs font-bold">
                 {operator?.nodeId ?? 'SP-OP'}
               </span>
-              <span className="bg-ds-admin-lime text-emerald-950 px-2.5 py-0.5 rounded-full text-2xs font-black">Active</span>
+              <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-ds-admin-lime dark:text-emerald-950 px-2.5 py-0.5 rounded-full text-2xs font-black">Active</span>
             </div>
           </div>
         </div>

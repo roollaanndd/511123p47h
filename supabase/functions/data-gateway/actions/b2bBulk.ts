@@ -24,10 +24,28 @@ import {
   MAX_BATCH_ROWS, buildUnitPolicyNumbers, describeExpiredPolicyCopies, expiredPolicyCopyRowIds,
   normalizePolicyNumber, reconcileBatchTotal, type PolicyNumberRow, type UnitPolicyAssignment,
 } from '../../_shared/b2bBatchIntegrity.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
 const err = (message: string, status = 400): ActionResult => json({ error: message }, status);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+  if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const byHash = await db.from('sp_insurer_auth_tokens')
+    .select('id, insurer_id, expires_at')
+    .eq('token_hash', tokenHash)
+    .maybeSingle();
+  if (!byHash.error) return byHash;
+  if (!/token_hash/i.test(byHash.error.message ?? '')) return byHash;
+  return db.from('sp_insurer_auth_tokens')
+    .select('id, insurer_id, expires_at')
+    .eq('token', token)
+    .maybeSingle();
+}
 
 const VEHICLE_CLASSES: VehicleClass[] = ['MOTORCYCLE', 'CAR', 'HEAVY_EQUIPMENT'];
 const ZONES: Zone[] = [1, 2, 3];
@@ -799,6 +817,30 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         metadata: { batch_id: batchId, master_policy_number: policyNumber, unit_count: assignments.length },
       }).then(() => {}, () => {});
 
+      await db.from('sp_admin_notifications').insert({
+        type: 'B2B_BULK_ISSUED',
+        title: `Polis Induk B2B Diterbitkan — ${updated.company_name ?? updated.batch_number ?? batchId}`,
+        body: `${updated.batch_number ?? batchId}: polis induk ${policyNumber} (${assignments.length} unit) diterbitkan oleh admin/operator.`,
+        metadata: { batch_id: batchId, policy_number: policyNumber, unit_count: assignments.length },
+        read: false,
+      }).then(() => {}, () => {});
+
+      if (updated.client_id) {
+        db.from('sp_users').select('phone, name').eq('id', updated.client_id).maybeSingle().then(({ data: clientRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
+          if (clientRow?.phone) {
+            dispatchAutomatedWhatsApp({
+              phone: clientRow.phone,
+              contact_name: clientRow.name ?? updated.company_name ?? undefined,
+              event_type: 'POLICY_ISSUED',
+              message:
+                `Halo ${clientRow.name ?? updated.company_name ?? 'Mitra B2B'}, polis induk B2B ${policyNumber} ` +
+                `untuk batch ${updated.batch_number ?? batchId} (${assignments.length} unit) telah TERBIT. ` +
+                `Dokumen polis tersedia untuk diunduh di Portal B2B SurePath.`,
+            });
+          }
+        }, () => {});
+      }
+
       const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(masterPolicyPath, 300);
 
       // v2.9.29 — copy polis kedaluwarsa dilaporkan ke admin agar bisa ditagih
@@ -852,13 +894,37 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const batchId = String(params.batch_id ?? '');
       const insurerId = String(params.insurer_id ?? '');
       if (!batchId || !insurerId) return err('batch_id, insurer_id required', 400);
-      const { data: insurer } = await db.from('sp_insurers').select('id, name').eq('id', insurerId).maybeSingle();
+      const { data: insurer } = await db.from('sp_insurers')
+        .select('id, name, pic_name, pic_phone, contact_whatsapp')
+        .eq('id', insurerId)
+        .maybeSingle();
       if (!insurer) return err('Insurer not found', 404);
       const { data, error } = await db.from('sp_b2b_batches').update({
         insurer_id: insurerId, insurer_name: insurer.name, updated_at: new Date().toISOString(),
       }).eq('id', batchId).select().maybeSingle();
       if (error) { const _err = safeError(error); return err(_err.body.error, _err.status); }
       if (!data) return err('Batch not found', 404);
+
+      await db.from('sp_admin_notifications').insert({
+        type: 'B2B_INSURER_ASSIGNED',
+        title: `Batch B2B ditugaskan ke ${insurer.name}`,
+        body: `${data.batch_number ?? batchId} (${data.company_name ?? 'Korporat'}, ${data.item_count ?? 0} unit) siap diproses oleh ${insurer.name}.`,
+        metadata: { batch_id: batchId, insurer_id: insurerId, insurer_name: insurer.name, status: data.status },
+        read: false,
+      }).then(() => {}, () => {});
+
+      const insurerPhone = insurer.contact_whatsapp || insurer.pic_phone;
+      if (insurerPhone) {
+        dispatchAutomatedWhatsApp({
+          phone: insurerPhone,
+          contact_name: insurer.pic_name ?? insurer.name,
+          event_type: 'INSURER_FOLLOWUP',
+          message:
+            `Halo ${insurer.pic_name ?? insurer.name}, batch B2B ${data.batch_number ?? batchId} ` +
+            `(${data.company_name ?? 'Korporat'}, ${data.item_count ?? 0} unit, status ${data.status}) ` +
+            `telah ditugaskan ke ${insurer.name}. Silakan cek tab Batch B2B di Portal Insurer SurePath.`,
+        });
+      }
 
       // v2.9.12 — audit penetapan insurer.
       logB2BActivity(db, {
@@ -885,8 +951,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
     case 'insurer_list_bulk_batches': {
       const token = String(params.token ?? '');
       if (!token) return err('token required', 400);
-      const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-        .select('id, insurer_id, expires_at').eq('token', token).maybeSingle();
+      const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
       if (authErr) { const _err = safeError(authErr); return err(_err.body.error, _err.status); }
       if (!authToken) return err('Invalid token', 404);
       if (new Date(authToken.expires_at) < new Date()) return err('Token expired', 410);
@@ -920,8 +985,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const batchId = String(params.batch_id ?? '');
       const fileName = String(params.file_name ?? 'master-policy.pdf');
       if (!token || !batchId) return err('token, batch_id required', 400);
-      const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-        .select('id, insurer_id, expires_at').eq('token', token).maybeSingle();
+      const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
       if (authErr) { const _err = safeError(authErr); return err(_err.body.error, _err.status); }
       if (!authToken) return err('Invalid token', 404);
       if (new Date(authToken.expires_at) < new Date()) return err('Token expired', 410);
@@ -946,8 +1010,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (!token || !batchId || !path) return err('token, batch_id, master_policy_path required', 400);
       if (path.includes('..') || !path.startsWith(`${batchId}/`)) return err(`master_policy_path harus diawali ${batchId}/`, 400);
 
-      const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-        .select('id, insurer_id, expires_at').eq('token', token).maybeSingle();
+      const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
       if (authErr) { const _err = safeError(authErr); return err(_err.body.error, _err.status); }
       if (!authToken) return err('Invalid token', 404);
       if (new Date(authToken.expires_at) < new Date()) return err('Token expired', 410);
@@ -1000,6 +1063,22 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         },
         read: false,
       }).then(() => {}, () => {});
+
+      if (batch.client_id) {
+        db.from('sp_users').select('phone, name').eq('id', batch.client_id).maybeSingle().then(({ data: clientRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
+          if (clientRow?.phone) {
+            dispatchAutomatedWhatsApp({
+              phone: clientRow.phone,
+              contact_name: clientRow.name ?? batch.company_name ?? undefined,
+              event_type: 'POLICY_ISSUED',
+              message:
+                `Halo ${clientRow.name ?? batch.company_name ?? 'Mitra B2B'}, polis induk B2B ${policyNumber || '(tanpa nomor)'} ` +
+                `untuk batch ${batch.batch_number} (${assignments.length} unit) telah diterbitkan oleh penanggung. ` +
+                `Silakan unduh dokumen polis di Portal B2B SurePath.`,
+            });
+          }
+        }, () => {});
+      }
 
       // v2.9.12 — audit terbitan oleh insurer (token-authed).
       logB2BActivity(db, {

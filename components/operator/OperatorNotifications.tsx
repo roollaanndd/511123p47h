@@ -15,21 +15,49 @@ interface Props {
 }
 
 const ICON_MAP: Record<string, string> = {
-  NEW_ORDER:        'policy_orders',
-  NEW_CLAIM:        'claims_admin',
-  NEW_WITHDRAWAL:   'withdrawals',
-  NEW_AGENT:        'agents',
-  NEW_CUSTOMER:     'clients',
-  NEW_PAYMENT:      'payments',
+  NEW_ORDER:                  'policy_orders',
+  NEW_CLAIM:                  'claims_admin',
+  NEW_WITHDRAWAL:             'withdrawals',
+  NEW_AGENT:                  'agents',
+  NEW_CUSTOMER:               'clients',
+  NEW_PAYMENT:                'payments',
+  INSURER_APPROVED:           'insurers',
+  INSURER_DECLINED:           'insurers',
+  INSURER_REQUEST_INFO:       'insurers',
+  INSURER_REVIEW_OVERDUE:     'insurers',
+  INSURER_REVIEW_SENT:        'insurers',
+  POLICY_ISSUED:              'policy_orders',
+  B2B_BULK_PAID:              'documents',
+  B2B_BULK_ISSUED:            'documents',
+  B2B_INSURER_ASSIGNED:       'insurers',
+  B2B_QUOTE_DECIDED:          'documents',
+  B2B_INSURER_QUOTE_RECEIVED: 'insurers',
+  B2B_INSURER_REQUEST_INFO:   'insurers',
+  B2B_INSURER_DECLINED:       'insurers',
+  B2B_POLICY_COPY_EXPIRED:    'documents',
 };
 
 const COLOR_MAP: Record<string, string> = {
-  NEW_ORDER:        'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
-  NEW_CLAIM:        'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
-  NEW_WITHDRAWAL:   'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400',
-  NEW_AGENT:        'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
-  NEW_CUSTOMER:     'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
-  NEW_PAYMENT:      'bg-ds-green-tint text-ds-green',
+  NEW_ORDER:                  'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  NEW_CLAIM:                  'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
+  NEW_WITHDRAWAL:             'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400',
+  NEW_AGENT:                  'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
+  NEW_CUSTOMER:               'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
+  NEW_PAYMENT:                'bg-ds-green-tint text-ds-green',
+  INSURER_APPROVED:           'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  INSURER_DECLINED:           'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
+  INSURER_REQUEST_INFO:       'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+  INSURER_REVIEW_OVERDUE:     'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
+  INSURER_REVIEW_SENT:        'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  POLICY_ISSUED:              'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  B2B_BULK_PAID:              'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  B2B_BULK_ISSUED:            'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  B2B_INSURER_ASSIGNED:       'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  B2B_QUOTE_DECIDED:          'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  B2B_INSURER_QUOTE_RECEIVED: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+  B2B_INSURER_REQUEST_INFO:   'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+  B2B_INSURER_DECLINED:       'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
+  B2B_POLICY_COPY_EXPIRED:    'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
 };
 
 const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
@@ -72,7 +100,13 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
       try { await markNotificationRead(n.id); } catch {}
     }
     const type = String(n.type ?? '');
-    if (type === 'NEW_ORDER') onNavigate('orders');
+    if (type.startsWith('B2B_')) onNavigate('orders:b2b');
+    else if (
+      type === 'NEW_ORDER'
+      || type === 'NEW_PAYMENT'
+      || type === 'POLICY_ISSUED'
+      || type.startsWith('INSURER_')
+    ) onNavigate('orders');
     else if (type === 'NEW_CLAIM') onNavigate('claims');
     else if (type === 'NEW_WITHDRAWAL') onNavigate('withdrawals');
     else if (type === 'NEW_AGENT') onNavigate('agents');

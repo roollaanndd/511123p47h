@@ -5,6 +5,7 @@ import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -607,7 +608,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           reviewer_notes: `Insurer ${action}: ${notes}`,
           reviewed_at: ts,
           updated_at: ts,
-        }).eq('id', rt.order_id).select('id, order_number, client_name, agent_id, client_id, product_name, insurer_id').maybeSingle();
+        }).eq('id', rt.order_id).select('id, order_number, client_name, client_phone, agent_id, client_id, product_name, insurer_id').maybeSingle();
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
         // Insert admin notification
         const decisionLabel = action === 'APPROVED' ? 'menyetujui' : action === 'REQUEST_INFO' ? 'meminta info tambahan untuk' : 'menolak';
@@ -643,6 +644,38 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               read: false,
               metadata: { order_id: rt.order_id, action, notes },
             }).then(() => {}, () => {});
+          }
+        }
+        // Automated WhatsApp notification to customer & agent (cross-portal sync)
+        {
+          const waEventType = action === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
+          const waStatusText = action === 'APPROVED'
+            ? 'DISETUJUI oleh penanggung dan siap diterbitkan'
+            : action === 'REQUEST_INFO'
+              ? 'membutuhkan informasi tambahan dari penanggung'
+              : 'DITOLAK oleh penanggung';
+          const waMsg =
+            `Halo, update pengajuan polis ${order?.order_number ?? rt.order_id} (${order?.client_name ?? '-'}): ` +
+            `status ${waStatusText}.${notes ? `\nCatatan: ${notes}` : ''}\n— SurePath`;
+          if (order?.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: order.client_phone,
+              message: waMsg,
+              event_type: waEventType,
+              contact_name: order.client_name ?? undefined,
+            });
+          }
+          if (order?.agent_id) {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
+              if (agentRow?.phone && agentRow.phone !== order.client_phone) {
+                dispatchAutomatedWhatsApp({
+                  phone: agentRow.phone,
+                  message: waMsg,
+                  event_type: waEventType,
+                  contact_name: agentRow.name ?? undefined,
+                });
+              }
+            }, () => {});
           }
         }
         // Send Telegram alert to admin team
@@ -682,12 +715,23 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!insurer) return json({ error: 'Insurer not found' }, 404);
         // ── Log activity ────────────────────────────────────────────────────
         logActivity(authToken.insurer_id, null, 'DASHBOARD_VIEWED', { email: authToken.email });
-        // Load orders for this insurer
-        const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, client_name, client_phone, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, created_at, reviewed_at, issued_at')
-          .eq('insurer_id', insurer.id)
-          .order('created_at', { ascending: false })
-          .limit(200);
+        // Load orders + live B2B pending counts for this insurer in parallel
+        const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
+          db.from('sp_policy_orders')
+            .select('id, order_number, client_name, client_phone, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, created_at, reviewed_at, issued_at')
+            .eq('insurer_id', insurer.id)
+            .order('created_at', { ascending: false })
+            .limit(200),
+          db.from('sp_b2b_batches')
+            .select('id', { count: 'exact', head: true })
+            .eq('insurer_id', insurer.id)
+            .eq('status', 'PAID'),
+          db.from('sp_b2b_submission_insurers')
+            .select('id', { count: 'exact', head: true })
+            .eq('insurer_id', insurer.id)
+            .in('status', ['ASSIGNED', 'REQUEST_INFO']),
+        ]);
+        const { data: orders, error: ordErr } = ordRes;
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
         // KPI counts
         const kpi = {
@@ -697,6 +741,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           request_info: (orders ?? []).filter((o: any) => o.insurer_decision === 'REQUEST_INFO').length,
           declined: (orders ?? []).filter((o: any) => o.insurer_decision === 'DECLINED').length,
           issued: (orders ?? []).filter((o: any) => o.status === 'ISSUED').length,
+        };
+        const b2b = {
+          pendingBatches: b2bBatchesRes.count ?? 0,
+          pendingSubmissions: b2bSubsRes.count ?? 0,
         };
         // FIX v2.7.56 (audit): rolling renewal diberi pagu — perpanjang hanya
         // saat masa berlaku tersisa < 2 hari. Token bocor tidak lagi hidup
@@ -713,7 +761,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           db.from('sp_insurer_auth_tokens').update({ used_at: new Date().toISOString() })
             .eq('id', authToken.id).then(() => {}, () => {});
         }
-        return json({ data: { insurer, orders: orders ?? [], kpi, token_expires_at: finalExpiry } });
+        return json({ data: { insurer, orders: orders ?? [], kpi, b2b, token_expires_at: finalExpiry } });
       }
 
     // FIX v2.7.56 (audit): invalidasi sisi server saat logout portal insurer.
@@ -751,7 +799,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, client_name, agent_id, client_id, product_name, insurer_id, status, insurer_decision')
+          .select('id, order_number, client_name, client_phone, agent_id, client_id, product_name, insurer_id, status, insurer_decision')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -808,6 +856,38 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               read: false,
               metadata: { order_id: orderId, action, notes },
             }).then(() => {}, () => {});
+          }
+        }
+        // Automated WhatsApp sync to customer & agent
+        {
+          const waEventType = action === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
+          const waStatusText = action === 'APPROVED'
+            ? 'DISETUJUI oleh penanggung dan siap diterbitkan'
+            : action === 'REQUEST_INFO'
+              ? 'membutuhkan informasi tambahan dari penanggung'
+              : 'DITOLAK oleh penanggung';
+          const waMsg =
+            `Halo, update pengajuan polis ${order.order_number ?? orderId} (${order.client_name ?? '-'}): ` +
+            `status ${waStatusText}.${notes ? `\nCatatan: ${notes}` : ''}\n— SurePath`;
+          if (order.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: order.client_phone,
+              message: waMsg,
+              event_type: waEventType,
+              contact_name: order.client_name ?? undefined,
+            });
+          }
+          if (order.agent_id) {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
+              if (agentRow?.phone && agentRow.phone !== order.client_phone) {
+                dispatchAutomatedWhatsApp({
+                  phone: agentRow.phone,
+                  message: waMsg,
+                  event_type: waEventType,
+                  contact_name: agentRow.name ?? undefined,
+                });
+              }
+            }, () => {});
           }
         }
         sendTelegram(
@@ -918,7 +998,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
 
         const { data: submission, error: submissionErr } = await db.from('sp_b2b_submissions')
-          .select('id, client_id, company_name, product_type, status')
+          .select('id, client_id, company_name, pic_name, pic_phone, product_type, status')
           .eq('id', assignment.submission_id)
           .maybeSingle();
         if (submissionErr) { const _err = safeError(submissionErr); return json(_err.body, _err.status); }
@@ -957,6 +1037,17 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             read: false,
             metadata: { submission_id: submission.id, assignment_id: assignment.id, insurer_id: insurer.id, decision },
           }).then(() => {}, () => {});
+          if (submission.pic_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: submission.pic_phone,
+              contact_name: submission.pic_name ?? submission.company_name ?? undefined,
+              event_type: 'ORDER_REJECTED',
+              message:
+                `Halo ${submission.pic_name ?? submission.company_name}, ${insurer.name} ` +
+                `${decision === 'REQUEST_INFO' ? 'meminta informasi tambahan untuk' : 'tidak dapat melanjutkan'} ` +
+                `pengajuan B2B (${submission.product_type}).\nCatatan: ${notes}\n— SurePath`,
+            });
+          }
           logActivity(insurer.id, null, 'B2B_SUBMISSION_DECIDED', { submission_id: submission.id, decision });
           return json({ data: { success: true, status: nextStatus } });
         }
@@ -1035,6 +1126,17 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           read: false,
           metadata: { submission_id: submission.id, quote_id: quote.id, insurer_id: insurer.id },
         }).then(() => {}, () => {});
+        if (submission.pic_phone) {
+          dispatchAutomatedWhatsApp({
+            phone: submission.pic_phone,
+            contact_name: submission.pic_name ?? submission.company_name ?? undefined,
+            event_type: 'B2B_QUOTE_READY',
+            message:
+              `Halo ${submission.pic_name ?? submission.company_name}, penawaran asuransi korporat dari ${insurer.name} ` +
+              `untuk ${submission.company_name} sudah tersedia dengan premi Rp ${Math.round(premiumAmount).toLocaleString('id-ID')} ` +
+              `(berlaku s/d ${validUntil}). Silakan tinjau di Portal B2B SurePath.`,
+          });
+        }
         logActivity(insurer.id, null, 'B2B_QUOTE_SUBMITTED', { submission_id: submission.id, quote_id: quote.id });
         sendTelegram(`Penawaran B2B diterima\nPerusahaan: ${submission.company_name}\nInsurer: ${insurer.name}\nPremi: Rp ${Math.round(premiumAmount).toLocaleString('id-ID')}`);
         return json({ data: { success: true, quote } });
@@ -1043,10 +1145,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
     case 'insurer_list_payments': {
         const token = String(params.token ?? '');
         if (!token) return json({ error: 'token required' }, 400);
-        const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-          .select('id, insurer_id, expires_at')
-          .eq('token', token)
-          .maybeSingle();
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
@@ -1086,10 +1185,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const token = String(params.token ?? '');
         const orderNumber = String(params.order_number ?? '').trim();
         if (!token || !orderNumber) return json({ error: 'token, order_number required' }, 400);
-        const { data: authToken, error: authErr } = await db.from('sp_insurer_auth_tokens')
-          .select('id, insurer_id, expires_at')
-          .eq('token', token)
-          .maybeSingle();
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
@@ -1138,7 +1234,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, insurer_id, status, client_name, agent_id, client_id')
+          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1197,6 +1293,36 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               metadata: { order_id: orderId, policy_number: policyNumber },
             }).then(() => {}, () => {});
           }
+        }
+        // Automated WhatsApp + Telegram sync when policy is issued by Insurer
+        {
+          const waMsg =
+            `Halo ${order.client_name ?? 'Nasabah'}, polis Anda untuk order ${order.order_number} ` +
+            `telah TERBIT${policyNumber ? ` (No. Polis: ${policyNumber})` : ''}. ` +
+            `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`;
+          if (order.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: order.client_phone,
+              contact_name: order.client_name ?? undefined,
+              event_type: 'POLICY_ISSUED',
+              message: waMsg,
+            });
+          }
+          if (order.agent_id) {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
+              if (agentRow?.phone && agentRow.phone !== order.client_phone) {
+                dispatchAutomatedWhatsApp({
+                  phone: agentRow.phone,
+                  contact_name: agentRow.name ?? undefined,
+                  event_type: 'POLICY_ISSUED',
+                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.`,
+                });
+              }
+            }, () => {});
+          }
+          sendTelegram(
+            `Polis Terbit (Portal Insurer) - SurePath\n\nOrder: ${order.order_number}\nNasabah: ${order.client_name}\nNo. Polis: ${policyNumber || '-'}`
+          );
         }
         // ── Log activity ────────────────────────────────────────────────────
         logActivity(authToken.insurer_id, orderId, 'POLICY_UPLOADED', { policy_number: policyNumber, document_url: policyDocumentUrl });

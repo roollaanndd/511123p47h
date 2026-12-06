@@ -48,6 +48,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   const toast = useToast();
   const reduce = useReducedMotion();
   const [activeTab, setActiveTab] = useState('home');
+  const [ordersFilter, setOrdersFilter] = useState<string | undefined>(undefined);
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('OPERATOR'));
   const [darkMode, setDarkMode] = useDarkMode();
   const [showNotifications, setShowNotifications] = useState(false);
@@ -57,7 +58,10 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   const lastNotifIdRef = useRef<string | null>(null);
 
   const handleTabChange = (rawTab: string) => {
-    const tab = rawTab.split(':')[0];
+    const [tab, filter] = rawTab.split(':');
+    if (tab === 'orders') {
+      setOrdersFilter(filter || undefined);
+    }
     setActiveTab(tab);
     scrollPortalToTop();
   };
@@ -80,9 +84,12 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
           setRefreshTick(t => t + 1);
           // Popup toast — pick variant by type
           const type = String(row.type ?? '');
-          const variant: 'success' | 'info' | 'warning' = type === 'NEW_PAYMENT' ? 'success'
-            : type === 'NEW_CLAIM' || type === 'NEW_WITHDRAWAL' ? 'warning'
-            : 'info';
+          const variant: 'success' | 'info' | 'warning' =
+            type === 'NEW_PAYMENT' || type === 'POLICY_ISSUED' || type === 'B2B_BULK_PAID' || type === 'B2B_BULK_ISSUED' || type === 'INSURER_APPROVED'
+              ? 'success'
+              : type === 'NEW_CLAIM' || type === 'NEW_WITHDRAWAL' || type === 'INSURER_DECLINED' || type === 'INSURER_REVIEW_OVERDUE'
+                ? 'warning'
+                : 'info';
           const title = String(row.title ?? 'Notifikasi baru');
           const body  = String(row.body ?? '');
           const message = `${title}${body ? ' — ' + body : ''}`;
@@ -109,6 +116,16 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'sp_payments' },
+        () => setRefreshTick(t => t + 1),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sp_b2b_batches' },
+        () => setRefreshTick(t => t + 1),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sp_b2b_submissions' },
         () => setRefreshTick(t => t + 1),
       )
       .subscribe();
@@ -139,7 +156,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
           />
         );
       case 'orders':
-        return <OperatorOrders operator={operator} lang={lang} refreshTick={refreshTick} />;
+        return <OperatorOrders operator={operator} lang={lang} refreshTick={refreshTick} initialFilter={ordersFilter} />;
       case 'claims':
         return <OperatorClaims operator={operator} lang={lang} refreshTick={refreshTick} />;
       case 'withdrawals':

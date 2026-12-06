@@ -75,6 +75,10 @@ export interface InsurerDashboard {
   insurer: InsurerProfile;
   orders: InsurerOrder[];
   kpi: InsurerKpi;
+  b2b?: {
+    pendingBatches: number;
+    pendingSubmissions: number;
+  };
   token_expires_at?: string;
 }
 
