@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     GROQ_API_KEY = data ?? '';
   }
   if (!GROQ_API_KEY) {
-    return json({ error: 'Layanan AI belum dikonfigurasi.' }, 503);
+    return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath.' }, 503);
   }
 
   try {
