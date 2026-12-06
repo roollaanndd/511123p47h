@@ -316,10 +316,16 @@
   display: grid; place-items: center;
   border-radius: 16px;
   color: var(--ag-green-ink);
-  background: #effaf4;
-  border: 1px solid rgba(0, 193, 106, 0.14);
+  background: linear-gradient(180deg, #f5fdf9 0%, #eaf9f1 100%);
+  border: 1px solid rgba(0, 193, 106, 0.16);
+  box-shadow: 0 2px 8px -4px rgba(0, 193, 106, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 220ms var(--ag-spring), box-shadow 220ms var(--ag-ease);
 }
-.dark .ag-tile { background: rgba(0, 193, 106, 0.12); border-color: rgba(52, 227, 154, 0.16); }
+.dark .ag-tile {
+  background: rgba(0, 193, 106, 0.12);
+  border-color: rgba(52, 227, 154, 0.18);
+  box-shadow: none;
+}
 
 .ag-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
 .ag-row + .ag-row { box-shadow: inset 0 1px 0 var(--ag-hairline); }

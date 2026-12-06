@@ -78,17 +78,18 @@ export const AgPageHeader: React.FC<{
   title: string;
   subtitle?: string;
   icon?: AgIconName;
+  managedId?: string | false;
   action?: React.ReactNode;
   onBack?: () => void;
   backLabel?: string;
-}> = ({ title, subtitle, icon, action, onBack, backLabel = 'Kembali' }) => (
+}> = ({ title, subtitle, icon, managedId, action, onBack, backLabel = 'Kembali' }) => (
   <header className="ag-rise flex items-center gap-3 px-5 pb-4 pt-5">
     {onBack ? (
       <button type="button" onClick={onBack} aria-label={backLabel} className="ag-iconbtn ag-press shrink-0">
         <AgIcon name="back" size={20} strokeWidth={2} />
       </button>
     ) : icon ? (
-      <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} /></span>
+      <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} managedId={managedId} /></span>
     ) : null}
     <div className="min-w-0 flex-1">
       <h1 className="truncate text-[1.375rem] font-bold leading-tight tracking-[-0.03em]" style={{ color: 'var(--ag-ink)' }}>{title}</h1>
@@ -378,7 +379,7 @@ export const AgChip: React.FC<{ children: React.ReactNode; tone?: AgChipTone; ic
 );
 
 /* ── Wadah ikon ─────────────────────────────────────────────────────────── */
-export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string; className?: string }> = ({
+export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false; className?: string }> = ({
   icon, size = 44, iconSize, managedId, className,
 }) => (
   <span className={cx('ag-tile shrink-0', className)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.38) }}>

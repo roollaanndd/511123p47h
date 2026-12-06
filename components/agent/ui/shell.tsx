@@ -24,6 +24,8 @@ export interface AgMenuItem {
   id: string;
   label: string;
   icon: AgIconName;
+  /** Canonical PortalIconManager id for live Admin Dashboard icon sync. */
+  managedId?: string;
   /** Bila diisi, item ini menjalankan aksi (mis. membuka Pathy) alih-alih pindah layar. */
   onPress?: () => void;
 }
@@ -89,7 +91,7 @@ export const AgTopBar: React.FC<{
             <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
           </button>
           <button type="button" onClick={onBellClick} aria-label={unreadCount > 0 ? `${labels.notifications} (${unreadCount})` : labels.notifications} className="ag-iconbtn ag-press shrink-0">
-            <AgIcon name="bell" size={19} />
+            <AgIcon name="bell" size={19} managedId="notifications" />
             {unreadCount > 0 && <span className="ag-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
         </div>
@@ -109,7 +111,7 @@ export const AgTopBar: React.FC<{
                 {active && (
                   <motion.span layoutId="ag-menu-pill" className="ag-menu__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
                 )}
-                <AgIcon name={item.icon} size={16} strokeWidth={1.9} />
+                <AgIcon name={item.icon} size={16} strokeWidth={1.9} managedId={item.managedId} />
                 {item.label}
               </button>
             );

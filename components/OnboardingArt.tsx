@@ -1,11 +1,13 @@
 import React from 'react';
 
-/* ─── Illustrative onboarding scenes — layered vector art, emerald palette ───
-   Each scene is a self-contained animated SVG composition (no external assets
-   except the official logo). Shared canvas: 300×300. */
+/* ─── Illustrative onboarding scenes — AVG-style Polished White layered SVG ──
+   Each scene is a self-contained animated SVG composition (no external assets)
+   crafted for light, luminous alabaster/mint backdrops with high-contrast
+   emerald #00C16A protection rings, crisp white floating cards, and subtle
+   slate depth shadows. Shared canvas: 300×300. */
 
 const Canvas: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <svg viewBox="0 0 300 300" width="300" height="300" fill="none" style={{ maxWidth: '78vw', height: 'auto' }}>
+  <svg className="oa" viewBox="0 0 300 300" width="300" height="300" fill="none" style={{ maxWidth: '78vw', height: 'auto' }}>
     {children}
   </svg>
 );
@@ -15,204 +17,182 @@ const anim = (name: string, dur: string, delay = '0s') =>
 
 export const ArtKeyframes = () => (
   <style>{`
-    @keyframes oa-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-    @keyframes oa-drift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
-    @keyframes oa-pop { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-    @keyframes oa-blink { 0%,88%,100% { opacity: 1; } 92%,96% { opacity: 0.25; } }
+    @keyframes oa-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes oa-drift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(7px); } }
+    @keyframes oa-pop { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes oa-blink { 0%,86%,100% { opacity: 1; } 91%,95% { opacity: 0.35; } }
     @keyframes oa-dash { to { stroke-dashoffset: -160; } }
     @keyframes oa-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .oa * { animation: none !important; } }
   `}</style>
 );
 
-/* Slide C1 — protection umbrella: family of product chips under big shield */
+/* Slide C1 — protection umbrella: AVG-style glowing shield + floating product cards */
 export const ArtProtection = () => (
   <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    <circle cx="150" cy="150" r="88" fill="rgba(255,255,255,0.07)" />
-    {/* big shield */}
+    {/* Concentric AVG radar rings */}
+    <circle cx="150" cy="144" r="116" fill="rgba(0,193,106,0.06)" stroke="rgba(0,193,106,0.14)" strokeWidth="1.5" />
+    <circle cx="150" cy="144" r="88" fill="rgba(0,193,106,0.08)" stroke="rgba(0,193,106,0.22)" strokeWidth="1.5" strokeDasharray="6 6" />
+    <circle cx="150" cy="144" r="62" fill="#FFFFFF" filter="url(#oa-shadow)" />
+
+    {/* Center luminous emerald shield */}
     <g style={anim('oa-float', '3.4s')}>
-      <path d="M150 52l58 22v44c0 44-34 70-58 80-24-10-58-36-58-80V74l58-22z" fill="url(#oa-g1)" />
-      <path d="M150 52l58 22v44c0 44-34 70-58 80V52z" fill="rgba(255,255,255,0.14)" />
-      <path d="M118 128l22 22 44-46" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M150 58l52 20v38c0 39-30 62-52 71-22-9-52-32-52-71V78l52-20z" fill="url(#oa-g1)" filter="url(#oa-shadow)" />
+      <path d="M150 58l52 20v38c0 39-30 62-52 71V58z" fill="rgba(255,255,255,0.16)" />
+      <path d="M124 126l18 18 36-38" stroke="#FFFFFF" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
     </g>
-    {/* product chips */}
-    <g style={anim('oa-float', '3s', '0.4s')}>
-      <rect x="42" y="196" width="60" height="42" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)" />
-      <path d="M56 222h32M60 216l4-7h16l5 7" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="62" cy="224" r="3.4" fill="#fff" /><circle cx="82" cy="224" r="3.4" fill="#fff" />
+
+    {/* Floating elevated white product tiles */}
+    <g style={anim('oa-float', '3s', '0.35s')} filter="url(#oa-card)">
+      <rect x="34" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="44" y="201" width="46" height="30" rx="10" fill="#ECFDF5" />
+      <path d="M53 221h28M56 215l4-6h14l4 6" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="58" cy="222" r="2.8" fill="#0F172A" />
+      <circle cx="76" cy="222" r="2.8" fill="#0F172A" />
     </g>
-    <g style={anim('oa-float', '3.2s', '0.9s')}>
-      <rect x="198" y="196" width="60" height="42" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)" />
-      <path d="M228 208c-6-7-18-3-18 6 0 8 10 13 18 19 8-6 18-11 18-19 0-9-12-13-18-6z" fill="#fff" />
+
+    <g style={anim('oa-float', '3.3s', '0.8s')} filter="url(#oa-card)">
+      <rect x="200" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="210" y="201" width="46" height="30" rx="10" fill="#EFF6FF" />
+      <path d="M233 209c-5-5.5-14-2-14 5 0 6.5 8 10.5 14 15 6-4.5 14-8.5 14-15 0-7-9-10.5-14-5z" fill="#0EA5E9" />
     </g>
-    <g style={anim('oa-float', '2.8s', '1.3s')}>
-      <rect x="120" y="228" width="60" height="42" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)" />
-      <path d="M136 256l12-12 6 5 10-11" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M158 238l6-1 1 6" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+
+    <g style={anim('oa-float', '2.9s', '1.2s')} filter="url(#oa-card)">
+      <rect x="115" y="224" width="70" height="46" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <circle cx="136" cy="247" r="11" fill="#FEF3C7" />
+      <path d="M132 247l3 3 6-6" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="153" y="241" width="22" height="5" rx="2.5" fill="#0F172A" />
+      <rect x="153" y="249" width="16" height="4" rx="2" fill="#94A3B8" />
     </g>
+
+    {/* OJK Verified floating pill */}
+    <g style={anim('oa-pop', '2.8s', '0.5s')} filter="url(#oa-card)">
+      <rect x="184" y="48" width="78" height="28" rx="14" fill="#FFFFFF" stroke="#A7F3D0" strokeWidth="1.2" />
+      <circle cx="198" cy="62" r="5" fill="#00C16A" />
+      <text x="229" y="66" textAnchor="middle" fontSize="10" fontWeight="800" fill="#065F46" fontFamily="Sora, sans-serif">TARIF OJK</text>
+    </g>
+
     <defs>
-      <linearGradient id="oa-g1" x1="92" y1="52" x2="208" y2="198">
-        <stop stopColor="#a7f3d0" /><stop offset="1" stopColor="#34d399" />
+      <linearGradient id="oa-g1" x1="98" y1="58" x2="202" y2="187">
+        <stop stopColor="#00C46C" /><stop offset="1" stopColor="#059669" />
       </linearGradient>
+      <filter id="oa-shadow" x="60" y="38" width="180" height="190" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#059669" floodOpacity="0.24" />
+      </filter>
+      <filter id="oa-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0F172A" floodOpacity="0.09" />
+      </filter>
     </defs>
   </Canvas>
 );
 
-/* Slide C2 — photo claim: phone photographing a dented car, AI scan beam */
+/* Slide C2 — photo claim: smartphone scanning car with AI precision badge */
 export const ArtClaim = () => (
   <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    {/* car */}
-    <g style={anim('oa-drift', '4s')}>
-      <path d="M52 190h130c8 0 12-4 12-11v-16c0-6-4-11-10-12l-24-4-16-16c-3-3-8-6-13-6H83c-5 0-9 3-11 7l-10 19c-6 2-14 6-14 14v14c0 7 4 11 12 11h-8z" fill="url(#oa-g2)" />
-      <circle cx="84" cy="192" r="15" fill="#0b3d2e" /><circle cx="84" cy="192" r="7" fill="#a7f3d0" />
-      <circle cx="164" cy="192" r="15" fill="#0b3d2e" /><circle cx="164" cy="192" r="7" fill="#a7f3d0" />
-      <path d="M92 142l8-14h32l13 14z" fill="rgba(255,255,255,0.35)" />
-      {/* dent mark */}
-      <g style={anim('oa-blink', '2.6s')}>
-        <circle cx="176" cy="158" r="12" fill="none" stroke="#fde047" strokeWidth="3" strokeDasharray="4 5" />
-        <path d="M172 158l4 4 6-7" stroke="#fde047" strokeWidth="2.6" strokeLinecap="round" />
+    <circle cx="150" cy="150" r="116" fill="rgba(14,165,233,0.06)" stroke="rgba(14,165,233,0.14)" strokeWidth="1.5" />
+    <circle cx="150" cy="150" r="84" fill="rgba(0,193,106,0.06)" />
+
+    {/* Modern vehicle silhouette */}
+    <g style={anim('oa-drift', '4s')} filter="url(#oac-card)">
+      <path d="M44 196h136c8 0 13-5 13-12v-15c0-6-4-11-10-12l-24-4-17-17c-3-3-8-6-13-6H80c-5 0-9 3-11 7l-10 19c-6 2-15 6-15 14v14c0 7 4 12 12 12h-12z" fill="url(#oa-g2)" />
+      <path d="M88 147l8-13h32l13 13z" fill="#FFFFFF" fillOpacity="0.88" />
+      <circle cx="78" cy="197" r="16" fill="#0F172A" />
+      <circle cx="78" cy="197" r="7" fill="#E2E8F0" />
+      <circle cx="162" cy="197" r="16" fill="#0F172A" />
+      <circle cx="162" cy="197" r="7" fill="#E2E8F0" />
+      {/* AI detected dent target */}
+      <g style={anim('oa-blink', '2.5s')}>
+        <circle cx="174" cy="162" r="14" fill="#FEF3C7" fillOpacity="0.85" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="4 4" />
+        <path d="M169 162l4 4 7-7" stroke="#B45309" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     </g>
-    {/* phone */}
-    <g style={anim('oa-float', '3.2s', '0.3s')}>
-      <rect x="196" y="64" width="58" height="106" rx="14" fill="#fff" />
-      <rect x="203" y="76" width="44" height="72" rx="7" fill="#065f46" />
-      <circle cx="225" cy="160" r="5" fill="#065f46" />
-      {/* viewfinder */}
-      <path d="M209 84h10M209 84v10M241 84h-10M241 84v10M209 140h10M209 140v-10M241 140h-10M241 140v-10"
-        stroke="#6ee7b7" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="225" cy="112" r="10" fill="none" stroke="#34d399" strokeWidth="3" style={anim('oa-pop', '2s')} />
+
+    {/* Elevated white smartphone with emerald viewfinder */}
+    <g style={anim('oa-float', '3.2s', '0.3s')} filter="url(#oac-card)">
+      <rect x="190" y="54" width="68" height="118" rx="18" fill="#0F172A" />
+      <rect x="196" y="64" width="56" height="86" rx="11" fill="#ECFDF5" />
+      <circle cx="224" cy="160" r="4.5" fill="#334155" />
+      {/* Viewfinder corners */}
+      <path d="M204 76h10M204 76v10M244 76h-10M244 76v10M204 138h10M204 138v-10M244 138h-10M244 138v-10"
+        stroke="#059669" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="224" cy="107" r="13" fill="#FFFFFF" stroke="#00C16A" strokeWidth="3" style={anim('oa-pop', '2.1s')} />
+      <path d="M219 107l3.5 3.5 6.5-7" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
     </g>
-    {/* scan beam */}
-    <path d="M212 148L182 168" stroke="#6ee7b7" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 8" style={{ animation: 'oa-dash 1.6s linear infinite' }} />
+
+    {/* AI Scan beam */}
+    <path d="M206 144L180 166" stroke="#00C16A" strokeWidth="3.2" strokeLinecap="round" strokeDasharray="6 7" style={{ animation: 'oa-dash 1.6s linear infinite' }} />
+
+    {/* Floating AI instant score pill */}
+    <g style={anim('oa-float', '2.8s', '0.6s')} filter="url(#oac-card)">
+      <rect x="46" y="70" width="110" height="36" rx="14" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <circle cx="66" cy="88" r="10" fill="#ECFDF5" />
+      <path d="M62 88l3 3 5-5.5" stroke="#00C16A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="112" y="85" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0F172A" fontFamily="Sora, sans-serif">AI Vision Scan</text>
+      <text x="112" y="97" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#059669" fontFamily="Sora, sans-serif">Estimasi &lt; 30 dtk</text>
+    </g>
+
     <defs>
-      <linearGradient id="oa-g2" x1="48" y1="126" x2="196" y2="196">
-        <stop stopColor="#d1fae5" /><stop offset="1" stopColor="#6ee7b7" />
+      <linearGradient id="oa-g2" x1="44" y1="130" x2="196" y2="198">
+        <stop stopColor="#10B981" /><stop offset="1" stopColor="#047857" />
       </linearGradient>
+      <filter id="oac-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.1" />
+      </filter>
     </defs>
   </Canvas>
 );
 
-/* Slide C3 — human support: agent + chat bubbles + heart */
+/* Slide C3 — human support + Pathy AI 24/7 on crisp white backdrop */
 export const ArtSupport = () => (
   <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    {/* person */}
-    <g style={anim('oa-float', '3.6s')}>
-      <circle cx="150" cy="120" r="34" fill="url(#oa-g3)" />
-      <path d="M96 226c6-34 28-52 54-52s48 18 54 52" fill="url(#oa-g3)" />
-      {/* headset */}
-      <path d="M118 116c0-18 14-32 32-32s32 14 32 32" stroke="#065f46" strokeWidth="7" strokeLinecap="round" />
-      <rect x="110" y="112" width="12" height="22" rx="6" fill="#065f46" />
-      <rect x="178" y="112" width="12" height="22" rx="6" fill="#065f46" />
-      <path d="M184 134c0 12-14 20-24 20" stroke="#065f46" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="158" cy="155" r="5" fill="#065f46" />
-      {/* smile */}
-      <circle cx="139" cy="120" r="4" fill="#065f46" /><circle cx="161" cy="120" r="4" fill="#065f46" />
-      <path d="M140 133q10 8 20 0" stroke="#065f46" strokeWidth="3.6" strokeLinecap="round" />
+    <circle cx="150" cy="150" r="116" fill="rgba(0,193,106,0.06)" stroke="rgba(0,193,106,0.15)" strokeWidth="1.5" />
+    <circle cx="150" cy="150" r="82" fill="#FFFFFF" filter="url(#oas-card)" />
+
+    {/* Friendly specialist avatar */}
+    <g style={anim('oa-float', '3.5s')}>
+      <circle cx="150" cy="122" r="32" fill="url(#oa-g3)" />
+      <path d="M100 222c6-32 25-48 50-48s44 16 50 48" fill="url(#oa-g3)" />
+      {/* Headset */}
+      <path d="M120 118c0-17 13-30 30-30s30 13 30 30" stroke="#0F172A" strokeWidth="6" strokeLinecap="round" />
+      <rect x="112" y="114" width="11" height="22" rx="5.5" fill="#0F172A" />
+      <rect x="177" y="114" width="11" height="22" rx="5.5" fill="#0F172A" />
+      <path d="M182 136c0 11-12 18-22 18" stroke="#0F172A" strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="158" cy="154" r="4.5" fill="#00C16A" />
+      {/* Smile */}
+      <circle cx="140" cy="122" r="3.6" fill="#064E3B" />
+      <circle cx="160" cy="122" r="3.6" fill="#064E3B" />
+      <path d="M141 134q9 7 18 0" stroke="#064E3B" strokeWidth="3.4" strokeLinecap="round" />
     </g>
-    {/* chat bubbles */}
-    <g style={anim('oa-float', '3s', '0.5s')}>
-      <rect x="36" y="70" width="76" height="40" rx="16" fill="#fff" />
-      <path d="M56 116l6-8h-12z" fill="#fff" />
-      <circle cx="58" cy="90" r="4" fill="#059669" style={anim('oa-blink', '1.8s')} />
-      <circle cx="74" cy="90" r="4" fill="#059669" style={anim('oa-blink', '1.8s', '0.2s')} />
-      <circle cx="90" cy="90" r="4" fill="#059669" style={anim('oa-blink', '1.8s', '0.4s')} />
+
+    {/* Chat bubble left */}
+    <g style={anim('oa-float', '3s', '0.4s')} filter="url(#oas-card)">
+      <rect x="30" y="66" width="84" height="42" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <path d="M54 114l6-8h-12z" fill="#FFFFFF" />
+      <circle cx="56" cy="87" r="4" fill="#00C16A" style={anim('oa-blink', '1.8s')} />
+      <circle cx="72" cy="87" r="4" fill="#00C16A" style={anim('oa-blink', '1.8s', '0.2s')} />
+      <circle cx="88" cy="87" r="4" fill="#00C16A" style={anim('oa-blink', '1.8s', '0.4s')} />
     </g>
-    <g style={anim('oa-float', '3.4s', '1s')}>
-      <rect x="196" y="58" width="70" height="40" rx="16" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.4)" />
-      <path d="M231 70c-4-5-12-2-12 4 0 5 7 9 12 13 5-4 12-8 12-13 0-6-8-9-12-4z" fill="#fff" style={anim('oa-pop', '2.2s')} />
+
+    {/* 24/7 Live Care badge right */}
+    <g style={anim('oa-float', '3.3s', '0.85s')} filter="url(#oas-card)">
+      <rect x="188" y="54" width="82" height="44" rx="16" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="1.2" />
+      <path d="M210 72c-3.5-4.5-10-1.8-10 3.5 0 4.5 6 8 10 11 4-3 10-6.5 10-11 0-5.3-6.5-8-10-3.5z" fill="#00C16A" style={anim('oa-pop', '2.2s')} />
+      <text x="244" y="75" textAnchor="middle" fontSize="11" fontWeight="900" fill="#065F46" fontFamily="Sora, sans-serif">24/7</text>
+      <text x="244" y="88" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#059669" fontFamily="Sora, sans-serif">Pathy AI</text>
     </g>
+
     <defs>
-      <linearGradient id="oa-g3" x1="96" y1="86" x2="204" y2="226">
-        <stop stopColor="#a7f3d0" /><stop offset="1" stopColor="#34d399" />
+      <linearGradient id="oa-g3" x1="100" y1="90" x2="200" y2="222">
+        <stop stopColor="#6EE7B7" /><stop offset="1" stopColor="#10B981" />
       </linearGradient>
+      <filter id="oas-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.09" />
+      </filter>
     </defs>
   </Canvas>
 );
 
-/* Slide A1 — sell faster: phone with quote doc + rising rocket-path */
-export const ArtQuote = () => (
-  <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    {/* document */}
-    <g style={anim('oa-float', '3.4s')}>
-      <rect x="86" y="58" width="118" height="150" rx="16" fill="#fff" />
-      <rect x="102" y="80" width="60" height="10" rx="5" fill="#059669" />
-      <rect x="102" y="102" width="86" height="8" rx="4" fill="#d1fae5" />
-      <rect x="102" y="118" width="86" height="8" rx="4" fill="#d1fae5" />
-      <rect x="102" y="134" width="60" height="8" rx="4" fill="#d1fae5" />
-      <rect x="102" y="162" width="86" height="26" rx="9" fill="#059669" />
-      <path d="M118 175h54" stroke="#a7f3d0" strokeWidth="5" strokeLinecap="round" />
-      {/* % badge */}
-      <g style={anim('oa-pop', '2.4s')}>
-        <circle cx="204" cy="76" r="24" fill="#fde047" />
-        <text x="204" y="83" textAnchor="middle" fontSize="20" fontWeight="900" fill="#065f46" fontFamily="Sora, sans-serif">%</text>
-      </g>
-    </g>
-    {/* speed path */}
-    <path d="M46 234 C 96 234, 92 196, 142 196 S 200 234, 254 224"
-      stroke="rgba(255,255,255,0.5)" strokeWidth="4" strokeLinecap="round" strokeDasharray="10 12"
-      style={{ animation: 'oa-dash 1.8s linear infinite' }} />
-    <path d="M236 208l18 14-22 4z" fill="#fff" style={anim('oa-drift', '1.8s')} />
-  </Canvas>
-);
-
-/* Slide A2 — commission: coin stack + wallet + up arrow */
-export const ArtCommission = () => (
-  <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    {/* wallet */}
-    <g style={anim('oa-float', '3.4s')}>
-      <rect x="72" y="118" width="132" height="96" rx="18" fill="url(#oa-g5)" />
-      <rect x="72" y="118" width="132" height="26" rx="13" fill="rgba(255,255,255,0.25)" />
-      <rect x="168" y="150" width="52" height="34" rx="12" fill="#fff" />
-      <circle cx="186" cy="167" r="7" fill="#059669" />
-    </g>
-    {/* coins dropping */}
-    {[0, 1, 2].map(i => (
-      <g key={i} style={anim('oa-float', `${2.4 + i * 0.4}s`, `${i * 0.5}s`)}>
-        <ellipse cx={104 + i * 30} cy={84 - i * 14} rx="17" ry="15" fill="#fde047" />
-        <text x={104 + i * 30} y={90 - i * 14} textAnchor="middle" fontSize="15" fontWeight="900" fill="#a16207" fontFamily="Sora, sans-serif">Rp</text>
-      </g>
-    ))}
-    {/* growth arrow */}
-    <path d="M220 108l26-26M246 82h-18M246 82v18" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" style={anim('oa-pop', '2.6s')} />
-    <defs>
-      <linearGradient id="oa-g5" x1="72" y1="118" x2="204" y2="214">
-        <stop stopColor="#6ee7b7" /><stop offset="1" stopColor="#10b981" />
-      </linearGradient>
-    </defs>
-  </Canvas>
-);
-
-/* Slide A3 — network: connected agent nodes + rising chart */
-export const ArtNetwork = () => (
-  <Canvas>
-    <circle cx="150" cy="150" r="118" fill="rgba(255,255,255,0.07)" />
-    {/* links */}
-    <path d="M150 128L86 196M150 128l64 68M150 128v-44" stroke="rgba(255,255,255,0.4)" strokeWidth="3.4" strokeDasharray="7 9" style={{ animation: 'oa-dash 2.2s linear infinite' }} />
-    {/* hub node */}
-    <g style={anim('oa-pop', '3s')}>
-      <circle cx="150" cy="128" r="30" fill="#fff" />
-      <circle cx="150" cy="121" r="9" fill="#059669" />
-      <path d="M134 146c3-9 9-13 16-13s13 4 16 13" fill="#059669" />
-    </g>
-    {/* member nodes */}
-    {[{ x: 86, y: 196 }, { x: 214, y: 196 }, { x: 150, y: 70 }].map((n, i) => (
-      <g key={i} style={anim('oa-float', `${2.8 + i * 0.3}s`, `${i * 0.4}s`)}>
-        <circle cx={n.x} cy={n.y} r="22" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.5)" strokeWidth="2" />
-        <circle cx={n.x} cy={n.y - 5} r="7" fill="#fff" />
-        <path d={`M${n.x - 12} ${n.y + 12}c2-7 7-10 12-10s10 3 12 10`} fill="#fff" />
-      </g>
-    ))}
-    {/* mini chart */}
-    <g style={anim('oa-float', '3.2s', '0.8s')}>
-      <rect x="196" y="232" width="14" height="26" rx="4" fill="rgba(255,255,255,0.45)" />
-      <rect x="216" y="220" width="14" height="38" rx="4" fill="rgba(255,255,255,0.7)" />
-      <rect x="236" y="206" width="14" height="52" rx="4" fill="#fff" />
-    </g>
-  </Canvas>
-);
+/* Legacy named exports preserved for compatibility */
+export const ArtQuote = ArtProtection;
+export const ArtCommission = ArtClaim;
+export const ArtNetwork = ArtSupport;
