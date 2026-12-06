@@ -77,7 +77,7 @@ export const ADMIN_NAV: NavGroup[] = [
     label: 'Platform',
     sections: [
       { id: 'content', label: 'Konten Web', childIds: ['website_editor', 'portal_icons'] },
-      { id: 'ai', label: 'AI & Pathy', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs'] },
+      { id: 'ai', label: 'AI & Pathy', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs', 'wa_crm'] },
       { id: 'audit', label: 'Jejak & Keamanan', childIds: ['activity_log', 'security'] },
       { id: 'settings', label: 'Pengaturan', childIds: ['settings'] },
     ],
@@ -102,7 +102,7 @@ export const LEGACY_LEAF_IDS = [
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
   'vehicle_pricelist', 'website_editor', 'portal_icons', 'ai_admin', 'ai_finance',
-  'pathy_logs', 'pathy_ai', 'activity_log', 'security', 'settings',
+  'pathy_logs', 'pathy_ai', 'wa_crm', 'activity_log', 'security', 'settings',
 ] as const;
 
 export const ALL_SECTION_IDS = ADMIN_NAV.flatMap(g => g.sections.map(s => s.id));
@@ -218,6 +218,7 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: 'pathy_logs',       label: 'Rekaman Pathy',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // v2.8.0 — Pathy sebagai asisten operasional admin (toolset read-only).
   { id: 'pathy_ai',         label: 'Tanya Pathy',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'wa_crm',           label: 'WA CRM & Otomasi',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
   { id: 'activity_log',     label: 'Jejak Aktivitas',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'security',         label: 'Keamanan',     roles: [UserRole.MASTER_ADMIN] },
   { id: 'settings',         label: 'Pengaturan',    roles: [UserRole.MASTER_ADMIN] },

@@ -583,6 +583,19 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         return json({ data: { tables: result, exportedAt } });
       }
 
+    case 'admin_list_wa_logs': {
+        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        const rawLim = Number(params.limit ?? 50);
+        const safeLim = Number.isFinite(rawLim) ? Math.max(1, Math.min(Math.trunc(rawLim), 100)) : 50;
+        const { data, error } = await db
+          .from('sp_wa_logs')
+          .select('id, phone, message, event_type, status, response, sent_at')
+          .order('sent_at', { ascending: false })
+          .limit(safeLim);
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        return json({ data: data ?? [] });
+      }
+
     default:
       return null; // Not handled by this module
   }

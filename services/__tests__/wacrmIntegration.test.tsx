@@ -251,4 +251,24 @@ describe('SurePath B2B ↔ ArnasDon/wacrm integration & security', () => {
       expect(screen.getByText('PT Logistik Nusantara')).toBeTruthy();
     });
   });
+
+  it('upgrades send-whatsapp to dual-transport (wacrm primary + Fonnte fallback) with rule gate and wires lifecycle triggers', () => {
+    const sendWaSrc = readRepo('supabase/functions/send-whatsapp/index.ts');
+    const ordersSrc = readRepo('supabase/functions/data-gateway/actions/orders.ts');
+    const agentsSrc = readRepo('supabase/functions/data-gateway/actions/agents.ts');
+    const walletSrc = readRepo('supabase/functions/data-gateway/actions/wallet.ts');
+    const adminSrc = readRepo('supabase/functions/data-gateway/actions/admin.ts');
+
+    expect(sendWaSrc).toContain('timingSafeEqualStr(token, SUPABASE_SERVICE_KEY)');
+    expect(sendWaSrc).toContain("Deno.env.get('WACRM_BASE_URL')");
+    expect(sendWaSrc).toContain("Deno.env.get('WACRM_API_KEY')");
+    expect(sendWaSrc).toContain('wacrm_automation_rules');
+    expect(sendWaSrc).toContain("api.fonnte.com/send");
+    expect(sendWaSrc).toContain('corsHeaders(req.headers.get(\'origin\'))');
+
+    expect(ordersSrc).toContain("event_type: 'POLICY_ISSUED'");
+    expect(agentsSrc).toContain("event_type: 'AGENT_VERIFIED'");
+    expect(walletSrc).toContain("event_type: 'WITHDRAWAL_APPROVED'");
+    expect(adminSrc).toContain("case 'admin_list_wa_logs':");
+  });
 });

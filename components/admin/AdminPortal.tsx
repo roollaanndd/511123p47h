@@ -42,6 +42,7 @@ const B2BAdminView = lazy(() => import('./B2BAdminView'));
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 const DocumentsAdminView = lazy(() => import('./DocumentsAdminView'));
 const TierPromoConfigAdmin = lazy(() => import('./TierPromoConfigAdmin'));
+const AdminWaCrmView = lazy(() => import('./AdminWaCrmView'));
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import { UserRole } from '../../types';
@@ -126,6 +127,7 @@ const TAB_SUBTITLE: Record<string, string> = {
   ops_console: 'Konsol operasional harian lintas tim.',
   portal_icons: 'Kelola ikon ilustratif seluruh portal.',
   pathy_logs: 'Transkrip percakapan asisten Pathy.',
+  wa_crm: 'Otomasi notifikasi WA ke Agen & Nasabah, sinkronisasi kontak, dan Shared Inbox wacrm.',
   activity_log: 'Riwayat aktivitas admin untuk audit.',
   security: 'Audit keamanan dan sesi pengguna.',
   settings: 'Pengaturan platform.',
@@ -780,6 +782,7 @@ const AdminPortal = ({
       case 'ops_console':      return <OpsConsoleView />;
       case 'pathy_logs':       return <PathyTranscriptsView />;
       case 'pathy_ai':         return <PathyAiView currentUser={currentUser} />;
+      case 'wa_crm':           return <AdminWaCrmView />;
       case 'activity_log':     return <ActivityLogView />;
       case 'security':         return <SecurityView />;
       case 'settings':         return <SettingsErrorBoundary><SettingsView products={products} setProducts={setProducts} currentUserRole={userRole} /></SettingsErrorBoundary>;
