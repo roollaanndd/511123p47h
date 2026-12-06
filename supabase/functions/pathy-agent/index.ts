@@ -194,6 +194,36 @@ function sanitizeHistory(raw: unknown): Array<{ role: string; content: string }>
   return out;
 }
 
+async function groqChat(apiKey: string, messages: any[], tools: any[] | null, tool_choice: any, temperature: number): Promise<any> {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      max_tokens: 900,
+      temperature,
+      ...(lastRound ? {} : { tools, tool_choice }),
+    }),
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`Groq API error ${res.status}: ${errorText}`);
+  }
+
+  const data = await res.json();
+  const choice = data.choices?.[0];
+  return {
+    content: choice?.message?.content ?? '',
+    tool_calls: Array.isArray(choice?.message?.tool_calls) ? choice.message.tool_calls : [],
+    model: data.model ?? MODEL,
+  };
+}
+
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -269,7 +299,7 @@ Deno.serve(async (req) => {
       source: 'agent', code: 'NOT_CONFIGURED', httpStatus: 503, route: 'pathy-agent',
       detail: 'GROQ_API_KEY missing', userId: ownerId, userEmail: email,
     });
-    return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath untuk mengaktifkan GROQ_API_KEY.' }, 503);
+    return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath.' }, 503);
   }
 
   const body = await req.json().catch(() => ({}));
