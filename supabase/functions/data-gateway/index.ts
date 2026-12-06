@@ -48,6 +48,7 @@ import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 
 // Decoy routes — rute palsu yang tidak pernah digunakan aplikasi sah.
 // Sering dicoba attacker untuk mencari backdoor / bypass auth.
@@ -82,7 +83,14 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote', 'wacrm_webhook_event']);
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+
+// FIX v2.9.18 (security audit): internal server-to-server actions (such as
+// wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
+// PUBLIC_ACTIONS. They require a constant-time verified service-role bearer
+// token so unauthenticated callers cannot spoof webhook events or spam admin
+// notifications.
+const INTERNAL_SERVICE_ACTIONS = new Set(['wacrm_webhook_event']);
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -200,7 +208,15 @@ Deno.serve(async (req) => {
     // Dipakai gerbang kepercayaan di bawah. Diambil dari sesi yang sudah
     // diverifikasi, jadi tidak menambah satu pun query.
     let emailConfirmedAt: string | null = null;
-    if (PUBLIC_ACTIONS.has(action)) {
+    if (INTERNAL_SERVICE_ACTIONS.has(action)) {
+      const authHeader = req.headers.get('authorization') ?? '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!token || !(await timingSafeEqualStr(token, SERVICE_KEY))) {
+        recordActivity(null, 'DENIED', 401);
+        return json({ error: 'Unauthorized: internal service action' }, 401);
+      }
+      caller = { authId: 'service_role', email: 'service@internal', spUser: null, role: 'SERVICE_ROLE', isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
+    } else if (PUBLIC_ACTIONS.has(action)) {
       if (action.startsWith('get_insurer_') || action.startsWith('insurer_') || action.startsWith('submit_insurer_') || action.endsWith('_public_quotation')) {
         const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'unknown';
         const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);

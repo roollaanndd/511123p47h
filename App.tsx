@@ -3,7 +3,7 @@ import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
 import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
-import { TC_ACCEPTED_KEY, isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
+import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
 import {
   cachedPinConfigured, clearAgentPinSession, getAgentPinStatus, isAgentPinIdle,
@@ -233,7 +233,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
               .then((tcAccepted) => { if (tcAccepted) { cacheTcAcceptedId(restoredId); } else { setShowTc(true); } })
               .catch(() => {});
           } else if (restoredId && user.role !== UserRole.AGENT) {
-            cacheTcLocally(restoredId);
+            cacheTcAcceptedId(restoredId);
           }
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
@@ -484,10 +484,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
   if (showTc && currentUser) {
     return (
       <TermsModal
+        lang={lang}
         onAccept={async () => {
           const userId = currentUser.id ?? currentUser.supabaseId;
           const ref = await recordTcAcceptance(userId);
-          cacheTcLocally(userId);
+          cacheTcAcceptedId(userId);
           return ref;
         }}
         onDone={() => setShowTc(false)}

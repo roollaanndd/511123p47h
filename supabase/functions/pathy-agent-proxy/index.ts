@@ -1,29 +1,50 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// pathy-agent-proxy — OpenCode as the source/orchestrator for Pathy AI
+// pathy-agent-proxy — Pathy AI orchestrator with Groq primary & pathy-agent tools
 //
-// Purpose:
-// - Keep JWT scoping, caller allowlists, and server-enforced disclaimers
-// - Route Pathy requests through an OpenCode-compatible proxy while preserving
-//   the same safety rails: no money writes, caller-scoped tools only
-// - Fallback to existing pathy-agent flow if OpenCode unavailable
-//
-// Trust rules (must match pathy-agent):
-// - Identity from verified JWT only (never from model args)
-// - User free text wrapped with untrusted input delimiters
-// - Block money-table writes, orders/claims/payments writes
-// - Always attach server-computed disclaimer
+// Flow:
+//   1. Verify Supabase JWT + caller role + hourly rate limit.
+//   2. Forward to `pathy-agent` (full tool-calling Pathy) first when available.
+//   3. If `pathy-agent` is unavailable (>= 500 or network error), answer directly
+//      via Groq (openai/gpt-oss-120b) with SurePath context & server disclaimer,
+//      preserving all safety rails (untrusted user wrapper, no money writes).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
-import { wrapUserContent } from '../_shared/promptSafety.ts';
+import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
 import { turnDisclaimer } from '../pathy-agent/disclaimers.ts';
 import { logPathyError } from '../_shared/pathyErrors.ts';
-import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
+import {
+  GROQ_DEFAULT_TEXT_MODEL,
+  fetchChatCompletion,
+  resolveAiProvider,
+} from '../_shared/aiProvider.ts';
+import {
+  PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
+  PATHY_PUBLIC_MODEL_ID,
+  sanitizePathyIdentity,
+} from '../_shared/pathyIdentity.ts';
 
 const MAX_MESSAGE_CHARS = 2000;
+const MAX_HISTORY_TURNS = 8;
 const HOURLY_LIMIT = 60;
+const AGENT_TIMEOUT_MS = 25_000;
+
+function sanitizeHistory(raw: unknown): Array<{ role: 'user' | 'assistant'; content: string }> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (const m of raw.slice(-MAX_HISTORY_TURNS)) {
+    if (!m || typeof m !== 'object') continue;
+    const r = (m as Record<string, unknown>).role;
+    const c = (m as Record<string, unknown>).content;
+    if (typeof c !== 'string' || !c.trim()) continue;
+    const role = r === 'assistant' ? 'assistant' : 'user';
+    const content = c.slice(0, MAX_MESSAGE_CHARS);
+    out.push({ role, content: role === 'user' ? wrapUserContent(content) : content });
+  }
+  return out;
+}
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -82,62 +103,124 @@ Deno.serve(async (req) => {
   const userMessage = String(body?.message ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
   if (!userMessage) return json({ error: 'Pesan kosong.' }, 400);
 
-  let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
-  if (!GROQ_API_KEY) {
-    const { data } = await db.rpc('get_app_secret', { secret_name: 'GROQ_API_KEY' });
-    GROQ_API_KEY = data ?? '';
+  // 1. Try full tool-calling pathy-agent first
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AGENT_TIMEOUT_MS);
+    const agentRes = await fetch(`${SUPABASE_URL}/functions/v1/pathy-agent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: ANON_KEY,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (agentRes.ok) {
+      const data = await agentRes.json().catch(() => ({}));
+      if (data?.data?.reply) {
+        data.data.reply = sanitizePathyIdentity(data.data.reply, userMessage);
+        data.data.model = PATHY_PUBLIC_MODEL_ID;
+        return json(data, 200);
+      }
+    } else if (agentRes.status === 401 || agentRes.status === 429 || agentRes.status === 400) {
+      const data = await agentRes.json().catch(() => ({}));
+      return json(data, agentRes.status);
+    }
+  } catch (e) {
+    console.warn('pathy-agent-proxy: pathy-agent unreachable, using direct AI path:', e);
   }
-  if (!GROQ_API_KEY) {
+
+  // 2. Direct Groq (primary) / OpenRouter fallback
+  const providerCfg = await resolveAiProvider(db);
+  if (!providerCfg) {
+    await logPathyError(db, {
+      source: 'proxy', code: 'NOT_CONFIGURED', httpStatus: 503, route: 'pathy-agent-proxy',
+      detail: 'GROQ_API_KEY missing (checked env and vault)', userId: ownerId, userEmail: email,
+    });
     return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath.' }, 503);
   }
 
   try {
-    const res = await groqChat(GROQ_API_KEY, {
-      model: 'llama-3.1-8b-instant',
-      messages: [
-        {
-          role: 'system',
-          content: `Kamu adalah Pathy, asisten AI SurePath.
+    const messages = [
+      {
+        role: 'system',
+        content: `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform distribusi asuransi digital di Indonesia yang berizin dan diawasi OJK.
+${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}
 Aturan wajib:
-- Hanya menjawab terkait asuransi dan layanan SurePath.
-- Jangan pernah memproses pembayaran, mencairkan dana, mengubah polis/klaim.
-- Selalu berikan indikasi, bukan keputusan final untuk klaim/jaminan.
-- Gunakan data yang tersedia via tools yang diizinkan saja.
-- Role pengguna: ${role}.`,
-        },
-        {
-          role: 'user',
-          content: wrapUserContent(userMessage),
-        },
-      ],
+- Sebut dirimu "aku". Bahasa Indonesia santai-profesional (atau English jika pengguna memakai English). Ringkas 1-4 kalimat kecuali diminta langkah rinci.
+- Hanya menjawab terkait asuransi (kendaraan, kesehatan, properti, perjalanan, jiwa, kargo, fleet B2B) dan layanan SurePath.
+- Jangan pernah memproses pembayaran, mencairkan dana, mengubah polis/klaim, atau menjanjikan persetujuan klaim.
+- Selalu berikan indikasi, bukan keputusan final — keputusan akhir ada di pihak asuransi setelah underwriting/survei.
+- Role pengguna: ${role}.
+${UNTRUSTED_INPUT_NOTICE}`,
+      },
+      ...sanitizeHistory(body?.history),
+      { role: 'user', content: wrapUserContent(userMessage) },
+    ];
+
+    const { res, modelUsed } = await fetchChatCompletion(providerCfg, {
+      model: providerCfg.provider === 'groq' ? GROQ_DEFAULT_TEXT_MODEL : 'openai/gpt-4o-mini',
+      messages,
       temperature: 0.4,
-      max_tokens: 900,
-      tools: [],
-      tool_choice: 'none',
+      maxTokens: 1000,
+      title: 'SurePath Pathy Proxy',
     });
 
-    const reply = res.content.trim();
-    if (!reply) {
-      return json({ error: 'AI tidak memberikan jawaban.' }, 502);
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      let upstreamDetail = errText.slice(0, 260);
+      try {
+        const parsed = JSON.parse(errText);
+        upstreamDetail = String(parsed?.error?.message ?? parsed?.error ?? upstreamDetail).slice(0, 260);
+      } catch { /* keep slice */ }
+      await logPathyError(db, {
+        source: 'proxy', code: 'UPSTREAM_ERROR', httpStatus: res.status, route: 'pathy-agent-proxy',
+        detail: `(${providerCfg.provider}:${providerCfg.keySource}) ${upstreamDetail}`.slice(0, 300),
+        userId: ownerId, userEmail: email,
+      });
+      if (res.status === 402) {
+        return json({ error: 'Kredit layanan AI habis (HTTP 402). Silakan hubungi admin SurePath.' }, 402);
+      }
+      if (res.status === 429) {
+        return json({ error: 'Layanan AI sedang sibuk (rate limit). Coba lagi sebentar lagi.' }, 429);
+      }
+      return json({ error: 'Asisten AI sedang tidak tersedia. Coba lagi sebentar lagi.' }, 502);
     }
 
+    const payload = await res.json().catch(() => ({}));
+    const rawReply = String(payload?.choices?.[0]?.message?.content ?? '').trim();
+    if (!rawReply) {
+      await logPathyError(db, {
+        source: 'proxy', code: 'EMPTY_REPLY', httpStatus: 502, route: 'pathy-agent-proxy',
+        detail: `(${providerCfg.provider}:${modelUsed}) empty content`, userId: ownerId, userEmail: email,
+      });
+      return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
+    }
+
+    const reply = sanitizePathyIdentity(rawReply, userMessage);
     const toolsUsed: string[] = [];
-    const cards: any[] = [];
+    const cards: unknown[] = [];
     return json({
       data: {
         reply,
         cards,
         toolsUsed,
         disclaimer: turnDisclaimer(reply, toolsUsed),
-        source: 'groq-proxy',
+        model: PATHY_PUBLIC_MODEL_ID,
+        source: 'pathy-surepath',
       },
     });
   } catch (e) {
     console.error('pathy-agent-proxy error:', e);
     await logPathyError(db, {
-      source: 'proxy', code: 'INTERNAL', httpStatus: 500, route: 'pathy-agent-proxy',
+      source: 'proxy', code: e instanceof Error && e.name === 'AbortError' ? 'TIMEOUT' : 'INTERNAL',
+      httpStatus: 500, route: 'pathy-agent-proxy',
       detail: e instanceof Error ? e.message : String(e), userId: ownerId, userEmail: email,
     });
-    return json({ error: 'Terjadi gangguan pada asisten AI.' }, 500);
+    return json({ error: 'Terjadi gangguan pada asisten AI. Coba lagi.' }, 500);
   }
 });

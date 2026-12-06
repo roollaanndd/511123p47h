@@ -1,27 +1,12 @@
-// services/wacrmService.ts — SurePath → wacrm public API client.
+// services/wacrmService.ts — SurePath ↔ wacrm integration client.
 //
-// Drives a forked wacrm instance (WhatsApp CRM) from SurePath:
-//   - Create/update B2B contacts (fleet clients) in wacrm
-//   - Send WhatsApp messages (renewal reminders, quote ready, payment due)
-//   - Launch broadcasts (template-based campaigns to fleet clients)
-//   - Read conversations & messages (inbox sync into SurePath)
-//
-// All calls go through wacrm's `/api/v1` with a scoped API key.
-// Keys are created in the wacrm dashboard (Settings → API keys) and
-// carry granular scopes (contacts:write, messages:send, broadcasts:send, …).
-//
-// Base URL is the wacrm deployment (e.g. https://crm.surepath.ai).
-// The key is stored in SurePath env (WACRM_API_KEY) — never in code.
-
-const WACRM_BASE_URL = import.meta.env.VITE_WACRM_BASE_URL ?? '';
-const WACRM_API_KEY = import.meta.env.VITE_WACRM_API_KEY ?? '';
-
-if (!WACRM_BASE_URL || !WACRM_API_KEY) {
-  // Fail loud at import time so misconfiguration is obvious, not silent.
-  console.warn(
-    '[wacrmService] VITE_WACRM_BASE_URL / VITE_WACRM_API_KEY not set — wacrm integration disabled.',
-  );
-}
+// SECURITY (audit v2.9.18):
+// Live wacrm API keys MUST NEVER be placed in `VITE_*` browser variables.
+// Browser code cannot hold scoped CRM bearer tokens without exposing them to
+// every visitor in the JS bundle. Outbound wacrm calls must be proxied through
+// an authenticated Supabase Edge Function that reads `WACRM_API_KEY` from
+// Supabase Secrets (`vault`). Until that server-side proxy is enabled and
+// a live wacrm server is deployed, this client fails closed cleanly.
 
 interface WacrmRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -29,49 +14,15 @@ interface WacrmRequestOptions {
 }
 
 async function wacrmRequest<T = unknown>(
-  path: string,
-  options: WacrmRequestOptions = {},
+  _path: string,
+  _options: WacrmRequestOptions = {},
 ): Promise<{ data: T; ok: boolean; error?: string; status: number }> {
-  if (!WACRM_BASE_URL || !WACRM_API_KEY) {
-    return { data: null as T, ok: false, error: 'wacrm not configured', status: 0 };
-  }
-
-  const url = `${WACRM_BASE_URL.replace(/\/$/, '')}/api/v1${path}`;
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${WACRM_API_KEY}`,
+  return {
+    data: null as T,
+    ok: false,
+    error: 'WA CRM belum diaktifkan pada server proxy (konfigurasi WACRM_API_KEY hanya diizinkan di Supabase Secrets, bukan di browser).',
+    status: 503,
   };
-
-  try {
-    const res = await fetch(url, {
-      method: options.method ?? 'GET',
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-    });
-
-    const status = res.status;
-    const body = (await res.json().catch(() => null)) as
-      | { data?: unknown; error?: { code?: string; message?: string } }
-      | null;
-
-    if (!res.ok) {
-      return {
-        data: null as T,
-        ok: false,
-        error: body?.error?.message ?? `HTTP ${status}`,
-        status,
-      };
-    }
-
-    return { data: (body?.data ?? null) as T, ok: true, status };
-  } catch (e) {
-    return {
-      data: null as T,
-      ok: false,
-      error: e instanceof Error ? e.message : String(e),
-      status: 0,
-    };
-  }
 }
 
 // ─── Contacts ────────────────────────────────────────────────────────────────

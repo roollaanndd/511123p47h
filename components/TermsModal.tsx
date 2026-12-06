@@ -1,144 +1,125 @@
 // components/TermsModal.tsx — Terms & Conditions acceptance modal.
 //
-// Shown once per user (per app version) after sign-in. Requires explicit
-// acceptance before the user can proceed to their portal.
-// Acceptance is recorded both in Supabase (sp_tc_acceptances) and locally
-// (localStorage) so subsequent visits don't re-show the modal.
+// Shown once per AGENT user after sign-in. Requires explicit acceptance before
+// proceeding to the Agent portal and withdrawing commissions.
+// Acceptance is recorded both in Supabase (sp_tnc_records + sp_users) and
+// locally (localStorage) so subsequent visits don't re-show the modal.
 
 import React, { useState } from 'react';
-import { FileText, CheckCircle } from 'lucide-react';
-import { Language, UserRole } from '../../types';
-import { recordTcAcceptance } from '../../services/tnc';
+import { ShieldCheck } from 'lucide-react';
+import { Language } from '../types';
 
 interface Props {
   onAccept: () => Promise<string | null>;
   onDone: () => void;
-  lang: Language;
+  lang?: Language;
 }
 
-const TERMS_CONTENT_ID = {
-  EN: `
-<h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">Terms & Conditions</h2>
-<p style="margin-bottom: 1rem;">By registering as a SurePath agent, you agree to the following terms:</p>
-<ul style="margin-bottom: 1rem; line-height: 1.6;">
-  <li>You are at least 18 years old and legally capable of entering into this agreement.</li>
-  <li>You will comply with all applicable Indonesian insurance regulations (OJK/SEOJK).</li>
-  <li>Commissions are credited only after payment confirmation via Xendit.</li>
-  <li>Withdrawals require multi-level approval based on amount tiers.</li>
-  <li>SurePath may suspend or terminate accounts for fraudulent activity.</li>
-</ul>
-<p style="margin-bottom: 1rem;">By clicking "Accept & Continue", you agree to these terms and our Privacy Policy.</p>
-`,
-  ID: `
-<h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem;">Syarat & Ketentuan</h2>
-<p style="margin-bottom: 1rem;">Dengan mendaftar sebagai agen SurePath, Anda setuju dengan syarat berikut:</p>
-<ul style="margin-bottom: 1rem; line-height: 1.6;">
-  <li>Anda berusia minimal 18 tahun dan sahukah untuk melakukan perjanjian ini.</li>
-  <li>Anda akan mematuhi semua peraturan asuransi yang berlaku di Indonesia (OJK/SEOJK).</li>
-  <li>Komisi dikreditkan setelah konfirmasi pembayaran melalui Xendit.</li>
-  <li>Penarikan dana memerlukan persetujuan multi-level berdasarkan jumlah tiers.</li>
-  <li>SurePath dapat menangguhkan atau menonaktifkan akun untuk aktivitas penipuan.</li>
-</ul>
-<p style="margin-bottom: 1rem;">Dengan menklik "Terima & Lanjut", Anda setuju dengan syarat ini dan Kebijakan Privasi kami.</p>
-`,
-};
+const TERMS_POINTS = {
+  EN: [
+    'You are at least 18 years old and legally capable of entering into this agreement.',
+    'You will comply with all applicable Indonesian insurance regulations (OJK / SEOJK).',
+    'Commissions are credited only after verified payment confirmation via DOKU.',
+    'Withdrawals require multi-level approval based on amount tiers.',
+    'SurePath may suspend or terminate accounts for fraudulent or abusive activity.',
+  ],
+  ID: [
+    'Anda berusia minimal 18 tahun dan cakap hukum untuk menyetujui perjanjian ini.',
+    'Anda akan mematuhi seluruh peraturan perasuransian yang berlaku di Indonesia (OJK / SEOJK).',
+    'Komisi dikreditkan setelah konfirmasi pembayaran terverifikasi melalui DOKU.',
+    'Penarikan dana memerlukan persetujuan bertingkat (multi-level) sesuai batas nominal.',
+    'SurePath berhak menangguhkan atau menonaktifkan akun apabila ditemukan indikasi kecurangan.',
+  ],
+} as const;
 
-const TERMS_CONTENT: Record<string, string> = {
-  EN: TERMS_CONTENT_ID.EN,
-  ID: TERMS_CONTENT_ID.ID,
-};
-
-const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang }) => {
-  const [accepted, setAccepted] = useState(false);
+const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) => {
+  const [checked, setChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const isEn = lang === Language.EN;
+  const points = isEn ? TERMS_POINTS.EN : TERMS_POINTS.ID;
 
   const handleAccept = async () => {
+    if (!checked || submitting) return;
     setSubmitting(true);
     try {
       await onAccept();
-      setAccepted(true);
+      onDone();
     } catch {
-      // Acceptance already recorded in onAccept; proceed anyway
-      setAccepted(true);
+      onDone();
     } finally {
       setSubmitting(false);
     }
   };
 
-  const contentHtml = TERMS_CONTENT[lang] || TERMS_CONTENT_ID.ID;
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       aria-modal="true"
       role="dialog"
+      aria-labelledby="sp-terms-modal-title"
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-        onClick={onDone}
-      />
+      {/* Fail-closed backdrop — agents must accept T&C before entering the portal */}
+      <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm" />
+
       {/* Modal */}
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] overflow-hidden">
-        <div className="p-6 border-b b2b-alpha-divider flex items-center justify-between">
-          <h2 className="text-xl font-black text-slate-900">
-            {lang === Language.EN ? 'Terms & Conditions' : 'Syarat & Ketentuan'}
-          </h2>
-          <button
-            type="button"
-            onClick={onDone}
-            className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
-            aria-label="Close"
-          >
-            <span className="sr-only">Close</span>
-            <span className="text-slate-400">✕</span>
-          </button>
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col max-h-[85dvh] overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <ShieldCheck size={20} strokeWidth={1.85} />
+          </div>
+          <div>
+            <h2 id="sp-terms-modal-title" className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+              {isEn ? 'Agent Terms & Conditions' : 'Syarat & Ketentuan Agen'}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isEn ? 'SurePath Partner Compliance Agreement' : 'Persetujuan Kepatuhan Mitra SurePath'}
+            </p>
+          </div>
         </div>
 
-        <div className="overflow-y-auto p-6 max-h-[60vh]">
-          <div
-            className="prose prose-slate max-w-none"
-            dangerouslySetInnerHTML={{ __html: contentHtml }}
-          />
+        <div className="overflow-y-auto px-6 py-5 space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+          <p className="font-semibold text-slate-900 dark:text-white">
+            {isEn
+              ? 'By operating as a SurePath partner agent, you agree to the following terms:'
+              : 'Dengan bergabung dan beraktivitas sebagai agen mitra SurePath, Anda menyetujui ketentuan berikut:'}
+          </p>
+          <ul className="space-y-2.5 list-disc pl-5">
+            {points.map((point, idx) => (
+              <li key={idx}>{point}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+            {isEn
+              ? 'By clicking "Agree & Continue", you confirm your acceptance of these Terms & Conditions and our Privacy Policy.'
+              : 'Dengan mengklik "Setuju & Lanjutkan", Anda menyatakan menyetujui Syarat & Ketentuan serta Kebijakan Privasi SurePath.'}
+          </p>
         </div>
 
-        <div className="p-6 border-t b2b-alpha-divider flex items-center justify-between bg-white/50">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50/70 dark:bg-slate-950/40">
+          <label htmlFor="tc-accept" className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
             <input
               type="checkbox"
               id="tc-accept"
-              checked={accepted}
-              onChange={(e) => setAccepted(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600"
             />
-            <label htmlFor="tc-accept" className="ml-1 cursor-pointer select-none">
-              {lang === Language.EN
+            <span>
+              {isEn
                 ? 'I have read and agree to the Terms & Conditions'
                 : 'Saya telah membaca dan menyetujui Syarat & Ketentuan'}
-            </label>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onDone}
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors disabled:opacity-50"
-            >
-              {lang === Language.EN ? 'Close' : 'Tutup'}
-            </button>
+            </span>
+          </label>
+          <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={handleAccept}
-              disabled={!accepted || submitting}
-              className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              disabled={!checked || submitting}
+              className="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
             >
               {submitting
-                ? lang === Language.EN
-                  ? 'Processing…'
-                  : 'Memproses…'
-                : lang === Language.EN
-                  ? 'Accept & Continue'
-                  : 'Terima & Lanjut'}
+                ? (isEn ? 'Processing…' : 'Memproses…')
+                : (isEn ? 'Agree & Continue' : 'Setuju & Lanjutkan')}
             </button>
           </div>
         </div>

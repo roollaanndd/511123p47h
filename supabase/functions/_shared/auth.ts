@@ -1,40 +1,43 @@
-// _shared/auth.ts — verifikasi JWT + identitas caller untuk edge functions.
-//
-// Dipakai oleh pathy-agent, pathy-agent-proxy, dan fungsi AI mandiri lain.
-// Semua identitas (agent_id / client_id / user_id) diambil dari JWT yang
-// sudah diverifikasi — TIDAK boleh berasal dari argumen model.
+// Shared JWT verification helper for SurePath edge functions.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-// deno-lint-ignore no-explicit-any
-export interface Caller {
+const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN'];
+
+export interface AuthCaller {
   authId: string;
-  ownerId: string;
-  ownerIds: string[];
-  role: string;
-  name: string;
   email: string;
-  phone?: string;
-  agentCode?: string;
-  spUser: Record<string, any> | null;
+  role: string | null;
+  isAdmin: boolean;
 }
 
 export interface AuthResult {
-  caller: Caller | null;
-  errorResponse: Response | null;
+  caller?: AuthCaller;
+  errorResponse?: Response;
 }
 
+/**
+ * Verifies the Supabase Auth JWT in the Authorization header.
+ * Optionally looks up the caller's sp_users role when serviceKey is provided.
+ * Returns { caller } on success or { errorResponse } on failure.
+ */
 export async function verifyAuth(
   req: Request,
   supabaseUrl: string,
   anonKey: string,
-  serviceKey: string,
-  cors: Record<string, string>,
+  serviceKey?: string,
+  corsHeaders: Record<string, string> = {},
 ): Promise<AuthResult> {
+  const json = (body: unknown, status: number) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   const authHeader = req.headers.get('authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
   if (!token) {
-    return { caller: null, errorResponse: json401(cors, 'Unauthorized: missing bearer token') };
+    return { errorResponse: json({ error: 'Unauthorized: missing bearer token' }, 401) };
   }
 
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -42,52 +45,67 @@ export async function verifyAuth(
   });
   const { data: userData, error: userErr } = await authClient.auth.getUser();
   if (userErr || !userData?.user) {
-    return { caller: null, errorResponse: json401(cors, 'Unauthorized: invalid token') };
+    return { errorResponse: json({ error: 'Unauthorized: invalid token' }, 401) };
   }
 
   const authId = userData.user.id;
   const email = (userData.user.email ?? '').toLowerCase();
 
-  const db = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  let role: string | null = null;
+  if (serviceKey) {
+    const db = createClient(supabaseUrl, serviceKey);
 
-  // FIX v2.6.18 (audit 2026-10-23, C1): parameterized equality — never
-  // interpolate the JWT email into PostgREST filter grammar.
-  let { data: spUser } = await db
-    .from('sp_users')
-    .select('id, name, role, phone, agent_code')
-    .eq('id', authId)
-    .maybeSingle();
-  if (!spUser && email) {
-    ({ data: spUser } = await db
+    // Use parameterized equality filters rather than interpolating identity data
+    // into PostgREST's .or() filter grammar. Prefer the immutable Auth user ID;
+    // fall back to email only for legacy profiles whose row ID differs.
+    const { data: userById, error: idLookupError } = await db
       .from('sp_users')
-      .select('id, name, role, phone, agent_code')
-      .eq('email', email)
-      .maybeSingle());
+      .select('role')
+      .eq('id', authId)
+      .maybeSingle();
+
+    if (idLookupError) {
+      console.error('Auth role lookup by ID failed:', idLookupError.code ?? 'unknown');
+      return { errorResponse: json({ error: 'Unable to verify account permissions' }, 503) };
+    }
+
+    let spUser = userById;
+    if (!spUser && email) {
+      const { data: userByEmail, error: emailLookupError } = await db
+        .from('sp_users')
+        .select('role')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (emailLookupError) {
+        console.error('Auth role lookup by email failed:', emailLookupError.code ?? 'unknown');
+        return { errorResponse: json({ error: 'Unable to verify account permissions' }, 503) };
+      }
+      spUser = userByEmail;
+    }
+
+    role = spUser?.role ?? null;
   }
 
-  const ownerId = spUser?.id ?? authId;
-  const ownerIds = [...new Set([ownerId, authId].filter(Boolean))] as string[];
-
-  const caller: Caller = {
-    authId,
-    ownerId,
-    ownerIds,
-    role: spUser?.role ?? 'CUSTOMER',
-    name: spUser?.name ?? '',
-    email,
-    phone: spUser?.phone ?? undefined,
-    agentCode: spUser?.agent_code ?? undefined,
-    spUser: spUser ?? null,
+  return {
+    caller: {
+      authId,
+      email,
+      role,
+      isAdmin: ADMIN_ROLES.includes(role ?? ''),
+    },
   };
-
-  return { caller, errorResponse: null };
 }
 
-function json401(cors: Record<string, string>, message: string): Response {
-  return new Response(JSON.stringify({ error: message }), {
-    status: 401,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  });
+export function adminOnly(
+  caller: AuthCaller,
+  corsHeaders: Record<string, string> = {},
+): Response | null {
+  if (!caller.isAdmin) {
+    return new Response(JSON.stringify({ error: 'Forbidden: admin only' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+  return null;
 }

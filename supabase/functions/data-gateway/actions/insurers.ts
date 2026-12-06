@@ -215,12 +215,14 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!clay.ok || !bullets.ok || !Number.isFinite(sortOrder)) {
           return json({ error: clay.error ?? 'sort_order / highlight_bullets tidak valid' }, 400);
         }
+        const logoUrlRaw = typeof params.logo_url === 'string' ? params.logo_url.trim().slice(0, 500) : '';
         const { data, error } = await db.from('sp_insurers').insert({
           name: String(params.name ?? ''), code: String(params.code ?? ''),
           description: String(params.description ?? ''), is_active: params.is_active !== false,
           admin_name: String(params.admin_name ?? ''), admin_email: String(params.admin_email ?? ''),
           pic_name: String(params.pic_name ?? ''), pic_email: String(params.pic_email ?? ''),
           pic_phone: String(params.pic_phone ?? ''),
+          ...(logoUrlRaw ? { logo_url: logoUrlRaw } : {}),
           ...clay.patch,
           icon: (clay.patch.icon as string | undefined) ?? 'building',
           sort_order: Math.max(-999, Math.min(999, Math.trunc(sortOrder))),

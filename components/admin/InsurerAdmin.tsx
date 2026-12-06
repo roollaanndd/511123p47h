@@ -9,6 +9,7 @@ import {
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerApiConfig from './InsurerApiConfig';
 import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
+import { OFFICIAL_INSURER_LOGOS, type OfficialInsurerLogoPreset } from '../../services/insurerLogoPresets';
 import {
   ADMIN_ICON_STROKE, AdminCardGridSkeleton, AdminIconSwap, AdminSkeletonTable,
 } from './dashboard/ui';
@@ -182,6 +183,7 @@ interface InsurerFormData {
   pic_name: string;
   pic_email: string;
   pic_phone: string;
+  logo_url: string;
   // v2.9.15 — kustomisasi clay picker B2B.
   accent_color: string;
   icon: string;
@@ -209,6 +211,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
     pic_name: initial?.pic_name ?? '',
     pic_email: initial?.pic_email ?? '',
     pic_phone: initial?.pic_phone ?? '',
+    logo_url: initial?.logo_url ?? '',
     accent_color: initial?.accent_color ?? '#64748B',
     icon: initial?.icon ?? 'building',
     sort_order: String(initial?.sort_order ?? 0),
@@ -219,6 +222,36 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
   const [logoUrl, setLogoUrl] = useState(initial?.logo_url ?? '');
   const [logoUploading, setLogoUploading] = useState(false);
   const logoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleSelectOfficialLogo = async (preset: OfficialInsurerLogoPreset) => {
+    if (!initial) {
+      setLogoUrl(preset.path);
+      setForm(f => ({
+        ...f,
+        logo_url: preset.path,
+        accent_color: f.accent_color === '#64748B' ? preset.accent : f.accent_color,
+      }));
+      toast.success(`Logo resmi ${preset.label} dipilih`);
+      return;
+    }
+    setLogoUploading(true);
+    try {
+      const { error } = await callGateway('admin_update_insurer', {
+        insurer_id: initial.id,
+        logo_url: preset.path,
+      });
+      if (error) {
+        toast.error(`Gagal menyimpan logo penanggung: ${error}`);
+        return;
+      }
+      setLogoUrl(preset.path);
+      setForm(f => ({ ...f, logo_url: preset.path }));
+      toast.success(`Logo resmi ${preset.label} disimpan — PDF penawaran siap dibuat`);
+      onLogoUpdated?.();
+    } finally {
+      setLogoUploading(false);
+    }
+  };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -237,6 +270,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
         return;
       }
       setLogoUrl(url);
+      setForm(f => ({ ...f, logo_url: url }));
       toast.success('Logo perusahaan disimpan');
       onLogoUpdated?.();
     } finally {
@@ -259,29 +293,74 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
   return (
     <Modal title={initial ? 'Edit Perusahaan Asuransi' : 'Tambah Perusahaan Asuransi'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-5">
-        {initial && (
-          <div>
-            <SectionLabel>Logo</SectionLabel>
-            <div className="flex items-center gap-3">
-              <div className="adm-logo-stage adm-concentric-inner w-14 h-14 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
-                {logoUrl ? (
-                  <img loading="lazy" src={logoUrl} alt={form.name} className="adm-blend-logo w-full h-full object-contain" />
-                ) : (
-                  <ModuleIcon id="insurers" size={30} />
-                )}
-              </div>
-              <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                className="hidden" onChange={handleLogoUpload} />
-              <button type="button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}
-                className={`${secondaryBtn} flex items-center gap-1.5`}>
-                <AdminIconSwap swapKey={logoUploading ? 'up' : 'idle'}>
-                  {logoUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-                </AdminIconSwap>
-                {logoUploading ? 'Mengupload...' : logoUrl ? 'Ganti Logo' : 'Upload Logo'}
-              </button>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <SectionLabel>Logo Resmi Penanggung (Wajib untuk PDF Penawaran)</SectionLabel>
+            <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+              logoUrl
+                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+            }`}>
+              {logoUrl ? 'PDF Siap' : 'Belum Ada Logo'}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="adm-logo-stage adm-concentric-inner w-16 h-16 flex items-center justify-center flex-shrink-0 overflow-hidden p-2">
+              {logoUrl ? (
+                <img loading="lazy" src={logoUrl} alt={form.name || 'Logo Asuransi'} className="adm-blend-logo w-full h-full object-contain" />
+              ) : (
+                <ModuleIcon id="insurers" size={30} />
+              )}
+            </div>
+            {initial && (
+              <>
+                <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden" onChange={handleLogoUpload} />
+                <button type="button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}
+                  className={`${secondaryBtn} flex items-center gap-1.5`}>
+                  <AdminIconSwap swapKey={logoUploading ? 'up' : 'idle'}>
+                    {logoUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                  </AdminIconSwap>
+                  {logoUploading ? 'Menyimpan...' : logoUrl ? 'Upload Custom' : 'Upload Logo'}
+                </button>
+              </>
+            )}
+          </div>
+          <div className="rounded-2xl adm-alpha-border bg-ds-card2/60 p-3 space-y-2">
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
+              Pilih Cepat Logo Resmi Hi-Res
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {OFFICIAL_INSURER_LOGOS.map(preset => {
+                const selected = logoUrl === preset.path;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={logoUploading}
+                    onClick={() => { void handleSelectOfficialLogo(preset); }}
+                    className={`group flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-all active:scale-[0.97] ${
+                      selected
+                        ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40'
+                        : 'border-ds-border/70 bg-ds-card hover:border-emerald-500/45'
+                    }`}
+                  >
+                    <div className="w-full h-8 rounded-lg bg-white flex items-center justify-center p-1 overflow-hidden">
+                      <img
+                        src={preset.path}
+                        alt={preset.label}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
+                    <span className="text-[11px] font-black text-ds-ink2 truncate w-full text-center">
+                      {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        )}
+        </div>
         <div>
           <SectionLabel>Nama Perusahaan</SectionLabel>
           <input
@@ -998,6 +1077,19 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
                 <Sparkles size={10} /> Unggulan
               </span>
             )}
+            {insurer.logo_url ? (
+              <span className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-full px-2 py-0.5">
+                PDF Siap
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onEdit(insurer)}
+                className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 rounded-full px-2 py-0.5 transition-colors"
+              >
+                Logo Belum Ada
+              </button>
+            )}
           </div>
           {insurer.description && (
             <p className="text-[11px] text-ds-ink3 mt-1 leading-snug line-clamp-2">{insurer.description}</p>
@@ -1098,6 +1190,7 @@ const InsurerAdmin: React.FC = () => {
     ...data,
     name: data.name.trim(),
     code: data.code.trim().toUpperCase(),
+    ...(data.logo_url.trim() ? { logo_url: data.logo_url.trim() } : {}),
     accent_color: /^#[0-9a-fA-F]{6}$/.test(data.accent_color) ? data.accent_color : null,
     sort_order: Number(data.sort_order) || 0,
     highlight_bullets: data.highlight_bullets.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 5),

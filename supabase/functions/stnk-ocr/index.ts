@@ -1,20 +1,17 @@
-
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
+import {
+  GROQ_DEFAULT_VISION_MODEL,
+  fetchChatCompletion,
+  resolveAiProvider,
+} from '../_shared/aiProvider.ts';
 
 // ─── STNK OCR Edge Function ──────────────────────────────────────────────────
-// Receives an STNK photo (base64), proxies it to the OpenRouter multimodal
-// model with a structured extraction prompt, and returns a normalised JSON
-// object covering every field on a real Indonesian STNK.
-//
-// The OpenRouter key is sourced from Supabase Vault (secret: OPENROUTER_KEY)
-// or the function's own env. The key is never exposed to the client — the
-// browser only ever calls this edge function.
-//
-// Schema is documented in services/stnkOcr.ts (StnkOcrRaw) and matches the
-// prompt below 1:1 so the client can normalise without surprises.
+// Receives an STNK photo (base64), proxies it to Groq Vision (qwen/qwen3.8-27b)
+// with legacy OpenRouter fallback, and returns a normalised JSON object
+// covering every field on a real Indonesian STNK.
 
 interface StnkOcrResponse {
   status: 'OK' | 'PARTIAL' | 'UNCLEAR' | 'ERROR';
@@ -64,8 +61,6 @@ Rules:
 - If the image is rotated, mentally rotate it before extracting.
 - Output JSON ONLY. Do not include any text outside the JSON object.`;
 
-// ── Handler ─────────────────────────────────────────────────────────────────
-
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -80,7 +75,6 @@ Deno.serve(async (req) => {
   const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
-  // Auth: any authenticated user (customer or agent)
   const { caller, errorResponse } = await verifyAuth(req, SUPABASE_URL, ANON_KEY, undefined, CORS);
   if (errorResponse) return errorResponse;
 
@@ -107,7 +101,6 @@ Deno.serve(async (req) => {
       } satisfies StnkOcrResponse, 400);
     }
 
-    // Reject oversized payloads (~5 MB base64 ≈ 3.75 MB image) to prevent DoS
     if (image_base64.length > 5 * 1024 * 1024) {
       return json({
         status: 'ERROR',
@@ -117,17 +110,9 @@ Deno.serve(async (req) => {
       } satisfies StnkOcrResponse, 413);
     }
 
-    // ── Look up OpenRouter key (Vault first, env fallback) ─────────────────
-    let openRouterKey = Deno.env.get('OPENROUTER_KEY') ?? '';
-
-    if (!openRouterKey && SUPABASE_URL && SUPABASE_SERVICE_KEY) {
-      const supabase = rateLimitClient;
-      const { data } = await supabase.rpc('get_app_secret', { secret_name: 'OPENROUTER_KEY' });
-      openRouterKey = data ?? '';
-    }
-
-    if (!openRouterKey) {
-      console.error('OPENROUTER_KEY not configured for stnk-ocr');
+    const providerCfg = await resolveAiProvider(rateLimitClient);
+    if (!providerCfg) {
+      console.error('GROQ_API_KEY / OPENROUTER_KEY not configured for stnk-ocr');
       return json({
         status: 'ERROR',
         confidence: 0,
@@ -136,53 +121,33 @@ Deno.serve(async (req) => {
       } satisfies StnkOcrResponse, 503);
     }
 
-    // ── Build the image_url content part ───────────────────────────────────
-    // OpenRouter expects data URLs for vision input. The client sends raw
-    // base64 (no data: prefix); wrap it here.
     const mime = mime_type ?? 'image/jpeg';
     const dataUrl = `data:${mime};base64,${image_base64}`;
 
-    // ── Call OpenRouter with the multimodal prompt ─────────────────────────
-    // Using gpt-4o-mini for cost-effective but accurate OCR. The same model
-    // is used by the legacy geminiService.extractStnkData path, so quality
-    // should match.
-    const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${openRouterKey}`,
-        'HTTP-Referer': 'https://myinsurepath.com',
-        'X-Title': 'SurePath',
-      },
-      body: JSON.stringify({
-        model: 'openai/gpt-4o-mini',
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'text', text: EXTRACTION_PROMPT },
-            { type: 'image_url', image_url: { url: dataUrl } },
-          ],
-        }],
-        // Slight temperature drop for OCR — we want deterministic, structured
-        // output rather than creative interpretation.
-        temperature: 0.1,
-        // Cap response size — the JSON we want is small.
-        max_tokens: 800,
-        // Request JSON output if the upstream provider supports it (no-op for
-        // providers that ignore this field).
-        response_format: { type: 'json_object' },
-      }),
+    const { res: orRes } = await fetchChatCompletion(providerCfg, {
+      model: providerCfg.provider === 'groq' ? GROQ_DEFAULT_VISION_MODEL : 'openai/gpt-4o-mini',
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: EXTRACTION_PROMPT },
+          { type: 'image_url', image_url: { url: dataUrl } },
+        ],
+      }],
+      temperature: 0.1,
+      maxTokens: 900,
+      responseFormat: { type: 'json_object' },
+      title: 'SurePath STNK OCR',
     });
 
     if (!orRes.ok) {
       const errText = await orRes.text();
-      console.error('OpenRouter error:', orRes.status, errText);
+      console.error('AI OCR error:', providerCfg.provider, orRes.status, errText);
       if (orRes.status === 402) {
         return json({
           status: 'ERROR',
           confidence: 0,
           fields: {},
-          notes: 'Kredit AI OpenRouter habis (HTTP 402).',
+          notes: 'Kredit layanan AI habis (HTTP 402).',
         } satisfies StnkOcrResponse, 402);
       }
       return json({
@@ -205,8 +170,6 @@ Deno.serve(async (req) => {
       } satisfies StnkOcrResponse, 502);
     }
 
-    // Parse the JSON the model returned (strip any stray markdown fences just
-    // in case the response_format hint was ignored).
     const cleaned = content
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```\s*$/i, '')
@@ -215,7 +178,7 @@ Deno.serve(async (req) => {
     let parsed: any;
     try {
       parsed = JSON.parse(cleaned);
-    } catch (e) {
+    } catch {
       console.error('Failed to parse AI JSON:', cleaned.slice(0, 500));
       return json({
         status: 'ERROR',
@@ -225,8 +188,6 @@ Deno.serve(async (req) => {
       } satisfies StnkOcrResponse, 502);
     }
 
-    // Echo back with a normalised shape so the client doesn't have to worry
-    // about model quirks.
     const result: StnkOcrResponse = {
       status: parsed.status ?? 'PARTIAL',
       confidence: typeof parsed.confidence === 'number'

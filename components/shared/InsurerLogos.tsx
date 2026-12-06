@@ -51,20 +51,31 @@ const SompoMark: React.FC<{ size?: number }> = ({ size = 34 }) => (
   </svg>
 );
 
+const AstraMark: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
+    <rect x="6" y="6" width="28" height="28" rx="8" fill="#005bac" />
+    <path d="M20 11l9 18h-4.6l-1.7-3.6h-5.4L15.6 29H11l9-18zm0 7.2l-1.6 3.6h3.2L20 18.2z" fill="#fff" />
+  </svg>
+);
+
 export const INSURER_BRANDS: Record<string, InsurerBrand> = {
-  intra:    { bg: '#fff1f2', fg: '#e11d48', accent: '#e11d48', Mark: IntraMark },
-  zurich:   { bg: '#eff6ff', fg: '#1f4ea8', accent: '#1f4ea8', Mark: ZurichMark },
-  tugu:     { bg: '#f0f7fc', fg: '#0e3a5d', accent: '#0e3a5d', Mark: TuguMark },
-  sinarmas: { bg: '#fff7ed', fg: '#d92027', accent: '#d92027', Mark: SinarmasMark },
-  sompo:    { bg: '#fff1f2', fg: '#c8102e', accent: '#c8102e', Mark: SompoMark },
+  intra:          { bg: '#fff1f2', fg: '#e11d48', accent: '#e11d48', Mark: IntraMark },
+  zurich:         { bg: '#eff6ff', fg: '#1f4ea8', accent: '#1f4ea8', Mark: ZurichMark },
+  zai:            { bg: '#eff6ff', fg: '#1f4ea8', accent: '#1f4ea8', Mark: ZurichMark },
+  tugu:           { bg: '#f0f7fc', fg: '#0e3a5d', accent: '#0e3a5d', Mark: TuguMark },
+  sinarmas:       { bg: '#fff7ed', fg: '#d92027', accent: '#d92027', Mark: SinarmasMark },
+  sompo:          { bg: '#fff1f2', fg: '#c8102e', accent: '#c8102e', Mark: SompoMark },
+  astra:          { bg: '#eff6ff', fg: '#005bac', accent: '#005bac', Mark: AstraMark },
+  asuransi_astra: { bg: '#eff6ff', fg: '#005bac', accent: '#005bac', Mark: AstraMark },
 };
 
 export const InsurerLogo: React.FC<{ id: string; size?: number; className?: string }> = ({ id, size = 34, className }) => {
-  const b = INSURER_BRANDS[id];
+  const key = (id ?? '').trim().toLowerCase();
+  const b = INSURER_BRANDS[key];
   if (!b) {
     return (
       <div className={className} style={{ width: size, height: size, borderRadius: 10, background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#059669', fontSize: size * 0.44 }}>
-        {id.slice(0, 1).toUpperCase()}
+        {(id || '?').slice(0, 1).toUpperCase()}
       </div>
     );
   }

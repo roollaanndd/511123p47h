@@ -92,19 +92,16 @@ In the wacrm dashboard:
    - Events: `message.received`, `conversation.created`, `message.status_updated`
    - Copy the `secret` (shown once) — you'll need it for `WACRM_WEBHOOK_SECRET`
 
-### 3. Add SurePath Environment Variables
+### 3. Add SurePath Environment Variables (Server-Side Secrets ONLY)
 
-**Vercel (VITE_* — browser-exposed):**
+> **Security Requirement:** NEVER place `WACRM_API_KEY` in `VITE_*` or Vercel browser variables. Outbound wacrm calls must be proxied via a server-side Edge Function reading secrets from Supabase Vault/Secrets.
 
-| Variable | Example |
-|----------|---------|
-| `VITE_WACRM_BASE_URL` | `https://crm.surepath.ai` |
-| `VITE_WACRM_API_KEY` | `wacrm_live_xxx...` |
-
-**Supabase Vault (Edge Functions — secrets only):**
+**Supabase Vault / Edge Function Secrets (never exposed to browser):**
 
 | Variable | Example |
 |----------|---------|
+| `WACRM_BASE_URL` | `https://crm.surepath.ai` |
+| `WACRM_API_KEY` | `wacrm_live_xxx...` (from wacrm Settings → API keys) |
 | `WACRM_WEBHOOK_SECRET` | `whsec_xxx...` (from wacrm webhook config) |
 
 ### 4. Deploy Edge Functions
@@ -115,7 +112,7 @@ supabase link --project-ref uyjgeteelnswphyzkjwi
 supabase functions deploy wacrm-webhook --project-ref uyjgeteelnswphyzkjwi
 ```
 
-The `wacrm-webhook` function needs `verify_jwt = false` in `supabase/config.toml` (already configured — it is authenticated via HMAC, not Supabase JWT).
+When activating `wacrm-webhook`, declare `[functions.wacrm-webhook]` with `verify_jwt = false` in `supabase/config.toml` (it authenticates via HMAC-SHA256 using `WACRM_WEBHOOK_SECRET` and forwards to `data-gateway` using `Authorization: Bearer ${SERVICE_KEY}`).
 
 ### 5. Apply Database Migration
 
