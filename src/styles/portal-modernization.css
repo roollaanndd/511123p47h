@@ -1356,3 +1356,100 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
   background-attachment: fixed;
 }
 
+/* ── AVG-Inspired "Polished White" Skin for Operator & Insurer Portals ───────
+   Bright, crisp #F7F9FB canvas, luminous #FFFFFF elevated cards with subtle
+   emerald top sheen, high-contrast dark-slate ink in light mode, and full
+   dark-mode twins under .dark. Scoped strictly to .sp-operator-premium and
+   .sp-insurer-premium so AdminPortal (.sp-admin-root) stays untouched. */
+:root:not(.dark) .sp-modern-app.sp-operator-premium,
+:root:not(.dark) .sp-modern-app.sp-insurer-premium {
+  --ds-bg: #F7F9FB;
+  --ds-card: #FFFFFF;
+  --ds-card2: #F2F6F4;
+  --ds-border: #E2EAE5;
+  --ds-ink: #0F172A;
+  --ds-ink2: #475569;
+  --ds-ink3: #64748B;
+  --ds-admin-hero: linear-gradient(180deg, #FFFFFF 0%, #F9FCFA 100%);
+  background: #F7F9FB !important;
+  background-image:
+    radial-gradient(ellipse at 100% 0%, rgba(0, 196, 108, 0.06), transparent 34rem),
+    radial-gradient(ellipse at 0% 100%, rgba(16, 185, 129, 0.04), transparent 28rem),
+    linear-gradient(180deg, #F7F9FB 0%, #F4F7F6 100%) !important;
+  color: #0F172A;
+}
+
+/* Elevated Polished White hero surface for all Operator & Insurer hero cards */
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"],
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] {
+  background: var(--ds-admin-hero) !important;
+  border: 1px solid #E2EAE5 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -18px rgba(15, 23, 42, 0.14) !important;
+  color: #0F172A !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"]::before,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #00C46C 0%, #10B981 55%, #34D399 100%);
+  pointer-events: none;
+  z-index: 20;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .text-white,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .text-white {
+  color: #0F172A !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.text-white\/85, .text-white\/80, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60),
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] :where(.text-white\/85, .text-white\/80, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60) {
+  color: #475569 !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .text-ds-admin-lime,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .text-ds-admin-lime {
+  color: #047857 !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime {
+  background-color: #00C46C !important;
+  color: #FFFFFF !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.bg-white\/10, .bg-white\/15),
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] :where(.bg-white\/10, .bg-white\/15) {
+  background-color: #F1F6F3 !important;
+  border-color: #DCE7E1 !important;
+  color: #0F172A !important;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.border-white\/15, .border-white\/20, .border-white\/10),
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] :where(.border-white\/15, .border-white\/20, .border-white\/10) {
+  border-color: #E2EAE5 !important;
+}
+/* Keep primary emerald pill CTA buttons bright white text on #00C46C even inside Polished White hero */
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta {
+  background-color: #00C46C !important;
+  color: #FFFFFF !important;
+  border-color: #00B262 !important;
+  box-shadow: 0 8px 20px -10px rgba(0, 196, 108, 0.55);
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover {
+  background-color: #00AD5F !important;
+}
+
+/* Dark-mode twins for Operator & Insurer heroes */
+.dark .sp-modern-app.sp-insurer-premium,
+.dark .sp-modern-app.sp-operator-premium {
+  --ds-admin-hero: linear-gradient(135deg, #0F251E 0%, #123127 65%, #0E231C 100%);
+}
+.dark .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"],
+.dark .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] {
+  border: 1px solid #244739;
+}
+.dark .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta,
+.dark .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta {
+  background-color: #00C46C !important;
+  color: #052E1C !important;
+}
+
+

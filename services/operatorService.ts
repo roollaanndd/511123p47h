@@ -13,13 +13,15 @@ import { callGateway } from './db';
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface QueueSummary {
-  pendingOrders:       number;
-  pendingClaims:       number;
-  pendingWithdrawals:  number;
-  pendingAgents:       number;
-  unreadNotifications: number;
-  paidPayments:        number;
-  pendingPayments:     number;
+  pendingOrders:         number;
+  pendingClaims:         number;
+  pendingWithdrawals:    number;
+  pendingAgents:         number;
+  unreadNotifications:   number;
+  paidPayments:          number;
+  pendingPayments:       number;
+  pendingB2BBatches?:    number;
+  pendingB2BSubmissions?: number;
 }
 
 export interface OperatorOrder {
@@ -304,3 +306,48 @@ export async function markAllNotificationsRead(): Promise<void> {
   const { error } = await callGateway('admin_mark_all_notifications_read');
   if (error) throw new Error(error);
 }
+
+// ── Cross-portal B2B Bulk Batches & Insurer Routing ─────────────────────────
+
+export interface OperatorB2BBatch {
+  id: string;
+  batch_number: string;
+  company_name: string | null;
+  product_type: string | null;
+  item_count: number | null;
+  total_premium: number | null;
+  status: string;
+  insurer_id: string | null;
+  insurer_name: string | null;
+  master_policy_number: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface OperatorActiveInsurer {
+  id: string;
+  name: string;
+  logo_url?: string | null;
+}
+
+export async function listOperatorB2BBatches(): Promise<OperatorB2BBatch[]> {
+  const { data, error } = await callGateway('admin_b2b_bulk_list_batches');
+  if (error) throw new Error(error);
+  return (data ?? []) as OperatorB2BBatch[];
+}
+
+export async function assignB2BBatchInsurer(batchId: string, insurerId: string): Promise<OperatorB2BBatch> {
+  const { data, error } = await callGateway('admin_b2b_bulk_assign_insurer', {
+    batch_id: batchId,
+    insurer_id: insurerId,
+  });
+  if (error) throw new Error(error);
+  return data as OperatorB2BBatch;
+}
+
+export async function listActiveInsurersForOperator(): Promise<OperatorActiveInsurer[]> {
+  const { data, error } = await callGateway('list_active_insurers');
+  if (error) throw new Error(error);
+  return (data ?? []) as OperatorActiveInsurer[];
+}
+

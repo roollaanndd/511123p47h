@@ -124,6 +124,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
   const totalPremium = data.orders.reduce((sum, o) => sum + (o.total_premium ?? 0), 0);
   const greeting = shiftGreeting(currentShift(updatedAt ?? new Date()));
+  const pendingB2BBatches = data.b2b?.pendingBatches ?? 0;
+  const pendingB2BSubmissions = data.b2b?.pendingSubmissions ?? 0;
+  const totalB2BPending = pendingB2BBatches + pendingB2BSubmissions;
+  const handledCount = Math.max(0, data.kpi.total - data.kpi.pending);
+  const progressPct = data.kpi.total > 0 ? Math.round((handledCount / data.kpi.total) * 100) : 100;
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - progressPct / 100);
 
   // KPI rows — deep-link directly to filtered orders view
   const kpis: Array<{ label: string; value: number; dot: string; sub: string; tab: string }> = [
@@ -134,33 +142,37 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
   ];
 
   const quickActions = [
-    { id: 'orders',    label: 'Review Polis', iconId: 'policy_orders', count: data.kpi.pending, onClick: () => onNavigate('orders:SUBMITTED') },
-    { id: 'bulk',      label: 'Batch B2B',    iconId: 'documents',     count: 0,                onClick: () => onNavigate('orders:bulk') },
-    { id: 'corporate', label: 'Korporat B2B', iconId: 'insurers',      count: 0,                onClick: () => onNavigate('orders:corporate') },
-    { id: 'claims',    label: 'Klaim Aktif',  iconId: 'claims_admin',  count: 0,                onClick: () => onNavigate('claims') },
-    { id: 'payments',  label: 'Pembayaran',   iconId: 'withdrawals',   count: 0,                onClick: () => onNavigate('payments') },
+    { id: 'orders',    label: 'Review Polis', iconId: 'policy_orders', count: data.kpi.pending,       onClick: () => onNavigate('orders:SUBMITTED') },
+    { id: 'bulk',      label: 'Batch B2B',    iconId: 'documents',     count: pendingB2BBatches,      onClick: () => onNavigate('orders:bulk') },
+    { id: 'corporate', label: 'Korporat B2B', iconId: 'insurers',      count: pendingB2BSubmissions,  onClick: () => onNavigate('orders:corporate') },
+    { id: 'claims',    label: 'Klaim Aktif',  iconId: 'claims_admin',  count: 0,                      onClick: () => onNavigate('claims') },
+    { id: 'payments',  label: 'Pembayaran',   iconId: 'withdrawals',   count: 0,                      onClick: () => onNavigate('payments') },
   ];
 
   return (
     <div className="px-5 pt-5 space-y-5 pb-4">
       {/* Urgent focus bar matching Admin Dashboard */}
-      {data.kpi.pending > 0 && (
+      {(data.kpi.pending > 0 || totalB2BPending > 0) && (
         <AdminFocusBar
           storageKey="sp_insurer_focus_dismissed"
-          message={`Ada ${data.kpi.pending} pengajuan polis menunggu keputusan underwriting Anda.`}
-          actionLabel="Tinjau sekarang"
-          onAction={() => onNavigate('orders:SUBMITTED')}
+          message={
+            data.kpi.pending > 0
+              ? `Ada ${data.kpi.pending} pengajuan polis${totalB2BPending > 0 ? ` & ${totalB2BPending} antrean B2B` : ''} menunggu tindakan Anda.`
+              : `Ada ${totalB2BPending} antrean B2B Korporat menunggu penawaran / penerbitan polis induk.`
+          }
+          actionLabel={data.kpi.pending > 0 ? 'Tinjau sekarang' : 'Buka B2B'}
+          onAction={() => onNavigate(data.kpi.pending > 0 ? 'orders:SUBMITTED' : pendingB2BBatches > 0 ? 'orders:bulk' : 'orders:corporate')}
         />
       )}
 
-      {/* Hero — aligned with Admin Dashboard forest-emerald command hero */}
+      {/* AVG-style Polished White Command Center Hero */}
       <InsurerHero
         eyebrow={`${greeting} · Insurer Command Center`}
         title={data.insurer.name}
         description={
           data.kpi.pending > 0
-            ? `Ada ${data.kpi.pending} pengajuan menunggu review Anda.`
-            : 'Semua pengajuan tertangani. Riwayat tetap siap ditinjau.'
+            ? `Ada ${data.kpi.pending} pengajuan menunggu review underwriting Anda.`
+            : 'Semua pengajuan individu tertangani. Riwayat dan pipeline B2B siap dipantau.'
         }
         actions={
           <>
@@ -170,8 +182,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
               aria-pressed={hideAmounts}
               title={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
-              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -180,8 +191,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               onClick={handleExportSnapshot}
               aria-label="Ekspor ringkasan CSV"
               title="Ekspor ringkasan CSV"
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
-              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               <Download size={14} />
             </button>
@@ -190,8 +200,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               onClick={(e) => { triggerAdminRipple(e); void load(); }}
               aria-label="Muat ulang dashboard"
               title="Muat ulang dashboard"
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
-              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -210,40 +219,87 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                 <Clock size={11} /> {data.kpi.pending} menunggu
               </InsurerHeroChip>
             )}
+            {totalB2BPending > 0 && (
+              <InsurerHeroChip tone="amber">
+                {totalB2BPending} B2B aktif
+              </InsurerHeroChip>
+            )}
             <span className="ml-auto">
               <AdminLiveDot updatedAt={updatedAt} />
             </span>
           </>
         }
       >
-        {/* Total Premi editorial metric inside the Admin-aligned hero */}
-        <div className="mt-4 pt-3.5 border-t border-white/15 flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-2xs font-bold uppercase tracking-widest text-white/65">
-              Total Premi Portfolio
-            </p>
-            <p className="mt-0.5 text-2xl sm:text-3xl font-black tracking-tight tabular-nums truncate">
-              {hideAmounts ? (
-                maskAmount(fmtIdr(totalPremium), true)
-              ) : (
-                <AdminCountUp value={totalPremium} format={fmtIdr} />
-              )}
-            </p>
+        {/* Total Premi + AVG Circular Completion Ring + Full-Pill Emerald CTA */}
+        <div className="mt-4 pt-4 border-t border-slate-200/80 dark:border-white/15 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative h-16 w-16 shrink-0 flex items-center justify-center" aria-label={`Penyelesaian underwriting ${progressPct}%`}>
+              <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="5"
+                  className="text-slate-200 dark:text-white/15"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#00C46C"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                  style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                />
+              </svg>
+              <span className="absolute text-xs font-black tabular-nums text-slate-900 dark:text-white">
+                {progressPct}%
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-2xs font-bold uppercase tracking-widest text-slate-500 dark:text-white/65">
+                Total Premi Portfolio
+              </p>
+              <p className="mt-0.5 text-2xl sm:text-3xl font-black tracking-tight tabular-nums truncate text-slate-900 dark:text-white">
+                {hideAmounts ? (
+                  maskAmount(fmtIdr(totalPremium), true)
+                ) : (
+                  <AdminCountUp value={totalPremium} format={fmtIdr} />
+                )}
+              </p>
+              <p className="text-2xs font-semibold text-slate-500 dark:text-white/70 mt-0.5">
+                {handledCount} dari {data.kpi.total} pengajuan telah diputuskan
+              </p>
+            </div>
           </div>
-          <span className="text-2xs font-bold uppercase tracking-wider text-white/70 shrink-0">
-            semua order
-          </span>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerAdminRipple(e);
+              onNavigate(data.kpi.pending > 0 ? 'orders:SUBMITTED' : 'orders');
+            }}
+            className="sp-hero-cta adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold tracking-tight transition-all"
+          >
+            <span>{data.kpi.pending > 0 ? `Tinjau ${data.kpi.pending} Polis` : 'Buka Antrean Polis'}</span>
+            <ChevronRight size={14} />
+          </button>
         </div>
       </InsurerHero>
 
-      {/* Executive Quick-Action Launch Strip — mirrors Admin Dashboard */}
+      {/* Executive Quick-Action Launch Strip — synced with live B2B counts */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="navigation" aria-label="Aksi cepat insurer">
         {quickActions.map(act => (
           <button
             key={act.id}
             type="button"
             onClick={(e) => { triggerAdminRipple(e); act.onClick(); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-ds-admin-forest/40 hover:bg-ds-card2"
+            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
           >
             <ModuleIcon id={act.iconId} size={20} />
             <span>{act.label}</span>
@@ -256,7 +312,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         ))}
       </div>
 
-      {/* KPI grid — aligned with Admin Dashboard elevated cards + deep-link */}
+      {/* KPI grid — crisp Polished White 2x2 / 4-col cards + deep-link */}
       <section>
         <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-ink3 mb-3">
           Ringkasan Pengajuan
@@ -267,7 +323,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               key={k.label}
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate(k.tab); }}
-              className="adm-ripple adm-press group text-left p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:border-ds-green/40 hover:shadow-ds-md transition-all duration-200"
+              className="adm-ripple adm-press group text-left p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-ds-md transition-all duration-200"
             >
               <div className="flex items-center justify-between">
                 <span className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">
@@ -284,6 +340,64 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               </p>
             </button>
           ))}
+        </div>
+      </section>
+
+      {/* Cross-Portal B2B & Korporat Bridge — synced with Admin & B2B Portal */}
+      <section>
+        <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-ink3 mb-3">
+          Pipeline Korporat &amp; Batch B2B
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:bulk'); }}
+            className="adm-ripple adm-press group p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+              <ModuleIcon id="documents" size={26} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-ds-ink">Batch B2B Siap Terbit</p>
+              <p className="text-2xs text-ds-ink3">
+                {pendingB2BBatches > 0
+                  ? `${pendingB2BBatches} batch PAID menunggu unggahan polis induk`
+                  : 'Semua batch B2B PAID sudah diterbitkan'}
+              </p>
+            </div>
+            {pendingB2BBatches > 0 ? (
+              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-black text-emerald-950 tabular-nums">
+                {pendingB2BBatches}
+              </span>
+            ) : (
+              <ChevronRight size={14} className="text-ds-ink3 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:corporate'); }}
+            className="adm-ripple adm-press group p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+              <ModuleIcon id="insurers" size={26} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-ds-ink">Penawaran Korporat B2B</p>
+              <p className="text-2xs text-ds-ink3">
+                {pendingB2BSubmissions > 0
+                  ? `${pendingB2BSubmissions} pengajuan risiko B2B menunggu quote`
+                  : 'Tidak ada pengajuan korporat yang tertunda'}
+              </p>
+            </div>
+            {pendingB2BSubmissions > 0 ? (
+              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-black text-emerald-950 tabular-nums">
+                {pendingB2BSubmissions}
+              </span>
+            ) : (
+              <ChevronRight size={14} className="text-ds-ink3 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            )}
+          </button>
         </div>
       </section>
 

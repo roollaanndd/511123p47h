@@ -64,7 +64,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
     scrollPortalToTop();
   };
 
-  // ── Realtime: refresh + popup toast on new orders/payments ────────────────
+  // ── Realtime: refresh + popup toast on new orders/payments/B2B/claims ─────
   useEffect(() => {
     if (!authToken) return;
     const channel = supabase
@@ -88,6 +88,33 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'sp_payments' },
+        () => setRefreshTick(t => t + 1),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sp_b2b_batches' },
+        (payload: any) => {
+          setRefreshTick(t => t + 1);
+          if (payload.eventType === 'UPDATE' && payload.new?.status === 'PAID' && payload.new?.insurer_id) {
+            setUnreadCount(c => c + 1);
+            toast.info(`Batch B2B siap terbit: ${payload.new.batch_number ?? 'Batch'} (${payload.new.company_name ?? 'Korporat'})`, { duration: 6000 });
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sp_b2b_submission_insurers' },
+        (payload: any) => {
+          setRefreshTick(t => t + 1);
+          if (payload.eventType === 'INSERT') {
+            setUnreadCount(c => c + 1);
+            toast.info('Penugasan risiko korporat B2B baru diterima. Buka tab Korporat B2B.', { duration: 6000 });
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sp_claims' },
         () => setRefreshTick(t => t + 1),
       )
       .subscribe();

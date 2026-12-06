@@ -89,14 +89,15 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!order) return json({ error: 'Order not found' }, 404);
         if (!order.insurer_id) return json({ error: 'Order has no insurer assigned' }, 400);
 
-        // Fetch insurer email
+        // Fetch insurer email & WhatsApp/PIC phone
         const { data: ins, error: insErr } = await db.from('sp_insurers')
-          .select('id, name, admin_email, pic_email, pic_name')
+          .select('id, name, admin_email, pic_email, pic_name, pic_phone, contact_whatsapp')
           .eq('id', order.insurer_id)
           .maybeSingle();
         if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
         const insurerEmail = ins?.pic_email || ins?.admin_email;
-        if (!insurerEmail) return json({ error: 'Insurer has no email configured' }, 400);
+        const insurerWa = ins?.contact_whatsapp || ins?.pic_phone;
+        if (!insurerEmail && !insurerWa) return json({ error: 'Insurer has no email or WhatsApp configured' }, 400);
 
         // Check if there's already an active (non-expired, non-actioned) token
         const { data: existing } = await db.from('sp_review_tokens')
@@ -131,11 +132,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // Update token with review URL
         await db.from('sp_review_tokens').update({ review_url: reviewUrl }).eq('token', reviewToken).then(() => {}, () => {});
 
+        const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
+
         // Send email via Resend
         if (insurerEmail && RESEND_KEY) {
           const esc = (s: string) => s.replace(/[&<>"']/g, (c) =>
             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-          const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
           const subject = `Pengajuan Polis Baru: ${order.order_number} - ${order.client_name}`;
           const html = renderEmail({
             title: `Pengajuan polis baru ${order.order_number}`,
@@ -165,13 +167,28 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           });
         }
 
+        // Cross-portal WA Autopilot: dispatch direct review link to Insurer PIC WhatsApp
+        if (insurerWa) {
+          dispatchAutomatedWhatsApp({
+            phone: String(insurerWa),
+            contact_name: String(ins?.pic_name || ins?.name || 'PIC Asuransi'),
+            event_type: 'INSURER_FOLLOWUP',
+            template_params: [
+              String(ins?.name ?? 'Mitra Asuransi'),
+              String(order.order_number ?? order.id),
+              String(order.client_name ?? 'Nasabah'),
+            ],
+            message: `📋 *Pengajuan Polis Siap Review — SurePath*\n\nHalo tim *${ins?.name ?? 'Asuransi'}*, pengajuan berikut telah diteruskan oleh tim operasi SurePath untuk tinjauan underwriting:\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Produk: ${order.product_name ?? '-'}\n• Total Premi: *${premiumFmt}*\n\nLink review langsung (berlaku 7 hari):\n${reviewUrl}\n\nPT Ruang Proteksi Indonesia`,
+          });
+        }
+
         // Send Telegram alert
         sendTelegram(
           `Link Review Insurer Dikirim - SurePath\n\n` +
           `Insurer: ${ins?.name ?? '-'}\n` +
           `No. Order: ${order.order_number}\n` +
           `Nasabah: ${order.client_name}\n` +
-          `Email PIC: ${insurerEmail}\n` +
+          `Email PIC: ${insurerEmail ?? '-'}\n` +
           `Link: ${reviewUrl}\n\n` +
           `Insurer dapat: Approve / Request Info / Decline`
         );
@@ -183,7 +200,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           body: `${ins?.name ?? 'Insurer'} — ${order.order_number} (${order.client_name})`,
           order_id: orderId,
           read: false,
-          metadata: { order_id: orderId, insurer_email: insurerEmail },
+          metadata: { order_id: orderId, insurer_email: insurerEmail ?? null, insurer_wa: Boolean(insurerWa) },
         }).then(() => {}, () => {});
 
         return json({ data: {
@@ -192,7 +209,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // menolak polis atas nama insurer. Operator boleh MEMICU pengiriman
           // email, tetapi tidak boleh menerima tokennya.
           ...(caller.isCoreAdmin ? { review_url: reviewUrl } : {}),
-          insurer_email: insurerEmail,
+          insurer_email: insurerEmail ?? '',
         } });
       }
 
@@ -201,6 +218,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const [
           pendingOrdersRes, pendingClaimsRes, pendingWithdrawalsRes,
           pendingAgentsRes, unreadNotifsRes, paymentsRes,
+          pendingB2BBatchesRes, pendingB2BSubmissionsRes,
         ] = await Promise.all([
           db.from('sp_policy_orders').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'UNDER_REVIEW']),
           db.from('sp_claims').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'UNDER_REVIEW']),
@@ -208,19 +226,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           db.from('sp_users').select('id', { count: 'exact', head: true }).eq('role', 'AGENT').eq('verified', false),
           db.from('sp_admin_notifications').select('id', { count: 'exact', head: true }).eq('read', false),
           db.from('sp_payments').select('id, status, paid_amount').in('status', ['PENDING', 'PAID']),
+          db.from('sp_b2b_batches').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'INVOICED', 'PAID']),
+          db.from('sp_b2b_submissions').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'REVIEWING']),
         ]);
         const payments = (paymentsRes.data ?? []) as any[];
         const totalPaid = payments.filter((p: any) => p.status === 'PAID').length;
         const totalPendingPayments = payments.filter((p: any) => p.status === 'PENDING').length;
         return json({
           data: {
-            pendingOrders:       pendingOrdersRes.count ?? 0,
-            pendingClaims:       pendingClaimsRes.count ?? 0,
-            pendingWithdrawals:  pendingWithdrawalsRes.count ?? 0,
-            pendingAgents:       pendingAgentsRes.count ?? 0,
-            unreadNotifications: unreadNotifsRes.count ?? 0,
-            paidPayments:        totalPaid,
-            pendingPayments:     totalPendingPayments,
+            pendingOrders:         pendingOrdersRes.count ?? 0,
+            pendingClaims:         pendingClaimsRes.count ?? 0,
+            pendingWithdrawals:    pendingWithdrawalsRes.count ?? 0,
+            pendingAgents:         pendingAgentsRes.count ?? 0,
+            unreadNotifications:   unreadNotifsRes.count ?? 0,
+            paidPayments:          totalPaid,
+            pendingPayments:       totalPendingPayments,
+            pendingB2BBatches:     pendingB2BBatchesRes.count ?? 0,
+            pendingB2BSubmissions: pendingB2BSubmissionsRes.count ?? 0,
           },
         });
       }

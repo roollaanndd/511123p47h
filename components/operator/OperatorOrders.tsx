@@ -7,7 +7,17 @@ import { Language } from '../../types';
 import { AgentArtKeyframes, SpotOrders, AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
 import { useT } from '../../src/i18n';
-import { listOrders, updateOrderStatus, sendInsurerReviewLink, type OperatorOrder } from '../../services/operatorService';
+import {
+  listOrders,
+  updateOrderStatus,
+  sendInsurerReviewLink,
+  listOperatorB2BBatches,
+  assignB2BBatchInsurer,
+  listActiveInsurersForOperator,
+  type OperatorOrder,
+  type OperatorB2BBatch,
+  type OperatorActiveInsurer,
+} from '../../services/operatorService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromOperatorOrder } from '../../services/quotationSlipAdapter';
 import { pendingAgeHours } from '../../services/adminMetrics';
@@ -20,7 +30,13 @@ interface Props {
   operator: any;
   lang: Language;
   refreshTick: number;
+  initialFilter?: string;
 }
+
+const VIEW_MODES = [
+  { id: 'orders', label: 'Polis Individual' },
+  { id: 'b2b',    label: 'Batch B2B' },
+] as const;
 
 const STATUS_TABS = [
   { id: 'SUBMITTED',     label: 'Baru' },
@@ -40,13 +56,20 @@ const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
 const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
 
-const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
+const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
   void t; // i18n helper — strings will be translated incrementally
   const toast = useToast();
   const confirm = useConfirmDialog();
-  const [activeStatus, setActiveStatus] = useState<string>('SUBMITTED');
+  const [viewMode, setViewMode] = useState<'orders' | 'b2b'>(initialFilter === 'b2b' ? 'b2b' : 'orders');
+  const [activeStatus, setActiveStatus] = useState<string>(
+    initialFilter && initialFilter !== 'b2b' ? initialFilter : 'SUBMITTED',
+  );
   const [orders, setOrders] = useState<OperatorOrder[]>([]);
+  const [b2bBatches, setB2bBatches] = useState<OperatorB2BBatch[]>([]);
+  const [activeInsurers, setActiveInsurers] = useState<OperatorActiveInsurer[]>([]);
+  const [batchInsurerChoice, setBatchInsurerChoice] = useState<Record<string, string>>({});
+  const [assigningBatchId, setAssigningBatchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<OperatorOrder | null>(null);
@@ -54,19 +77,37 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
   // FIX v1.42.0: replace native prompt() with in-app modal for policy number input
   const [issueModal, setIssueModal] = useState<{ order: OperatorOrder; value: string } | null>(null);
 
+  useEffect(() => {
+    if (initialFilter === 'b2b') {
+      setViewMode('b2b');
+    } else if (initialFilter) {
+      setViewMode('orders');
+      setActiveStatus(initialFilter);
+    }
+  }, [initialFilter]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const status = activeStatus === 'ALL' ? undefined : activeStatus;
-      const data = await listOrders(status, 200);
-      setOrders(data);
+      if (viewMode === 'b2b') {
+        const [batches, insurers] = await Promise.all([
+          listOperatorB2BBatches(),
+          listActiveInsurersForOperator(),
+        ]);
+        setB2bBatches(batches);
+        setActiveInsurers(insurers);
+      } else {
+        const status = activeStatus === 'ALL' ? undefined : activeStatus;
+        const data = await listOrders(status, 200);
+        setOrders(data);
+      }
     } catch (e: any) {
       console.error('OperatorOrders load:', e);
-      toast.error(`Gagal memuat order: ${e.message}`);
+      toast.error(`Gagal memuat data: ${e.message}`);
     } finally {
       setLoading(false);
     }
-  }, [activeStatus, toast]);
+  }, [activeStatus, viewMode, toast]);
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -89,6 +130,32 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
       || (o.product_name ?? '').toLowerCase().includes(q);
   });
 
+  const filteredBatches = b2bBatches.filter(b => {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return (b.batch_number ?? '').toLowerCase().includes(q)
+      || (b.company_name ?? '').toLowerCase().includes(q)
+      || (b.insurer_name ?? '').toLowerCase().includes(q);
+  });
+
+  const handleAssignBatchInsurer = async (batch: OperatorB2BBatch) => {
+    const insurerId = batchInsurerChoice[batch.id] || batch.insurer_id || activeInsurers[0]?.id;
+    if (!insurerId) {
+      toast.error('Pilih penanggung (Insurer) terlebih dahulu');
+      return;
+    }
+    setAssigningBatchId(batch.id);
+    try {
+      const updated = await assignB2BBatchInsurer(batch.id, insurerId);
+      toast.success(`Batch ${batch.batch_number} ditugaskan ke ${updated.insurer_name ?? 'Insurer'} & notifikasi WA terkirim`);
+      await load();
+    } catch (e: any) {
+      toast.error(`Gagal menugaskan insurer: ${e.message}`);
+    } finally {
+      setAssigningBatchId(null);
+    }
+  };
+
   const handleGenerateQuotation = async (o: OperatorOrder) => {
     try {
       toast.info('Membuat Slip Penawaran PDF (4 halaman)...');
@@ -110,7 +177,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
     if (!ok) return;
     try {
       await updateOrderStatus(o.id, 'APPROVED', 'Disetujui oleh operator');
-      // Trigger insurer review flow — generates secure token + sends email
+      // Trigger insurer review flow — generates secure token + sends email & WA
       try {
         const { insurerEmail } = await sendInsurerReviewLink(o.id);
         toast.success(`Order disetujui. Link review terkirim ke ${insurerEmail}`);
@@ -166,7 +233,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
   const safeVehicleUrl = selectedOrder ? safeExternalUrl(selectedOrder.vehicle_image_url) : null;
   const safePolicyUrl = selectedOrder ? safeExternalUrl(selectedOrder.policy_document_url) : null;
 
-  if (loading) {
+  const isInitialEmptyLoading = loading && (viewMode === 'b2b' ? b2bBatches.length === 0 : orders.length === 0);
+  if (isInitialEmptyLoading) {
     return (
       <div className="px-5 pt-5 space-y-3">
         <SkeletonCard />
@@ -180,16 +248,22 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
     <div className="px-5 pt-5 space-y-4 pb-4">
       <AgentArtKeyframes />
       <section
-        className="relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-ds-md"
-        style={{ background: 'var(--ds-admin-hero, linear-gradient(120deg, #0f3d31, #076653))' }}
+        className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 dark:border-emerald-900/60 p-5 text-slate-900 dark:text-white shadow-ds-sm"
+        style={{ background: 'var(--ds-admin-hero, linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%))' }}
       >
-        <div aria-hidden className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-white/10 pointer-events-none" />
+        <div aria-hidden className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-emerald-500/15 dark:border-white/10 pointer-events-none" />
         <div className="relative z-10 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-admin-lime">Operasional Polis</p>
-            <h1 className="text-xl font-black tracking-tight mt-1">Antrian Polis</h1>
-            <p className="text-xs text-white/80 mt-1 leading-relaxed">
-              Review pengajuan, terbitkan polis, dan unduh quotation slip.
+            <p className="text-2xs font-black uppercase tracking-[0.22em] text-emerald-700 dark:text-ds-admin-lime">
+              Operasional Polis &amp; B2B
+            </p>
+            <h1 className="text-xl font-black tracking-tight mt-1 text-slate-900 dark:text-white">
+              {viewMode === 'b2b' ? 'Batch Massal B2B' : 'Antrian Polis'}
+            </h1>
+            <p className="text-xs text-slate-600 dark:text-white/80 mt-1 leading-relaxed">
+              {viewMode === 'b2b'
+                ? 'Pantau batch B2B dan tugaskan penanggung (Insurer) untuk penerbitan polis induk.'
+                : 'Review pengajuan, teruskan ke insurer, terbitkan polis, dan unduh quotation slip.'}
             </p>
           </div>
           <div className="shrink-0 hidden sm:block">
@@ -198,15 +272,25 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
         </div>
       </section>
 
+      {/* Primary mode switcher: Polis Individual | Batch B2B */}
+      <AdminSegmentedTabs
+        options={VIEW_MODES}
+        value={viewMode}
+        onChange={(v) => setViewMode(v as 'orders' | 'b2b')}
+        layoutId="op-orders-mode"
+        ariaLabel="Mode antrean polis"
+        className="w-full"
+      />
+
       {/* Search */}
       <div className="relative">
         <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Cari order / nasabah / produk…"
-          aria-label="Cari pengajuan polis"
-          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
+          placeholder={viewMode === 'b2b' ? 'Cari no. batch / perusahaan / insurer…' : 'Cari order / nasabah / produk…'}
+          aria-label={viewMode === 'b2b' ? 'Cari batch B2B' : 'Cari pengajuan polis'}
+          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-emerald-600 transition-colors"
         />
         {query && (
           <button
@@ -220,18 +304,77 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
         )}
       </div>
 
-      {/* Status tabs */}
-      <AdminSegmentedTabs
-        options={STATUS_TABS}
-        value={activeStatus}
-        onChange={setActiveStatus}
-        layoutId="op-orders-tab"
-        ariaLabel="Filter status polis"
-        className="w-full"
-      />
+      {/* Status tabs (Individual orders only) */}
+      {viewMode === 'orders' && (
+        <AdminSegmentedTabs
+          options={STATUS_TABS}
+          value={activeStatus}
+          onChange={setActiveStatus}
+          layoutId="op-orders-tab"
+          ariaLabel="Filter status polis"
+          className="w-full"
+        />
+      )}
 
-      {/* List */}
-      {filtered.length === 0 ? (
+      {/* B2B Bulk Batches List */}
+      {viewMode === 'b2b' ? (
+        filteredBatches.length === 0 ? (
+          <AgentEmpty
+            title="Belum ada batch B2B"
+            desc="Batch massal dari Portal B2B akan otomatis tersinkron di sini secara realtime."
+          />
+        ) : (
+          <div className="space-y-3">
+            {filteredBatches.map(b => {
+              const statusColor = getStatusMeta(b.status).badgeClass;
+              const selectedInsurer = batchInsurerChoice[b.id] ?? b.insurer_id ?? activeInsurers[0]?.id ?? '';
+              return (
+                <div key={b.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 transition-all space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-mono text-ds-ink3">{b.batch_number}</p>
+                      <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{b.company_name ?? 'Perusahaan B2B'}</p>
+                      <p className="text-xs text-ds-ink2 mt-0.5">
+                        {b.item_count ?? 0} unit · {fmtIdr(b.total_premium)}
+                      </p>
+                      <p className="text-2xs text-ds-ink3 mt-1">
+                        Penanggung: <span className="font-bold text-ds-ink2">{b.insurer_name ?? 'Belum ditugaskan'}</span>
+                        {b.master_policy_number ? ` · Polis Induk ${b.master_policy_number}` : ''}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
+                      {b.status.replace('_', ' ')}
+                    </span>
+                  </div>
+
+                  {b.status !== 'ISSUED' && activeInsurers.length > 0 && (
+                    <div className="pt-2.5 border-t border-ds-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <select
+                        aria-label={`Pilih insurer untuk ${b.batch_number}`}
+                        value={selectedInsurer}
+                        onChange={(e) => setBatchInsurerChoice(prev => ({ ...prev, [b.id]: e.target.value }))}
+                        className="flex-1 rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs font-semibold text-ds-ink outline-none focus:border-emerald-600"
+                      >
+                        {activeInsurers.map(ins => (
+                          <option key={ins.id} value={ins.id}>{ins.name}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={assigningBatchId === b.id}
+                        onClick={(e) => { triggerAdminRipple(e); void handleAssignBatchInsurer(b); }}
+                        className="adm-ripple adm-press shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-extrabold disabled:opacity-60 transition-colors"
+                      >
+                        {assigningBatchId === b.id ? 'Menyimpan…' : b.insurer_id ? 'Ubah Insurer' : 'Tugaskan Insurer'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada order"
           desc="Antrian kosong untuk status ini. Notifikasi pop-up akan muncul saat ada order baru."
@@ -242,7 +385,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick }) => {
             // FIX v1.42.0: use shared STATUS_META for consistent colors across all apps
             const statusColor = getStatusMeta(o.status).badgeClass;
             return (
-              <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
+              <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
