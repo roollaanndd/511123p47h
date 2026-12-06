@@ -70,7 +70,7 @@ describe('SurePath Ecosystem Audit & Security Hardening', () => {
 
     render(<TermsModal onAccept={onAccept} onDone={onDone} lang={Language.ID} />);
 
-    const acceptBtn = screen.getByRole('button', { name: /Terima & Lanjut/i });
+    const acceptBtn = screen.getByRole('button', { name: /Setuju & Lanjutkan/i });
     expect((acceptBtn as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('checkbox'));
