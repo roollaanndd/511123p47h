@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, ShieldCheck, Calculator, FileText, ShoppingBag, LifeBuoy, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, ShoppingBag, ArrowRight } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -7,6 +7,7 @@ import { formatIDRCompact } from '../../src/i18n';
 import RenewalAlerts from './RenewalAlerts';
 import { PathyMascot } from '../shared/cards';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import {
   AgGlass, AgSection, AgButton, AgChip, AgTile, AgRow, AgEmpty, AgCountUp, AgIcon,
   type AgIconName, type AgChipTone,
@@ -38,9 +39,16 @@ const AgentHome: React.FC<Props> = ({
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const [savedDraftProduct, setSavedDraftProduct] = useState<string | null>(null);
+  const [pathyCustomIcon, setPathyCustomIcon] = useState<string | undefined>(undefined);
   const [hideBalance, setHideBalance] = useState<boolean>(() => {
     try { return localStorage.getItem(HIDE_BALANCE_KEY) === '1'; } catch { return false; }
   });
+
+  useEffect(() => {
+    const unsub = subscribePortalIcons(map => setPathyCustomIcon(map.pathy));
+    getPortalIconMap().catch(() => {});
+    return () => { unsub(); };
+  }, []);
 
   const toggleHideBalance = () => {
     setHideBalance(prev => {
@@ -86,18 +94,18 @@ const AgentHome: React.FC<Props> = ({
 
   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
 
-  const heroActions: Array<{ id: string; label: string; icon: AgIconName; target: string }> = [
-    { id: 'withdraw',   label: t('Withdraw', 'Tarik dana'), icon: 'withdraw',   target: 'wallet' },
-    { id: 'commission', label: t('Commission', 'Komisi'),   icon: 'commission', target: 'commission' },
-    { id: 'rank',       label: t('Ranking', 'Peringkat'),   icon: 'rank',       target: 'leaderboard' },
+  const heroActions: Array<{ id: string; label: string; icon: AgIconName; managedId: string; target: string }> = [
+    { id: 'withdraw',   label: t('Withdraw', 'Tarik dana'), icon: 'withdraw',   managedId: 'withdraw',    target: 'wallet' },
+    { id: 'commission', label: t('Commission', 'Komisi'),   icon: 'commission', managedId: 'commission',  target: 'commission' },
+    { id: 'rank',       label: t('Ranking', 'Peringkat'),   icon: 'rank',       managedId: 'leaderboard', target: 'leaderboard' },
   ];
 
-  const products: Array<{ id: string; productCode: string; icon: AgIconName; title: string; note: string }> = [
-    { id: 'car',    productCode: 'CAR',        icon: 'car',    title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
-    { id: 'motor',  productCode: 'MOTORCYCLE', icon: 'motor',  title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
-    { id: 'travel', productCode: 'TRAVEL',     icon: 'travel', title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
-    { id: 'pa',     productCode: 'PA',         icon: 'health', title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
-    { id: 'gadget', productCode: 'MPAR',       icon: 'gadget', title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
+  const products: Array<{ id: string; productCode: string; icon: AgIconName; managedId: string; title: string; note: string }> = [
+    { id: 'car',    productCode: 'CAR',        icon: 'car',    managedId: 'car_protection',  title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
+    { id: 'motor',  productCode: 'MOTORCYCLE', icon: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
+    { id: 'travel', productCode: 'TRAVEL',     icon: 'travel', managedId: 'travel_safe',     title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
+    { id: 'pa',     productCode: 'PA',         icon: 'health', managedId: 'personal_safety', title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
+    { id: 'gadget', productCode: 'MPAR',       icon: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
   ];
 
   const features: Array<{ id: string; label: string; icon: AgIconName }> = [
@@ -204,7 +212,7 @@ const AgentHome: React.FC<Props> = ({
                 className="ag-hero__glass ag-press flex flex-col items-center gap-1.5 rounded-2xl px-2 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  <AgIcon name={a.icon} size={20} />
+                  <AgIcon name={a.icon} size={20} managedId={a.managedId} />
                 </span>
                 {a.label}
               </button>
@@ -230,7 +238,7 @@ const AgentHome: React.FC<Props> = ({
       {savedDraftProduct && (
         <div className="ag-rise px-5" style={{ ['--i' as string]: 1 }} role="status">
           <AgGlass strong className="flex items-center gap-3 p-3.5">
-            <AgTile icon="quote" size={42} />
+            <AgTile icon="quote" size={42} managedId="quotes" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Continue your saved quote', 'Lanjutkan draf penawaran')}</p>
               <p className="ag-caption mt-0.5">{t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}</p>
@@ -244,29 +252,26 @@ const AgentHome: React.FC<Props> = ({
       <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={1}>
         <div className="grid grid-cols-2 gap-2.5 px-5 mb-3.5">
           {[
-            { id: 'calc',   target: 'quotes:calc',  label: t('OJK Calculator', 'Kalkulator OJK'), sub: t('Instant 1-screen rate', 'Hitung premi 1 layar'), icon: Calculator, bg: 'bg-emerald-50 dark:bg-emerald-500/15', fg: 'text-emerald-600 dark:text-emerald-400' },
-            { id: 'quote',  target: 'quotes:quote', label: t('Quick Quote', 'Penawaran PDF'),     sub: t('3-page PDF & WA', 'PDF 3 hal. & WhatsApp'),    icon: FileText,   bg: 'bg-sky-50 dark:bg-sky-500/15',         fg: 'text-sky-600 dark:text-sky-400' },
-            { id: 'buy',    target: 'quotes:buy',   label: t('Buy Policy', 'Beli Polis'),         sub: t('5-step vehicle-first', '5 langkah cepat'),     icon: ShoppingBag, bg: 'bg-teal-50 dark:bg-teal-500/15',      fg: 'text-teal-600 dark:text-teal-400' },
-            { id: 'claims', target: 'claims',       label: t('Claims Desk', 'Bantuan Klaim'),     sub: t('AI photo & status', 'Foto AI & pantau klaim'), icon: LifeBuoy,   bg: 'bg-amber-50 dark:bg-amber-500/15',     fg: 'text-amber-600 dark:text-amber-400' },
-          ].map(tile => {
-            const Icon = tile.icon;
-            return (
-              <button
-                key={tile.id}
-                type="button"
-                onClick={() => onNavigate(tile.target)}
-                className="ag-glass ag-glass--strong ag-glass--press rounded-2xl p-3.5 text-left flex items-start gap-3"
-              >
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile.bg} ${tile.fg}`}>
-                  <Icon size={19} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">{tile.label}</span>
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{tile.sub}</span>
-                </span>
-              </button>
-            );
-          })}
+            { id: 'calc',   target: 'quotes:calc',  label: t('OJK Calculator', 'Kalkulator OJK'), sub: t('Instant 1-screen rate', 'Hitung premi 1 layar'), icon: 'calculator' as AgIconName, managedId: 'ojk_rates',     bg: 'bg-emerald-50 dark:bg-emerald-500/15', fg: 'text-emerald-600 dark:text-emerald-400' },
+            { id: 'quote',  target: 'quotes:quote', label: t('Quick Quote', 'Penawaran PDF'),     sub: t('3-page PDF & WA', 'PDF 3 hal. & WhatsApp'),    icon: 'quote' as AgIconName,      managedId: 'quotes',        bg: 'bg-sky-50 dark:bg-sky-500/15',         fg: 'text-sky-600 dark:text-sky-400' },
+            { id: 'buy',    target: 'quotes:buy',   label: t('Buy Policy', 'Beli Polis'),         sub: t('5-step vehicle-first', '5 langkah cepat'),     icon: 'bag' as AgIconName,        managedId: 'policy_orders', bg: 'bg-teal-50 dark:bg-teal-500/15',       fg: 'text-teal-600 dark:text-teal-400' },
+            { id: 'claims', target: 'claims',       label: t('Claims Desk', 'Bantuan Klaim'),     sub: t('AI photo & status', 'Foto AI & pantau klaim'), icon: 'claims' as AgIconName,     managedId: 'claims',        bg: 'bg-amber-50 dark:bg-amber-500/15',     fg: 'text-amber-600 dark:text-amber-400' },
+          ].map(tile => (
+            <button
+              key={tile.id}
+              type="button"
+              onClick={() => onNavigate(tile.target)}
+              className="ag-glass ag-glass--strong ag-glass--press rounded-2xl p-3.5 text-left flex items-start gap-3"
+            >
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile.bg} ${tile.fg}`}>
+                <AgIcon name={tile.icon} size={20} managedId={tile.managedId} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">{tile.label}</span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{tile.sub}</span>
+              </span>
+            </button>
+          ))}
         </div>
         <div className="flex gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity' }}>
           {products.map(p => (
@@ -278,7 +283,7 @@ const AgentHome: React.FC<Props> = ({
               className="!w-[8.5rem] shrink-0 p-3.5"
               style={{ scrollSnapAlign: 'start' }}
             >
-              <AgTile icon={p.icon} size={46} />
+              <AgTile icon={p.icon} size={46} managedId={p.managedId} />
               <span className="mt-3 block text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{p.title}</span>
               <span className="ag-caption mt-0.5 block leading-snug">{p.note}</span>
             </AgGlass>
@@ -341,7 +346,11 @@ const AgentHome: React.FC<Props> = ({
       <div className="ag-rise px-5" style={{ ['--i' as string]: 5 }}>
         <AgGlass className="p-5">
           <div className="flex items-start gap-3.5">
-            <span className="ag-tile h-12 w-12 shrink-0"><PathyMascot size={30} /></span>
+            <span className="ag-tile h-12 w-12 shrink-0">
+              {pathyCustomIcon
+                ? <img src={pathyCustomIcon} alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
+                : <PathyMascot size={30} />}
+            </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold" style={{ color: 'var(--ag-green-ink)' }}>{t("Pathy's tip for today", 'Tip Pathy hari ini')}</p>
               <p className="mt-1 text-[0.9375rem] font-semibold leading-snug" style={{ color: 'var(--ag-ink)' }}>{dailyTip}</p>

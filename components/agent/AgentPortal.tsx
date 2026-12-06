@@ -358,15 +358,15 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // kini satu ketukan dari layar mana pun. Item pertama sengaja bernama
   // "Ringkasan", bukan "Beranda" — nama itu milik dock.
   const menu: AgMenuItem[] = [
-    { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark' },
-    { id: 'clients',      label: t('Clients', 'Klien'),          icon: 'clients' },
-    { id: 'claims',       label: t('Claims', 'Klaim'),           icon: 'claims' },
-    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals' },
-    { id: 'network',      label: t('Network', 'Jaringan'),       icon: 'network' },
-    { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),      icon: 'rank' },
-    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements' },
-    { id: 'wallet',       label: t('Withdraw', 'Tarik Dana'),    icon: 'withdraw' },
-    { id: 'pathy',        label: 'Pathy',                        icon: 'pathy', onPress: () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT)) },
+    { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark',        managedId: 'home' },
+    { id: 'clients',      label: t('Clients', 'Klien'),          icon: 'clients',      managedId: 'clients' },
+    { id: 'claims',       label: t('Claims', 'Klaim'),           icon: 'claims',       managedId: 'claims' },
+    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals',     managedId: 'renewals' },
+    { id: 'network',      label: t('Network', 'Jaringan'),       icon: 'network',      managedId: 'network' },
+    { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),      icon: 'rank',         managedId: 'leaderboard' },
+    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', managedId: 'endorsements' },
+    { id: 'wallet',       label: t('Withdraw', 'Tarik Dana'),    icon: 'withdraw',     managedId: 'withdraw' },
+    { id: 'pathy',        label: 'Pathy',                        icon: 'pathy',        managedId: 'pathy', onPress: () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT)) },
   ];
 
   const screenTitle: Record<string, string> = {

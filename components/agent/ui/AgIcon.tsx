@@ -17,7 +17,7 @@
 import React, { useEffect, useState } from 'react';
 import { getPortalIconMap, subscribePortalIcons } from '../../../services/portalIcons';
 
-const A = 'var(--ag-icon-accent, #f97316)';
+const A = 'var(--ag-icon-accent, #00c16a)';
 
 /** Titik tujuan. */
 const Dot: React.FC<{ cx: number; cy: number; r?: number }> = ({ cx, cy, r = 1.5 }) => (
@@ -45,6 +45,8 @@ const GLYPHS = {
   rank: <><path d="M9 20.5V9.500h6v11" /><path d="M3.500 20.500V14H9M15 13h5.500v7.500" /><path d="M2.500 20.500h19" /><Dot cx={12} cy={5.2} r={1.7} /></>,
   endorsements: <><path d={DOC} /><path d="M14 3.500V8h4.500" /><Mark d="m10.500 17.200.4-2.200 4.900-4.900 1.800 1.800-4.900 4.900-2.200.4Z" /></>,
   commission: <><circle cx="12" cy="12" r="8" /><Mark d="M9.700 15.800v-7.600h2.500a2.200 2.200 0 0 1 0 4.400H9.700m2.300 0 2.500 3.200" /></>,
+  calculator: <><rect x="5" y="3.5" width="14" height="17" rx="3" /><rect x="8" y="6.5" width="8" height="3.2" rx="1" /><Dot cx={9} cy={13.5} r={1.1} /><Dot cx={12} cy={13.5} r={1.1} /><Dot cx={15} cy={13.5} r={1.1} /><circle cx="9" cy="17" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" /><Mark d="M14.5 17h1.5" /></>,
+  bag: <><path d="M6.2 8.5h11.6l1 10a2 2 0 0 1-2 2H7.2a2 2 0 0 1-2-2l1-10Z" /><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" /><Mark d="m9.8 14.3 1.7 1.7 3.2-3.4" /></>,
   pathy: <><rect x="5" y="7.500" width="14" height="11.500" rx="4" /><path d="M12 7.500V5.400" /><Dot cx={12} cy={4} r={1.4} /><circle cx="9.500" cy="12.600" r="1" fill="currentColor" stroke="none" /><circle cx="14.500" cy="12.600" r="1" fill="currentColor" stroke="none" /><path d="M10 15.700c1.200.8 2.800.8 4 0" /></>,
   bell: <><path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 2H5l1.500-2Z" /><path d="M10.200 20.800a2 2 0 0 0 3.600 0" /></>,
   moon: <path d="M19.500 14.200A8 8 0 1 1 9.800 4.500a6.500 6.500 0 0 0 9.700 9.700Z" />,
@@ -90,14 +92,46 @@ const GLYPHS = {
 
 export type AgIconName = keyof typeof GLYPHS;
 
+/** Canonical mapping from semantic Agent App icons to Admin Dashboard PortalIconManager IDs.
+ *  Every Agent menu, product card, dock tab, and page header automatically receives
+ *  live icon updates whenever Admin uploads or resets an icon in Icon Manager. */
+export const AG_ICON_MANAGED_ID: Partial<Record<AgIconName, string>> = {
+  home: 'home',
+  policy: 'policy',
+  wallet: 'wallet',
+  profile: 'profile',
+  quote: 'quotes',
+  document: 'documents',
+  clients: 'clients',
+  claims: 'claims',
+  renewals: 'renewals',
+  network: 'network',
+  rank: 'leaderboard',
+  endorsements: 'endorsements',
+  commission: 'commission',
+  calculator: 'ojk_rates',
+  bag: 'policy_orders',
+  pathy: 'pathy',
+  bell: 'notifications',
+  car: 'car_protection',
+  motor: 'moto_protection',
+  travel: 'travel_safe',
+  health: 'personal_safety',
+  gadget: 'item_shield',
+  box: 'product_config',
+  withdraw: 'withdraw',
+  settings: 'settings',
+  bank: 'insurers',
+};
+
 export interface AgIconProps {
   name: AgIconName;
   size?: number;
   className?: string;
   style?: React.CSSProperties;
   strokeWidth?: number;
-  /** Id Icon Manager; bila admin mengunggah gambar untuk id ini, gambar itu yang dipakai. */
-  managedId?: string;
+  /** Id Icon Manager; default otomatis mengikuti AG_ICON_MANAGED_ID[name]. Set `false` untuk mematikan sinkron. */
+  managedId?: string | false;
 }
 
 function useAdminIcon(id: string | undefined): string | undefined {
@@ -111,8 +145,9 @@ function useAdminIcon(id: string | undefined): string | undefined {
   return id ? src : undefined;
 }
 
-export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.75, managedId }) => {
-  const adminSrc = useAdminIcon(managedId);
+export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.8, managedId }) => {
+  const effectiveManagedId = managedId === false ? undefined : (managedId ?? AG_ICON_MANAGED_ID[name]);
+  const adminSrc = useAdminIcon(effectiveManagedId);
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [adminSrc]);
   if (adminSrc && !failed) {
