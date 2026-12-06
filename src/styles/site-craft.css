@@ -1,0 +1,248 @@
+/* ==========================================================================
+ * SurePath Marketing Site Craft System (`src/styles/site-craft.css`)
+ *
+ * Scoped strictly to `.sp-site-root` (mounted inside SiteLayout).
+ * Never leaks into Admin, B2BLogin, Agent, Customer, Operator, or Insurer.
+ *
+ * Implements the unified SurePath UI craft standard:
+ *  1. Perceptually uniform OKLCH palettes (Daylight-first ivory + Night emerald)
+ *  2. Concentric border radii (`r_inner = calc(r_outer - pad)`)
+ *  3. Translucent alpha borders (`oklch(... / alpha)`)
+ *  4. Matched Lucide icon stroke weight (`--site-icon-stroke: 1.75`)
+ *  5. Masked scroll edges (`mask-image: linear-gradient(...)`)
+ *  6. Multiply blending for insurer partner logo plates
+ *  7. Dynamic viewport sizing (`100dvh`) + safe-area insets
+ *  8. Tactile animated clicks, blurred icon swaps & OKLCH shimmer skeletons
+ *  9. Full `prefers-reduced-motion: reduce` safety
+ * ========================================================================== */
+
+.sp-site-root {
+  /* Concentric radius scale */
+  --site-r-shell: 28px;
+  --site-r-card: 22px;
+  --site-r-pad: 12px;
+  --site-r-inner: calc(var(--site-r-card) - var(--site-r-pad));
+  --site-r-shell-inner: calc(var(--site-r-shell) - var(--site-r-pad));
+
+  /* Matched icon stroke weight */
+  --site-icon-stroke: 1.75;
+
+  /* Dynamic viewport */
+  --site-vh: 100vh;
+
+  /* sRGB fallbacks — Daylight-first warm ivory & deep SurePath emerald */
+  --site-ink: #171a18;
+  --site-ink-muted: #575d59;
+  --site-ink-subtle: #7c847f;
+  --site-accent: #166534;
+  --site-accent-bright: #16a34a;
+  --site-accent-soft: rgba(22, 101, 52, 0.10);
+  --site-surface: rgba(255, 255, 255, 0.92);
+  --site-surface-solid: #ffffff;
+  --site-surface-muted: #f4f1ea;
+  --site-nav-bg: rgba(250, 248, 244, 0.88);
+  --site-border-alpha: rgba(15, 39, 31, 0.10);
+  --site-border-alpha-strong: rgba(22, 101, 52, 0.30);
+  --site-inner-highlight: rgba(255, 255, 255, 0.80);
+  --site-video-wash-1: rgba(250, 248, 244, 0.90);
+  --site-video-wash-2: rgba(255, 255, 255, 0.89);
+  --site-video-wash-3: rgba(244, 240, 233, 0.91);
+  --site-skel-base: rgba(22, 101, 52, 0.08);
+  --site-skel-peak: rgba(22, 101, 52, 0.18);
+  --site-logo-plate: #f7faf8;
+  --site-shadow-card: 0 14px 36px -24px rgba(15, 39, 31, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+.sp-site-root.is-dark {
+  --site-ink: #f4f7f5;
+  --site-ink-muted: #9eb0a7;
+  --site-ink-subtle: #6e8278;
+  --site-accent: #22c55e;
+  --site-accent-bright: #4ade80;
+  --site-accent-soft: rgba(34, 197, 94, 0.14);
+  --site-surface: rgba(16, 25, 38, 0.86);
+  --site-surface-solid: #101926;
+  --site-surface-muted: #162233;
+  --site-nav-bg: rgba(10, 17, 28, 0.86);
+  --site-border-alpha: rgba(226, 245, 236, 0.11);
+  --site-border-alpha-strong: rgba(52, 211, 153, 0.36);
+  --site-inner-highlight: rgba(236, 253, 245, 0.08);
+  --site-video-wash-1: rgba(10, 17, 28, 0.85);
+  --site-video-wash-2: rgba(13, 22, 36, 0.84);
+  --site-video-wash-3: rgba(16, 26, 42, 0.86);
+  --site-skel-base: rgba(52, 211, 153, 0.10);
+  --site-skel-peak: rgba(52, 211, 153, 0.22);
+  --site-logo-plate: #f6faf7;
+  --site-shadow-card: 0 18px 44px -24px rgba(2, 6, 12, 0.72), inset 0 1px 0 rgba(236, 253, 245, 0.08);
+}
+
+@supports (color: oklch(0% 0 0)) {
+  .sp-site-root {
+    --site-ink: oklch(0.20 0.02 158);
+    --site-ink-muted: oklch(0.45 0.02 158);
+    --site-ink-subtle: oklch(0.58 0.018 158);
+    --site-accent: oklch(0.45 0.12 152);
+    --site-accent-bright: oklch(0.62 0.17 148);
+    --site-accent-soft: oklch(0.50 0.13 152 / 0.10);
+    --site-surface: oklch(0.996 0.004 100 / 0.92);
+    --site-surface-solid: oklch(0.998 0.003 100);
+    --site-surface-muted: oklch(0.962 0.008 92);
+    --site-nav-bg: oklch(0.982 0.006 94 / 0.88);
+    --site-border-alpha: oklch(0.24 0.035 162 / 0.10);
+    --site-border-alpha-strong: oklch(0.46 0.12 152 / 0.30);
+    --site-inner-highlight: oklch(1 0 0 / 0.82);
+    --site-video-wash-1: oklch(0.980 0.006 94 / 0.90);
+    --site-video-wash-2: oklch(0.996 0.003 96 / 0.89);
+    --site-video-wash-3: oklch(0.962 0.008 92 / 0.91);
+    --site-skel-base: oklch(0.48 0.09 156 / 0.08);
+    --site-skel-peak: oklch(0.52 0.12 156 / 0.18);
+    --site-logo-plate: oklch(0.985 0.005 160);
+    --site-shadow-card: 0 14px 36px -24px oklch(0.22 0.04 162 / 0.22), inset 0 1px 0 oklch(1 0 0 / 0.82);
+  }
+
+  .sp-site-root.is-dark {
+    --site-ink: oklch(0.97 0.006 160);
+    --site-ink-muted: oklch(0.75 0.022 162);
+    --site-ink-subtle: oklch(0.59 0.02 162);
+    --site-accent: oklch(0.74 0.17 150);
+    --site-accent-bright: oklch(0.82 0.18 148);
+    --site-accent-soft: oklch(0.72 0.16 150 / 0.15);
+    --site-surface: oklch(0.21 0.024 242 / 0.86);
+    --site-surface-solid: oklch(0.19 0.024 242);
+    --site-surface-muted: oklch(0.24 0.026 242);
+    --site-nav-bg: oklch(0.16 0.022 242 / 0.86);
+    --site-border-alpha: oklch(0.92 0.025 162 / 0.11);
+    --site-border-alpha-strong: oklch(0.74 0.16 152 / 0.36);
+    --site-inner-highlight: oklch(0.96 0.02 162 / 0.08);
+    --site-video-wash-1: oklch(0.16 0.024 242 / 0.85);
+    --site-video-wash-2: oklch(0.18 0.025 242 / 0.84);
+    --site-video-wash-3: oklch(0.20 0.026 242 / 0.86);
+    --site-skel-base: oklch(0.72 0.09 158 / 0.10);
+    --site-skel-peak: oklch(0.76 0.13 156 / 0.22);
+    --site-logo-plate: oklch(0.972 0.006 160);
+    --site-shadow-card: 0 18px 44px -24px oklch(0.05 0.02 240 / 0.72), inset 0 1px 0 oklch(0.96 0.02 162 / 0.08);
+  }
+}
+
+@supports (height: 100dvh) {
+  .sp-site-root {
+    --site-vh: 100dvh;
+  }
+}
+
+.sp-site-root .site-dvh-full {
+  min-height: 100vh;
+  min-height: var(--site-vh);
+}
+
+/* ── Concentric geometry & translucent alpha borders ─────────────────────── */
+.sp-site-root .site-shell {
+  border-radius: var(--site-r-shell);
+  border: 1px solid var(--site-border-alpha);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow-card);
+  backdrop-filter: blur(18px);
+}
+
+.sp-site-root .site-shell-inner {
+  border-radius: var(--site-r-shell-inner);
+  border: 1px solid var(--site-border-alpha);
+}
+
+.sp-site-root .site-card {
+  --spx-accent: var(--site-accent);
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--site-r-card);
+  border: 1px solid var(--site-border-alpha);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow-card);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.sp-site-root .site-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklch, var(--spx-accent) 42%, var(--site-border-alpha));
+}
+
+.sp-site-root .site-card-inner {
+  border-radius: var(--site-r-inner);
+  border: 1px solid var(--site-border-alpha);
+}
+
+.sp-site-root .site-alpha-border {
+  border: 1px solid var(--site-border-alpha);
+}
+
+.sp-site-root .site-alpha-divider {
+  border-color: var(--site-border-alpha);
+}
+
+/* ── Masked edges for horizontal strips & filter bars ────────────────────── */
+.sp-site-root .site-mask-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+.sp-site-root .site-mask-r {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* ── Multiply blending for insurer logo plates ───────────────────────────── */
+.sp-site-root .site-logo-stage {
+  background: var(--site-logo-plate);
+  border: 1px solid var(--site-border-alpha);
+  border-radius: var(--site-r-inner);
+}
+
+.sp-site-root .site-blend-logo {
+  mix-blend-mode: multiply;
+}
+
+/* ── OKLCH shimmer skeleton loading states ───────────────────────────────── */
+@keyframes site-shimmer {
+  0% { background-position: -420px 0; }
+  100% { background-position: 420px 0; }
+}
+
+.sp-site-root .site-skel {
+  background: linear-gradient(
+    90deg,
+    var(--site-skel-base) 0%,
+    var(--site-skel-peak) 45%,
+    var(--site-skel-base) 85%
+  );
+  background-size: 760px 100%;
+  animation: site-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ── Smooth page entrance & tactile animated click ───────────────────────── */
+@keyframes site-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sp-site-root .site-page-enter {
+  animation: site-page-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-site-root [data-pressable]:active {
+    transform: scale(0.972) translateY(0.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-site-root .site-skel,
+  .sp-site-root .site-page-enter,
+  .sp-site-root .site-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

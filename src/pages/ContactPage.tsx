@@ -4,13 +4,13 @@ import SiteLayout from './site/SiteLayout';
 import { SUREPATH_WHATSAPP } from '../../constants';
 import { submitContactLead } from '../../services/supabaseService';
 import { trackEvent } from '../analytics';
-import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, useWebsiteConfig } from './site/siteKit';
+import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, useWebsiteConfig, SITE_ICON_STROKE } from './site/siteKit';
 
 const ContactPage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
-  const { cardBg, cardBorder, cardShadow, textMuted, textMain, sectionBg3, accent } = th;
+  const { cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
   const config = useWebsiteConfig('footer');
 
@@ -19,11 +19,6 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Formulir ini dulu hanya memanggil `setSent(true)` lalu memberi tahu
-  // pengunjung "Pesan Terkirim! Tim kami akan segera menghubungimu." tanpa
-  // mengirim apa pun ke mana pun — setiap prospek dibuang, dan janjinya palsu.
-  // Sekarang isinya tersimpan lewat data-gateway dan muncul di antrean
-  // operator. Pesan sukses hanya tampil setelah server benar-benar menerima.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (sending) return;
@@ -51,24 +46,20 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
     { icon: Mail,          color: accent,    label: 'Email',    value: 'halo@myinsurepath.com', href: 'mailto:halo@myinsurepath.com' },
   ];
 
-  // roland memastikan 24/7 yang benar (31 Okt 2026). Blok Senin–Jumat yang
-  // lama bertentangan dengan "24/7 Support Online" di beranda — dua klaim
-  // berbeda di situs yang sama, dan pengunjung yang menghubungi hari Minggu
-  // akan menemukan mana yang salah.
   const HOURS = [
-    { day: t('Senin – Jumat', 'Monday – Friday'),          hours: '24 ' + t('jam', 'hours') },
-    { day: t('Sabtu & Minggu', 'Saturday & Sunday'),       hours: '24 ' + t('jam', 'hours') },
-    { day: t('Hari Libur Nasional', 'Public Holidays'),    hours: '24 ' + t('jam', 'hours') },
+    { day: t('Senin – Jumat', 'Monday – Friday'),       hours: '24 ' + t('jam', 'hours') },
+    { day: t('Sabtu & Minggu', 'Saturday & Sunday'),    hours: '24 ' + t('jam', 'hours') },
+    { day: t('Hari Libur Nasional', 'Public Holidays'), hours: '24 ' + t('jam', 'hours') },
   ];
 
-  const inputCls = `w-full px-4 py-3 rounded-xl text-sm outline-none transition-colors border`;
-  const inputStyle = { background: cardBg, borderColor: cardBorder, color: textMain } as React.CSSProperties;
+  const inputCls = `w-full px-4 py-3 rounded-xl text-sm outline-none transition-colors site-alpha-border`;
+  const inputStyle = { background: 'var(--site-surface-solid)', color: textMain } as React.CSSProperties;
 
   return (
     <SiteLayout {...props} active="contact" bgVideo="/bg2.mp4">
 
       {/* ─── Header ─── */}
-      <section className="pt-36 pb-14 px-5 text-center">
+      <section className="pt-36 pb-14 px-5 text-center" style={{ background: videoBg2 }}>
         <Reveal>
           <SectionLabel darkMode={props.darkMode}>{t('Hubungi Kami', 'Contact Us')}</SectionLabel>
           <h1 className="font-bold leading-tight tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,5vw,3.25rem)', color: textMain }}>
@@ -81,17 +72,17 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ─── Main content ─── */}
-      <section className="pb-24 px-5" style={{ borderTop: `1px solid ${cardBorder}` }}>
+      <section className="pb-24 px-5" style={{ background: videoBg2, borderTop: `1px solid ${cardBorder}` }}>
         <div className="max-w-6xl mx-auto pt-16 grid grid-cols-1 lg:grid-cols-2 gap-10">
 
           {/* Contact form */}
           <Reveal>
-            <div className="p-8 rounded-2xl" style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}>
+            <div className="site-shell p-8">
               <h2 className="text-xl font-bold mb-6" style={{ color: textMain }}>{t('Kirim Pesan', 'Send a Message')}</h2>
               {sent ? (
                 <div className="py-12 text-center">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4" style={{ background: `${accent}12`, border: `1px solid ${accent}25` }}>
-                    <ArrowRight size={22} style={{ color: accent }} />
+                  <div className="w-12 h-12 site-card-inner flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--site-accent-soft)', borderColor: 'var(--site-border-alpha-strong)' }}>
+                    <ArrowRight size={22} strokeWidth={SITE_ICON_STROKE} style={{ color: accent }} />
                   </div>
                   <p className="font-bold text-base mb-1" style={{ color: textMain }}>{t('Pesan Terkirim!', 'Message Sent!')}</p>
                   <p className="text-sm" style={{ color: textMuted }}>{t('Tim kami akan segera menghubungimu.', 'Our team will reach out shortly.')}</p>
@@ -122,12 +113,12 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
                       {error}
                     </p>
                   )}
-                  <button type="submit" disabled={sending}
-                    className="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  <button type="submit" data-pressable disabled={sending}
+                    className="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all hover:brightness-110 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     style={{ background: accent, opacity: sending ? 0.7 : 1 }}>
                     {sending
-                      ? <><Loader2 size={15} className="animate-spin" /> {t('Mengirim…', 'Sending…')}</>
-                      : <>{t('Kirim Pesan', 'Send Message')} →</>}
+                      ? <><Loader2 size={15} strokeWidth={SITE_ICON_STROKE} className="animate-spin" /> {t('Mengirim…', 'Sending…')}</>
+                      : <>{t('Kirim Pesan', 'Send Message')} <ArrowRight size={15} strokeWidth={SITE_ICON_STROKE} /></>}
                   </button>
                 </form>
               )}
@@ -137,16 +128,16 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
           {/* Channels + hours */}
           <div className="space-y-5">
             <Reveal>
-              <div className="p-8 rounded-2xl" style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}>
+              <div className="site-shell p-8">
                 <h2 className="text-xl font-bold mb-6" style={{ color: textMain }}>{t('Hubungi Langsung', 'Reach Out Directly')}</h2>
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   {CHANNELS.map(ch => (
-                    <a key={ch.label} href={ch.href} target={ch.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
-                      className="flex items-center gap-4 p-4 rounded-xl transition-all hover:scale-[1.01]"
-                      style={{ background: sectionBg3, border: `1px solid ${cardBorder}` }}>
+                    <a key={ch.label} href={ch.href} data-pressable target={ch.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
+                      className="site-card-inner flex items-center gap-4 p-4 transition-all hover:opacity-90"
+                      style={{ background: 'var(--site-surface-solid)', textDecoration: 'none' }}>
                       <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                        style={{ background: `${ch.color}12`, border: `1px solid ${ch.color}20` }}>
-                        <ch.icon size={18} style={{ color: ch.color }} />
+                        style={{ background: `${ch.color}16`, border: `1px solid ${ch.color}28` }}>
+                        <ch.icon size={18} strokeWidth={SITE_ICON_STROKE} style={{ color: ch.color }} />
                       </div>
                       <div>
                         <p className="text-xs font-semibold" style={{ color: textMuted }}>{ch.label}</p>
@@ -158,17 +149,17 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
               </div>
             </Reveal>
 
-            <Reveal delay={80}>
-              <div className="p-8 rounded-2xl" style={{ background: cardBg, border: `1px solid ${cardBorder}`, boxShadow: cardShadow }}>
+            <Reveal delay={75}>
+              <div className="site-shell p-8">
                 <div className="flex items-center gap-2.5 mb-5">
-                  <Clock size={18} style={{ color: accent }} />
+                  <Clock size={18} strokeWidth={SITE_ICON_STROKE} style={{ color: accent }} />
                   <h2 className="text-base font-bold" style={{ color: textMain }}>{t('Jam Operasional', 'Operating Hours')}</h2>
                 </div>
                 <div className="space-y-3">
                   {HOURS.map(h => (
                     <div key={h.day} className="flex items-center justify-between text-sm">
                       <span style={{ color: textMuted }}>{h.day}</span>
-                      <span className="font-semibold" style={{ color: h.hours === t('Tutup', 'Closed') ? '#ef4444' : textMain }}>{h.hours}</span>
+                      <span className="font-semibold" style={{ color: textMain }}>{h.hours}</span>
                     </div>
                   ))}
                 </div>
@@ -179,7 +170,7 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ─── Agent CTA ─── */}
-      <section className="py-16 px-5" style={{ borderTop: `1px solid ${cardBorder}` }}>
+      <section className="py-16 px-5" style={{ background: videoBg3, borderTop: `1px solid ${cardBorder}` }}>
         <div className="max-w-3xl mx-auto text-center">
           <Reveal>
             <SectionLabel darkMode={props.darkMode}>{t('Konsultasi Gratis', 'Free Consultation')}</SectionLabel>
@@ -189,10 +180,10 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
             <p className="text-base mb-8 leading-relaxed" style={{ color: textMuted }}>
               {t('Konsultasikan kebutuhan asuransimu dengan agen kami secara langsung. Gratis, tanpa tekanan.', 'Discuss your insurance needs directly with our agent. Free, no pressure.')}
             </p>
-            <button onClick={onSignIn}
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.02]"
+            <button type="button" data-pressable onClick={onSignIn}
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:brightness-110"
               style={{ background: accent }}>
-              {config?.cta_text || t('Chat dengan Mitra', 'Chat with Partner')} <ArrowRight size={16} />
+              {config?.cta_text || t('Chat dengan Mitra', 'Chat with Partner')} <ArrowRight size={16} strokeWidth={SITE_ICON_STROKE} />
             </button>
           </Reveal>
         </div>
