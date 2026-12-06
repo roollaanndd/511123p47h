@@ -1,6 +1,6 @@
 // ai-gateway/index.ts — SurePath AI Gateway Edge Function
 // Central entry point for ALL AI calls. Provides:
-// - Model routing (GPT-4o, Claude, Gemini)
+// - Model routing (Groq llama-3.1-8b-instant)
 // - Rate limiting (per-user, per-role, global)
 // - PII redaction (pre-LLM + post-LLM)
 // - Cost tracking (token usage → sp_ai_usage table)
@@ -9,6 +9,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -21,7 +22,7 @@ const authClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!,
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? Deno.env.get('VITE_GEMINI_API_KEY') ?? '';
+let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
 
 // ─── PII Redaction ───────────────────────────────────────────────────────────
 const PII_PATTERNS = [
@@ -65,38 +66,6 @@ async function checkRateLimit(userId: string, role: string): Promise<boolean> {
   return (count ?? 0) < limit;
 }
 
-// ─── Gemini LLM Call ─────────────────────────────────────────────────────────
-async function callGemini(
-  systemPrompt: string,
-  userMessage: string,
-  maxTokens: number = 2000
-): Promise<{ content: string; inputTokens: number; outputTokens: number; cost: number }> {
-  if (!GEMINI_KEY) throw new Error('No AI API key configured');
-
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ parts: [{ text: userMessage }] }],
-        generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7 },
-      }),
-    }
-  );
-
-  if (!response.ok) throw new Error(`Gemini error: ${response.status}`);
-  const data = await response.json();
-  const content = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  return {
-    content,
-    inputTokens: Math.ceil((systemPrompt + userMessage).length / 4),
-    outputTokens: Math.ceil(content.length / 4),
-    cost: 0.001,
-  };
-}
-
 // ─── Main Handler ────────────────────────────────────────────────────────────
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -138,6 +107,15 @@ Deno.serve(async (req) => {
         status: 429, headers: { ...CORS, 'Content-Type': 'application/json' } });
     }
 
+    // Load Groq key
+    if (!GROQ_API_KEY) {
+      GROQ_API_KEY = await getGroqApiKey();
+    }
+    if (!GROQ_API_KEY) {
+      return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured' }), {
+        status: 503, headers: { ...CORS, 'Content-Type': 'application/json' } });
+    }
+
     // Build messages
     const finalSystemPrompt = systemPrompt ?? '';
     const finalUserMessage = typeof userMessage === 'string'
@@ -161,34 +139,44 @@ Deno.serve(async (req) => {
       }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
     }
 
-    // Call Gemini
     const startTime = Date.now();
-    const result = await callGemini(finalSystemPrompt, redactedUserMessage);
+    const result = await groqChat(GROQ_API_KEY, {
+      model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+      messages: [
+        { role: 'system', content: finalSystemPrompt },
+        { role: 'user', content: redactedUserMessage },
+      ],
+      temperature: 0.7,
+      max_tokens: 2000,
+    });
     const latencyMs = Date.now() - startTime;
     const safeOutput = redactPII(result.content);
 
-    // Log usage (non-blocking)
+    // Log usage
     db.from('sp_ai_usage').insert({
-      user_id: user.id, agent_type: agentType, model: 'gemini-2.0-flash',
-      input_tokens: result.inputTokens, output_tokens: result.outputTokens,
-      cost_usd: result.cost, latency_ms: latencyMs,
+      user_id: user.id, agent_type: agentType, model: result.model,
+      input_tokens: Math.ceil((finalSystemPrompt + redactedUserMessage).length / 4),
+      output_tokens: Math.ceil(safeOutput.length / 4),
+      cost_usd: 0,
+      latency_ms: latencyMs,
       metadata: { context: context ?? null },
     }).then(() => {}, () => {});
 
     return new Response(JSON.stringify({
       data: {
         content: safeOutput,
-        model: 'gemini-2.0-flash',
+        model: result.model,
         usage: {
-          inputTokens: result.inputTokens, outputTokens: result.outputTokens,
-          cost: result.cost, latencyMs,
+          inputTokens: Math.ceil((finalSystemPrompt + redactedUserMessage).length / 4),
+          outputTokens: Math.ceil(safeOutput.length / 4),
+          cost: 0,
+          latencyMs,
         },
       },
     }), { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
   } catch (e) {
     console.error('AI Gateway error:', e);
-    // deno check fix (audit H3): catch vars are `unknown` under strict mode.
     return new Response(JSON.stringify({ error: (e as Error).message }), {
       status: 500, headers: { ...CORS, 'Content-Type': 'application/json' } });
   }
