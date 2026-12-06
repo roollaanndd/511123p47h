@@ -666,7 +666,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             });
           }
           if (order?.agent_id) {
-            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }) => {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
               if (agentRow?.phone && agentRow.phone !== order.client_phone) {
                 dispatchAutomatedWhatsApp({
                   phone: agentRow.phone,
@@ -878,7 +878,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             });
           }
           if (order.agent_id) {
-            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }) => {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
               if (agentRow?.phone && agentRow.phone !== order.client_phone) {
                 dispatchAutomatedWhatsApp({
                   phone: agentRow.phone,
@@ -1309,7 +1309,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             });
           }
           if (order.agent_id) {
-            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }) => {
+            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
               if (agentRow?.phone && agentRow.phone !== order.client_phone) {
                 dispatchAutomatedWhatsApp({
                   phone: agentRow.phone,

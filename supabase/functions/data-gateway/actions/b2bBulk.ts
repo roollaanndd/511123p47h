@@ -826,7 +826,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       }).then(() => {}, () => {});
 
       if (updated.client_id) {
-        db.from('sp_users').select('phone, name').eq('id', updated.client_id).maybeSingle().then(({ data: clientRow }) => {
+        db.from('sp_users').select('phone, name').eq('id', updated.client_id).maybeSingle().then(({ data: clientRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
           if (clientRow?.phone) {
             dispatchAutomatedWhatsApp({
               phone: clientRow.phone,
@@ -1065,7 +1065,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       }).then(() => {}, () => {});
 
       if (batch.client_id) {
-        db.from('sp_users').select('phone, name').eq('id', batch.client_id).maybeSingle().then(({ data: clientRow }) => {
+        db.from('sp_users').select('phone, name').eq('id', batch.client_id).maybeSingle().then(({ data: clientRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
           if (clientRow?.phone) {
             dispatchAutomatedWhatsApp({
               phone: clientRow.phone,
