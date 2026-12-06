@@ -55,7 +55,7 @@ const securityHeaders = (_req: any, res: any, next: any) => {
   next();
 };
 
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════════
 // AI GATEWAY — 6-LAYER CONSISTENCY & ANTI-LEAK SYSTEM
 // ═════════════════════════════════════════════════════════════════════════════
 // Layer 1: Response Caching — deterministic untuk FAQ
@@ -64,7 +64,7 @@ const securityHeaders = (_req: any, res: any, next: any) => {
 // Layer 4: Fact-Checking — verify AI claims vs reference data
 // Layer 5: Structured Output Validation — JSON schema enforcement
 // Layer 6: Knowledge Base Versioning — track changes, audit trail
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════════
 
 let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
 
@@ -404,9 +404,9 @@ function requireAdminSecret(req: any, res: any): boolean {
 // ─── AI Admin Engine Interval Handle ─────────────────────────────────────────
 let adminInterval: NodeJS.Timeout | null = null;
 
-// ═════════════════════════════════════════════════════════════════[...]
+// ════════════════════════════════════════════════════════════════════════════
 // MAIN SERVER
-// ══════════════════════════════════════════════════════════════════[...]
+// ════════════════════════════════════════════════════════════════════════════
 
 async function startServer() {
   const app = express();
@@ -421,7 +421,7 @@ async function startServer() {
   app.post('/api/aistudio-test', async (req, res) => {
     if (!requireAdminSecret(req, res)) return;
 
-    // Rate limit: this endpoint calls a paid Groq API on the operator's key.
+    // Rate limit: this endpoint calls a paid Gemini API on the operator's key.
     try {
       const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
       if (!checkRateLimit(clientIp, 10)) {
@@ -439,7 +439,7 @@ async function startServer() {
 
       if (!GROQ_API_KEY) {
         return res.status(503).json({
-          error: 'Google AI Studio belum terhubung. Set GROQ_API_KEY terlebih dahulu.',
+          error: 'Layanan AI belum dikonfigurasi. Set GROQ_API_KEY terlebih dahulu.',
         });
       }
 
@@ -469,7 +469,7 @@ async function startServer() {
       }
 
       if (!GROQ_API_KEY) {
-        return res.status(503).json({ error: 'AI service not available. Groq SDK tidak ditemukan di environment ini.' });
+        return res.status(503).json({ error: 'AI service not available. GROQ_API_KEY tidak ditemukan di environment ini.' });
       }
 
       // Rate limit
@@ -540,16 +540,15 @@ async function startServer() {
       const temperature = TEMPERATURE_MAP[agentType] ?? TEMPERATURE_MAP.default;
 
       const startTime = Date.now();
-      const result = await groqChat(GROQ_API_KEY, {
+      const groqResult = await groqChat(GROQ_API_KEY, {
         model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
         messages,
         temperature,
         max_tokens: 900,
-        ...(lastRound ? {} : {}), // groqChat handles tool_choice internally if we pass tools
       });
 
       const latencyMs = Date.now() - startTime;
-      let responseContent = result.content;
+      let responseContent = groqResult.content;
 
       // ─── Layer 2: Post-LLM Validation ──────────────────────────────────
       const allWarnings: string[] = [];
@@ -587,6 +586,15 @@ async function startServer() {
         allWarnings.push(...factCheckResult.warnings);
       }
 
+      // ─── Layer 5: Structured output validation (if expectedSchema provided) ──
+      if (expectedSchema) {
+        const validation = validateJSONOutput(responseContent, expectedSchema);
+        if (!validation.valid) {
+          console.warn(`[AI Gateway] JSON validation failed: ${validation.error}`);
+          allWarnings.push(`JSON_VALIDATION: ${validation.error}`);
+        }
+      }
+
       // Final PII redaction (double-check)
       const safeOutput = redactPII(responseContent);
 
@@ -608,11 +616,11 @@ async function startServer() {
       res.json({
         data: {
           content: safeOutput,
-          model: result.model ?? 'llama-3.1-8b-instant',
+          model: groqResult.model ?? 'llama-3.1-8b-instant',
           cached: false,
           usage: {
             inputTokens: Math.ceil(JSON.stringify(messages).length / 4),
-            outputTokens: Math.ceil(safeOutput.length / 4),
+            outputTokens: Math.ceil(responseContent.length / 4),
             cost: 0,
             latencyMs,
           },
