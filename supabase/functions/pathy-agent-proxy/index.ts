@@ -20,10 +20,10 @@ import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { wrapUserContent } from '../_shared/promptSafety.ts';
 import { turnDisclaimer } from '../pathy-agent/disclaimers.ts';
 import { logPathyError } from '../_shared/pathyErrors.ts';
+import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
 
 const MAX_MESSAGE_CHARS = 2000;
 const HOURLY_LIMIT = 60;
-const PROXY_TIMEOUT_MS = 45000;
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -82,102 +82,43 @@ Deno.serve(async (req) => {
   const userMessage = String(body?.message ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
   if (!userMessage) return json({ error: 'Pesan kosong.' }, 400);
 
-  const OPENCODE_URL = Deno.env.get('OPENCODE_API_URL') ?? Deno.env.get('OPENCODE_URL') ?? '';
-  const OPENCODE_KEY = Deno.env.get('OPENCODE_API_KEY') ?? Deno.env.get('OPENCODE_KEY') ?? '';
-  const OPENCODE_MODEL = Deno.env.get('OPENCODE_MODEL') ?? 'big-pickle';
-
-  if (!OPENCODE_URL || !OPENCODE_KEY) {
-    // Fallback to pathy-agent
-    try {
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/pathy-agent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-      });
-      const data = await resp.json().catch(() => ({}));
-      return new Response(JSON.stringify(data), { status: resp.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-    } catch (e) {
-      console.error('proxy fallback to pathy-agent failed:', e);
-      return json({ error: 'Asisten Pathy sedang tidak tersedia.' }, 502);
-    }
+  let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
+  if (!GROQ_API_KEY) {
+    const { data } = await db.rpc('get_app_secret', { secret_name: 'GROQ_API_KEY' });
+    GROQ_API_KEY = data ?? '';
+  }
+  if (!GROQ_API_KEY) {
+    return json({ error: 'Layanan AI belum dikonfigurasi.' }, 503);
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), PROXY_TIMEOUT_MS);
-
   try {
-    // OpenCode-compatible chat completion with safety rails
-    const res = await fetch(`${OPENCODE_URL.replace(/\/$/, '')}/v1/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${OPENCODE_KEY}`,
-      },
-      body: JSON.stringify({
-        model: OPENCODE_MODEL,
-        messages: [
-          {
-            role: 'system',
-            content: `Kamu adalah Pathy, asisten AI SurePath.
+    const res = await groqChat(GROQ_API_KEY, {
+      model: 'llama-3.1-8b-instant',
+      messages: [
+        {
+          role: 'system',
+          content: `Kamu adalah Pathy, asisten AI SurePath.
 Aturan wajib:
 - Hanya menjawab terkait asuransi dan layanan SurePath.
 - Jangan pernah memproses pembayaran, mencairkan dana, mengubah polis/klaim.
 - Selalu berikan indikasi, bukan keputusan final untuk klaim/jaminan.
 - Gunakan data yang tersedia via tools yang diizinkan saja.
 - Role pengguna: ${role}.`,
-          },
-          {
-            role: 'user',
-            content: wrapUserContent(userMessage),
-          },
-        ],
-        max_tokens: 900,
-        temperature: 0.4,
-        // Tool allowlist will be enforced server-side; keep minimal
-        tools: [],
-        tool_choice: 'none',
-      }),
-      signal: controller.signal,
+        },
+        {
+          role: 'user',
+          content: wrapUserContent(userMessage),
+        },
+      ],
+      temperature: 0.4,
+      max_tokens: 900,
+      tools: [],
+      tool_choice: 'none',
     });
 
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      // Status upstream dicatat sebelum jatuh ke fallback: kalau fallback ikut
-      // gagal, penyebab aslinya tetap terlihat di sp_pathy_errors.
-      await logPathyError(db, {
-        source: 'proxy', code: 'UPSTREAM_ERROR', httpStatus: res.status, route: 'pathy-agent-proxy',
-        detail: `OpenCode rejected the turn (HTTP ${res.status})`, userId: ownerId, userEmail: email,
-      });
-      // Fallback on error
-      try {
-        const resp = await fetch(`${SUPABASE_URL}/functions/v1/pathy-agent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(body),
-        });
-        const data = await resp.json().catch(() => ({}));
-        return new Response(JSON.stringify(data), { status: resp.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-      } catch {
-        return json({ error: 'Asisten AI sedang tidak tersedia.' }, 502);
-      }
-    }
-
-    const payload = await res.json().catch(() => ({}));
-    const reply = String(payload?.choices?.[0]?.message?.content ?? '').trim();
+    const reply = res.content.trim();
     if (!reply) {
-      // Fallback
-      try {
-        const resp = await fetch(`${SUPABASE_URL}/functions/v1/pathy-agent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(body),
-        });
-        const data = await resp.json().catch(() => ({}));
-        return new Response(JSON.stringify(data), { status: resp.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-      } catch {
-        return json({ error: 'AI tidak memberikan jawaban.' }, 502);
-      }
+      return json({ error: 'AI tidak memberikan jawaban.' }, 502);
     }
 
     const toolsUsed: string[] = [];
@@ -188,28 +129,15 @@ Aturan wajib:
         cards,
         toolsUsed,
         disclaimer: turnDisclaimer(reply, toolsUsed),
-        source: 'opencode-proxy',
+        source: 'groq-proxy',
       },
     });
   } catch (e) {
-    clearTimeout(timeoutId);
     console.error('pathy-agent-proxy error:', e);
     await logPathyError(db, {
-      source: 'proxy', code: e instanceof Error && e.name === 'AbortError' ? 'TIMEOUT' : 'INTERNAL',
-      httpStatus: 500, route: 'pathy-agent-proxy',
+      source: 'proxy', code: 'INTERNAL', httpStatus: 500, route: 'pathy-agent-proxy',
       detail: e instanceof Error ? e.message : String(e), userId: ownerId, userEmail: email,
     });
-    // Fallback
-    try {
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/pathy-agent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-      });
-      const data = await resp.json().catch(() => ({}));
-      return new Response(JSON.stringify(data), { status: resp.status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-    } catch {
-      return json({ error: 'Terjadi gangguan pada asisten AI.' }, 500);
-    }
+    return json({ error: 'Terjadi gangguan pada asisten AI.' }, 500);
   }
 });
