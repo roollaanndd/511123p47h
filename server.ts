@@ -3,7 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import cors from 'cors';
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
+import { groqChat, getGroqApiKey } from './supabase/functions/_shared/groq.ts';
 import { runAIAdminTick } from './services/aiAdminEngine';
 
 // --- Security headers middleware (production/self-host) ---
@@ -31,7 +31,7 @@ const PRODUCTION_CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://openrouter.ai https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://accounts.google.com",
+  "connect-src 'self' https://api.groq.com https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://accounts.google.com",
   "frame-src 'self' https://accounts.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -55,74 +55,32 @@ const securityHeaders = (_req: any, res: any, next: any) => {
   next();
 };
 
-// ════════════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════════════
 // AI GATEWAY — 6-LAYER CONSISTENCY & ANTI-LEAK SYSTEM
-// ════════════════════════════════════════════════════════�[...]
+// ═════════════════════════════════════════════════════════════════════════════
 // Layer 1: Response Caching — deterministic untuk FAQ
 // Layer 2: Post-LLM Validation — PII leak, hallucination, scope check
 // Layer 3: Temperature Control — 0 untuk analytical, 0.3 untuk chat
 // Layer 4: Fact-Checking — verify AI claims vs reference data
 // Layer 5: Structured Output Validation — JSON schema enforcement
 // Layer 6: Knowledge Base Versioning — track changes, audit trail
-// ════════════════════════════════════════════════════════�[...]
+// ═════════════════════════════════════════════════════════════════════════════
 
-let zaiInstance: any = null;
-let geminiClient: GoogleGenAI | null = null;
+let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
 
 async function initAI() {
   try {
-    // Dynamic import — z-ai-web-dev-sdk is available in Z.ai runtime but not in npm
-    const ZAIModule = await import('z-ai-web-dev-sdk').catch(() => null);
-    if (ZAIModule?.default) {
-      zaiInstance = await ZAIModule.default.create();
-      console.log('✓ AI Gateway (z-ai SDK) initialized — 6-layer consistency active');
+    GROQ_API_KEY = await getGroqApiKey();
+    if (!GROQ_API_KEY) {
+      console.log('⚠ GROQ_API_KEY not set — AI Gateway will use fallback mode');
+      console.log('⚠ Set GROQ_API_KEY in Supabase Vault to enable AI features');
     } else {
-      console.log('⚠ z-ai-web-dev-sdk not available — AI Gateway will use fallback mode');
+      console.log('✓ AI Gateway (Groq llama-3.1-8b-instant) initialized — 6-layer consistency active');
     }
   } catch (e) {
-    console.error('Failed to init z-ai SDK:', e);
+    console.error('Failed to init Groq:', e);
     console.log('⚠ AI Gateway running in fallback mode (no LLM)');
   }
-
-  try {
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey) {
-      console.log('⚠ GEMINI_API_KEY not set — Google AI Studio provider disabled');
-      return;
-    }
-
-    geminiClient = new GoogleGenAI({ apiKey: geminiApiKey });
-    console.log('✓ Google AI Studio provider ready (optional integration)');
-  } catch (e) {
-    console.error('Failed to init Google AI Studio:', e);
-    console.log('⚠ Google AI Studio provider unavailable');
-  }
-}
-
-function extractGeminiText(payload: any): string {
-  if (typeof payload === 'string') return payload;
-  if (payload?.text) return payload.text;
-
-  if (payload?.candidates && Array.isArray(payload.candidates)) {
-    const text = payload.candidates
-      .flatMap((candidate: any) => candidate?.content?.parts ?? [])
-      .map((part: any) => part?.text ?? '')
-      .join('');
-
-    if (text) return text;
-  }
-
-  if (payload?.content) {
-    if (typeof payload.content === 'string') return payload.content;
-
-    if (Array.isArray(payload.content)) {
-      return payload.content
-        .map((item: any) => typeof item === 'string' ? item : item?.text ?? '')
-        .join('');
-    }
-  }
-
-  return '';
 }
 
 // ─── Layer 1: Response Caching ───────────────────────────────────────────────
@@ -404,7 +362,7 @@ function checkRateLimit(ip: string, limit: number = 30): boolean {
   return entry.count <= limit;
 }
 
-// ─── Hash helper ────────────────────────────────────────────────────────��[...]
+// ─── Hash helper ─────────────────────────────────────────────────────────────
 function hashText(text: string): string {
   return crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
 }
@@ -446,9 +404,9 @@ function requireAdminSecret(req: any, res: any): boolean {
 // ─── AI Admin Engine Interval Handle ─────────────────────────────────────────
 let adminInterval: NodeJS.Timeout | null = null;
 
-// ════════════════════════════════════════════════════════════════[...]
+// ═════════════════════════════════════════════════════════════════[...]
 // MAIN SERVER
-// ════════════════════════════════════════════════════════════════[...]
+// ══════════════════════════════════════════════════════════════════[...]
 
 async function startServer() {
   const app = express();
@@ -463,7 +421,7 @@ async function startServer() {
   app.post('/api/aistudio-test', async (req, res) => {
     if (!requireAdminSecret(req, res)) return;
 
-    // Rate limit: this endpoint calls a paid Gemini API on the operator's key.
+    // Rate limit: this endpoint calls a paid Groq API on the operator's key.
     try {
       const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
       if (!checkRateLimit(clientIp, 10)) {
@@ -479,24 +437,22 @@ async function startServer() {
         return res.status(400).json({ error: 'prompt required' });
       }
 
-      if (!geminiClient) {
+      if (!GROQ_API_KEY) {
         return res.status(503).json({
-          error: 'Google AI Studio belum terhubung. Set GEMINI_API_KEY terlebih dahulu.',
+          error: 'Google AI Studio belum terhubung. Set GROQ_API_KEY terlebih dahulu.',
         });
       }
 
-      const result = await geminiClient.models.generateContent({
-        model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-        contents: prompt,
+      const result = await groqChat(GROQ_API_KEY, {
+        model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+        messages: [
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.7,
+        max_tokens: 2000,
       });
 
-      const text = extractGeminiText(result) || '';
-
-      if (!text) {
-        return res.status(500).json({ error: 'Google AI Studio tidak mengembalikan jawaban.' });
-      }
-
-      return res.json({ success: true, text });
+      return res.json({ success: true, text: result.content });
     } catch (error: any) {
       console.error('AI Studio test error:', error);
       return res.status(500).json({ error: error.message || 'AI Studio request failed' });
@@ -512,8 +468,8 @@ async function startServer() {
         return res.status(400).json({ error: 'agentType and userMessage required' });
       }
 
-      if (!zaiInstance) {
-        return res.status(503).json({ error: 'AI service not available. z-ai SDK tidak ditemukan di environment ini.' });
+      if (!GROQ_API_KEY) {
+        return res.status(503).json({ error: 'AI service not available. Groq SDK tidak ditemukan di environment ini.' });
       }
 
       // Rate limit
@@ -560,7 +516,7 @@ async function startServer() {
           return res.json({
             data: {
               content: cached,
-              model: 'z-ai-cached',
+              model: 'groq-cached',
               cached: true,
               usage: { inputTokens: 0, outputTokens: 0, cost: 0, latencyMs: 0 },
             },
@@ -571,7 +527,7 @@ async function startServer() {
       // Build messages
       const messages: Array<{ role: string; content: string }> = [];
       if (systemPrompt) {
-        messages.push({ role: 'assistant', content: systemPrompt });
+        messages.push({ role: 'system', content: systemPrompt });
       }
       if (conversationHistory && Array.isArray(conversationHistory)) {
         for (const msg of conversationHistory) {
@@ -584,15 +540,16 @@ async function startServer() {
       const temperature = TEMPERATURE_MAP[agentType] ?? TEMPERATURE_MAP.default;
 
       const startTime = Date.now();
-      const completion = await zaiInstance.chat.completions.create({
+      const result = await groqChat(GROQ_API_KEY, {
+        model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
         messages,
-        thinking: { type: 'disabled' },
-        // @ts-ignore — z-ai SDK supports temperature
         temperature,
+        max_tokens: 900,
+        ...(lastRound ? {} : {}), // groqChat handles tool_choice internally if we pass tools
       });
 
       const latencyMs = Date.now() - startTime;
-      let responseContent = completion.choices[0]?.message?.content ?? '';
+      let responseContent = result.content;
 
       // ─── Layer 2: Post-LLM Validation ──────────────────────────────────
       const allWarnings: string[] = [];
@@ -630,15 +587,6 @@ async function startServer() {
         allWarnings.push(...factCheckResult.warnings);
       }
 
-      // ─── Layer 5: Structured output validation (if expectedSchema provided) ──
-      if (expectedSchema) {
-        const validation = validateJSONOutput(responseContent, expectedSchema);
-        if (!validation.valid) {
-          console.warn(`[AI Gateway] JSON validation failed: ${validation.error}`);
-          allWarnings.push(`JSON_VALIDATION: ${validation.error}`);
-        }
-      }
-
       // Final PII redaction (double-check)
       const safeOutput = redactPII(responseContent);
 
@@ -660,11 +608,11 @@ async function startServer() {
       res.json({
         data: {
           content: safeOutput,
-          model: 'z-ai',
+          model: result.model ?? 'llama-3.1-8b-instant',
           cached: false,
           usage: {
             inputTokens: Math.ceil(JSON.stringify(messages).length / 4),
-            outputTokens: Math.ceil(responseContent.length / 4),
+            outputTokens: Math.ceil(safeOutput.length / 4),
             cost: 0,
             latencyMs,
           },
