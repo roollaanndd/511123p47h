@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 
 // ─── Doku Webhook ─────────────────────────────────────────────────────────────
 //
@@ -157,7 +158,7 @@ Deno.serve(async (req) => {
     if (status === 'PAID' && payment.order_id) {
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, agent_id, insurer_id, ai_score, ai_verdict, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
         .eq('id', payment.order_id)
         .single();
 
@@ -254,22 +255,61 @@ Deno.serve(async (req) => {
           });
         }
 
+        const paidFmt = `Rp ${actualPaid.toLocaleString('id-ID')}`;
+
+        // Operations Autopilot Phase 2 — (1) Automated WA to Agent
         if (order.agent_id) {
           const { data: agentUser } = await supabase
             .from('sp_users')
-            .select('phone')
+            .select('name, phone')
             .eq('id', order.agent_id)
             .single();
 
           if (agentUser?.phone) {
-            const waMsg = `✅ *Pembayaran Diterima*\n\nOrder ${order.order_number ?? ''} untuk ${order.client_name ?? 'klien'} telah dibayar.\nProses review sedang berjalan.\n\nPT Ruang Proteksi Indonesia`;
-            await fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
-              },
-              body: JSON.stringify({ phone: agentUser.phone, message: waMsg, event_type: 'PAYMENT_CONFIRMED' }),
+            dispatchAutomatedWhatsApp({
+              phone: String(agentUser.phone),
+              contact_name: String(agentUser.name ?? 'Mitra SurePath'),
+              event_type: 'PAYMENT_CONFIRMED',
+              template_params: [String(order.order_number ?? ''), String(order.client_name ?? 'Nasabah'), paidFmt],
+              message: `✅ *Pembayaran Lunas — ${order.order_number ?? ''}*\n\nPremi ${order.product_name ?? 'asuransi'} atas nama *${order.client_name ?? 'Nasabah'}* senilai *${paidFmt}* telah diterima.\nPaket underwriting sedang diteruskan ke penanggung.\n\nPT Ruang Proteksi Indonesia`,
+            });
+          }
+        }
+
+        // Operations Autopilot Phase 2 — (2) Automated WA receipt to Customer
+        if (order.client_phone) {
+          dispatchAutomatedWhatsApp({
+            phone: String(order.client_phone),
+            contact_name: String(order.client_name ?? 'Nasabah SurePath'),
+            event_type: 'PAYMENT_CONFIRMED',
+            template_params: [String(order.order_number ?? ''), String(order.client_name ?? 'Nasabah'), paidFmt],
+            message: `🛡️ *Pembayaran Premi Diterima!*\n\nHalo ${order.client_name ?? 'Nasabah'}, pembayaran premi ${order.product_name ?? 'asuransi'} (*${order.order_number ?? ''}*) sebesar *${paidFmt}* telah kami terima.\nTim kami & pihak asuransi sedang memproses penerbitan e-Polis Anda.\n\nPT Ruang Proteksi Indonesia`,
+          });
+        }
+
+        // Operations Autopilot Phase 2 — (3) Auto-Route clean paid orders directly to Insurer PIC via WA
+        const aiClean = order.ai_score == null || (Number(order.ai_score) >= 80 && order.ai_verdict !== 'REJECTED');
+        if (aiClean && order.insurer_id && reviewUrl) {
+          const { data: insurerRow } = await supabase
+            .from('sp_insurers')
+            .select('name, pic_name, pic_phone, contact_whatsapp')
+            .eq('id', order.insurer_id)
+            .maybeSingle();
+
+          const insurerWa = insurerRow?.contact_whatsapp || insurerRow?.pic_phone;
+          if (insurerWa) {
+            dispatchAutomatedWhatsApp({
+              phone: String(insurerWa),
+              contact_name: String(insurerRow?.pic_name || insurerRow?.name || 'PIC Asuransi'),
+              event_type: 'INSURER_FOLLOWUP',
+              template_params: [String(insurerRow?.name ?? order.insurer_name ?? 'Asuransi'), String(order.order_number ?? ''), String(order.client_name ?? 'Nasabah')],
+              message: `📋 *Pengajuan Polis Lunas Siap Review — SurePath*\n\nHalo tim *${insurerRow?.name ?? order.insurer_name ?? 'Asuransi'}*, order baru telah lunas & lolos verifikasi awal:\n• No. Order: *${order.order_number ?? ''}*\n• Produk: ${order.product_name ?? '-'}\n• Nasabah: ${order.client_name ?? '-'}\n• Premi Lunas: *${paidFmt}*${order.ai_score != null ? `\n• Skor Pathy AI: *${order.ai_score}/100*` : ''}\n\nLink review & terbitkan polis:\n${reviewUrl}\n\nPT Ruang Proteksi Indonesia`,
+            });
+            await supabase.from('sp_insurer_activity_log').insert({
+              insurer_id: order.insurer_id,
+              order_id: payment.order_id,
+              action: 'AUTO_DISPATCHED_AFTER_PAYMENT',
+              details: { order_number: order.order_number, paid_amount: actualPaid, ai_score: order.ai_score ?? null },
             }).then(() => {}, () => {});
           }
         }
@@ -444,130 +484,145 @@ Deno.serve(async (req) => {
           }
         }
       }
+    }
 
-      if (status === 'PAID' && payment.batch_id) {
-        const { data: batch } = await supabase
-          .from('sp_b2b_batches')
-          .select('id, batch_number, client_id, company_name, item_count, total_amount, status')
-          .eq('id', payment.batch_id)
-          .single();
+    if (status === 'PAID' && payment.batch_id) {
+      const { data: batch } = await supabase
+        .from('sp_b2b_batches')
+        .select('id, batch_number, client_id, company_name, item_count, total_amount, status')
+        .eq('id', payment.batch_id)
+        .single();
 
-        const expectedAmount = Number(batch?.total_amount ?? 0);
-        const actualPaid = Number(paidAmount ?? 0);
+      const expectedAmount = Number(batch?.total_amount ?? 0);
+      const actualPaid = Number(paidAmount ?? 0);
 
-        if (batch?.status === 'CANCELLED') {
-          await supabase.from('sp_admin_notifications').insert({
-            type: 'B2B_PAID_AFTER_CANCEL',
-            title: `Pembayaran masuk untuk batch yang dibatalkan — ${batch.batch_number ?? ''}`,
-            body: `Batch ${batch.batch_number ?? payment.batch_id} sudah dibatalkan tetapi invoice-nya dibayar Rp ${actualPaid.toLocaleString('id-ID')}. Perlu refund atau penerbitan ulang.`,
-            metadata: { batch_id: batch.id, amount: actualPaid, doku_invoice_id: payload?.invoiceId ?? null },
-            read: false,
-          });
-          return new Response('ok', { status: 200, headers: CORS });
-        }
-        const amountMismatch = batch && Math.abs(actualPaid - expectedAmount) > 100;
+      if (batch?.status === 'CANCELLED') {
+        await supabase.from('sp_admin_notifications').insert({
+          type: 'B2B_PAID_AFTER_CANCEL',
+          title: `Pembayaran masuk untuk batch yang dibatalkan — ${batch.batch_number ?? ''}`,
+          body: `Batch ${batch.batch_number ?? payment.batch_id} sudah dibatalkan tetapi invoice-nya dibayar Rp ${actualPaid.toLocaleString('id-ID')}. Perlu refund atau penerbitan ulang.`,
+          metadata: { batch_id: batch.id, amount: actualPaid, doku_invoice_id: payload?.invoiceId ?? null },
+          read: false,
+        });
+        return new Response('ok', { status: 200, headers: CORS });
+      }
+      const amountMismatch = batch && Math.abs(actualPaid - expectedAmount) > 100;
 
-        if (amountMismatch) {
-          console.error(`Amount mismatch for batch ${payment.batch_id}: expected ${expectedAmount}, paid ${actualPaid}`);
-          await supabase.from('sp_admin_notifications').insert({
-            type:     'PAYMENT_AMOUNT_MISMATCH',
-            title:    `Mismatch Pembayaran Batch B2B – ${batch?.batch_number ?? ''}`,
-            body:     `Dibayar Rp ${actualPaid.toLocaleString('id-ID')}, seharusnya Rp ${expectedAmount.toLocaleString('id-ID')}. Batch memerlukan review manual.`,
-            metadata: { batch_id: payment.batch_id, expected: expectedAmount, paid: actualPaid },
-            read:     false,
-          });
-          return new Response('ok', { status: 200, headers: CORS });
-        }
-
-        await supabase
-          .from('sp_b2b_batches')
-          .update({ status: 'PAID', updated_at: new Date().toISOString() })
-          .eq('id', payment.batch_id)
-          .in('status', ['SUBMITTED', 'INVOICED']);
-
-        await supabase
-          .from('sp_b2b_batch_items')
-          .update({ status: 'READY', updated_at: new Date().toISOString() })
-          .eq('batch_id', payment.batch_id)
-          .eq('status', 'PENDING');
-
-        if (batch) {
-          await supabase.from('sp_admin_notifications').insert({
-            type:     'B2B_BULK_PAID',
-            title:    `Pembayaran Batch B2B Diterima – ${batch.batch_number ?? ''}`,
-            body:     `${batch.company_name ?? 'Klien B2B'} telah membayar premi TLO massal untuk ${batch.item_count} unit. Batch siap diterbitkan polisnya.`,
-            metadata: { batch_id: batch.id, amount: paidAmount, payment_method: paymentMethod },
-            read:     false,
-          });
-
-          await supabase.from('sp_notifications').insert({
-            agent_id: batch.client_id,
-            type:     'B2B_BULK_PAID_CLIENT',
-            title:    `Pembayaran diterima — ${batch.batch_number ?? ''}`,
-            body:     `Pembayaran Rp ${actualPaid.toLocaleString('id-ID')} untuk ${batch.item_count} unit telah kami terima. Polis akan diterbitkan setelah dokumen dari penanggung kami terima.`,
-            metadata: { batch_id: batch.id, amount: actualPaid, payment_method: paymentMethod, link: 'b2b' },
-            read:     false,
-          });
-
-          logB2BActivity(supabase, {
-            clientId: batch.client_id,
-            batchId: batch.id,
-            batchNumber: batch.batch_number,
-            actorRole: 'SYSTEM',
-            actorEmail: null,
-            action: 'bulk_paid',
-            summary: `${batch.company_name ?? 'Klien B2B'} melunasi ${batch.batch_number} senilai Rp ${actualPaid.toLocaleString('id-ID')} (${batch.item_count} unit).`,
-            detail: { amount: actualPaid, payment_method: paymentMethod, doku_invoice_id: payload?.invoiceId ?? null },
-            ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
-            userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
-          });
-        }
-
+      if (amountMismatch) {
+        console.error(`Amount mismatch for batch ${payment.batch_id}: expected ${expectedAmount}, paid ${actualPaid}`);
+        await supabase.from('sp_admin_notifications').insert({
+          type:     'PAYMENT_AMOUNT_MISMATCH',
+          title:    `Mismatch Pembayaran Batch B2B – ${batch?.batch_number ?? ''}`,
+          body:     `Dibayar Rp ${actualPaid.toLocaleString('id-ID')}, seharusnya Rp ${expectedAmount.toLocaleString('id-ID')}. Batch memerlukan review manual.`,
+          metadata: { batch_id: payment.batch_id, expected: expectedAmount, paid: actualPaid },
+          read:     false,
+        });
         return new Response('ok', { status: 200, headers: CORS });
       }
 
-      if (status === 'EXPIRED' && payment.order_id) {
-        const { data: order } = await supabase
-          .from('sp_policy_orders')
-          .select('agent_id, order_number, product_name, client_name')
-          .eq('id', payment.order_id)
-          .single();
+      await supabase
+        .from('sp_b2b_batches')
+        .update({ status: 'PAID', updated_at: new Date().toISOString() })
+        .eq('id', payment.batch_id)
+        .in('status', ['SUBMITTED', 'INVOICED']);
 
-        if (order?.agent_id) {
-          await supabase.from('sp_notifications').insert({
-            agent_id: order.agent_id,
-            type:     'SYSTEM',
-            title:    `Invoice Kadaluarsa – ${order.order_number ?? ''}`,
-            body:     `Invoice pembayaran untuk ${order.client_name} telah kadaluarsa. Buat invoice baru jika diperlukan.`,
-            metadata: { link: 'quotes', order_id: payment.order_id },
-            read:     false,
+      await supabase
+        .from('sp_b2b_batch_items')
+        .update({ status: 'READY', updated_at: new Date().toISOString() })
+        .eq('batch_id', payment.batch_id)
+        .eq('status', 'PENDING');
+
+      if (batch) {
+        await supabase.from('sp_admin_notifications').insert({
+          type:     'B2B_BULK_PAID',
+          title:    `Pembayaran Batch B2B Diterima – ${batch.batch_number ?? ''}`,
+          body:     `${batch.company_name ?? 'Klien B2B'} telah membayar premi TLO massal untuk ${batch.item_count} unit. Batch siap diterbitkan polisnya.`,
+          metadata: { batch_id: batch.id, amount: paidAmount, payment_method: paymentMethod },
+          read:     false,
+        });
+
+        await supabase.from('sp_notifications').insert({
+          agent_id: batch.client_id,
+          type:     'B2B_BULK_PAID_CLIENT',
+          title:    `Pembayaran diterima — ${batch.batch_number ?? ''}`,
+          body:     `Pembayaran Rp ${actualPaid.toLocaleString('id-ID')} untuk ${batch.item_count} unit telah kami terima. Polis akan diterbitkan setelah dokumen dari penanggung kami terima.`,
+          metadata: { batch_id: batch.id, amount: actualPaid, payment_method: paymentMethod, link: 'b2b' },
+          read:     false,
+        });
+
+        // Operations Autopilot Phase 2 — Automated WA confirmation to B2B PIC
+        const { data: b2bUser } = await supabase
+          .from('sp_users')
+          .select('name, phone')
+          .eq('id', batch.client_id)
+          .maybeSingle();
+        if (b2bUser?.phone) {
+          dispatchAutomatedWhatsApp({
+            phone: String(b2bUser.phone),
+            contact_name: String(b2bUser.name ?? batch.company_name ?? 'Klien B2B'),
+            event_type: 'PAYMENT_CONFIRMED',
+            message: `✅ *Pembayaran Batch B2B Lunas — ${batch.batch_number ?? ''}*\n\nHalo ${batch.company_name ?? 'Mitra B2B'}, pembayaran sebesar *Rp ${actualPaid.toLocaleString('id-ID')}* untuk *${batch.item_count} unit* telah kami terima.\nSeluruh unit siap diterbitkan polisnya oleh penanggung.\n\nPT Ruang Proteksi Indonesia`,
           });
         }
+
+        logB2BActivity(supabase, {
+          clientId: batch.client_id,
+          batchId: batch.id,
+          batchNumber: batch.batch_number,
+          actorRole: 'SYSTEM',
+          actorEmail: null,
+          action: 'bulk_paid',
+          summary: `${batch.company_name ?? 'Klien B2B'} melunasi ${batch.batch_number} senilai Rp ${actualPaid.toLocaleString('id-ID')} (${batch.item_count} unit).`,
+          detail: { amount: actualPaid, payment_method: paymentMethod, doku_invoice_id: payload?.invoiceId ?? null },
+          ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+          userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
+        });
       }
 
-      if (status === 'EXPIRED' && payment.batch_id) {
-        const reverted = await supabase
-          .from('sp_b2b_batches')
-          .update({ status: 'SUBMITTED', updated_at: new Date().toISOString() })
-          .eq('id', payment.batch_id)
-          .eq('status', 'INVOICED')
-          .select('id, batch_number, client_id, company_name')
-          .maybeSingle();
+      return new Response('ok', { status: 200, headers: CORS });
+    }
 
-        if (reverted.data) {
-          logB2BActivity(supabase, {
-            clientId: reverted.data.client_id,
-            batchId: reverted.data.id,
-            batchNumber: reverted.data.batch_number,
-            actorRole: 'SYSTEM',
-            actorEmail: null,
-            action: 'bulk_invoice_expired',
-            summary: `Invoice ${reverted.data.batch_number} kadaluarsa; batch dikembalikan ke SUBMITTED agar bisa ditagih ulang.`,
-            detail: { doku_invoice_id: payload?.invoiceId ?? null },
-            ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
-            userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
-          });
-        }
+    if (status === 'EXPIRED' && payment.order_id) {
+      const { data: order } = await supabase
+        .from('sp_policy_orders')
+        .select('agent_id, order_number, product_name, client_name')
+        .eq('id', payment.order_id)
+        .single();
+
+      if (order?.agent_id) {
+        await supabase.from('sp_notifications').insert({
+          agent_id: order.agent_id,
+          type:     'SYSTEM',
+          title:    `Invoice Kadaluarsa – ${order.order_number ?? ''}`,
+          body:     `Invoice pembayaran untuk ${order.client_name} telah kadaluarsa. Buat invoice baru jika diperlukan.`,
+          metadata: { link: 'quotes', order_id: payment.order_id },
+          read:     false,
+        });
+      }
+    }
+
+    if (status === 'EXPIRED' && payment.batch_id) {
+      const reverted = await supabase
+        .from('sp_b2b_batches')
+        .update({ status: 'SUBMITTED', updated_at: new Date().toISOString() })
+        .eq('id', payment.batch_id)
+        .eq('status', 'INVOICED')
+        .select('id, batch_number, client_id, company_name')
+        .maybeSingle();
+
+      if (reverted.data) {
+        logB2BActivity(supabase, {
+          clientId: reverted.data.client_id,
+          batchId: reverted.data.id,
+          batchNumber: reverted.data.batch_number,
+          actorRole: 'SYSTEM',
+          actorEmail: null,
+          action: 'bulk_invoice_expired',
+          summary: `Invoice ${reverted.data.batch_number} kadaluarsa; batch dikembalikan ke SUBMITTED agar bisa ditagih ulang.`,
+          detail: { doku_invoice_id: payload?.invoiceId ?? null },
+          ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+          userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
+        });
       }
     }
 
