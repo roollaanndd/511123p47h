@@ -1,10 +1,9 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import exifr from 'npm:exifr@7.1.3';
-import { Image } from 'npm:imagescript@1.3.0';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { inspectWithPrompt } from '../_shared/pathyVision.ts';
+import { resolveAiProvider } from '../_shared/aiProvider.ts';
 
 // ─── Claim Photo Forensics + Fraud Detection ─────────────────────────────────
 //
@@ -119,6 +118,7 @@ function json(body: unknown, status: number, cors: Record<string, string>): Resp
 // meant to catch deliberate cropping/heavy edits, which the AI pass covers.
 async function computeAverageHash(bytes: Uint8Array): Promise<bigint | null> {
   try {
+    const { Image } = await import('npm:imagescript@1.3.0');
     const img = await Image.decode(bytes);
     img.resize(8, 8);
     img.saturation(0); // greyscale
@@ -156,6 +156,7 @@ function hammingDistance(a: bigint, b: bigint): number {
 
 async function extractExif(bytes: Uint8Array): Promise<ForensicExif> {
   try {
+    const { default: exifr } = await import('npm:exifr@7.1.3');
     const data = await exifr.parse(bytes, { gps: true, pick: ['DateTimeOriginal', 'CreateDate', 'Software', 'Model', 'Make', 'latitude', 'longitude'] });
     if (!data) return { hasExif: false };
     const captureTimestamp = data.DateTimeOriginal ?? data.CreateDate;
@@ -252,13 +253,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    let openRouterKey = Deno.env.get('OPENROUTER_KEY') ?? '';
-    if (!openRouterKey) {
-      const { data } = await db.rpc('get_app_secret', { secret_name: 'OPENROUTER_KEY' });
-      openRouterKey = data ?? '';
-    }
-    if (!openRouterKey) {
-      console.error('OPENROUTER_KEY not configured for analyze-claim-photos');
+    const providerCfg = await resolveAiProvider(db);
+    if (!providerCfg) {
+      console.error('GROQ_API_KEY / OPENROUTER_KEY not configured for analyze-claim-photos');
       return json({ success: false, error: 'AI service not configured' }, 503, CORS);
     }
 
@@ -326,7 +323,7 @@ Deno.serve(async (req) => {
         // v2.8.0 — panggilan vision lewat SATU mesin vision Pathy
         // (_shared/pathyVision.ts), sesuai arahan pemilik: semua fitur AI foto
         // memakai Pathy. Kegagalan tetap ditandai UNANALYZED — tidak fail-open.
-        const parsed = await inspectWithPrompt(openRouterKey, photoUrl, DAMAGE_FRAUD_PROMPT);
+        const parsed = await inspectWithPrompt(providerCfg, photoUrl, DAMAGE_FRAUD_PROMPT);
         if (parsed) {
           // FIX v2.7.56 (audit): damageAssessment di-clamp sebelum dipersist —
           // jumlah item, panjang string, dan nominal tetap terkendali.

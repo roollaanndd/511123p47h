@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
 
     // Load Groq key
     if (!GROQ_API_KEY) {
-      GROQ_API_KEY = await getGroqApiKey();
+      GROQ_API_KEY = await getGroqApiKey(db);
     }
     if (!GROQ_API_KEY) {
       return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured' }), {
@@ -141,7 +141,7 @@ Deno.serve(async (req) => {
 
     const startTime = Date.now();
     const result = await groqChat(GROQ_API_KEY, {
-      model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+      model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-120b',
       messages: [
         { role: 'system', content: finalSystemPrompt },
         { role: 'user', content: redactedUserMessage },

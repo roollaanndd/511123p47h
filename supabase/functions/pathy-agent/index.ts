@@ -1,6 +1,31 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // pathy-agent — Pathy, the SurePath customer/agent assistant, with tools.
-// Uses Groq llama-3.1-8b-instant (free tier) for AI responses.
+//
+// Why this exists as its own function instead of an action in data-gateway:
+// a tool-calling loop makes several model round-trips, which does not fit the
+// gateway's 15s client timeout, and it must not share a code path with the
+// money actions. It follows the same shape as the other standalone AI
+// functions (ai-proxy, ai-policy-review, stnk-ocr).
+//
+//   browser ──(Supabase JWT)──▶ pathy-agent ──▶ OpenRouter (tool calls)
+//                                    │
+//                                    └─(service_role, caller-scoped)──▶ Postgres
+//
+// Trust rules:
+//   • Identity (agent_id/client_id) always comes from the verified JWT, never
+//     from model arguments — see tools.ts.
+//   • User free text never enters the system prompt; it is wrapped in
+//     untrusted-input delimiters inside user-role messages.
+//   • Three write tools: create_quote and build_quotation (both → sp_quotes as
+//     DRAFT) and save_document_data (v2.5.0 → the caller's own profile, or an
+//     agent's own client row, from a document they just had read). No
+//     money-table writes, no order or claim writes. The v2.3.0 service tools
+//     (coverage, claims, renewal, payment, pipeline) are all read-only or
+//     prepare-only — see serviceTools.ts for why the claim and payment commits
+//     deliberately stay in their existing guarded paths.
+//   • Pathy never decides liability. Cover answers are indications; the insurer
+//     decides. Every turn carries a disclaimer computed server-side in
+//     disclaimers.ts, so it is there whether or not the model cooperated.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -9,36 +34,40 @@ import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { logPathyError } from '../_shared/pathyErrors.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
 import { loadRateSet } from '../_shared/ojk.ts';
-import {
-  runTool,
-  toolSchemas,
-  type PathyCaller,
-  type PathyCard,
-  type PathyDocument,
-  type PathyDocumentType,
-  type ToolContext,
-} from './tools.ts';
+import { runTool, toolSchemas, type PathyCaller, type PathyCard, type PathyDocument, type PathyDocumentType, type ToolContext } from './tools.ts';
 import { DOCUMENT_TYPES } from './common.ts';
 import { archiveDocuments } from './documents.ts';
 import { turnDisclaimer } from './disclaimers.ts';
 import { catalogSection } from './catalog.ts';
 import { inspectImages } from '../_shared/pathyVision.ts';
-import { groqChat } from '../_shared/groq.ts';
+import {
+  GROQ_DEFAULT_TEXT_MODEL,
+  fetchChatCompletion,
+  resolveAiProvider,
+} from '../_shared/aiProvider.ts';
 
-const MODEL = 'llama-3.1-8b-instant';
+const MODEL = GROQ_DEFAULT_TEXT_MODEL;
 const MAX_TOOL_ROUNDS = 4;
 const MAX_HISTORY_TURNS = 8;
 const MAX_MESSAGE_CHARS = 2000;
 const HOURLY_LIMIT = 60;
 
 const MAX_DOCUMENTS = 4;
+
 const DOC_TYPE_SET = new Set<string>(DOCUMENT_TYPES);
 const MAX_DOC_FIELDS = 40;
 const MAX_DOC_FIELD_CHARS = 500;
+// v2.8.0 — lampiran SHEET (Excel/CSV) mengirim baris sampel sebagai field
+// row_1..row_N berisi JSON; butuh anggaran field lebih besar dari dokumen OCR.
 const MAX_SHEET_FIELDS = 300;
 const MAX_SHEET_FIELD_CHARS = 700;
+
+// v2.8.0 — lampiran foto (vision). Klien mengirim data URI terkompresi; server
+// menginspeksinya lewat mesin vision Pathy (_shared/pathyVision.ts) SEBELUM
+// model utama berjalan, hasilnya menjadi dokumen virtual yang dibaca lewat
+// read_attachment. Disiplin "fakta hanya lewat tool" tetap utuh.
 const MAX_IMAGES = 3;
-const MAX_IMAGE_CHARS = 1_800_000;
+const MAX_IMAGE_CHARS = 1_800_000; // ~1.3 MB biner per foto setelah kompresi klien
 const IMAGE_URL_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 interface PathyImage { label?: string; dataUrl: string }
@@ -49,13 +78,24 @@ function sanitizeImages(raw: unknown): PathyImage[] {
   for (const img of raw.slice(0, MAX_IMAGES)) {
     if (!img || typeof img !== 'object') continue;
     const rec = img as Record<string, unknown>;
-    const dataUrl = typeof rec.dataUrl === 'string' ? rec.dataUrl : (typeof rec.data_url === 'string' ? rec.data_url : '');
+    const dataUrl = typeof rec.dataUrl === 'string'
+      ? rec.dataUrl
+      : (typeof rec.data_url === 'string' ? rec.data_url : '');
     if (!dataUrl || dataUrl.length > MAX_IMAGE_CHARS || !IMAGE_URL_RE.test(dataUrl)) continue;
     out.push({ label: typeof rec.label === 'string' ? rec.label.slice(0, 80) : undefined, dataUrl });
   }
   return out;
 }
 
+/**
+ * Keeps only the shape we expect. `type` is a fixed enum (safe to name in the
+ * system prompt); `fields` never goes near the prompt — the model reaches it
+ * through read_attachment, which returns it as tool output.
+ *
+ * v2.5.0: the client can now read any document, so the field map is
+ * model-shaped rather than fixed. It is bounded here (count and length, scalar
+ * values only) because it is about to be stored and echoed back as tool output.
+ */
 function sanitizeDocuments(raw: unknown): PathyDocument[] {
   if (!Array.isArray(raw)) return [];
   const out: PathyDocument[] = [];
@@ -65,6 +105,7 @@ function sanitizeDocuments(raw: unknown): PathyDocument[] {
     const type = String(rec.type ?? '').toUpperCase();
     if (!DOC_TYPE_SET.has(type)) continue;
     if (!rec.fields || typeof rec.fields !== 'object' || Array.isArray(rec.fields)) continue;
+
     const fields: Record<string, unknown> = {};
     const fieldLimit = type === 'SHEET' ? MAX_SHEET_FIELDS : MAX_DOC_FIELDS;
     const fieldChars = type === 'SHEET' ? MAX_SHEET_FIELD_CHARS : MAX_DOC_FIELD_CHARS;
@@ -72,9 +113,14 @@ function sanitizeDocuments(raw: unknown): PathyDocument[] {
       if (v === null || v === undefined) continue;
       if (typeof v === 'number' || typeof v === 'boolean') { fields[k.slice(0, 40)] = v; continue; }
       if (typeof v === 'string') { fields[k.slice(0, 40)] = v.slice(0, fieldChars); continue; }
+      // Objects and arrays are dropped rather than walked: nothing downstream
+      // needs them, and a nested blob is just more surface to store and echo.
     }
     if (Object.keys(fields).length === 0) continue;
-    const conf = typeof rec.confidence === 'number' && Number.isFinite(rec.confidence) ? Math.max(0, Math.min(1, rec.confidence)) : undefined;
+
+    const conf = typeof rec.confidence === 'number' && Number.isFinite(rec.confidence)
+      ? Math.max(0, Math.min(1, rec.confidence))
+      : undefined;
     const label = typeof rec.label === 'string' ? rec.label.slice(0, 80) : undefined;
     out.push({ type: type as PathyDocumentType, label, fields, confidence: conf });
   }
@@ -86,7 +132,7 @@ function systemPrompt(role: string, attachedTypes: string[] = [], hasPhotos = fa
     ? `\n\nLAMPIRAN\nPengguna melampirkan dokumen berikut di pesan ini: ${attachedTypes.join(', ')}. Panggil read_attachment untuk membacanya — jangan pernah menebak isinya. Setelah dibaca: pakai datanya untuk menjawab/menghitung, sebutkan singkat apa yang kamu baca, dan tawarkan menyimpannya ke akun pengguna (save_document_data) supaya tidak perlu difoto ulang.${hasPhotos ? '\nFoto yang dilampirkan SUDAH diinspeksi oleh mesin vision Pathy — hasil inspeksinya ada di lampiran ber-label "Hasil inspeksi foto". Baca dulu itu sebelum menimpali tentang fotonya.' : ''}${attachedTypes.includes('SHEET') ? '\nLampiran SHEET adalah file Excel/CSV berisi daftar (biasanya daftar kendaraan mitra B2B). Untuk "bedah/hitung/dianalisa file ini": panggil analyze_bulk_pricing — jangan menghitung dari hasil read_attachment sendiri.' : ''}`
     : '';
   const adminLine = role === 'MASTER_ADMIN' || role === 'ADMIN'
-    ? `\n\nUNTUK ADMIN (MASTER_ADMIN/ADMIN)\nKamu juga asisten operasional admin — semua angka platform lewat tool, read-only:\n- "Kondisi platform hari ini" → admin_overview.\n- Cari order lintas pengguna → admin_search_orders.\n- Antrean klaim → admin_claim_queue. Prospek form kontak → admin_contact_leads.\n- KAMU TIDAK BISA mengubah apa pun lewat chat: tidak ada update status, approve, refund, edit data. Untuk aksi tulis, arahkan ke menu CMS yang sesuai. Data keuangan detail (saldo, komisi per orang) tidak tersedia lewat chat.`
+    ? `\n\nUNTUK ADMIN (MASTER_ADMIN/ADMIN)\nKamu juga asisten operasional admin — semua angka platform lewat tool, read-only:\n- "Kondisi platform hari ini" → admin_overview.\n- Cari order lintas pengguna → admin_search_orders.\n- Antrean klaim → admin_claim_queue. Prospek form kontak → admin_contact_leads.\n- Cari akun pengguna → admin_user_lookup.\n- KAMU TIDAK BISA mengubah apa pun lewat chat: tidak ada update status, approve, refund, edit data. Untuk aksi tulis, arahkan ke menu CMS yang sesuai. Data keuangan detail (saldo, komisi per orang) tidak tersedia lewat chat.`
     : '';
   const b2bLine = role === 'B2B_CLIENT'
     ? `\n\nUNTUK MITRA B2B\n- Lampirkan Excel/CSV daftar kendaraan armada, lalu minta "bedah file ini" → analyze_bulk_pricing menghitung estimasi premi per baris + total (tarif OJK berjalan). Sampaikan ringkasannya, jangan salin seluruh tabel — kartu sudah menampilkannya.\n- Hasil analisa indikatif: final setelah underwriting insurer. Untuk pengajuan resmi, arahkan ke alur "Buat Pengajuan" di portal, bukan lewat chat.`
@@ -194,36 +240,6 @@ function sanitizeHistory(raw: unknown): Array<{ role: string; content: string }>
   return out;
 }
 
-async function groqChat(apiKey: string, messages: any[], tools: any[] | null, tool_choice: any, temperature: number): Promise<any> {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      messages,
-      max_tokens: 900,
-      temperature,
-      ...(lastRound ? {} : { tools, tool_choice }),
-    }),
-  });
-
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Groq API error ${res.status}: ${errorText}`);
-  }
-
-  const data = await res.json();
-  const choice = data.choices?.[0];
-  return {
-    content: choice?.message?.content ?? '',
-    tool_calls: Array.isArray(choice?.message?.tool_calls) ? choice.message.tool_calls : [],
-    model: data.model ?? MODEL,
-  };
-}
-
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -238,6 +254,7 @@ Deno.serve(async (req) => {
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!SUPABASE_URL || !SERVICE_KEY) return json({ error: 'Server misconfiguration' }, 500);
 
+  // ── Auth ───────────────────────────────────────────────────────────────────
   const authHeader = req.headers.get('authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
   if (!token) return json({ error: 'Unauthorized: missing bearer token' }, 401);
@@ -252,6 +269,14 @@ Deno.serve(async (req) => {
   const authId = userData.user.id;
   const email = (userData.user.email ?? '').toLowerCase();
 
+  // Same canonical-owner resolution as data-gateway (FIX v1.50.0): rows are
+  // written with sp_users.id, but legacy accounts have sp_users.id ≠ auth id,
+  // so reads must match both.
+  // FIX v2.6.18 (audit 2026-10-23, C1): parameterized equality instead of
+  // interpolating the JWT email into PostgREST's .or() filter grammar, where
+  // `ilike`'s `*` wildcard let a crafted signup address match another user's
+  // row — and this row decides whose policies and claims Pathy may read.
+  const COLUMNS = 'id,name,role,phone,agent_code';
   let { data: spUser } = await db
     .from('sp_users')
     .select(COLUMNS)
@@ -277,6 +302,7 @@ Deno.serve(async (req) => {
     agentCode: spUser?.agent_code ?? undefined,
   };
 
+  // ── Rate limit (persistent, per UTC hour) ─────────────────────────────────
   const allowed = await checkRateLimit(db, `user:${ownerId}`, 'pathy_agent', HOURLY_LIMIT);
   if (!allowed) {
     await logPathyError(db, {
@@ -286,30 +312,46 @@ Deno.serve(async (req) => {
     return json({ error: 'Terlalu banyak pesan ke Pathy. Coba lagi dalam satu jam ya.' }, 429);
   }
 
-  let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
-  if (!GROQ_API_KEY) {
-    try {
-      const { data } = await db.rpc('get_app_secret', { secret_name: 'GROQ_API_KEY' });
-      GROQ_API_KEY = data ?? '';
-    } catch {}
-  }
-  if (!GROQ_API_KEY) {
-    console.error('pathy-agent: GROQ_API_KEY not configured');
+  // ── Model key (Groq primary, OpenRouter fallback) ─────────────────────────
+  const providerCfg = await resolveAiProvider(db);
+  if (!providerCfg) {
+    console.error('pathy-agent: GROQ_API_KEY / OPENROUTER_KEY not configured');
     await logPathyError(db, {
       source: 'agent', code: 'NOT_CONFIGURED', httpStatus: 503, route: 'pathy-agent',
-      detail: 'GROQ_API_KEY missing', userId: ownerId, userEmail: email,
+      detail: 'GROQ_API_KEY missing (checked env and vault)', userId: ownerId, userEmail: email,
     });
-    return json({ error: 'Layanan AI belum dikonfigurasi. Silakan hubungi admin SurePath.' }, 503);
+    return json({ error: 'Layanan AI belum dikonfigurasi.' }, 503);
   }
 
+  // ── Request ───────────────────────────────────────────────────────────────
   const body = await req.json().catch(() => ({}));
   const userMessage = String(body?.message ?? '').trim().slice(0, MAX_MESSAGE_CHARS);
   if (!userMessage) return json({ error: 'Pesan kosong.' }, 400);
 
-  const rateSet = await loadRateSet(db);
-  const documents = (body?.documents || []).slice(0, 4);
-  const images = (body?.images || []).slice(0, 3);
+  // Documents the client already OCR'd for this turn. Only the shape is trusted
+  // here; the contents stay untrusted data the model must fetch via
+  // read_attachment rather than read out of the prompt.
+  const documents = sanitizeDocuments(body?.documents);
 
+  // v2.8.0 — foto terlampir: inspeksi dulu lewat mesin vision Pathy (Groq
+  // qwen/qwen3.8-27b / OpenRouter fallback) sebelum model utama berjalan.
+  const images = sanitizeImages(body?.images);
+  if (images.length > 0) {
+    try {
+      const inspection = await inspectImages(providerCfg, images.map(i => ({ label: i.label, url: i.dataUrl })), userMessage);
+      if (inspection) {
+        documents.push({
+          type: 'DOC',
+          label: 'Hasil inspeksi foto',
+          fields: { vision_result: JSON.stringify(inspection).slice(0, MAX_SHEET_FIELD_CHARS * 2) },
+        });
+      }
+    } catch (e) {
+      console.error('pathy-agent vision pre-pass failed:', e);
+    }
+  }
+
+  // deno-lint-ignore no-explicit-any
   const messages: any[] = [
     { role: 'system', content: systemPrompt(caller.role, documents.map(d => d.type), images.length > 0) },
     ...sanitizeHistory(body?.history),
@@ -317,8 +359,11 @@ Deno.serve(async (req) => {
   ];
 
   const tools = toolSchemas(caller.role);
-  const ctx: ToolContext = { db, caller, rateSet, documents };
+  const ctx: ToolContext = { db, caller, rateSet: await loadRateSet(db), documents };
 
+  // Filed before the model runs, and independently of whether it decides to
+  // read them: what the user photographed is theirs, and it should still be
+  // there next week. Never blocks or fails the turn — see documents.ts.
   if (documents.length > 0) await archiveDocuments(ctx);
 
   const cards: PathyCard[] = [];
@@ -328,19 +373,36 @@ Deno.serve(async (req) => {
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const lastRound = round === MAX_TOOL_ROUNDS;
-      const groqResult = await groqChat(GROQ_API_KEY, {
-        model: MODEL,
+      const { res, modelUsed } = await fetchChatCompletion(providerCfg, {
+        model: providerCfg.provider === 'groq' ? MODEL : 'openai/gpt-4o-mini',
         messages,
-        max_tokens: 900,
+        maxTokens: 900,
         temperature: 0.4,
-        ...(lastRound ? {} : { tools, tool_choice: 'auto' }),
+        tools: lastRound ? undefined : tools,
+        toolChoice: lastRound ? undefined : 'auto',
+        title: 'SurePath Pathy',
       });
 
-      const msg = groqResult;
-      if (!msg || !msg.content) {
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        console.error('pathy-agent: AI error', providerCfg.provider, res.status, JSON.stringify(payload).slice(0, 400));
+        await logPathyError(db, {
+          source: 'agent', code: 'UPSTREAM_ERROR', httpStatus: res.status, route: 'pathy-agent',
+          detail: `(${providerCfg.provider}:${providerCfg.keySource}) ${(payload as any)?.error?.message ?? JSON.stringify(payload).slice(0, 260)}`.slice(0, 300),
+          userId: ownerId, userEmail: email,
+        });
+        if (res.status === 402) {
+          return json({ error: 'Layanan AI kehabisan kredit (HTTP 402). Silakan hubungi admin SurePath.' }, 402);
+        }
+        return json({ error: 'Asisten AI sedang tidak tersedia. Coba lagi sebentar lagi.' }, 502);
+      }
+
+      const choice = payload?.choices?.[0];
+      const msg = choice?.message;
+      if (!msg) {
         await logPathyError(db, {
           source: 'agent', code: 'EMPTY_REPLY', httpStatus: 502, route: 'pathy-agent',
-          detail: 'Model returned no message', userId: ownerId, userEmail: email,
+          detail: `(${providerCfg.provider}:${modelUsed}) Model returned no message`, userId: ownerId, userEmail: email,
         });
         return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
       }
@@ -354,13 +416,17 @@ Deno.serve(async (req) => {
             reply,
             cards,
             toolsUsed,
+            // Computed from what actually ran and what actually came back, so
+            // the caveat is present even on the turns where the model forgot
+            // it. The client renders it under the bubble.
             disclaimer: turnDisclaimer(reply, toolsUsed),
-            model: msg.model ?? MODEL,
+            model: payload?.model ?? MODEL,
             latencyMs: Date.now() - started,
           },
         });
       }
 
+      // Echo the assistant turn back verbatim, then append one result per call.
       messages.push(msg);
       for (const call of toolCalls.slice(0, 4)) {
         const name = String(call?.function?.name ?? '');
@@ -387,11 +453,11 @@ Deno.serve(async (req) => {
       detail: `Rounds exhausted (${toolsUsed.length} tools)`, userId: ownerId, userEmail: email,
     });
     return json({ error: 'Permintaan terlalu kompleks untuk diproses. Coba pertanyaan yang lebih spesifik.' }, 503);
-  } catch (e: any) {
+  } catch (e) {
     console.error('pathy-agent error:', e);
     await logPathyError(db, {
       source: 'agent', code: 'INTERNAL', httpStatus: 500, route: 'pathy-agent',
-      detail: e?.message ?? String(e), userId: ownerId, userEmail: email,
+      detail: e instanceof Error ? e.message : String(e), userId: ownerId, userEmail: email,
     });
     return json({ error: 'Terjadi gangguan pada asisten AI. Coba lagi.' }, 500);
   }
