@@ -66,19 +66,6 @@ const fmtDate = (iso: string, lang: Language) =>
     day: '2-digit', month: 'short', year: '2-digit',
   });
 
-// Helper: format count with proper singular/plural in both languages
-const formatCount = (
-  count: number,
-  enSingle: string,
-  enPlural: string,
-  idSingle: string,
-  idPlural: string,
-): string => {
-  const en = count === 1 ? `${count} ${enSingle}` : `${count} ${enPlural}`;
-  const id = count === 1 ? `${count} ${idSingle}` : `${count} ${idPlural}`;
-  return { en, id };
-};
-
 const B2BDashboard: React.FC<Props> = ({
   client, submissions, quotes, bulkBatches, onNavigate, onNavigateBulk,
   onPathyOpen, companyByClient, lang, loading = false, loadError, loadErrorDetail, onRetry,

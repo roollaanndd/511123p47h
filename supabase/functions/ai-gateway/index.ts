@@ -10,6 +10,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
+import {
+  PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
+  PATHY_PUBLIC_MODEL_ID,
+  sanitizePathyIdentity,
+} from '../_shared/pathyIdentity.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -109,7 +114,7 @@ Deno.serve(async (req) => {
 
     // Load Groq key
     if (!GROQ_API_KEY) {
-      GROQ_API_KEY = await getGroqApiKey();
+      GROQ_API_KEY = await getGroqApiKey(db);
     }
     if (!GROQ_API_KEY) {
       return new Response(JSON.stringify({ error: 'GROQ_API_KEY not configured' }), {
@@ -140,17 +145,23 @@ Deno.serve(async (req) => {
     }
 
     const startTime = Date.now();
+    const guardedSystemPrompt = agentType === 'pathy'
+      ? `${finalSystemPrompt}\n\n${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}`
+      : finalSystemPrompt;
     const result = await groqChat(GROQ_API_KEY, {
-      model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+      model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-120b',
       messages: [
-        { role: 'system', content: finalSystemPrompt },
+        { role: 'system', content: guardedSystemPrompt },
         { role: 'user', content: redactedUserMessage },
       ],
       temperature: 0.7,
       max_tokens: 2000,
     });
     const latencyMs = Date.now() - startTime;
-    const safeOutput = redactPII(result.content);
+    const redactedOutput = redactPII(result.content);
+    const safeOutput = agentType === 'pathy'
+      ? sanitizePathyIdentity(redactedOutput, redactedUserMessage)
+      : redactedOutput;
 
     // Log usage
     db.from('sp_ai_usage').insert({
@@ -165,7 +176,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({
       data: {
         content: safeOutput,
-        model: result.model,
+        model: agentType === 'pathy' ? PATHY_PUBLIC_MODEL_ID : result.model,
         usage: {
           inputTokens: Math.ceil((finalSystemPrompt + redactedUserMessage).length / 4),
           outputTokens: Math.ceil(safeOutput.length / 4),

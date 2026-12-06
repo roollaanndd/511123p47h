@@ -172,7 +172,7 @@ export interface DamageIssue {
 
 export interface PhotoFlag {
   id: string;
-  status: 'OK' | 'FRAUD_DETECTED' | 'POOR_QUALITY' | 'NOT_MATCHING' | 'DARK_PHOTO';
+  status: 'OK' | 'FRAUD_DETECTED' | 'AI_GENERATED' | 'EDITED_IMAGE' | 'POOR_QUALITY' | 'NOT_MATCHING' | 'DARK_PHOTO';
   reason: string;
 }
 
@@ -188,6 +188,9 @@ export interface SurveyAnalysisResult {
   error?: string;
   isDirty?: boolean;
   cleanlinessComment?: string;
+  isAiGenerated?: boolean;
+  isEdited?: boolean;
+  manipulationIndicators?: string[];
   identityMatchScore?: number;
   bodyConditionScore?: number;
   paintConditionScore?: number;
@@ -447,16 +450,16 @@ export const validateVehiclePhoto = async (base64: string, slotLabel: string): P
       messages: [{
         role: 'user',
         content: [
-          { type: 'text', text: `You are an Auto Insurance AI Auditor. Validate this photo for slot "${slotLabel}".
+          { type: 'text', text: `You are an Auto Insurance AI Forensic Auditor. Validate this photo for slot "${slotLabel}".
 
 Check:
-1. Is it a car/vehicle?
+1. Is it a real photograph of a car/vehicle (NOT an AI-generated/CGI render, NOT a photo of a monitor/phone screen, NOT obviously Photoshopped/manipulated)?
 2. Is it clear and visible (not pitch black or blurry)?
 3. Is lighting adequate?
 4. Does it roughly match slot "${slotLabel}"? (loose check)
 
-Return JSON only: { "valid": boolean, "issue": "Brief reason in Indonesian (max 5 words) if invalid, or null" }
-Examples of issue: "Foto buram", "Bukan mobil", "Terlalu gelap"` },
+Return JSON only: { "valid": boolean, "issue": "Brief reason in Indonesian (max 6 words) if invalid, or null" }
+Examples of issue: "Foto buram", "Bukan mobil", "Terlalu gelap", "Terindikasi gambar AI / editan", "Foto dari layar monitor/HP"` },
           imageContent(compressed),
         ],
       }],
@@ -483,7 +486,7 @@ export const analyzeVehicleSurvey = async (
 - Plat   : ${expectedData.plate}`
       : 'KONTEKS KENDARAAN: tidak tersedia — lakukan analisa tanpa verifikasi identitas.';
 
-    const prompt = `Anda adalah Surveyor Asuransi Senior di PT Ruang Proteksi Indonesia. Lakukan inspeksi pra-asuransi (Pre-Insurance Vehicle Survey) secara menyeluruh dan teliti terhadap ${images.length} foto kendaraan berikut.
+    const prompt = `Anda adalah Surveyor Asuransi Senior & Auditor Forensik Foto di PT Ruang Proteksi Indonesia (SurePath). Lakukan inspeksi pra-asuransi (Pre-Insurance Vehicle Survey) secara menyeluruh dan teliti terhadap ${images.length} foto kendaraan berikut.
 
 ${contextBlock}
 
@@ -495,14 +498,27 @@ INSTRUKSI — Nilai 6 dimensi secara independen:
    - Score 0 = tidak cocok sama sekali / tidak terbaca
    - Jika merk/plat jelas berbeda → auditVerdict WAJIB REJECTED
 
-2. DETEKSI FRAUD (fraudRiskScore 0-100; semakin tinggi = semakin berisiko)
-   Tanda-tanda kecurangan yang harus dicari:
-   a) Foto layar / foto-dalam-foto: tampak piksel kasar, cahaya tidak alami, refleksi monitor/layar
-   b) Foto stok atau unduhan internet: background terlalu bersih, tidak ada lingkungan nyata, watermark, kualitas terlalu sempurna
-   c) Hasil editing: bayangan tidak konsisten antar panel, warna panel yang berbeda-beda secara tidak wajar, artefak digital, tepi yang terlalu tajam / blur selektif
-   d) Inkonsistensi antar foto: latar belakang atau kondisi cahaya sangat berbeda padahal diambil pada sesi yang sama
-   e) Nomor plat tidak terbaca atau sengaja ditutup/buram
-   Score 0-20 = Aman, 21-50 = Perlu perhatian, 51-100 = Indikasi kuat fraud
+2. DETEKSI FRAUD, MANIPULASI DIGITAL (EDITED) & GAMBAR BUATAN AI (AI-GENERATED) (fraudRiskScore 0-100; semakin tinggi = semakin berisiko)
+   Periksa SETIAP foto untuk tanda kecurangan berikut:
+   a) GAMBAR BUATAN AI / SINTETIS (Midjourney, DALL-E, Flux, Sora, Imagen, Stable Diffusion, generative fill):
+      - Huruf/angka plat nomor atau tulisan logo/emblem kendaraan terdistorsi, bengkok, atau tidak sesuai font plat Indonesia asli
+      - Tekstur cat, bodi, kulit, atau aspal terlalu halus/licin seperti CGI/plastik (waxy sheen)
+      - Refleksi di kaca/cat tidak konsisten dengan lingkungan sekitar atau secara fisika mustahil
+      - Detail kecil meleleh/asimetris: jeruji velg, baut roda, kisi grille, kaca spion, lampu utama, atau garis latar belakang bengkok
+      - Watermark/ikon generator AI di sudut gambar
+   b) FOTO EDITAN DIGITAL / MANIPULASI (Photoshop, clone-stamp, healing brush, inpainting):
+      - Bayangan atau arah cahaya tidak konsisten antar panel
+      - Halo blur/sharpen tidak wajar atau blok kompresi JPEG berbeda di sekitar area bodi/goresan/penyok
+      - Pola clone-stamp berulang untuk menutupi baret/penyok, atau plat nomor ditempel/dihapus secara digital
+      - Warna/noise satu panel berbeda tidak wajar dibanding panel sebelahnya
+   c) Foto layar / foto-dalam-foto: tampak piksel layar, moire, cahaya tidak alami, refleksi monitor/HP
+   d) Foto stok atau unduhan internet: background studio terlalu bersih, watermark, bukan foto inspeksi nyata
+   e) Inkonsistensi antar foto: latar belakang atau cuaca/cahaya sangat berbeda padahal satu sesi survei
+   f) Nomor plat tidak terbaca atau sengaja ditutup/buram
+   ATURAN WAJIB:
+   - Jika salah satu foto terindikasi kuat AI-generated → isAiGenerated = true, fraudRiskScore ≥ 80, beri photoFlag status "AI_GENERATED", dan auditVerdict WAJIB "REJECTED".
+   - Jika salah satu foto terindikasi kuat diedit/dimanipulasi → isEdited = true, fraudRiskScore ≥ 75, beri photoFlag status "EDITED_IMAGE", dan auditVerdict WAJIB "REJECTED".
+   Score 0-20 = Aman, 21-50 = Perlu perhatian, 51-100 = Indikasi kuat fraud/manipulasi/AI
 
 3. KONDISI BODI EKSTERIOR (bodyConditionScore 0-100)
    - Periksa bumper depan & belakang, semua pintu, fender, kap mesin, atap, side skirt
@@ -529,9 +545,9 @@ score = (bodyConditionScore × 0.30) + (paintConditionScore × 0.20) + (identity
 Kurangi score sebesar (fraudRiskScore × 0.3) jika fraudRiskScore > 30
 
 VERDICT:
-- CLEAN             : score ≥ 80 DAN fraudRiskScore ≤ 20 DAN identityMatchScore ≥ 90
+- CLEAN             : score ≥ 80 DAN fraudRiskScore ≤ 20 DAN identityMatchScore ≥ 90 DAN !isAiGenerated DAN !isEdited
 - REVIEW_REQUIRED   : score 65-79 ATAU fraudRiskScore 21-50
-- REJECTED          : score < 65 ATAU fraudRiskScore > 50 ATAU identityMatchScore < 70
+- REJECTED          : score < 65 ATAU fraudRiskScore > 50 ATAU identityMatchScore < 70 ATAU isAiGenerated ATAU isEdited
 
 Return JSON only (tidak ada teks di luar JSON):
 {
@@ -542,13 +558,16 @@ Return JSON only (tidak ada teks di luar JSON):
   "glassConditionScore": number,
   "interiorConditionScore": number,
   "fraudRiskScore": number,
-  "fraudAnalysis": "deskripsi analisa fraud (2-3 kalimat Bahasa Indonesia)",
+  "isAiGenerated": boolean,
+  "isEdited": boolean,
+  "manipulationIndicators": ["daftar temuan spesifik manipulasi/AI jika ada, kosong [] jika asli"],
+  "fraudAnalysis": "deskripsi analisa keaslian, potensi editan digital, dan deteksi AI-generated (2-3 kalimat Bahasa Indonesia)",
   "summary": "kesimpulan underwriting 2-3 kalimat (Bahasa Indonesia)",
   "underwritingReport": "laporan naratif faktual lengkap (Bahasa Indonesia)",
   "isDirty": boolean,
   "cleanlinessComment": "komentar kebersihan kendaraan",
   "detailedIssues": [{ "part": string, "description": string, "severity": "Minor|Moderate|Severe", "scorePenalty": number }],
-  "photoFlags": [{ "id": string, "status": "OK|FRAUD_DETECTED|POOR_QUALITY|NOT_MATCHING|DARK_PHOTO", "reason": string }],
+  "photoFlags": [{ "id": string, "status": "OK|FRAUD_DETECTED|AI_GENERATED|EDITED_IMAGE|POOR_QUALITY|NOT_MATCHING|DARK_PHOTO", "reason": string }],
   "auditVerdict": "CLEAN|REVIEW_REQUIRED|REJECTED",
   "rejectionReason": "alasan spesifik jika REJECTED, atau null",
   "recommendations": ["rekomendasi tindak lanjut 1", "rekomendasi 2"]

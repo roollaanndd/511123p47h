@@ -66,16 +66,18 @@ const securityHeaders = (_req: any, res: any, next: any) => {
 // Layer 6: Knowledge Base Versioning — track changes, audit trail
 // ════════════════════════════════════════════════════════════════════════════
 
-let GROQ_API_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
+let GROQ_API_KEY = process.env.GROQ_API_KEY ?? process.env.groq_api_key ?? process.env.GROQ_KEY ?? '';
 
 async function initAI() {
   try {
-    GROQ_API_KEY = await getGroqApiKey();
+    if (!GROQ_API_KEY) {
+      GROQ_API_KEY = await getGroqApiKey();
+    }
     if (!GROQ_API_KEY) {
       console.log('⚠ GROQ_API_KEY not set — AI Gateway will use fallback mode');
-      console.log('⚠ Set GROQ_API_KEY in Supabase Vault to enable AI features');
+      console.log('⚠ Set GROQ_API_KEY in environment or Supabase Secrets to enable AI features');
     } else {
-      console.log('✓ AI Gateway (Groq llama-3.1-8b-instant) initialized — 6-layer consistency active');
+      console.log(`✓ AI Gateway (Groq ${process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b'}) initialized — 6-layer consistency active`);
     }
   } catch (e) {
     console.error('Failed to init Groq:', e);
@@ -444,7 +446,7 @@ async function startServer() {
       }
 
       const result = await groqChat(GROQ_API_KEY, {
-        model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+        model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b',
         messages: [
           { role: 'user', content: prompt },
         ],
@@ -541,7 +543,7 @@ async function startServer() {
 
       const startTime = Date.now();
       const groqResult = await groqChat(GROQ_API_KEY, {
-        model: process.env.GROQ_MODEL ?? 'llama-3.1-8b-instant',
+        model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b',
         messages,
         temperature,
         max_tokens: 900,
@@ -616,7 +618,7 @@ async function startServer() {
       res.json({
         data: {
           content: safeOutput,
-          model: groqResult.model ?? 'llama-3.1-8b-instant',
+          model: groqResult.model ?? 'openai/gpt-oss-120b',
           cached: false,
           usage: {
             inputTokens: Math.ceil(JSON.stringify(messages).length / 4),

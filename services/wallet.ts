@@ -13,7 +13,8 @@ import type {
   SpTierChangeRequest,
   TierProgress,
 } from './dbTypes';
-import { isTcCachedLocally, getUserTcStatus } from './tnc';
+import { isTcCachedLocally } from './tnc';
+import { getUserTcStatus } from './agreements';
 
 // ─── Coin Ledger ──────────────────────────────────────────────────────────────
 
@@ -111,10 +112,14 @@ export async function requestWithdrawal(params: {
   account_number: string;
   account_holder_name: string;
 }): Promise<{ success: boolean; withdrawal_id?: string; error?: string }> {
-  // FIX v2.9.17 — Agen wajib menyetujui T&C sebelum dapat melakukan penarikan.
-  // Mencegah agen baru yang belum menyetujui syarat melakukan penarikan dana.
-  if (!isTcCachedLocally(params.account_holder_name)) {
-    const tcAccepted = await getUserTcStatus(params.account_holder_name);
+  // FIX v2.9.18 — Cek T&C terhadap user.id terautentikasi (sebelumnya keliru
+  // mengecek params.account_holder_name sehingga selalu gagal untuk semua agen).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'Sesi pengguna tidak tersedia. Silakan masuk kembali.' };
+  }
+  if (!isTcCachedLocally(user.id)) {
+    const tcAccepted = await getUserTcStatus(user.id);
     if (!tcAccepted) {
       return {
         success: false,

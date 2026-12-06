@@ -227,6 +227,21 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (caller.spUser.verified === false) {
           return json({ error: 'Akun agen Anda belum diverifikasi. Penarikan tidak diizinkan.' }, 403);
         }
+        // FIX v2.9.18 (security audit): enforce T&C withdrawal gate server-side
+        // so direct API callers cannot bypass the client-side gate.
+        let tcAccepted = caller.spUser.tc_accepted === true;
+        if (!tcAccepted) {
+          const { data: tncRec } = await db
+            .from('sp_tnc_records')
+            .select('id')
+            .in('user_id', caller.ownerIds)
+            .limit(1)
+            .maybeSingle();
+          tcAccepted = !!tncRec;
+        }
+        if (!tcAccepted) {
+          return json({ error: 'Anda harus menyetujui Syarat & Ketentuan sebelum melakukan penarikan.' }, 403);
+        }
         if (!(await checkRateLimit(`wd:${caller.authId}`, 10))) {
           return json({ error: 'Terlalu banyak permintaan penarikan dalam satu jam. Coba lagi nanti.' }, 429);
         }

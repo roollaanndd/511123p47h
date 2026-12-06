@@ -1,11 +1,13 @@
-// Constant-time string comparison to prevent timing attacks when verifying
-// webhook tokens and admin secrets.
-
+// Constant-time string comparison via SHA-256 digest XOR.
 export async function timingSafeEqualStr(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
-  const ha = crypto.subtle.digestSync?.('SHA-256', enc.encode(a)) ??
-    await crypto.subtle.digest('SHA-256', enc.encode(a));
-  const hb = crypto.subtle.digestSync?.('SHA-256', enc.encode(b)) ??
-    await crypto.subtle.digest('SHA-256', enc.encode(b));
-  return crypto.timingSafeEqual(ha, hb);
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const ba = new Uint8Array(ha);
+  const bb = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
+  return diff === 0;
 }

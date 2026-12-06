@@ -99,9 +99,10 @@ verify_jwt = true
 [functions.doku-webhook]
 verify_jwt = false
 
-# #!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
-# #!undeclared xendit-disburse — digantikan oleh doku-disburse.
-# #!undeclared xendit-webhook — digantikan oleh doku-webhook.
+#!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
+#!undeclared xendit-disburse — digantikan oleh doku-disburse.
+#!undeclared xendit-webhook — digantikan oleh doku-webhook.
+#!undeclared wacrm-webhook — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
 
 [functions.financing-api]
 verify_jwt = true

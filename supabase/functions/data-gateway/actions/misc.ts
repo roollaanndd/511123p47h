@@ -212,11 +212,14 @@ ${UNTRUSTED_INPUT_NOTICE}`;
 
     // ─── wacrm_webhook_event — inbound WhatsApp webhook from wacrm CRM ─────
     case 'wacrm_webhook_event': {
-        // Inbound webhook from a forked wacrm instance (WhatsApp CRM).
-        // Already HMAC-verified at the edge function level; this action is
-        // in PUBLIC_ACTIONS so no user JWT is required. We log the event
-        // to sp_activity_log for audit and optionally create an admin
-        // notification for inbound messages from B2B clients.
+        // FIX v2.9.18 (security audit): dispatcher verifies SERVICE_KEY via
+        // INTERNAL_SERVICE_ACTIONS before entering this handler; double-check
+        // caller.role here as defense-in-depth so direct module calls also
+        // fail closed.
+        if (caller.role !== 'SERVICE_ROLE') {
+          return json({ error: 'Unauthorized: internal service action' }, 401);
+        }
+
         const { webhook_event_id, wacrm_event, occurred_at, wacrm_account_id, data } = params as {
           webhook_event_id?: string;
           wacrm_event?: string;
@@ -225,7 +228,9 @@ ${UNTRUSTED_INPUT_NOTICE}`;
           data?: any;
         };
 
-        if (!webhook_event_id || !wacrm_event) {
+        const safeEventId = typeof webhook_event_id === 'string' ? webhook_event_id.trim().slice(0, 128) : '';
+        const safeEvent = typeof wacrm_event === 'string' ? wacrm_event.trim().slice(0, 64) : '';
+        if (!safeEventId || !safeEvent) {
           return json({ error: 'webhook_event_id and wacrm_event required' }, 400);
         }
 
@@ -233,19 +238,19 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         const { data: existing } = await db
           .from('sp_wacrm_webhook_events')
           .select('id')
-          .eq('webhook_event_id', webhook_event_id)
+          .eq('webhook_event_id', safeEventId)
           .maybeSingle();
         if (existing) {
-          return json({ data: { status: 'duplicate', webhook_event_id } });
+          return json({ data: { status: 'duplicate', webhook_event_id: safeEventId } });
         }
 
         // Record the event for audit
         const { error: insertErr } = await db.from('sp_wacrm_webhook_events').insert({
-          webhook_event_id,
-          event: wacrm_event,
-          occurred_at: occurred_at ?? new Date().toISOString(),
-          wacrm_account_id: wacrm_account_id ?? null,
-          payload: data ?? {},
+          webhook_event_id: safeEventId,
+          event: safeEvent,
+          occurred_at: typeof occurred_at === 'string' ? occurred_at : new Date().toISOString(),
+          wacrm_account_id: typeof wacrm_account_id === 'string' ? wacrm_account_id.slice(0, 128) : null,
+          payload: data && typeof data === 'object' ? data : {},
           received_at: new Date().toISOString(),
         });
         if (insertErr) {
@@ -255,18 +260,18 @@ ${UNTRUSTED_INPUT_NOTICE}`;
 
         // For inbound messages from B2B clients, create an admin notification
         // so the operations team can follow up in the SurePath CMS.
-        if (wacrm_event === 'message.received' && data?.contact_id && data?.conversation_id) {
-          const contactPhone = data?.phone ?? data?.contact_phone ?? 'unknown';
-          const messageText = data?.text ?? data?.content_text ?? '';
+        if (safeEvent === 'message.received' && data?.contact_id && data?.conversation_id) {
+          const contactPhone = String(data?.phone ?? data?.contact_phone ?? 'unknown').slice(0, 40);
+          const messageText = String(data?.text ?? data?.content_text ?? '').slice(0, 500);
           await db.from('sp_admin_notifications').insert({
             type: 'WA_MESSAGE_RECEIVED',
             title: `WhatsApp dari klien B2B`,
             body: `Pesan masuk dari ${contactPhone}: ${messageText.slice(0, 200)}${messageText.length > 200 ? '…' : ''}`,
             metadata: {
               source: 'wacrm',
-              webhook_event_id,
-              contact_id: data.contact_id,
-              conversation_id: data.conversation_id,
+              webhook_event_id: safeEventId,
+              contact_id: String(data.contact_id).slice(0, 128),
+              conversation_id: String(data.conversation_id).slice(0, 128),
               phone: contactPhone,
               message: messageText,
             },
@@ -275,22 +280,22 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         }
 
         // For conversation.created, also notify admins
-        if (wacrm_event === 'conversation.created' && data?.contact_id) {
+        if (safeEvent === 'conversation.created' && data?.contact_id) {
           await db.from('sp_admin_notifications').insert({
             type: 'WA_CONVERSATION_CREATED',
             title: 'Obrolan WhatsApp baru',
-            body: `Obrolan WhatsApp baru dari kontak ${data?.contact_id}`,
+            body: `Obrolan WhatsApp baru dari kontak ${String(data.contact_id).slice(0, 80)}`,
             metadata: {
               source: 'wacrm',
-              webhook_event_id,
-              contact_id: data.contact_id,
-              conversation_id: data.conversation_id,
+              webhook_event_id: safeEventId,
+              contact_id: String(data.contact_id).slice(0, 128),
+              conversation_id: data.conversation_id ? String(data.conversation_id).slice(0, 128) : null,
             },
             read: false,
           }).then(() => {}, () => {});
         }
 
-        return json({ data: { status: 'ok', webhook_event_id, event: wacrm_event } });
+        return json({ data: { status: 'ok', webhook_event_id: safeEventId, event: safeEvent } });
       }
 
     default:
