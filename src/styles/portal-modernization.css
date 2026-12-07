@@ -166,11 +166,13 @@
 .sp-modern-app :where(a, button, [role="button"], input, select, textarea) {
   transition-timing-function: var(--sp-ui-ease);
 }
-.sp-modern-app :where(button, [role="button"]) {
-  min-height: 44px;
+@media (pointer: coarse) {
+  .sp-modern-app :where(button, [role="button"]):not([class*="h-6"]):not([class*="h-7"]):not([class*="h-8"]):not([class*="h-9"]) {
+    min-height: 44px;
+  }
 }
 .sp-modern-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
-  min-height: 44px;
+  min-height: 42px;
 }
 .sp-modern-app :where(button, a, [role="button"]) {
   -webkit-tap-highlight-color: transparent;
@@ -714,12 +716,12 @@
 :root:not(.dark) .sp-modern-app :where(.rounded-2xl, .rounded-3xl):where(.bg-white, .bg-ds-card, .bg-ds-card2) {
   box-shadow: 0 8px 24px -20px rgba(7, 46, 34, .3), 0 1px 3px rgba(15, 23, 42, .035);
 }
-:root:not(.dark) .sp-modern-app:has(aside) aside nav :where([aria-current="page"], [data-active="true"]) {
+:root:not(.dark) .sp-modern-app:not(.sp-admin-root):has(aside) aside nav :where([aria-current="page"], [data-active="true"]) {
   color: var(--ds-green, #087A58);
   background: color-mix(in srgb, #F28C28 10%, #FFFFFF);
   border-color: rgba(242, 140, 40, .25);
 }
-:root:not(.dark) .sp-modern-app:has(aside) aside nav :where(a, button):hover {
+:root:not(.dark) .sp-modern-app:not(.sp-admin-root):has(aside) aside nav :where(a, button):hover {
   background: color-mix(in srgb, #F28C28 7%, #FFFFFF);
 }
 :root:not(.dark) .sp-agent-premium {
@@ -978,46 +980,58 @@
 .dark .sp-b2b-root :where(.text-slate-900, .text-slate-800) { color: #f8fafc !important; }
 .dark .sp-b2b-root :where(.text-slate-700, .text-slate-600) { color: #cbd5e1 !important; }
 .dark .sp-b2b-root :where(.text-slate-500, .text-slate-400) { color: #94a3b8 !important; }
-.dark .sp-b2b-root :where(.bg-slate-50, .bg-slate-50\/70, .bg-slate-50\/50, .bg-slate-100) {
-  background-color: rgba(30, 41, 59, 0.72) !important;
+.dark .sp-b2b-root :where(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/70, .bg-slate-50\/80, .bg-slate-50\/90, .bg-slate-100, .bg-slate-200, .bg-slate-200\/70) {
+  background-color: rgba(30, 41, 59, 0.78) !important;
 }
-.dark .sp-b2b-root :where(.bg-white, .bg-white\/60, .bg-white\/70, .bg-white\/80) {
-  background-color: rgba(30, 41, 59, 0.72) !important;
+.dark .sp-b2b-root :where(.bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/75, .bg-white\/80, .bg-white\/90) {
+  background-color: rgba(30, 41, 59, 0.80) !important;
 }
-.dark .sp-b2b-root :where(.border-slate-200, .border-slate-200\/70, .border-slate-100, .border-slate-100\/70, .border-indigo-100, .border-indigo-100\/50, .border-indigo-200\/70) {
-  border-color: rgba(148, 163, 184, 0.18) !important;
+.dark .sp-b2b-root :where(.border-slate-200, .border-slate-200\/70, .border-slate-200\/80, .border-slate-100, .border-slate-100\/70, .border-indigo-100, .border-indigo-100\/50, .border-indigo-200, .border-indigo-200\/70, .border-emerald-200, .border-amber-200, .border-rose-200) {
+  border-color: rgba(148, 163, 184, 0.22) !important;
 }
-.dark .sp-b2b-root :where(.hover\:bg-indigo-50:hover, .hover\:bg-indigo-50\/40:hover, .hover\:bg-indigo-50\/60:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-100:hover) {
-  background-color: rgba(99, 102, 241, 0.14) !important;
+.dark .sp-b2b-root .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(148, 163, 184, 0.16) !important;
 }
-.dark .sp-b2b-root :where(.bg-indigo-50, .bg-indigo-100) {
-  background-color: rgba(99, 102, 241, 0.18) !important;
+.dark .sp-b2b-root :where(.hover\:bg-white:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-50\/80:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover, .hover\:bg-slate-200\/80:hover, .hover\:bg-indigo-50:hover, .hover\:bg-indigo-50\/40:hover, .hover\:bg-indigo-50\/60:hover, .hover\:bg-indigo-50\/70:hover, .hover\:bg-indigo-100:hover, .hover\:bg-emerald-50:hover, .hover\:bg-emerald-100:hover, .hover\:bg-amber-100:hover) {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.bg-indigo-50, .bg-indigo-50\/40, .bg-indigo-50\/90, .bg-indigo-100) {
+  background-color: rgba(16, 185, 129, 0.16) !important;
 }
 .dark .sp-b2b-root :where(.text-indigo-700, .text-indigo-600, .text-indigo-900) {
-  color: #a5b4fc !important;
-}
-.dark .sp-b2b-root :where(.text-emerald-700, .text-emerald-800) {
   color: #6ee7b7 !important;
 }
-.dark .sp-b2b-root :where(.bg-emerald-50) {
-  background-color: rgba(16, 185, 129, 0.15) !important;
+.dark .sp-b2b-root .fill-indigo-600 {
+  fill: #6ee7b7 !important;
 }
-.dark .sp-b2b-root :where(.bg-amber-50, .bg-amber-50\/70) {
-  background-color: rgba(245, 158, 11, 0.14) !important;
+.dark .sp-b2b-root :where(.text-emerald-600, .text-emerald-700, .text-emerald-800) {
+  color: #6ee7b7 !important;
 }
-.dark .sp-b2b-root :where(.text-amber-700, .text-amber-800, .text-amber-900) {
+.dark .sp-b2b-root :where(.bg-emerald-50, .bg-emerald-50\/40, .bg-emerald-50\/70, .bg-emerald-100) {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.bg-amber-50, .bg-amber-50\/70, .bg-amber-100) {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) {
   color: #fcd34d !important;
 }
-.dark .sp-b2b-root :where(.bg-rose-50) {
-  background-color: rgba(244, 63, 94, 0.15) !important;
+.dark .sp-b2b-root :where(.bg-orange-50, .bg-orange-100) {
+  background-color: rgba(249, 115, 22, 0.18) !important;
+}
+.dark .sp-b2b-root :where(.text-orange-600, .text-orange-700) {
+  color: #fdba74 !important;
+}
+.dark .sp-b2b-root :where(.bg-rose-50, .bg-rose-100) {
+  background-color: rgba(244, 63, 94, 0.18) !important;
 }
 .dark .sp-b2b-root :where(.text-rose-700, .text-rose-600) {
   color: #fda4af !important;
 }
-.dark .sp-b2b-root :where(.bg-blue-50) {
-  background-color: rgba(59, 130, 246, 0.16) !important;
+.dark .sp-b2b-root :where(.bg-blue-50, .bg-blue-100) {
+  background-color: rgba(59, 130, 246, 0.18) !important;
 }
-.dark .sp-b2b-root :where(.text-blue-700) {
+.dark .sp-b2b-root :where(.text-blue-700, .text-sky-700) {
   color: #93c5fd !important;
 }
 .dark .sp-b2b-root :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
@@ -1030,7 +1044,7 @@
   .sp-admin-root :where(button:not(:disabled), a, [role="button"]:not([aria-disabled="true"])):active {
     transform: scale(0.97);
   }
-  .sp-b2b-root :where(button, a, [role="button"], .cursor-pointer, [data-pressable]) {
+  .sp-b2b-root :where(button, a, [role="button"], [data-pressable]):not(tr):not(g) {
     transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
     transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1039,15 +1053,14 @@
   /* Press — pegas pendek: sedikit mengecil + geser ke bawah supaya terasa
      klik, bukan sekadar skala. Pakai timing function yang sama dengan agent
      .ag-press agar terasa satu keluarga. */
-  .sp-b2b-root :where(button:not(:disabled), a, [role="button"]:not([aria-disabled="true"]), .cursor-pointer, [data-pressable]):active {
-    transform: scale(0.965) translateY(0.5px);
+  .sp-b2b-root :where(button:not(:disabled), a, [role="button"]:not([aria-disabled="true"]), [data-pressable]):not(tr):not(g):active {
+    transform: scale(0.972) translateY(0.5px);
     filter: brightness(0.97);
   }
-  /* Hover subtle — angkat sedikit. Hanya untuk elemen klikable di dalam
-     kartu/baris daftar (opt-in via data-pressable atau .cursor-pointer),
-     bukan semua button (yang punya hover-nya sendiri). */
+  /* Hover subtle — angkat sedikit hanya untuk kartu opt-in [data-pressable]
+     (bukan <tr> tabel atau <g> SVG grafik agar tidak bergetar). */
   @media (hover: hover) {
-    .sp-b2b-root :where(.cursor-pointer, [data-pressable]):hover {
+    .sp-b2b-root [data-pressable]:not(tr):not(g):hover {
       transform: translateY(-1.5px);
     }
   }
@@ -1397,8 +1410,8 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
   pointer-events: none;
   z-index: 20;
 }
-:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .text-white,
-:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .text-white {
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .text-white:not(.sp-keep-white-text),
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .text-white:not(.sp-keep-white-text) {
   color: #0F172A !important;
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.text-white\/85, .text-white\/80, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60),
@@ -1411,7 +1424,7 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime {
-  background-color: #00C46C !important;
+  background-color: #047857 !important;
   color: #FFFFFF !important;
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.bg-white\/10, .bg-white\/15),
@@ -1424,17 +1437,17 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] :where(.border-white\/15, .border-white\/20, .border-white\/10) {
   border-color: #E2EAE5 !important;
 }
-/* Keep primary emerald pill CTA buttons bright white text on #00C46C even inside Polished White hero */
+/* Primary emerald pill CTA: WCAG AA 5.48:1 (#FFFFFF on #047857) in light mode */
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta {
-  background-color: #00C46C !important;
+  background-color: #047857 !important;
   color: #FFFFFF !important;
-  border-color: #00B262 !important;
-  box-shadow: 0 8px 20px -10px rgba(0, 196, 108, 0.55);
+  border-color: #065F46 !important;
+  box-shadow: 0 8px 20px -10px rgba(4, 120, 87, 0.45);
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover {
-  background-color: #00AD5F !important;
+  background-color: #065F46 !important;
 }
 
 /* Dark-mode twins for Operator & Insurer heroes */

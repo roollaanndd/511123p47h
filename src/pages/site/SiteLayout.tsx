@@ -141,7 +141,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden absolute top-full left-4 right-4 mt-2 rounded-2xl border p-4 shadow-lg"
+        <div className="md:hidden absolute top-full left-4 right-4 mt-2 max-h-[80dvh] overflow-y-auto rounded-2xl border p-4 shadow-lg"
           style={{ background: th.mobilMenuBg, borderColor: th.mobileMenuBorder, backdropFilter: 'blur(24px)' }}>
           {NAV_LINKS.map(l => (
             <a key={l.id} href={l.path} onClick={e => { e.preventDefault(); go(l.path); }}
@@ -155,8 +155,8 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>B2B</button>
             <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
-            <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white"
-              style={{ background: th.textMain }}>{t('Masuk', 'Get Started')}</button>
+            <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white shadow-sm"
+              style={{ background: '#047857', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
           </div>
           <button onClick={() => { setLang(lang === Language.EN ? Language.ID : Language.EN); localStorage.setItem('SUREPATH_LANG', lang === Language.EN ? 'ID' : 'EN'); }}
             className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold border transition-all"
@@ -390,17 +390,6 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
         {/* Fixed looping video background — zIndex: 0 inside isolated root so it
             sits ABOVE the opaque <body> background and BEHIND page content (z-10). */}
         {bgVideo && <AmbientBgVideo src={bgVideo} />}
-
-        {/* SurePath badge — covers the bottom-right corner with crisp transparent emblem */}
-        {bgVideo && (
-          <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
-            <img loading="lazy" src="/logo.png" alt="SurePath" style={{ height: 14, width: 'auto', objectFit: 'contain' }}
-              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-            <span style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '-0.01em', color: '#fff' }}>
-              Sure<span style={{ color: 'hsl(119 99% 46%)' }}>Path</span>
-            </span>
-          </div>
-        )}
 
         <SectionBackground darkMode={page.darkMode} />
         <SiteNav {...page} active={active} />

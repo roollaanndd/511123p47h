@@ -26,16 +26,21 @@ const AdminWorkspaceSwitcher: React.FC<{
       return (
         <button
           key={key}
+          type="button"
           role="tab"
           aria-selected={active}
           onClick={() => onChange(key)}
-          className={`px-3 py-1.5 rounded-full text-2xs font-black uppercase tracking-wider border transition-colors ${
+          className={`adm-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-2xs font-black uppercase tracking-wider border transition-colors ${
             active
-              ? 'text-white border-transparent'
-              : 'bg-ds-card2 text-ds-ink3 border-ds-border hover:text-ds-ink2'
+              ? 'bg-ds-admin-forest text-white border-transparent shadow-sm'
+              : 'bg-ds-card2 text-ds-ink2 border-ds-border hover:border-ds-admin-forest/40 hover:text-ds-ink'
           }`}
-          style={active ? { backgroundColor: meta.accent } : undefined}
         >
+          <span
+            aria-hidden="true"
+            className="w-2 h-2 rounded-full flex-shrink-0"
+            style={{ backgroundColor: active ? '#6EE7B7' : meta.accent }}
+          />
           {meta.title.replace(' Workspace', '').replace(' Command Center', '')}
         </button>
       );

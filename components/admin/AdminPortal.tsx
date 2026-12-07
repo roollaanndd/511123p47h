@@ -67,7 +67,7 @@ import PathyAiView from './PathyAiView';
 import ContactLeadsAdmin from './ContactLeadsAdmin';
 import AdminWorkspaceSwitcher from './AdminWorkspaceSwitcher';
 import ModuleIcon from '../shared/ModuleIcon';
-import { AdminToastProvider, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
+import { AdminToastProvider, AdminStyles, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 // v2.9.6 — Suspense fallback kini menampilkan skeleton sesuai bentuk konten
@@ -557,7 +557,7 @@ const AdminPortal = ({
   // gradient, so white text is intentional there.
   const isRail = !isMobile && rail;
   const SidebarContent = () => (
-    <div className="sp-modern-app flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0">
       {/* Header sidebar: identitas + toggle collapse dalam satu baris bersih.
           Logout cukup satu pintu (footer) — tombol "Kembali" duplikat dihapus.
           Ganti logo tetap lewat klik logo (tooltip menjelaskan). */}
@@ -594,9 +594,9 @@ const AdminPortal = ({
           {!isRail && (
             <div className="min-w-0">
               <h1 className="font-black text-lg tracking-tight leading-none text-white">
-                Sure<span className="text-[color:var(--sp-admin-green,#08784E)]">Path</span>
+                Sure<span className="text-emerald-300">Path</span>
               </h1>
-              <p className="text-2xs font-bold uppercase tracking-[0.3em] mt-1 text-emerald-100/60">
+              <p className="text-2xs font-bold uppercase tracking-[0.3em] mt-1 text-emerald-100/75">
                 Admin Console
               </p>
             </div>
@@ -605,7 +605,7 @@ const AdminPortal = ({
         {!isMobile && (
           <button
             onClick={toggleRail}
-            className="p-1.5 rounded-lg text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-all flex-shrink-0"
+            className="p-1.5 rounded-lg text-emerald-100/80 hover:text-white hover:bg-white/10 transition-all flex-shrink-0"
             title={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
             aria-label={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
           >
@@ -628,7 +628,7 @@ const AdminPortal = ({
               <div className="mx-auto my-2.5 h-px w-6 bg-white/15 rounded-full" />
             ) : (
               <div className={`${groupIndex === 0 ? 'mt-1' : 'mt-5'} mb-1.5 px-2`}>
-                <p className="text-2xs font-black uppercase tracking-[0.24em] text-ds-ink3">{group.label}</p>
+                <p className="text-2xs font-black uppercase tracking-[0.24em] text-emerald-200/75">{group.label}</p>
               </div>
             )}
             {sections.map(section => (
@@ -656,7 +656,7 @@ const AdminPortal = ({
           {!isRail && (
             <div className="min-w-0 flex-1">
               <p className="text-xs font-black truncate text-white">{formatRole(userRole)}</p>
-              <p className="text-2xs font-medium truncate text-ds-ink3">{currentUser?.email ?? 'Admin'}</p>
+              <p className="text-2xs font-medium truncate text-emerald-100/80">{currentUser?.email ?? 'Admin'}</p>
             </div>
           )}
         </div>
@@ -841,6 +841,7 @@ const AdminPortal = ({
 
   return (
     <AdminToastProvider>
+    <AdminStyles />
     <div className={`sp-modern-app sp-admin-root flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
       {/* ── Animated background ───────────────────────────────────────────── */}
       <style>{`
@@ -880,7 +881,7 @@ const AdminPortal = ({
       {/* ── Watermark SurePath (v2.8.8) — penanda kepemilikan layar admin.
           Non-interaktif dan transparan, selalu di atas konten (di bawah modal),
           mengikuti logo kustom yang diunggah admin di Pengaturan. ─────────── */}
-      <div aria-hidden className="sp-admin-watermark pointer-events-none select-none fixed inset-0 z-40 flex items-center justify-center overflow-hidden">
+      <div aria-hidden className="sp-admin-watermark pointer-events-none select-none fixed inset-0 z-[5] flex items-center justify-center overflow-hidden">
         <div className="flex flex-col items-center opacity-[0.05] dark:opacity-[0.08]">
           <SurePathLogo className="w-52 h-auto" />
           <span className="mt-1 text-2xl font-black uppercase tracking-[0.35em] text-ds-ink dark:text-white">SurePath</span>
@@ -1003,9 +1004,9 @@ const AdminPortal = ({
       )}
 
       {/* ── Main ───────────────────────────────────────────────────────────── */}
-      <main className="flex-1 flex flex-col min-w-0 relative z-10">
+      <main className="flex-1 flex flex-col min-w-0 relative">
         {/* Header */}
-        <header className={`min-h-16 border-b flex items-center justify-between px-4 sm:px-6 lg:px-8 z-10 flex-shrink-0 ${headerBg}`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", minHeight: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+        <header className={`min-h-16 border-b flex items-center justify-between px-4 sm:px-6 lg:px-8 relative z-30 flex-shrink-0 ${headerBg}`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", minHeight: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {isMobile && (
               <button onClick={() => setMobileOpen(o => !o)} className="p-2 rounded-xl bg-ds-card2 text-ds-ink3" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}>
@@ -1137,7 +1138,7 @@ const AdminPortal = ({
                     onMouseLeave, yang membuat panel menempel terbuka). */}
                 <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} aria-hidden />
                 <div
-                  className="absolute right-0 top-full mt-2 w-80 adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg"
+                  className="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg"
                 >
                   <div className="px-4 py-3 border-b adm-alpha-divider flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -1213,14 +1214,16 @@ const AdminPortal = ({
                 </>
               )}
             </div>
-            {/* Mobile close */}
+            {/* Mobile logout */}
             {isMobile && (
               <button
+                type="button"
                 onClick={onLogout}
-                className="p-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white transition-all"
+                className="p-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-600 hover:text-white transition-all"
                 title="Keluar"
+                aria-label="Keluar"
               >
-                <X size={17} />
+                <LogOut size={17} />
               </button>
             )}
           </div>
@@ -1337,8 +1340,8 @@ const AdminSectionNavButton: React.FC<{
     isRail ? 'justify-center px-0 py-3' : 'gap-3 px-4 py-2.5'
   } ${
     active
-      ? 'text-ds-green'
-      : 'text-ds-ink2 hover:text-ds-ink'
+      ? 'text-white'
+      : 'text-emerald-100/80 hover:text-white'
   }`;
   return (
     <motion.button
@@ -1354,7 +1357,7 @@ const AdminSectionNavButton: React.FC<{
       {active && (
         <motion.span
           layoutId="admin-nav-pill"
-          className="absolute inset-0 rounded-2xl border border-ds-green/25 bg-ds-green-tint shadow-sm"
+          className="absolute inset-0 rounded-2xl border border-emerald-300/35 bg-emerald-400/20 shadow-sm"
           transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
           aria-hidden
         />

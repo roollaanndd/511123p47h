@@ -187,7 +187,7 @@ const OperatorContactLeads: React.FC<Props> = ({ open, onClose }) => {
                           type="button"
                           onClick={(e) => { triggerAdminRipple(e); transition(l.id, 'CLOSED'); }}
                           disabled={busyId === l.id}
-                          className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-green text-white disabled:opacity-60 flex items-center justify-center gap-1"
+                          className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-60 flex items-center justify-center gap-1"
                         >
                           <Check size={12} /> Selesai
                         </button>

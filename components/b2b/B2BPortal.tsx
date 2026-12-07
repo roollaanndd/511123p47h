@@ -516,6 +516,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               quotes={quotes}
               bulkBatches={bulkBatches}
               lang={lang}
+              loading={initialLoading}
             />
           </Suspense>
         );
@@ -731,17 +732,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   );
 };
 
-/* Smooth page transition: light vertical glide + subtle blur morph, reduced-motion safe. */
+/* Smooth page transition: crisp vertical glide without blur layer trap, reduced-motion safe. */
 const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> = ({ pageKey, children }) => {
   const reduce = useReducedMotion();
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, filter: 'blur(3px)' }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(2px)' }}
-        transition={reduce ? { duration: 0.01 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -5 }}
+        transition={reduce ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
         {children}
       </motion.div>

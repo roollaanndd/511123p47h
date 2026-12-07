@@ -131,9 +131,9 @@ export const ReferralCard: React.FC<ReferralCardProps> = ({
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={handleWhatsAppShare}
-            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-ds-whatsapp text-white font-bold text-xs active:scale-95 transition-transform"
+            className="flex items-center justify-center gap-2 h-11 rounded-xl bg-ds-whatsapp text-ds-on-green font-bold text-xs active:scale-95 transition-transform"
           >
-            <MessageCircle size={14} fill="white" />
+            <MessageCircle size={14} fill="currentColor" />
             WhatsApp
           </button>
           <button

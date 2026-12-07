@@ -192,17 +192,17 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
         labels={{ notifications: 'Notifikasi', theme: 'Ganti tema', profile: 'Profil' }}
       />
 
-      {/* Main Content — smooth Admin-aligned page transitions */}
-      <main className="relative z-10 pb-[calc(6rem+env(safe-area-inset-bottom))] min-h-screen" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+      {/* Main Content — smooth Admin-aligned page transitions (no z-index or filter trap over fixed sheets/lightboxes) */}
+      <main className="relative pb-[calc(6rem+env(safe-area-inset-bottom))] min-h-screen" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
         <div className="max-w-4xl mx-auto">
           <PlatformBroadcastBanner target="operator" wrapperClassName="px-4 pt-3" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: 'blur(4px)' }}
-              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
-              transition={reduce ? { duration: 0 } : { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reduce ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
             >
               {renderTab()}
             </motion.div>

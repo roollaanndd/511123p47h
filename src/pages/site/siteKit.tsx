@@ -46,8 +46,8 @@ export const useWebsiteConfig = (sectionKey: string): SpWebsiteConfig | null => 
 // Setiap "Lihat Semua / Pelajari / Pelajari Teknologinya" dan tiap kata
 // beraksen di judul halaman marketing kena. #166534 memberi 6,73:1 pada hue
 // hijau yang sama.
-export const ACCENT = '#16a34a';            // signature green (hero/dark mode)
-export const DAY_ACCENT = '#166534';        // dense green for text on cream, AA ✓
+export const ACCENT = '#059669';            // SurePath emerald (dark mode)
+export const DAY_ACCENT = '#047857';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
 export const LP_GREEN = 'hsl(119 99% 46%)'; // kept for hero dark-bg neon glow only
 
 // Mode-aware accent — use this everywhere a highlight/CTA must adapt to the mode.
@@ -57,10 +57,10 @@ export const useSiteTheme = (darkMode: boolean) => ({
   accent:      accentFor(darkMode),
   lpGreen:     LP_GREEN,
 
-  // Text — warm stone tones in day, cool slate in night
+  // Text — warm stone tones in day, cool slate in night (all WCAG AA ≥ 4.5:1)
   textMain:    darkMode ? '#f8fafc'                  : '#1c1917',
-  textMuted:   darkMode ? '#94a3b8'                  : '#78716c',
-  textSubtle:  darkMode ? '#475569'                  : '#a8a29e',
+  textMuted:   darkMode ? '#cbd5e1'                  : '#57534e',
+  textSubtle:  darkMode ? '#94a3b8'                  : '#57534e',
 
   // Cards — warm pearl surfaces with a soft warm shadow in day
   cardBg:      darkMode ? 'hsl(215 28% 17%)'         : '#ffffff',
@@ -498,21 +498,23 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
             <Icon size={28} style={{ color: b.accent }} />
           </div>
         </div>
-        <div className="flex gap-1.5 mt-5">
-          {BANNERS.map((_, i) => (
-            <button key={i} onClick={() => setActive(i)} className="h-1 rounded-full transition-all"
-              style={{ width: i === active ? '24px' : '6px', background: i === active ? b.accent : 'rgba(255,255,255,0.2)' }} />
+        <div className="flex gap-2 mt-5">
+          {BANNERS.map((banner, i) => (
+            <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Slide promo ${i + 1}: ${banner.title}`}
+              className="py-2 flex items-center">
+              <span className="block h-1.5 rounded-full transition-all"
+                style={{ width: i === active ? '24px' : '8px', background: i === active ? b.accent : 'rgba(255,255,255,0.35)' }} />
+            </button>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3">
-        <div className="relative overflow-hidden rounded-2xl p-4"
-          style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.08), rgba(109,40,217,0.04))', border: '1px solid rgba(124,58,237,0.15)' }}>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2" style={{ background: 'rgba(124,58,237,0.12)' }}>
-            <Award size={16} style={{ color: '#7c3aed' }} />
+        <div className="relative overflow-hidden rounded-2xl p-4 bg-emerald-950 text-white border border-emerald-800/60 shadow-sm">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2 bg-emerald-400/15 border border-emerald-400/25">
+            <Award size={16} className="text-emerald-300" />
           </div>
-          <p className="text-xs font-black text-white leading-tight">Trusted<br />Partner</p>
-          <p className="text-2xs text-gray-500 mt-1">18+ Insurer</p>
+          <p className="text-xs font-black text-white leading-tight">Mitra<br />Terpercaya</p>
+          <p className="text-2xs text-emerald-200/85 mt-1">Berizin &amp; Diawasi OJK</p>
         </div>
       </div>
     </div>

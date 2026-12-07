@@ -8,19 +8,20 @@ import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
-import { B2BGlass, B2BKpi, B2BSectionHeader, B2BButton } from './dashboard/ui';
+import { B2BGlass, B2BKpi, B2BKpiSkeleton, B2BSectionHeader, B2BButton } from './dashboard/ui';
 
 interface Props {
   submissions: SpB2BSubmission[];
   quotes: SpB2BQuote[];
   bulkBatches: SpB2BBatch[];
   lang: Language;
+  loading?: boolean;
 }
 
 const PRODUCT_LABEL: Record<string, { id: string; en: string; tone: string }> = {
-  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#4338ca' },
-  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#8b5cf6' },
-  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#059669' },
+  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#047857' },
+  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#0ea5e9' },
+  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#10b981' },
 };
 
 const STATUS_TONE: Record<string, string> = {
@@ -132,7 +133,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
           </linearGradient>
           <linearGradient id="b2b-bar-grad-hot" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#059669" stopOpacity="1" />
-            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#047857" stopOpacity="0.9" />
           </linearGradient>
         </defs>
       </svg>
@@ -140,7 +141,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
   );
 };
 
-const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang }) => {
+const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang, loading = false }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
 
   const stats = useMemo(() => {
@@ -224,8 +225,24 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
   const insurerMax = Math.max(1, ...stats.topInsurers.map(([, v]) => v));
   const statusMax = Math.max(1, ...Object.values(stats.statusCounts));
 
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto space-y-5 pb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+        </div>
+        <B2BGlass className="p-6">
+          <div className="h-44 w-full rounded-2xl b2b-skel" />
+        </B2BGlass>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-24">
+    <div className="max-w-7xl mx-auto space-y-5 pb-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
         <B2BKpi
           label={t('Premium YTD', 'Premi Lunas YTD')}

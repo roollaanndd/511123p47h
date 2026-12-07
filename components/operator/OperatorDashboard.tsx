@@ -263,7 +263,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               className="sp-operator-queue-card adm-ripple adm-press group text-left p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-emerald-500/40 transition-all duration-200"
             >
               <div className="flex items-start justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 dark:bg-ds-admin-lime-tint text-emerald-700 dark:text-ds-admin-forest">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
                   <ModuleIcon id={c.iconId} size={30} />
                 </span>
                 <ChevronRight size={13} className="text-ds-ink3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
@@ -286,7 +286,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
           onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:b2b'); }}
           className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
         >
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
             <ModuleIcon id="documents" size={28} />
           </div>
           <div className="flex-1 min-w-0">
@@ -318,7 +318,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             onClick={(e) => { triggerAdminRipple(e); setLeadsOpen(true); }}
             className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
           >
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-ds-admin-lime-tint flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
               <ModuleIcon id="notifications" size={28} />
             </div>
             <div className="flex-1 min-w-0">
@@ -328,7 +328,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               <p className="text-2xs text-ds-ink3">Dari formulir kontak myinsurepath.com</p>
             </div>
             {newLeadCount > 0 ? (
-              <span className="shrink-0 text-2xs font-black bg-amber-400/90 text-emerald-950 px-2 py-0.5 rounded-full tabular-nums">
+              <span className="shrink-0 text-2xs font-black bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
                 {newLeadCount}
               </span>
             ) : (
@@ -349,7 +349,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             aria-label={`Notifikasi belum dibaca (${summary?.unreadNotifications ?? 0}) — buka panel`}
             className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
           >
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-ds-admin-lime-tint flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
               <ModuleIcon id="notifications" size={28} />
             </div>
             <div className="flex-1 min-w-0">
@@ -372,7 +372,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             <button
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate('agents'); }}
-              className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:bg-ds-admin-lime-tint/60"
+              className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
             >
               Lihat semua
             </button>
