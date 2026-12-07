@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 
 // ─── Doku Disburse ────────────────────────────────────────────────────────────
 //
@@ -60,7 +61,7 @@ async function getDokuToken(
   const stringToSign = `${method}:${endpointUrl}:${partnerId}:${secretKey}:${timestamp}:${bodyHash}`;
   const signature = await hmacSha512Hex(secretKey, stringToSign);
 
-  const res = await fetch(`${baseUrl}${endpointUrl}`, {
+  const res = await fetchWithTimeout(`${baseUrl}${endpointUrl}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -69,11 +70,10 @@ async function getDokuToken(
       'X-SIGNATURE': signature,
     },
     body,
-  });
+  }, 15_000);
 
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Doku token request failed: ${res.status} ${errText}`);
+    throw new Error(`Doku token request failed (HTTP ${res.status})`);
   }
 
   const data = await res.json();
@@ -240,7 +240,7 @@ Deno.serve(async (req) => {
     const bodyStr = JSON.stringify(dokuBody);
     const signature = await makeDokuSignature(DOKU_PARTNER_ID, accessToken, DOKU_SECRET_KEY, timestamp, endpointUrl, bodyStr);
 
-    const dokuRes = await fetch(`${DOkuBaseUrl}${endpointUrl}`, {
+    const dokuRes = await fetchWithTimeout(`${DOkuBaseUrl}${endpointUrl}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -252,7 +252,7 @@ Deno.serve(async (req) => {
         'Authorization': `Bearer ${accessToken}`,
       },
       body: bodyStr,
-    });
+    }, 15_000);
 
     if (!dokuRes.ok) {
       const providerStatus = dokuRes.status;

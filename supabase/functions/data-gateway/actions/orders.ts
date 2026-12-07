@@ -6,6 +6,7 @@ import { findClientIdByEmail } from './clientLink.ts';
 import { sendEmailSafe, emailConfigFor } from '../../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../../_shared/emailLayout.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { clampLimit } from '../../_shared/pagination.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -249,7 +250,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
     case 'admin_list_orders': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
-        let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(Number(params.limit ?? 500));
+        let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(clampLimit(params.limit, 200, 500));
         if (params.status) q = q.eq('status', String(params.status));
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -367,7 +368,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .select('*, sp_policy_orders!order_id(order_number, client_name, product_name)')
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 200));
+          .limit(clampLimit(params.limit, 200, 500));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
@@ -540,33 +541,24 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .eq('id', caller.spUser.id)
           .maybeSingle();
         if (agentRow?.commission_rate != null) {
-          serverCommissionRate = Math.min(Number(agentRow.commission_rate), 0.30); // cap at 30%
-        }
-        const computedCommission = Math.round(Number(p.total_premium ?? 0) * serverCommissionRate);
-        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
-        const computedCoinReward = Math.floor(Number(p.total_premium ?? 0) * serverCoinRate / 1000);
-        insertRow.commission_amount = computedCommission;
-        insertRow.commission_rate   = serverCommissionRate;
-        insertRow.coin_reward       = computedCoinReward;
-        // Sanity ceiling: commission cannot exceed total_premium
-        if (computedCommission > Number(p.total_premium ?? 0) * 2) {
-          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+          serverCommissionRate = Math.min(Math.max(0, Number(agentRow.commission_rate)), 0.30); // cap at 30%
         }
 
+        // ── Authoritative server gross total BEFORE promo & commission ───────
+        // SECURITY (22-point audit #3): Never compute promo discounts,
+        // commission_amount, or coin_reward from untrusted client `p.total_premium`.
+        // Always derive grossTotal from non-negative premium parts first, validate
+        // promo discount against grossTotal, compute serverTotal, and ONLY THEN
+        // compute commission & coin reward strictly from serverTotal.
+        const premiumParts = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty', 'application_fee', 'delivery_fee']
+          .map((k) => Math.max(0, Math.round(Number(insertRow[k] ?? 0)) || 0));
+        const grossTotal = premiumParts.reduce((a, b) => a + b, 0);
+
         // ── Server-side promo code validation ───────────────────────────────
-        // SECURITY: The client sends discount_rate + discount_amount in the
-        // payload. Without this check, a user could bypass the promo code UI
-        // and just send discount_rate: 0.25 directly. We re-validate the code
-        // server-side and override the discount fields with the authoritative
-        // values from sp_promo_codes.
-        //
-        // If no promoCode is provided but discount_rate > 0, we zero it out
-        // (no discount without a valid code).
         const clientDiscountRate = Number(p.discount_rate ?? 0);
         const clientPromoCode = String(p.promoCode ?? p.promo_code ?? '').trim().toUpperCase();
 
         if (clientPromoCode) {
-          // Validate the code against sp_promo_codes
           const { data: promoRow } = await db
             .from('sp_promo_codes')
             .select('code, discount_type, discount_value, min_premium, usage_limit, used_count, valid_from, valid_to, is_active')
@@ -578,7 +570,6 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             return json({ error: `Kode promo "${clientPromoCode}" tidak valid atau sudah tidak aktif` }, 400);
           }
 
-          // Check date range (existing schema: valid_from / valid_to)
           const now = new Date();
           if (new Date(promoRow.valid_from) > now) {
             return json({ error: 'Kode promo belum berlaku' }, 400);
@@ -586,21 +577,15 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           if (promoRow.valid_to && new Date(promoRow.valid_to) < now) {
             return json({ error: 'Kode promo sudah kedaluwarsa' }, 400);
           }
-          // Check usage limit (existing schema: usage_limit / used_count)
           if (promoRow.usage_limit !== null && promoRow.used_count >= promoRow.usage_limit) {
             return json({ error: 'Kuota kode promo sudah habis' }, 400);
           }
-          // Check minimum premium
-          const orderTotal = Number(p.total_premium ?? 0);
-          if (Number(promoRow.min_premium) > 0 && orderTotal < Number(promoRow.min_premium)) {
+          // Check minimum premium strictly against authoritative server grossTotal
+          if (Number(promoRow.min_premium) > 0 && grossTotal < Number(promoRow.min_premium)) {
             return json({ error: `Minimum pembelian Rp ${Number(promoRow.min_premium).toLocaleString('id-ID')} untuk kode promo ini` }, 400);
           }
 
-          // Override the discount fields with the authoritative values
-          // SECURITY: fetch the insurer's max_discount_rate and clamp the
-          // promo discount to it — prevents a malicious client from bypassing
-          // the UI cap by sending a higher discount_rate directly.
-          let insurerMaxDiscount = 1; // default: no cap (100%)
+          let insurerMaxDiscount = 1;
           if (p.insurer_id) {
             const { data: insurerProduct } = await db
               .from('sp_insurer_products')
@@ -616,35 +601,21 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
 
           if (promoRow.discount_type === 'PERCENT') {
-            // Cap at: min(promo_value, insurer_max_discount)
-            const promoRate = Number(promoRow.discount_value) / 100;
-            const validatedDiscountRate = Math.min(promoRate, insurerMaxDiscount);
-            insertRow.discount_rate = validatedDiscountRate;
-            insertRow.discount_amount = Math.round(orderTotal * validatedDiscountRate);
+            const promoRate = Math.min(Math.max(0, Number(promoRow.discount_value) / 100), insurerMaxDiscount);
+            insertRow.discount_rate = promoRate;
+            insertRow.discount_amount = Math.round(grossTotal * promoRate);
           } else {
-            // NOMINAL — fixed IDR amount
-            const nominalDiscount = Number(promoRow.discount_value);
-            insertRow.discount_rate = orderTotal > 0 ? nominalDiscount / orderTotal : 0;
-            insertRow.discount_amount = Math.min(nominalDiscount, orderTotal);
+            const nominalDiscount = Math.max(0, Number(promoRow.discount_value));
+            insertRow.discount_rate = grossTotal > 0 ? Math.min(nominalDiscount, grossTotal) / grossTotal : 0;
+            insertRow.discount_amount = Math.min(nominalDiscount, grossTotal);
           }
           insertRow.promo_code = promoRow.code;
         } else if (clientDiscountRate > 0) {
-          // No promo code but client sent a discount — zero it out
           console.warn(`[data-gateway] create_policy_order: caller ${caller.authId} sent discount_rate=${clientDiscountRate} without a promo code — zeroing out`);
           insertRow.discount_rate = 0;
           insertRow.discount_amount = 0;
         }
 
-        // FIX v2.7.56 (audit): server otoritatif atas harga. Sebelumnya
-        // total_premium dan net_premium ditulis apa adanya dari klien — order
-        // dengan premi Rp 1.000 bisa dibuat, diverifikasi, dibayar, dan
-        // diterbitkan. Kini payable dihitung ulang dari komponen yang sama
-        // yang dikirim klien (base + addon + fee − diskon otoritatif).
-        // Selisih dikoreksi (bukan ditolak) supaya drift pembulatan klien
-        // tidak mematahkan order yang jujur.
-        const premiumParts = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty', 'application_fee', 'delivery_fee']
-          .map((k) => Math.max(0, Math.round(Number(insertRow[k] ?? 0)) || 0));
-        const grossTotal = premiumParts.reduce((a, b) => a + b, 0);
         const serverDiscount = Math.min(
           Math.max(0, Math.round(Number(insertRow.discount_amount ?? 0)) || 0),
           grossTotal,
@@ -659,6 +630,19 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         }
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
+
+        // Compute commission & coin reward STRICTLY from authoritative serverTotal
+        const computedCommission = Math.min(
+          Math.round(serverTotal * serverCommissionRate),
+          Math.round(serverTotal * 0.30),
+        );
+        const computedCoinReward = Math.floor(serverTotal * serverCoinRate / 1000);
+        insertRow.commission_amount = computedCommission;
+        insertRow.commission_rate   = serverCommissionRate;
+        insertRow.coin_reward       = computedCoinReward;
+        if (computedCommission > Math.round(serverTotal * 0.30)) {
+          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+        }
 
         const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -739,7 +723,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .select('*')
           .in('order_id', orderIds)
           .is('deleted_at', null)
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .limit(clampLimit(params.limit, 100, 200));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }

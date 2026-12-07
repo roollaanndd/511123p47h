@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+!.env.wacrm.example
+!.env.development
 
 # Editor directories and files
 .vscode/*
@@ -25,6 +29,8 @@ dist-ssr
 *.sw?
 .claude/*
 !.claude/settings.json
+!.claude/skills/
+!.claude/skills/**
 
 # Android keystores and credentials — never commit
 *.jks
@@ -33,10 +39,9 @@ dist-ssr
 .gstack/
 .planning/
 
-# AI dev tooling — excluded from client handover
+# AI dev tooling — excluded from client handover (skills under .claude/skills/ stay whitelisted above)
 .agents/
 .claude-flow/
-.claude/
 .swarm/
 .hive-mind/
 CLAUDE.md

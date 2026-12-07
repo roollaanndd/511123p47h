@@ -69,6 +69,13 @@ for (const f of berkas) {
 const POLA_ISI = [
   { pola: /SUPABASE_SERVICE_ROLE_KEY|service_role\s*[:=]\s*['"]ey[A-Za-z0-9]/, alasan: 'service-role key / nama env server di bundel klien' },
   { pola: /XENDIT_SECRET_KEY|xnd_(development|production)_[A-Za-z0-9]/, alasan: 'kredensial Xendit' },
+  { pola: /DOKU_SECRET_KEY|DOKU_WEBHOOK_TOKEN/, alasan: 'kredensial Doku' },
+  { pola: /FONNTE_TOKEN/, alasan: 'token Fonnte' },
+  { pola: /\bgsk_[A-Za-z0-9]{20,}/, alasan: 'API key Groq live' },
+  { pola: /\bsk-ant-[A-Za-z0-9_-]{20,}/, alasan: 'API key Anthropic live' },
+  { pola: /\bre_[A-Za-z0-9]{20,}/, alasan: 'API key Resend live' },
+  { pola: /\bwacrm_live_[A-Za-z0-9]{16,}/, alasan: 'API key wacrm live' },
+  { pola: /\bsp_ins_live_[A-Za-z0-9]{16,}/, alasan: 'Insurer Partner API key live' },
   { pola: /CRON_SECRET/, alasan: 'secret cron server' },
   { pola: /-----BEGIN (RSA |EC )?PRIVATE KEY-----/, alasan: 'private key' },
   { pola: /bot[0-9]{8,10}:[A-Za-z0-9_-]{30,}/, alasan: 'token bot Telegram' },

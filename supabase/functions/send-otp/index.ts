@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders as buildCors } from '../_shared/cors.ts'
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts'
 
 // ─── Send OTP ────────────────────────────────────────────────────────────────
 //
@@ -170,7 +171,7 @@ Deno.serve(async (req) => {
     }
 
     const message = `Kode verifikasi SurePath Anda: *${code}*\n\nBerlaku 5 menit. Jangan bagikan ke siapapun.`
-    const fRes = await fetch('https://api.fonnte.com/send', {
+    const fRes = await fetchWithTimeout('https://api.fonnte.com/send', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -181,7 +182,7 @@ Deno.serve(async (req) => {
         message,
         countryCode: '62',
       }),
-    })
+    }, 10_000)
     const fData = await fRes.json().catch(() => ({}))
     if (!fRes.ok || !fData.status) {
       console.error('Fonnte error:', fRes.status, JSON.stringify(fData))

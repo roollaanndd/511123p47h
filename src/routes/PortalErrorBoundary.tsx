@@ -43,7 +43,10 @@ class PortalErrorBoundary extends Component<
 
   render() {
     if (this.state.error) {
-      const msg = (this.state.error as Error)?.message ?? 'Unknown error';
+      const rawMsg = (this.state.error as Error)?.message ?? 'Unknown error';
+      const displayMsg = import.meta.env.DEV
+        ? rawMsg
+        : 'Terjadi kesalahan sistem. Silakan muat ulang halaman atau kembali ke beranda.';
       if (isStaleChunkError(this.state.error as Error) && !sessionStorage.getItem(RELOAD_GUARD_KEY)) {
         // Reload is already in flight from componentDidCatch — avoid flashing the error UI.
         return null;
@@ -51,8 +54,8 @@ class PortalErrorBoundary extends Component<
       return (
         <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, background: '#060a09', color: '#fff', fontFamily: "'Sora',sans-serif", padding: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 36 }}>⚠️</div>
-          <h2 style={{ fontWeight: 800, fontSize: '1rem', margin: 0 }}>Error</h2>
-          <p style={{ fontSize: '0.7rem', color: '#888', maxWidth: 280, wordBreak: 'break-word', margin: 0 }}>{msg}</p>
+          <h2 style={{ fontWeight: 800, fontSize: '1rem', margin: 0 }}>Terjadi Kesalahan</h2>
+          <p style={{ fontSize: '0.75rem', color: '#94a3b8', maxWidth: 300, wordBreak: 'break-word', margin: 0 }}>{displayMsg}</p>
           <button
             onClick={() => { this.setState({ error: null }); this.props.onReset(); }}
             style={{ marginTop: 4, padding: '10px 28px', borderRadius: 12, background: 'hsl(119,99%,46%)', color: '#000', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', border: 'none' }}
