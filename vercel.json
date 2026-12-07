@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(.*\\.css|.*\\.woff2?|.*\\.png|.*\\.jpg|.*\\.svg|.*\\.ico)",
+      "source": "/(.*\\.css|.*\\.woff2?|.*\\.png|.*\\.jpg|.*\\.webp|.*\\.avif|.*\\.svg|.*\\.ico)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
@@ -70,6 +70,6 @@
     { "source": "/agentapp", "destination": "/agent.html" },
     { "source": "/operatorapp", "destination": "/operator.html" },
     { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/((?!api/|_vercel/|_next/|__nextjs/).*)", "destination": "/_fallback.html" }
+    { "source": "/((?!api/|_vercel/|_next/|__nextjs/|\\.(?!well-known/)).*)", "destination": "/_fallback.html" }
   ]
 }

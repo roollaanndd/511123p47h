@@ -148,24 +148,31 @@ Deno.serve(async (req) => {
       }, 503);
     }
 
-    // Call Google Vision API
+    // Call Google Vision API with key in header (never URL query string) + 20s timeout
+    const visionSignal =
+      typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(20_000)
+        : undefined;
     const visionRes = await fetch(
-      `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
+      'https://vision.googleapis.com/v1/images:annotate',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+        },
         body: JSON.stringify({
           requests: [{
             image: { content: image_base64 },
             features: [{ type: 'TEXT_DETECTION' }],
           }],
         }),
+        ...(visionSignal ? { signal: visionSignal } : {}),
       }
     );
 
     if (!visionRes.ok) {
-      const errText = await visionRes.text();
-      console.error('Vision API error:', errText);
+      console.error('Vision API error status:', visionRes.status);
       return json({ status: 'ERROR', doc_type, fields: {}, message: 'Vision API error' }, 502);
     }
 
@@ -181,7 +188,7 @@ Deno.serve(async (req) => {
     return json(result);
 
   } catch (err) {
-    console.error('ocr-scan error:', err);
-    return json({ status: 'ERROR', doc_type: 'KTP', fields: {}, message: String(err) }, 500);
+    console.error('ocr-scan error:', err instanceof Error ? err.name : 'unknown');
+    return json({ status: 'ERROR', doc_type: 'KTP', fields: {}, message: 'OCR processing failed. Please try again.' }, 500);
   }
 });

@@ -163,7 +163,10 @@ Deno.serve(async (req) => {
         };
 
         const { data, error } = await db.from('sp_quotations').upsert(row, { onConflict: 'code' }).select('id, code').single();
-        if (error) return json({ error: error.message }, 500);
+        if (error) {
+          console.error('quotations-gateway save error:', error.code ?? 'db_error');
+          return json({ error: 'Gagal menyimpan quotation. Coba lagi.' }, 500);
+        }
         return json({ data });
       }
 
@@ -181,7 +184,10 @@ Deno.serve(async (req) => {
           .select('code, quotation_number, product_type, product_name, status, payload, customer_name, insurer_name, agent_name, agent_phone, total_premium, valid_until, link_expires_at, confirmed_at, created_at')
           .eq('code', code)
           .maybeSingle();
-        if (error) return json({ error: error.message }, 500);
+        if (error) {
+          console.error('quotations-gateway get error:', error.code ?? 'db_error');
+          return json({ error: 'Gagal memuat quotation.' }, 500);
+        }
         if (!q) return json({ error: 'Quotation not found' }, 404);
 
         if (q.status === 'SENT') {
@@ -232,7 +238,10 @@ Deno.serve(async (req) => {
           .select('id, code, quotation_number, status, customer_name, agent_name, total_premium, valid_until, link_expires_at')
           .eq('code', code)
           .maybeSingle();
-        if (error) return json({ error: error.message }, 500);
+        if (error) {
+          console.error('quotations-gateway lookup error:', error.code ?? 'db_error');
+          return json({ error: 'Gagal memproses konfirmasi quotation.' }, 500);
+        }
         if (!q) return json({ error: 'Quotation not found' }, 404);
         if (q.status === 'PAID') return json({ error: 'Quotation sudah dibayar' }, 409);
         if (
@@ -252,7 +261,10 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('code', code);
-        if (updErr) return json({ error: updErr.message }, 500);
+        if (updErr) {
+          console.error('quotations-gateway confirm error:', updErr.code ?? 'db_error');
+          return json({ error: 'Gagal memperbarui status quotation.' }, 500);
+        }
 
         sendTelegram(
           `✅ <b>E-Quotation dikonfirmasi</b>\n` +
@@ -270,6 +282,7 @@ Deno.serve(async (req) => {
         return json({ error: `Unknown action: ${action}` }, 400);
     }
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    console.error('quotations-gateway unexpected error:', e instanceof Error ? e.name : 'unknown');
+    return json({ error: 'Internal server error' }, 500);
   }
 });

@@ -40,7 +40,10 @@ const PRODUCTION_CSP = [
   "upgrade-insecure-requests",
 ].join('; ');
 
-const securityHeaders = (_req: any, res: any, next: any) => {
+const securityHeaders = (req: any, res: any, next: any) => {
+  if (isProduction && req.headers['x-forwarded-proto'] === 'http' && req.headers.host) {
+    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+  }
   if (isProduction) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     res.setHeader('Content-Security-Policy', PRODUCTION_CSP);
@@ -414,8 +417,21 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  const ALLOWED_ORIGINS = new Set(['https://myinsurepath.com', 'https://www.myinsurepath.com']);
+  const PREVIEW_ORIGIN_RE = /^https:\/\/[a-z0-9-]+-roollaanndds-projects\.vercel\.app$/i;
+  const LOCAL_ORIGIN_RE = /^(https?|capacitor):\/\/localhost(:\d+)?$/i;
+
   app.use(securityHeaders);
-  app.use(cors());
+  app.use(cors({
+    origin(origin, cb) {
+      if (!origin) return cb(null, false);
+      const allowed = ALLOWED_ORIGINS.has(origin)
+        || PREVIEW_ORIGIN_RE.test(origin)
+        || (!isProduction && LOCAL_ORIGIN_RE.test(origin));
+      cb(null, allowed);
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
+  }));
   app.use(express.json({ limit: '10mb' }));
 
   await initAI();
@@ -423,7 +439,7 @@ async function startServer() {
   app.post('/api/aistudio-test', async (req, res) => {
     if (!requireAdminSecret(req, res)) return;
 
-    // Rate limit: this endpoint calls a paid Gemini API on the operator's key.
+    // Rate limit: this endpoint calls a paid AI API on the operator's key.
     try {
       const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
       if (!checkRateLimit(clientIp, 10)) {
@@ -456,13 +472,16 @@ async function startServer() {
 
       return res.json({ success: true, text: result.content });
     } catch (error: any) {
-      console.error('AI Studio test error:', error);
-      return res.status(500).json({ error: error.message || 'AI Studio request failed' });
+      console.error('AI Studio test error:', error?.name ?? 'Error');
+      return res.status(500).json({ error: isProduction ? 'AI Studio request failed' : (error?.message || 'AI Studio request failed') });
     }
   });
 
-  // ─── AI Gateway Endpoint (6-layer consistency) ────────────────────────────
+  // ─── AI Gateway Endpoint (dev-only; production clients use Supabase ai-proxy) ──
   app.post("/api/ai-gateway", async (req, res) => {
+    if (isProduction) {
+      return res.status(404).json({ error: 'Not found' });
+    }
     try {
       const { agentType, systemPrompt, userMessage, conversationHistory, expectedSchema } = req.body;
 
@@ -634,15 +653,15 @@ async function startServer() {
         },
       });
     } catch (error: any) {
-      console.error('AI Gateway error:', error);
-      res.status(500).json({ error: error.message || 'AI Gateway error' });
+      console.error('AI Gateway error:', error?.name ?? 'Error');
+      res.status(500).json({ error: isProduction ? 'AI Gateway error' : (error?.message || 'AI Gateway error') });
     }
   });
 
   // ─── AI Audit Log Endpoint (admin only — gated, audit 2026-10-28 P1-B) ─────
   app.get("/api/ai-audit-log", (req, res) => {
     if (!requireAdminSecret(req, res)) return;
-    const limit = parseInt(req.query.limit as string) || 50;
+    const limit = Math.min(Math.max(1, parseInt(req.query.limit as string) || 50), 200);
     const recent = aiAuditLog.slice(-limit).reverse();
     res.json({
       data: recent,
@@ -686,7 +705,8 @@ async function startServer() {
       };
       res.json({ success: true, data: summary });
     } catch (e: any) {
-      res.status(500).json({ error: e.message });
+      console.error('[API] AI Admin manual tick failed:', e?.name ?? 'Error');
+      res.status(500).json({ error: isProduction ? 'AI Admin execution failed' : (e?.message ?? 'Error') });
     }
   });
 
@@ -752,7 +772,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, { dotfiles: 'deny', redirect: false }));
     // Keep each installable role entry paired with its own manifest. The
     // manifest identity is what lets Customer and Mitra coexist as separate
     // installed apps while the SPA still handles their internal routes.
@@ -764,6 +784,13 @@ async function startServer() {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  // Final Express error handler — never expose stack traces to clients
+  app.use((err: unknown, _req: any, res: any, _next: any) => {
+    console.error('[server] unhandled error:', err instanceof Error ? err.name : 'Error');
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'Internal server error' });
+  });
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Neural Backend running on port ${PORT}`);
