@@ -27,7 +27,8 @@ import { PageTransition } from '../car-wizard/WizardUI';
 import { getCustomerOrders, getCustomerClaims, getNotifications, type SpPolicyOrder, type SpClaim, type SpNotification } from '../../services/supabaseService';
 import { HeroCard, AICard, StatCard, SectionLabel, FeaturedCard } from '../shared/cards';
 import { EmptyStateSearch } from '../shared/Illustrations';
-import { ClayCard, ReferralCard } from '../ui';
+import { ClayCard, ReferralCard, SkeletonList } from '../ui';
+import PromoBanner from '../PromoBanner';
 import { buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN, TIER_COLOR, formatEndDate } from '../../services/renewalEngine';
 import { parkRenewalPrefill } from '../../services/renewalHandoff';
 import ClaimTimeline from '../shared/ClaimTimeline';
@@ -80,11 +81,15 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
   const [notifications, setNotifications] = useState<SpNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [dataLoadError, setDataLoadError] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<SpPolicyOrder | null>(null);
 
   const loadCustomerData = useCallback(async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id) {
+      setInitialLoaded(true);
+      return;
+    }
     setRefreshing(true);
     setDataLoadError(false);
     try {
@@ -112,6 +117,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
       setDataLoadError(true);
     } finally {
       setRefreshing(false);
+      setInitialLoaded(true);
     }
   }, [currentUser?.id]);
 
@@ -197,8 +203,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
         const renewalQueue = buildRenewalQueue(customerPolicies);
         const topRenewal = renewalQueue[0] ?? null;
         return (
-          <PageTransition>
-            <div className="sp-modern-app space-y-6 pb-32">
+            <div className="space-y-6 pb-4">
               {/* Greeting row */}
               <div className="flex items-center justify-between">
                 <div>
@@ -208,7 +213,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                       {currentUser?.name?.split(' ')[0]}
                     </h3>
 {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && (
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#00C896' }}>
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#047857' }}>
                       {Math.max(0, Math.min(100, currentUser.trustScore))}
                     </span>
                     )}
@@ -502,7 +507,6 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 </div>
               )}
             </div>
-          </PageTransition>
         );
       }
 
@@ -608,20 +612,20 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
             <div className="space-y-5 pb-32 pt-2">
               {/* Summary hero */}
               <HeroCard>
-                <p className="text-2xs font-black uppercase tracking-wider text-white/50 mb-3">{t('My Protection Wallet', 'Dompet Proteksi Saya')}</p>
+                <p className="text-2xs font-black uppercase tracking-wider text-white/75 mb-3">{t('My Protection Wallet', 'Dompet Proteksi Saya')}</p>
                 <div className="flex gap-6">
                   <div>
-                    <p className="text-2xs text-white/40">{t('Total Premium', 'Total Premi')}</p>
+                    <p className="text-2xs text-white/70">{t('Total Premium', 'Total Premi')}</p>
                     <p className="text-xl font-black text-white">{formatIDR(totalValue)}</p>
                   </div>
-                  <div className="w-px bg-white/10" />
+                  <div className="w-px bg-white/15" />
                   <div>
-                    <p className="text-2xs text-white/40">{t('Active', 'Aktif')}</p>
-                    <p className="text-xl font-black text-ds-green">{activePolicies.length}</p>
+                    <p className="text-2xs text-white/70">{t('Active', 'Aktif')}</p>
+                    <p className="text-xl font-black text-ds-green-on-dark">{activePolicies.length}</p>
                   </div>
-                  <div className="w-px bg-white/10" />
+                  <div className="w-px bg-white/15" />
                   <div>
-                    <p className="text-2xs text-white/40">{t('Pending', 'Proses')}</p>
+                    <p className="text-2xs text-white/70">{t('Pending', 'Proses')}</p>
                     <p className="text-xl font-black" style={{ color: '#F5B942' }}>{pendingClaims.length}</p>
                   </div>
                 </div>
@@ -634,13 +638,13 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     <ModuleIcon id="security" size={38} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-bold uppercase tracking-[0.11em] text-emerald-100/70">{t('Protection score','Skor proteksi')}</p>
+                    <p className="text-2xs font-bold uppercase tracking-[0.11em] text-emerald-100/80">{t('Protection score','Skor proteksi')}</p>
                     <p className="mt-0.5 text-sm font-extrabold">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (currentUser.trustScore >= 80 ? t('Strong account score','Skor akun kuat') : currentUser.trustScore >= 50 ? t('Room to improve','Masih bisa ditingkatkan') : t('Build your protection profile','Lengkapi profil proteksi')) : t('Score not available','Skor belum tersedia')}</p>
-                    <p className="mt-0.5 text-[11px] text-white/60">{t('Account score · not a measure of policy benefits','Skor akun · bukan ukuran manfaat polis')}</p>
+                    <p className="mt-0.5 text-[11px] text-white/75">{t('Account score · not a measure of policy benefits','Skor akun · bukan ukuran manfaat polis')}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-black leading-none">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? Math.round(Math.max(0,Math.min(100,currentUser.trustScore))) : '—'}</p>
-                    <p className="mt-1 text-2xs font-bold text-white/50">/ 100</p>
+                    <p className="mt-1 text-2xs font-bold text-white/70">/ 100</p>
                   </div>
                 </div>
                 {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-emerald-300 transition-[width] duration-1000 ease-out motion-reduce:transition-none" style={{width:`${Math.max(0,Math.min(100,currentUser.trustScore))}%`}} /></div>}
@@ -654,14 +658,17 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     {t('My Policies', 'Polis Saya')}
                   </p>
                   <button
+                    type="button"
                     onClick={() => loadCustomerData()}
                     aria-label={t('Refresh', 'Muat Ulang')}
-                    className="w-7 h-7 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform"
+                    className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform"
                   >
-                    <RefreshCw size={12} className={`text-ds-ink3 ${refreshing ? 'animate-spin' : ''}`} />
+                    <RefreshCw size={14} className={`text-ds-ink3 ${refreshing ? 'animate-spin' : ''}`} />
                   </button>
                 </div>
-                {customerPolicies.length === 0 ? (
+                {!initialLoaded ? (
+                  <SkeletonList rows={2} />
+                ) : customerPolicies.length === 0 ? (
                   <div className="p-8 bg-ds-card rounded-2xl border border-dashed border-ds-border flex flex-col items-center text-center gap-3">
                     <EmptyStateSearch size={100} />
                     <p className="text-ds-ink2 text-sm font-bold">{t('No policies yet.', 'Belum ada polis.')}</p>
@@ -805,26 +812,33 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
       {/* Main content */}
       <main
         ref={scrollRef}
-        className={isFullscreen ? 'relative z-10 h-screen overflow-y-auto' : 'relative z-10 pb-32 px-5 min-h-screen overflow-y-auto no-scrollbar'}
+        className={isFullscreen ? 'relative z-10 h-screen overflow-y-auto' : 'relative z-10 pb-28 px-5 min-h-screen overflow-y-auto no-scrollbar'}
         style={!isFullscreen ? { paddingTop: 'calc(4.75rem + env(safe-area-inset-top, 0px))' } : undefined}
       >
-        {dataLoadError && (
-          <div role="alert" aria-live="polite" className="mx-5 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
-            <p className="text-sm font-bold text-ds-ink">{t('Some information could not be refreshed.', 'Sebagian informasi belum berhasil dimuat.')}</p>
-            <p className="mt-1 text-xs text-ds-ink3">{t('Your available information remains visible. Try refreshing to check again.', 'Informasi yang tersedia tetap ditampilkan. Coba muat ulang untuk memeriksa kembali.')}</p>
-            <button type="button" onClick={() => void loadCustomerData()} disabled={refreshing} className="mt-3 min-h-10 rounded-xl bg-ds-green px-4 py-2 text-xs font-black text-ds-on-green disabled:opacity-50">
-              {refreshing ? t('Refreshing…', 'Memuat ulang…') : t('Refresh data', 'Muat ulang data')}
-            </button>
-          </div>
-        )}
-        {!isFullscreen && (
-          <PlatformBroadcastBanner target="customer" wrapperClassName="px-4 pt-2 max-w-4xl mx-auto" />
-        )}
-        <Suspense fallback={<WizardLoader />}>
-          <div key={activePage} className="sp-page-enter">
-            {renderContent()}
-          </div>
-        </Suspense>
+        <div className={isFullscreen ? '' : 'max-w-2xl mx-auto'}>
+          {!isFullscreen && (
+            <div className="mb-3">
+              <PromoBanner />
+            </div>
+          )}
+          {dataLoadError && (
+            <div role="alert" aria-live="polite" className="mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
+              <p className="text-sm font-bold text-ds-ink">{t('Some information could not be refreshed.', 'Sebagian informasi belum berhasil dimuat.')}</p>
+              <p className="mt-1 text-xs text-ds-ink3">{t('Your available information remains visible. Try refreshing to check again.', 'Informasi yang tersedia tetap ditampilkan. Coba muat ulang untuk memeriksa kembali.')}</p>
+              <button type="button" onClick={() => void loadCustomerData()} disabled={refreshing} className="mt-3 min-h-10 rounded-xl bg-ds-green px-4 py-2 text-xs font-black text-ds-on-green disabled:opacity-50">
+                {refreshing ? t('Refreshing…', 'Memuat ulang…') : t('Refresh data', 'Muat ulang data')}
+              </button>
+            </div>
+          )}
+          {!isFullscreen && (
+            <PlatformBroadcastBanner target="customer" wrapperClassName="pb-2" />
+          )}
+          <Suspense fallback={<WizardLoader />}>
+            <div key={activePage} className="sp-page-enter">
+              {renderContent()}
+            </div>
+          </Suspense>
+        </div>
       </main>
 
       {!isFullscreen && (

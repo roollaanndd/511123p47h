@@ -643,6 +643,12 @@ body {
    win; this is the escape hatch. */
 .sp-keep-white,
 .dark .sp-keep-white { background-color: #FFFFFF !important; }
+/* Public printable E-Quotation document must stay crisp paper-white even when
+   global .dark mode is active in shared localStorage. */
+.dark .sp-equote-light,
+.dark .sp-equote-light .bg-white { background-color: #FFFFFF !important; color: #022C22 !important; }
+.dark .sp-equote-light .bg-emerald-50\/60,
+.dark .sp-equote-light .bg-slate-50 { background-color: #F8FAFC !important; }
 
 /* Dark mode borders for hardcoded border-black */
 .dark .border-black\/5 { border-color: rgba(255,255,255,0.08) !important; }
@@ -655,17 +661,17 @@ body {
 .dark .bg-gray-100 { background-color: #0F1829 !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   v1.24.0 — Additional dark mode overrides for admin portal + touch targets
+   v1.24.0 — Additional dark mode overrides for legacy dark cards + contrast
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Admin portal dark mode (global overrides for hardcoded colors) ────────── */
-.dark .text-slate-400 { color: #64748B !important; }
-.dark .text-slate-500 { color: #475569 !important; }
-.dark .text-slate-600 { color: #64748B !important; }
+/* ── Global dark-mode slate legibility (WCAG AA on #0F172A/#0F1829) ──────── */
+.dark .text-slate-400 { color: #94A3B8 !important; }
+.dark .text-slate-500 { color: #94A3B8 !important; }
+.dark .text-slate-600 { color: #CBD5E1 !important; }
 .dark .text-slate-800 { color: #E2E8F0 !important; }
 .dark .text-slate-900 { color: #F1F5F9 !important; }
-.dark .text-slate-300 { color: #94A3B8 !important; }
-.dark .text-slate-200 { color: #CBD5E1 !important; }
+.dark .text-slate-300 { color: #CBD5E1 !important; }
+.dark .text-slate-200 { color: #E2E8F0 !important; }
 
 /* Dark mode for common admin backgrounds */
 .dark .bg-slate-900 { background-color: #0F172A !important; }

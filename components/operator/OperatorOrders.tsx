@@ -478,26 +478,31 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
               </div>
             </div>
 
-            {/* Scrollable content area — flex-1 + overflow-y-auto + bottom padding for nav */}
-            <div className="flex-1 overflow-y-auto px-5 pb-44 space-y-5">
+            {/* Scrollable content area — flex-1 + overflow-y-auto */}
+            <div className="flex-1 overflow-y-auto px-5 pb-10 space-y-5">
               {/* Order header */}
               <div className={`rounded-2xl p-4 ${SHEET_INSET}`}>
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className={`text-[10px] font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>No. Order</p>
+                    <p className={`text-2xs font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>No. Order</p>
                     <p className={`text-sm font-mono font-bold ${SHEET_TEXT} mt-0.5`}>{selectedOrder.order_number ?? selectedOrder.id.slice(0, 8)}</p>
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
-                    {selectedOrder.status.replace('_', ' ')}
-                  </span>
+                  {(() => {
+                    const meta = getStatusMeta(selectedOrder.status);
+                    return (
+                      <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${meta.badgeClass}`}>
+                        {meta.label}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <p className={`text-[10px] font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>Dibuat</p>
+                    <p className={`text-2xs font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>Dibuat</p>
                     <p className={`font-medium ${SHEET_TEXT}`}>{new Date(selectedOrder.created_at).toLocaleString('id-ID')}</p>
                   </div>
                   <div>
-                    <p className={`text-[10px] font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>Produk</p>
+                    <p className={`text-2xs font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED}`}>Produk</p>
                     <p className={`font-medium ${SHEET_TEXT}`}>{selectedOrder.product_name}</p>
                   </div>
                 </div>
@@ -641,12 +646,12 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
               {/* Action buttons — moved to sticky footer below scroll area */}
             </div>
 
-            {/* Sticky footer with action buttons — padded to clear bottom nav */}
-            <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+            {/* Sticky footer with action buttons */}
+            <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
               {/* Generate Quotation button — always visible */}
               <button
                 onClick={() => handleGenerateQuotation(selectedOrder)}
-                className="w-full mb-2 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-transform flex items-center justify-center gap-1.5"
+                className="adm-ripple adm-press w-full mb-2 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-lg shadow-emerald-700/25 active:scale-95 transition-transform flex items-center justify-center gap-1.5"
               >
                 <Download size={13} /> Generate Slip Penawaran (4 halaman)
               </button>
@@ -655,13 +660,13 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                   <>
                     <button
                       onClick={() => handleApprove(selectedOrder)}
-                      className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30"
+                      className="adm-ripple adm-press flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-700/25"
                     >
                       <CheckCircle2 size={14} /> Setujui
                     </button>
                     <button
                       onClick={() => handleReject(selectedOrder)}
-                      className="flex-1 py-3 rounded-xl text-sm font-bold bg-rose-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-rose-500/30"
+                      className="adm-ripple adm-press flex-1 py-3 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25"
                     >
                       <XCircle size={14} /> Tolak
                     </button>
@@ -669,12 +674,12 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                 )}
                 {selectedOrder.status === 'APPROVED' && (
                   <div className="flex-1 space-y-2">
-                    <div className="py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
+                    <div className="py-2.5 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
                       <CheckCircle2 size={14} /> Disetujui — Link review terkirim ke insurer
                     </div>
                     <button
                       onClick={() => handleIssue(selectedOrder)}
-                      className="w-full py-3 rounded-xl text-sm font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30"
+                      className="adm-ripple adm-press w-full py-3 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-700/25"
                     >
                       <Clock size={14} /> Terbitkan Polis (manual)
                     </button>

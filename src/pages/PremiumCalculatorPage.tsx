@@ -268,7 +268,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               <label style={{ display: 'block', fontWeight: 600, marginBottom: 12, fontSize: 15 }}>
                 {t('Jenis Perlindungan', 'Coverage Type')}
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {([
                   {
                     key: 'allRisk' as Coverage,

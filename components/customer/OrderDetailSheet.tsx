@@ -99,7 +99,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
             return (
               <div key={s} className="flex items-center gap-3">
                 <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-ds-green' : 'bg-ds-border'}`}>
-                  {done ? <CheckCircle size={12} className="text-white" /> : <Circle size={10} className="text-ds-ink3" />}
+                  {done ? <CheckCircle size={12} className="text-ds-on-green" /> : <Circle size={10} className="text-ds-ink3" />}
                 </div>
                 <span className={`text-xs font-bold ${done ? 'text-ds-ink' : 'text-ds-ink3'}`}>
                   {policyStatusMap[s]?.label ?? s}
@@ -128,13 +128,13 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           return (
             <div key={s} className="flex items-center gap-3">
               <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-ds-green' : 'bg-ds-border'}`}>
-                {done ? <CheckCircle size={12} className="text-white" /> : <Circle size={10} className="text-ds-ink3" />}
+                {done ? <CheckCircle size={12} className="text-ds-on-green" /> : <Circle size={10} className="text-ds-ink3" />}
               </div>
               <span className={`text-xs font-bold ${current ? 'text-ds-green' : done ? 'text-ds-ink' : 'text-ds-ink3'}`}>
                 {policyStatusMap[s]?.label ?? s}
               </span>
               {current && (
-                <span className="text-[9px] font-black text-ds-green bg-ds-green-tint px-1.5 py-0.5 rounded-full uppercase tracking-widest">
+                <span className="text-2xs font-black text-ds-green bg-ds-green-tint px-1.5 py-0.5 rounded-full uppercase tracking-widest">
                   {t('Now', 'Sekarang')}
                 </span>
               )}
@@ -148,20 +148,25 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end">
       <button aria-label={t('Close', 'Tutup')} onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default" />
-      <div className="relative sp-glass-strong rounded-t-3xl overflow-y-auto max-h-[88vh] no-scrollbar">
+      <div className="relative max-w-2xl mx-auto w-full sp-glass-strong rounded-t-3xl overflow-y-auto max-h-[88vh] no-scrollbar">
         <div className="flex justify-center pt-3 pb-1">
           <div className="w-10 h-1 rounded-full bg-ds-border" />
         </div>
         <div className="flex items-start justify-between px-5 pt-2 pb-4 border-b border-ds-border">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-0.5">{t('Submission Detail', 'Detail Pengajuan')}</p>
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-0.5">{t('Submission Detail', 'Detail Pengajuan')}</p>
             <h3 className="text-lg font-black text-ds-ink tracking-tight">
               {order.policy_number ?? order.order_number ?? order.id.slice(0, 8).toUpperCase()}
             </h3>
-            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full inline-block mt-1 ${meta.cls}`}>{meta.label}</span>
+            <span className={`text-2xs font-black px-2 py-0.5 rounded-full inline-block mt-1 ${meta.cls}`}>{meta.label}</span>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform mt-1">
-            <X size={14} className="text-ds-ink3" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('Close detail sheet', 'Tutup detail pengajuan')}
+            className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform mt-1"
+          >
+            <X size={15} className="text-ds-ink3" />
           </button>
         </div>
 
@@ -273,7 +278,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           </div>
 
           {/* Action buttons */}
-          <div className="space-y-2 pb-6">
+          <div className="space-y-2" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
             {/* Generate Quotation Slip — always available */}
             <button
               onClick={handleDownloadQuote}
@@ -282,7 +287,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
             >
               {downloadingQuote ? (
                 <>
-                  <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  <div className="w-4 h-4 rounded-full border-2 border-ds-on-green/30 border-t-ds-on-green animate-spin" />
                   {t('Generating...', 'Membuat...')}
                 </>
               ) : (

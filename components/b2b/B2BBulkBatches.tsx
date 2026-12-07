@@ -488,7 +488,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                   value={itemSearch}
                   onChange={setItemSearch}
                   placeholder={t('Search name, plate, vehicle…', 'Cari nama, plat, kendaraan…')}
-                  className="w-48 sm:w-56"
+                  className="w-full sm:w-56"
                 />
                 {flaggedItemsCount > 0 && (
                   <button
@@ -496,8 +496,8 @@ const B2BBulkBatches: React.FC<Props> = ({
                     onClick={() => setOnlyFlagged(v => !v)}
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-bold uppercase tracking-wider border transition-colors ${
                       onlyFlagged
-                        ? 'bg-amber-500 text-white border-amber-500'
-                        : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                        ? 'bg-amber-700 text-white border-amber-700'
+                        : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                     }`}
                   >
                     <Filter size={11} /> {t(`Flagged (${flaggedItemsCount})`, `Catatan (${flaggedItemsCount})`)}

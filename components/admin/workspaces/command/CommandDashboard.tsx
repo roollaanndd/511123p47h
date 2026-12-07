@@ -131,12 +131,14 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
   const firstName = (currentUser?.name ?? currentUser?.email ?? 'Master Admin').split(' ')[0];
 
   const deltaBadge = (value: number | null) => {
-    if (value === null) return <span className="text-2xs font-bold text-ds-ink3">—</span>;
+    if (value === null) return <span className="text-2xs font-bold text-white/75">—</span>;
     const good = value >= 0;
     const Icon = good ? ArrowUpRight : ArrowDownRight;
     return (
-      <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-black ${
-        good ? 'bg-emerald-500/10 text-emerald-700' : 'bg-rose-500/10 text-rose-700'
+      <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-black border ${
+        good
+          ? 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30'
+          : 'bg-rose-400/20 text-rose-100 border-rose-300/30'
       }`}>
         <Icon size={11} /> {Math.abs(value)}%
       </span>

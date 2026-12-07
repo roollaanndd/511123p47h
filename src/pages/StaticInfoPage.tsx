@@ -95,7 +95,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
       <ScrollProgress color={color} color2={color2} />
 
       {/* ═══ Hero ═══ */}
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+      <section className="relative pt-32 pb-20 px-6 overflow-hidden" style={{ background: th.videoBg2 }}>
         {/* Drifting aurora blobs in the page's two accent colors */}
         <div className="absolute -top-20 left-[12%] w-96 h-96 rounded-full blur-3xl pointer-events-none"
           style={{ background: `radial-gradient(circle, ${color}${darkMode ? '30' : '20'}, transparent 68%)`, animation: 'spx-drift 11s ease-in-out infinite' }} />

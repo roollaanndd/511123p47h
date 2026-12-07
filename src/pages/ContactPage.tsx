@@ -68,7 +68,7 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
     <SiteLayout {...props} active="contact" bgVideo="/bg2.mp4">
 
       {/* ─── Header ─── */}
-      <section className="pt-36 pb-14 px-5 text-center">
+      <section className="pt-36 pb-14 px-5 text-center" style={{ background: th.videoBg2 }}>
         <Reveal>
           <SectionLabel darkMode={props.darkMode}>{t('Hubungi Kami', 'Contact Us')}</SectionLabel>
           <h1 className="font-bold leading-tight tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,5vw,3.25rem)', color: textMain }}>
@@ -81,7 +81,7 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ─── Main content ─── */}
-      <section className="pb-24 px-5" style={{ borderTop: `1px solid ${cardBorder}` }}>
+      <section className="pb-24 px-5" style={{ background: th.videoBg2, borderTop: `1px solid ${cardBorder}` }}>
         <div className="max-w-6xl mx-auto pt-16 grid grid-cols-1 lg:grid-cols-2 gap-10">
 
           {/* Contact form */}

@@ -46,14 +46,14 @@ const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visibl
 const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, modernIcons = false, lockedIds, lockedHint, variant = 'raised' }) => (
   <nav
     aria-label="Navigasi utama"
-    className="fixed inset-x-4 z-50 sp-glass-strong sp-bottom-nav rounded-[2rem]"
+    className="fixed inset-x-3 sm:inset-x-4 max-w-xl mx-auto z-50 sp-glass-strong sp-bottom-nav rounded-[2rem]"
     data-nav-variant={variant}
     style={{
       bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)',
       boxShadow: '0 18px 40px -16px rgba(11,17,32,0.4)',
     }}
   >
-    <div className="flex items-end justify-around px-2 pt-2 pb-2">
+    <div className="flex items-end justify-around gap-0.5 px-1.5 sm:px-2 pt-2 pb-2">
       {tabs.map(({ id, label, Icon, center, overlay, glyph }) => {
         const active = !overlay && activeId === id;
         const raisedCentre = center && variant === 'raised';
@@ -96,24 +96,6 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
         }
 
         if (variant === 'flat') {
-          // Bahasa super app: lima tab sederajat, yang aktif ditandai lingkaran
-          // penuh berisi ikonnya. Lingkaran itu adalah penanda BENTUK, bukan
-          // sekadar warna, jadi tab aktif tetap terbaca oleh mata yang sulit
-          // membedakan warna — syarat yang sama yang dipenuhi batang hijau di
-          // varian `raised`.
-          //
-          // Isinya tint + cincin hijau, bukan hijau pekat seperti di acuan.
-          // Sebabnya: ikon navigasi SurePath adalah ilustrasi berwarna (mint,
-          // lime, tinta gelap) yang dipilih otomatis oleh ManagedPortalIcon,
-          // bukan glif satu warna seperti pada acuan. Di atas #00C16A pekat,
-          // isian mint dan pale-nya hampir hilang. Tint menjaga ikon tetap
-          // terbaca sambil mempertahankan isyarat "lingkaran terisi" yang sama.
-          //
-          // Cincinnya memakai --ds-green-text, bukan --ds-primary: sebagai
-          // garis di atas bar putih, #00C16A hanya 2,18:1 — di bawah ambang
-          // 3:1 WCAG 1.4.11 untuk komponen antarmuka. #047857 memberi 5,1:1,
-          // dan token itu sudah berbalik sendiri ke #00E07A di tema gelap,
-          // tempat nilai terang justru yang terbaca.
           return (
             <button
               key={id}
@@ -121,7 +103,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
               onClick={() => onSelect(id)}
               aria-label={ariaLabel}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-1 flex-col items-center gap-1 px-0.5 py-1 rounded-2xl transition-all duration-300 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 min-w-[48px] min-h-[52px] justify-center ${FOCUS_RING}`}
+              className={`relative flex flex-1 min-w-0 max-w-[88px] flex-col items-center gap-1 px-0.5 py-1 rounded-2xl transition-all duration-300 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 min-h-[52px] justify-center ${FOCUS_RING}`}
             >
               <span
                 aria-hidden="true"
@@ -136,7 +118,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
                   fallback={modernIcons ? <Icon size={22} strokeWidth={active ? 2.6 : 1.9} /> : <PathyNavIcon id={id} size={26} active={active} />}
                 />
               </span>
-              <span className={`text-2xs font-black tracking-tight leading-none transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3'}`}>
+              <span className={`text-2xs font-black tracking-tight leading-none truncate max-w-full transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3'}`}>
                 {label}
               </span>
               {LockBadge}
@@ -151,13 +133,8 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
             onClick={() => onSelect(id)}
             aria-label={ariaLabel}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex flex-col items-center gap-1 px-1.5 py-1.5 rounded-2xl transition-all duration-300 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 min-w-[52px] min-h-[48px] justify-center sp-interactive-surface ${active ? 'bg-ds-green-tint' : ''} ${FOCUS_RING}`}
+            className={`relative flex-1 min-w-0 max-w-[84px] flex flex-col items-center gap-1 px-1 py-1.5 rounded-2xl transition-all duration-300 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 min-h-[48px] justify-center sp-interactive-surface ${active ? 'bg-ds-green-tint' : ''} ${FOCUS_RING}`}
           >
-            {/* Penanda tab aktif. Sebelumnya status aktif hanya dibedakan
-                warna hijau pada ikon dan label — terlalu halus untuk dilihat
-                sekilas, apalagi di layar terang. Batang ini memberi satu
-                isyarat bentuk, bukan hanya warna, jadi ia tetap terbaca oleh
-                mata yang sulit membedakan warna. */}
             <span
               aria-hidden="true"
               className={`absolute -top-0.5 left-1/2 -translate-x-1/2 h-1 rounded-full bg-ds-green transition-all duration-300 ease-out motion-reduce:transition-none ${active ? 'w-6 opacity-100' : 'w-0 opacity-0'}`}
@@ -169,7 +146,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
             >
               <ManagedPortalIcon id={id} glyph={glyph} size={22} imageClassName="w-[22px] h-[22px] object-contain" fallback={modernIcons ? <Icon size={22} strokeWidth={active ? 2.6 : 1.8} /> : <PathyNavIcon id={id} size={28} active={active} />} />
             </span>
-            <span className={`text-2xs font-black uppercase tracking-wide leading-none transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3 opacity-80'}`}>
+            <span className={`text-2xs font-black uppercase tracking-wide leading-none truncate max-w-full transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3 opacity-80'}`}>
               {label}
             </span>
             {LockBadge}

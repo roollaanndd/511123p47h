@@ -91,7 +91,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
 
   if (error || !q) {
     return (
-      <div className="min-h-screen bg-[#0E2A1C] flex items-center justify-center p-6">
+      <div className="sp-equote-light min-h-screen bg-[#0E2A1C] flex items-center justify-center p-6">
         <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-4">
           <img src="/logo-full.png" alt="SurePath" className="h-10 mx-auto" />
           <AlertTriangle className="mx-auto text-amber-500" size={36} />
@@ -101,7 +101,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
             Silakan hubungi agen Anda atau tim SurePath untuk penawaran terbaru.
           </p>
           <a href="https://wa.me/?text=Halo%20SurePath%2C%20saya%20butuh%20bantuan%20dengan%20quotation%20saya."
-             className="inline-flex items-center gap-2 bg-emerald-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+             className="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
             <MessageCircle size={16} /> Hubungi Kami
           </a>
           <p className="text-[11px] text-gray-400">halo@myinsurepath.com · myinsurepath.com</p>
@@ -114,12 +114,12 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
   const StatusIcon = meta.icon;
 
   return (
-    <div className="min-h-screen bg-[#F3FAF5]">
+    <div className="sp-equote-light min-h-screen bg-[#F3FAF5]">
       {/* ── Dark hero header ─────────────────────────────────────────────── */}
       <div className="bg-[#0E2A1C] text-white">
         <div className="max-w-2xl mx-auto px-5 pt-8 pb-16">
           <div className="flex items-center justify-between">
-            <img src="/logo-full.png" alt="SurePath" className="h-9 bg-white rounded-lg px-2 py-1" />
+            <img src="/logo-full.png" alt="SurePath" className="h-9 sp-keep-white bg-white rounded-lg px-2 py-1" />
             <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${meta.cls}`}>
               <StatusIcon size={12} /> {meta.label}
             </span>

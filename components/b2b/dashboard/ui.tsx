@@ -409,7 +409,7 @@ export function B2BTable<T extends { id: string }>({
   const hideCls = (h?: 'md' | 'lg') => h === 'md' ? 'hidden md:table-cell' : h === 'lg' ? 'hidden lg:table-cell' : '';
 
   return (
-    <div className="b2b-scroll b2b-mask-r overflow-x-auto -mx-6 px-6 md:mx-0 md:px-0">
+    <div className="b2b-scroll b2b-mask-r overflow-x-auto -mx-6 px-6 md:mx-0 md:pl-0 md:pr-6">
       <table className="b2b-table w-full text-xs">
         <thead>
           <tr className="border-b b2b-alpha-divider">
@@ -656,7 +656,6 @@ const B2BNavButton: React.FC<{
   const handleClick = () => {
     if (item.children?.length) {
       setOpen(o => !o);
-      if (!open && item.children[0]) onSelect(item.children[0].id);
     } else {
       onSelect(item.id);
     }
@@ -670,9 +669,10 @@ const B2BNavButton: React.FC<{
       <motion.button
         type="button"
         onClick={handleClick}
+        aria-expanded={item.children?.length ? open : undefined}
         whileHover={reduce ? undefined : { x: parentActive ? 0 : 2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
-        className={`${base} ${parentActive ? 'font-bold text-indigo-900' : featured ? 'font-bold text-orange-700 hover:text-orange-800' : 'text-slate-600 hover:text-slate-900 font-medium'}`}
+        className={`${base} ${parentActive ? 'font-bold text-emerald-900 dark:text-emerald-200' : featured ? 'font-bold text-orange-700 hover:text-orange-800' : 'text-slate-600 hover:text-slate-900 font-medium'}`}
       >
         {/* Pil indikator aktif, meluncur antar menu via layoutId */}
         {parentActive && (
@@ -916,6 +916,9 @@ export const B2BShell: React.FC<B2BShellProps> = ({
               className="absolute inset-0 bg-slate-900/35 backdrop-blur-[3px]"
             />
             <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu navigasi B2B"
               initial={reduce ? { opacity: 0 } : { x: '-100%' }}
               animate={reduce ? { opacity: 1 } : { x: 0 }}
               exit={reduce ? { opacity: 0 } : { x: '-100%' }}
@@ -925,7 +928,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
                 background: 'var(--b2b-panel, rgba(255,255,255,0.97))',
                 backdropFilter: 'blur(24px) saturate(145%)',
                 WebkitBackdropFilter: 'blur(24px) saturate(145%)',
-                borderRight: '1px solid var(--b2b-border-alpha-strong, rgba(67,56,202,0.16))',
+                borderRight: '1px solid var(--b2b-border-alpha-strong, rgba(4,120,87,0.2))',
               }}
             >
               <SidebarInner />
@@ -943,13 +946,13 @@ export const B2BShell: React.FC<B2BShellProps> = ({
             background: 'var(--b2b-topbar, rgba(245,247,250,0.78))',
             backdropFilter: 'blur(16px) saturate(145%)',
             WebkitBackdropFilter: 'blur(16px) saturate(145%)',
-            borderBottom: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.08))',
+            borderBottom: '1px solid var(--b2b-border-alpha, rgba(4,120,87,0.1))',
           }}
         >
           <button
             type="button"
             onClick={() => setDrawerOpen(o => !o)}
-            className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-indigo-50 transition-colors"
+            className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-emerald-50 transition-colors"
             aria-label={drawerOpen ? 'Tutup menu' : 'Buka menu'}
           >
             <B2BIconSwap swapKey={drawerOpen ? 'close' : 'menu'}>
@@ -963,20 +966,23 @@ export const B2BShell: React.FC<B2BShellProps> = ({
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={breadcrumb.join(' / ')}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4, filter: 'blur(3px)' }}
-                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(3px)' }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 transition={reduce ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 className="flex items-center gap-1.5 min-w-0 overflow-hidden"
               >
-                {breadcrumb.map((b, i) => (
-                  <React.Fragment key={i}>
-                    {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="text-slate-400 flex-shrink-0" />}
-                    <span className={`truncate ${i === breadcrumb.length - 1 ? 'font-bold text-slate-900' : 'text-slate-500'}`}>
-                      {b}
-                    </span>
-                  </React.Fragment>
-                ))}
+                {breadcrumb.map((b, i) => {
+                  const isLast = i === breadcrumb.length - 1;
+                  return (
+                    <React.Fragment key={i}>
+                      {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="hidden sm:inline text-slate-400 flex-shrink-0" />}
+                      <span className={`truncate ${isLast ? 'font-bold text-slate-900' : 'hidden sm:inline text-slate-500'}`}>
+                        {b}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
               </motion.div>
             </AnimatePresence>
           </nav>
@@ -1085,22 +1091,22 @@ export const B2BButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> &
   icon?: LucideIcon;
   loading?: boolean;
 }> = ({ variant = 'primary', icon: Icon, loading = false, children, className = '', onClick, disabled, style: userStyle, ...rest }) => {
-  const base = 'b2b-ripple-container inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.965] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-indigo-500/60';
+  const base = 'b2b-ripple-container inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.965] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-600/60';
   const variantCls = {
     primary: 'text-white',
-    ghost:   'text-indigo-700 bg-white/75 hover:bg-white b2b-alpha-border',
+    ghost:   'text-emerald-800 dark:text-emerald-200 bg-white/80 hover:bg-emerald-50/80 b2b-alpha-border',
     danger:  'text-white',
     success: 'text-white',
   }[variant];
   const style: React.CSSProperties & { '--b2b-ripple-color'?: string } = {
     ...(variant === 'primary'
-      ? { background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)', boxShadow: '0 8px 20px -8px rgba(67,56,202,0.5)' }
+      ? { background: 'linear-gradient(115deg, #047857 0%, #059669 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
       : variant === 'danger'
-        ? { background: 'linear-gradient(115deg, #e11d48 0%, #f43f5e 100%)', boxShadow: '0 8px 20px -8px rgba(225,29,72,0.5)' }
+        ? { background: 'linear-gradient(115deg, #be123c 0%, #e11d48 100%)', boxShadow: '0 8px 20px -8px rgba(225,29,72,0.48)' }
         : variant === 'success'
-          ? { background: 'linear-gradient(115deg, #059669 0%, #10b981 100%)', boxShadow: '0 8px 20px -8px rgba(5,150,105,0.5)' }
-          : {}),
-    '--b2b-ripple-color': variant === 'ghost' ? 'rgba(67,56,202,0.22)' : 'rgba(255,255,255,0.55)',
+          ? { background: 'linear-gradient(115deg, #047857 0%, #059669 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
+          : { background: 'var(--b2b-surface-elevated)' }),
+    '--b2b-ripple-color': variant === 'ghost' ? 'rgba(4,120,87,0.20)' : 'rgba(255,255,255,0.55)',
     ...userStyle,
   };
 

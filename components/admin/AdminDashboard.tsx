@@ -1014,7 +1014,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               ) : filteredTasks.map(task => {
                 const meta = TASK_META[task.kind];
-                const hours = task.ageDays; // dashboardData stores hours in ageDays, label suffix "h"
+                const hours = Math.max(1, Math.round((task.ageDays ?? 0) * 24));
                 return (
                   <div
                     key={task.id}

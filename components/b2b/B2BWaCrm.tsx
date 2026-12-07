@@ -486,7 +486,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
   ];
 
   return (
-    <div className="space-y-5 b2b-fade-in">
+    <div className="max-w-7xl mx-auto space-y-5 b2b-fade-in">
       {/* ── Telemetry Header ─────────────────────────────────────────────── */}
       <B2BGlass className="p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -532,7 +532,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   {scopes.map((sc) => (
                     <span
                       key={sc}
-                      className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                      className="px-2 py-0.5 rounded-md text-2xs font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70"
                     >
                       {sc}
                     </span>
@@ -619,7 +619,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   'Di dashboard wacrm → Settings → API keys, centang scope:',
                 )}
               </p>
-              <code className="block text-[10px] font-mono bg-white p-2 rounded-lg border border-slate-200 text-slate-700 leading-relaxed">
+              <code className="block text-2xs font-mono bg-white p-2 rounded-lg border border-slate-200 text-slate-700 leading-relaxed">
                 contacts:read, contacts:write, messages:send, messages:read, conversations:read, broadcasts:send
               </code>
             </div>
@@ -635,7 +635,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   'Simpan 2 secret berikut di Supabase → Edge Functions → Secrets (aman, bukan di browser):',
                 )}
               </p>
-              <code className="block text-[10px] font-mono bg-white p-2 rounded-lg border border-slate-200 text-slate-700 leading-relaxed">
+              <code className="block text-2xs font-mono bg-white p-2 rounded-lg border border-slate-200 text-slate-700 leading-relaxed">
                 WACRM_BASE_URL=https://crm.domain.com{'\n'}
                 WACRM_API_KEY=wacrm_live_...
               </code>
@@ -741,7 +741,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                         <span className="text-xs font-black text-slate-900 truncate">
                           {conv.contact?.name || conv.contact?.phone || conv.contact_id}
                         </span>
-                        <span className="text-[10px] text-slate-400 flex-shrink-0">
+                        <span className="text-2xs text-slate-400 flex-shrink-0">
                           {formatTimeShort(conv.last_message_at || conv.created_at)}
                         </span>
                       </div>
@@ -749,10 +749,10 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                         {conv.last_message_text || t('No preview available', 'Tidak ada pratinjau pesan')}
                       </p>
                       <div className="flex items-center justify-between mt-2">
-                        <span className="text-[10px] font-mono text-slate-400">{conv.contact?.phone}</span>
+                        <span className="text-2xs font-mono text-slate-400">{conv.contact?.phone}</span>
                         <div className="flex items-center gap-1.5">
                           {conv.unread_count > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-2xs font-black">
                               {conv.unread_count}
                             </span>
                           )}
@@ -809,7 +809,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                             }`}
                           >
                             <p className="whitespace-pre-wrap break-words">{getMessageText(m)}</p>
-                            <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isOut ? 'text-emerald-100' : 'text-slate-400'}`}>
+                            <div className={`flex items-center justify-end gap-1 mt-1 text-2xs ${isOut ? 'text-emerald-100' : 'text-slate-400'}`}>
                               <span>{formatTimeShort(m.created_at)}</span>
                               {isOut && m.status && <CheckCheck size={11} />}
                             </div>
@@ -991,7 +991,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap gap-1">
                           {(c.tags ?? []).map((tg) => (
-                            <span key={tg.id} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">
+                            <span key={tg.id} className="px-2 py-0.5 rounded-full text-2xs font-bold bg-indigo-50 text-indigo-700">
                               {tg.name}
                             </span>
                           ))}
@@ -1068,7 +1068,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-white border border-slate-200 text-slate-900 font-mono"
                 />
                 {composePhone.trim() && (
-                  <p className="text-[10px] text-emerald-700 font-mono mt-1">
+                  <p className="text-2xs text-emerald-700 font-mono mt-1">
                     E.164 → {normalizeE164Phone(composePhone)}
                   </p>
                 )}
@@ -1293,13 +1293,13 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                      <p className="text-[10px] font-bold uppercase text-slate-400">{t('Total / Accepted', 'Total / Diterima')}</p>
+                      <p className="text-2xs font-bold uppercase text-slate-400">{t('Total / Accepted', 'Total / Diterima')}</p>
                       <p className="text-lg font-black font-mono text-slate-900">
                         {activeBroadcast.accepted ?? activeBroadcast.total_recipients} / {activeBroadcast.total_recipients}
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
-                      <p className="text-[10px] font-bold uppercase text-emerald-700">{t('Delivered / Read', 'Terkirim / Dibaca')}</p>
+                      <p className="text-2xs font-bold uppercase text-emerald-700">{t('Delivered / Read', 'Terkirim / Dibaca')}</p>
                       <p className="text-lg font-black font-mono text-emerald-700">
                         {activeBroadcast.delivered_count ?? activeBroadcast.sent_count ?? 0} / {activeBroadcast.read_count ?? 0}
                       </p>
