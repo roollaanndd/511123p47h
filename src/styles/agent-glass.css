@@ -1,25 +1,24 @@
-/* ══ Apps Mitra — "Kaca Pagi" (v2.9.0) ═══════════════════════════════════════
+/* ══ Apps Mitra — OVO-Inspired SurePath Super-App ("Kaca Pagi" v3.0) ═════════
  *
- * Bahasa visual baru apps mitra: kanvas putih bersih, cahaya hijau yang
- * mekar dari atas, panel kaca buram yang mengambang di atasnya, dan satu
- * aksen oranye yang hanya dipakai untuk "titik tujuan" — aksi membuat
- * penawaran, promo, dan penanda belum dibaca.
+ * Bahasa visual fintech super-app bergaya OVO dalam identitas emerald SurePath:
+ *  - Kanopi melengkung premium (`.ag-stage-backdrop`) yang berubah nuansa
+ *    sesuai layar aktif (`data-screen="home|policy|quotes|commission|wallet|..."`)
+ *  - Cahaya ambient lembut (`.ag-aurora`) yang bernapas pelan di belakang kartu
+ *  - Kartu saldo melayang (`.ag-hero--ovo`) menumpuk di atas lengkungan kanopi
+ *  - Ubin layanan multi-warna bergaya squircle OVO (`.ag-tile--*`)
+ *  - Animasi klik pointer-origin ripple (`.ag-ripple`) & spring press (`.ag-press`)
+ *  - Transisi layar directional spring + mode gelap penuh (`.dark .ag-app`)
  *
- * Seluruh aturan di sini hidup di bawah `.ag-app` (root AgentPortal), jadi
- * tidak ada portal lain yang ikut berubah. Kelas lama `.sp-modern-app
- * .sp-agent-premium` tetap dipasang di root yang sama: layar dalam yang belum
- * memakai primitive `components/agent/ui/*` tetap mendapat gaya lamanya, dan
- * berkas ini menyelaraskan permukaannya ke kaca yang sama.
- *
- * Urutan impor penting: berkas ini diimpor SETELAH portal-modernization.css.
+ * Seluruh aturan hidup di bawah `.ag-app` (root AgentPortal) sehingga portal
+ * lain tidak terdampak. Diimpor SETELAH portal-modernization.css.
  */
 
-/* ── 1. Token (AVG-Inspired Polished White — v2.10) ───────────────────────── */
+/* ── 1. Token Utama (Polished White Surface + SurePath Emerald Luxury) ────── */
 .ag-app {
-  --ag-canvas: #f7f9fb;         /* alabaster putih bersih agar kartu putih tampak melayang */
+  --ag-canvas: #f7f9fb;
   --ag-mist: #eefaf4;
-  --ag-green: #00c16a;          /* hijau proteksi AVG/SurePath */
-  --ag-green-ink: #047857;      /* hijau AA di atas putih */
+  --ag-green: #00c16a;
+  --ag-green-ink: #047857;
   --ag-green-deep: #065f46;
   --ag-green-tint: #e8faf1;
   --ag-orange: #f97316;
@@ -28,58 +27,218 @@
   --ag-ink: #0f172a;
   --ag-ink2: #475569;
   --ag-ink3: #64748b;
-  --ag-glass: rgba(255, 255, 255, 0.92);
+  --ag-glass: rgba(255, 255, 255, 0.9);
   --ag-glass-strong: #ffffff;
   --ag-surface2: #f1f5f9;
   --ag-glass-edge: rgba(15, 23, 42, 0.075);
   --ag-hairline: rgba(15, 23, 42, 0.075);
-  --ag-shadow: 0 1px 2px rgba(15, 23, 42, 0.035),
-    0 10px 28px -14px rgba(15, 23, 42, 0.09);
-  --ag-shadow-lift: 0 2px 6px rgba(15, 23, 42, 0.05),
-    0 18px 38px -16px rgba(15, 23, 42, 0.14);
-  --ag-blur: blur(18px) saturate(150%);
-  --ag-radius: 22px;
+  --ag-shadow: 0 2px 6px rgba(15, 23, 42, 0.04),
+    0 12px 30px -14px rgba(15, 23, 42, 0.11);
+  --ag-shadow-lift: 0 4px 12px rgba(15, 23, 42, 0.06),
+    0 22px 44px -16px rgba(6, 95, 70, 0.18);
+  --ag-blur: blur(20px) saturate(165%);
+  --ag-radius: 24px;
   --ag-radius-sm: 16px;
   --ag-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ag-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ag-icon-accent: var(--ag-green);
+  --ag-stage-bg: linear-gradient(155deg, #064e3b 0%, #047857 44%, #00b865 100%);
+  --ag-orb-a: rgba(0, 193, 106, 0.16);
+  --ag-orb-b: rgba(14, 165, 233, 0.11);
+  --ag-orb-c: rgba(245, 158, 11, 0.09);
+  position: relative;
+  overflow-x: clip;
   color: var(--ag-ink);
 }
 
 .dark .ag-app {
-  --ag-canvas: #0d1512;
-  --ag-mist: #121d18;
+  --ag-canvas: #0b1310;
+  --ag-mist: #111d18;
   --ag-green-ink: #34e39a;
   --ag-green-deep: #021a14;
-  --ag-green-tint: rgba(0, 193, 106, 0.14);
+  --ag-green-tint: rgba(0, 193, 106, 0.16);
   --ag-orange-ink: #fdba74;
-  --ag-orange-tint: rgba(249, 115, 22, 0.16);
+  --ag-orange-tint: rgba(249, 115, 22, 0.18);
   --ag-ink: #f1f5f4;
-  --ag-ink2: #b6c2bd;
-  --ag-ink3: #8b9a94;
-  --ag-glass: rgba(24, 36, 31, 0.72);
-  --ag-glass-strong: rgba(20, 31, 26, 0.92);
-  --ag-surface2: rgba(255, 255, 255, 0.06);
-  --ag-glass-edge: rgba(255, 255, 255, 0.09);
+  --ag-ink2: #b8c6c0;
+  --ag-ink3: #8a9b94;
+  --ag-glass: rgba(20, 33, 28, 0.78);
+  --ag-glass-strong: rgba(18, 29, 25, 0.94);
+  --ag-surface2: rgba(255, 255, 255, 0.07);
+  --ag-glass-edge: rgba(255, 255, 255, 0.1);
   --ag-hairline: rgba(255, 255, 255, 0.09);
-  --ag-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 22px 44px -26px rgba(0, 0, 0, 0.7);
-  --ag-shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 30px 60px -28px rgba(0, 0, 0, 0.8);
+  --ag-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 22px 44px -24px rgba(0, 0, 0, 0.78);
+  --ag-shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 30px 60px -26px rgba(0, 0, 0, 0.88);
+  --ag-stage-bg: linear-gradient(155deg, #042b21 0%, #064e3b 52%, #046c4e 100%);
+  --ag-orb-a: rgba(0, 224, 122, 0.13);
+  --ag-orb-b: rgba(14, 165, 233, 0.09);
+  --ag-orb-c: rgba(251, 191, 36, 0.07);
 }
 
-/* ── 2. Kanvas ────────────────────────────────────────────────────────────── */
+/* ── 2. Kanvas & Variasi Background Premium Per Layar ─────────────────────── */
 .sp-modern-app.sp-agent-premium.ag-app,
 .dark .sp-modern-app.sp-agent-premium.ag-app {
   background-color: var(--ag-canvas) !important;
-  background-image: none !important;
-}
-
-.ag-aurora {
-  display: none;
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% 0%, var(--ag-orb-a), transparent 62%),
+    radial-gradient(ellipse 65% 38% at 100% 35%, var(--ag-orb-b), transparent 60%),
+    radial-gradient(ellipse 60% 34% at 0% 82%, var(--ag-orb-c), transparent 60%) !important;
 }
 
 .ag-app > .sp-ambient { display: none; }
 
-/* ── 3. Permukaan putih bersih (Polished White) ───────────────────────────── */
+/* Variasi atmosfer per layar — berpindah halus saat tab berganti */
+.ag-app[data-screen="home"] {
+  --ag-stage-bg: linear-gradient(150deg, #054736 0%, #047857 46%, #00bf6a 100%);
+  --ag-orb-a: rgba(0, 193, 106, 0.15);
+  --ag-orb-b: rgba(16, 185, 129, 0.10);
+  --ag-orb-c: rgba(245, 158, 11, 0.08);
+}
+.ag-app[data-screen="commission"],
+.ag-app[data-screen="wallet"] {
+  --ag-stage-bg: linear-gradient(148deg, #043b2e 0%, #065f46 48%, #0d9488 86%, #d97706 132%);
+  --ag-orb-a: rgba(245, 158, 11, 0.14);
+  --ag-orb-b: rgba(0, 193, 106, 0.13);
+  --ag-orb-c: rgba(13, 148, 136, 0.09);
+}
+.ag-app[data-screen="policy"],
+.ag-app[data-screen="quotes"] {
+  --ag-stage-bg: linear-gradient(150deg, #064e3b 0%, #0f766e 50%, #0284c7 115%);
+  --ag-orb-a: rgba(14, 165, 233, 0.14);
+  --ag-orb-b: rgba(0, 193, 106, 0.13);
+  --ag-orb-c: rgba(20, 184, 166, 0.09);
+}
+.ag-app[data-screen="clients"],
+.ag-app[data-screen="network"],
+.ag-app[data-screen="leaderboard"] {
+  --ag-stage-bg: linear-gradient(148deg, #065f46 0%, #059669 52%, #f59e0b 128%);
+  --ag-orb-a: rgba(249, 115, 22, 0.12);
+  --ag-orb-b: rgba(0, 193, 106, 0.14);
+  --ag-orb-c: rgba(245, 158, 11, 0.09);
+}
+.ag-app[data-screen="claims"],
+.ag-app[data-screen="renewals"],
+.ag-app[data-screen="endorsements"] {
+  --ag-stage-bg: linear-gradient(152deg, #0c4a6e 0%, #0f766e 52%, #059669 105%);
+  --ag-orb-a: rgba(13, 148, 136, 0.15);
+  --ag-orb-b: rgba(56, 189, 248, 0.11);
+  --ag-orb-c: rgba(16, 185, 129, 0.08);
+}
+.ag-app[data-screen="profile"] {
+  --ag-stage-bg: linear-gradient(155deg, #05382c 0%, #065f46 54%, #047857 100%);
+  --ag-orb-a: rgba(5, 150, 105, 0.14);
+  --ag-orb-b: rgba(52, 211, 153, 0.10);
+  --ag-orb-c: rgba(15, 118, 110, 0.08);
+}
+
+.dark .ag-app[data-screen="commission"],
+.dark .ag-app[data-screen="wallet"] {
+  --ag-stage-bg: linear-gradient(148deg, #03261d 0%, #064e3b 58%, #78350f 132%);
+}
+.dark .ag-app[data-screen="policy"],
+.dark .ag-app[data-screen="quotes"] {
+  --ag-stage-bg: linear-gradient(150deg, #042c24 0%, #0d4f4c 58%, #0c4a6e 120%);
+}
+.dark .ag-app[data-screen="clients"],
+.dark .ag-app[data-screen="network"],
+.dark .ag-app[data-screen="leaderboard"] {
+  --ag-stage-bg: linear-gradient(148deg, #042f24 0%, #065f46 58%, #9a3412 135%);
+}
+.dark .ag-app[data-screen="claims"],
+.dark .ag-app[data-screen="renewals"],
+.dark .ag-app[data-screen="endorsements"] {
+  --ag-stage-bg: linear-gradient(152deg, #082f49 0%, #0f4c4c 58%, #064e3b 115%);
+}
+
+/* Kanopi melengkung khas OVO di bagian atas layar — proporsi golden-ratio:
+   di Beranda memeluk setengah kartu saldo melayang; di layar dalam berhenti
+   presisi di bawah header agar judul layar tidak pernah bertabrakan warna. */
+.ag-stage-backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(14.5rem + env(safe-area-inset-top, 0px));
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-bottom-left-radius: 34px;
+  border-bottom-right-radius: 34px;
+  background: var(--ag-stage-bg);
+  box-shadow: 0 20px 44px -24px rgba(4, 120, 87, 0.45);
+  transition: background 0.55s var(--ag-ease), height 0.42s var(--ag-ease);
+}
+.ag-stage-backdrop[data-screen]:not([data-screen="home"]) {
+  height: calc(6.9rem + env(safe-area-inset-top, 0px));
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+}
+/* Pastikan layar dalam tidak menutupi kanopi lengkung & aurora dengan kotak solid */
+.ag-app main .ag-screen > .bg-ds-bg {
+  background-color: transparent !important;
+}
+.ag-stage-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 86% 14%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 42%),
+    radial-gradient(circle at 12% 88%, rgba(253, 224, 71, 0.16) 0%, rgba(253, 224, 71, 0) 46%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none'%3E%3Ccircle cx='210' cy='30' r='110' stroke='white' stroke-opacity='0.09' stroke-width='1.5'/%3E%3Ccircle cx='210' cy='30' r='76' stroke='white' stroke-opacity='0.11' stroke-width='1.5'/%3E%3Ccircle cx='210' cy='30' r='44' stroke='white' stroke-opacity='0.14' stroke-width='1.5'/%3E%3Ccircle cx='24' cy='210' r='90' stroke='white' stroke-opacity='0.07' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-position: center, center, right top;
+  background-size: cover, cover, 260px 260px;
+}
+.ag-stage-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 44px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.08), transparent);
+}
+
+/* Cahaya ambient lembut yang bergerak pelan di belakang kartu */
+.ag-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ag-aurora i {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  filter: blur(56px);
+  opacity: 0.72;
+  will-change: transform;
+}
+.ag-aurora i:nth-child(1) {
+  width: 260px; height: 260px;
+  top: 22%; right: -90px;
+  background: var(--ag-orb-a);
+  animation: ag-orb-float-a 16s ease-in-out infinite alternate;
+}
+.ag-aurora i:nth-child(2) {
+  width: 220px; height: 220px;
+  bottom: 18%; left: -80px;
+  background: var(--ag-orb-b);
+  animation: ag-orb-float-b 20s ease-in-out infinite alternate;
+}
+.ag-aurora i:nth-child(3) {
+  width: 190px; height: 190px;
+  top: 58%; right: 8%;
+  background: var(--ag-orb-c);
+  animation: ag-orb-float-a 24s ease-in-out infinite alternate-reverse;
+}
+@keyframes ag-orb-float-a {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-24px, 28px, 0) scale(1.12); }
+}
+@keyframes ag-orb-float-b {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(26px, -24px, 0) scale(1.1); }
+}
+
+/* ── 3. Permukaan Kaca & Kartu Putih Melayang ─────────────────────────────── */
 .ag-glass,
 .ag-app :where(.sp-glass, .sp-glass-strong) {
   background: var(--ag-glass);
@@ -92,10 +251,10 @@
 .ag-glass--strong { background: var(--ag-glass-strong); }
 .ag-glass--flat { box-shadow: 0 0 0 1px var(--ag-hairline); }
 .ag-glass--press { transition: transform 0.28s var(--ag-spring), box-shadow 0.28s var(--ag-ease), border-color 0.2s ease; }
-.ag-glass--press:active { transform: scale(0.975); }
+.ag-glass--press:active { transform: scale(0.965); }
 @media (hover: hover) {
-  .ag-glass--press:hover { box-shadow: var(--ag-shadow-lift); transform: translateY(-2px); border-color: rgba(0, 193, 106, 0.25); }
-  .ag-glass--press:hover:active { transform: scale(0.975); }
+  .ag-glass--press:hover { box-shadow: var(--ag-shadow-lift); transform: translateY(-2.5px); border-color: rgba(0, 193, 106, 0.3); }
+  .ag-glass--press:hover:active { transform: scale(0.965); }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -118,7 +277,7 @@
 .ag-caption { font-size: 0.75rem; line-height: 1.4; color: var(--ag-ink3); }
 .ag-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
-/* ── 5. Header + top menu (Polished White App Bar) ────────────────────────── */
+/* ── 5. Header + Top Menu (Adaptif di atas Kanopi OVO → Kaca saat Scroll) ─── */
 .ag-topbar {
   position: fixed;
   inset: 0 0 auto 0;
@@ -128,12 +287,57 @@
   -webkit-backdrop-filter: var(--ag-blur);
   backdrop-filter: var(--ag-blur);
   border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-  transition: background 0.3s var(--ag-ease), border-color 0.3s var(--ag-ease), box-shadow 0.3s var(--ag-ease);
+  transition: background 0.34s var(--ag-ease), border-color 0.34s var(--ag-ease), box-shadow 0.34s var(--ag-ease), color 0.3s ease;
 }
-.dark .ag-topbar { background: rgba(13, 21, 18, 0.92); border-bottom-color: rgba(255, 255, 255, 0.08); }
+.dark .ag-topbar { background: rgba(11, 19, 16, 0.92); border-bottom-color: rgba(255, 255, 255, 0.08); }
 .ag-topbar[data-scrolled="true"] {
   border-bottom-color: var(--ag-hairline);
-  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.22);
+}
+
+/* Saat berada di puncak layar di atas kanopi emerald OVO, bar menyatu bening */
+.ag-topbar[data-hero-stage="true"] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+.ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow {
+  color: rgba(236, 253, 245, 0.82) !important;
+}
+.ag-topbar[data-hero-stage="true"] .ag-topbar__title {
+  color: #ffffff !important;
+}
+.ag-topbar[data-hero-stage="true"] .ag-iconbtn {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.18);
+  --ag-icon-accent: #ffffff;
+}
+.ag-topbar[data-hero-stage="true"] .ag-iconbtn:hover {
+  background: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+.ag-topbar[data-hero-stage="true"] .ag-menu__item {
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  --ag-icon-accent: #ffffff;
+}
+.ag-topbar[data-hero-stage="true"] .ag-menu__item[aria-current="page"] {
+  color: #064e3b;
+  background: transparent;
+  border-color: transparent;
+  --ag-icon-accent: #047857;
+}
+.ag-topbar[data-hero-stage="true"] .ag-menu__pill {
+  background: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.32);
 }
 
 .ag-avatar {
@@ -144,14 +348,14 @@
   border-radius: 14px;
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(145deg, #00c16a 0%, #059669 100%);
-  box-shadow: 0 8px 18px -10px rgba(5, 150, 105, 0.65);
+  background: linear-gradient(145deg, #00d277 0%, #059669 100%);
+  box-shadow: 0 8px 18px -8px rgba(0, 193, 106, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .ag-avatar::after {
   content: "";
   position: absolute; right: -2px; bottom: -2px;
   width: 11px; height: 11px; border-radius: 50%;
-  background: #10b981;
+  background: #34d399;
   border: 2px solid #ffffff;
 }
 .dark .ag-avatar::after { border-color: var(--ag-canvas); }
@@ -160,14 +364,15 @@
   position: relative;
   display: grid; place-items: center;
   width: 38px; height: 38px;
-  border-radius: 12px;
+  border-radius: 13px;
   color: var(--ag-ink2);
   background: #ffffff;
   border: 1px solid var(--ag-hairline);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 0.24s var(--ag-ease), border-color 0.24s var(--ag-ease), color 0.24s ease, transform 0.26s var(--ag-spring);
 }
 .dark .ag-iconbtn { background: var(--ag-glass); }
-.ag-iconbtn:hover { color: var(--ag-green-ink); border-color: rgba(0, 193, 106, 0.3); }
+.ag-iconbtn:hover { color: var(--ag-green-ink); border-color: rgba(0, 193, 106, 0.32); }
 .ag-badge {
   position: absolute; top: -5px; right: -5px;
   min-width: 18px; height: 18px; padding: 0 5px;
@@ -181,7 +386,7 @@
 .dark .ag-badge { border-color: var(--ag-canvas); }
 
 .ag-menu {
-  display: flex; gap: 6px;
+  display: flex; gap: 7px;
   padding: 2px 16px 10px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -194,13 +399,14 @@
   position: relative;
   flex: none;
   display: inline-flex; align-items: center; gap: 6px;
-  height: 34px; padding: 0 13px;
+  height: 31px; padding: 0 12px;
   border-radius: 999px;
-  font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em;
+  font-size: 0.78125rem; font-weight: 600; letter-spacing: -0.01em;
   color: var(--ag-ink2);
   background: var(--ag-surface2);
   scroll-snap-align: start;
   white-space: nowrap;
+  transition: color 0.25s var(--ag-ease), background 0.25s var(--ag-ease), transform 0.26s var(--ag-spring);
 }
 .ag-menu__item[aria-current="page"] { color: #fff; background: transparent; }
 .dark .ag-menu__item[aria-current="page"] { color: #04241c; }
@@ -212,57 +418,94 @@
 }
 .dark .ag-menu__pill { background: linear-gradient(135deg, #34e39a, #10b981); }
 
-/* ── 6. Dock (Polished White Floating Pill) ───────────────────────────────── */
+/* ── 6. Floating OVO-Style Bottom Dock ────────────────────────────────────── */
 .ag-dock {
   position: fixed;
   left: 50%;
   z-index: 50;
-  width: min(calc(100vw - 28px), 440px);
+  width: min(calc(100vw - 24px), 444px);
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  padding: 7px;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.96);
-  -webkit-backdrop-filter: var(--ag-blur);
-  backdrop-filter: var(--ag-blur);
+  padding: 7px 8px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 16px 38px -14px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow:
+    0 20px 44px -16px rgba(15, 23, 42, 0.22),
+    0 4px 10px -2px rgba(4, 120, 87, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
-.dark .ag-dock { background: var(--ag-glass-strong); border-color: var(--ag-hairline); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 26px 50px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--ag-hairline); }
+.dark .ag-dock {
+  background: rgba(16, 28, 23, 0.92);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 26px 52px -20px rgba(0, 0, 0, 0.88);
+}
 .ag-dock__item {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  height: 52px;
-  border-radius: 19px;
+  height: 54px;
+  border-radius: 20px;
   font-size: 0.6875rem; font-weight: 600; letter-spacing: -0.01em;
   color: var(--ag-ink3);
   transition: color 0.25s var(--ag-ease);
 }
-.ag-dock__item[aria-current="page"] { color: var(--ag-green-ink); }
+.ag-dock__item[aria-current="page"] { color: var(--ag-green-ink); font-weight: 700; }
 .ag-dock__pill {
-  position: absolute; inset: 0; z-index: -1;
+  position: absolute; inset: 1px; z-index: -1;
   border-radius: 19px;
-  background: var(--ag-green-tint);
-  box-shadow: inset 0 0 0 1px rgba(0, 193, 106, 0.2);
+  background: linear-gradient(180deg, rgba(0, 193, 106, 0.13) 0%, rgba(0, 193, 106, 0.06) 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 193, 106, 0.22);
+}
+.ag-dock__dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: #00c16a;
 }
 .ag-dock__create {
   position: relative;
   display: grid; place-items: center;
-  width: 52px; height: 52px;
-  margin: -20px auto 0;
+  width: 54px; height: 54px;
+  margin: -24px auto 0;
   border-radius: 999px;
   color: #fff;
-  background: linear-gradient(140deg, #00c870 0%, #00a859 55%, #059669 100%);
-  box-shadow: 0 14px 26px -10px rgba(0, 168, 89, 0.72), 0 0 0 4px #ffffff;
-  transition: transform 0.35s var(--ag-spring);
+  background: linear-gradient(140deg, #00d277 0%, #00b061 52%, #047857 100%);
+  box-shadow:
+    0 14px 28px -8px rgba(0, 168, 89, 0.72),
+    0 0 0 4px #ffffff,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.35s var(--ag-spring), box-shadow 0.3s ease;
 }
-.dark .ag-dock__create { box-shadow: 0 14px 26px -10px rgba(0, 168, 89, 0.65), 0 0 0 4px var(--ag-canvas); }
+.ag-dock__create::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid rgba(0, 193, 106, 0.35);
+  animation: ag-fab-halo 2.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ag-fab-halo {
+  0%   { transform: scale(0.95); opacity: 0.7; }
+  75%  { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+.dark .ag-dock__create {
+  box-shadow:
+    0 14px 28px -8px rgba(0, 168, 89, 0.65),
+    0 0 0 4px #0b1310,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+}
 .ag-dock__item--create { gap: 4px; height: auto; padding-bottom: 2px; }
 .ag-dock__item--create[aria-current="page"] { color: var(--ag-green-ink); }
-.ag-dock__item--create[aria-current="page"] .ag-dock__create { transform: rotate(45deg) scale(1.04); }
+.ag-dock__item--create[aria-current="page"] .ag-dock__create { transform: rotate(45deg) scale(1.06); }
 .ag-dock__lock {
   position: absolute; top: 4px; right: calc(50% - 22px);
   display: grid; place-items: center;
@@ -271,7 +514,7 @@
   border: 2px solid #ffffff;
 }
 
-/* ── 7. Tombol, chip, baris ───────────────────────────────────────────────── */
+/* ── 7. Tombol, Chip, Ubin Squircle Multi-Tone OVO, Baris ─────────────────── */
 .ag-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 46px; padding: 0 22px;
@@ -282,13 +525,13 @@
 .ag-btn:disabled { opacity: 0.5; }
 .ag-btn--primary {
   color: #fff;
-  background: linear-gradient(135deg, #00c16a 0%, #059669 100%);
-  box-shadow: 0 12px 24px -12px rgba(5, 150, 105, 0.78);
+  background: linear-gradient(135deg, #00c46c 0%, #059669 100%);
+  box-shadow: 0 12px 24px -10px rgba(5, 150, 105, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .ag-btn--spark {
   color: #fff;
-  background: linear-gradient(135deg, #00c16a 0%, #047857 100%);
-  box-shadow: 0 12px 24px -12px rgba(4, 120, 87, 0.75);
+  background: linear-gradient(135deg, #00c46c 0%, #047857 100%);
+  box-shadow: 0 12px 24px -10px rgba(4, 120, 87, 0.72);
 }
 .ag-btn--glass {
   color: var(--ag-green-ink);
@@ -312,74 +555,154 @@
 .ag-chip--danger { color: #b91c1c; background: rgba(239, 68, 68, 0.12); }
 .dark .ag-chip--danger { color: #fca5a5; }
 
+/* Squircle icon well — default emerald + multi-tone OVO palette */
 .ag-tile {
   display: grid; place-items: center;
   border-radius: 16px;
   color: var(--ag-green-ink);
-  background: linear-gradient(180deg, #f5fdf9 0%, #eaf9f1 100%);
-  border: 1px solid rgba(0, 193, 106, 0.16);
-  box-shadow: 0 2px 8px -4px rgba(0, 193, 106, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: transform 220ms var(--ag-spring), box-shadow 220ms var(--ag-ease);
+  background: linear-gradient(165deg, #f3fdf8 0%, #dcf7ea 100%);
+  border: 1px solid rgba(0, 193, 106, 0.18);
+  box-shadow: 0 6px 14px -8px rgba(0, 193, 106, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 240ms var(--ag-spring), box-shadow 240ms var(--ag-ease);
+}
+.ag-tile--sky {
+  color: #0369a1; --ag-icon-accent: #0284c7;
+  background: linear-gradient(165deg, #f0f9ff 0%, #dff2fe 100%);
+  border-color: rgba(2, 132, 199, 0.18);
+  box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--amber {
+  color: #b45309; --ag-icon-accent: #d97706;
+  background: linear-gradient(165deg, #fffbeb 0%, #fef0c7 100%);
+  border-color: rgba(217, 119, 6, 0.2);
+  box-shadow: 0 6px 14px -8px rgba(217, 119, 6, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--teal {
+  color: #0f766e; --ag-icon-accent: #0d9488;
+  background: linear-gradient(165deg, #f0fdfa 0%, #d4f7f2 100%);
+  border-color: rgba(13, 148, 136, 0.2);
+  box-shadow: 0 6px 14px -8px rgba(13, 148, 136, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--rose {
+  color: #be123c; --ag-icon-accent: #e11d48;
+  background: linear-gradient(165deg, #fff1f2 0%, #ffe0e6 100%);
+  border-color: rgba(225, 29, 72, 0.18);
+  box-shadow: 0 6px 14px -8px rgba(225, 29, 72, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--blue {
+  color: #1d4ed8; --ag-icon-accent: #2563eb;
+  background: linear-gradient(165deg, #eff6ff 0%, #dbeafe 100%);
+  border-color: rgba(37, 99, 235, 0.18);
+  box-shadow: 0 6px 14px -8px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--gold {
+  color: #a16207; --ag-icon-accent: #ca8a04;
+  background: linear-gradient(165deg, #fefce8 0%, #fef08a 100%);
+  border-color: rgba(202, 138, 4, 0.22);
+  box-shadow: 0 6px 14px -8px rgba(202, 138, 4, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+.ag-tile--mint {
+  color: #047857; --ag-icon-accent: #10b981;
+  background: linear-gradient(165deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: rgba(16, 185, 129, 0.2);
+  box-shadow: 0 6px 14px -8px rgba(16, 185, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 .dark .ag-tile {
-  background: rgba(0, 193, 106, 0.12);
-  border-color: rgba(52, 227, 154, 0.18);
+  background: rgba(0, 193, 106, 0.14);
+  border-color: rgba(52, 227, 154, 0.2);
   box-shadow: none;
 }
+.dark .ag-tile--sky   { color: #7dd3fc; --ag-icon-accent: #38bdf8; background: rgba(14, 165, 233, 0.16); border-color: rgba(56, 189, 248, 0.22); }
+.dark .ag-tile--amber { color: #fcd34d; --ag-icon-accent: #fbbf24; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.22); }
+.dark .ag-tile--teal  { color: #5eead4; --ag-icon-accent: #2dd4bf; background: rgba(20, 184, 166, 0.16); border-color: rgba(45, 212, 191, 0.22); }
+.dark .ag-tile--rose  { color: #fda4af; --ag-icon-accent: #fb7185; background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.22); }
+.dark .ag-tile--blue  { color: #93c5fd; --ag-icon-accent: #60a5fa; background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.22); }
+.dark .ag-tile--gold  { color: #fde047; --ag-icon-accent: #facc15; background: rgba(234, 179, 8, 0.16); border-color: rgba(250, 204, 21, 0.22); }
+.dark .ag-tile--mint  { color: #6ee7b7; --ag-icon-accent: #34d399; background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.22); }
 
 .ag-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
 .ag-row + .ag-row { box-shadow: inset 0 1px 0 var(--ag-hairline); }
 
 .ag-divider { height: 1px; background: var(--ag-hairline); }
 
-/* ── 8. AVG-Style Polished White Protection & Earnings Hub ────────────────── */
+/* ── 8. OVO-Style Floating Wallet & Earnings Card ─────────────────────────── */
 .ag-hero {
   position: relative; isolation: isolate; overflow: hidden;
   border-radius: 26px;
   color: var(--ag-ink);
   background:
-    radial-gradient(85% 55% at 50% -10%, rgba(0, 193, 106, 0.11) 0%, rgba(0, 193, 106, 0) 70%),
+    radial-gradient(95% 65% at 100% 0%, rgba(0, 193, 106, 0.10) 0%, rgba(0, 193, 106, 0) 64%),
+    radial-gradient(75% 60% at 0% 100%, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0) 62%),
     #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 16px 36px -18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 20px 44px -18px rgba(6, 78, 59, 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 .dark .ag-hero {
   background:
-    radial-gradient(85% 55% at 50% -10%, rgba(0, 193, 106, 0.16) 0%, rgba(0, 193, 106, 0) 70%),
-    #141f1a;
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 24px 48px -26px rgba(0, 0, 0, 0.75);
+    radial-gradient(95% 65% at 100% 0%, rgba(0, 224, 122, 0.15) 0%, rgba(0, 224, 122, 0) 65%),
+    #13201b;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 26px 54px -24px rgba(0, 0, 0, 0.85);
 }
 .ag-hero__sheen {
   position: absolute; inset: 0 0 auto 0; height: 3px; z-index: 1;
-  background: linear-gradient(90deg, rgba(0, 193, 106, 0) 0%, #00c16a 50%, rgba(0, 193, 106, 0) 100%);
-  opacity: 0.75;
+  background: linear-gradient(90deg, rgba(0, 193, 106, 0) 0%, #00c870 35%, #fbbf24 70%, rgba(0, 193, 106, 0) 100%);
+  opacity: 0.85;
 }
 .ag-hero__glass {
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.075);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ag-spring);
+  background: #f5f9f7;
+  border: 1px solid rgba(4, 120, 87, 0.09);
+  transition: background 0.22s ease, border-color 0.22s ease, transform 0.26s var(--ag-spring), box-shadow 0.24s ease;
 }
 .ag-hero__glass:hover {
-  background: #f1f5f9;
-  border-color: rgba(0, 193, 106, 0.28);
+  background: #eaf8f1;
+  border-color: rgba(0, 193, 106, 0.3);
+  box-shadow: 0 8px 18px -12px rgba(4, 120, 87, 0.35);
 }
 .dark .ag-hero__glass {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.1);
 }
 .ag-hero__pill-cta {
+  position: relative;
+  overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; min-height: 48px; padding: 0 24px;
   border-radius: 999px;
   font-size: 0.875rem; font-weight: 800; letter-spacing: -0.01em;
   color: #ffffff;
-  background: linear-gradient(135deg, #00c46c 0%, #059669 100%);
-  box-shadow: 0 12px 24px -10px rgba(0, 168, 89, 0.58);
+  background: linear-gradient(135deg, #00c870 0%, #059669 58%, #047857 100%);
+  box-shadow: 0 14px 28px -10px rgba(0, 168, 89, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.ag-hero__pill-cta::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -65%;
+  width: 48%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.32) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  animation: ag-sheen 4.4s ease-in-out infinite;
+  pointer-events: none;
 }
 .ag-hero__path { display: none; }
 
-@keyframes ag-sheen { from { left: -60%; } to { left: 130%; } }
+/* OVO-style white floating Service Grid Card */
+.ag-ovo-grid-card {
+  border-radius: 26px;
+  background: var(--ag-glass-strong);
+  border: 1px solid var(--ag-glass-edge);
+  box-shadow: var(--ag-shadow);
+  padding: 16px 12px 14px;
+}
+
+@keyframes ag-sheen {
+  0%, 58% { left: -65%; opacity: 0; }
+  66%     { opacity: 1; }
+  100%    { left: 135%; opacity: 0; }
+}
 @keyframes ag-draw { to { stroke-dashoffset: 0; } }
 @keyframes ag-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
 
@@ -393,7 +716,6 @@
 }
 .dark .ag-promo { background: linear-gradient(135deg, rgba(249, 115, 22, 0.16) 0%, rgba(20, 31, 26, 0.9) 50%, rgba(0, 193, 106, 0.14) 100%); }
 .ag-promo__ticket {
-  /* potongan tiket: dua lekuk setengah lingkaran + garis putus */
   position: absolute; top: 0; bottom: 0; right: 96px; width: 0;
   border-left: 1.5px dashed rgba(234, 88, 12, 0.35);
 }
@@ -405,24 +727,23 @@
 .ag-promo__ticket::before { top: -8px; }
 .ag-promo__ticket::after { bottom: -8px; }
 
-/* ── 10. Transisi layar + tekanan ─────────────────────────────────────────── */
-.ag-screen { animation: ag-screen-in 0.42s var(--ag-ease) both; }
-.ag-screen[data-dir="back"] { animation-name: ag-screen-in-back; }
-@keyframes ag-screen-in { from { opacity: 0; transform: translate3d(22px, 0, 0); } to { opacity: 1; transform: none; } }
-@keyframes ag-screen-in-back { from { opacity: 0; transform: translate3d(-22px, 0, 0); } to { opacity: 1; transform: none; } }
-
-.ag-rise { animation: ag-rise 0.55s var(--ag-ease) both; animation-delay: calc(var(--i, 0) * 55ms); }
+/* ── 10. Transisi Layar + Animasi Klik & Ripple ───────────────────────────── */
+.ag-screen { will-change: transform, opacity; }
+.ag-rise { animation: ag-rise 0.52s var(--ag-ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
 @keyframes ag-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
 
-.ag-press { transition: transform 0.28s var(--ag-spring), box-shadow 0.24s var(--ag-ease); }
-.ag-press:active:not(:disabled) { transform: scale(0.945); }
+.ag-press { transition: transform 0.26s var(--ag-spring), box-shadow 0.24s var(--ag-ease), filter 0.2s ease; }
+.ag-press:active:not(:disabled) { transform: scale(0.94); }
+.ag-press:active:not(:disabled) .ag-tile { transform: scale(0.91); }
 @media (hover: hover) {
-  .ag-btn.ag-press:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.03); }
-  .ag-btn.ag-press:hover:active:not(:disabled) { transform: scale(0.96); }
+  .ag-btn.ag-press:hover:not(:disabled),
+  .ag-hero__pill-cta.ag-press:hover:not(:disabled) { transform: translateY(-1.5px); filter: brightness(1.03); }
+  .ag-btn.ag-press:hover:active:not(:disabled),
+  .ag-hero__pill-cta.ag-press:hover:active:not(:disabled) { transform: scale(0.96); }
+  .ag-press:hover .ag-tile { transform: translateY(-2px) scale(1.03); }
 }
 
-/* Pointer-origin click ripple — gives primary buttons, rows, and pressable
-   glass cards crisp tactile confirmation at the exact tap coordinate. */
+/* Pointer-origin click ripple — konfirmasi taktil persis di titik sentuh */
 .ag-ripple {
   position: relative;
   overflow: hidden;
@@ -433,20 +754,20 @@
   position: absolute;
   left: var(--ag-ripple-x, 50%);
   top: var(--ag-ripple-y, 50%);
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: var(--ag-ripple-color, rgba(255, 255, 255, 0.4));
+  background: var(--ag-ripple-color, rgba(0, 193, 106, 0.24));
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
   pointer-events: none;
 }
 .ag-ripple.is-rippling::after {
-  animation: ag-ripple-burst 0.56s var(--ag-ease) forwards;
+  animation: ag-ripple-burst 0.54s var(--ag-ease) forwards;
 }
 @keyframes ag-ripple-burst {
-  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.7; }
-  100% { transform: translate(-50%, -50%) scale(14); opacity: 0; }
+  0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 0.78; }
+  100% { transform: translate(-50%, -50%) scale(15); opacity: 0; }
 }
 
 /* Error shake for PIN / validation feedback. */
@@ -460,7 +781,7 @@
 
 .ag-skel {
   border-radius: 12px;
-  background: linear-gradient(100deg, rgba(4, 120, 87, 0.07) 20%, rgba(4, 120, 87, 0.14) 40%, rgba(4, 120, 87, 0.07) 60%);
+  background: linear-gradient(100deg, rgba(4, 120, 87, 0.07) 20%, rgba(4, 120, 87, 0.16) 40%, rgba(4, 120, 87, 0.07) 60%);
   background-size: 220% 100%;
   animation: ag-shimmer 1.4s linear infinite;
 }
@@ -473,37 +794,28 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ag-aurora i, .ag-hero__sheen, .ag-screen, .ag-rise, .ag-badge, .ag-skel,
+  .ag-aurora i, .ag-hero__sheen, .ag-hero__pill-cta::before, .ag-dock__create::before,
+  .ag-screen, .ag-rise, .ag-badge, .ag-skel,
   .ag-hero__path path, .ag-hero__path circle, .ag-shake,
   .ag-ripple.is-rippling::after { animation: none !important; }
   .ag-hero__path path { stroke-dashoffset: 0; }
-  .ag-press, .ag-glass--press, .ag-dock__create { transition: none; }
-  .ag-press:active, .ag-glass--press:active, .ag-btn.ag-press:hover { transform: none !important; }
+  .ag-press, .ag-glass--press, .ag-dock__create, .ag-tile, .ag-stage-backdrop { transition: none !important; }
+  .ag-press:active, .ag-glass--press:active, .ag-btn.ag-press:hover,
+  .ag-press:hover .ag-tile { transform: none !important; }
 }
 
-/* ── 10b. Layar dalam: selaraskan gaya lama ke Kaca Pagi ──────────────────── */
-/* Layar selain Beranda ditulis dalam beberapa generasi gaya (label HURUF BESAR
-   ber-tracking lebar, angka monospace, kartu utama biru-hitam, pil filter
-   hitam). Aturan di bawah menyatukannya tanpa menyentuh logika layar: yang
-   diubah hanya rupa, lewat kelas yang sudah ada. Semua di bawah `.ag-app main`
-   sehingga portal lain dan dialog di luar <main> tidak terkena. */
-
-/* Tipografi: huruf kalimat, tanpa tracking lebar, bobot 700, angka Sora. */
+/* ── 10b. Layar Dalam: Selaraskan Gaya Lama ke OVO Super-App Surface ──────── */
 .ag-app main :where(.uppercase) { text-transform: none; }
 .ag-app main :where([class*="tracking-wide"], [class*="tracking-[0"]) { letter-spacing: -0.005em; }
 .ag-app main :where(.font-black) { font-weight: 700; }
 .ag-app main :where(.font-mono) { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-/* Angka uang besar di kotak sempit (simulator, ringkasan): Sora lebih lebar
-   daripada monospace lama, jadi diperkecil sedikit dan tidak dipatahkan. */
 .ag-app main :where(.font-mono[class*="text-lg"], .font-mono[class*="text-xl"]) { font-size: 1rem; white-space: nowrap; }
-/* Tidak ada teks di bawah 11px. */
 .ag-app main :where([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[0.4"], [class*="text-[0.5"], [class*="text-[0.6"]) {
   font-size: 0.6875rem;
   line-height: 1.35;
 }
 
-/* Kartu utama tiap layar (AVG Polished White): permukaan putih bersih melayang
-   dengan garis aksen hijau di tepi atas dan teks slate gelap ber-kontras tinggi. */
+/* Kartu utama tiap layar: permukaan putih bersih melayang di atas kanopi */
 .ag-app .sp-agent-hero {
   isolation: isolate;
   border-radius: 24px;
@@ -512,13 +824,13 @@
     radial-gradient(85% 55% at 50% -15%, rgba(0, 193, 106, 0.1) 0%, rgba(0, 193, 106, 0) 70%),
     #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  box-shadow: 0 14px 32px -18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.03) !important;
+  box-shadow: 0 18px 36px -18px rgba(6, 78, 59, 0.18), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
 }
 .ag-app .sp-agent-hero::after {
   content: "";
   position: absolute; inset: 0 0 auto 0; height: 3px; z-index: 1;
   background: linear-gradient(90deg, rgba(0, 193, 106, 0) 0%, #00c16a 50%, rgba(0, 193, 106, 0) 100%);
-  opacity: 0.7;
+  opacity: 0.75;
 }
 .ag-app .sp-agent-hero :where(.text-white, [class*="text-white/"]) { color: var(--ag-ink) !important; }
 .ag-app .sp-agent-hero :where(p[class*="text-white/"], span[class*="text-white/6"], span[class*="text-white/7"]) { color: var(--ag-ink2) !important; font-size: 0.75rem; }
@@ -539,7 +851,7 @@
 .dark .ag-app .sp-agent-hero {
   background:
     radial-gradient(85% 55% at 50% -15%, rgba(0, 193, 106, 0.16) 0%, rgba(0, 193, 106, 0) 70%),
-    #141f1a !important;
+    #13201b !important;
   border-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: 0 24px 48px -26px rgba(0, 0, 0, 0.75) !important;
 }
@@ -548,7 +860,6 @@
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-/* Permukaan navy lama (kartu referral, baris juara) → putih bersih dengan aksen hijau. */
 .ag-app main :where(.bg-ds-navy) {
   background: #ffffff;
   color: var(--ag-ink);
@@ -561,7 +872,7 @@
   border: 1px solid rgba(15, 23, 42, 0.075);
 }
 .dark .ag-app main :where(.bg-ds-navy) {
-  background: #141f1a;
+  background: #13201b;
   color: var(--ag-ink);
   border-color: rgba(255, 255, 255, 0.09);
 }
@@ -571,7 +882,6 @@
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Pil filter: kaca saat diam, hijau saat aktif — sama dengan top menu. */
 .ag-app main :where(button)[class*="rounded-full"][class*="tracking-widest"] {
   padding: 0.5rem 0.9rem;
   font-size: 0.8125rem;
@@ -593,11 +903,8 @@
   background: linear-gradient(135deg, #34e39a, #10b981);
 }
 
-/* Bilah pencarian/saring bertepi penuh (mis. Klien): lepas latar putih dan
-   garisnya supaya menyatu dengan kanvas. */
 .ag-app main :where(.bg-ds-card.border-b) { background: transparent; border-color: transparent; }
 
-/* Kolom isian: tinggi sentuh 46px, kaca, cincin fokus hijau. */
 .ag-app main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
   border-radius: 16px;
   background-color: var(--ag-glass-strong);
@@ -606,16 +913,13 @@
 }
 .ag-app main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select) { min-height: 46px; }
 
-/* Tombol utama lama (hijau penuh, bersudut besar): gradasi + bayangan kit. */
 .ag-app main :where(button, a)[class*="bg-ds-green"][class*="rounded-"]:not([class*="rounded-full"]):not([class*="bg-ds-green-"]):not([class*="bg-ds-green/"]) {
   color: #fff;
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   box-shadow: 0 14px 26px -14px rgba(4, 120, 87, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-/* ── 11. Layar lebar ──────────────────────────────────────────────────────── */
-/* Apps mitra adalah app ponsel; di layar lebar ia tetap satu kolom nyaman
-   di tengah, bukan konten yang melar. */
+/* ── 11. Layar Lebar ──────────────────────────────────────────────────────── */
 @media (min-width: 768px) {
   .ag-app main { max-width: 560px; margin-inline: auto; }
   .ag-topbar__inner { max-width: 560px; margin-inline: auto; }

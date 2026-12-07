@@ -478,22 +478,22 @@ const AgentWalletView: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Balance card — unified Kaca Pagi emerald glass */}
-      <div className="ag-rise mx-5 mt-5 ag-hero p-5 text-white">
+      {/* Balance card — OVO-style elevated Wealth Vault card */}
+      <div className="ag-rise mx-5 mt-3 ag-hero ag-hero--ovo p-5">
         <span className="ag-hero__sheen" aria-hidden="true" />
-        <div className="space-y-5 relative z-10">
+        <div className="space-y-4 relative z-10">
           <div className="flex justify-between items-start gap-2">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-block w-8 h-6 rounded-md" style={{ background: 'linear-gradient(135deg, #FDE047, #EAB308)', boxShadow: 'inset 0 0 0 1px rgba(113,63,18,0.35)' }}>
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-7 h-5 rounded-md" style={{ background: 'linear-gradient(135deg, #FDE047, #EAB308)', boxShadow: 'inset 0 0 0 1px rgba(113,63,18,0.35)' }}>
                   <svg viewBox="0 0 32 24" className="w-full h-full" fill="none"><path d="M0 12h32M16 0v24" stroke="rgba(113,63,18,0.45)" strokeWidth="1.3" /></svg>
                 </span>
-                <p className="text-white/75 text-xs font-medium">Saldo Tersedia</p>
+                <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">Saldo Tersedia</p>
               </div>
-              <h2 className="ag-display text-3xl font-bold text-white">
+              <h2 className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white">
                 {hideSensitive ? 'Rp •••••••' : IDR(wallet?.balance ?? 0)}
               </h2>
-              <p className="text-white/60 text-xs mt-1">Saldo Dompet Komisi</p>
+              <p className="text-emerald-700 dark:text-emerald-400 text-xs font-medium mt-1">Saldo Dompet Komisi · SurePath Cash</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -501,7 +501,7 @@ const AgentWalletView: React.FC = () => {
                 onClick={() => setHideSensitive(v => !v)}
                 aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
                 aria-pressed={hideSensitive}
-                className="ag-hero__glass ag-press w-10 h-10 rounded-xl flex items-center justify-center text-white/90"
+                className="ag-hero__glass ag-press w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-200"
               >
                 {hideSensitive ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
@@ -510,23 +510,23 @@ const AgentWalletView: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-white/65">Total Diterima</p>
-              <p className="ag-num text-base font-bold text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}</p>
+              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400">Total Diterima</p>
+              <p className="ag-num text-base font-bold text-slate-900 dark:text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}</p>
             </div>
             <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-white/65">Total Ditarik</p>
-              <p className="ag-num text-base font-bold text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}</p>
+              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400">Total Ditarik</p>
+              <p className="ag-num text-base font-bold text-slate-900 dark:text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}</p>
             </div>
             <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-white/65 mb-1">Saldo Koin</p>
-              <p className="ag-num text-base font-bold text-amber-300">{coinBalance.toLocaleString('id-ID')} Poin</p>
-              <p className="text-2xs text-white/60 font-semibold">≈ {IDR(coinBalance * 1000)}</p>
+              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400 mb-1">Saldo Koin</p>
+              <p className="ag-num text-base font-bold text-amber-600 dark:text-amber-300">{coinBalance.toLocaleString('id-ID')} Poin</p>
+              <p className="text-2xs text-slate-500 dark:text-slate-400 font-semibold">≈ {IDR(coinBalance * 1000)}</p>
             </div>
             <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-white/65 mb-1">Pending Tarik</p>
-              <p className="ag-num text-base font-bold text-orange-300">
+              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400 mb-1">Pending Tarik</p>
+              <p className="ag-num text-base font-bold text-orange-600 dark:text-orange-300">
                 {hideSensitive ? '••••' : IDR(withdrawals.filter(w => w.status?.startsWith('PENDING')).reduce((s, w) => s + (w.amount ?? 0), 0))}
               </p>
             </div>
@@ -535,7 +535,7 @@ const AgentWalletView: React.FC = () => {
             type="button"
             onClick={() => setShowWithdrawForm(true)}
             disabled={(wallet?.balance ?? 0) < 10000}
-            className="ag-press w-full h-12 rounded-xl bg-white hover:bg-white/95 text-emerald-800 font-bold text-sm disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg transition-all"
+            className="ag-hero__pill-cta ag-press ag-ripple disabled:opacity-45"
           >
             <ArrowUpRight size={18} />
             Tarik Dana

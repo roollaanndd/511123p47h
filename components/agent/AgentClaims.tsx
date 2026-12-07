@@ -326,7 +326,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
         <button
           type="button"
           onClick={() => setShowSubmit(true)}
-          className="ag-press mt-3 inline-flex items-center gap-2 px-4 py-2.5 bg-white text-sp-emerald rounded-2xl font-bold text-xs shadow-lg hover:brightness-95 transition-all"
+          className="ag-btn ag-btn--primary ag-btn--sm ag-press ag-ripple mt-3"
         >
           <Plus size={14} />
           {t('File Claim', 'Ajukan Klaim')}

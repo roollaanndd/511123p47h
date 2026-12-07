@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
 // dan permukaan lama di bawah .ag-app.
@@ -499,28 +500,37 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     }
   };
 
+  const reduceMotion = useReducedMotion();
+
   // Legal agreement gate blocks all app access until signed
   if (agreementOk === false) {
     return <AgentAgreementGate agent={agent} lang={lang} onAccepted={() => setAgreementOk(true)} />;
   }
 
+  const slideOffset = screenDir === 'back' ? -24 : 24;
+
   return (
-    <div className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora">
-      {/* Cahaya di belakang kaca: tiga bercak buram yang bergeser sangat pelan. */}
+    <div
+      data-screen={activeTab}
+      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora"
+    >
+      {/* Kanopi lengkung premium bergaya OVO — variasi nuansa per layar */}
+      <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
+      {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
         <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
 
-      {/* Satu bar kaca untuk semua layar. Di Beranda ia menyapa; di layar lain
-          ia menyebut layarnya, supaya mitra selalu tahu sedang berada di mana. */}
+      {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
         eyebrow={activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`}
         title={activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName)}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
+        heroStage
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? (
-          <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}1f` }}>
+          <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>
             <span aria-hidden="true">{myTierDef.emoji}</span> {myTierDef.name}
           </span>
         ) : undefined}
@@ -543,7 +553,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Main Content */}
       <main
         className="relative z-10 pb-36 min-h-screen"
-        style={{ paddingTop: 'calc(6.75rem + env(safe-area-inset-top, 0px))' }}
+        style={{ paddingTop: 'calc(6.35rem + env(safe-area-inset-top, 0px))' }}
       >
         {loading && activeTab === 'home' ? (
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
@@ -567,9 +577,20 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                 />
               </div>
             )}
-            <div key={tabKey} data-sp-anim data-dir={screenDir} className="ag-screen">
-              {renderTab()}
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${activeTab}-${tabKey}`}
+                data-sp-anim
+                data-dir={screenDir}
+                className="ag-screen"
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: slideOffset, scale: 0.985 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.6, scale: 0.99 }}
+                transition={reduceMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}
+              >
+                {renderTab()}
+              </motion.div>
+            </AnimatePresence>
           </>
         )}
       </main>

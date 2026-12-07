@@ -14,7 +14,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 const SHEET_SPRING = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.85 };
 const TAB_SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.75 };
 
-function triggerRipple(e: React.MouseEvent<HTMLElement>) {
+export function triggerAgRipple(e: React.MouseEvent<HTMLElement>) {
   const el = e.currentTarget;
   const rect = el.getBoundingClientRect();
   el.style.setProperty('--ag-ripple-x', `${e.clientX - rect.left}px`);
@@ -23,6 +23,7 @@ function triggerRipple(e: React.MouseEvent<HTMLElement>) {
   void el.offsetWidth;
   el.classList.add('is-rippling');
 }
+const triggerRipple = triggerAgRipple;
 
 /* ── Kartu kaca ─────────────────────────────────────────────────────────── */
 export const AgGlass: React.FC<{
@@ -378,11 +379,15 @@ export const AgChip: React.FC<{ children: React.ReactNode; tone?: AgChipTone; ic
   </span>
 );
 
-/* ── Wadah ikon ─────────────────────────────────────────────────────────── */
-export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false; className?: string }> = ({
-  icon, size = 44, iconSize, managedId, className,
+/* ── Wadah ikon (squircle multi-tone bergaya OVO) ──────────────────────── */
+export type AgTileTone = 'emerald' | 'sky' | 'amber' | 'teal' | 'rose' | 'blue' | 'gold' | 'mint';
+export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false; tone?: AgTileTone; className?: string }> = ({
+  icon, size = 44, iconSize, managedId, tone = 'emerald', className,
 }) => (
-  <span className={cx('ag-tile shrink-0', className)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.38) }}>
+  <span
+    className={cx('ag-tile shrink-0', tone !== 'emerald' && `ag-tile--${tone}`, className)}
+    style={{ width: size, height: size, borderRadius: Math.round(size * 0.36) }}
+  >
     <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
   </span>
 );
