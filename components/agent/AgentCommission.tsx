@@ -144,40 +144,40 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
   ], [commissions.length, pending.length, paid.length, coinLedger.length, lang]);
 
   return (
-    <div className="sp-agent-commission bg-ds-bg min-h-screen pb-28">
+    <div className="sp-agent-commission min-h-screen pb-28">
 
-      {/* Balance Hero Card — unified Kaca Pagi emerald glass */}
-      <div className="ag-rise mx-4 mt-5 ag-hero p-5 text-white space-y-4">
+      {/* Balance Hero Card — OVO-style high-contrast Wealth Vault card */}
+      <div className="ag-rise mx-4 mt-3 ag-hero ag-hero--ovo p-5 space-y-4">
         <span className="ag-hero__sheen" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between">
-          <p className="text-white/70 text-xs font-medium">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-          <span className="text-white/60" style={{ ['--ic-tint' as string]: 'rgba(255,255,255,0.12)' }}><IcWallet size={22} /></span>
+          <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
+          <span className="text-emerald-600 dark:text-emerald-400"><IcWallet size={22} /></span>
         </div>
         <div className="relative z-10 flex items-center justify-between gap-3">
-          <p className="ag-display text-3xl font-bold text-white">{formatIDR(totalEarned)}</p>
-          <div className="w-14 h-14 rounded-2xl ag-hero__glass flex items-center justify-center shrink-0">
-            <IcWallet size={30} />
+          <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white">{formatIDR(totalEarned)}</p>
+          <div className="w-12 h-12 rounded-2xl ag-hero__glass flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
+            <IcWallet size={26} />
           </div>
         </div>
 
-        <div className="relative z-10 grid grid-cols-2 gap-3">
+        <div className="relative z-10 grid grid-cols-2 gap-2.5">
           <div className="ag-hero__glass rounded-2xl px-4 py-3">
             <div className="flex items-center gap-1.5 mb-1">
-              <Clock size={12} className="text-amber-300" />
-              <p className="text-amber-200 text-2xs font-bold">{t('Pending', 'Menunggu')}</p>
+              <Clock size={12} className="text-amber-600 dark:text-amber-300" />
+              <p className="text-amber-700 dark:text-amber-200 text-2xs font-bold">{t('Pending', 'Menunggu')}</p>
             </div>
-            <p className="ag-num font-bold text-sm text-white">{formatIDR(totalPending)}</p>
+            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white">{formatIDR(totalPending)}</p>
           </div>
           <div className="ag-hero__glass rounded-2xl px-4 py-3">
-            <p className="text-white/65 text-2xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
-            <p className="ag-num font-bold text-sm text-white">{formatIDR(totalWithdrawn)}</p>
+            <p className="text-slate-500 dark:text-slate-400 text-2xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
+            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white">{formatIDR(totalWithdrawn)}</p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={handleWithdraw}
-          className="ag-press relative z-10 w-full py-3.5 bg-white text-emerald-800 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg hover:bg-white/95 transition-all"
+          className="ag-hero__pill-cta ag-press ag-ripple relative z-10"
         >
           <ArrowDownToLine size={15} />
           {t('Request Withdrawal', 'Minta Pencairan')}

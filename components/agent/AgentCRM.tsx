@@ -183,7 +183,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
   const selectedTel = selectedClient?.phone ? `tel:${selectedClient.phone.replace(/[^\d+]/g, '')}` : null;
 
   return (
-    <div className="sp-agent-crm bg-ds-bg min-h-screen pb-28">
+    <div className="sp-agent-crm min-h-screen pb-28">
 
       {/* Hero banner */}
       <div className="px-5 pt-5">

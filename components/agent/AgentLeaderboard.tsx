@@ -113,10 +113,10 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
   const color = myTier?.color ?? '#6b7280';
 
   return (
-    <div className="bg-ds-bg min-h-screen pb-28">
+    <div className="min-h-screen pb-28">
 
       {/* Page header — hero banner */}
-      <div className="px-5 pt-5">
+      <div className="px-5 pt-3">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Leaderboard', 'Papan Peringkat')}
@@ -124,8 +124,9 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
           art={<SpotTrophy size={76} />}
         >
           <button
+            type="button"
             onClick={loadData}
-            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-white text-[10px] font-black uppercase tracking-widest active:scale-95 motion-reduce:active:scale-100 transition-transform"
+            className="ag-btn ag-btn--glass ag-btn--sm ag-press ag-ripple mt-3"
           >
             <RefreshCw size={12} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
             {t('Refresh', 'Perbarui')}

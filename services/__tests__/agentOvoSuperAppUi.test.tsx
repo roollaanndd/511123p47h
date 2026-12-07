@@ -66,6 +66,28 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
     expect(portal).toContain('<motion.div');
     expect(portal).toContain('useReducedMotion');
   });
+
+  it('Design Director audit guards: prevents white-on-white hero cards in Wallet/Commission and opaque bg-ds-bg backdrop seams', () => {
+    const wallet = read('components/agent/AgentWallet.tsx');
+    const commission = read('components/agent/AgentCommission.tsx');
+    const crm = read('components/agent/AgentCRM.tsx');
+    const leaderboard = read('components/agent/AgentLeaderboard.tsx');
+    const claims = read('components/agent/AgentClaims.tsx');
+
+    // No white-on-white .ag-hero cards
+    expect(wallet).not.toContain('ag-hero p-5 text-white');
+    expect(wallet).toContain('ag-hero ag-hero--ovo');
+    expect(commission).not.toContain('ag-hero p-5 text-white');
+    expect(commission).toContain('ag-hero ag-hero--ovo');
+
+    // No opaque bg-ds-bg wrappers slicing through .ag-stage-backdrop
+    expect(commission).not.toContain('sp-agent-commission bg-ds-bg');
+    expect(crm).not.toContain('sp-agent-crm bg-ds-bg');
+    expect(leaderboard).not.toContain('<div className="bg-ds-bg min-h-screen');
+
+    // Primary emerald CTA instead of low-contrast white-on-white button in AgentClaims
+    expect(claims).toContain('ag-btn ag-btn--primary ag-btn--sm ag-press ag-ripple');
+  });
 });
 
 describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => {

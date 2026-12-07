@@ -150,24 +150,30 @@
   --ag-stage-bg: linear-gradient(152deg, #082f49 0%, #0f4c4c 58%, #064e3b 115%);
 }
 
-/* Kanopi melengkung khas OVO di bagian atas layar */
+/* Kanopi melengkung khas OVO di bagian atas layar — proporsi golden-ratio:
+   di Beranda memeluk setengah kartu saldo melayang; di layar dalam berhenti
+   presisi di bawah header agar judul layar tidak pernah bertabrakan warna. */
 .ag-stage-backdrop {
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(16.75rem + env(safe-area-inset-top, 0px));
+  height: calc(14.5rem + env(safe-area-inset-top, 0px));
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  border-bottom-left-radius: 36px;
-  border-bottom-right-radius: 36px;
+  border-bottom-left-radius: 34px;
+  border-bottom-right-radius: 34px;
   background: var(--ag-stage-bg);
   box-shadow: 0 20px 44px -24px rgba(4, 120, 87, 0.45);
-  transition: background 0.55s var(--ag-ease), height 0.45s var(--ag-ease);
+  transition: background 0.55s var(--ag-ease), height 0.42s var(--ag-ease);
 }
 .ag-stage-backdrop[data-screen]:not([data-screen="home"]) {
-  height: calc(11.25rem + env(safe-area-inset-top, 0px));
-  border-bottom-left-radius: 28px;
-  border-bottom-right-radius: 28px;
+  height: calc(6.9rem + env(safe-area-inset-top, 0px));
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+}
+/* Pastikan layar dalam tidak menutupi kanopi lengkung & aurora dengan kotak solid */
+.ag-app main .ag-screen > .bg-ds-bg {
+  background-color: transparent !important;
 }
 .ag-stage-backdrop::before {
   content: "";
@@ -393,9 +399,9 @@
   position: relative;
   flex: none;
   display: inline-flex; align-items: center; gap: 6px;
-  height: 34px; padding: 0 13px;
+  height: 31px; padding: 0 12px;
   border-radius: 999px;
-  font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em;
+  font-size: 0.78125rem; font-weight: 600; letter-spacing: -0.01em;
   color: var(--ag-ink2);
   background: var(--ag-surface2);
   scroll-snap-align: start;

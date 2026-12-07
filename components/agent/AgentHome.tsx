@@ -99,7 +99,6 @@ const AgentHome: React.FC<Props> = ({
     { id: 'withdraw',   label: t('Withdraw', 'Tarik dana'), icon: 'withdraw',   managedId: 'withdraw',    tone: 'emerald', target: 'wallet' },
     { id: 'commission', label: t('Commission', 'Komisi'),   icon: 'commission', managedId: 'commission',  tone: 'gold',    target: 'commission' },
     { id: 'rank',       label: t('Ranking', 'Peringkat'),   icon: 'rank',       managedId: 'leaderboard', tone: 'amber',   target: 'leaderboard' },
-    { id: 'clients',    label: t('Clients', 'Klien'),       icon: 'clients',    managedId: 'clients',     tone: 'sky',     target: 'clients' },
   ];
 
   const products: Array<{ id: string; productCode: string; icon: AgIconName; managedId: string; tone: AgTileTone; title: string; note: string }> = [
@@ -126,10 +125,10 @@ const AgentHome: React.FC<Props> = ({
   const shieldProgress = Math.max(0.25, Math.min(1, conversion > 0 ? conversion / 100 : 0.82));
 
   return (
-    <div className="space-y-6 pb-6 pt-2">
+    <div className="space-y-5 pb-6 pt-1.5">
       {/* ── OVO-Style Floating SurePath Cash & Komisi Card ───────────────── */}
       <div className="ag-rise px-5">
-        <div className="ag-hero ag-hero--ovo p-5">
+        <div className="ag-hero ag-hero--ovo p-4 sm:p-5">
           <span className="ag-hero__sheen" aria-hidden="true" />
 
           {/* Header row: SurePath Cash status badge + Privacy eye pill */}
@@ -150,9 +149,9 @@ const AgentHome: React.FC<Props> = ({
             </button>
           </div>
 
-          {/* Centerpiece: Animated Shield Ring + OVO-style Balance & Points Pill */}
-          <div className="mt-4 flex items-center gap-3.5">
-            <div className="relative grid h-[62px] w-[62px] shrink-0 place-items-center" aria-hidden="true">
+          {/* Centerpiece: Animated Shield Ring + Lean OVO Dual-Balance Lockup */}
+          <div className="mt-3.5 flex items-center gap-3.5">
+            <div className="relative grid h-[60px] w-[60px] shrink-0 place-items-center" aria-hidden="true">
               <svg viewBox="0 0 60 60" className="absolute inset-0 -rotate-90">
                 <circle cx="30" cy="30" r="25" fill="none" stroke="rgba(0, 193, 106, 0.16)" strokeWidth="4.5" />
                 <circle
@@ -161,8 +160,8 @@ const AgentHome: React.FC<Props> = ({
                   style={{ transition: 'stroke-dashoffset 900ms var(--ag-ease)' }}
                 />
               </svg>
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <ShieldCheck size={22} />
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <ShieldCheck size={20} />
               </span>
             </div>
 
@@ -176,7 +175,7 @@ const AgentHome: React.FC<Props> = ({
                 aria-label={t('Open wallet', 'Buka dompet')}
                 className="ag-press ag-ripple mt-0.5 flex items-center gap-1 rounded-xl text-left"
               >
-                <span className="ag-display text-[clamp(1.45rem,6.8vw,2rem)] text-slate-900 dark:text-white">
+                <span className="ag-display text-[clamp(1.45rem,6.8vw,1.95rem)] text-slate-900 dark:text-white">
                   {walletBalance === null
                     ? '—'
                     : hideBalance
@@ -185,32 +184,36 @@ const AgentHome: React.FC<Props> = ({
                 </span>
                 <AgIcon name="chevron" size={16} strokeWidth={2.2} className="text-slate-400" />
               </button>
-              {/* OVO Points-style secondary komisi pill */}
-              <button
-                type="button"
-                onClick={(e) => { triggerAgRipple(e); onNavigate('commission'); }}
-                className="ag-press ag-ripple mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/75 dark:border-amber-500/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300"
-              >
-                <Sparkles size={11} className="text-amber-500" />
-                <span>{t('This month:', 'Komisi bulan ini:')}</span>
-                <span className="ag-num">
-                  {hideBalance ? '••••' : formatIDRCompact(stats.totalCommissionMonth ?? 0, lang)}
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => { triggerAgRipple(e); onNavigate('commission'); }}
+                  className="ag-press ag-ripple inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/75 dark:border-amber-500/25 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300"
+                >
+                  <Sparkles size={11} className="text-amber-500" />
+                  <span>{t('This month:', 'Komisi bulan ini:')}</span>
+                  <span className="ag-num">
+                    {hideBalance ? '••••' : formatIDRCompact(stats.totalCommissionMonth ?? 0, lang)}
+                  </span>
+                </button>
+                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-400 ag-num">
+                  {stats.policiesCount ?? 0} {t('Policies', 'Polis')} · {stats.clientsCount ?? 0} {t('Clients', 'Klien')}
                 </span>
-              </button>
+              </div>
             </div>
           </div>
 
-          {/* 4-Column OVO Quick Action Strip inside the floating wallet card */}
-          <div className="mt-4 grid grid-cols-4 gap-2">
+          {/* 3-Column Non-Redundant OVO Quick Action Strip */}
+          <div className="mt-3.5 grid grid-cols-3 gap-2">
             {heroActions.map(a => (
               <button
                 key={a.id}
                 type="button"
                 onClick={(e) => { triggerAgRipple(e); onNavigate(a.target); }}
-                className="ag-hero__glass ag-press ag-ripple flex flex-col items-center gap-1.5 rounded-2xl px-1.5 py-2.5 text-[11px] font-bold text-slate-700 dark:text-slate-200"
+                className="ag-hero__glass ag-press ag-ripple flex items-center justify-center gap-2 rounded-2xl px-2.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200"
               >
-                <AgTile icon={a.icon} size={36} iconSize={18} managedId={a.managedId} tone={a.tone} />
-                <span className="truncate w-full text-center">{a.label}</span>
+                <AgTile icon={a.icon} size={30} iconSize={16} managedId={a.managedId} tone={a.tone} />
+                <span className="truncate">{a.label}</span>
               </button>
             ))}
           </div>
@@ -219,27 +222,13 @@ const AgentHome: React.FC<Props> = ({
           <button
             type="button"
             onClick={(e) => { triggerAgRipple(e); onNavigate('quotes:buy'); }}
-            className="ag-hero__pill-cta ag-press ag-ripple mt-3.5"
+            className="ag-hero__pill-cta ag-press ag-ripple mt-3"
             style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.42)' }}
           >
             <ShoppingBag size={16} />
             <span>{t('Start Fast Policy Purchase', 'Mulai Beli Polis Cepat')}</span>
             <ArrowRight size={15} />
           </button>
-
-          {/* Crisp 3-Column KPI Strip */}
-          <dl className="mt-3.5 grid grid-cols-3 gap-2 border-t border-slate-100 dark:border-white/10 pt-3">
-            {[
-              { k: t('This month', 'Bulan ini'), v: hideBalance ? '••••' : formatIDRCompact(stats.totalCommissionMonth ?? 0, lang) },
-              { k: t('Policies', 'Polis'),       v: String(stats.policiesCount ?? 0) },
-              { k: t('Clients', 'Klien'),        v: String(stats.clientsCount ?? 0) },
-            ].map(s => (
-              <div key={s.k} className="min-w-0 text-center">
-                <dt className="truncate text-[11px] font-medium text-slate-400">{s.k}</dt>
-                <dd className="ag-num mt-0.5 truncate text-[0.9375rem] font-bold text-slate-900 dark:text-white">{s.v}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </div>
 

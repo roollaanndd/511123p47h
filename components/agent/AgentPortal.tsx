@@ -553,7 +553,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Main Content */}
       <main
         className="relative z-10 pb-36 min-h-screen"
-        style={{ paddingTop: 'calc(6.75rem + env(safe-area-inset-top, 0px))' }}
+        style={{ paddingTop: 'calc(6.35rem + env(safe-area-inset-top, 0px))' }}
       >
         {loading && activeTab === 'home' ? (
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
