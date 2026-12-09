@@ -179,6 +179,82 @@ export const B2BGlass: React.FC<{
 );
 
 /* ──────────────────────────────────────────────────────────────────────────
+   Avatar — a frosted glass chip bearing initials.
+   One shape for every "who is this" surface (sidebar chip, profile hero,
+   company card). Replaces the old flat indigo gradient boxes with a soft
+   SurePath-green glass that reads as part of the same system as B2BGlass.
+   Decorative only — the initials repeat the adjacent name, so the element
+   is aria-hidden; host buttons own their own focus ring.
+────────────────────────────────────────────────────────────────────────── */
+export const B2BAvatar: React.FC<{
+  initials: string;
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'brand' | 'forest';
+  className?: string;
+}> = ({ initials, size = 'md', tone = 'brand', className = '' }) => {
+  // Keep concentric radii — smaller chips use tighter corners so the inner
+  // highlight reads at 32px without turning into a pill.
+  const dims =
+    size === 'sm' ? { box: 32, radius: 10, text: 11 } :
+    size === 'lg' ? { box: 80, radius: 20, text: 22 } :
+    { box: 64, radius: 16, text: 18 };
+
+  // Tinted glass palettes. `brand` = bright emerald→mint (user/admin chips),
+  // `forest` = deeper forest→emerald (company/org chips). Both use color-mix
+  // against SurePath green tokens so brand drift stays in one place.
+  const palette = tone === 'forest'
+    ? {
+        gradient:
+          'linear-gradient(135deg, color-mix(in srgb, var(--sp-brand-forest) 92%, transparent) 0%, color-mix(in srgb, var(--sp-brand-emerald) 74%, transparent) 100%)',
+        shadow:
+          '0 12px 32px -14px color-mix(in srgb, var(--sp-brand-forest) 48%, transparent), inset 0 1px 0 0 color-mix(in srgb, white 32%, transparent)',
+      }
+    : {
+        gradient:
+          'linear-gradient(135deg, color-mix(in srgb, var(--sp-brand-emerald) 86%, transparent) 0%, color-mix(in srgb, var(--sp-brand-bright) 70%, transparent) 100%)',
+        shadow:
+          '0 12px 32px -14px color-mix(in srgb, var(--sp-brand-emerald) 42%, transparent), inset 0 1px 0 0 color-mix(in srgb, white 38%, transparent)',
+      };
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative flex items-center justify-center flex-shrink-0 font-black ${className}`}
+      style={{
+        width: dims.box,
+        height: dims.box,
+        borderRadius: dims.radius,
+        fontSize: dims.text,
+        color: 'var(--sp-brand-mint)',
+        background: palette.gradient,
+        border: '1px solid color-mix(in srgb, white 34%, transparent)',
+        boxShadow: palette.shadow,
+        backdropFilter: 'blur(14px) saturate(140%)',
+        WebkitBackdropFilter: 'blur(14px) saturate(140%)',
+        letterSpacing: '-0.02em',
+        // Subtle lift against the white mint on dark emerald — pushes AA
+        // contrast on the lighter stop of the gradient.
+        textShadow:
+          '0 1px 2px color-mix(in srgb, var(--sp-brand-forest) 35%, transparent)',
+      }}
+    >
+      {/* Soft top-left gloss — gives the chip its frosted-glass read without
+          leaning on any animation. Sits behind the initials via stacking. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          borderRadius: 'inherit',
+          background:
+            'radial-gradient(130% 70% at 28% 8%, color-mix(in srgb, white 42%, transparent) 0%, transparent 58%)',
+        }}
+      />
+      <span className="relative">{initials}</span>
+    </div>
+  );
+};
+
+/* ──────────────────────────────────────────────────────────────────────────
    Section header — one shape for every panel's heading.
 ────────────────────────────────────────────────────────────────────────── */
 export const B2BSectionHeader: React.FC<{
@@ -859,12 +935,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
             onClick={() => { onSelect('profile'); setDrawerOpen(false); }}
             className="flex-1 min-w-0 flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-indigo-50/60 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
           >
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-white font-black text-xs"
-              style={{ background: 'linear-gradient(135deg, var(--b2b-accent, #4338ca), #4f46e5)' }}
-            >
-              {user.initials}
-            </div>
+            <B2BAvatar initials={user.initials} size="sm" tone="brand" />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
               <div className="text-2xs text-slate-500 truncate">{user.code}</div>

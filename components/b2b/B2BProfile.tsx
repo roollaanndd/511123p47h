@@ -14,7 +14,7 @@ import {
 import { Language } from '../../types';
 import { getB2BProfile, updateB2BProfile, type SpUser } from '../../services/supabaseService';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
-import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, B2BPageSkeleton, useB2BToast } from './dashboard/ui';
+import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, B2BPageSkeleton, B2BAvatar, useB2BToast } from './dashboard/ui';
 
 interface Props {
   client: any;
@@ -99,15 +99,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
       <div className="max-w-3xl mx-auto space-y-4">
         <B2BGlass className="p-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div
-              className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-xl font-black flex-shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, #4338ca, #4f46e5)',
-                boxShadow: '0 12px 32px -12px rgba(67,56,202,0.5)',
-              }}
-            >
-              {adminInitials}
-            </div>
+            <B2BAvatar initials={adminInitials} size="lg" tone="brand" />
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
@@ -156,15 +148,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
       {/* Identity + Security sidebar */}
       <aside className="lg:col-span-1 lg:order-last space-y-4">
         <B2BGlass className="p-6 text-center">
-          <div
-            className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center text-white text-xl font-black mb-4"
-            style={{
-              background: 'linear-gradient(135deg, #059669, #10b981)',
-              boxShadow: '0 12px 32px -12px rgba(5,150,105,0.5)',
-            }}
-          >
-            {initials}
-          </div>
+          <B2BAvatar initials={initials} size="lg" tone="forest" className="mx-auto mb-4" />
           <h2 className="font-black text-base text-slate-900" style={{ letterSpacing: '-0.015em' }}>
             {companyName ?? '—'}
           </h2>
