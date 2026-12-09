@@ -53,6 +53,12 @@ module.exports = {
         'ds-amber-on-dark': 'var(--ds-amber-on-dark)',
       },
       colors: {
+        // SurePath Clear (design system v3, docs/DESIGN_SYSTEM.md): the single
+        // accent, driven by CSS variables in src/styles/sp-clear.css so alpha
+        // modifiers work (bg-azure-500/10). Brand action buttons use ink, not azure.
+        azure: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(n => [n, `rgb(var(--spc-azure-${n}) / <alpha-value>)`]),
+        ),
         'hero-bg':      'hsl(0 0% 8%)',
         'nav-button':   'hsl(0 0% 18%)',
         'lp-bg':        'hsl(0 0% 10%)',
