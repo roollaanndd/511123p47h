@@ -156,8 +156,8 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         }).select().single();
         if (error) { const e = safeError(error); return json(e.body, e.status); }
 
-        await logActivity(caller, 'b2b_create_submission', 'OK', {
-          submission_id: row?.id, product_type: productType, preferred_insurer_count: preferredIds.length,
+        logActivity(null, row?.id ?? null, 'b2b_create_submission', {
+          client_id: clientId, product_type: productType, preferred_insurer_count: preferredIds.length,
         });
         return json({ data: row });
       }
@@ -224,8 +224,8 @@ ${UNTRUSTED_INPUT_NOTICE}`;
           .update(updates).eq('id', subId).select().maybeSingle();
         if (error) { const e = safeError(error); return json(e.body, e.status); }
 
-        await logActivity(caller, 'b2b_update_draft_submission', 'OK', {
-          submission_id: subId, fields: Object.keys(updates).filter((k) => k !== 'updated_at'),
+        logActivity(null, subId, 'b2b_update_draft_submission', {
+          client_id: clientId, fields: Object.keys(updates).filter((k) => k !== 'updated_at'),
         });
         return json({ data });
       }
