@@ -602,7 +602,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
                     {Array.isArray(ins.highlight_bullets) && ins.highlight_bullets.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {ins.highlight_bullets.slice(0, 2).map((b, i) => (
-                          <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
+                          <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold bg-slate-100 text-slate-700">
                             {b}
                           </span>
                         ))}
