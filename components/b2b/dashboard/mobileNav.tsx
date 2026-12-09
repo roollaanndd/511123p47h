@@ -57,14 +57,14 @@ export interface B2BMobileNavLabels {
 
 interface MenuEntry { id: string; label: string; group: string; icon: LucideIcon }
 
-/** Flatten the sidebar tree into menu entries; children inherit their parent's icon. */
+/** Flatten the sidebar tree into menu entries; a child without its own icon inherits its parent's. */
 function flattenNav(nav: B2BNavItem[]): MenuEntry[] {
   const out: MenuEntry[] = [];
   let group = '';
   for (const item of nav) {
     group = item.groupLabel ?? group;
     if (item.children?.length) {
-      for (const c of item.children) out.push({ id: c.id, label: c.label, group, icon: item.icon });
+      for (const c of item.children) out.push({ id: c.id, label: c.label, group, icon: c.icon ?? item.icon });
     } else {
       out.push({ id: item.id, label: item.label, group, icon: item.icon });
     }

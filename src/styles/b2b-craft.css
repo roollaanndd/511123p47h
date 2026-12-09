@@ -596,3 +596,11 @@
 .b2b-mnav.nav-push-layer {
   transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Open menu sheet sits above the Pathy FAB and toasts (z-60). */
+.b2b-mnav[data-expanded="true"] { z-index: 75; }
+/* The bottom bar is a <lg pattern. Tailwind's lg:hidden loses to the display
+ * rule above (this sheet loads after the utilities), so hide it here too. */
+@media (min-width: 1024px) {
+  .b2b-mnav { display: none; }
+}

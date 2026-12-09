@@ -1173,3 +1173,6 @@
   .ag-dock-wrap, .ag-dock-wrap .ag-dock, .ag-dock__item, .ag-dock__label, .ag-dock__create,
   .ag-menu, .ag-dock-search, .ag-dock-sheet__item { transition: none !important; }
 }
+
+/* Lembar menu terbuka harus di atas FAB Pathy & popup notifikasi (z-60). */
+.ag-dock-wrap[data-expanded="true"] { z-index: 75; }

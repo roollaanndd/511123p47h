@@ -718,7 +718,8 @@ export interface B2BNavItem {
   featured?: boolean;
   /** Pengelompokan visual: label section di atas item. */
   groupLabel?: string;
-  children?: { id: string; label: string }[];
+  /** `icon` is optional: the sidebar ignores it, the mobile menu uses it (falls back to the parent's). */
+  children?: { id: string; label: string; icon?: LucideIcon }[];
 }
 
 /* v2.9.5 — Nav button dengan animasi keren:

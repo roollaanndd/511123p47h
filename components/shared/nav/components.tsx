@@ -58,7 +58,7 @@ export const ShortcutMenu: React.FC<{
   const reduce = useReducedMotion();
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null);
-  const WIDTH = 232;
+  const WIDTH = 252;
 
   useLayoutEffect(() => {
     if (!open || !anchor) { setPos(null); return; }
@@ -131,7 +131,7 @@ export const ShortcutMenu: React.FC<{
                     {item.icon}
                   </span>
                 )}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
               </button>
             ))}
           </motion.div>
@@ -153,6 +153,10 @@ export const ShortcutMenu: React.FC<{
  * `position: fixed`, and a transformed ancestor would re-anchor them to the
  * top of the document. Each layer is translated only while the drawer is
  * open, so `transform` is `none` the rest of the time.
+ *
+ * Layering: scrim z-78 / panel z-79 — above floating chrome (Pathy FAB and
+ * toast popups sit at z-60, the Pathy panel at z-70), below shortcut menus
+ * (z-90).
  */
 export const PushDrawer: React.FC<{
   open: boolean;
@@ -234,7 +238,7 @@ export const PushDrawer: React.FC<{
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={reduce ? { duration: 0.01 } : { duration: 0.3, ease: EASE_OUT }}
-            className="fixed inset-0 z-[55] cursor-default bg-slate-950/25 backdrop-blur-[1.5px]"
+            className="fixed inset-0 z-[78] cursor-default bg-slate-950/25 backdrop-blur-[1.5px]"
           />
           <motion.div
             key="nav-push-panel"
@@ -250,7 +254,7 @@ export const PushDrawer: React.FC<{
             exit={reduce ? { opacity: 0 } : { x: -width }}
             transition={reduce ? { duration: 0.01 } : { duration: 0.42, ease: EASE_OUT }}
             style={{ width, ...style }}
-            className={`fixed inset-y-0 left-0 z-[60] flex flex-col overflow-y-auto overscroll-contain ${className}`}
+            className={`fixed inset-y-0 left-0 z-[79] flex flex-col overflow-y-auto overscroll-contain ${className}`}
           >
             {children}
           </motion.div>

@@ -228,10 +228,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       featured: true,
       groupLabel: t('Create', 'Aksi'),
       children: [
-        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran') },
-        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit') },
-        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal') },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain') },
+        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
+        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: Car },
+        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: Upload },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
       ],
     },
     {
@@ -241,9 +241,9 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       badge: pendingRequests + pendingQuotes + actionBatches,
       groupLabel: t('Monitor', 'Pantau'),
       children: [
-        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch') },
-        { id: 'submissions', label: t('Requests', 'Pengajuan') },
-        { id: 'quotes',      label: t('Quotes', 'Penawaran') },
+        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
+        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: FileCheck },
       ],
     },
     { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Monitor', 'Pantau') },
