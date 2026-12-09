@@ -84,6 +84,152 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         return json({ data });
       }
 
+    case 'b2b_create_submission': {
+        // v2.9.31 (audit 2026-12-09) — single-submission create replaces the
+        // previous direct-from-browser insert on sp_b2b_submissions, which
+        // let a client set arbitrary client_id/status/notes. Here client_id
+        // is pinned to the verified caller; status is forced to SUBMITTED;
+        // admin-only fields (notes, insurer_feedback, assigned_to,
+        // quoted_premium) are ignored even if the client posts them.
+        if (caller.role !== 'B2B_CLIENT' && !caller.isAdmin) {
+          return json({ error: 'Forbidden: B2B client only' }, 403);
+        }
+        const clientId = caller.spUser?.id;
+        if (!clientId) return json({ error: 'No B2B profile' }, 403);
+
+        const rateOk = await checkRateLimit(`b2b:create:${clientId}`, 20);
+        if (!rateOk) return json({ error: 'Terlalu banyak pengajuan dalam satu jam. Coba lagi nanti.' }, 429);
+
+        const PRODUCT_TYPES = new Set(['FLEET_MV', 'BONDING', 'GROUP_HEALTH']);
+        const productType = String(params.product_type ?? '').toUpperCase();
+        if (!PRODUCT_TYPES.has(productType)) {
+          return json({ error: 'product_type tidak valid' }, 400);
+        }
+
+        const companyName = String(params.company_name ?? '').trim();
+        if (!companyName) return json({ error: 'company_name wajib diisi' }, 400);
+        if (companyName.length > 240) return json({ error: 'company_name terlalu panjang' }, 400);
+
+        const picName  = String(params.pic_name  ?? '').trim().slice(0, 160) || null;
+        const picPhone = String(params.pic_phone ?? '').trim().slice(0, 48)  || null;
+        const picEmail = String(params.pic_email ?? '').trim().slice(0, 160) || null;
+
+        // submission_data is a JSONB bucket for product-specific fields plus
+        // preferred_insurer_ids. We only strip obviously-dangerous shapes.
+        const rawData = (params.submission_data && typeof params.submission_data === 'object')
+          ? (params.submission_data as Record<string, unknown>)
+          : {};
+        // Cap payload size to prevent abuse; 64 KiB is plenty for a form.
+        const jsonSize = JSON.stringify(rawData).length;
+        if (jsonSize > 64 * 1024) return json({ error: 'submission_data terlalu besar' }, 400);
+
+        // Normalise preferred_insurer_ids: array of UUIDs, max 5, dedupe.
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const rawIds = Array.isArray(rawData.preferred_insurer_ids) ? rawData.preferred_insurer_ids : [];
+        const preferredIds = Array.from(new Set(
+          rawIds.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v)),
+        )).slice(0, 5);
+
+        // If any preferred ids are given, verify they refer to active insurers
+        // so a client can't pin a routing preference against a defunct row.
+        if (preferredIds.length > 0) {
+          const { data: ins, error: insErr } = await db.from('sp_insurers')
+            .select('id,is_active').in('id', preferredIds);
+          if (insErr) { const e = safeError(insErr); return json(e.body, e.status); }
+          const activeIds = new Set((ins ?? []).filter((r: any) => r.is_active !== false).map((r: any) => r.id));
+          for (const id of preferredIds) if (!activeIds.has(id)) return json({ error: 'Penanggung yang dipilih tidak aktif.' }, 400);
+        }
+
+        const submissionData = { ...rawData, preferred_insurer_ids: preferredIds };
+
+        const ts = new Date().toISOString();
+        const { data: row, error } = await db.from('sp_b2b_submissions').insert({
+          client_id:       clientId,
+          product_type:    productType,
+          company_name:    companyName,
+          pic_name:        picName,
+          pic_phone:       picPhone,
+          pic_email:       picEmail,
+          submission_data: submissionData,
+          status:          'SUBMITTED',
+          updated_at:      ts,
+        }).select().single();
+        if (error) { const e = safeError(error); return json(e.body, e.status); }
+
+        logActivity(null, row?.id ?? null, 'b2b_create_submission', {
+          client_id: clientId, product_type: productType, preferred_insurer_count: preferredIds.length,
+        });
+        return json({ data: row });
+      }
+
+    case 'b2b_update_draft_submission': {
+        // Client-side edit of their own submission while still SUBMITTED.
+        // Once it moves past SUBMITTED (REVIEWING/QUOTED/ACCEPTED/REJECTED)
+        // the client can no longer mutate it from here — they must talk to
+        // ops. client_id always comes from the verified caller.
+        if (caller.role !== 'B2B_CLIENT' && !caller.isAdmin) {
+          return json({ error: 'Forbidden: B2B client only' }, 403);
+        }
+        const clientId = caller.spUser?.id;
+        if (!clientId) return json({ error: 'No B2B profile' }, 403);
+
+        const subId = String(params.submission_id ?? '');
+        if (!subId) return json({ error: 'submission_id required' }, 400);
+
+        const { data: existing, error: fetchErr } = await db.from('sp_b2b_submissions')
+          .select('id,client_id,status').eq('id', subId).maybeSingle();
+        if (fetchErr) { const e = safeError(fetchErr); return json(e.body, e.status); }
+        if (!existing) return json({ error: 'Submission not found' }, 404);
+
+        // Ownership: only the submission's own client can mutate it.
+        // Admins skip this to allow ops recovery from a client-side glitch.
+        if (!caller.isAdmin && existing.client_id !== clientId) {
+          return json({ error: 'Forbidden: bukan pengajuan Anda' }, 403);
+        }
+        if (existing.status !== 'SUBMITTED') {
+          return json({ error: `Pengajuan sudah ${existing.status} dan tidak bisa diubah lagi.` }, 409);
+        }
+
+        const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (typeof params.company_name === 'string') {
+          const v = params.company_name.trim();
+          if (!v) return json({ error: 'company_name tidak boleh kosong' }, 400);
+          if (v.length > 240) return json({ error: 'company_name terlalu panjang' }, 400);
+          updates.company_name = v;
+        }
+        if (typeof params.pic_name  === 'string') updates.pic_name  = params.pic_name.trim().slice(0, 160) || null;
+        if (typeof params.pic_phone === 'string') updates.pic_phone = params.pic_phone.trim().slice(0, 48)  || null;
+        if (typeof params.pic_email === 'string') updates.pic_email = params.pic_email.trim().slice(0, 160) || null;
+
+        if (params.submission_data && typeof params.submission_data === 'object') {
+          const raw = params.submission_data as Record<string, unknown>;
+          if (JSON.stringify(raw).length > 64 * 1024) return json({ error: 'submission_data terlalu besar' }, 400);
+
+          const UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const rawIds = Array.isArray(raw.preferred_insurer_ids) ? raw.preferred_insurer_ids : [];
+          const preferredIds = Array.from(new Set(
+            rawIds.filter((v): v is string => typeof v === 'string' && UUID_RE2.test(v)),
+          )).slice(0, 5);
+          if (preferredIds.length > 0) {
+            const { data: ins, error: insErr } = await db.from('sp_insurers')
+              .select('id,is_active').in('id', preferredIds);
+            if (insErr) { const e = safeError(insErr); return json(e.body, e.status); }
+            const activeIds = new Set((ins ?? []).filter((r: any) => r.is_active !== false).map((r: any) => r.id));
+            for (const id of preferredIds) if (!activeIds.has(id)) return json({ error: 'Penanggung yang dipilih tidak aktif.' }, 400);
+          }
+          updates.submission_data = { ...raw, preferred_insurer_ids: preferredIds };
+        }
+
+        const { data, error } = await db.from('sp_b2b_submissions')
+          .update(updates).eq('id', subId).select().maybeSingle();
+        if (error) { const e = safeError(error); return json(e.body, e.status); }
+
+        logActivity(null, subId, 'b2b_update_draft_submission', {
+          client_id: clientId, fields: Object.keys(updates).filter((k) => k !== 'updated_at'),
+        });
+        return json({ data });
+      }
+
     case 'admin_create_b2b_quote': {
         // B2B insurer quotations are created only by admin/operations.
         // The client submits an insurer ID; the gateway resolves the official
