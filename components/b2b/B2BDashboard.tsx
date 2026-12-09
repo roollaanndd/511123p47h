@@ -9,7 +9,7 @@
 //   - Fixed Fleet Batches table & "Lihat semua" routing to 'batches' (was
 //     misrouted to 'submissions').
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
   TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
@@ -68,73 +68,85 @@ const fmtDate = (iso: string, lang: Language) =>
 
 const B2BDashboard: React.FC<Props> = ({
   client, submissions, quotes, bulkBatches, onNavigate, onNavigateBulk,
-  onPathyOpen, companyByClient, lang, loading = false, loadError, loadErrorDetail, onRetry,
+  onPathyOpen, companyByClient, lang, loading = false, loadError, onRetry,
 }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const reduce = useReducedMotion();
   const companyName = client?.company_name ?? client?.name ?? 'Perusahaan';
 
-  const pending          = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
-  const quoted           = quotes.filter(q => q.status === 'PENDING').length;
-  const accepted         = quotes.filter(q => q.status === 'ACCEPTED').length;
-  const invoicedBatches  = bulkBatches.filter(b => b.status === 'INVOICED');
-  const submittedBatches = bulkBatches.filter(b => b.status === 'SUBMITTED');
-  const batchOpen        = invoicedBatches.length + submittedBatches.length;
-  const batchTotalUnits  = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
-  const batchPaidAmount  = bulkBatches
-    .filter(b => b.status === 'PAID' || b.status === 'ISSUED')
-    .reduce((s, b) => s + (b.total_amount ?? 0), 0);
+  // Pluralise with the active locale's own rules — "1 batch" vs "2 batches"
+  // in English, but Indonesian stays invariant. Previously hardcoded.
+  const pl = (n: number, singularEN: string, pluralEN: string, invariantID: string) =>
+    lang === Language.EN
+      ? `${n} ${n === 1 ? singularEN : pluralEN}`
+      : `${n} ${invariantID}`;
 
-  const actionItems: Array<{ id: string; label: string; detail: string; tone: 'warn' | 'info' | 'accent'; target: string }> = [];
-  if (invoicedBatches.length > 0) {
-    const unpaidSum = invoicedBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
-    const count = invoicedBatches.length;
-    const enText = count === 1 ? `${count} invoice awaiting payment` : `${count} invoices awaiting payment`;
-    const idText = count === 1 ? `${count} tagihan menunggu pembayaran` : `${count} tagihan menunggu pembayaran`;
-    actionItems.push({
-      id: 'act-invoiced',
-      label: t(enText, idText),
-      detail: formatIDR(unpaidSum),
-      tone: 'warn',
-      target: 'batches:INVOICED',
-    });
-  }
-  if (quoted > 0) {
-    const count = quoted;
-    const enText = count === 1 ? `${count} quote ready for review` : `${count} quotes ready for review`;
-    const idText = count === 1 ? `${count} penawaran menunggu keputusan` : `${count} penawaran menunggu keputusan`;
-    actionItems.push({
-      id: 'act-quotes',
-      label: t(enText, idText),
-      detail: t('Compare & decide', 'Bandingkan & putuskan'),
-      tone: 'accent',
-      target: 'quotes',
-    });
-  }
-  if (submittedBatches.length > 0) {
-    const count = submittedBatches.length;
-    const enText = count === 1 ? `${count} batch ready for invoice` : `${count} batches ready for invoice`;
-    const idText = count === 1 ? `${count} batch siap dibuatkan tagihan` : `${count} batch siap dibuatkan tagihan`;
-    actionItems.push({
-      id: 'act-submitted',
-      label: t(enText, idText),
-      detail: t('Create invoice to proceed', 'Buat tagihan untuk lanjut'),
-      tone: 'info',
-      target: 'batches:SUBMITTED',
-    });
-  }
+  const {
+    pending, quoted, accepted, invoicedBatches, submittedBatches,
+    batchOpen, batchTotalUnits, batchPaidAmount, issuedBatchCount,
+  } = useMemo(() => {
+    const pending          = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
+    const quoted           = quotes.filter(q => q.status === 'PENDING').length;
+    const accepted         = quotes.filter(q => q.status === 'ACCEPTED').length;
+    const invoicedBatches  = bulkBatches.filter(b => b.status === 'INVOICED');
+    const submittedBatches = bulkBatches.filter(b => b.status === 'SUBMITTED');
+    const issuedBatchCount = bulkBatches.filter(b => b.status === 'ISSUED').length;
+    const batchOpen        = invoicedBatches.length + submittedBatches.length;
+    const batchTotalUnits  = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
+    const batchPaidAmount  = bulkBatches
+      .filter(b => b.status === 'PAID' || b.status === 'ISSUED')
+      .reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    return {
+      pending, quoted, accepted, invoicedBatches, submittedBatches,
+      batchOpen, batchTotalUnits, batchPaidAmount, issuedBatchCount,
+    };
+  }, [submissions, quotes, bulkBatches]);
 
-  const recentSubs = submissions.slice()
+  const actionItems = useMemo(() => {
+    const items: Array<{ id: string; label: string; detail: string; tone: 'warn' | 'info' | 'accent'; target: string }> = [];
+    if (invoicedBatches.length > 0) {
+      const unpaidSum = invoicedBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+      items.push({
+        id: 'act-invoiced',
+        label: pl(invoicedBatches.length, 'invoice awaiting payment', 'invoices awaiting payment', 'tagihan menunggu pembayaran'),
+        detail: formatIDR(unpaidSum),
+        tone: 'warn',
+        target: 'batches:INVOICED',
+      });
+    }
+    if (quoted > 0) {
+      items.push({
+        id: 'act-quotes',
+        label: pl(quoted, 'quote ready for review', 'quotes ready for review', 'penawaran menunggu keputusan'),
+        detail: t('Compare & decide', 'Bandingkan & putuskan'),
+        tone: 'accent',
+        target: 'quotes',
+      });
+    }
+    if (submittedBatches.length > 0) {
+      items.push({
+        id: 'act-submitted',
+        label: pl(submittedBatches.length, 'batch ready for invoice', 'batches ready for invoice', 'batch siap dibuatkan tagihan'),
+        detail: t('Create invoice to proceed', 'Buat tagihan untuk lanjut'),
+        tone: 'info',
+        target: 'batches:SUBMITTED',
+      });
+    }
+    return items;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `t`/`pl` stable per-render
+  }, [invoicedBatches, submittedBatches, quoted, lang]);
+
+  const recentSubs = useMemo(() => submissions.slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-  const recentBatches = bulkBatches.slice()
+    .slice(0, 5), [submissions]);
+  const recentBatches = useMemo(() => bulkBatches.slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-  const openQuotes = quotes
+    .slice(0, 5), [bulkBatches]);
+  const openQuotes = useMemo(() => quotes
     .filter(q => q.status === 'PENDING')
     .slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 3);
+    .slice(0, 3), [quotes]);
 
   const subColumns: B2BColumn<SpB2BSubmission>[] = [
     {
@@ -198,24 +210,29 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Hero glassmorphism — theme-aware OKLCH + multiply ambient glow ── */}
+      {/* ── Hero glassmorphism — SurePath-green ambient glow on frosted surface ── */}
       <div className="relative overflow-hidden b2b-concentric-shell">
         <div aria-hidden className="absolute inset-0 pointer-events-none b2b-concentric-shell overflow-hidden">
+          {/* Backdrop: whisper of brand mint on white, instead of the old indigo tint. */}
           <div className="absolute inset-0" style={{
-            background: 'var(--b2b-hero-bg, linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #eef2ff 100%))',
+            background: 'var(--b2b-hero-bg, linear-gradient(135deg, var(--sp-brand-mint, #ECFDF5) 0%, #ffffff 55%, var(--sp-brand-mint, #ECFDF5) 100%))',
           }} />
+          {/* Ambient glow: forest-emerald instead of indigo. */}
           <div className="b2b-blend-ambient absolute -right-24 -top-24 w-80 h-80 rounded-full" style={{
-            background: 'radial-gradient(circle at 60% 30%, var(--b2b-accent-soft, rgba(99,102,241,0.16)), transparent 65%)',
+            background: 'radial-gradient(circle at 60% 30%, color-mix(in srgb, var(--sp-brand-emerald, #059669) 18%, transparent), transparent 65%)',
+          }} />
+          <div className="b2b-blend-ambient absolute -left-24 -bottom-24 w-72 h-72 rounded-full" style={{
+            background: 'radial-gradient(circle at 40% 70%, color-mix(in srgb, var(--sp-brand-forest, #064E3B) 14%, transparent), transparent 70%)',
           }} />
         </div>
         <div
           className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 p-6 lg:p-8 b2b-concentric-shell transition-colors duration-200"
           style={{
-            background: 'var(--b2b-hero-glass, linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(248,250,252,0.82) 100%))',
+            background: 'var(--b2b-hero-glass, linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(236,253,245,0.82) 100%))',
             backdropFilter: 'blur(18px) saturate(145%)',
             WebkitBackdropFilter: 'blur(18px) saturate(145%)',
-            border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
-            boxShadow: 'var(--b2b-shadow-strong, 0 20px 60px -24px rgba(15, 23, 42, 0.14))',
+            border: '1px solid color-mix(in srgb, var(--sp-brand-emerald, #059669) 18%, transparent)',
+            boxShadow: 'var(--b2b-shadow-strong, 0 20px 60px -24px color-mix(in srgb, var(--sp-brand-forest, #064E3B) 22%, transparent))',
           }}
         >
           <div className="relative min-w-0">
@@ -269,11 +286,9 @@ const B2BDashboard: React.FC<Props> = ({
             <p className="text-xs text-amber-700 mt-0.5">
               {t('Numbers below may be incomplete.', 'Angka di bawah bisa jadi tidak lengkap.')}
             </p>
-            {loadErrorDetail && (
-              <p className="mt-1 text-2xs font-mono text-amber-700/80 break-words">
-                Detail: {loadErrorDetail.slice(0, 180)}
-              </p>
-            )}
+            {/* Detail string from the gateway is intentionally NOT surfaced —
+                it can leak table/constraint names. Operator can trace via
+                the request_id in the gateway log using the user's timestamp. */}
           </div>
           {onRetry && (
             <B2BButton variant="primary" onClick={onRetry} className="flex-shrink-0">
@@ -283,42 +298,47 @@ const B2BDashboard: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ── Action Needed Strip — surfaces next high-priority steps ────── */}
+      {/* ── Action Needed Strip — surfaces next high-priority steps.
+             Grid cols match actual item count so 1-2 items don't leave
+             a lopsided empty slot on wide screens. ──────────────────── */}
       {!loading && actionItems.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 b2b-stagger">
-          {actionItems.map((act) => (
-            <motion.button
-              key={act.id}
-              type="button"
-              onClick={() => onNavigate(act.target)}
-              whileHover={reduce ? undefined : { y: -2 }}
-              whileTap={reduce ? undefined : { scale: 0.98 }}
-              className="group flex items-center gap-3 p-4 rounded-2xl text-left transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
-              style={{
-                background: act.tone === 'warn'
-                  ? 'rgba(245,158,11,0.09)'
-                  : act.tone === 'accent'
-                    ? 'rgba(79,70,229,0.08)'
-                    : 'rgba(14,165,233,0.08)',
-                borderColor: act.tone === 'warn'
-                  ? 'rgba(245,158,11,0.3)'
-                  : act.tone === 'accent'
-                    ? 'rgba(79,70,229,0.28)'
-                    : 'rgba(14,165,233,0.28)',
-              }}
-            >
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                act.tone === 'warn' ? 'bg-amber-100 text-amber-700' : act.tone === 'accent' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700'
-              }`}>
-                {act.tone === 'warn' ? <CreditCard size={15} /> : act.tone === 'accent' ? <BellRing size={15} /> : <Layers size={15} />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-black text-slate-900 truncate">{act.label}</p>
-                <p className="text-2xs font-bold text-slate-600 mt-0.5 tabular-nums truncate">{act.detail}</p>
-              </div>
-              <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
-            </motion.button>
-          ))}
+        <div
+          className="grid grid-cols-1 gap-3 b2b-stagger"
+          style={{ gridTemplateColumns: `repeat(${Math.min(actionItems.length, 3)}, minmax(0, 1fr))` }}
+        >
+          {actionItems.map((act) => {
+            const palette = act.tone === 'warn'
+              ? { bg: 'color-mix(in srgb, var(--ds-warning, #F59E0B) 10%, transparent)',
+                  border: 'color-mix(in srgb, var(--ds-warning, #F59E0B) 32%, transparent)',
+                  iconBg: 'bg-amber-100', iconFg: 'text-amber-700' }
+              : act.tone === 'accent'
+                ? { bg: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 10%, transparent)',
+                    border: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 30%, transparent)',
+                    iconBg: 'bg-emerald-100', iconFg: 'text-emerald-700' }
+                : { bg: 'color-mix(in srgb, var(--ds-info, #3B82F6) 10%, transparent)',
+                    border: 'color-mix(in srgb, var(--ds-info, #3B82F6) 30%, transparent)',
+                    iconBg: 'bg-sky-100', iconFg: 'text-sky-700' };
+            return (
+              <motion.button
+                key={act.id}
+                type="button"
+                onClick={() => onNavigate(act.target)}
+                whileHover={reduce ? undefined : { y: -2 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+                className="group flex items-center gap-3 p-4 rounded-2xl text-left transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+                style={{ background: palette.bg, borderColor: palette.border }}
+              >
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${palette.iconBg} ${palette.iconFg}`}>
+                  {act.tone === 'warn' ? <CreditCard size={15} /> : act.tone === 'accent' ? <BellRing size={15} /> : <Layers size={15} />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black text-slate-900 truncate">{act.label}</p>
+                  <p className="text-2xs font-bold text-slate-600 mt-0.5 tabular-nums truncate">{act.detail}</p>
+                </div>
+                <ArrowRight size={14} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+              </motion.button>
+            );
+          })}
         </div>
       )}
 
@@ -350,7 +370,7 @@ const B2BDashboard: React.FC<Props> = ({
           />
           <B2BKpi
             label={t('Policies Issued', 'Polis Terbit')}
-            value={accepted + bulkBatches.filter(b => b.status === 'ISSUED').length}
+            value={accepted + issuedBatchCount}
             hint={t('this period', 'periode berjalan')}
             tone="success"
             icon={TrendingUp}
@@ -359,7 +379,10 @@ const B2BDashboard: React.FC<Props> = ({
           <B2BKpi
             label={t('Fleet Units', 'Unit Armada')}
             value={batchTotalUnits}
-            hint={t(`across ${bulkBatches.length} batches`, `di ${bulkBatches.length} batch`)}
+            hint={t(
+              `across ${bulkBatches.length} ${bulkBatches.length === 1 ? 'batch' : 'batches'}`,
+              `di ${bulkBatches.length} batch`,
+            )}
             tone="default"
             icon={Layers}
             onClick={() => onNavigateBulk?.('batches')}
@@ -379,7 +402,7 @@ const B2BDashboard: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('submissions')}
-                    className="text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+                    className="text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 transition-colors"
                   >
                     {t('View all', 'Lihat semua')} <ArrowRight size={11} />
                   </button>
@@ -398,19 +421,21 @@ const B2BDashboard: React.FC<Props> = ({
         </div>
 
         <div className="space-y-4">
-          {/* Open quotes callout */}
+          {/* Open quotes callout — brand-green when active, plain glass when idle. */}
           <B2BGlass strong className="p-5"
             style={{
               background: openQuotes.length > 0
-                ? 'linear-gradient(135deg, rgba(67,56,202,0.08), rgba(5,150,105,0.04))'
+                ? 'linear-gradient(135deg, color-mix(in srgb, var(--sp-brand-emerald, #059669) 10%, transparent), color-mix(in srgb, var(--sp-brand-mint, #ECFDF5) 55%, transparent))'
                 : undefined,
-              borderColor: openQuotes.length > 0 ? 'rgba(67,56,202,0.25)' : undefined,
+              borderColor: openQuotes.length > 0
+                ? 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 28%, transparent)'
+                : undefined,
             }}
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center">
-                  <FileCheck size={13} className="text-indigo-600" strokeWidth={2.5} />
+                <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <FileCheck size={13} className="text-emerald-700" strokeWidth={2.5} />
                 </div>
                 <h3 className="text-sm font-black text-slate-900">
                   {t('Open Quotes', 'Penawaran Aktif')}
@@ -463,7 +488,7 @@ const B2BDashboard: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('quotes')}
-                  className="w-full text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center justify-center gap-1 py-1 transition-colors"
+                  className="w-full text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center justify-center gap-1 py-1 transition-colors"
                 >
                   {t('Review all quotes', 'Tinjau semua penawaran')} <ArrowRight size={11} />
                 </button>
@@ -480,8 +505,8 @@ const B2BDashboard: React.FC<Props> = ({
               whileTap={reduce ? undefined : { scale: 0.98 }}
               className="w-full text-left p-5 rounded-2xl transition-shadow"
               style={{
-                background: 'linear-gradient(135deg, #062f28 0%, #07563f 60%, #087a58 100%)',
-                boxShadow: '0 12px 32px -16px rgba(5,150,105,0.55)',
+                background: 'linear-gradient(135deg, var(--sp-brand-forest, #064E3B) 0%, color-mix(in srgb, var(--sp-brand-forest, #064E3B) 55%, var(--sp-brand-emerald, #059669)) 60%, var(--sp-brand-emerald, #059669) 100%)',
+                boxShadow: '0 12px 32px -16px color-mix(in srgb, var(--sp-brand-emerald, #059669) 55%, transparent)',
               }}
             >
               <div className="flex items-center gap-3 mb-2">
@@ -515,7 +540,7 @@ const B2BDashboard: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => onNavigateBulk?.('batches')}
-                className="text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+                className="text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 transition-colors"
               >
                 {t('View all', 'Lihat semua')} <ArrowRight size={11} />
               </button>

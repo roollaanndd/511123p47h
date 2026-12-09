@@ -76,13 +76,13 @@ export const B2BAmbient: React.FC = () => (
 
       .b2b-blob { will-change: transform }
 
-      /* Shimmer skeleton — reads in both light and dark via indigo-tinted
-         neutrals so it looks like the surface it replaces, not a grey hole. */
+      /* Shimmer skeleton — forest-tinted neutrals so it reads as part of
+         the SurePath green system instead of corporate indigo. */
       .b2b-skel {
         background: linear-gradient(90deg,
-          var(--b2b-skel-base, rgba(67,56,202,0.06)) 0%,
-          var(--b2b-skel-peak, rgba(67,56,202,0.14)) 40%,
-          var(--b2b-skel-base, rgba(67,56,202,0.06)) 80%);
+          var(--b2b-skel-base, rgba(6,78,59,0.06)) 0%,
+          var(--b2b-skel-peak, rgba(6,78,59,0.14)) 40%,
+          var(--b2b-skel-base, rgba(6,78,59,0.06)) 80%);
         background-size: 800px 100%;
         animation: b2b-shimmer 1.6s linear infinite;
         border-radius: 8px;
@@ -104,7 +104,7 @@ export const B2BAmbient: React.FC = () => (
       .b2b-table tbody tr::before {
         content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
         width: 3px; border-radius: 0 3px 3px 0;
-        background: linear-gradient(180deg, var(--b2b-accent, #4338ca), var(--b2b-emerald, #059669));
+        background: linear-gradient(180deg, var(--sp-brand-emerald, #059669), var(--sp-brand-forest, #064E3B));
         transform: translateX(-4px); opacity: 0;
         transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
       }
@@ -124,9 +124,9 @@ export const B2BAmbient: React.FC = () => (
 
       /* Scrollbar neutralizer inside glass panels (dark-mode-safe) */
       .b2b-scroll::-webkit-scrollbar { width: 8px; height: 8px }
-      .b2b-scroll::-webkit-scrollbar-thumb { background: rgba(67,56,202,.18); border-radius: 4px }
+      .b2b-scroll::-webkit-scrollbar-thumb { background: rgba(6,78,59,.18); border-radius: 4px }
       .b2b-scroll::-webkit-scrollbar-track { background: transparent }
-      .b2b-scroll { scrollbar-width: thin; scrollbar-color: rgba(67,56,202,.18) transparent }
+      .b2b-scroll { scrollbar-width: thin; scrollbar-color: rgba(6,78,59,.18) transparent }
 
       @media (prefers-reduced-motion: reduce) {
         .b2b-fade-in, .b2b-blob, .b2b-stagger > *, .b2b-skel { animation: none !important }
@@ -135,12 +135,12 @@ export const B2BAmbient: React.FC = () => (
       }
     `}</style>
     <div aria-hidden className="b2b-blend-ambient fixed inset-0 pointer-events-none z-0" style={{
-      backgroundImage: 'radial-gradient(var(--b2b-border-alpha, rgba(67,56,202,0.07)) 1px, transparent 1px)',
+      backgroundImage: 'radial-gradient(var(--b2b-border-alpha, rgba(6,78,59,0.07)) 1px, transparent 1px)',
       backgroundSize: '28px 28px',
     }} />
     <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
       top: '-20%', left: '-10%', width: '55%', height: '55%',
-      background: 'radial-gradient(ellipse, var(--b2b-accent-soft, rgba(99,102,241,0.09)) 0%, transparent 70%)',
+      background: 'radial-gradient(ellipse, var(--b2b-accent-soft, rgba(5,150,105,0.09)) 0%, transparent 70%)',
       animation: 'b2b-drift-a 20s ease-in-out infinite',
     }} />
     <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
@@ -281,7 +281,7 @@ const PILL_STYLE: Record<B2BPillTone, string> = {
   warn:    'bg-amber-50 text-amber-700',
   success: 'bg-emerald-50 text-emerald-700',
   danger:  'bg-rose-50 text-rose-700',
-  accent:  'bg-indigo-50 text-indigo-700',
+  accent:  'bg-emerald-50 text-emerald-700',
   spark:   'bg-orange-50 text-orange-700',
 };
 export const B2BPill: React.FC<{ tone?: B2BPillTone; children: React.ReactNode; className?: string }> = ({ tone = 'neutral', children, className = '' }) => (
@@ -310,7 +310,7 @@ export const B2BKpi: React.FC<{
   const reduce = useReducedMotion();
   const toneMap = {
     default: { text: 'text-slate-900', accent: 'rgba(100,116,139,0.5)',  iconBg: 'rgba(100,116,139,0.10)', iconCls: 'text-slate-500' },
-    accent:  { text: 'text-indigo-600', accent: 'rgba(99,102,241,0.65)', iconBg: 'rgba(99,102,241,0.12)',  iconCls: 'text-indigo-600' },
+    accent:  { text: 'text-emerald-700', accent: 'rgba(5,150,105,0.65)', iconBg: 'rgba(5,150,105,0.12)',  iconCls: 'text-emerald-700' },
     warn:    { text: 'text-amber-600',  accent: 'rgba(245,158,11,0.65)', iconBg: 'rgba(245,158,11,0.12)',  iconCls: 'text-amber-600' },
     success: { text: 'text-emerald-600',accent: 'rgba(16,185,129,0.65)', iconBg: 'rgba(16,185,129,0.12)',  iconCls: 'text-emerald-600' },
     spark:   { text: 'text-orange-600', accent: 'rgba(249,115,22,0.65)', iconBg: 'rgba(249,115,22,0.12)',  iconCls: 'text-orange-600' },
