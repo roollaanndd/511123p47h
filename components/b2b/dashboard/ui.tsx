@@ -1,18 +1,29 @@
 // B2B Dashboard primitives — shell, sidebar, topbar, cards, tables, pills.
 // One file, so every B2B screen can import from the same vocabulary and the
-// portal reads as one surface. Visual language carries over from B2BLogin:
-// indigo-primary (#4338ca), glass panels, drifting radial blobs, Sora.
+// portal reads as one surface. Visual language: SurePath emerald accent
+// (--b2b-accent), glass panels, drifting radial blobs, Sora.
 //
-// This is the dashboard (desktop-first) counterpart to the mobile shell
-// (PortalHeader + PortalTabBar) the other portals share. B2B users are
-// corporate finance operators on laptops, not phone users.
+// Desktop-first: corporate finance operators mostly work on laptops, so lg+
+// keeps the sidebar. Below lg the shell adds the shared mobile navigation
+// patterns (components/shared/nav): bottom tab bar (mobileNav.tsx), push-over
+// drawer, swipe between tabs and back, shrinking topbar, collapsing title.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Search, Bell, BellRing, Sun, Moon, LogOut, ChevronRight, X, Menu, ArrowUpRight, Loader2, Shield,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import {
+  PushDrawer,
+  SwipeEdgeIndicator,
+  neighbourTab,
+  useMediaQuery,
+  useNavHistory,
+  useScrollChrome,
+  useSwipeNavigation,
+} from '../../shared/nav';
+import { B2BMobileTabBar, type B2BMobileTab, type B2BMobileNavLabels } from './mobileNav';
 
 /** Matched Lucide stroke weight calibrated to Sora's geometric letter stems. */
 export const B2B_ICON_STROKE = 1.75;
@@ -707,7 +718,8 @@ export interface B2BNavItem {
   featured?: boolean;
   /** Pengelompokan visual: label section di atas item. */
   groupLabel?: string;
-  children?: { id: string; label: string }[];
+  /** `icon` is optional: the sidebar ignores it, the mobile menu uses it (falls back to the parent's). */
+  children?: { id: string; label: string; icon?: LucideIcon }[];
 }
 
 /* v2.9.5 — Nav button dengan animasi keren:
@@ -757,7 +769,7 @@ const B2BNavButton: React.FC<{
             className="absolute inset-0 rounded-xl"
             style={{ background: featured
               ? 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))'
-              : 'linear-gradient(115deg, rgba(67,56,202,0.12), rgba(79,70,229,0.08))' }}
+              : 'linear-gradient(115deg, rgba(4,120,87,0.13), rgba(16,185,129,0.07))' }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
             aria-hidden
           />
@@ -767,7 +779,7 @@ const B2BNavButton: React.FC<{
           <motion.span
             layoutId="b2b-nav-bar"
             className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
-            style={{ background: featured ? '#ea580c' : '#4338ca' }}
+            style={{ background: featured ? '#ea580c' : 'var(--b2b-accent, #047857)' }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 36 }}
             aria-hidden
           />
@@ -792,7 +804,7 @@ const B2BNavButton: React.FC<{
         </span>
         {typeof item.badge === 'number' && item.badge > 0 && (
           <motion.span
-            className="relative z-10 text-2xs leading-none font-black px-1.5 py-0.5 rounded-full bg-indigo-600 text-white min-w-[18px] text-center"
+            className="relative z-10 text-2xs leading-none font-black px-1.5 py-0.5 rounded-full bg-emerald-700 text-white min-w-[18px] text-center"
             animate={reduce ? {} : { scale: [1, 1.08, 1] }}
             transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           >
@@ -830,10 +842,10 @@ const B2BNavButton: React.FC<{
                   whileHover={reduce ? undefined : { x: 3 }}
                   whileTap={reduce ? undefined : { scale: 0.98 }}
                   onClick={() => onSelect(c.id)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] transition-colors ${
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-2xs transition-colors ${
                     c.id === activeId
-                      ? 'bg-indigo-50 text-indigo-700 font-bold'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-indigo-50/40 font-medium'
+                      ? 'bg-emerald-50 text-emerald-800 font-bold'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-emerald-50/50 font-medium'
                   }`}
                 >
                   {c.label}
@@ -864,15 +876,221 @@ export interface B2BShellProps {
   onBellClick?: () => void;
   bellCount?: number;
   rightSlot?: React.ReactNode;    // extra topbar buttons (Pathy trigger lives here)
+  /** Bottom tab bar below lg. Without it the shell behaves as before (hamburger only). */
+  mobileTabs?: B2BMobileTab[];
+  mobileLabels?: B2BMobileNavLabels;
+  /**
+   * Sections where a horizontal swipe must not navigate — creation forms and
+   * other long inputs, where a stray swipe would throw away typed work.
+   */
+  swipeExcludeIds?: string[];
   children: React.ReactNode;
 }
 
+/** Opens the ⌘K command palette mounted by B2BPortal. */
+const openCommandPalette = () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+};
+
+/**
+ * #9 Collapsing title: true while the page's own first <h1> is still on
+ * screen below the topbar. The topbar then hides its compact title on phones
+ * and fades it in once that heading scrolls under the bar. Re-attaches when
+ * the page swaps (pageKey) or the heading mounts later (async data).
+ */
+function usePageHeadingVisible(containerRef: React.RefObject<HTMLElement | null>, pageKey: string): boolean {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') { setVisible(false); return; }
+    let io: IntersectionObserver | null = null;
+    let observed: Element | null = null;
+    let raf = 0;
+    const attach = () => {
+      raf = 0;
+      const heading = root.querySelector('main h1');
+      if (heading === observed) return;
+      io?.disconnect();
+      observed = heading;
+      if (!heading) { setVisible(false); return; }
+      io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+        rootMargin: '-64px 0px 0px 0px',
+        threshold: 0,
+      });
+      io.observe(heading);
+    };
+    attach();
+    const mo = new MutationObserver(() => { if (!raf) raf = window.requestAnimationFrame(attach); });
+    mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      io?.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [containerRef, pageKey]);
+  return visible;
+}
+
+/**
+ * Topbar. Kept as its own component because it re-renders on scroll (#1
+ * shrink, #9 title) — B2BShell must not, or its inline SidebarInner would
+ * remount on every scroll frame.
+ */
+const ShellTopbar: React.FC<{
+  drawerOpen: boolean;
+  onToggleDrawer: () => void;
+  breadcrumb: string[];
+  rightSlot?: React.ReactNode;
+  onBellClick?: () => void;
+  bellCount?: number;
+  darkMode: boolean;
+  onToggleDark: () => void;
+  surfaceRef: React.RefObject<HTMLElement | null>;
+}> = ({ drawerOpen, onToggleDrawer, breadcrumb, rightSlot, onBellClick, bellCount, darkMode, onToggleDark, surfaceRef }) => {
+  const reduce = useReducedMotion();
+  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 16 });
+  // Desktop keeps its fixed 64px bar; only phones/tablets shrink on scroll.
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const compact = scrolledCompact && !isDesktop;
+  const pageKey = breadcrumb.join(' / ');
+  const headingVisible = usePageHeadingVisible(surfaceRef, pageKey);
+
+  return (
+    <header
+      className="b2b-topbar sticky top-0 z-30 flex items-center gap-3 px-4 lg:px-6"
+      data-compact={compact}
+      data-title-hidden={headingVisible}
+      style={{
+        height: compact ? 52 : 64,
+        background: 'var(--b2b-topbar, rgba(245,247,250,0.78))',
+        backdropFilter: 'blur(16px) saturate(145%)',
+        WebkitBackdropFilter: 'blur(16px) saturate(145%)',
+        borderBottom: '1px solid var(--b2b-border-alpha, rgba(4,120,87,0.1))',
+      }}
+    >
+      <button
+        type="button"
+        onClick={onToggleDrawer}
+        className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-emerald-50 transition-colors"
+        aria-label={drawerOpen ? 'Tutup menu' : 'Buka menu'}
+        aria-expanded={drawerOpen}
+        aria-haspopup="dialog"
+      >
+        <B2BIconSwap swapKey={drawerOpen ? 'close' : 'menu'}>
+          {drawerOpen
+            ? <X size={18} strokeWidth={B2B_ICON_STROKE} />
+            : <Menu size={18} strokeWidth={B2B_ICON_STROKE} />}
+        </B2BIconSwap>
+      </button>
+
+      <nav aria-label="Lokasi" className="flex items-center gap-1.5 text-xs min-w-0 overflow-hidden">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={pageKey}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={reduce ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center gap-1.5 min-w-0 overflow-hidden"
+          >
+            {breadcrumb.map((b, i) => {
+              const isLast = i === breadcrumb.length - 1;
+              return (
+                <React.Fragment key={i}>
+                  {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="hidden sm:inline text-slate-400 flex-shrink-0" />}
+                  <span className={`truncate ${isLast ? 'b2b-topbar__title font-bold text-slate-900' : 'hidden sm:inline text-slate-500'}`}>
+                    {b}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+          </motion.div>
+        </AnimatePresence>
+      </nav>
+
+      <div className="ml-auto flex items-center gap-1.5">
+        {/* ⌘K / Ctrl+K opens the command palette — mounted by B2BPortal. */}
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-2xs font-bold text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 transition-colors b2b-alpha-border"
+          aria-label="Open command palette (⌘K)"
+          title="⌘K"
+        >
+          <Search size={12} strokeWidth={B2B_ICON_STROKE} />
+          <kbd className="font-bold text-slate-400 bg-white/60 b2b-alpha-border rounded px-1.5 py-0.5 text-2xs">⌘K</kbd>
+        </button>
+        {rightSlot}
+        {onBellClick && (
+          <button
+            type="button"
+            onClick={onBellClick}
+            className="relative p-2 rounded-xl hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 transition-colors"
+            aria-label="Notifikasi"
+            title="Notifikasi"
+          >
+            <B2BIconSwap swapKey={typeof bellCount === 'number' && bellCount > 0 ? 'bell-active' : 'bell-idle'}>
+              {typeof bellCount === 'number' && bellCount > 0
+                ? <BellRing size={16} strokeWidth={B2B_ICON_STROKE} className="text-emerald-700" />
+                : <Bell size={16} strokeWidth={B2B_ICON_STROKE} />}
+            </B2BIconSwap>
+            {typeof bellCount === 'number' && bellCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-2xs leading-none font-black flex items-center justify-center shadow-sm">
+                {bellCount > 9 ? '9+' : bellCount}
+              </span>
+            )}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onToggleDark}
+          className="p-2 rounded-xl hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 transition-colors"
+          aria-label="Ganti tema"
+          title={darkMode ? 'Mode terang' : 'Mode gelap'}
+        >
+          <B2BIconSwap swapKey={darkMode ? 'sun' : 'moon'}>
+            {darkMode
+              ? <Sun size={16} strokeWidth={B2B_ICON_STROKE} />
+              : <Moon size={16} strokeWidth={B2B_ICON_STROKE} />}
+          </B2BIconSwap>
+        </button>
+      </div>
+    </header>
+  );
+};
+
 export const B2BShell: React.FC<B2BShellProps> = ({
   nav, activeId, onSelect, user, breadcrumb, onLogout,
-  darkMode, onToggleDark, onBellClick, bellCount, rightSlot, children,
+  darkMode, onToggleDark, onBellClick, bellCount, rightSlot,
+  mobileTabs, mobileLabels, swipeExcludeIds, children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const reduce = useReducedMotion();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const swipeBackRef = useRef<HTMLDivElement>(null);
+  const swipeNextRef = useRef<HTMLDivElement>(null);
+  const { popBack } = useNavHistory(activeId);
+
+  // The push-over drawer is a phone/tablet pattern; growing past lg closes it.
+  useEffect(() => { if (isDesktop) setDrawerOpen(false); }, [isDesktop]);
+
+  // #4 Swipe between the bottom-bar root tabs · #10 swipe right anywhere on a
+  // drill-in section = back. At the first root tab a right swipe opens the
+  // drawer (#7) — there is nothing further back.
+  const swipeTabs = (mobileTabs ?? []).filter(t => !t.featured && !t.opensMenu);
+  const order = swipeTabs.map(t => t.id);
+  const currentRoot = swipeTabs.find(t => t.matches.includes(activeId))?.id ?? null;
+  const nextRoot = currentRoot ? neighbourTab(order, currentRoot, 'left') : null;
+  const prevRoot = currentRoot ? neighbourTab(order, currentRoot, 'right') : null;
+  const swipeBlocked = !!swipeExcludeIds?.includes(activeId);
+  useSwipeNavigation(surfaceRef, {
+    enabled: !!mobileTabs && !isDesktop && !drawerOpen && !swipeBlocked,
+    onSwipeLeft: nextRoot ? () => onSelect(nextRoot) : null,
+    onSwipeRight: currentRoot
+      ? (prevRoot ? () => onSelect(prevRoot) : () => setDrawerOpen(true))
+      : () => onSelect(popBack() ?? order[0] ?? 'dashboard'),
+    indicators: { left: swipeBackRef, right: swipeNextRef },
+  });
 
   // Sidebar is a drawer below lg (≤1023px) and a sticky column at lg+. The
   // drawer's open state only matters below lg; above, it's always visible.
@@ -883,8 +1101,8 @@ export const B2BShell: React.FC<B2BShellProps> = ({
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
           style={{
-            background: 'linear-gradient(115deg, var(--b2b-accent, #4338ca) 0%, #4f46e5 100%)',
-            boxShadow: '0 8px 20px -8px rgba(67,56,202,0.5)',
+            background: 'linear-gradient(115deg, #047857 0%, #059669 100%)',
+            boxShadow: '0 8px 20px -8px rgba(4,120,87,0.5)',
           }}
         >
           <span className="text-white font-black text-xs tracking-wider">SP</span>
@@ -933,7 +1151,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
           <button
             type="button"
             onClick={() => { onSelect('profile'); setDrawerOpen(false); }}
-            className="flex-1 min-w-0 flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-indigo-50/60 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+            className="flex-1 min-w-0 flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-emerald-50/60 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
           >
             <B2BAvatar initials={user.initials} size="sm" tone="brand" />
             <div className="min-w-0 flex-1">
@@ -967,153 +1185,64 @@ export const B2BShell: React.FC<B2BShellProps> = ({
           background: 'var(--b2b-sidebar, rgba(255,255,255,0.84))',
           backdropFilter: 'blur(24px) saturate(145%)',
           WebkitBackdropFilter: 'blur(24px) saturate(145%)',
-          borderRight: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
+          borderRight: '1px solid var(--b2b-border-alpha, rgba(4,120,87,0.12))',
         }}
       >
         <SidebarInner />
       </aside>
 
-      {/* Sidebar — mobile drawer with smooth AnimatePresence slide */}
-      <AnimatePresence>
-        {drawerOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 b2b-dvh-full">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={reduce ? { duration: 0 } : { duration: 0.2 }}
-              onClick={() => setDrawerOpen(false)}
-              aria-hidden
-              className="absolute inset-0 bg-slate-900/35 backdrop-blur-[3px]"
-            />
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu navigasi B2B"
-              initial={reduce ? { opacity: 0 } : { x: '-100%' }}
-              animate={reduce ? { opacity: 1 } : { x: 0 }}
-              exit={reduce ? { opacity: 0 } : { x: '-100%' }}
-              transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }}
-              className="absolute top-0 left-0 b2b-dvh-full w-72 flex flex-col shadow-2xl"
-              style={{
-                background: 'var(--b2b-panel, rgba(255,255,255,0.97))',
-                backdropFilter: 'blur(24px) saturate(145%)',
-                WebkitBackdropFilter: 'blur(24px) saturate(145%)',
-                borderRight: '1px solid var(--b2b-border-alpha-strong, rgba(4,120,87,0.2))',
-              }}
-            >
-              <SidebarInner />
-            </motion.aside>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Sidebar — #7 push-over drawer below lg: the page slides aside with it. */}
+      <PushDrawer
+        open={drawerOpen && !isDesktop}
+        onClose={() => setDrawerOpen(false)}
+        label="Menu navigasi B2B"
+        closeLabel="Tutup menu"
+        width={288}
+        className="lg:hidden shadow-2xl"
+        style={{
+          background: 'var(--b2b-panel, rgba(255,255,255,0.97))',
+          backdropFilter: 'blur(24px) saturate(145%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(145%)',
+          borderRight: '1px solid var(--b2b-border-alpha-strong, rgba(4,120,87,0.2))',
+        }}
+      >
+        <SidebarInner />
+      </PushDrawer>
 
-      {/* Main column */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-60">
-        {/* Topbar */}
-        <header
-          className="sticky top-0 z-30 flex items-center gap-3 px-4 lg:px-6 h-16 transition-colors duration-200"
-          style={{
-            background: 'var(--b2b-topbar, rgba(245,247,250,0.78))',
-            backdropFilter: 'blur(16px) saturate(145%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(145%)',
-            borderBottom: '1px solid var(--b2b-border-alpha, rgba(4,120,87,0.1))',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(o => !o)}
-            className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-emerald-50 transition-colors"
-            aria-label={drawerOpen ? 'Tutup menu' : 'Buka menu'}
-          >
-            <B2BIconSwap swapKey={drawerOpen ? 'close' : 'menu'}>
-              {drawerOpen
-                ? <X size={18} strokeWidth={B2B_ICON_STROKE} />
-                : <Menu size={18} strokeWidth={B2B_ICON_STROKE} />}
-            </B2BIconSwap>
-          </button>
-
-          <nav aria-label="Lokasi" className="flex items-center gap-1.5 text-xs min-w-0 overflow-hidden">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={breadcrumb.join(' / ')}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                transition={reduce ? { duration: 0.01 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center gap-1.5 min-w-0 overflow-hidden"
-              >
-                {breadcrumb.map((b, i) => {
-                  const isLast = i === breadcrumb.length - 1;
-                  return (
-                    <React.Fragment key={i}>
-                      {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="hidden sm:inline text-slate-400 flex-shrink-0" />}
-                      <span className={`truncate ${isLast ? 'font-bold text-slate-900' : 'hidden sm:inline text-slate-500'}`}>
-                        {b}
-                      </span>
-                    </React.Fragment>
-                  );
-                })}
-              </motion.div>
-            </AnimatePresence>
-          </nav>
-
-          <div className="ml-auto flex items-center gap-1.5">
-            {/* ⌘K / Ctrl+K opens the command palette — mounted by B2BPortal. */}
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
-              }}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-2xs font-bold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors b2b-alpha-border"
-              aria-label="Open command palette (⌘K)"
-              title="⌘K"
-            >
-              <Search size={12} strokeWidth={B2B_ICON_STROKE} />
-              <kbd className="font-bold text-slate-400 bg-white/60 b2b-alpha-border rounded px-1.5 py-0.5 text-2xs">⌘K</kbd>
-            </button>
-            {rightSlot}
-            {onBellClick && (
-              <button
-                type="button"
-                onClick={onBellClick}
-                className="relative p-2 rounded-xl hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 transition-colors"
-                aria-label="Notifikasi"
-                title="Notifikasi"
-              >
-                <B2BIconSwap swapKey={typeof bellCount === 'number' && bellCount > 0 ? 'bell-active' : 'bell-idle'}>
-                  {typeof bellCount === 'number' && bellCount > 0
-                    ? <BellRing size={16} strokeWidth={B2B_ICON_STROKE} className="text-indigo-600" />
-                    : <Bell size={16} strokeWidth={B2B_ICON_STROKE} />}
-                </B2BIconSwap>
-                {typeof bellCount === 'number' && bellCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-2xs leading-none font-black flex items-center justify-center shadow-sm">
-                    {bellCount > 9 ? '9+' : bellCount}
-                  </span>
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onToggleDark}
-              className="p-2 rounded-xl hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 transition-colors"
-              aria-label="Ganti tema"
-              title={darkMode ? 'Mode terang' : 'Mode gelap'}
-            >
-              <B2BIconSwap swapKey={darkMode ? 'sun' : 'moon'}>
-                {darkMode
-                  ? <Sun size={16} strokeWidth={B2B_ICON_STROKE} />
-                  : <Moon size={16} strokeWidth={B2B_ICON_STROKE} />}
-              </B2BIconSwap>
-            </button>
-          </div>
-        </header>
+      {/* Main column — the swipe surface below lg, and a push layer for the drawer. */}
+      <div ref={surfaceRef} className="flex-1 flex flex-col min-w-0 lg:ml-60 nav-push-layer">
+        <ShellTopbar
+          drawerOpen={drawerOpen}
+          onToggleDrawer={() => setDrawerOpen(o => !o)}
+          breadcrumb={breadcrumb}
+          rightSlot={rightSlot}
+          onBellClick={onBellClick}
+          bellCount={bellCount}
+          darkMode={darkMode}
+          onToggleDark={onToggleDark}
+          surfaceRef={surfaceRef}
+        />
 
         {/* Content */}
-        <main className="flex-1 p-4 lg:p-6 b2b-safe-pb">
+        <main className={`flex-1 p-4 lg:p-6 b2b-safe-pb ${mobileTabs ? 'b2b-main-mobile-pad' : ''}`}>
           {children}
         </main>
       </div>
+
+      {mobileTabs && mobileLabels && (
+        <>
+          <B2BMobileTabBar
+            tabs={mobileTabs}
+            nav={nav}
+            activeId={activeId}
+            onSelect={onSelect}
+            onOpenPalette={openCommandPalette}
+            labels={mobileLabels}
+          />
+          <SwipeEdgeIndicator ref={swipeBackRef} side="left" />
+          <SwipeEdgeIndicator ref={swipeNextRef} side="right" />
+        </>
+      )}
     </div>
   );
 };

@@ -1,5 +1,37 @@
 # SurePath - Changelog
 
+## v2.9.32 - 2026-12-09
+
+### Sepuluh pola navigasi seluler — Agent app & B2B app (<lg)
+
+Shared primitives di `components/shared/nav/` (`gestures.ts`, `hooks.ts`,
+`components.tsx`) + `src/styles/nav-patterns.css`, dipakai oleh dock agen
+(`components/agent/ui/shell.tsx`) dan tab bar B2B baru
+(`components/b2b/dashboard/mobileNav.tsx`). Desktop B2B tetap memakai sidebar.
+
+1. **Mengecil saat scroll** — rail atas agen terlipat, dock/tab bar jadi pil ikon; topbar B2B 64→52px (hanya <lg).
+2. **Pil mengambang** — dock agen dan tab bar B2B (Dashboard · Riwayat · Buat · Bayar · Lainnya).
+3. **Tumbuh jadi menu** — geser ke atas / tombol "Semua fitur" / "Lainnya" membuka semua tujuan.
+4. **Geser antar tab** — Beranda ⇄ Polis ⇄ Dompet ⇄ Profil; Dashboard ⇄ Riwayat ⇄ Bayar.
+5. **Ikon beranimasi** saat aktif.
+6. **Pencarian di bawah** sheet menu (B2B juga ke palet ⌘K).
+7. **Drawer push-over** — menu akun agen, navigasi B2B.
+8. **Tahan untuk pintasan** — tahan / klik kanan / ↑ / Shift+F10.
+9. **Judul runtuh** — judul agen mengecil; judul topbar B2B muncul setelah h1 halaman lewat.
+10. **Geser kembali di mana saja** pada layar turunan.
+
+**Pengaman:** swipe hanya sentuh/pena, tidak pernah dimulai di input,
+dialog, area scroll horizontal, atau saat modal (`aria-modal`) terbuka;
+layar berisi form dikecualikan (agen: Buat, Tarik Dana, Profil; B2B: alur
+pembuatan, Profil, WA CRM). Sheet menu memindahkan & mengunci fokus.
+Tes: `services/__tests__/navPatterns.test.tsx` (23).
+
+### Juga dirilis sejak v2.9.30 (PR #438–#441)
+
+- B2B: pemilihan perusahaan asuransi di wizard pengajuan; draft server-side mengikuti suntingan pengguna.
+- Kartu profil glassmorphism menggantikan avatar gradien.
+- Indigo dipensiunkan dari B2B Portal, dashboard, dan agent app — kembali ke hijau SurePath.
+
 ## v2.9.30 - 2026-11-21
 
 ### Stop leaking `error.message` to the browser — 201 call sites

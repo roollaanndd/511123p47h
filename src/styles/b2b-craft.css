@@ -361,3 +361,246 @@
     transform: none !important;
   }
 }
+
+/* ── Mobile navigation patterns (v2.9.32) ──────────────────────────────────
+ * Bottom tab bar + grown menu for <lg. See components/b2b/dashboard/mobileNav.tsx
+ * and components/shared/nav. Colors come from the --b2b-* tokens above, so
+ * dark mode follows .dark .sp-b2b-root automatically. */
+.b2b-mnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 40;
+  width: min(calc(100vw - 24px), 460px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.b2b-mnav[data-compact="true"] { width: min(calc(100vw - 24px), 316px); }
+.b2b-mnav__bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  padding: 6px 7px;
+  border-radius: 26px;
+  background: var(--b2b-glass-strong, rgba(255, 255, 255, 0.92));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
+  box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.32), inset 0 1px 0 var(--b2b-inner-highlight, rgba(255, 255, 255, 0.72));
+  touch-action: pan-x pinch-zoom;
+  transition: padding 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.b2b-mnav[data-compact="true"] .b2b-mnav__bar { padding: 4px 5px; border-radius: 999px; }
+.b2b-mtab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 52px;
+  border-radius: 20px;
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  transition: color 0.22s ease, height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.b2b-mtab:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+.b2b-mtab[data-active="true"] { color: var(--b2b-accent, #047857); font-weight: 800; }
+.b2b-mtab__pill {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 19px;
+  background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11));
+  box-shadow: inset 0 0 0 1px var(--b2b-border-alpha-strong, rgba(4, 120, 87, 0.26));
+}
+.b2b-mtab__icon, .b2b-mtab__fab { position: relative; display: grid; place-items: center; }
+.b2b-mtab__fab {
+  width: 46px;
+  height: 46px;
+  margin-top: -20px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: linear-gradient(140deg, #10b981 0%, #059669 52%, #047857 100%);
+  box-shadow: 0 12px 24px -8px rgba(4, 120, 87, 0.7), 0 0 0 4px var(--b2b-panel, #ffffff), inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+  transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1), height 0.32s cubic-bezier(0.16, 1, 0.3, 1), margin 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s ease;
+}
+.b2b-mtab--featured[data-active="true"] .b2b-mtab__fab { transform: scale(1.05); }
+.b2b-mtab__label {
+  display: block;
+  max-height: 16px;
+  overflow: hidden;
+  line-height: 1.15;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, max-height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.b2b-mtab__badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  background: #e11d48;
+  box-shadow: 0 0 0 2px var(--b2b-panel, #ffffff);
+}
+/* #1 compact: icon-only pill. Labels stay in aria-label. */
+.b2b-mnav[data-compact="true"] .b2b-mtab { height: 42px; gap: 0; border-radius: 999px; }
+.b2b-mnav[data-compact="true"] .b2b-mtab__pill { border-radius: 999px; }
+.b2b-mnav[data-compact="true"] .b2b-mtab__label { opacity: 0; max-height: 0; }
+.b2b-mnav[data-compact="true"] .b2b-mtab__fab { width: 36px; height: 36px; margin-top: 0; box-shadow: 0 8px 18px -8px rgba(4, 120, 87, 0.7), inset 0 1.5px 0 rgba(255, 255, 255, 0.4); }
+
+/* #3 grown menu sheet */
+.b2b-mnav__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(2, 18, 12, 0.3);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.b2b-mnav__sheet {
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--b2b-panel, rgba(255, 255, 255, 0.97));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
+  box-shadow: 0 30px 64px -24px rgba(15, 23, 42, 0.45);
+}
+.b2b-mnav__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 10px 4px 18px;
+  touch-action: none;
+}
+.b2b-mnav__grabber {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.14);
+}
+.dark .b2b-mnav__grabber { background: rgba(255, 255, 255, 0.18); }
+.b2b-mnav__list {
+  max-height: min(48vh, 400px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 10px 4px;
+}
+.b2b-mnav__item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 2px;
+  border-radius: 16px;
+  color: #475569;
+  transition: background-color 0.2s ease;
+}
+.dark .b2b-mnav__item { color: #cbd5e1; }
+.b2b-mnav__item:hover { background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11)); }
+.b2b-mnav__item:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+.b2b-mnav__tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--b2b-accent, #047857);
+  background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11));
+}
+.b2b-mnav__item[aria-current="page"] { color: var(--b2b-accent, #047857); font-weight: 800; }
+.b2b-mnav__item[aria-current="page"] .b2b-mnav__tile {
+  color: #ffffff;
+  background: linear-gradient(140deg, #10b981 0%, #059669 52%, #047857 100%);
+}
+.b2b-mnav__item-label {
+  max-width: 100%;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* #6 search at the bottom — 16px input avoids iOS focus zoom */
+.b2b-mnav__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  margin: 0 10px 10px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  background: var(--b2b-input-bg, rgba(255, 255, 255, 0.86));
+  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.b2b-mnav__search:focus-within { border-color: rgba(5, 150, 105, 0.55); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18); }
+.b2b-mnav__input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  color: inherit;
+}
+.b2b-mnav__input::-webkit-search-cancel-button { display: none; }
+.b2b-mnav__search-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #64748b;
+}
+.b2b-mnav__search-btn:hover { background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11)); color: var(--b2b-accent, #047857); }
+.b2b-mnav__search-btn:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+
+/* Main column clears the bottom bar below lg. */
+@media (max-width: 1023.98px) {
+  .b2b-main-mobile-pad { padding-bottom: calc(7.25rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* #1 + #9 topbar: shrinks on scroll; compact title fades in once the page's
+ * own heading has scrolled under the bar (mobile only). */
+.b2b-topbar { transition: height 0.32s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 639.98px) {
+  .b2b-topbar__title { transition: opacity 0.22s ease, transform 0.22s ease; }
+  .b2b-topbar[data-title-hidden="true"] .b2b-topbar__title { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b2b-mnav, .b2b-mnav__bar, .b2b-mtab, .b2b-mtab__fab, .b2b-mtab__label, .b2b-topbar, .b2b-topbar__title { transition: none !important; }
+}
+.b2b-mnav.nav-push-layer {
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Open menu sheet sits above the Pathy FAB and toasts (z-60). */
+.b2b-mnav[data-expanded="true"] { z-index: 75; }
+/* The bottom bar is a <lg pattern. Tailwind's lg:hidden loses to the display
+ * rule above (this sheet loads after the utilities), so hide it here too. */
+@media (min-width: 1024px) {
+  .b2b-mnav { display: none; }
+}
