@@ -349,8 +349,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       return (
         <div className="max-w-md mx-auto mt-8">
           <B2BGlass className="p-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(79,70,229,0.1)' }}>
-              <ShieldCheck size={18} className="text-indigo-600" />
+            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+              <ShieldCheck size={18} className="text-emerald-700" />
             </div>
             <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -491,8 +491,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(79,70,229,0.1)' }}>
-                  <ShieldCheck size={18} className="text-indigo-600" />
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                  <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
                 <p className="text-xs text-slate-600 leading-relaxed">
@@ -525,8 +525,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(79,70,229,0.1)' }}>
-                  <ShieldCheck size={18} className="text-indigo-600" />
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                  <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
                 <p className="text-xs text-slate-600 leading-relaxed">
@@ -547,8 +547,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(79,70,229,0.1)' }}>
-                  <ShieldCheck size={18} className="text-indigo-600" />
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                  <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
                 <p className="text-xs text-slate-600 leading-relaxed">
@@ -638,7 +638,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               <button
                 type="button"
                 onClick={handleMarkAllNotifs}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-colors"
               >
                 <CheckCheck size={14} strokeWidth={B2B_ICON_STROKE} /> {t('Mark all as read', 'Tandai semua sudah dibaca')}
               </button>
@@ -649,8 +649,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             <B2BListSkeleton rows={4} />
           ) : notifications.length === 0 ? (
             <div className="py-14 text-center space-y-2">
-              <div className="mx-auto w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center">
-                <Bell size={18} strokeWidth={B2B_ICON_STROKE} className="text-indigo-500" />
+              <div className="mx-auto w-11 h-11 rounded-2xl bg-emerald-50 flex items-center justify-center">
+                <Bell size={18} strokeWidth={B2B_ICON_STROKE} className="text-emerald-600" />
               </div>
               <p className="text-sm font-bold text-slate-900">{t('No notifications yet', 'Belum ada notifikasi')}</p>
               <p className="text-xs text-slate-500">
@@ -668,15 +668,15 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                       type="button"
                       data-pressable
                       onClick={() => void handleNotificationTap(n)}
-                      className={`w-full text-left p-3.5 b2b-concentric-inner b2b-alpha-border transition-all hover:border-indigo-300 ${
+                      className={`w-full text-left p-3.5 b2b-concentric-inner b2b-alpha-border transition-all hover:border-emerald-300 ${
                         n.read
                           ? 'bg-white/50 opacity-80'
-                          : 'bg-indigo-50/40'
+                          : 'bg-emerald-50/40'
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          isPolicy ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'
+                          isPolicy ? 'bg-emerald-100 text-emerald-700' : 'bg-teal-100 text-teal-700'
                         }`}>
                           {isPolicy ? <FileCheck size={14} strokeWidth={B2B_ICON_STROKE} /> : <Layers size={14} strokeWidth={B2B_ICON_STROKE} />}
                         </div>

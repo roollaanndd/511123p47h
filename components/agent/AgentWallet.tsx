@@ -32,7 +32,7 @@ const statusBadge = (status: string) => {
     PENDING_L2:  'bg-orange-500/10 text-orange-500 border-orange-500/20',
     PENDING_L3:  'bg-red-500/10 text-red-400 border-red-500/20',
     APPROVED:    'bg-blue-500/10 text-blue-500 border-blue-500/20',
-    PROCESSING:  'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+    PROCESSING:  'bg-teal-500/10 text-teal-500 border-teal-500/20',
     DISBURSED:   'bg-ds-green-tint text-ds-green border-ds-green/20',
     FAILED:      'bg-red-500/10 text-red-500 border-red-500/20',
     REJECTED:    'bg-red-500/10 text-red-500 border-red-500/20',
