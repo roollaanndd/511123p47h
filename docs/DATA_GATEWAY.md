@@ -41,6 +41,12 @@ Origin yang diizinkan:
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
 
+### B2B single-submission (v2.9.31 — `actions/misc.ts`)
+| Action | Fungsi |
+|---|---|
+| `b2b_create_submission` | B2B_CLIENT (atau admin) submit pengajuan tunggal (FLEET_MV / BONDING / GROUP_HEALTH). `client_id` dipaksa = pemanggil terverifikasi, `status` dipaksa = `SUBMITTED`. `submission_data` adalah JSONB bebas untuk field produk + `preferred_insurer_ids`. Rate-limit 20/jam/klien. Validasi: product_type di whitelist, company_name ≤ 240 chars, submission_data ≤ 64 KiB, preferred_insurer_ids = array UUID (maks 5) yang harus merujuk ke baris `sp_insurers.is_active=true`. Mengganti insert langsung dari browser di `services/website.ts:createB2BSubmission` (audit 2026-12-09). |
+| `b2b_update_draft_submission` | Patch draft milik sendiri selama `status === 'SUBMITTED'` (mendukung backtrack wizard). Admin bypass ownership check untuk recovery. Begitu status pindah ke `REVIEWING`/`QUOTED`/`ACCEPTED`/`REJECTED` → 409. Field patch: `company_name`, `pic_name`, `pic_phone`, `pic_email`, `submission_data` (validasi preferred_insurer_ids sama dengan di atas). |
+
 ### B2B Bulk Fleet TLO (v2.7.51 — `actions/b2bBulk.ts`)
 | Action | Fungsi |
 |---|---|
