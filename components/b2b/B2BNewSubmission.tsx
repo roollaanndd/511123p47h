@@ -120,7 +120,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
               .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999)),
           );
         }
-      } catch (e: any) {
+      } catch {
         if (!cancelled) {
           setInsurersError(
             t(
