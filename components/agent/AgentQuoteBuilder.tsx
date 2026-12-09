@@ -1042,7 +1042,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       {quoteTab === 'new' && journeyIntent === 'quote' && (
         <StepFlowShell
           intentLabel={t('Quick Quote', 'Buat Penawaran')}
-          intentTone="indigo"
+          intentTone="emerald"
           title={activeQuoteMeta.title}
           subtitle={activeQuoteMeta.subtitle}
           steps={activeStepLabels}
