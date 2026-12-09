@@ -1,0 +1,83 @@
+/* nav-patterns.css — shared CSS for the mobile navigation patterns used by
+ * the Agent app (/agapps) and the B2B app (/b2bapps).
+ * Imported by both portal entry components; see components/shared/nav/.
+ */
+
+/* ── #7 Push-over drawer ───────────────────────────────────────────────────
+ * Layers carry `nav-push-layer`. Their transform is `none` until the drawer
+ * opens, so fixed/sticky chrome keeps its normal containing block. */
+.nav-push-layer {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-push-open .nav-push-layer {
+  transform: translate3d(var(--nav-push-x, 0px), 0, 0);
+  filter: saturate(0.9) brightness(0.97);
+}
+
+/* ── #10 / #4 Swipe edge indicator ────────────────────────────────────────
+ * Driven by useSwipeNavigation through --swipe-progress (0..1). */
+.nav-swipe-indicator {
+  --swipe-progress: 0;
+  position: fixed;
+  top: 50%;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.nav-swipe-indicator[data-active="true"] {
+  opacity: calc(0.35 + var(--swipe-progress) * 0.65);
+}
+.nav-swipe-indicator--left {
+  left: 8px;
+  transform: translate3d(calc(-44px + var(--swipe-progress) * 44px), -50%, 0);
+}
+.nav-swipe-indicator--right {
+  right: 8px;
+  transform: translate3d(calc(44px - var(--swipe-progress) * 44px), -50%, 0);
+}
+.nav-swipe-indicator__bubble {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: #047857;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(4, 120, 87, 0.18);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transform: scale(calc(0.7 + var(--swipe-progress) * 0.3));
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble {
+  color: #ffffff;
+  background: #059669;
+  border-color: #047857;
+}
+.dark .nav-swipe-indicator__bubble {
+  color: #6ee7b7;
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(110, 231, 183, 0.25);
+}
+.dark .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble {
+  color: #04120c;
+  background: #34d399;
+}
+
+/* ── #8 Hold for shortcuts ────────────────────────────────────────────────
+ * Stop iOS from showing its own callout / selection on a held tab. */
+.nav-holdable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-push-layer { transition: none; }
+  .nav-push-open .nav-push-layer { filter: none; }
+  .nav-swipe-indicator,
+  .nav-swipe-indicator__bubble { transition: none; }
+}
