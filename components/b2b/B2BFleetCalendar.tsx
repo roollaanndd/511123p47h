@@ -200,8 +200,8 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
       <B2BGlass className="p-5 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(79,70,229,0.08)' }}>
-              <Truck size={16} className="text-indigo-600" />
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(4,120,87,0.08)' }}>
+              <Truck size={16} className="text-emerald-700" />
             </div>
             <div>
               <p className="text-sm font-black text-slate-900">{t('Renewal radar — batch units', 'Radar perpanjangan — unit batch')}</p>

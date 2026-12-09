@@ -336,10 +336,16 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
     seenNotificationIds.current = new Set();
     void refreshNotifications();
-    const interval = window.setInterval(() => { void refreshNotifications(); }, 30000);
+    // Background tabs don't poll; returning to the tab catches up at once.
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshNotifications();
+    }, 30000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshNotifications(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
       seenNotificationIds.current = new Set();
     };
   }, [agent?.id]);
