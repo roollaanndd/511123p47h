@@ -4,8 +4,17 @@ import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
 // dan permukaan lama di bawah .ag-app.
 import '../../src/styles/agent-glass.css';
+import '../../src/styles/nav-patterns.css';
 import { Language } from '../../types';
-import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem } from './ui/shell';
+import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
+import {
+  PushDrawer,
+  SwipeEdgeIndicator,
+  neighbourTab,
+  useNavHistory,
+  useSwipeNavigation,
+  type ShortcutItem,
+} from '../shared/nav';
 import { AgHomeSkeleton, AgIcon } from './ui/kit';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import {
@@ -64,6 +73,12 @@ const TABS: AgDockTab[] = [
 // Urutan layar untuk arah transisi: pindah ke layar yang lebih kanan masuk
 // dari kanan, sebaliknya dari kiri.
 const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'commission', 'wallet', 'profile'];
+
+// #4 Geser antar tab: hanya tab dock tingkat atas. "Buat" sengaja dilewati —
+// itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
+// pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
+// turunan: di sana geser ke kanan berarti kembali (#10).
+const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
@@ -126,6 +141,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
   const seenNotificationIds = useRef<Set<string>>(new Set());
+  // #7 Laci akun push-over (dibuka dari avatar).
+  const [accountOpen, setAccountOpen] = useState(false);
+  // #10 Tumpukan "kembali" untuk geser-kembali di mana saja.
+  const { popBack } = useNavHistory(activeTab);
+  const mainRef = useRef<HTMLElement>(null);
+  const swipeBackRef = useRef<HTMLDivElement>(null);
+  const swipeNextRef = useRef<HTMLDivElement>(null);
 
   const [agentTier, setAgentTier] = useState<string | null>(() => (agent as any)?.tier ?? null);
   const { tiers } = useTierDefinitions();
@@ -390,6 +412,77 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     : t('Good night', 'Selamat malam');
   const firstName = (agent?.name ?? 'Mitra').split(' ')[0];
   const openNotifications = () => { setNotificationPopup(null); setShowNotifications(true); };
+  const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
+
+  // #3 + #6 Isi lembar menu yang tumbuh dari dock: semua tujuan, dicari dari
+  // kolom di dasarnya. Nama untuk tujuan dock dibuat berbeda dari label dock
+  // ("Polis & Penawaran", bukan "Polis") — dan tidak ada "Beranda" — supaya
+  // teks dock tetap unik di layar.
+  const dockMenu: AgMenuItem[] = [
+    menu[0],
+    { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },
+    { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'plus',       managedId: 'quotes' },
+    { id: 'commission', label: t('Commission', 'Komisi'),                   icon: 'commission', managedId: 'commission' },
+    ...menu.slice(1, -1),
+    { id: 'profile',    label: t('Profile & account', 'Profil & Akun'),     icon: 'profile',    managedId: 'profile' },
+    menu[menu.length - 1],
+  ];
+
+  // #8 Tahan ikon dock untuk pintasan.
+  const sc = (id: string, label: string, icon: React.ComponentProps<typeof AgIcon>['name'], run: () => void): ShortcutItem => ({
+    id, label, icon: <AgIcon name={icon} size={17} strokeWidth={1.9} />, onSelect: run,
+  });
+  const dockShortcuts: Partial<Record<string, ShortcutItem[]>> = {
+    home: [
+      sc('sc-pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy),
+      sc('sc-notif', t('Notifications', 'Notifikasi'), 'bell', openNotifications),
+      sc('sc-clients', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),
+    ],
+    policy: [
+      sc('sc-claims', t('Claims', 'Klaim'), 'claims', () => handleTabChange('claims')),
+      sc('sc-renewals', t('Renewals', 'Perpanjangan'), 'renewals', () => handleTabChange('renewals')),
+      sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),
+    ],
+    quotes: [
+      sc('sc-car', t('Car quote', 'Penawaran mobil'), 'car', () => handleTabChange('quotes:CAR')),
+      sc('sc-motor', t('Motorcycle quote', 'Penawaran motor'), 'motor', () => handleTabChange('quotes:MOTORCYCLE')),
+      sc('sc-travel', t('Travel quote', 'Penawaran perjalanan'), 'travel', () => handleTabChange('quotes:TRAVEL')),
+      sc('sc-pa', t('Personal accident quote', 'Penawaran kecelakaan diri'), 'health', () => handleTabChange('quotes:PA')),
+    ],
+    commission: [
+      sc('sc-commission', t('Commission', 'Komisi'), 'commission', () => handleTabChange('commission')),
+      sc('sc-withdraw', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')),
+      sc('sc-rank', t('Ranking', 'Peringkat'), 'rank', () => handleTabChange('leaderboard')),
+    ],
+    profile: [
+      sc('sc-account', t('Account menu', 'Menu akun'), 'settings', () => setAccountOpen(true)),
+      sc('sc-network', t('Network', 'Jaringan'), 'network', () => handleTabChange('network')),
+      sc('sc-clients-2', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),
+    ],
+  };
+  const dockLabels: AgDockLabels = {
+    shortcutsTitle: (label) => t(`${label} shortcuts`, `Pintasan ${label}`),
+    allFeatures: t('All features', 'Semua fitur'),
+    close: t('Close', 'Tutup'),
+    search: t('Search features', 'Cari fitur'),
+    searchPlaceholder: t('Search features…', 'Cari fitur…'),
+    empty: t('No feature matches that search.', 'Tidak ada fitur yang cocok.'),
+    hint: t('Tip: hold a dock icon for shortcuts.', 'Tips: tahan ikon dock untuk pintasan.'),
+  };
+
+  // #4 Geser antar tab dock tingkat atas · #10 geser ke kanan di layar turunan
+  // = kembali. Di tab paling kiri, geser ke kanan membuka laci akun (#7).
+  const onSwipeTab = (SWIPE_TABS as readonly string[]).includes(activeTab);
+  const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;
+  const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;
+  useSwipeNavigation(mainRef, {
+    enabled: activeTab !== 'quotes' && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,
+    onSwipeLeft: nextTab ? () => handleTabChange(nextTab) : null,
+    onSwipeRight: onSwipeTab
+      ? (prevTab ? () => handleTabChange(prevTab) : () => setAccountOpen(true))
+      : () => handleTabChange(popBack() ?? 'home'),
+    indicators: { left: swipeBackRef, right: swipeNextRef },
+  });
 
   const renderTab = () => {
     const lockedLabel = pendingVerification ? LOCKED_WHILE_PENDING[activeTab] : undefined;
@@ -538,11 +631,12 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         darkMode={darkMode}
         onBellClick={openNotifications}
         onToggleDark={() => setDarkMode(!darkMode)}
-        onAvatarClick={() => handleTabChange('profile')}
+        onAvatarClick={() => setAccountOpen(true)}
+        avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
           theme: t('Toggle theme', 'Ganti tema'),
-          profile: t('Profile', 'Profil'),
+          profile: t('Account menu', 'Menu akun'),
           menu: t('Feature menu', 'Menu fitur'),
         }}
         menu={menu}
@@ -552,7 +646,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {/* Main Content */}
       <main
-        className="relative z-10 pb-36 min-h-screen"
+        ref={mainRef}
+        className="relative z-10 pb-36 min-h-screen nav-push-layer"
         style={{ paddingTop: 'calc(6.35rem + env(safe-area-inset-top, 0px))' }}
       >
         {loading && activeTab === 'home' ? (
@@ -601,7 +696,74 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         onSelect={handleTabChange}
         lockedIds={pendingVerification ? Object.keys(LOCKED_WHILE_PENDING) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}
+        shortcuts={dockShortcuts}
+        menu={dockMenu}
+        labels={dockLabels}
       />
+
+      {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}
+      <SwipeEdgeIndicator ref={swipeBackRef} side="left" />
+      <SwipeEdgeIndicator ref={swipeNextRef} side="right" />
+
+      {/* #7 Laci akun push-over — mendorong seluruh app ke kanan. */}
+      <PushDrawer
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        label={t('Account menu', 'Menu akun')}
+        closeLabel={t('Close account menu', 'Tutup menu akun')}
+        className="ag-account-drawer"
+      >
+        <div className="flex items-start gap-3 px-5 pt-6 pb-5">
+          <span className="ag-avatar shrink-0" aria-hidden="true" style={{ width: 52, height: 52, fontSize: '1.25rem' }}>
+            {(agent?.name?.[0] ?? 'M').toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-bold tracking-[-0.02em]">{agent?.name ?? t('Partner', 'Mitra')}</p>
+            <p className="ag-caption mt-0.5 truncate">{agent?.agent_code ?? 'SP-AGT'}</p>
+            {myTierDef && !myTierDef.is_default && (
+              <span className="ag-chip mt-2 inline-flex" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>
+                <span aria-hidden="true">{myTierDef.emoji}</span> {myTierDef.name}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(false)}
+            aria-label={t('Close', 'Tutup')}
+            className="ag-iconbtn ag-press shrink-0"
+          >
+            <AgIcon name="close" size={17} />
+          </button>
+        </div>
+        <div className="flex-1 space-y-1 px-3">
+          {([
+            ['profile', t('My profile', 'Profil saya'), 'profile', () => handleTabChange('profile')],
+            ['commission', t('Commission & wallet', 'Komisi & dompet'), 'wallet', () => handleTabChange('commission')],
+            ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],
+            ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],
+            ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],
+            ['theme', darkMode ? t('Light mode', 'Mode terang') : t('Dark mode', 'Mode gelap'), darkMode ? 'sun' : 'moon', () => setDarkMode(!darkMode)],
+          ] as const).map(([id, label, icon, run]) => (
+            <button
+              key={id}
+              type="button"
+              className="ag-account-drawer__row"
+              onClick={() => { setAccountOpen(false); run(); }}
+            >
+              <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name={icon} size={18} /></span>
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              <AgIcon name="chevron" size={16} className="opacity-40" />
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 border-t px-3 pt-3 pb-5" style={{ borderColor: 'var(--ag-hairline)' }}>
+          <button type="button" className="ag-account-drawer__row" onClick={() => { setAccountOpen(false); onLogout(); }}>
+            <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name="logout" size={18} /></span>
+            <span className="min-w-0 flex-1 truncate">{t('Log out', 'Keluar')}</span>
+          </button>
+          <p className="ag-caption mt-3 px-3">{t('Swipe left to close.', 'Geser ke kiri untuk menutup.')}</p>
+        </div>
+      </PushDrawer>
 
       {/* Notification drawer */}
       {showNotifications && (
