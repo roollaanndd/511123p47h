@@ -6,12 +6,15 @@
 //   - Corporate session idle guard (25-min warning + 5-min countdown → auto-logout)
 //   - Command palette (⌘K) with quick actions + deep-linked section filters
 //   - Smooth reduced-motion-safe page transitions
+//   - Below lg (v2.9.32): bottom tab bar, push-over drawer, swipe between
+//     tabs and back, shrinking topbar, collapsing title, hold for shortcuts
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, Plus, User, Sparkles, ShieldCheck, CalendarDays, History,
   Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
-  RefreshCw, Sun, Moon, FileCheck, Layers, MessageSquare,
+  RefreshCw, Sun, Moon, FileCheck, Layers, MessageSquare, LayoutGrid, Calculator,
+  Car, Upload, FilePlus, Inbox, FileText,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
@@ -26,12 +29,18 @@ import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { useDarkMode } from '../shared/theme';
 import '../../src/styles/b2b-craft.css';
+import '../../src/styles/nav-patterns.css';
 import {
   B2BAmbient, B2BShell, B2BGlass, B2BToastProvider, B2BCommandPalette,
   B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill,
   B2B_ICON_STROKE,
   type B2BNavItem, type B2BCommandAction,
 } from './dashboard/ui';
+import type { B2BMobileTab, B2BMobileNavLabels } from './dashboard/mobileNav';
+
+// Creation forms and long inputs: a stray horizontal swipe there would throw
+// typed work away, so swipe navigation is off on these sections.
+const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile', 'wacrm'];
 import B2BDashboard from './B2BDashboard';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
@@ -246,6 +255,60 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Monitor', 'Pantau') },
     { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: User, groupLabel: t('Account', 'Akun') },
   ], [pendingRequests, pendingQuotes, actionBatches, lang]);
+
+  // Bottom tab bar below lg. Order = swipe order for the non-featured tabs
+  // (Dashboard ⇄ Riwayat ⇄ Bayar); "Buat" is the raised centre action and
+  // "Lainnya" grows the bar into the full menu.
+  const mobileTabs: B2BMobileTab[] = useMemo(() => [
+    {
+      id: 'dashboard', label: t('Home', 'Dashboard'), icon: LayoutDashboard, matches: ['dashboard'],
+      shortcuts: [
+        { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3 },
+        { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays },
+        { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare },
+      ],
+    },
+    {
+      id: 'batches', label: t('Activity', 'Riwayat'), icon: History, matches: ['batches', 'submissions', 'quotes'],
+      badge: pendingRequests + pendingQuotes + actionBatches,
+      shortcuts: [
+        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
+        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: FileCheck },
+      ],
+    },
+    {
+      id: 'new-unit', label: t('Create', 'Buat'), icon: Plus, featured: true,
+      matches: ['new-unit', 'new-quote', 'new-bulk', 'new-single'],
+      shortcuts: [
+        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
+        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: Car },
+        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: Upload },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
+      ],
+    },
+    {
+      id: 'payments', label: t('Payments', 'Bayar'), icon: Banknote, matches: ['payments', 'documents'],
+      shortcuts: [
+        { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote },
+        { id: 'documents', label: t('Documents', 'Dokumen'), icon: FileText },
+        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList },
+      ],
+    },
+    { id: 'more', label: t('More', 'Lainnya'), icon: LayoutGrid, matches: [], opensMenu: true },
+  ], [pendingRequests, pendingQuotes, actionBatches, lang]);
+
+  const mobileLabels: B2BMobileNavLabels = useMemo(() => ({
+    nav: t('B2B main navigation', 'Navigasi utama B2B'),
+    menuTitle: t('All menus', 'Semua menu'),
+    close: t('Close', 'Tutup'),
+    search: t('Search menus', 'Cari menu'),
+    searchPlaceholder: t('Search menus…', 'Cari menu…'),
+    empty: t('No menu matches that search.', 'Tidak ada menu yang cocok.'),
+    hint: t('Tip: hold a tab for shortcuts.', 'Tips: tahan tab untuk pintasan.'),
+    openPalette: t('Open command palette', 'Buka palet perintah'),
+    shortcutsTitle: (label: string) => t(`${label} shortcuts`, `Pintasan ${label}`),
+  }), [lang]);
 
   const breadcrumb = useMemo((): string[] => {
     const root = t('Portal B2B', 'Portal B2B');
@@ -600,6 +663,9 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           onToggleDark={() => setDarkMode(!darkMode)}
           onBellClick={() => { setNotifOpen(true); void loadNotifications(); }}
           bellCount={unreadNotifCount}
+          mobileTabs={mobileTabs}
+          mobileLabels={mobileLabels}
+          swipeExcludeIds={SWIPE_EXCLUDE}
           rightSlot={
             <button
               type="button"
