@@ -822,13 +822,37 @@ export async function createB2BQuote(
 export async function createB2BSubmission(
   data: Omit<SpB2BSubmission, 'id' | 'created_at' | 'updated_at'>
 ): Promise<SpB2BSubmission | null> {
-  const { data: row, error } = await supabase
-    .from('sp_b2b_submissions')
-    .insert({ ...data, updated_at: new Date().toISOString() })
-    .select()
-    .single();
+  // FIX v2.9.31 (audit 2026-12-09): dulu insert langsung dari peramban —
+  // peramban bisa menyetel client_id atau status apa pun. Sekarang lewat
+  // aksi gateway b2b_create_submission yang memaksa client_id = pemanggil
+  // terverifikasi dan status = 'SUBMITTED'. Sama pola dengan
+  // updateB2BQuoteStatus (v2.8.20).
+  const payload: Record<string, unknown> = {
+    product_type:    data.product_type,
+    company_name:    data.company_name,
+    pic_name:        data.pic_name,
+    pic_phone:       data.pic_phone,
+    pic_email:       data.pic_email,
+    submission_data: data.submission_data,
+  };
+  const { data: row, error } = await callGateway('b2b_create_submission', payload);
   if (error) { console.error('createB2BSubmission:', error); return null; }
-  return row;
+  return (row ?? null) as SpB2BSubmission | null;
+}
+
+/** Update a B2B client's own draft submission (status === 'SUBMITTED') —
+ *  patches the server-side row with later edits (step backtracking in the
+ *  wizard). Audit 2026-12-09. */
+export async function updateB2BDraftSubmission(
+  submissionId: string,
+  patch: Partial<Pick<SpB2BSubmission, 'company_name' | 'pic_name' | 'pic_phone' | 'pic_email' | 'submission_data'>>,
+): Promise<SpB2BSubmission | null> {
+  const { data: row, error } = await callGateway('b2b_update_draft_submission', {
+    submission_id: submissionId,
+    ...patch,
+  });
+  if (error) { console.error('updateB2BDraftSubmission:', error); return null; }
+  return (row ?? null) as SpB2BSubmission | null;
 }
 
 export async function updateB2BQuoteStatus(
