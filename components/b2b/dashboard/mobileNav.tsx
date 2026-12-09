@@ -21,6 +21,7 @@ import {
   matchesQuery,
   useLongPress,
   useScrollChrome,
+  useSheetFocus,
   type ShortcutItem,
 } from '../../shared/nav';
 import type { B2BNavItem } from './ui';
@@ -136,7 +137,9 @@ export const B2BMobileTabBar: React.FC<{
   const [shortcutFor, setShortcutFor] = useState<{ tab: B2BMobileTab; el: HTMLElement } | null>(null);
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  useSheetFocus(expanded, sheetRef);
   const compact = scrolledCompact && !expanded;
 
   useEffect(() => { setExpanded(false); }, [activeId]);
@@ -206,8 +209,10 @@ export const B2BMobileTabBar: React.FC<{
             />
             <motion.div
               key="b2b-mnav-sheet"
+              ref={sheetRef}
               id={menuId}
               role="dialog"
+              aria-modal="true"
               aria-label={labels.menuTitle}
               className="b2b-mnav__sheet"
               initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}

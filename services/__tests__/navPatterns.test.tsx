@@ -13,6 +13,7 @@ import {
   matchesQuery,
   useNavHistory,
   useLongPress,
+  useSwipeNavigation,
   ShortcutMenu,
   PushDrawer,
 } from '../../components/shared/nav';
@@ -106,6 +107,52 @@ describe('useNavHistory', () => {
     rerender({ id: back! });
     expect(result.current.popBack()).toBeNull();
   });
+
+  it('still records the next move when a back step was blocked', async () => {
+    const { result, rerender } = renderHook(({ id }) => useNavHistory(id), { initialProps: { id: 'home' } });
+    rerender({ id: 'clients' });
+    expect(result.current.popBack()).toBe('home'); // caller's navigation is then refused
+    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    rerender({ id: 'claims' });
+    expect(result.current.popBack()).toBe('clients');
+  });
+});
+
+describe('useSwipeNavigation', () => {
+  const pointer = (type: string, target: EventTarget, x: number, y = 100) => {
+    const ev = new Event(type, { bubbles: true });
+    Object.assign(ev, { pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: x, clientY: y });
+    target.dispatchEvent(ev);
+  };
+  const swipeLeft = (target: HTMLElement) => {
+    pointer('pointerdown', target, 300);
+    pointer('pointermove', window, 270);
+    pointer('pointermove', window, 180);
+    pointer('pointerup', window, 180);
+  };
+
+  it('changes screen on a swipe, but never while a modal is open over the surface', () => {
+    const surface = document.createElement('main');
+    const content = document.createElement('p');
+    surface.appendChild(content);
+    document.body.appendChild(surface);
+    const onSwipeLeft = vi.fn();
+    renderHook(() => useSwipeNavigation({ current: surface }, { enabled: true, onSwipeLeft }));
+
+    swipeLeft(content);
+    expect(onSwipeLeft).toHaveBeenCalledTimes(1);
+
+    // A bottom sheet rendered inside the surface: its backdrop is a sibling of
+    // the dialog, so the drag target alone is not inside [aria-modal].
+    const backdrop = document.createElement('div');
+    const sheet = document.createElement('div');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    surface.append(backdrop, sheet);
+    swipeLeft(backdrop);
+    expect(onSwipeLeft).toHaveBeenCalledTimes(1);
+    surface.remove();
+  });
 });
 
 describe('useLongPress', () => {
@@ -141,6 +188,19 @@ describe('useLongPress', () => {
     h.onContextMenu(ctx);
     expect(ctx.preventDefault).toHaveBeenCalled();
     expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not swallow a later keyboard activation after shortcuts opened via the menu key', () => {
+    vi.useFakeTimers();
+    const cb = vi.fn();
+    const { result } = renderHook(() => useLongPress(cb));
+    const h = result.current as Record<string, any>;
+    h.onContextMenu({ preventDefault: vi.fn(), currentTarget: el });
+    expect(cb).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000); // menu used, Escape, focus back on the tab
+    const click = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    h.onClickCapture(click);
+    expect(click.preventDefault).not.toHaveBeenCalled();
   });
 
   it('returns no handlers when there is nothing to hold for', () => {
@@ -297,6 +357,19 @@ describe('AgDock navigation patterns', () => {
     fireEvent.keyDown(search, { key: 'Enter' });
     expect(onSelect).toHaveBeenCalledWith('claims');
   });
+
+  it('moves focus into the "Semua fitur" sheet and hands it back on Escape', async () => {
+    render(<AgDock tabs={AG_TABS} activeId="home" onSelect={vi.fn()} menu={AG_MENU} labels={AG_LABELS} />);
+    await act(async () => { setScrollY(60); await nextFrame(); setScrollY(160); await nextFrame(); });
+    const trigger = await screen.findByRole('button', { name: 'Semua fitur' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const sheet = await screen.findByRole('dialog', { name: 'Semua fitur' });
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Semua fitur' })).toBeNull());
+  });
 });
 
 /* ── B2B bottom tab bar ─────────────────────────────────────────────────── */
@@ -382,7 +455,8 @@ describe('portal wiring', () => {
     expect(agent).toContain("import '../../src/styles/nav-patterns.css'");
     expect(b2b).toContain("import '../../src/styles/nav-patterns.css'");
     expect(agent).toMatch(/SWIPE_TABS = \['home', 'policy', 'commission', 'profile'\]/);
-    expect(agent).toContain("enabled: activeTab !== 'quotes'");
+    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile'])");
+    expect(agent).toContain('enabled: !SWIPE_EXCLUDE.has(activeTab)');
     expect(b2b).toContain("'new-unit', 'new-quote', 'new-bulk', 'new-single'");
   });
 

@@ -52,7 +52,14 @@ export function useScrollChrome({
   collapseDistance = 72,
   topThreshold = 24,
   directionThreshold = 12,
-}: { collapseDistance?: number; topThreshold?: number; directionThreshold?: number } = {}): ScrollChromeState {
+  trackProgress = false,
+}: {
+  collapseDistance?: number;
+  topThreshold?: number;
+  directionThreshold?: number;
+  /** Only the collapsing title needs `progress`; leave off elsewhere so scrolling doesn't re-render every frame. */
+  trackProgress?: boolean;
+} = {}): ScrollChromeState {
   const [state, setState] = useState<ScrollChromeState>({ compact: false, atTop: true, progress: 0 });
 
   useEffect(() => {
@@ -74,7 +81,7 @@ export function useScrollChrome({
         if (atTop) compact = false;
         else if (travel > directionThreshold) compact = true;
         else if (travel < -directionThreshold) compact = false;
-        const progress = Math.round(Math.min(1, y / collapseDistance) * 100) / 100;
+        const progress = trackProgress ? Math.round(Math.min(1, y / collapseDistance) * 100) / 100 : 0;
         if (compact === prev.compact && atTop === prev.atTop && progress === prev.progress) return prev;
         return { compact, atTop, progress };
       });
@@ -87,7 +94,7 @@ export function useScrollChrome({
       window.removeEventListener('scroll', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [collapseDistance, topThreshold, directionThreshold]);
+  }, [collapseDistance, topThreshold, directionThreshold, trackProgress]);
 
   return state;
 }
@@ -115,6 +122,8 @@ export function useLongPress(
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
+  // When the hold fired: only the click that ends *that* press is swallowed.
+  const firedAt = useRef(0);
   const callback = useRef(onLongPress);
   callback.current = onLongPress;
 
@@ -137,6 +146,7 @@ export function useLongPress(
       timer.current = window.setTimeout(() => {
         timer.current = undefined;
         fired.current = true;
+        firedAt.current = performance.now();
         try { navigator.vibrate?.(8); } catch { /* unsupported */ }
         callback.current?.(el);
       }, delay);
@@ -154,11 +164,14 @@ export function useLongPress(
       if (fired.current) return;
       clear();
       fired.current = true;
+      firedAt.current = performance.now();
       callback.current?.(e.currentTarget);
     },
     onClickCapture: (e) => {
       if (!fired.current) return;
       fired.current = false;
+      // A keyboard Enter/Space long after the menu closed is a fresh activation.
+      if (performance.now() - firedAt.current > 600) return;
       e.preventDefault();
       e.stopPropagation();
     },
@@ -223,12 +236,18 @@ export function useSwipeNavigation(
       apply(right, dir === 'left' && !!handlers.current.onSwipeLeft);
     };
 
+    let resetTimer: number | undefined;
+    const clearResetTimer = () => {
+      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
+      resetTimer = undefined;
+    };
     const resetSurface = (animate: boolean) => {
       if (!follow) return;
+      clearResetTimer();
       if (animate) {
         el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
         el.style.transform = 'translate3d(0, 0, 0)';
-        window.setTimeout(() => { el.style.transition = ''; el.style.transform = ''; }, 230);
+        resetTimer = window.setTimeout(() => { resetTimer = undefined; el.style.transition = ''; el.style.transform = ''; }, 230);
       } else {
         el.style.transition = '';
         el.style.transform = '';
@@ -281,6 +300,11 @@ export function useSwipeNavigation(
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' || !e.isPrimary) return;
       if (!canStartHorizontalSwipe(e.target, el)) return;
+      // Never navigate away from under an open modal (bottom sheet, side
+      // panel, confirm dialog): its backdrop is outside the dialog element,
+      // so the target check alone would let a drag there drop typed input.
+      if (document.querySelector('[aria-modal="true"]')) return;
+      clearResetTimer();
       pointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
@@ -300,6 +324,7 @@ export function useSwipeNavigation(
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('click', onClickCapture, true);
     return () => {
+      clearResetTimer();
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('click', onClickCapture, true);
       window.removeEventListener('pointermove', onMove);
@@ -324,7 +349,7 @@ export function useNavHistory(activeId: string, max = 24) {
   const goingBack = useRef(false);
 
   useEffect(() => {
-    if (current.current === activeId) return;
+    if (current.current === activeId) { goingBack.current = false; return; }
     if (goingBack.current) {
       goingBack.current = false;
     } else {
@@ -339,6 +364,10 @@ export function useNavHistory(activeId: string, max = 24) {
       const id = stack.current.pop()!;
       if (id !== current.current) {
         goingBack.current = true;
+        // If the caller's navigation is blocked, activeId never changes and
+        // the effect above never runs: drop the flag so the next real move
+        // is still recorded.
+        window.setTimeout(() => { if (current.current !== id) goingBack.current = false; }, 0);
         return id;
       }
     }
@@ -346,4 +375,42 @@ export function useNavHistory(activeId: string, max = 24) {
   }, []);
 
   return { popBack };
+}
+
+/* ── useSheetFocus ──────────────────────────────────────────────────────── */
+/**
+ * Modal-sheet focus: on open, move focus into the sheet (an element marked
+ * `data-autofocus`, else the first focusable), keep Tab inside it, and give
+ * focus back to whatever opened it on close.
+ */
+export function useSheetFocus(open: boolean, sheetRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const focusables = () => Array.from(
+      sheetRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    );
+    const raf = window.requestAnimationFrame(() => {
+      const target = sheetRef.current?.querySelector<HTMLElement>('[data-autofocus]') ?? focusables()[0];
+      target?.focus({ preventScroll: true });
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const list = focusables();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      const inside = sheetRef.current?.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    };
+  }, [open, sheetRef]);
 }

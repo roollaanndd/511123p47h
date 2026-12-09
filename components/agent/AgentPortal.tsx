@@ -79,6 +79,7 @@ const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leade
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
+const SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile']);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
@@ -476,7 +477,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;
   const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;
   useSwipeNavigation(mainRef, {
-    enabled: activeTab !== 'quotes' && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,
+    // Screens with inline forms (new quote, bank account / withdrawal amount,
+    // profile edit) never swipe away — matches B2B's SWIPE_EXCLUDE.
+    enabled: !SWIPE_EXCLUDE.has(activeTab) && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,
     onSwipeLeft: nextTab ? () => handleTabChange(nextTab) : null,
     onSwipeRight: onSwipeTab
       ? (prevTab ? () => handleTabChange(prevTab) : () => setAccountOpen(true))

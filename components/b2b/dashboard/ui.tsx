@@ -948,7 +948,10 @@ const ShellTopbar: React.FC<{
   surfaceRef: React.RefObject<HTMLElement | null>;
 }> = ({ drawerOpen, onToggleDrawer, breadcrumb, rightSlot, onBellClick, bellCount, darkMode, onToggleDark, surfaceRef }) => {
   const reduce = useReducedMotion();
-  const { compact } = useScrollChrome({ topThreshold: 16 });
+  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 16 });
+  // Desktop keeps its fixed 64px bar; only phones/tablets shrink on scroll.
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const compact = scrolledCompact && !isDesktop;
   const pageKey = breadcrumb.join(' / ');
   const headingVisible = usePageHeadingVisible(surfaceRef, pageKey);
 

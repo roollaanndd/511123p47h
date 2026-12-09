@@ -38,6 +38,7 @@ import {
   matchesQuery,
   useLongPress,
   useScrollChrome,
+  useSheetFocus,
   type ShortcutItem,
 } from '../../shared/nav';
 
@@ -82,7 +83,7 @@ export const AgTopBar: React.FC<{
   const railRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   // #1 + #9: satu sumber kebenaran untuk keadaan scroll.
-  const { atTop, compact, progress } = useScrollChrome({ topThreshold: 10, collapseDistance: 72 });
+  const { atTop, compact, progress } = useScrollChrome({ topThreshold: 10, collapseDistance: 72, trackProgress: true });
   const scrolled = !atTop;
 
   // Item aktif selalu terlihat di rel, tanpa pengguna harus menggesernya sendiri.
@@ -313,8 +314,10 @@ export const AgDock: React.FC<{
   const [shortcutFor, setShortcutFor] = useState<{ tab: AgDockTab; el: HTMLElement } | null>(null);
   const sheetId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ y: number; x: number; id: number } | null>(null);
   const canExpand = !!menu?.length && !!labels;
+  useSheetFocus(expanded && canExpand, sheetRef);
   const compact = scrolledCompact && !expanded;
 
   // Tutup lembar saat layar berganti dari luar (mis. notifikasi).
@@ -372,8 +375,10 @@ export const AgDock: React.FC<{
             />
             <motion.div
               key="ag-dock-sheet"
+              ref={sheetRef}
               id={sheetId}
               role="dialog"
+              aria-modal="true"
               aria-label={labels.allFeatures}
               className="ag-dock-sheet"
               initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}
