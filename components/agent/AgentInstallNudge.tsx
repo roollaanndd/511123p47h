@@ -32,8 +32,8 @@ export const AgentInstallNudge: React.FC<{ userId: string | undefined; lang: Lan
       // menulis flag localStorage) — jadi itulah sumber kebenarannya.
       onboarded: true,
       mobile: isMobileView(),
-      accountHasApp: accountHasApp(userId),
-      last: readAskRecord(userId),
+      accountHasApp: accountHasApp(),
+      last: readAskRecord(),
       now: Date.now(),
     });
     if (!ask) return;
@@ -43,7 +43,7 @@ export const AgentInstallNudge: React.FC<{ userId: string | undefined; lang: Lan
     // membatalkan timer tanpa pernah menjadwalkannya ulang.
     const id = window.setTimeout(() => {
       askedRef.current = true;
-      recordAsk(userId);
+      recordAsk();
       setOpen(true);
     }, 1200);
     return () => window.clearTimeout(id);
@@ -60,7 +60,7 @@ export const AgentInstallCard: React.FC<{ userId: string | undefined; lang: Lang
   const [mobile] = useState(() => isMobileView());
 
   if (!shouldShowHomeCard({ installed, method, mobile })) return null;
-  const hasAppElsewhere = !!userId && accountHasApp(userId);
+  const hasAppElsewhere = !!userId && accountHasApp();
 
   const onInstall = async () => {
     // Satu ketukan bila browser sudah menyerahkan prompt; selain itu panduan bergambar.

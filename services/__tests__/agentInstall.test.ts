@@ -48,19 +48,23 @@ describe('agentInstall — kapan meminta agen memasang aplikasi', () => {
     expect(shouldShowHomeCard({ installed: false, method: 'native', mobile: false })).toBe(false);
   });
 
-  it('catatan permintaan disimpan per akun dan bertambah', () => {
-    expect(readAskRecord('u1')).toBeNull();
-    recordAsk('u1', 100);
-    expect(recordAsk('u1', 200)).toEqual({ at: 200, count: 2 });
-    expect(readAskRecord('u2')).toBeNull();
+  it('catatan permintaan disimpan dan bertambah', () => {
+    expect(readAskRecord()).toBeNull();
+    recordAsk(100);
+    expect(recordAsk(200)).toEqual({ at: 200, count: 2 });
   });
 
-  it('catatan server "sudah punya aplikasi" per akun', () => {
-    markAccountHasApp('u1', true);
-    expect(accountHasApp('u1')).toBe(true);
-    expect(accountHasApp('u2')).toBe(false);
-    markAccountHasApp('u1', false);
-    expect(accountHasApp('u1')).toBe(false);
+  it('catatan server "sudah punya aplikasi" ditimpa tiap sesi', () => {
+    expect(accountHasApp()).toBe(false);
+    markAccountHasApp(true);
+    expect(accountHasApp()).toBe(true);
+    markAccountHasApp(false);
+    expect(accountHasApp()).toBe(false);
+  });
+
+  it('tidak menyimpan id akun di localStorage', () => {
+    recordAsk(1); markAccountHasApp(true);
+    expect(Object.keys(localStorage).some(k => k.includes(':'))).toBe(false);
   });
 
   it('Safari 26 menaruh Bagikan di menu ⋯; versi lama di bilah bawah', () => {

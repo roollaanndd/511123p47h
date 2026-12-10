@@ -24,8 +24,6 @@ const ACCOUNT_INSTALLED_KEY = 'sp_agent_app_on_account';
 export const ASK_BACKOFF_DAYS = [1, 3, 7] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const keyFor = (prefix: string, userId: string) => `${prefix}:${userId}`;
-
 const read = (key: string): string | null => {
   try { return localStorage.getItem(key); } catch { return null; }
 };
@@ -35,8 +33,12 @@ const write = (key: string, value: string): void => {
 
 export interface AskRecord { at: number; count: number }
 
-export function readAskRecord(userId: string): AskRecord | null {
-  const raw = read(keyFor(ASK_KEY, userId));
+/**
+ * Kunci TIDAK memuat id pengguna: perangkat mitra praktis milik satu orang, dan
+ * localStorage tidak perlu menyimpan pengenal akun untuk sekadar jadwal ajakan.
+ */
+export function readAskRecord(): AskRecord | null {
+  const raw = read(ASK_KEY);
   if (!raw) return null;
   try {
     const v = JSON.parse(raw) as Partial<AskRecord>;
@@ -45,23 +47,24 @@ export function readAskRecord(userId: string): AskRecord | null {
   return null;
 }
 
-export function recordAsk(userId: string, now = Date.now()): AskRecord {
-  const prev = readAskRecord(userId);
+export function recordAsk(now = Date.now()): AskRecord {
+  const prev = readAskRecord();
   const next = { at: now, count: (prev?.count ?? 0) + 1 };
-  write(keyFor(ASK_KEY, userId), JSON.stringify(next));
+  write(ASK_KEY, JSON.stringify(next));
   return next;
 }
 
 /**
  * Server sudah mencatat akun ini membuka aplikasi terpasang (di perangkat mana
- * pun). Diisi dari `get_my_profile` oleh getAgentPinStatus().
+ * pun). Diisi dari `get_my_profile` oleh getAgentPinStatus() di setiap sesi
+ * agen, jadi nilainya selalu milik akun yang sedang masuk di perangkat ini.
  */
-export function markAccountHasApp(userId: string, has: boolean): void {
-  write(keyFor(ACCOUNT_INSTALLED_KEY, userId), has ? '1' : '0');
+export function markAccountHasApp(has: boolean): void {
+  write(ACCOUNT_INSTALLED_KEY, has ? '1' : '0');
 }
 
-export function accountHasApp(userId: string): boolean {
-  return read(keyFor(ACCOUNT_INSTALLED_KEY, userId)) === '1';
+export function accountHasApp(): boolean {
+  return read(ACCOUNT_INSTALLED_KEY) === '1';
 }
 
 export interface NudgeInput {

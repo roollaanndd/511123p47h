@@ -138,8 +138,8 @@ export const getAgentPinStatus = async (userId: string): Promise<AgentPinStatus>
   // aplikasinya sudah terpasang, catatan server inilah satu-satunya bukti.
   // Cabang dengan literal, bukan nilai turunan respons: yang disimpan hanya
   // ya/tidak, tidak pernah data profil.
-  if (typeof data.app_downloaded_at === 'string') markAccountHasApp(userId, true);
-  else markAccountHasApp(userId, false);
+  if (typeof data.app_downloaded_at === 'string') markAccountHasApp(true);
+  else markAccountHasApp(false);
   return {
     configured,
     lockedUntil: typeof data.pin_locked_until === 'string' ? data.pin_locked_until : null,
