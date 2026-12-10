@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X, ShieldCheck, Sparkles, MoveHorizontal } from 'lucide-react';
 import { ArtKeyframes, ArtProtection, ArtClaim, ArtSupport } from './OnboardingArt';
 import {
-  AgentArtKeyframes, ObWelcome, ObQuote, ObWallet, ObGrowth,
+  AgentArtKeyframes, ObWallet,
   ObOpsQueue, ObOpsReview, ObOpsPayout, ObOpsVerify, ObInsIssue,
 } from './agent/AgentArt';
 import { fetchWebsiteSection } from '../services/supabaseService';
@@ -14,15 +14,18 @@ import { fetchWebsiteSection } from '../services/supabaseService';
 
 type Role = 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'INSURER';
 
-const ACCENT: Record<Role, { dot: string; dotDim: string }> = {
+/** Peran yang memakai tur geser ini. AGENT punya tur sendiri sejak v2.17.0:
+ *  components/agent/AgentWelcomeTour.tsx (kunci selesai tetap onboardingKey('AGENT')). */
+type FlowRole = Exclude<Role, 'AGENT'>;
+
+const ACCENT: Record<FlowRole, { dot: string; dotDim: string }> = {
   CUSTOMER: { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
-  AGENT:    { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
   OPERATOR: { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
   INSURER:  { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
 };
 
 interface OnboardingFlowProps {
-  role: Role;
+  role: FlowRole;
   onComplete: () => void;
   lang: 'ID' | 'EN';
 }
@@ -77,7 +80,7 @@ const TONE: Record<ToneKey, { scene: string; glow: string; halo: string; chipBg:
   },
 };
 
-const SLIDES: Record<Role, OnboardingSlide[]> = {
+const SLIDES: Record<FlowRole, OnboardingSlide[]> = {
   CUSTOMER: [
     {
       Art: ArtProtection, tone: 'dawn',
@@ -96,32 +99,6 @@ const SLIDES: Record<Role, OnboardingSlide[]> = {
       badgeId: 'Pendampingan 24/7', badgeEn: '24/7 Live Support',
       id: ['Ada manusia di balik teknologi', 'Mitra berlisensi dan asisten Pathy siap bantu 24/7 — dari pilih polis sampai proses klaim.'],
       en: ['Real humans behind the tech', 'Licensed agents and Pathy assistant, ready 24/7 — from choosing a policy to settling a claim.'],
-    },
-  ],
-  AGENT: [
-    {
-      Art: ObWelcome, tone: 'dawn',
-      badgeId: 'Mitra SurePath', badgeEn: 'SurePath Partner',
-      id: ['Kantor asuransi di genggaman', 'Selamat datang, Mitra SurePath. Dashboard bisnis, polis, dan klien Anda — rapi dalam satu aplikasi berstandar perbankan.'],
-      en: ['Your insurance office, in hand', 'Welcome, SurePath Partner. Your business dashboard, policies, and clients — organized in one bank-grade app.'],
-    },
-    {
-      Art: ObQuote, tone: 'teal',
-      badgeId: 'Quotation 5 Detik', badgeEn: 'Instant Quotation',
-      id: ['Buat penawaran dalam hitungan detik', 'Hitung premi tarif resmi OJK, terbitkan quotation slip PDF profesional, dan kirim ke klien langsung dari aplikasi.'],
-      en: ['Quotes in seconds', 'Calculate official OJK rates, generate a professional PDF quotation slip, and send it to clients straight from the app.'],
-    },
-    {
-      Art: ObWallet, tone: 'gold',
-      badgeId: 'Dompet Real-Time', badgeEn: 'Real-Time Wallet',
-      id: ['Komisi transparan, cair cepat', 'Pantau komisi per polis secara real-time di dompet Anda dan tarik dana langsung ke rekening bank.'],
-      en: ['Transparent commission, fast payout', 'Track commission per policy in real time and withdraw straight to your bank account.'],
-    },
-    {
-      Art: ObGrowth, tone: 'moss',
-      badgeId: 'Jaringan & Tier Elite', badgeEn: 'Network & Elite Tier',
-      id: ['Naik level bersama tim Anda', 'Kelola klien, kembangkan jaringan mitra, kejar peringkat leaderboard, dan raih tier Elite dengan benefit eksklusif.'],
-      en: ['Level up with your team', 'Manage clients, grow your partner network, climb the leaderboard, and reach Elite tier with exclusive benefits.'],
     },
   ],
   OPERATOR: [
