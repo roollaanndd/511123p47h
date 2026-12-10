@@ -6,6 +6,7 @@ import {
   ObOpsQueue, ObOpsReview, ObOpsPayout, ObOpsVerify, ObInsIssue,
 } from './agent/AgentArt';
 import { fetchWebsiteSection } from '../services/supabaseService';
+import { onboardingKey } from './onboardingState';
 
 /* Role-aware onboarding — AVG-inspired Polished White UI + interactive
    touch/pointer swipe left & right + keyboard navigation (v2.10).
@@ -30,9 +31,7 @@ interface OnboardingFlowProps {
   lang: 'ID' | 'EN';
 }
 
-export const onboardingKey = (role: Role) => `SP_ONBOARDED_${role}`;
-export const needsOnboarding = (role: Role) =>
-  typeof window !== 'undefined' && localStorage.getItem(onboardingKey(role)) !== '1';
+export { onboardingKey, needsOnboarding } from './onboardingState';
 
 type ToneKey = 'dawn' | 'teal' | 'gold' | 'moss';
 

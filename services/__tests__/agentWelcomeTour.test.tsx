@@ -73,6 +73,25 @@ describe('AgentWelcomeTour', () => {
     expect(screen.getByRole('heading', { name: 'Kirim penawaran pertama Anda' })).toBeTruthy();
   });
 
+  it('does not push a partner forward after they went back during the install hand-off', async () => {
+    render(<AgentWelcomeTour lang="ID" onComplete={vi.fn()} />);
+    next(); next();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Pasang aplikasi/ })); });
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+    await act(async () => { vi.advanceTimersByTime(800); });
+    expect(screen.getByRole('heading', { name: 'Semua untuk berjualan, di satu tempat' })).toBeTruthy();
+  });
+
+  it('completes only once on a double tap', () => {
+    const onComplete = vi.fn();
+    render(<AgentWelcomeTour lang="ID" onComplete={onComplete} />);
+    const skip = screen.getByRole('button', { name: 'Lewati' });
+    fireEvent.click(skip);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the guided sheet on iPhone instead of pretending to install', () => {
     pwa.state = { installed: false, canPrompt: false, method: 'ios-safari' };
     render(<AgentWelcomeTour lang="ID" onComplete={vi.fn()} />);

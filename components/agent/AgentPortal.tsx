@@ -50,7 +50,7 @@ import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { SectionLabel } from '../shared/cards';
-import { needsOnboarding } from '../OnboardingFlow';
+import { needsOnboarding } from '../onboardingState';
 import AgentWelcomeTour from './AgentWelcomeTour';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';

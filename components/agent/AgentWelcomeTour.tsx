@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Check, Download, Share2, Smartphone, Maximize2 } from 'lucide-react';
-import { onboardingKey } from '../OnboardingFlow';
+import { onboardingKey } from '../onboardingState';
 import { fetchWebsiteSection } from '../../services/supabaseService';
 import { usePwaInstall, promptInstall, snoozeInstallOffer } from '../../services/pwaInstall';
 import { isAppMode } from '../../services/appViewport';
@@ -23,8 +23,9 @@ import AgArt, { AgArtName } from './ui/art';
  * jadi meminta izin OS hanya menghasilkan izin yang tidak dipakai (dan
  * menghabiskan satu-satunya kesempatan bertanya di iOS/Chrome).
  *
- * Kunci selesai tetap `SP_ONBOARDED_AGENT` (onboardingKey('AGENT')): pengingat
- * pemasangan di Beranda menunggu kunci ini supaya mitra tidak ditanya dua kali.
+ * Kunci selesai tetap `SP_ONBOARDED_AGENT` (onboardingKey('AGENT')). Selama kunci
+ * itu belum ada, tawaran pasang otomatis InstallPrompt di /agapps ditahan
+ * (`deferOffer` di src/app/routes/agent.tsx) supaya mitra tidak ditanya dua kali.
  */
 
 type StepId = 'welcome' | 'value' | 'install' | 'start';
@@ -45,7 +46,13 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   const en = lang === 'EN';
   const t = (enStr: string, id: string) => (en ? enStr : id);
 
-  const { installed, method } = usePwaInstall();
+  const { installed, method: liveMethod } = usePwaInstall();
+  // promptInstall() melepas event (method berubah dari 'native') sebelum dialog
+  // browser ditutup. Kunci 'native' begitu terlihat, seperti InstallAppSheet,
+  // supaya label dan petunjuk tidak berganti di bawah dialog browser.
+  const sawNativeRef = useRef(false);
+  if (liveMethod === 'native') sawNativeRef.current = true;
+  const method = sawNativeRef.current ? 'native' : liveMethod;
   // Daftar langkah dibekukan saat dibuka: bila pemasangan berhasil di tengah
   // jalan, langkah "Pasang" tidak boleh hilang dan menggeser indeks.
   const [steps] = useState<StepId[]>(() => {
@@ -84,7 +91,11 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     });
   }, [steps.length]);
 
+  const doneRef = useRef(false);
   const finish = useCallback((target?: string) => {
+    // Ketukan ganda / Escape saat memudar tidak boleh memanggil onComplete dua kali.
+    if (doneRef.current) return;
+    doneRef.current = true;
     try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* mode privat */ }
     setLeaving(true);
     window.setTimeout(() => onComplete(target), 220);
@@ -117,12 +128,21 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     go(index + (dx < 0 ? 1 : -1));
   };
 
+  // Maju dari langkah Pasang hanya bila mitra masih di sana (bisa sudah menekan Kembali).
+  const advanceFromInstall = () => window.setTimeout(() => {
+    setIndex(prev => {
+      if (steps[prev] !== 'install') return prev;
+      setDir(1);
+      return prev + 1;
+    });
+  }, 700);
+
   const handleInstall = async () => {
     if (method !== 'native') { setSheetOpen(true); return; }
     const outcome = await promptInstall();
     if (outcome === 'unavailable') { setSheetOpen(true); return; }
     setInstallNote(outcome);
-    if (outcome === 'accepted') window.setTimeout(() => go(index + 1), 700);
+    if (outcome === 'accepted') advanceFromInstall();
   };
 
   const skipInstall = () => {
@@ -142,7 +162,8 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     secondary?: { label: string; onClick: () => void };
   };
 
-  const content: Content = useMemo(() => {
+  // Dibangun ulang tiap render (murah) supaya handler selalu memakai finish/go terbaru.
+  const content: Content = (() => {
     switch (step) {
       case 'welcome':
         return {
@@ -242,8 +263,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
               secondary: { label: t('Explore Home first', 'Lihat Beranda dulu'), onClick: () => finish() },
             };
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, index, lang, firstName, pendingVerification, method, installNote]);
+  })();
 
   return (
     <div
@@ -299,7 +319,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
         <InstallAppSheet
           lang={lang}
           onClose={() => setSheetOpen(false)}
-          onInstalled={() => { setSheetOpen(false); setInstallNote('accepted'); window.setTimeout(() => go(index + 1), 700); }}
+          onInstalled={() => { setSheetOpen(false); setInstallNote('accepted'); advanceFromInstall(); }}
         />
       )}
     </div>

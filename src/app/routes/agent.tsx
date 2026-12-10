@@ -4,6 +4,7 @@ import PortalErrorBoundary from '../../routes/PortalErrorBoundary';
 import { hasAppAccess } from '../routeHelpers';
 import type { AppRouteProps } from '../routeHelpers';
 import { InstallPrompt } from '../../../components/InstallPrompt';
+import { needsOnboarding } from '../../../components/onboardingState';
 
 const AgentPortal = lazy(() => import('../../../components/agent/AgentPortal'));
 
@@ -24,7 +25,8 @@ export const AgentRoutes: React.FC<AppRouteProps> = ({
 
   return (
     <>
-      <InstallPrompt lang={lang} />
+      {/* Tur mitra baru punya langkah pasang sendiri; jangan tawarkan dua kali. */}
+      <InstallPrompt lang={lang} deferOffer={needsOnboarding('AGENT')} />
       <PortalErrorBoundary onReset={onLogout}>
         <Suspense fallback={<PortalLoader />}>
           <AgentPortal agent={agentWithSupabaseId} onLogout={onLogout} lang={lang} />
