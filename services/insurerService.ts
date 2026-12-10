@@ -106,7 +106,28 @@ export interface InsurerPayment {
 export async function getInsurerDashboard(token: string): Promise<InsurerDashboard> {
   const { data, error } = await callGatewayToken<InsurerDashboard>('get_insurer_dashboard', { token });
   if (error) throw new Error(error);
-  return data as InsurerDashboard;
+  return normalizeInsurerDashboard(data);
+}
+
+const EMPTY_KPI: InsurerKpi = { total: 0, pending: 0, approved: 0, request_info: 0, declined: 0, issued: 0 };
+
+/**
+ * A partial or malformed gateway payload (missing `orders`, `kpi` or
+ * `insurer`) used to crash the whole insurer portal on `data.orders.slice`.
+ * Normalise to a safe empty dashboard instead, so the screen shows its empty
+ * state and the user can retry.
+ */
+export function normalizeInsurerDashboard(raw: unknown): InsurerDashboard {
+  const d = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Partial<InsurerDashboard>;
+  const kpi = (d.kpi && typeof d.kpi === 'object' ? d.kpi : {}) as Partial<InsurerKpi>;
+  return {
+    ...d,
+    insurer: (d.insurer ?? {}) as InsurerProfile,
+    orders: Array.isArray(d.orders) ? d.orders : [],
+    kpi: Object.fromEntries(
+      (Object.keys(EMPTY_KPI) as Array<keyof InsurerKpi>).map(k => [k, Number(kpi[k]) || 0]),
+    ) as unknown as InsurerKpi,
+  } as InsurerDashboard;
 }
 
 // FIX v2.7.56 (audit): logout portal insurer kini menghapus token di server

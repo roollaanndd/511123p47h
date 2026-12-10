@@ -194,3 +194,7 @@
 .pathy-orb--thinking { animation: pathy-orb-spin 2.4s linear infinite; }
 @keyframes pathy-orb-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pathy-orb--thinking { animation: none; } }
+
+/* Warna logo apa adanya — untuk wordmark "Path" dan CTA di atas latar gelap
+   (website hero). #8DC63F di atas #0A0A0A = 10.6:1. */
+:root { --sp-logo-leaf: #8dc63f; --sp-logo-forest: #187038; --sp-logo-charcoal: #404040; }

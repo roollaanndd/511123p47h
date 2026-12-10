@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import '../../src/styles/portal-modernization.css';
+import '../../src/styles/portal-clear.css';
 import { Home, FileText, ShieldAlert, Wallet, User, UserCheck } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
@@ -172,7 +173,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app sp-operator-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora antialiased">
+    <div className="sp-modern-app sp-operator-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans antialiased">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (

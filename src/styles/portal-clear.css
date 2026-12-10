@@ -1,0 +1,160 @@
+/* ══ SurePath Clear — Admin, Operator, Insurer (design system v3, v2.10.1) ══
+ *
+ * Owner direction (10 Des 2026): logo tetap, tanpa biru, latar PUTIH tanpa
+ * nuansa hijau, warna dari logo. Lapisan ini dimuat SETELAH
+ * portal-modernization.css dan hanya mengganti kulit:
+ *  - kanvas putih murni (tanpa gradien radial hijau / tekstur mint);
+ *  - garis & bayangan netral, teks charcoal;
+ *  - hijau logo (#187038 hutan, #7DB843 daun) hanya untuk aksi & status;
+ *  - sidebar admin putih (dulu bidang hijau gelap bertekstur);
+ *  - hero admin putih (dulu gradien hutan), teks dibalik ke ink;
+ *  - font Inter.
+ * Mode gelap tidak diubah di sini. Token: src/styles/sp-clear.css.
+ */
+
+/* ── Token bersama (light) ─────────────────────────────────────────────── */
+:root:not(.dark) .sp-admin-root,
+:root:not(.dark) .sp-modern-app.sp-operator-premium,
+:root:not(.dark) .sp-modern-app.sp-insurer-premium {
+  --ds-bg: #FFFFFF;
+  --ds-card: #FFFFFF;
+  --ds-card2: #F6F6F6;
+  --ds-surface: #FFFFFF;
+  --ds-border: #E7E7E7;
+  --ds-ink: #1C1C1C;
+  --ds-ink2: #525252;
+  --ds-ink3: #6B6B6B;            /* 5.3:1 di putih */
+  --ds-admin-hero: #FFFFFF;
+  font-family: var(--spc-font);
+}
+
+/* ── Operator & Insurer: kanvas putih murni ───────────────────────────── */
+:root:not(.dark) .sp-modern-app.sp-operator-premium,
+:root:not(.dark) .sp-modern-app.sp-insurer-premium {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #1C1C1C;
+}
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"],
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] {
+  border-color: #E7E7E7 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(0, 0, 0, 0.12) !important;
+  color: #1C1C1C !important;
+}
+/* Garis sheen hijau di atas hero → aksen tipis hijau hutan */
+:root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"]::before,
+:root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"]::before {
+  background: #187038 !important;
+  height: 2px !important;
+}
+
+/* ── Admin: token admin-a ke palet logo + netral ──────────────────────── */
+:root:not(.dark) .sp-admin-root {
+  --sp-admin-forest: #187038;
+  --sp-admin-emerald: #187038;
+  --sp-admin-bright: #7DB843;
+  --sp-admin-mint: #F2F8EE;          /* tint kecil saja (chip/aktif), bukan latar */
+  --sp-admin-green: #187038;
+  --sp-admin-ink: #1C1C1C;
+  --sp-admin-ink-2: #525252;
+  --sp-admin-ink-3: #6B6B6B;
+  --sp-admin-line: #E7E7E7;
+  --sp-admin-line-2: #F0F0F0;
+  --sp-admin-canvas: #FFFFFF;
+  --sp-admin-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
+  --sp-admin-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.1);
+  --ds-admin-forest: #187038;
+  --ds-admin-emerald: #2B8040;
+  --ds-admin-warm-white: #FFFFFF;
+  background: #FFFFFF;
+}
+:root:not(.dark) .sp-admin-root main :where(table thead) { background: #F6F6F6; }
+:root:not(.dark) .sp-admin-root main :where(button.bg-ds-green) { background-color: #187038; }
+.sp-admin-root :where(.bg-emerald-500, .bg-emerald-600) { background-color: #187038 !important; }
+
+/* Sidebar admin: putih, teks charcoal, item aktif = kapsul hijau hutan */
+:root:not(.dark) .sp-admin-root > aside,
+:root:not(.dark) .sp-admin-root .fixed > aside.sp-admin-sidebar {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #1C1C1C !important;
+  border-right: 1px solid #E7E7E7 !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar :where(.text-white, [class*="text-white/"], [class*="text-emerald-1"], [class*="text-emerald-2"]) {
+  color: #1C1C1C !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar nav button {
+  color: #404040 !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar nav button:hover {
+  background: #F6F6F6 !important;
+  color: #1C1C1C !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar nav button[aria-current="page"] {
+  background: #187038 !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px -10px rgba(24, 112, 56, 0.7) !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar nav button[aria-current="page"] :where(svg, span, .text-white) {
+  color: #FFFFFF !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar .sp-nav-group > div > p,
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar .sp-nav-group > .mb-5 > p {
+  color: #6B6B6B !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar :where([class*="bg-white/"]) {
+  background-color: #F6F6F6 !important;
+  border-color: #E7E7E7 !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar .sp-admin-logout {
+  background: #FFFFFF !important;
+  color: #525252 !important;
+  border-color: #E7E7E7 !important;
+}
+:root:not(.dark) .sp-admin-root .sp-admin-sidebar .sp-admin-logout:hover {
+  background: #FEECEB !important;
+  color: #C9363B !important;
+  border-color: #F6C5C3 !important;
+}
+
+/* Hero admin (style memakai --ds-admin-hero atau gradien hutan→emerald)
+   menjadi kartu putih; teks putih dibalik ke ink. */
+:root:not(.dark) .sp-admin-root :where(section, div)[style*="--ds-admin-hero"],
+:root:not(.dark) .sp-admin-root :where(section, div)[style*="--ds-admin-forest"] {
+  background: #FFFFFF !important;
+  border: 1px solid #E7E7E7 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(0, 0, 0, 0.12) !important;
+  color: #1C1C1C !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) .text-white:not(.sp-keep-white-text) {
+  color: #1C1C1C !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) :where(.text-white\/85, .text-white\/80, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60, .text-white\/50) {
+  color: #525252 !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) :where(.text-ds-admin-lime, .text-ds-admin-lime-tint, [class*="text-yellow-"], [class*="text-lime-"]) {
+  color: #187038 !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) :where(.bg-white\/10, .bg-white\/15, .bg-white\/5) {
+  background-color: #F6F6F6 !important;
+  border-color: #E7E7E7 !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) :where(.border-white\/15, .border-white\/20, .border-white\/10) {
+  border-color: #E7E7E7 !important;
+}
+:root:not(.dark) .sp-admin-root :where(section, div):where([style*="--ds-admin-hero"], [style*="--ds-admin-forest"]) svg :where([stroke="#fff"], [stroke="white"]) {
+  stroke: #187038;
+}
+
+/* Kaca header/tab bar Operator & Insurer: putih netral (dulu bertint mint) */
+:root:not(.dark) .sp-operator-premium :where(.sp-glass, .sp-glass-strong),
+:root:not(.dark) .sp-insurer-premium :where(.sp-glass, .sp-glass-strong) {
+  background: rgba(255, 255, 255, 0.9) !important;
+  background-image: none !important;
+  border-color: #E7E7E7 !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+:root:not(.dark) .sp-operator-premium .bg-ds-green-tint,
+:root:not(.dark) .sp-insurer-premium .bg-ds-green-tint { background-color: #F6F6F6 !important; }

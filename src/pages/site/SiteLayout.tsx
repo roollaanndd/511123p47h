@@ -79,7 +79,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
   const overDarkHero = active === 'home' && !scrolled;
   const navTextMain = overDarkHero ? '#f8fafc' : th.textMain;
   const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
-  const navAccent = overDarkHero ? '#4ade80' : th.accent;
+  const navAccent = overDarkHero ? 'var(--sp-logo-leaf)' : th.accent;
   const navBtnBg = overDarkHero ? 'rgba(255,255,255,0.10)' : th.navBtnBg;
   const navBtnColor = overDarkHero ? '#f8fafc' : th.navBtnColor;
 
@@ -92,7 +92,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
         <img src="/logo.png" alt="SurePath" className="h-7 w-auto object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.32)] transition-transform duration-300 group-hover:scale-105"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         <span className="text-xl font-semibold tracking-tight" style={{ color: navTextMain }}>
-          Sure<span style={{ color: overDarkHero ? '#4ade80' : ACCENT }}>Path</span>
+          Sure<span style={{ color: overDarkHero ? 'var(--sp-logo-leaf)' : ACCENT }}>Path</span>
         </span>
       </a>
 
@@ -129,7 +129,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
         </button>
         <button onClick={onSignIn}
           className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all active:scale-[0.97] hover:opacity-90"
-          style={{ background: overDarkHero ? '#22c55e' : th.textMain, color: overDarkHero ? '#052e16' : (darkMode ? '#0f172a' : '#ffffff') }}>
+          style={{ background: overDarkHero ? 'var(--sp-logo-leaf)' : th.textMain, color: overDarkHero ? '#0a0a0a' : (darkMode ? '#0f172a' : '#ffffff') }}>
           {t('Masuk', 'Get Started')}
         </button>
         <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"

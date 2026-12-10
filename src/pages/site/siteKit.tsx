@@ -48,7 +48,7 @@ export const useWebsiteConfig = (sectionKey: string): SpWebsiteConfig | null => 
 // hijau yang sama.
 export const ACCENT = '#059669';            // SurePath emerald (dark mode)
 export const DAY_ACCENT = '#047857';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
-export const LP_GREEN = 'hsl(119 99% 46%)'; // kept for hero dark-bg neon glow only
+export const LP_GREEN = '#8DC63F'; // logo leaf green — hero accents on dark video
 
 // Mode-aware accent — use this everywhere a highlight/CTA must adapt to the mode.
 export const accentFor = (darkMode: boolean) => (darkMode ? ACCENT : DAY_ACCENT);
@@ -102,10 +102,10 @@ const SECTION_CSS = `
 @keyframes fade-up { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
 @keyframes chevron-bounce { 0%,100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(5px); opacity: 0.4; } }
 @keyframes chevron-bounce-delayed { 0%,100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(5px); opacity: 0.9; } }
-@keyframes trust-pulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(1,235,2,0.5); } 50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(1,235,2,0); } }
+@keyframes trust-pulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(141,198,63,0.5); } 50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(141,198,63,0); } }
 @keyframes glow-pulse {
-  0%,100% { box-shadow: 0 0 20px rgba(1,235,2,0.2); }
-  50%     { box-shadow: 0 0 40px rgba(1,235,2,0.45), 0 0 80px rgba(1,235,2,0.15); }
+  0%,100% { box-shadow: 0 0 20px rgba(141,198,63,0.2); }
+  50%     { box-shadow: 0 0 40px rgba(141,198,63,0.45), 0 0 80px rgba(141,198,63,0.15); }
 }
 .animate-ticker      { animation: ticker-scroll 28s linear infinite; will-change: transform; }
 .animate-float       { animation: float 4s ease-out infinite; will-change: transform; }

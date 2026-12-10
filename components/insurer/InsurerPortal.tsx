@@ -25,6 +25,7 @@ import InsurerProfile from './InsurerProfile';
 import InsurerNotifications from './InsurerNotifications';
 import { useDarkMode } from '../shared/theme';
 import '../../src/styles/portal-modernization.css';
+import '../../src/styles/portal-clear.css';
 
 interface Props {
   authToken: string;
@@ -140,7 +141,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app sp-insurer-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora">
+    <div className="sp-modern-app sp-insurer-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
