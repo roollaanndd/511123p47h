@@ -1,5 +1,15 @@
 # SurePath Session Context
-**Updated:** 2026-12-10 (v2.16.0 penyegaran visual dashboard B2B & Admin)
+**Updated:** 2026-12-10 (v2.17.0 enam workspace admin ikut gaya Command Center)
+
+## 10 Des 2026 — v2.17.0 workspace admin
+
+- Keuangan, Penagihan, Dukungan, Onboarding, Marketing, Insurer kini lewat
+  `components/admin/workspaces/shared/WorkspaceUI.tsx` (`WorkspaceBand`, `WorkspaceMetricStrip`,
+  `WorkspacePanel`, `StatusText`). `KpiCard.tsx` dihapus.
+- Jebakan: `.sp-admin-root main :where(h1,h2,h3)` mewarnai judul gelap; judul di atas latar gelap
+  harus dikunci (lihat `.dt-band .dt-band__title`).
+- **Backlog**: tombol Setujui/Tolak penarikan (Keuangan), Hubungi, Detail, aksi cepat belum punya
+  handler; Ops (`AdminDashboard`) belum disegarkan; metrik Insurer masih "—".
 
 ## 10 Des 2026 — v2.16.0 dashboard B2B & Admin
 
