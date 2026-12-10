@@ -69,9 +69,13 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(adminPortal).toContain('<IconStyleProvider value="line">');
     expect(adminPortal).toContain('Sure<span className="text-[#187038]">Path</span>');
 
-    // Workspace switcher: kontrol segmen, pil aktif hijau hutan dengan teks putih
-    expect(switcher).toContain('bg-[#187038]');
-    expect(switcher).toContain("active ? 'text-white'");
+    // v2.16.1 (A2) — workspace switcher bukan lagi bar tab kedua: <select>
+    // native berlabel, dirender di baris yang sama dengan tab section.
+    expect(switcher).toContain('<select');
+    expect(switcher).toContain('aria-label="Workspace dashboard"');
+    expect(switcher).not.toContain('role="tablist"');
+    expect(adminPortal).toContain('const sectionNav =');
+    expect(adminPortal).not.toMatch(/<AdminWorkspaceSwitcher[^>]*\/>\s*\{dash\}/);
 
     // v2.16.0 — ringkasan premi CommandDashboard pindah ke pita hutan (dash-terrace.css):
     // delta tetap lencana tint terang ber-teks gelap (bukan teks putih polos) agar AA di #187038

@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.16.1 - 2026-12-10
+
+### Admin: satu baris navigasi di atas dashboard
+
+- **Dua bar tab bertumpuk dihapus** (temuan A2): pengalih workspace MASTER_ADMIN bukan lagi bar tab kedua di bawah "Dashboard / Konsol Operasi / Prospek Kontak / Analytics". Workspace adalah lensa untuk tab Dashboard, jadi kini satu kontrol pilih "Workspace" di ujung kanan bar tab yang sama (di ponsel: baris sendiri di bawah tab). Judul dashboard naik 64 px (y 230 → 166 pada 1440×900).
+- Label workspace default "Ringkasan" diganti "Command Center" (judul halaman yang dihasilkannya), karena "Ringkasan" sudah dipakai section sidebar dan bar bawah.
+- Pemilih memakai `<select>` native: keyboard, pembaca layar, dan pemilih bawaan ponsel tanpa kode tambahan. Hanya tampil di tab Dashboard, hanya untuk MASTER_ADMIN, sama seperti sebelumnya.
+
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar

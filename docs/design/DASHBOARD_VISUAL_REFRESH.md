@@ -19,7 +19,7 @@ untuk Admin).
 | B4 | B2B KPI | Nilai uang memakai JetBrains Mono dan `truncate`; di Analitik terpotong jadi "Rp 298.420.0…". Tombol huruf kapital + `tracking-widest` terasa berteriak. | |
 | B5 | B2B Dashboard | Strip tindakan memakai `grid-template-columns` inline, jadi di ponsel tetap 2–3 kolom. | |
 | A1 | Admin Ringkasan (`CommandDashboard`) | Angka terpenting (premi diterbitkan) ada di kartu putih yang identik dengan semua kartu lain; enam metrik di bawahnya juga identik, hanya dibedakan titik oranye 6 px untuk yang butuh tindakan. | |
-| A2 | Admin | Dua bar tab bertumpuk di atas judul "Command Center". **Tidak diubah** di rilis ini: ini arsitektur navigasi (workspace switcher), bukan gaya. | |
+| A2 | Admin | Dua bar tab bertumpuk di atas judul "Command Center". Tidak diubah di v2.16.0; **diselesaikan di v2.16.1** (lihat bagian A2 di bawah). | Judul mulai di y≈166 (sebelumnya y≈230) pada 1440×900 |
 
 ## Yang diubah
 
@@ -74,9 +74,6 @@ sun, clay, jade, plum.
 
 ## Belum dikerjakan
 
-- A2: dua bar tab bertumpuk di admin. Perlu keputusan owner soal navigasi
-  (gabungkan "Dashboard / Konsol Operasi / Prospek Kontak / Analytics" dengan
-  switcher workspace, atau pindahkan judul ke atas).
 - Workspace admin lain (Keuangan, Penagihan, Dukungan, Onboarding, Marketing,
   Insurer) masih kartu putih polos; pola `.dt-band` + strip metrik bernada bisa
   diterapkan bertahap.
@@ -84,3 +81,28 @@ sun, clay, jade, plum.
 - B2B "Pertumbuhan MoM −100%" merah saat bulan berjalan belum punya batch
   lunas: angka benar secara aritmetika tapi menyesatkan; perlu aturan tampilan
   (mis. "Belum ada pembayaran bulan ini").
+
+## A2 — satu baris navigasi admin (v2.16.1)
+
+Hierarki sebenarnya: section sidebar "Ringkasan" → tab section (Dashboard /
+Konsol Operasi / Prospek Kontak / Analytics) → di tab Dashboard saja, pilihan
+workspace (8 dashboard per peran). Dua yang terakhir dulu sama-sama bar tab,
+bertumpuk, dengan bobot visual setara, padahal workspace hanya berlaku untuk
+satu tab dan hanya untuk MASTER_ADMIN.
+
+Pilihan yang ditimbang: (1) menggabung delapan workspace ke tab section —
+12 tab, campur dua konsep; (2) breadcrumb — tidak cocok, workspace bukan
+tingkat halaman; (3) **workspace sebagai lensa** — satu kontrol pilih di ujung
+kanan bar tab yang sama. Dipilih (3).
+
+- `AdminWorkspaceSwitcher` kini `<select>` native berlabel "Workspace" (ikon,
+  chevron, tinggi 36 px di desktop, 42 px di ponsel sesuai aturan sentuh
+  `portal-modernization.css`).
+- `AdminPortal`: `sectionNav` = tab section + pemilih dalam satu baris dengan
+  satu garis dasar; di < 640 px pemilih turun ke baris sendiri lebar penuh di
+  bawah tab. Dipakai juga di halaman non-dashboard (tanpa pemilih).
+- Label default "Ringkasan" → "Command Center" (menghindari tiga "Ringkasan").
+
+Sisa: dashboard Keuangan crash ("toLocaleString" dari undefined) bila gateway
+mengembalikan bentuk tak terduga, dan judul pita Finance gelap di atas latar
+gelap — keduanya sudah ada sebelum perubahan ini.
