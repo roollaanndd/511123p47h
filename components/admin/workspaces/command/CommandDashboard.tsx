@@ -27,8 +27,6 @@ import {
 } from 'recharts';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, LogIn, RefreshCw } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
-import KpiCard from '../shared/KpiCard';
-import { AdminSectionCard } from '../../adminUI';
 import { adminNotifMeta, adminNotifTimeAgo } from '../../notifMeta';
 import { buildDashboardModel, groupProducts, type DashboardTask } from '../../dashboardData';
 import {
@@ -47,14 +45,15 @@ interface Props {
   onLogout: () => void;
 }
 
-const PRODUCT_COLORS = ['#076653', '#3B82F6', '#F59E0B', '#8B5CF6', '#94A3B8'];
+// Satu keluarga hijau logo + netral: grafik tenang, tidak warna-warni.
+const PRODUCT_COLORS = ['#187038', '#5FA845', '#A6D65F', '#8C9A86', '#D4D9D1'];
 const idr = (n: number) => formatIDR(Math.round(n));
 
 const TASK_META: Record<DashboardTask['kind'], { iconId: string; className: string; label: string }> = {
-  order:      { iconId: 'policy_orders', className: 'bg-amber-500/10 text-amber-800',   label: 'Polis' },
-  claim:      { iconId: 'claims_admin', className: 'bg-rose-500/10 text-rose-700',     label: 'Klaim' },
-  withdrawal: { iconId: 'withdrawals', className: 'bg-blue-500/10 text-blue-700',     label: 'Penarikan' },
-  tier:       { iconId: 'tier_promo', className: 'bg-violet-500/10 text-violet-700', label: 'Tier' },
+  order:      { iconId: 'policy_orders', className: '', label: 'Polis' },
+  claim:      { iconId: 'claims_admin', className: '', label: 'Klaim' },
+  withdrawal: { iconId: 'withdrawals', className: '', label: 'Penarikan' },
+  tier:       { iconId: 'tier_promo', className: '', label: 'Tier' },
 };
 
 export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLogout }) => {
@@ -131,21 +130,35 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
   const firstName = (currentUser?.name ?? currentUser?.email ?? 'Master Admin').split(' ')[0];
 
   const deltaBadge = (value: number | null) => {
-    if (value === null) return <span className="text-2xs font-bold text-white/75">—</span>;
+    if (value === null) return <span className="text-[13px] text-neutral-400">—</span>;
     const good = value >= 0;
     const Icon = good ? ArrowUpRight : ArrowDownRight;
     return (
-      <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-black border ${
-        good
-          ? 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30'
-          : 'bg-rose-400/20 text-rose-100 border-rose-300/30'
+      <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12.5px] font-medium tabular-nums ${
+        good ? 'bg-[#EEF6EA] text-[#11552A]' : 'bg-[#FDEDED] text-[#B42318]'
       }`}>
-        <Icon size={11} /> {Math.abs(value)}%
+        <Icon size={13} strokeWidth={2} /> {Math.abs(value)}%
       </span>
     );
   };
 
   const onlineByRole = Object.entries(onlineUsers?.byRole ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  const card = 'rounded-[14px] border border-[#EAEAEA] bg-white shadow-[0_1px_2px_rgba(16,24,16,0.04)]';
+  const cardHead = (title: string, sub?: string, action?: React.ReactNode) => (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#161616]">{title}</h2>
+        {sub && <p className="mt-0.5 text-[13px] text-neutral-500">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
+  const rowIcon = (id: string) => (
+    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[#EDEDED] bg-[#FAFAFA] text-neutral-600">
+      <ModuleIcon id={id} size={26} />
+    </span>
+  );
 
   return (
     <WorkspaceShell
@@ -154,191 +167,157 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
       userName={currentUser?.name}
       onLogout={onLogout}
       actions={
-        <button
-          onClick={() => void load()}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-ds-border px-3 text-xs font-bold text-ds-ink3 transition-all hover:border-ds-admin-forest/40 hover:text-ds-ink"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">Refresh</span>
-        </button>
+        <>
+          <label className="sr-only" htmlFor="command-range">Rentang data</label>
+          <select
+            id="command-range"
+            value={range}
+            onChange={e => setRange(Number(e.target.value) as 30 | 90 | 365)}
+            className="h-9 rounded-lg border border-[#EAEAEA] bg-white px-3 text-[13px] font-medium text-neutral-700 outline-none transition-colors hover:border-neutral-300 focus:border-[#187038]"
+          >
+            <option value={30}>30 hari</option>
+            <option value={90}>90 hari</option>
+            <option value={365}>1 tahun</option>
+          </select>
+          <button
+            onClick={() => void load()}
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#EAEAEA] bg-white px-3 text-[13px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 active:scale-[0.97]"
+          >
+            <RefreshCw size={14} strokeWidth={1.75} className={loading ? 'animate-spin' : ''} />
+            <span className="hidden sm:inline">Muat ulang</span>
+          </button>
+        </>
       }
     >
       <div className="animate-fade-in space-y-5">
 
-        {/* ── Hero: pandangan pemilik platform, bukan 4 kartu kembar ── */}
-        <section
-          className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md sm:p-7"
-          style={{ background: 'var(--ds-admin-hero)' }}
-        >
-          <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10" />
-          <div aria-hidden className="absolute -right-32 top-10 h-72 w-72 rounded-full border border-white/5" />
-          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        {/* ── Ringkasan premi: angka utama + tren, satu kartu putih ── */}
+        <section className={`${card} p-5 sm:p-6`}>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-end">
             <div className="min-w-0">
-              <p className="text-2xs font-black uppercase tracking-[0.24em] text-ds-admin-lime">
-                {greeting}, {firstName} · Command Center
+              <p className="text-[13px] text-neutral-500">{greeting}, {firstName}</p>
+              <p className="mt-4 text-[13px] font-medium text-neutral-600">Premi diterbitkan · seluruh platform</p>
+              <p className="mt-1.5 text-[40px] sm:text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#161616]">
+                {idr(model.totals.issuedPremium)}
               </p>
-              <p className="mt-2 text-2xs font-bold uppercase tracking-widest text-white/60">Premi Diterbitkan (Seluruh Platform)</p>
-              <p className="mt-1 text-4xl font-black tracking-tight sm:text-5xl">{idr(model.totals.issuedPremium)}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-neutral-500">
                 {deltaBadge(model.deltas.premium)}
-                <span className="text-xs text-white/70">vs 30 hari sebelumnya</span>
-                {updatedAt && (
-                  <span className="text-2xs text-white/50">
-                    · diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                )}
-                {onlineUsers && onlineUsers.total > 0 && (
-                  <span className="text-2xs text-white/50">· {onlineUsers.total} pengguna online</span>
-                )}
+                <span>vs 30 hari sebelumnya</span>
+                {updatedAt && <span className="text-neutral-400">· diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+                {onlineUsers && onlineUsers.total > 0 && <span className="text-neutral-400">· {onlineUsers.total} online</span>}
               </div>
             </div>
-
-            <div className="flex w-full flex-col gap-2 lg:w-[280px]">
-              <div className="flex items-center justify-between text-2xs font-bold uppercase tracking-widest text-white/60">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between text-[12.5px] text-neutral-500">
                 <span>Tren premi 6 bulan</span>
-                <ModuleIcon id="analytics" size={22} />
+                <span className="tabular-nums">{model.months[0]?.label} – {model.months[model.months.length - 1]?.label}</span>
               </div>
-              <div className="h-16 w-full">
+              <div className="mt-2 h-24 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={model.months} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                  <AreaChart data={model.months} margin={{ top: 6, right: 2, bottom: 0, left: 2 }}>
                     <defs>
                       <linearGradient id="commandHeroSparkline" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#E3EF26" stopOpacity={0.55} />
-                        <stop offset="100%" stopColor="#E3EF26" stopOpacity={0} />
+                        <stop offset="0%" stopColor="#187038" stopOpacity={0.16} />
+                        <stop offset="100%" stopColor="#187038" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <Area type="monotone" dataKey="premium" stroke="#E3EF26" strokeWidth={2} fill="url(#commandHeroSparkline)" isAnimationActive />
+                    <Tooltip
+                      formatter={(value: number) => [idr(value), 'Premi']}
+                      contentStyle={{ borderRadius: 10, border: '1px solid #EAEAEA', fontSize: 12, boxShadow: '0 8px 24px -12px rgba(0,0,0,.2)' }}
+                    />
+                    <Area type="monotone" dataKey="premium" stroke="#187038" strokeWidth={2} fill="url(#commandHeroSparkline)" isAnimationActive />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <div className="flex items-center justify-between text-2xs font-semibold text-white/50">
-                <span>{model.months[0]?.label}</span>
-                <span>{model.months[model.months.length - 1]?.label}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="command-range">Rentang data</label>
-              <select
-                id="command-range"
-                value={range}
-                onChange={e => setRange(Number(e.target.value) as 30 | 90 | 365)}
-                className="h-10 rounded-2xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white outline-none backdrop-blur-sm transition-colors focus:border-ds-admin-lime/60"
-              >
-                <option className="text-ds-ink" value={30}>30 hari</option>
-                <option className="text-ds-ink" value={90}>90 hari</option>
-                <option className="text-ds-ink" value={365}>1 tahun</option>
-              </select>
             </div>
           </div>
         </section>
 
         {loadError && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-            <p className="text-xs font-bold text-rose-700">Gagal memuat sebagian data: {loadError}</p>
-            <button onClick={() => void load()} className="text-2xs font-black uppercase tracking-widest text-rose-700 hover:underline">
-              Coba lagi
-            </button>
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
+            <p className="text-[13px] font-medium text-rose-700">Gagal memuat sebagian data: {loadError}</p>
+            <button onClick={() => void load()} className="text-[13px] font-semibold text-rose-700 hover:underline">Coba lagi</button>
           </div>
         )}
 
-        {/* ── Keputusan berisiko tinggi, level platform ── */}
-        <div className="sp-stagger-cards grid gap-4 md:grid-cols-2">
-          <div
-            className="group relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-ds-md transition-transform hover:-translate-y-0.5"
-            style={{ background: 'linear-gradient(120deg, var(--ds-admin-forest), var(--ds-admin-emerald))' }}
-          >
-            <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-lime-tint">Perlu keputusan</p>
-            <p className="mt-2 text-3xl font-black leading-none">{model.totals.pendingOrders}</p>
-            <p className="mt-2 max-w-[260px] text-xs text-white/80">
-              Pesanan menunggu review admin sebelum polis diterbitkan.
-            </p>
-          </div>
-          <div
-            className="group relative overflow-hidden rounded-[1.75rem] border border-ds-border p-5 text-left shadow-ds-sm transition-transform hover:-translate-y-0.5"
-            style={{ background: 'linear-gradient(120deg, var(--ds-admin-warm-white), #ffffff)' }}
-          >
-            <p className="text-2xs font-black uppercase tracking-[0.2em] text-amber-800">Penarikan mitra</p>
-            <p className="mt-2 text-3xl font-black leading-none text-ds-ink">{model.totals.pendingWithdrawals}</p>
-            <p className="mt-2 max-w-[280px] text-xs text-ds-ink3">
-              Menunggu persetujuan berlapis, total {idr(model.totals.withdrawalAmount)}.
-            </p>
-          </div>
-        </div>
-
-        {/* ── Statistik platform ── */}
-        <div className="sp-stagger-cards grid grid-cols-2 gap-4 xl:grid-cols-4">
-          <KpiCard label="Total Pesanan" value={adminStats?.totalOrders ?? model.totals.orders} sublabel="Seluruh status" iconId="policy_orders" accent="#3B82F6" />
-          <KpiCard label="Mitra Aktif" value={model.totals.activeAgents} sublabel={`${model.totals.tierPending} tier menunggu`} iconId="agents" accent="#A855F7" />
-          <KpiCard label="Komisi Tertunda" value={adminStats ? formatIDRCompact(adminStats.pendingCommissions) : '—'} sublabel="Perlu review" iconId="commission" accent="#F59E0B" />
-          <KpiCard label="Klaim Menunggu" value={model.totals.pendingClaims} sublabel={`${claims.length} klaim total`} iconId="claims_admin" accent="#EF4444" />
-        </div>
+        {/* ── Metrik utama: satu strip, dua pertama = butuh tindakan ── */}
+        <section className={`${card} grid grid-cols-2 divide-[#EFEFEF] lg:grid-cols-6 lg:divide-x [&>*]:min-w-0`}>
+          {[
+            { label: 'Perlu keputusan', value: String(model.totals.pendingOrders), sub: 'Pesanan menunggu review', urgent: model.totals.pendingOrders > 0 },
+            { label: 'Penarikan mitra', value: String(model.totals.pendingWithdrawals), sub: `Total ${formatIDRCompact(model.totals.withdrawalAmount)}`, urgent: model.totals.pendingWithdrawals > 0 },
+            { label: 'Total pesanan', value: String(adminStats?.totalOrders ?? model.totals.orders), sub: 'Seluruh status' },
+            { label: 'Mitra aktif', value: String(model.totals.activeAgents), sub: `${model.totals.tierPending} tier menunggu` },
+            { label: 'Komisi tertunda', value: adminStats ? formatIDRCompact(adminStats.pendingCommissions) : '—', sub: 'Perlu review' },
+            { label: 'Klaim menunggu', value: String(model.totals.pendingClaims), sub: `${claims.length} klaim total`, urgent: model.totals.pendingClaims > 0 },
+          ].map((m, i) => (
+            <div key={m.label} className={`px-5 py-4 ${i >= 2 ? 'border-t border-[#EFEFEF] lg:border-t-0' : ''} ${i % 2 === 1 ? 'border-l border-[#EFEFEF] lg:border-l-0' : ''}`}>
+              <p className="flex items-center gap-1.5 text-[13px] text-neutral-500">
+                {m.urgent && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />}
+                {m.label}
+              </p>
+              <p className="mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[#161616]">{m.value}</p>
+              <p className="mt-1.5 truncate text-[12.5px] text-neutral-400">{m.sub}</p>
+            </div>
+          ))}
+        </section>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
           <div className="space-y-5 xl:col-span-8">
 
-            {/* Financial Intelligence */}
-            <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-black tracking-tight text-ds-ink">Financial Intelligence</h2>
-                  <p className="text-2xs text-ds-ink3">Tren premi & komposisi produk — {range} hari terakhir, seluruh platform</p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_200px]">
+            <section className={`${card} p-5 sm:p-6`}>
+              {cardHead('Premi & komposisi produk', `${range} hari terakhir, seluruh platform`)}
+              <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_210px]">
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={model.months} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                       <defs>
                         <linearGradient id="commandPremiumTrend" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#076653" stopOpacity={0.35} />
-                          <stop offset="100%" stopColor="#076653" stopOpacity={0.02} />
+                          <stop offset="0%" stopColor="#187038" stopOpacity={0.18} />
+                          <stop offset="100%" stopColor="#187038" stopOpacity={0.01} />
                         </linearGradient>
                       </defs>
                       <Tooltip
                         formatter={(value: number) => [idr(value), 'Premi']}
                         labelFormatter={(label: string) => label}
-                        contentStyle={{ borderRadius: 12, border: '1px solid var(--ds-border)', fontSize: 12 }}
+                        contentStyle={{ borderRadius: 10, border: '1px solid #EAEAEA', fontSize: 12, boxShadow: '0 8px 24px -12px rgba(0,0,0,.2)' }}
                       />
-                      <Area type="monotone" dataKey="premium" stroke="#076653" strokeWidth={2.5} fill="url(#commandPremiumTrend)" dot={{ r: 3, fill: '#076653' }} isAnimationActive />
+                      <Area type="monotone" dataKey="premium" stroke="#187038" strokeWidth={2} fill="url(#commandPremiumTrend)" dot={{ r: 2.5, fill: '#187038', strokeWidth: 0 }} isAnimationActive />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-
-                <div className="flex flex-col items-center gap-3">
-                  <div className="h-36 w-36">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="h-32 w-32">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={pieData.length ? pieData : [{ key: 'empty', label: 'Belum ada data', count: 1, fill: '#E5E7EB' }]}
+                          data={pieData.length ? pieData : [{ key: 'empty', label: 'Belum ada data', count: 1, fill: '#EFEFEF' }]}
                           dataKey="count"
                           nameKey="label"
-                          innerRadius={42}
-                          outerRadius={64}
-                          paddingAngle={2}
+                          innerRadius={44}
+                          outerRadius={62}
+                          paddingAngle={pieData.length > 1 ? 2 : 0}
                           isAnimationActive
                         >
-                          {(pieData.length ? pieData : [{ key: 'empty', fill: '#E5E7EB' }]).map(p => (
+                          {(pieData.length ? pieData : [{ key: 'empty', fill: '#EFEFEF' }]).map(p => (
                             <Cell key={p.key} fill={p.fill} stroke="none" />
                           ))}
                         </Pie>
                         {pieData.length > 0 && (
                           <Tooltip
                             formatter={(value: number, _n, entry: any) => [`${value} pesanan`, entry?.payload?.label]}
-                            contentStyle={{ borderRadius: 12, border: '1px solid var(--ds-border)', fontSize: 12 }}
+                            contentStyle={{ borderRadius: 10, border: '1px solid #EAEAEA', fontSize: 12 }}
                           />
                         )}
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="w-full space-y-1.5">
-                    {products.length === 0 && <p className="text-center text-2xs text-ds-ink3">Belum ada data.</p>}
+                  <div className="w-full space-y-2">
+                    {products.length === 0 && <p className="text-center text-[13px] text-neutral-400">Belum ada pesanan di rentang ini.</p>}
                     {pieData.map(p => (
-                      <div key={p.key} className="flex items-center gap-2 text-2xs">
-                        <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ background: p.fill }} />
-                        <span className="min-w-0 flex-1 truncate font-semibold text-ds-ink2">{p.label}</span>
-                        <span className="font-black text-ds-ink">{p.count}</span>
+                      <div key={p.key} className="flex items-center gap-2 text-[13px]">
+                        <span className="h-2 w-2 flex-shrink-0 rounded-sm" style={{ background: p.fill }} />
+                        <span className="min-w-0 flex-1 truncate text-neutral-600">{p.label}</span>
+                        <span className="font-medium tabular-nums text-[#161616]">{p.count}</span>
                       </div>
                     ))}
                   </div>
@@ -346,145 +325,113 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
               </div>
             </section>
 
-            {/* Mitra Terbaik */}
-            <AdminSectionCard className="rounded-[1.75rem]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-black tracking-tight text-ds-ink">Mitra Terbaik</h2>
-                  <p className="text-2xs text-ds-ink3">Berdasarkan premi yang dihasilkan</p>
-                </div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
-                  <ModuleIcon id="tier_promo" size={30} />
-                </span>
-              </div>
-              <div className="mt-4 space-y-2">
-                {topAgents.length === 0 ? (
-                  <p className="py-6 text-center text-2xs text-ds-ink3">Belum ada data performa mitra.</p>
-                ) : topAgents.map((a, i) => (
-                  <div key={a.agent_id} className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 transition-colors hover:border-ds-border hover:bg-ds-card2">
-                    <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-ds-admin-forest text-2xs font-black text-white">
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-ds-ink">{a.name}</span>
-                      <span className="block text-2xs text-ds-ink3">{a.orders} pesanan</span>
-                    </span>
-                    <span className="flex-shrink-0 text-xs font-black text-ds-ink">{formatIDRCompact(a.premium)}</span>
-                  </div>
-                ))}
-              </div>
-            </AdminSectionCard>
-
-            {/* Antrean Prioritas */}
-            <AdminSectionCard className="rounded-[1.75rem]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-black tracking-tight text-ds-ink">Antrean Prioritas</h2>
-                  <p className="text-2xs text-ds-ink3">Yang paling lama menunggu di seluruh platform</p>
-                </div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
-                  <ModuleIcon id="approvals" size={30} />
-                </span>
-              </div>
-              <div className="mt-4 space-y-2">
+            <section className={`${card} p-5 sm:p-6`}>
+              {cardHead('Antrean prioritas', 'Yang paling lama menunggu di seluruh platform')}
+              <div className="mt-4 divide-y divide-[#F0F0F0]">
                 {priorityTasks.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ds-border py-8">
-                    <ModuleIcon id="security" size={36} />
-                    <p className="mt-2 text-xs font-bold text-ds-ink2">Tidak ada tugas menunggu</p>
-                    <p className="text-2xs text-ds-ink3">Semua antrean bersih.</p>
+                  <div className="flex flex-col items-center justify-center py-10 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF6EA] text-[#187038]">
+                      <ModuleIcon id="security" size={26} />
+                    </span>
+                    <p className="mt-3 text-[14px] font-medium text-[#161616]">Semua antrean bersih</p>
+                    <p className="mt-0.5 text-[13px] text-neutral-500">Tidak ada pesanan, klaim, atau penarikan yang menunggu.</p>
                   </div>
                 ) : priorityTasks.map(task => {
                   const meta = TASK_META[task.kind];
                   return (
-                    <div key={task.id} className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 transition-colors hover:border-ds-border hover:bg-ds-card2">
-                      <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${meta.className}`}>
-                        <ModuleIcon id={meta.iconId} size={28} />
-                      </span>
+                    <div key={task.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      {rowIcon(meta.iconId)}
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-bold text-ds-ink">{task.title}</span>
-                          <span className="flex-shrink-0 rounded-full bg-ds-card2 px-1.5 py-0.5 text-2xs font-black uppercase tracking-wider text-ds-ink3">{meta.label}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-[14px] font-medium text-[#161616]">{task.title}</span>
+                          <span className="flex-shrink-0 rounded-md bg-[#F4F4F4] px-1.5 py-0.5 text-[11.5px] font-medium text-neutral-600">{meta.label}</span>
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-ds-ink3">
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-neutral-500">
                           <span className="truncate">{task.subtitle}</span>
-                          {task.amount ? <span className="flex-shrink-0">· {formatIDRCompact(task.amount)}</span> : null}
+                          {task.amount ? <span className="flex-shrink-0 tabular-nums">· {formatIDRCompact(task.amount)}</span> : null}
                         </span>
                       </span>
-                      <span className="flex flex-shrink-0 items-center gap-1 text-2xs font-bold text-ds-ink3">
-                        <Clock size={10} /> {task.ageDays}h
+                      <span className={`flex flex-shrink-0 items-center gap-1 text-[12.5px] tabular-nums ${task.ageDays >= 3 ? 'text-[#B45309]' : 'text-neutral-400'}`}>
+                        <Clock size={13} strokeWidth={1.75} /> {task.ageDays} hari
                       </span>
                     </div>
                   );
                 })}
               </div>
-            </AdminSectionCard>
+            </section>
+
+            <section className={`${card} p-5 sm:p-6`}>
+              {cardHead('Mitra terbaik', 'Berdasarkan premi yang dihasilkan')}
+              <div className="mt-4 divide-y divide-[#F0F0F0]">
+                {topAgents.length === 0 ? (
+                  <p className="py-8 text-center text-[13px] text-neutral-400">Belum ada data performa mitra.</p>
+                ) : topAgents.map((a, i) => (
+                  <div key={a.agent_id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="w-5 flex-shrink-0 text-center text-[13px] font-medium tabular-nums text-neutral-400">{i + 1}</span>
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#EEF6EA] text-[13px] font-semibold text-[#11552A]">
+                      {(a.name ?? '?').slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium text-[#161616]">{a.name}</span>
+                      <span className="block text-[13px] text-neutral-500">{a.orders} pesanan</span>
+                    </span>
+                    <span className="flex-shrink-0 text-[14px] font-medium tabular-nums text-[#161616]">{formatIDRCompact(a.premium)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
 
           <div className="space-y-5 xl:col-span-4">
-
-            {/* Platform Health & Keamanan — sudut pandang khas MASTER_ADMIN */}
-            <AdminSectionCard className="rounded-[1.75rem]">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-black tracking-tight text-ds-ink">Kesehatan & Keamanan Platform</h2>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
-                  <ModuleIcon id="security" size={30} />
-                </span>
-              </div>
+            <section className={`${card} p-5`}>
+              {cardHead('Keamanan platform')}
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-ds-card2 px-3 py-2.5">
-                  <p className="flex items-center gap-1 text-2xs font-bold text-ds-ink3"><LogIn size={11} /> Sesi aktif</p>
-                  <p className="mt-1 text-lg font-black text-ds-ink">{security?.activeSessionsCount ?? '—'}</p>
+                <div className="rounded-xl border border-[#F0F0F0] bg-[#FAFAFA] px-3.5 py-3">
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500"><LogIn size={13} strokeWidth={1.75} /> Sesi aktif</p>
+                  <p className="mt-1 text-[22px] font-semibold tabular-nums text-[#161616]">{security?.activeSessionsCount ?? '—'}</p>
                 </div>
-                <div className="rounded-2xl bg-ds-card2 px-3 py-2.5">
-                  <p className="flex items-center gap-1 text-2xs font-bold text-ds-ink3"><AlertTriangle size={11} /> Login gagal (24j)</p>
-                  <p className="mt-1 text-lg font-black text-ds-ink">{security?.failedLogins24h ?? 0}</p>
+                <div className="rounded-xl border border-[#F0F0F0] bg-[#FAFAFA] px-3.5 py-3">
+                  <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500"><AlertTriangle size={13} strokeWidth={1.75} /> Login gagal 24 jam</p>
+                  <p className={`mt-1 text-[22px] font-semibold tabular-nums ${(security?.failedLogins24h ?? 0) > 0 ? 'text-[#B45309]' : 'text-[#161616]'}`}>{security?.failedLogins24h ?? 0}</p>
                 </div>
               </div>
-              <div className="mt-3">
-                <p className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Pengguna online per peran</p>
-                <div className="mt-2 space-y-1.5">
-                  {onlineByRole.length === 0 ? (
-                    <p className="py-3 text-center text-2xs text-ds-ink3">Tidak ada aktivitas langsung.</p>
-                  ) : onlineByRole.map(([role, count]) => (
-                    <div key={role} className="flex items-center justify-between text-2xs">
-                      <span className="font-semibold text-ds-ink2">{role.replace(/_/g, ' ')}</span>
-                      <span className="font-black text-ds-ink">{count}</span>
-                    </div>
-                  ))}
-                </div>
+              <p className="mt-5 text-[13px] font-medium text-neutral-600">Online per peran</p>
+              <div className="mt-2 space-y-2">
+                {onlineByRole.length === 0 ? (
+                  <p className="py-2 text-[13px] text-neutral-400">Tidak ada aktivitas langsung.</p>
+                ) : onlineByRole.map(([role, count]) => (
+                  <div key={role} className="flex items-center justify-between text-[13px]">
+                    <span className="text-neutral-600">{role.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())}</span>
+                    <span className="font-medium tabular-nums text-[#161616]">{count}</span>
+                  </div>
+                ))}
               </div>
               {security?.lastLoginAt && (
-                <p className="mt-3 text-2xs text-ds-ink3">Login terakhir tercatat {adminNotifTimeAgo(security.lastLoginAt)}.</p>
+                <p className="mt-4 border-t border-[#F0F0F0] pt-3 text-[12.5px] text-neutral-500">Login terakhir {adminNotifTimeAgo(security.lastLoginAt)}.</p>
               )}
-            </AdminSectionCard>
+            </section>
 
-            {/* Aktivitas Terbaru */}
-            <AdminSectionCard className="rounded-[1.75rem]">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-black tracking-tight text-ds-ink">Aktivitas Terbaru</h2>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
-                  <ModuleIcon id="notifications" size={30} />
-                </span>
-              </div>
-              <div className="mt-3 space-y-1">
+            <section className={`${card} p-5`}>
+              {cardHead('Aktivitas terbaru')}
+              <div className="mt-3 divide-y divide-[#F0F0F0]">
                 {recentNotifications.length === 0 ? (
-                  <p className="py-6 text-center text-2xs text-ds-ink3">Belum ada aktivitas.</p>
+                  <p className="py-8 text-center text-[13px] text-neutral-400">Belum ada aktivitas.</p>
                 ) : recentNotifications.map(n => {
                   const meta = adminNotifMeta(n.type);
                   return (
-                    <div key={n.id} className="flex items-start gap-2.5 rounded-xl px-1 py-1.5">
-                      <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-ds-card2 ${meta.cls}`}>
-                        <ModuleIcon id={meta.iconId} size={24} />
+                    <div key={n.id} className="flex items-start gap-3 py-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-[#F5F5F5] text-neutral-600">
+                        <ModuleIcon id={meta.iconId} size={22} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-ds-ink">{n.title}</span>
-                        <span className="block text-2xs text-ds-ink3">{adminNotifTimeAgo(n.created_at)}</span>
+                        <span className="block truncate text-[13.5px] font-medium text-[#161616]">{n.title}</span>
+                        <span className="block text-[12.5px] text-neutral-500">{adminNotifTimeAgo(n.created_at)}</span>
                       </span>
                     </div>
                   );
                 })}
               </div>
-            </AdminSectionCard>
+            </section>
           </div>
         </div>
       </div>
