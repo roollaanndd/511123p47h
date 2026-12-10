@@ -292,7 +292,7 @@ const B2BDashboard: React.FC<Props> = ({
               >
                 <span className={`${tone} dt-tile`}><ActIcon size={17} strokeWidth={2.2} aria-hidden /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">{act.label}</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50 line-clamp-2">{act.label}</p>
                   <p className="text-xs font-semibold mt-0.5 dt-num truncate" style={{ color: 'var(--dt-ink)' }}>{act.detail}</p>
                 </div>
                 <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
