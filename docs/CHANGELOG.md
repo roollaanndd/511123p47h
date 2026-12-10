@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.17.0 - 2026-12-10
+
+### Admin: enam workspace ikut bahasa visual Command Center
+
+- **Keuangan, Penagihan, Dukungan, Onboarding agen, Marketing, Insurer** kini memakai pita hutan yang sama dengan Ringkasan (menggantikan hero gelap cokelat/sian/oranye/ungu), strip metrik dengan ubin ikon bernada (metrik yang butuh tindakan diberi latar warna dan diletakkan pertama), serta kartu putih dengan judul panel huruf biasa.
+- **Perbaikan**: judul hero keenam workspace tidak terbaca (tinta gelap di atas latar gelap) karena aturan warna `main h2` admin; judul pita kini dikunci putih di `dash-terrace.css`. Teks tombol "Setujui" di Keuangan yang hijau-di-atas-hijau kini putih.
+- Status mentah (`PENDING`, `IN_REVIEW`) tampil dalam kalimat biasa ("Menunggu", "Ditinjau").
+- Primitif bersama `components/admin/workspaces/shared/WorkspaceUI.tsx`; `KpiCard.tsx` (adaptor yang hanya dipakai enam workspace ini) dihapus. Tombol "Refresh" di Insurer yang tidak punya handler dihapus.
+
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar

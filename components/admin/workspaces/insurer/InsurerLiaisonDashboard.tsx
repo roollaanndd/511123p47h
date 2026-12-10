@@ -1,7 +1,7 @@
 import React from 'react';
-import { FileCheck, Send, RefreshCw } from 'lucide-react';
+import { AlarmClock, ChevronRight, ClipboardCheck, FileCheck, Send, Stamp } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
-import KpiCard from '../shared/KpiCard';
+import { PanelEmpty, WorkspaceBand, WorkspaceMetricStrip, WorkspacePanel, WS_ACTION_ROW } from '../shared/WorkspaceUI';
 
 interface Props {
   userRole: string;
@@ -9,6 +9,8 @@ interface Props {
   onLogout: () => void;
 }
 
+// Workspace ini belum terhubung ke data (metrik "—"). Tombol "Refresh" lama
+// dihapus di v2.17.0: tidak punya handler, jadi hanya kontrol palsu.
 export const InsurerLiaisonDashboard: React.FC<Props> = ({ userRole, currentUser, onLogout }) => {
   return (
     <WorkspaceShell
@@ -16,68 +18,50 @@ export const InsurerLiaisonDashboard: React.FC<Props> = ({ userRole, currentUser
       userRole={userRole}
       userName={currentUser?.name}
       onLogout={onLogout}
-      actions={
-        <button className="flex h-9 items-center gap-1.5 rounded-full border border-ds-border px-3 text-xs font-bold text-ds-ink3 transition-all hover:text-ds-ink">
-          <RefreshCw size={14} />
-          <span className="hidden sm:inline">Refresh</span>
-        </button>
-      }
     >
-      <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-[radial-gradient(circle_at_top,_#053B2F,_#021C16)] p-6 text-white">
-          <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div className="relative">
-            <p className="text-2xs font-black uppercase tracking-[0.3em] text-emerald-300">Insurer Liaison</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Review, follow-up & koordinasi insurer</h2>
-            <p className="mt-2 max-w-2xl text-sm text-white/70">Percepat turnaround review, kelola review token, pantau SLA, dan pastikan polis terbit tepat waktu.</p>
-          </div>
-        </div>
+      <div className="animate-fade-in space-y-5">
+        <WorkspaceBand
+          eyebrow="Insurer liaison"
+          title="Percepat review dan penerbitan polis"
+          sub="Percepat turnaround review, kelola review token, pantau SLA, dan pastikan polis terbit tepat waktu."
+        />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Menunggu Review" value="—" sublabel="Butuh tindak lanjut" iconId="approvals" accent="#F59E0B" />
-          <KpiCard label="Review Terkirim" value="—" sublabel="Token aktif" iconId="insurers" accent="#3B82F6" />
-          <KpiCard label="Siap Terbit" value="—" sublabel="Disetujui, menunggu polis" iconId="policy" accent="#22C55E" />
-          <KpiCard label="Lewat SLA" value="—" sublabel="Perlu eskalasi" iconId="security" accent="#EF4444" />
-        </div>
+        <WorkspaceMetricStrip
+          metrics={[
+            { label: 'Menunggu review', value: '—', sub: 'Butuh tindak lanjut', tone: 'sun', Icon: ClipboardCheck },
+            { label: 'Lewat SLA', value: '—', sub: 'Perlu eskalasi', tone: 'clay', Icon: AlarmClock },
+            { label: 'Review terkirim', value: '—', sub: 'Token aktif', tone: 'jade', Icon: Send },
+            { label: 'Siap terbit', value: '—', sub: 'Disetujui, menunggu polis', tone: 'forest', Icon: Stamp },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
-              <div>
-                <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Antrian Prioritas</p>
-                <h3 className="text-lg font-black tracking-tight">Review Insurer</h3>
-              </div>
-              <button className="text-xs font-bold text-ds-green">Lihat semua</button>
-            </div>
-            <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <FileCheck size={18} className="text-ds-ink3" />
-              <p className="text-sm font-bold">Antrian review akan muncul di sini</p>
-              <p className="text-xs text-ds-ink3">Terhubung ke order yang menunggu review insurer</p>
-            </div>
-          </div>
-          <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="border-b border-ds-border px-6 py-4">
-              <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Aksi Cepat</p>
-              <h3 className="text-lg font-black tracking-tight">Insurer Tools</h3>
-            </div>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <WorkspacePanel title="Review insurer" sub="Antrean prioritas">
+            <PanelEmpty
+              Icon={FileCheck}
+              title="Antrean review akan muncul di sini"
+              hint="Terhubung ke order yang menunggu review insurer."
+            />
+          </WorkspacePanel>
+          <WorkspacePanel title="Aksi cepat" sub="Alat insurer">
             <div className="grid gap-2 p-4">
               {[
-                { label: 'Kirim Review Link', desc: 'Generate & kirim token' },
-                { label: 'Review Tokens', desc: 'Kelola token aktif/expired' },
-                { label: 'Produk Per Insurer', desc: 'Konfigurasi produk & tarif' },
-                { label: 'Aktivitas Insurer', desc: 'Timeline & SLA' },
-                { label: 'OJK Rate Sets', desc: 'Kelola set tarif' },
+                { label: 'Kirim review link', desc: 'Buat & kirim token' },
+                { label: 'Review token', desc: 'Kelola token aktif/kedaluwarsa' },
+                { label: 'Produk per insurer', desc: 'Konfigurasi produk & tarif' },
+                { label: 'Aktivitas insurer', desc: 'Linimasa & SLA' },
+                { label: 'Set tarif OJK', desc: 'Kelola set tarif' },
               ].map(item => (
-                <button key={item.label} className="flex items-center justify-between rounded-2xl border border-ds-border px-4 py-3 text-left transition-all hover:border-ds-green/40 hover:shadow-ds-sm">
-                  <div>
-                    <p className="text-sm font-bold">{item.label}</p>
-                    <p className="text-xs text-ds-ink3">{item.desc}</p>
-                  </div>
-                  <Send size={14} className="text-ds-ink3" />
+                <button key={item.label} type="button" className={WS_ACTION_ROW}>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium text-[#161616]">{item.label}</span>
+                    <span className="block text-[13px] text-neutral-500">{item.desc}</span>
+                  </span>
+                  <ChevronRight size={16} className="flex-shrink-0 text-neutral-400" aria-hidden />
                 </button>
               ))}
             </div>
-          </div>
+          </WorkspacePanel>
         </div>
       </div>
     </WorkspaceShell>

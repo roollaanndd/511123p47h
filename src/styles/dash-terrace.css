@@ -88,6 +88,10 @@
   color: #fff;
   overflow-wrap: anywhere;
 }
+/* Admin mewarnai `main h1–h3` dengan tinta gelap (portal-modernization.css,
+   spesifisitas 0,1,1). Judul pita adalah h2, jadi warnanya dikunci di sini
+   (0,2,0) — tanpa ini judul hilang di atas hutan, persis bug hero lama. */
+.dt-band .dt-band__title { color: #fff; }
 .dt-band__sub { font-size: 14px; line-height: 1.5; color: rgba(233, 246, 221, 0.86); max-width: 34rem; }
 
 /* Tombol di atas hutan: satu solid putih (aksi utama), sisanya kaca. */

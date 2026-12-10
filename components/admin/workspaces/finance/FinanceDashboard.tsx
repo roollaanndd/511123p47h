@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDownToLine, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Banknote, CheckCircle2, ChevronRight, Coins, FileText, Wallet } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
-import KpiCard from '../shared/KpiCard';
+import {
+  PanelCount, PanelEmpty, StatusText, WorkspaceBand, WorkspaceMetricStrip, WorkspacePanel, WorkspaceRefreshButton,
+  WS_ACTION_ROW, WS_BTN, WS_BTN_PRIMARY,
+} from '../shared/WorkspaceUI';
 import { getAdminStats } from '../../../../services/orders';
 import { callGateway } from '../../../../services/db';
 
@@ -39,105 +42,89 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
 
   useEffect(() => { load(); }, []);
 
+  const pendingCount = withdrawals.length;
+  const pendingTotal = withdrawals.reduce((sum, w: any) => sum + Number(w.amount ?? 0), 0);
+
   return (
     <WorkspaceShell
       workspace="finance"
       userRole={userRole}
       userName={currentUser?.name}
       onLogout={onLogout}
-      actions={
-        <button
-          onClick={load}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-ds-border px-3 text-xs font-bold text-ds-ink3 transition-all hover:text-ds-ink"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">Refresh</span>
-        </button>
-      }
+      actions={<WorkspaceRefreshButton onClick={load} loading={loading} />}
     >
-      <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-[radial-gradient(circle_at_top,_#0F3D2E,_#061813)] p-6 text-white">
-          <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-2xs font-black uppercase tracking-[0.3em] text-emerald-300">Finance Workspace</p>
-              <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Kontrol arus kas & komisi</h2>
-              <p className="mt-2 max-w-xl text-sm text-white/70">Fokus pada penarikan tertunda, komisi agen, pembayaran masuk, dan rekonsiliasi yang butuh persetujuan.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">Penarikan menunggu: {withdrawals.length}</span>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">Komisi tertunda: {stats ? formatIDRCompact(stats.pendingCommissions) : '—'}</span>
-            </div>
-          </div>
-        </div>
+      <div className="animate-fade-in space-y-5">
+        <WorkspaceBand
+          eyebrow="Keuangan"
+          title="Kontrol arus kas & komisi"
+          sub="Fokus pada penarikan tertunda, komisi agen, pembayaran masuk, dan rekonsiliasi yang butuh persetujuan."
+          stats={[
+            { label: 'Penarikan menunggu', value: pendingCount },
+            { label: 'Nilai penarikan', value: formatIDRCompact(pendingTotal) },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Premi Dibayar" value={stats ? formatIDRCompact(stats.totalPremiumPaid) : '—'} sublabel="Akumulasi terbayar" iconId="payments" accent="#22C55E" />
-          <KpiCard label="Premi Diterbitkan" value={stats ? formatIDRCompact(stats.totalPremiumIssued) : '—'} sublabel="Nilai polis terbit" iconId="policy_orders" accent="#3B82F6" />
-          <KpiCard label="Komisi Tertunda" value={stats ? formatIDRCompact(stats.pendingCommissions) : '—'} sublabel="Menunggu cairkan" iconId="commission" accent="#F59E0B" />
-          <KpiCard label="Penarikan Pending" value={withdrawals.length} sublabel="Butuh persetujuan" iconId="withdrawals" accent="#EF4444" />
-        </div>
+        <WorkspaceMetricStrip
+          loading={loading && !stats}
+          metrics={[
+            { label: 'Penarikan pending', value: pendingCount, sub: 'Butuh persetujuan', tone: 'clay', Icon: Wallet, urgent: pendingCount > 0 },
+            { label: 'Komisi tertunda', value: stats ? formatIDRCompact(stats.pendingCommissions) : '—', sub: 'Menunggu dicairkan', tone: 'sun', Icon: Coins },
+            { label: 'Premi dibayar', value: stats ? formatIDRCompact(stats.totalPremiumPaid) : '—', sub: 'Akumulasi terbayar', tone: 'forest', Icon: Banknote },
+            { label: 'Premi diterbitkan', value: stats ? formatIDRCompact(stats.totalPremiumIssued) : '—', sub: 'Nilai polis terbit', tone: 'jade', Icon: FileText },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
-              <div>
-                <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Antrian Penarikan</p>
-                <h3 className="text-lg font-black tracking-tight">Prioritas Hari Ini</h3>
-              </div>
-              <button className="text-xs font-bold text-ds-green">Lihat semua</button>
-            </div>
-            <div className="divide-y divide-ds-border">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <WorkspacePanel
+            className="xl:col-span-2"
+            title="Antrean penarikan"
+            sub="Prioritas hari ini"
+            action={<PanelCount>{pendingCount} menunggu</PanelCount>}
+          >
+            <div className="divide-y divide-[#F0F0F0]">
               {withdrawals.length === 0 && !loading && (
-                <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-                  <AlertTriangle size={18} className="text-ds-ink3" />
-                  <p className="text-sm font-bold">Tidak ada penarikan pending</p>
-                  <p className="text-xs text-ds-ink3">Semua antrian penarikan sudah tertangani.</p>
-                </div>
+                <PanelEmpty Icon={CheckCircle2} title="Tidak ada penarikan pending" hint="Semua antrean penarikan sudah tertangani." />
               )}
               {withdrawals.map((w: any) => (
-                <div key={w.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-bold">{w.agent_name || w.agent_id}</p>
-                    <p className="text-xs text-ds-ink3">{w.bank_name} • {w.account_number}</p>
+                <div key={w.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-medium text-[#161616]">{w.agent_name || w.agent_id}</p>
+                    <p className="truncate text-[13px] text-neutral-500">{w.bank_name} · {w.account_number}</p>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="text-sm font-black tabular-nums">{formatIDR(w.amount)}</p>
-                      <p className="text-2xs font-bold uppercase tracking-[0.18em] text-ds-ink3">{w.status}</p>
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <div className="text-left sm:text-right">
+                      <p className="dt-num text-[14px] font-semibold text-[#161616]">{formatIDR(w.amount)}</p>
+                      <StatusText status={w.status} />
                     </div>
                     <div className="flex gap-2">
-                      <button className="rounded-full border border-ds-border px-3 py-1 text-xs font-bold">Tolak</button>
-                      <button className="rounded-full bg-ds-green px-3 py-1 text-xs font-bold text-ds-on-green">Setujui</button>
+                      <button type="button" className={WS_BTN}>Tolak</button>
+                      <button type="button" className={WS_BTN_PRIMARY}>Setujui</button>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-          <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="border-b border-ds-border px-6 py-4">
-              <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Aksi Cepat</p>
-              <h3 className="text-lg font-black tracking-tight">Finance Tools</h3>
-            </div>
+          </WorkspacePanel>
+
+          <WorkspacePanel title="Aksi cepat" sub="Alat keuangan">
             <div className="grid gap-2 p-4">
               {[
-                { label: 'Komisi Ledger', desc: 'Lihat & filter komisi' },
+                { label: 'Komisi ledger', desc: 'Lihat & filter komisi' },
                 { label: 'Rekonsiliasi Xendit', desc: 'Cocokkan pembayaran' },
-                { label: 'Daftar Penarikan', desc: 'Kelola seluruh penarikan' },
-                { label: 'Laporan Keuangan', desc: 'Export harian/bulanan' },
-                { label: 'Dompet Agen', desc: 'Saldo & mutasi' },
+                { label: 'Daftar penarikan', desc: 'Kelola seluruh penarikan' },
+                { label: 'Laporan keuangan', desc: 'Ekspor harian/bulanan' },
+                { label: 'Dompet agen', desc: 'Saldo & mutasi' },
               ].map(item => (
-                <button key={item.label} className="flex items-center justify-between rounded-2xl border border-ds-border px-4 py-3 text-left transition-all hover:border-ds-green/40 hover:shadow-ds-sm">
-                  <div>
-                    <p className="text-sm font-bold">{item.label}</p>
-                    <p className="text-xs text-ds-ink3">{item.desc}</p>
-                  </div>
-                  <ArrowDownToLine size={14} className="text-ds-ink3" />
+                <button key={item.label} type="button" className={WS_ACTION_ROW}>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium text-[#161616]">{item.label}</span>
+                    <span className="block text-[13px] text-neutral-500">{item.desc}</span>
+                  </span>
+                  <ChevronRight size={16} className="flex-shrink-0 text-neutral-400" aria-hidden />
                 </button>
               ))}
             </div>
-          </div>
+          </WorkspacePanel>
         </div>
       </div>
     </WorkspaceShell>

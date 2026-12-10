@@ -83,10 +83,19 @@ describe('admin light-surface legibility', () => {
 });
 
 describe('admin shared primitives have consumers', () => {
-  it('routes every workspace KPI card through adminUI.AdminKpiCard', () => {
-    const wrapper = readFileSync(join(ADMIN_DIR, 'workspaces/shared/KpiCard.tsx'), 'utf8');
-    expect(wrapper).toMatch(/AdminKpiCard/);
-    // The wrapper adapts; it must not re-implement the card.
-    expect(wrapper).not.toMatch(/rounded-3xl border border-ds-border bg-ds-card/);
+  // v2.17.0: the six role workspaces moved from the AdminKpiCard adapter
+  // (shared/KpiCard.tsx, deleted) to the Terrace metric strip that Command
+  // Center introduced. The invariant is the same: one owner for KPI pixels.
+  it('routes every workspace metric through shared/WorkspaceUI', () => {
+    const WS = ['finance/FinanceDashboard', 'collections/CollectionsDashboard', 'support/BusinessSupportDashboard',
+      'onboarding/AgentOnboardingDashboard', 'marketing/MarketingDashboard', 'insurer/InsurerLiaisonDashboard'];
+    for (const name of WS) {
+      const src = readFileSync(join(ADMIN_DIR, `workspaces/${name}.tsx`), 'utf8');
+      expect(src, name).toMatch(/WorkspaceMetricStrip/);
+      expect(src, name).toMatch(/WorkspaceBand/);
+      // No per-workspace hero gradients or re-implemented KPI cards.
+      expect(src, name).not.toMatch(/radial-gradient/);
+      expect(src, name).not.toMatch(/KpiCard/);
+    }
   });
 });

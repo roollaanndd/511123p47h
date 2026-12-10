@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { UserCheck, UserX, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileSignature, FileWarning, UserCheck, UserPlus, UserX } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
-import KpiCard from '../shared/KpiCard';
+import {
+  PanelCount, PanelEmpty, WorkspaceBand, WorkspaceMetricStrip, WorkspacePanel, WorkspaceRefreshButton, WS_BTN, WS_BTN_PRIMARY,
+} from '../shared/WorkspaceUI';
 import { callGateway } from '../../../../services/db';
 
 interface Props {
@@ -45,97 +47,91 @@ export const AgentOnboardingDashboard: React.FC<Props> = ({ userRole, currentUse
   const withAgreement = pending.filter(a => a.agreement).length;
   const missingDocs = pending.filter(a => !a.ktp_document_url && !a.ktp).length;
 
+  const ready = Math.max(0, pending.length - missingDocs);
+  const check = (ok: boolean, yes: string, no: string) => (
+    <span className={`inline-flex items-center gap-1 ${ok ? 'text-[#135A2D]' : 'text-[#8A5A00]'}`}>
+      {ok ? <CheckCircle2 size={12} strokeWidth={2} aria-hidden /> : <AlertCircle size={12} strokeWidth={2} aria-hidden />}
+      {ok ? yes : no}
+    </span>
+  );
+
   return (
     <WorkspaceShell
       workspace="onboarding"
       userRole={userRole}
       userName={currentUser?.name}
       onLogout={onLogout}
-      actions={
-        <button onClick={load} className="flex h-9 items-center gap-1.5 rounded-full border border-ds-border px-3 text-xs font-bold text-ds-ink3 transition-all hover:text-ds-ink">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">Refresh</span>
-        </button>
-      }
+      actions={<WorkspaceRefreshButton onClick={load} loading={loading} />}
     >
-      <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-[radial-gradient(circle_at_top,_#431407,_#1A0A03)] p-6 text-white">
-          <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-orange-400/10 blur-3xl" />
-          <div className="relative">
-            <p className="text-2xs font-black uppercase tracking-[0.3em] text-orange-300">Agent Onboarding</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Registrasi, KYC & aktivasi agen</h2>
-            <p className="mt-2 max-w-2xl text-sm text-white/70">Tinjau pendaftaran mitra, pastikan dokumen lengkap, lalu aktifkan. Setiap keputusan tercatat dan mitra menerima notifikasi.</p>
-          </div>
-        </div>
+      <div className="animate-fade-in space-y-5">
+        <WorkspaceBand
+          eyebrow="Onboarding agen"
+          title="Aktifkan mitra baru dengan dokumen lengkap"
+          sub="Tinjau pendaftaran mitra, pastikan dokumen lengkap, lalu aktifkan. Setiap keputusan tercatat dan mitra menerima notifikasi."
+          stats={[
+            { label: 'Menunggu review', value: pending.length },
+            { label: 'Siap aktif', value: ready },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Menunggu Review" value={pending.length} sublabel="Pendaftaran baru" iconId="approvals" accent="#F97316" />
-          <KpiCard label="Dengan Perjanjian" value={withAgreement} sublabel="Sudah setuju" iconId="policy" accent="#3B82F6" />
-          <KpiCard label="Dokumen Kurang" value={missingDocs} sublabel="Perlu tindak lanjut" iconId="documents" accent="#F59E0B" />
-          <KpiCard label="Siap Aktif" value={Math.max(0, pending.length - missingDocs)} sublabel="Dokumen lengkap" iconId="agents" accent="#22C55E" />
-        </div>
+        <WorkspaceMetricStrip
+          loading={loading && pending.length === 0}
+          metrics={[
+            { label: 'Menunggu review', value: pending.length, sub: 'Pendaftaran baru', tone: 'sun', Icon: UserPlus, urgent: pending.length > 0 },
+            { label: 'Dokumen kurang', value: missingDocs, sub: 'Perlu tindak lanjut', tone: 'clay', Icon: FileWarning, urgent: missingDocs > 0 },
+            { label: 'Dengan perjanjian', value: withAgreement, sub: 'Sudah setuju', tone: 'forest', Icon: FileSignature },
+            { label: 'Siap aktif', value: ready, sub: 'Dokumen lengkap', tone: 'jade', Icon: UserCheck },
+          ]}
+        />
 
         {error && (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-700 dark:text-rose-200">
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-700">
             {error}
           </div>
         )}
 
-        <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-          <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
-            <div>
-              <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Antrean Verifikasi</p>
-              <h3 className="text-lg font-black tracking-tight">Registrasi Mitra</h3>
-            </div>
-            <span className="rounded-full bg-ds-card2 px-3 py-1 text-xs font-bold text-ds-ink3">{pending.length} pending</span>
-          </div>
-          <div className="divide-y divide-ds-border">
+        <WorkspacePanel title="Registrasi mitra" sub="Antrean verifikasi" action={<PanelCount>{pending.length} menunggu</PanelCount>}>
+          <div className="divide-y divide-[#F0F0F0]">
             {!loading && pending.length === 0 && (
-              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                <UserCheck size={18} className="text-ds-ink3" />
-                <p className="text-sm font-bold">Tidak ada pendaftaran menunggu</p>
-                <p className="text-xs text-ds-ink3">Semua pendaftaran mitra sudah ditinjau.</p>
-              </div>
+              <PanelEmpty Icon={UserCheck} title="Tidak ada pendaftaran menunggu" hint="Semua pendaftaran mitra sudah ditinjau." />
             )}
             {pending.map(a => (
-              <div key={a.id} className="flex flex-col gap-4 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-ds-orange-lt text-sm font-black text-ds-orange">
+              <div key={a.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#EEF6EA] text-[13px] font-semibold text-[#11552A]">
                     {(a.name ?? '?').slice(0, 1).toUpperCase()}
-                  </div>
+                  </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{a.name}</p>
-                    <p className="truncate text-xs text-ds-ink3">{a.email} · {a.agent_code ?? 'Tanpa kode'}</p>
-                    <div className="mt-1 flex flex-wrap gap-2 text-2xs font-bold uppercase tracking-wide">
-                      <span className={a.agreement ? 'text-ds-green' : 'text-ds-amber'}>
-                        {a.agreement ? 'Perjanjian ✓' : 'Perjanjian belum ada'}
-                      </span>
-                      <span className={a.ktp_document_url || a.ktp ? 'text-ds-green' : 'text-ds-amber'}>
-                        {a.ktp_document_url || a.ktp ? 'KTP ✓' : 'KTP kurang'}
-                      </span>
+                    <p className="truncate text-[14px] font-medium text-[#161616]">{a.name}</p>
+                    <p className="truncate text-[13px] text-neutral-500">{a.email} · {a.agent_code ?? 'Tanpa kode'}</p>
+                    <div className="mt-1 flex flex-wrap gap-3 text-[12.5px] font-medium">
+                      {check(!!a.agreement, 'Perjanjian', 'Perjanjian belum ada')}
+                      {check(!!(a.ktp_document_url || a.ktp), 'KTP', 'KTP kurang')}
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 pl-12 lg:pl-0">
                   <button
+                    type="button"
                     disabled={busyId === a.id}
                     onClick={() => decide(a.id, false)}
-                    className="flex items-center gap-1.5 rounded-full border border-ds-border px-4 py-1.5 text-xs font-bold text-ds-red transition-all hover:border-ds-red/40 disabled:opacity-50"
+                    className={`${WS_BTN} !text-[#A13D1B] hover:!border-[#E2704A]/50`}
                   >
-                    <UserX size={12} /> Tolak
+                    <UserX size={13} aria-hidden /> Tolak
                   </button>
                   <button
+                    type="button"
                     disabled={busyId === a.id}
                     onClick={() => decide(a.id, true)}
-                    className="flex items-center gap-1.5 rounded-full bg-ds-green px-4 py-1.5 text-xs font-bold text-ds-on-green transition-all hover:opacity-90 disabled:opacity-50"
+                    className={WS_BTN_PRIMARY}
                   >
-                    <UserCheck size={12} /> Verifikasi
+                    <UserCheck size={13} aria-hidden /> Verifikasi
                   </button>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </WorkspacePanel>
       </div>
     </WorkspaceShell>
   );
