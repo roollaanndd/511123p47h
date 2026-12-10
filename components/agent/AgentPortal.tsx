@@ -51,6 +51,7 @@ import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { SectionLabel } from '../shared/cards';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { AgentInstallNudge } from './AgentInstallNudge';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -625,6 +626,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {showOnboarding && agreementOk && (
         <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
+      {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
+      {agreementOk && !showOnboarding && <AgentInstallNudge userId={agent?.id} lang={lang} />}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar

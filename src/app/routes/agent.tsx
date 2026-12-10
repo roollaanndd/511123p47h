@@ -24,7 +24,7 @@ export const AgentRoutes: React.FC<AppRouteProps> = ({
 
   return (
     <>
-      <InstallPrompt lang={lang} />
+      <InstallPrompt lang={lang} offerInstall={false} />
       <PortalErrorBoundary onReset={onLogout}>
         <Suspense fallback={<PortalLoader />}>
           <AgentPortal agent={agentWithSupabaseId} onLogout={onLogout} lang={lang} />

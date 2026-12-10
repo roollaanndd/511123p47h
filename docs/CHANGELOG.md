@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.17.0 - 2026-12-10
+
+### Apps Mitra: ajakan pasang aplikasi di HP (wajib-lunak)
+
+- **Kebijakan**: pemasangan untuk mitra terdaftar dibuat *wajib-lunak*, bukan gerbang keras. Di iOS, aplikasi dari Safari punya penyimpanan sendiri sehingga tab Safari tidak pernah tahu aplikasinya sudah terpasang; gerbang keras akan mengunci mitra yang sudah patuh. Kepatuhan diukur dari `sp_users.app_downloaded_at` (sudah ada sejak v2.9.16).
+- **Lembar otomatis** (`components/agent/AgentInstallNudge.tsx`): muncul setelah perjanjian dan onboarding selesai, lalu diulang 1 → 3 → 7 hari sampai terpasang. Diam di desktop, di aplikasi terpasang, dan bila server mencatat akun ini sudah memasang.
+- **Kartu Beranda** "Pasang Apps Mitra di HP": tetap tampil di ponsel sampai terpasang; satu ketukan di Android bila Chrome menyerahkan prompt, selain itu panduan bergambar.
+- **Panduan bergambar** (`components/shared/InstallArt.tsx`, `InstallAppSheet`): satu langkah per layar dengan ilustrasi SVG bagian layar yang diketuk. iOS mengenali Safari 26 (Bagikan pindah ke menu ⋯, sakelar "Buka sebagai Apl Web") dan versi lama; Android memakai menu ⋮ → "Instal aplikasi"; browser dalam aplikasi diarahkan "Buka di browser". Mitra iOS diingatkan untuk masuk sekali lagi di aplikasinya.
+- **Perbaikan**: ajakan pasang generik di `/agapps` tidak lagi muncul di atas gerbang perjanjian dan onboarding (`InstallPrompt offerInstall={false}`).
+- Logika keputusan murni di `services/agentInstall.ts`, diuji di `services/__tests__/agentInstall.test.ts`.
+
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar

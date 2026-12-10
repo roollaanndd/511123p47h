@@ -44,9 +44,15 @@ function compareVersions(a: string, b: string): number {
 
 interface Props {
   lang: string | 'EN' | 'ID';
+  /**
+   * false = only the update notice. Apps Mitra owns its own install ask
+   * (components/agent/AgentInstallNudge.tsx), which waits for onboarding and
+   * the agreement gate — this generic one would pop over both.
+   */
+  offerInstall?: boolean;
 }
 
-const InstallPrompt: React.FC<Props> = ({ lang }) => {
+const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true }) => {
   const en = String(lang).toUpperCase() === 'EN';
   const t = (id: string, enStr: string) => (en ? enStr : id);
 
@@ -70,7 +76,7 @@ const InstallPrompt: React.FC<Props> = ({ lang }) => {
   // actionable — which may be well after mount, since the browser decides when
   // it is ready to offer an install.
   useEffect(() => {
-    if (askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
+    if (!offerInstall || askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
 
     // 'native' = one tap. 'ios-safari' = no install API exists on iOS, so the
     // guided sheet is the only route there — and without this prompt an iPhone
@@ -80,7 +86,7 @@ const InstallPrompt: React.FC<Props> = ({ lang }) => {
     askedRef.current = true;
     const id = setTimeout(() => setShowInstall(true), 1500);
     return () => clearTimeout(id);
-  }, [installed, canPrompt, method]);
+  }, [offerInstall, installed, canPrompt, method]);
 
   const closeInstall = () => { snoozeInstallOffer(); setShowInstall(false); };
 
