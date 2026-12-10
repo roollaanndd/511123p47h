@@ -159,7 +159,7 @@ const AgentHome: React.FC<Props> = ({
   const monthCommission = stats.totalCommissionMonth ?? 0;
 
   return (
-    <div className="space-y-7 pb-6 pt-1">
+    <div className="space-y-6 pb-6 pt-1">
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">

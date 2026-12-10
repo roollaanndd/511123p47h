@@ -117,7 +117,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
     <div className="min-h-screen pb-28">
 
       {/* Page header — hero banner */}
-      <div className="px-5 pt-3">
+      <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Leaderboard', 'Papan Peringkat')}
@@ -136,11 +136,11 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         </AgentHero>
       </div>
 
-      <div className="px-4 py-5 max-w-lg mx-auto space-y-4">
+      <div className="px-4 pt-5 pb-5 max-w-lg mx-auto space-y-5">
 
         {/* Monthly Target Card with circular progress */}
-        <div className="sp-glass rounded-[2rem] p-5">
-          <p className="text-[10px] font-bold text-ds-ink3 uppercase tracking-widest mb-4">
+        <div className="sp-glass rounded-[20px] p-4">
+          <p className="text-[0.9375rem] font-bold text-ds-ink mb-4">
             {t('My Monthly Target', 'Target Bulanan Saya')}
           </p>
           <div className="flex items-center gap-5">
@@ -148,19 +148,19 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
               <CircularProgress value={progress} size={110} color={color} />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="font-black text-xl leading-none text-ds-ink">{Math.round(progress)}%</span>
-                <span className="text-[9px] text-ds-ink3 font-bold uppercase tracking-widest mt-0.5">
+                <span className="text-2xs text-ds-ink3 font-bold mt-0.5">
                   {t('done', 'tercapai')}
                 </span>
               </div>
             </div>
             <div className="flex-1 space-y-2">
               <div>
-                <p className="text-[10px] text-ds-ink3 font-bold uppercase tracking-widest">{t('Earned', 'Komisi Bulan Ini')}</p>
-                <p className="font-black text-xl tracking-tight text-ds-ink">{formatIDR(myCommission)}</p>
+                <p className="text-2xs text-ds-ink3 font-bold">{t('Earned', 'Komisi Bulan Ini')}</p>
+                <p className="ag-num font-black text-xl tracking-tight text-ds-ink">{formatIDR(myCommission)}</p>
               </div>
               <div>
-                <p className="text-[10px] text-ds-ink3 font-bold uppercase tracking-widest">{t('Target', 'Target')}</p>
-                <p className="font-bold text-sm text-ds-ink2">{formatIDR(MONTHLY_TARGET)}</p>
+                <p className="text-2xs text-ds-ink3 font-bold">{t('Target', 'Target')}</p>
+                <p className="ag-num font-bold text-sm text-ds-ink2">{formatIDR(MONTHLY_TARGET)}</p>
               </div>
               {myTier && (
                 <div
@@ -168,7 +168,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   style={{ background: tint(color, '14'), borderColor: tint(color, '33') }}
                 >
                   {myTier.emoji && <span className="text-sm">{myTier.emoji}</span>}
-                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color }}>
+                  <span className="text-2xs font-black" style={{ color }}>
                     {myTier.name}
                   </span>
                 </div>
@@ -178,10 +178,10 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         </div>
 
         {/* My Rank Card */}
-        <div className="rounded-[2rem] border p-5 shadow-ds-sm" style={{ background: tint(color, '0d'), borderColor: tint(color, '33') }}>
+        <div className="rounded-[20px] border p-4 shadow-ds-sm" style={{ background: tint(color, '0d'), borderColor: tint(color, '33') }}>
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color }}>
+              <p className="text-2xs font-black mb-1" style={{ color }}>
                 {t('My Rank', 'Peringkat Saya')}
               </p>
               {myRank ? (
@@ -212,8 +212,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         {/* Tier legend — dynamic, admin-configured; default tier excluded so
             apps match the admin Agents summary (AdminViews) one-for-one. */}
         {upgradeTiers.length > 0 && (
-          <div className="sp-glass rounded-[2rem] p-5">
-            <p className="text-[10px] font-bold text-ds-ink3 uppercase tracking-widest mb-3">
+          <div className="sp-glass rounded-[20px] p-4">
+            <p className="text-[0.9375rem] font-bold text-ds-ink mb-3">
               {t('Tier Requirements', 'Syarat Tier')}
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -231,10 +231,10 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   >
                     <div className="flex items-center gap-1.5">
                       {tierDef.emoji && <span className="text-sm">{tierDef.emoji}</span>}
-                      <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: tierDef.color }}>{tierDef.name}</span>
+                      <span className="text-2xs font-black" style={{ color: tierDef.color }}>{tierDef.name}</span>
                       {active && <Star size={10} style={{ color: tierDef.color }} className="ml-auto" fill="currentColor" />}
                     </div>
-                    <p className="text-[10px] font-bold mt-0.5 opacity-70" style={{ color: tierDef.color }}>{thresholdLabel(tierDef, lang)}</p>
+                    <p className="text-2xs font-bold mt-0.5 opacity-70" style={{ color: tierDef.color }}>{thresholdLabel(tierDef, lang)}</p>
                   </div>
                 );
               })}
@@ -243,21 +243,21 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         )}
 
         {/* Top Agents Leaderboard List */}
-        <div className="sp-glass rounded-[2rem] overflow-hidden">
-          <div className="px-5 pt-5 pb-3 flex items-center justify-between">
-            <p className="text-[10px] font-bold text-ds-ink3 uppercase tracking-widest">
+        <div className="sp-glass rounded-[20px] overflow-hidden">
+          <div className="px-4 pt-4 pb-3 flex items-center justify-between">
+            <p className="text-[0.9375rem] font-bold text-ds-ink">
               {t('Top Partners', 'Mitra Terbaik')}
             </p>
             <div className="flex items-center gap-1 text-ds-ink2">
               <TrendingUp size={14} />
-              <span className="text-[10px] font-black uppercase tracking-widest">
+              <span className="text-2xs font-black">
                 {t('This Month', 'Bulan Ini')}
               </span>
             </div>
           </div>
 
           {loading ? (
-            <div className="px-5 pb-5 space-y-3">
+            <div className="px-4 pb-4 space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="h-14 bg-ds-card2 rounded-2xl animate-pulse" />
               ))}
@@ -282,7 +282,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                 return (
                   <div
                     key={entry.agent_id}
-                    className={`flex items-center gap-3 px-5 py-3 transition-colors ${
+                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${
                       isMe ? 'bg-brand-50 dark:bg-brand-500/15' : rank === 1 ? 'bg-ds-navy' : 'bg-ds-card'
                     }`}
                   >
@@ -305,25 +305,25 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                       }`}>
                         {entry.agent_name}
                         {isMe && (
-                          <span className="ml-1 text-[10px] font-bold opacity-70">
+                          <span className="ml-1 text-2xs font-bold opacity-70">
                             {t('(You)', '(Kamu)')}
                           </span>
                         )}
                       </p>
                       <div className="flex items-center gap-1.5">
                         {entry.agent_code && (
-                          <span className={`text-[9px] font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{entry.agent_code}</span>
+                          <span className={`text-2xs font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{entry.agent_code}</span>
                         )}
-                        {entryTier?.emoji && <span className="text-[9px]">{entryTier.emoji}</span>}
+                        {entryTier?.emoji && <span className="text-2xs">{entryTier.emoji}</span>}
                       </div>
                     </div>
 
                     {/* Commission */}
                     <div className="text-right flex-shrink-0">
-                      <p className={`text-sm font-bold font-mono ${rank === 1 ? 'text-white' : 'text-ds-ink'}`}>
+                      <p className={`text-sm font-bold ag-num ${rank === 1 ? 'text-white' : 'text-ds-ink'}`}>
                         {formatIDR(entry.total_commission)}
                       </p>
-                      <p className={`text-[9px] font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{t('commission', 'komisi')}</p>
+                      <p className={`text-2xs font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{t('commission', 'komisi')}</p>
                     </div>
                   </div>
                 );

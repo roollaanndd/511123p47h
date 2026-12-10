@@ -49,11 +49,11 @@ import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
-import { SectionLabel } from '../shared/cards';
 import { needsOnboarding } from '../onboardingState';
 import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
+import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -96,6 +96,21 @@ const LOCKED_WHILE_PENDING: Record<string, string> = {
 };
 
 // Polis tab: order tracking + quote builder toggle
+/**
+ * Layar yang dibuka dari menu atas tidak punya tab sendiri di dock. Seperti
+ * aplikasi native, indikator dock tetap menunjuk tab induknya supaya mitra
+ * selalu tahu sedang berada di bagian mana (v2.17.1).
+ */
+const DOCK_PARENT: Record<string, string> = {
+  clients: 'home',
+  claims: 'home',
+  renewals: 'home',
+  network: 'home',
+  leaderboard: 'home',
+  endorsements: 'home',
+  wallet: 'commission',
+};
+
 const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
   /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */
@@ -115,13 +130,21 @@ const PolicyAndQuotes: React.FC<{
     );
   }
   return (
-    <div className="space-y-4 pb-8">
-      <div className="px-5 pt-5">
-        <SectionLabel action={pendingVerification ? undefined : { label: '+ Buat Penawaran', onClick: () => setShowQuoteBuilder(true) }}>
-          Polis &amp; Penawaran
-        </SectionLabel>
-      </div>
-      <div className="px-5">
+    <div className="space-y-3 pb-8 pt-4">
+      {/* Judul "Polis & Penawaran" sudah ada di bilah atas; di sini cukup aksinya. */}
+      {!pendingVerification && (
+        <div className="flex justify-end px-4">
+          <button
+            type="button"
+            onClick={() => setShowQuoteBuilder(true)}
+            className="ag-btn ag-btn--primary ag-btn--sm ag-press"
+          >
+            <AgIcon name="plus" size={16} strokeWidth={2.4} />
+            Buat Penawaran
+          </button>
+        </div>
+      )}
+      <div className="px-4">
         <AgentOrderStatus agentId={agentId} lang={lang} />
       </div>
     </div>
@@ -270,6 +293,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       setLoading(false);
     }
   };
+
+  // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,
+  // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
+  useEffect(() => claimPortalViewportLock(), []);
 
   useEffect(() => { loadData(); }, [agent?.id]);
 
@@ -720,6 +747,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       <AgDock
         tabs={TABS}
         activeId={activeTab}
+        indicatorId={DOCK_PARENT[activeTab]}
         onSelect={handleTabChange}
         lockedIds={pendingVerification ? Object.keys(LOCKED_WHILE_PENDING) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}

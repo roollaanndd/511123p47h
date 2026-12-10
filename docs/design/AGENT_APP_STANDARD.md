@@ -26,6 +26,9 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 | R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, plus nada kategori sun/clay/jade/plum dari `agent-terrace.css`; kanvas `#F5F5F3` dengan pita kepala per layar (Beranda dan Profil: pita hutan); kartu konten putih; tanpa biru. Diubah v2.15.0 atas permintaan pemilik, lihat `AGENT_VISUAL_REFRESH.md` | Token `--agt-*`, `--sp-forest`, `--sp-leaf`; screenshot 13 layar terang dan gelap |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
+| R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
+| R12 | Dock selalu menunjukkan posisi: tab aktif punya pil tint di belakang ikon + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
+| R13 | Radius: kartu 20 px, kolom/tombol 12 px, chip penuh. Tidak ada kotak bersudut tajam | Screenshot 12 layar |
 
 ## 3. Urutan Beranda (baku)
 
