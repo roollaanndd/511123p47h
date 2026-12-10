@@ -58,3 +58,26 @@ bila volume harian rutin di atas 100.
 - Admin → Insurer → pastikan `pic_email`/`admin_email` terisi, lalu coba
   "Masuk dengan email" di `/insurerapp`.
 - Resend dashboard → Emails: kiriman terlihat dengan status `Delivered`.
+
+## C. Email CRM & email Auth (v2.11.0)
+
+**Email aplikasi** (selamat datang, persetujuan polis, pembayaran, reset PIN,
+kode insurer, pengingat, kampanye) dikelola di **Admin → AI & Pathy → Email CRM**.
+Isi bawaan ada di `supabase/functions/_shared/emailCatalog.ts`; perubahan dari
+dashboard disimpan di `sp_website_config` (`email_crm_config`). Riwayat dan kuota
+memakai tabel `sp_email_log` (migrasi `20261211_email_crm.sql`, harus diterapkan
+manual — lihat `docs/DATABASE_STATE.md`). Secret `RESEND_API_KEY` harus ada di
+Supabase (Edge Functions → Secrets).
+
+**Email Auth** (reset kata sandi, konfirmasi pendaftaran, magic link, ubah email,
+undangan) dirender Supabase Auth, bukan Email CRM:
+1. Supabase → Authentication → **SMTP Settings**: host `smtp.resend.com`, port 465,
+   username `resend`, password = API key Resend, pengirim `security@myinsurepath.com`
+   (atau jalankan workflow `setup-resend-domain.yml` dengan `configure_auth_smtp`).
+2. Tempel isi `supabase/templates/email/*.html` ke **Authentication → Email
+   Templates** (`node scripts/check-email-templates.mjs` mencetak nilainya).
+Tanpa SMTP sendiri Supabase hanya mengirim ±2 email/jam dari alamat bawaan.
+
+Batas Resend gratis (100/hari, 3.000/bulan) dihitung semua email, termasuk balasan
+manual dan email masuk. Email CRM menahan email non-keamanan setelah batas harian
+SurePath (bawaan 90) tercapai.

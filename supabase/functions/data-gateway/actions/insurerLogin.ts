@@ -17,8 +17,8 @@
 //  - Kode dikonsumsi lewat UPDATE bersyarat (consumed_at IS NULL) sehingga dua
 //    verifikasi serentak tidak bisa sama-sama menerbitkan sesi.
 import type { GatewayContext, ActionResult } from './types.ts';
-import { sendEmail, emailConfigFor } from '../../_shared/email.ts';
-import { renderEmail, tokenBlock, paragraphBlock } from '../../_shared/emailLayout.ts';
+import { emailConfigFor } from '../../_shared/email.ts';
+import { sendCatalogEmail } from '../../_shared/emailNotify.ts';
 import {
   normalizeEmail, normalizeCode, newLoginCode, newSalt, hashLoginCode, sha256Hex,
   checkLoginCode, LOGIN_CODE_TTL_MS, LOGIN_CODE_MAX_ATTEMPTS,
@@ -87,26 +87,18 @@ export async function handleInsurerLoginAction(action: string, ctx: GatewayConte
               if (isMissingTable(insErr.message)) { await padTo(started); return json({ error: UNAVAILABLE }, 503); }
               throw insErr;
             }
-            const html = renderEmail({
-              title: 'Kode masuk Insurer Portal',
-              preheader: `Kode masuk SurePath Anda: ${code}`,
-              eyebrow: 'Insurer Portal',
-              heading: 'Kode masuk Anda',
-              intro: `Gunakan kode ini untuk masuk ke Insurer Portal SurePath sebagai ${String(match.name ?? 'mitra asuransi')}.`,
-              blocks: [
-                tokenBlock(code),
-                paragraphBlock('Kode berlaku 10 menit dan hanya bisa dipakai sekali.'),
-              ],
-              note: 'Tidak meminta kode ini? Abaikan email ini — tidak ada yang bisa masuk tanpa kode di atas.',
-            });
             try {
-              await sendEmail(cfg, {
-                to: email,
-                subject: `${code} adalah kode masuk SurePath Anda`,
-                html,
-                flow: 'insurer-login',
+              // v2.11.0: isi dari katalog Email CRM (`insurer-login-code`, terkunci).
+              const sent = await sendCatalogEmail({
+                db, resendKey: RESEND_KEY, key: 'insurer-login-code', to: email,
+                vars: {
+                  nama_insurer: String(match.name ?? 'mitra asuransi'),
+                  kode: code,
+                  menit: String(Math.round(LOGIN_CODE_TTL_MS / 60000)),
+                },
                 idempotencyKey: `insurer-login:${row.id}`,
               });
+              if (!sent.ok) throw new Error('send_failed');
               logActivity(String(match.id), null, 'LOGIN_CODE_SENT', {});
             } catch (err) {
               console.error('[insurer-login] kirim gagal', (err as { status?: number })?.status ?? 0);

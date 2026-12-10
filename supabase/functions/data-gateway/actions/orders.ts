@@ -3,8 +3,7 @@
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
 import type { GatewayContext, ActionResult } from './types.ts';
 import { findClientIdByEmail } from './clientLink.ts';
-import { sendEmailSafe, emailConfigFor } from '../../_shared/email.ts';
-import { renderEmail, dataTableBlock, buttonBlock } from '../../_shared/emailLayout.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
@@ -136,34 +135,20 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Send email via Resend
         if (insurerEmail && RESEND_KEY) {
-          const esc = (s: string) => s.replace(/[&<>"']/g, (c) =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-          const subject = `Pengajuan Polis Baru: ${order.order_number} - ${order.client_name}`;
-          const html = renderEmail({
-            title: `Pengajuan polis baru ${order.order_number}`,
-            preheader: `${order.order_number} menunggu review.`,
-            eyebrow: 'Review pengajuan',
-            heading: 'Terdapat pengajuan polis baru',
-            intro: `Kepada ${esc(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung'))}, berikut pengajuan yang perlu ditinjau.`,
-            blocks: [
-              dataTableBlock([
-                { label: 'No. order', value: esc(order.order_number) },
-                { label: 'Nasabah', value: esc(order.client_name) },
-                { label: 'Produk', value: esc(order.product_name) },
-                { label: 'Total premi', value: premiumFmt, emphasis: true },
-              ]),
-              buttonBlock(reviewUrl, 'Review pengajuan ini'),
-            ],
-            note: 'Tautan review berlaku 7 hari. Di sana Anda dapat menyetujui, meminta informasi tambahan, atau menolak pengajuan.',
-          });
-          // audit 2026-11-19: satu jalur email (_shared/email.ts).
-          // Tetap tanpa await seperti sebelumnya; kegagalan dicatat tanpa PII.
-          void sendEmailSafe(emailConfigFor(RESEND_KEY), {
-            to: insurerEmail,
-            subject,
-            html,
+          // v2.11.0: isi dari katalog Email CRM (`insurer-review`). Tetap tanpa
+          // await; sendCatalogEmail tidak pernah melempar. Penerima insurer
+          // bersifat operasional, jadi tidak dihentikan oleh batas harian.
+          void sendCatalogEmail({
+            db, resendKey: RESEND_KEY, key: 'insurer-review', to: insurerEmail,
+            vars: {
+              nama_pic: String(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung')),
+              no_order: String(order.order_number ?? ''),
+              nasabah: String(order.client_name ?? ''),
+              produk: String(order.product_name ?? ''),
+              premi: premiumFmt,
+              review_url: reviewUrl,
+            },
             idempotencyKey: `insurer-review:${order.order_number}`,
-            tags: [{ name: 'flow', value: 'insurer-review' }],
           });
         }
 
@@ -281,7 +266,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Fetch current row for notification targeting
         const { data: current } = await db.from('sp_policy_orders')
-          .select('id, agent_id, client_name, client_phone, order_number, status, total_premium, policy_number')
+          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number')
           .eq('id', String(params.order_id))
           .maybeSingle();
 
@@ -345,6 +330,50 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 ? `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${cur.client_name ?? 'Nasabah'}, polis untuk pesanan *${cur.order_number ?? ''}*${policyNo ? ` (No. Polis: *${policyNo}*)` : ''} kini resmi aktif. Anda dapat mengunduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`
                 : `✅ *Pengajuan Polis Disetujui*\n\nHalo ${cur.client_name ?? 'Nasabah'}, pengajuan asuransi Anda (${cur.order_number ?? ''}) telah disetujui dan sedang dalam proses penerbitan polis.\n\nPT Ruang Proteksi Indonesia`,
             });
+          }
+
+          // v2.11.0 Email CRM: kabar status lewat email (tidak menunggu, tidak pernah gagal).
+          // Template dapat dimatikan/diedit admin di Email CRM.
+          if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
+            const custKey = s === 'ISSUED' ? 'policy-issued' : s === 'APPROVED' ? 'policy-approved' : 'order-rejected';
+            if (cur.client_email) {
+              void sendCatalogEmail({
+                db, resendKey: RESEND_KEY, key: custKey, to: String(cur.client_email),
+                vars: {
+                  nama: firstName(cur.client_name),
+                  no_order: String(cur.order_number ?? ''),
+                  no_polis: policyNo,
+                  produk: String(cur.product_name ?? ''),
+                  catatan: String(params.reviewer_notes ?? '').slice(0, 300),
+                  app_url: 'https://myinsurepath.com',
+                },
+                idempotencyKey: `order-${s.toLowerCase()}:${cur.id}`,
+              });
+            }
+            if (cur.agent_id) {
+              void (async () => {
+                try {
+                  const { data: ag } = await db.from('sp_users').select('name, email').eq('id', String(cur.agent_id)).maybeSingle();
+                  if (!ag?.email) return;
+                  await sendCatalogEmail({
+                    db, resendKey: RESEND_KEY, key: 'agent-order-update', to: String(ag.email),
+                    vars: {
+                      nama: firstName(ag.name, 'Mitra'),
+                      nasabah: String(cur.client_name ?? ''),
+                      no_order: String(cur.order_number ?? ''),
+                      status: newLabel,
+                      catatan: s === 'ISSUED' && policyNo
+                        ? `Polis terbit dengan nomor ${policyNo}.`
+                        : s === 'REJECTED' && params.reviewer_notes
+                          ? `Catatan penanggung: ${String(params.reviewer_notes).slice(0, 300)}`
+                          : `Order ${cur.order_number ?? ''} kini berstatus ${newLabel}.`,
+                      portal_url: 'https://myinsurepath.com/agapps',
+                    },
+                    idempotencyKey: `agent-order-${s.toLowerCase()}:${cur.id}`,
+                  });
+                } catch { /* email tidak boleh mengganggu update status */ }
+              })();
+            }
           }
 
           // For REJECTED/CANCELLED, also insert an admin notification so it shows up in the operations feed

@@ -1,0 +1,579 @@
+// emailCatalog.ts — katalog template email SurePath (v2.11.0).
+//
+// Satu sumber untuk SEMUA email transaksional dan kampanye: isi, nada, variabel,
+// dan pemicunya. Admin dapat mengubah teks (subjek, judul, pembuka, paragraf,
+// tombol, catatan) dan menyalakan/mematikan template lewat Email CRM; struktur
+// (tabel data, kode OTP, tautan tombol) tetap milik kode supaya email tidak
+// bisa dirusak dari dashboard.
+//
+// Kontrak:
+//   - modul ini MURNI (tanpa Deno/Node API) supaya bisa diuji vitest;
+//   - teks dari admin dianggap teks biasa: di-escape SEBELUM variabel
+//     disisipkan, hanya `**tebal**` yang diubah menjadi <strong>;
+//   - nilai variabel selalu di-escape; subjek dibersihkan dari CR/LF;
+//   - tombol hanya dirender bila URL-nya https://;
+//   - template `locked` (kode OTP/keamanan) tidak bisa dimatikan.
+//
+// Nada penulisan: hangat, jelas, tidak berlebihan. Satu hal utama per email,
+// kalimat pendek, "Anda" (bukan "kamu"), tanpa emoji dan tanpa seruan berlebih.
+
+import {
+  renderEmail, paragraphBlock, buttonBlock, calloutBlock, tokenBlock, dataTableBlock,
+} from './emailLayout.ts';
+
+// Salinan lokal (bukan impor dari email.ts) supaya modul ini bebas Deno dan
+// lolos tsc/vitest di sisi Node.
+const escapeHtml = (s: string): string =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+
+export type EmailAudience = 'Nasabah' | 'Agen' | 'Insurer' | 'Pengguna';
+export type EmailCategory = 'Akun' | 'Keamanan' | 'Polis' | 'Keuangan' | 'Pengingat' | 'Kampanye';
+
+export interface EmailVarDef { key: string; label: string; sample: string }
+
+export interface EmailTemplateText {
+  subject: string;
+  preheader: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  body: string[];
+  callout: string;
+  ctaLabel: string;
+  note: string;
+}
+
+export interface EmailTemplateDef {
+  key: string;
+  name: string;
+  description: string;
+  audience: EmailAudience;
+  category: EmailCategory;
+  /** Kapan email ini dikirim, dalam bahasa admin. */
+  trigger: string;
+  /** Alur pengirim (lihat FLOW_FROM di email.ts). */
+  flow: string;
+  /** Tidak boleh dimatikan (kode OTP/keamanan). */
+  locked: boolean;
+  vars: EmailVarDef[];
+  /** Variabel yang dirender sebagai kode besar. */
+  tokenVar?: string;
+  /** Variabel berisi URL tombol. Tanpa ini tidak ada tombol. */
+  ctaUrlVar?: string;
+  /** Tabel data: label tetap, nilai dari variabel. */
+  rows?: Array<{ label: string; var: string; emphasis?: boolean }>;
+  /** Email singkat berisi kode tidak memakai salam penutup. */
+  signoff?: boolean;
+  defaults: EmailTemplateText;
+}
+
+export type EmailTemplateOverride = Partial<EmailTemplateText> & { enabled?: boolean };
+
+const APP = 'https://myinsurepath.com';
+
+const v = (key: string, label: string, sample: string): EmailVarDef => ({ key, label, sample });
+
+const NAME = v('nama', 'Nama penerima', 'Rina');
+
+export const EMAIL_CATALOG: EmailTemplateDef[] = [
+  // ── Akun ──────────────────────────────────────────────────────────────────
+  {
+    key: 'welcome-customer',
+    name: 'Selamat datang · Nasabah',
+    description: 'Sambutan hangat untuk nasabah baru, satu kali per akun.',
+    audience: 'Nasabah', category: 'Akun', flow: 'welcome', locked: false,
+    trigger: 'Pertama kali nasabah masuk ke akun barunya.',
+    vars: [NAME, v('app_url', 'Tautan aplikasi', APP)],
+    ctaUrlVar: 'app_url',
+    defaults: {
+      subject: 'Selamat datang di SurePath, {{nama}}',
+      preheader: 'Akun Anda sudah aktif. Ini yang bisa Anda lakukan lebih dulu.',
+      eyebrow: 'Selamat datang',
+      heading: 'Halo {{nama}}, selamat datang!',
+      intro: 'Terima kasih sudah memilih SurePath. Akun Anda sudah aktif, dan mengurus asuransi kini bisa lebih sederhana.',
+      body: [
+        '**Simpan semua polis di satu tempat.** Polis dan dokumen Anda bisa dibuka kapan saja dari aplikasi.',
+        '**Hitung premi dengan cepat.** Bandingkan produk, lalu ajukan polis langsung dari ponsel Anda.',
+      ],
+      callout: 'Demi keamanan, SurePath tidak pernah meminta kata sandi atau kode lewat email.',
+      ctaLabel: 'Buka SurePath',
+      note: '',
+    },
+  },
+  {
+    key: 'welcome-agent',
+    name: 'Selamat datang · Mitra agen',
+    description: 'Sambutan untuk mitra agen baru beserta dua langkah awal.',
+    audience: 'Agen', category: 'Akun', flow: 'welcome', locked: false,
+    trigger: 'Pertama kali mitra masuk ke akun barunya.',
+    vars: [NAME, v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
+    ctaUrlVar: 'portal_url',
+    defaults: {
+      subject: 'Selamat bergabung di SurePath, {{nama}}',
+      preheader: 'Akun mitra Anda aktif. Mulai dari dua langkah ini.',
+      eyebrow: 'Mitra SurePath',
+      heading: 'Selamat bergabung, {{nama}}!',
+      intro: 'Akun mitra Anda sudah aktif. Dua langkah berikut akan membuat Anda siap bertransaksi.',
+      body: [
+        '**1. Lengkapi profil mitra.** Data diri dan rekening dipakai untuk pencairan komisi.',
+        '**2. Buat order pertama.** Pantau statusnya dari portal agen sampai polis terbit.',
+      ],
+      callout: 'Komisi dicatat otomatis setiap pembayaran nasabah diterima.',
+      ctaLabel: 'Buka portal agen',
+      note: '',
+    },
+  },
+  {
+    key: 'agent-verified',
+    name: 'Akun mitra terverifikasi',
+    description: 'Kabar baik setelah tim SurePath selesai memverifikasi mitra.',
+    audience: 'Agen', category: 'Akun', flow: 'welcome', locked: false,
+    trigger: 'Admin menyetujui verifikasi akun mitra.',
+    vars: [NAME, v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
+    ctaUrlVar: 'portal_url',
+    defaults: {
+      subject: 'Akun mitra Anda sudah terverifikasi',
+      preheader: 'Anda kini bisa bertransaksi penuh dan menerima komisi.',
+      eyebrow: 'Verifikasi akun',
+      heading: 'Selamat {{nama}}, akun Anda terverifikasi',
+      intro: 'Tim kami sudah memeriksa data Anda dan semuanya lengkap. Akun mitra Anda kini aktif sepenuhnya.',
+      body: ['Mulai sekarang Anda dapat membuat penawaran, mengajukan polis, dan menerima komisi penuh dari aplikasi SurePath.'],
+      callout: '',
+      ctaLabel: 'Mulai bertransaksi',
+      note: '',
+    },
+  },
+
+  // ── Keamanan ──────────────────────────────────────────────────────────────
+  {
+    key: 'pin-reset',
+    name: 'Kode reset PIN agen',
+    description: 'Kode 6 digit untuk membuat PIN agen baru. Selalu aktif.',
+    audience: 'Agen', category: 'Keamanan', flow: 'pin-reset', locked: true,
+    trigger: 'Mitra meminta reset PIN dari portal agen.',
+    vars: [NAME, v('kode', 'Kode 6 digit', '482915'), v('menit', 'Masa berlaku (menit)', '10')],
+    tokenVar: 'kode', signoff: false,
+    defaults: {
+      subject: 'Kode reset PIN SurePath Anda',
+      preheader: 'Kode berlaku {{menit}} menit. Jangan dibagikan kepada siapa pun.',
+      eyebrow: 'Keamanan akun',
+      heading: 'Kode untuk mengatur ulang PIN',
+      intro: 'Halo {{nama}}, gunakan kode berikut untuk membuat PIN agen yang baru.',
+      body: ['Kode berlaku {{menit}} menit dan hanya bisa dipakai sekali. Demi keamanan, jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari SurePath.'],
+      callout: '',
+      ctaLabel: '',
+      note: 'Tidak merasa meminta reset PIN? Abaikan email ini. PIN Anda yang lama tetap aman.',
+    },
+  },
+  {
+    key: 'insurer-login-code',
+    name: 'Kode masuk Insurer Portal',
+    description: 'Kode 6 digit untuk masuk ke Insurer Portal lewat email terdaftar. Selalu aktif.',
+    audience: 'Insurer', category: 'Keamanan', flow: 'insurer-login', locked: true,
+    trigger: 'PIC asuransi meminta kode masuk di halaman login Insurer.',
+    vars: [v('nama_insurer', 'Nama perusahaan asuransi', 'Zurich Asuransi Indonesia'), v('kode', 'Kode 6 digit', '739204'), v('menit', 'Masa berlaku (menit)', '10')],
+    tokenVar: 'kode', signoff: false,
+    defaults: {
+      subject: '{{kode}} adalah kode masuk SurePath Anda',
+      preheader: 'Kode masuk Insurer Portal: {{kode}}. Berlaku {{menit}} menit.',
+      eyebrow: 'Insurer Portal',
+      heading: 'Kode masuk Anda',
+      intro: 'Gunakan kode ini untuk masuk ke Insurer Portal SurePath sebagai {{nama_insurer}}.',
+      body: ['Kode berlaku {{menit}} menit dan hanya bisa dipakai sekali.'],
+      callout: '',
+      ctaLabel: '',
+      note: 'Tidak merasa meminta kode ini? Abaikan email ini. Tidak ada yang bisa masuk tanpa kode di atas.',
+    },
+  },
+
+  // ── Polis ─────────────────────────────────────────────────────────────────
+  {
+    key: 'insurer-review',
+    name: 'Pengajuan polis menunggu persetujuan',
+    description: 'Permintaan persetujuan ke PIC asuransi, lengkap dengan tautan review.',
+    audience: 'Insurer', category: 'Polis', flow: 'insurer-review', locked: false,
+    trigger: 'Order dikirim ke penanggung untuk ditinjau.',
+    vars: [
+      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      v('premi', 'Total premi', 'Rp 4.850.000'), v('review_url', 'Tautan review', `${APP}/review/contoh`),
+    ],
+    ctaUrlVar: 'review_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
+      { label: 'Produk', var: 'produk' }, { label: 'Total premi', var: 'premi', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Pengajuan polis {{no_order}} menunggu persetujuan Anda',
+      preheader: '{{no_order}} atas nama {{nasabah}} siap ditinjau.',
+      eyebrow: 'Persetujuan pengajuan',
+      heading: 'Ada pengajuan polis yang menunggu keputusan Anda',
+      intro: 'Halo {{nama_pic}}, berikut pengajuan baru dari SurePath yang perlu ditinjau.',
+      body: [],
+      callout: '',
+      ctaLabel: 'Tinjau pengajuan',
+      note: 'Tautan berlaku 7 hari. Di halaman review Anda dapat menyetujui, meminta informasi tambahan, atau menolak pengajuan.',
+    },
+  },
+  {
+    key: 'insurer-reminder',
+    name: 'Pengingat persetujuan ke insurer',
+    description: 'Pengingat sopan bila pengajuan belum ditinjau (24, 72, dan 120 jam).',
+    audience: 'Insurer', category: 'Pengingat', flow: 'insurer-reminder', locked: false,
+    trigger: 'Pengajuan belum ditinjau setelah 24, 72, dan 120 jam.',
+    vars: [
+      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('premi', 'Total premi', 'Rp 4.850.000'),
+      v('urutan', 'Pengingat ke-', '2'), v('tahap', 'Tahap', 'kedua (72 jam)'),
+      v('review_url', 'Tautan review', `${APP}/review/contoh`), v('berlaku_sampai', 'Tautan berlaku sampai', '17 Des 2026'),
+    ],
+    ctaUrlVar: 'review_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
+      { label: 'Total premi', var: 'premi', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Pengingat {{urutan}}/3: pengajuan {{no_order}} masih menunggu review',
+      preheader: '{{no_order}} masih menunggu keputusan Anda.',
+      eyebrow: 'Pengingat {{urutan}} dari 3',
+      heading: 'Pengajuan ini masih menunggu review',
+      intro: 'Halo {{nama_pic}}, ini pengingat {{tahap}}. Pengajuan berikut belum sempat ditinjau.',
+      body: [],
+      callout: '',
+      ctaLabel: 'Tinjau sekarang',
+      note: 'Tautan berlaku sampai {{berlaku_sampai}}. Bila ada kendala, hubungi tim SurePath.',
+    },
+  },
+  {
+    key: 'payment-received',
+    name: 'Pembayaran premi diterima · Nasabah',
+    description: 'Tanda terima ramah setelah pembayaran premi berhasil.',
+    audience: 'Nasabah', category: 'Keuangan', flow: 'policies', locked: false,
+    trigger: 'Pembayaran premi dikonfirmasi lunas oleh payment gateway.',
+    vars: [
+      NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      v('jumlah', 'Jumlah dibayar', 'Rp 4.850.000'), v('app_url', 'Tautan aplikasi', APP),
+    ],
+    ctaUrlVar: 'app_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' },
+      { label: 'Jumlah dibayar', var: 'jumlah', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Pembayaran Anda sudah kami terima ({{no_order}})',
+      preheader: 'Terima kasih. Pengajuan Anda sedang diproses penanggung.',
+      eyebrow: 'Pembayaran diterima',
+      heading: 'Terima kasih, pembayaran Anda sudah kami terima',
+      intro: 'Halo {{nama}}, premi untuk pesanan Anda sudah lunas. Pengajuan Anda kini diteruskan ke pihak asuransi untuk ditinjau.',
+      body: ['Biasanya polis terbit dalam 1 sampai 2 hari kerja. Kami akan mengabari Anda begitu polisnya aktif.'],
+      callout: '',
+      ctaLabel: 'Lihat pesanan saya',
+      note: '',
+    },
+  },
+  {
+    key: 'policy-approved',
+    name: 'Pengajuan disetujui · Nasabah',
+    description: 'Kabar bahwa pengajuan disetujui dan polis sedang diterbitkan.',
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
+    trigger: 'Status order berubah menjadi Disetujui.',
+    vars: [NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP)],
+    ctaUrlVar: 'app_url',
+    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }],
+    defaults: {
+      subject: 'Kabar baik: pengajuan {{no_order}} disetujui',
+      preheader: 'Polis Anda sedang diterbitkan.',
+      eyebrow: 'Pengajuan disetujui',
+      heading: 'Pengajuan Anda disetujui',
+      intro: 'Halo {{nama}}, pihak asuransi sudah menyetujui pengajuan Anda. Polis sedang disiapkan dan akan segera terbit.',
+      body: ['Anda tidak perlu melakukan apa pun. Kami akan memberi kabar lagi begitu polisnya aktif.'],
+      callout: '',
+      ctaLabel: 'Lihat pesanan saya',
+      note: '',
+    },
+  },
+  {
+    key: 'policy-issued',
+    name: 'Polis terbit · Nasabah',
+    description: 'Konfirmasi polis aktif beserta nomor polis.',
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
+    trigger: 'Status order berubah menjadi Polis Diterbitkan.',
+    vars: [
+      NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('no_polis', 'Nomor polis', 'POL/2026/000123'),
+      v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP),
+    ],
+    ctaUrlVar: 'app_url',
+    rows: [{ label: 'No. polis', var: 'no_polis', emphasis: true }, { label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }],
+    defaults: {
+      subject: 'Polis Anda sudah terbit ({{no_polis}})',
+      preheader: 'Perlindungan Anda kini aktif. e-Polis bisa diunduh di aplikasi.',
+      eyebrow: 'Polis terbit',
+      heading: 'Polis Anda sudah aktif',
+      intro: 'Halo {{nama}}, kabar baik: polis Anda resmi terbit dan perlindungan Anda sudah berjalan.',
+      body: ['e-Polis dapat diunduh kapan saja dari aplikasi SurePath. Simpan nomor polis di atas untuk keperluan klaim.'],
+      callout: 'Butuh mengajukan klaim? Buka aplikasi dan pilih menu Klaim.',
+      ctaLabel: 'Buka e-Polis',
+      note: '',
+    },
+  },
+  {
+    key: 'order-rejected',
+    name: 'Pengajuan belum dapat disetujui · Nasabah',
+    description: 'Penyampaian yang empatik bila pengajuan ditolak, lengkap dengan catatan.',
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
+    trigger: 'Status order berubah menjadi Ditolak.',
+    vars: [NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('catatan', 'Catatan penanggung', 'Dokumen STNK kurang jelas.'), v('app_url', 'Tautan aplikasi', APP)],
+    ctaUrlVar: 'app_url',
+    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }, { label: 'Catatan', var: 'catatan' }],
+    defaults: {
+      subject: 'Pembaruan pengajuan {{no_order}}',
+      preheader: 'Pengajuan Anda belum dapat disetujui. Ini langkah selanjutnya.',
+      eyebrow: 'Pembaruan pengajuan',
+      heading: 'Pengajuan Anda belum dapat disetujui',
+      intro: 'Halo {{nama}}, mohon maaf, pihak asuransi belum dapat menyetujui pengajuan Anda kali ini.',
+      body: ['Anda dapat menghubungi agen Anda atau tim SurePath untuk membahas pilihan lain. Kami siap membantu mencarikan solusi yang paling sesuai.'],
+      callout: '',
+      ctaLabel: 'Hubungi kami lewat aplikasi',
+      note: '',
+    },
+  },
+  {
+    key: 'agent-order-update',
+    name: 'Perubahan status order · Mitra',
+    description: 'Pembaruan status order untuk agen yang menangani nasabah.',
+    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false,
+    trigger: 'Status order berubah menjadi Disetujui, Terbit, atau Ditolak.',
+    vars: [
+      NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      v('status', 'Status baru', 'Polis Diterbitkan'), v('catatan', 'Catatan', 'Polis terbit dengan nomor POL/2026/000123.'),
+      v('portal_url', 'Tautan portal agen', `${APP}/agapps`),
+    ],
+    ctaUrlVar: 'portal_url',
+    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'No. order', var: 'no_order' }, { label: 'Status', var: 'status', emphasis: true }],
+    defaults: {
+      subject: 'Order {{no_order}}: {{status}}',
+      preheader: 'Status order {{nasabah}} berubah menjadi {{status}}.',
+      eyebrow: 'Pembaruan order',
+      heading: 'Status order berubah',
+      intro: 'Halo {{nama}}, ada perkembangan untuk order nasabah Anda.',
+      body: ['{{catatan}}'],
+      callout: '',
+      ctaLabel: 'Buka portal agen',
+      note: '',
+    },
+  },
+  {
+    key: 'agent-payment-received',
+    name: 'Pembayaran nasabah diterima · Mitra',
+    description: 'Kabar untuk agen bahwa nasabahnya sudah membayar.',
+    audience: 'Agen', category: 'Keuangan', flow: 'policies', locked: false,
+    trigger: 'Pembayaran premi nasabah dikonfirmasi lunas.',
+    vars: [NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), v('jumlah', 'Jumlah dibayar', 'Rp 4.850.000'), v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
+    ctaUrlVar: 'portal_url',
+    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'No. order', var: 'no_order' }, { label: 'Premi lunas', var: 'jumlah', emphasis: true }],
+    defaults: {
+      subject: 'Pembayaran {{nasabah}} sudah diterima ({{no_order}})',
+      preheader: 'Premi lunas. Order diteruskan ke penanggung.',
+      eyebrow: 'Pembayaran diterima',
+      heading: 'Pembayaran nasabah Anda sudah lunas',
+      intro: 'Halo {{nama}}, premi untuk order berikut sudah kami terima dan order diteruskan ke penanggung.',
+      body: ['Komisi Anda dicatat otomatis begitu polis terbit.'],
+      callout: '',
+      ctaLabel: 'Pantau order',
+      note: '',
+    },
+  },
+
+  // ── Keuangan ──────────────────────────────────────────────────────────────
+  {
+    key: 'withdrawal-approved',
+    name: 'Pencairan komisi disetujui · Mitra',
+    description: 'Pemberitahuan pencairan komisi sudah disetujui dan diproses.',
+    audience: 'Agen', category: 'Keuangan', flow: 'notifications', locked: false,
+    trigger: 'Tim Finance menyetujui penarikan komisi.',
+    vars: [NAME, v('jumlah', 'Jumlah pencairan', 'Rp 2.500.000'), v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
+    ctaUrlVar: 'portal_url',
+    rows: [{ label: 'Jumlah pencairan', var: 'jumlah', emphasis: true }],
+    defaults: {
+      subject: 'Pencairan komisi {{jumlah}} sudah disetujui',
+      preheader: 'Dana sedang diproses ke rekening terdaftar Anda.',
+      eyebrow: 'Pencairan komisi',
+      heading: 'Pencairan komisi Anda disetujui',
+      intro: 'Halo {{nama}}, tim Finance sudah menyetujui penarikan Anda. Dana sedang diproses ke rekening yang terdaftar.',
+      body: ['Waktu tiba di rekening bergantung pada bank Anda, umumnya dalam 1 hari kerja.'],
+      callout: '',
+      ctaLabel: 'Lihat riwayat dompet',
+      note: '',
+    },
+  },
+
+  // ── Pengingat ─────────────────────────────────────────────────────────────
+  {
+    key: 'renewal-reminder',
+    name: 'Pengingat perpanjangan polis · Nasabah',
+    description: 'Pengingat lembut agar polis diperpanjang sebelum jatuh tempo.',
+    audience: 'Nasabah', category: 'Pengingat', flow: 'policies', locked: false,
+    trigger: 'Polis mendekati jatuh tempo (sesuai jadwal pengingat).',
+    vars: [
+      NAME, v('no_polis', 'Nomor polis', 'POL/2026/000123'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      v('penanggung', 'Penanggung', 'Zurich Asuransi Indonesia'), v('jatuh_tempo', 'Jatuh tempo', '30 Des 2026'),
+      v('app_url', 'Tautan aplikasi', APP),
+    ],
+    ctaUrlVar: 'app_url',
+    rows: [
+      { label: 'No. polis', var: 'no_polis' }, { label: 'Produk', var: 'produk' },
+      { label: 'Penanggung', var: 'penanggung' }, { label: 'Jatuh tempo', var: 'jatuh_tempo', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Polis Anda akan berakhir pada {{jatuh_tempo}}',
+      preheader: 'Perpanjang sebelum jatuh tempo agar perlindungan tidak terputus.',
+      eyebrow: 'Perpanjangan polis',
+      heading: 'Saatnya memperpanjang polis Anda',
+      intro: 'Halo {{nama}}, perlindungan dari polis berikut akan segera berakhir.',
+      body: ['Perpanjang sebelum jatuh tempo agar perlindungan Anda tetap berjalan tanpa jeda. Hubungi agen Anda atau buka aplikasi untuk penawaran terbaik.'],
+      callout: '',
+      ctaLabel: 'Perpanjang polis',
+      note: '',
+    },
+  },
+
+  // ── Kampanye ──────────────────────────────────────────────────────────────
+  {
+    key: 'campaign',
+    name: 'Kampanye & pengumuman',
+    description: 'Dasar untuk pengumuman layanan ke pengguna. Isi ditulis di tab Kampanye.',
+    audience: 'Pengguna', category: 'Kampanye', flow: 'notifications', locked: false,
+    trigger: 'Dikirim manual oleh admin dari tab Kampanye.',
+    vars: [NAME, v('cta_url', 'Tautan tombol', APP)],
+    ctaUrlVar: 'cta_url',
+    defaults: {
+      subject: 'Kabar terbaru dari SurePath',
+      preheader: 'Ada informasi yang perlu Anda ketahui.',
+      eyebrow: 'Pengumuman',
+      heading: 'Halo {{nama}}',
+      intro: 'Ada kabar terbaru dari SurePath untuk Anda.',
+      body: [],
+      callout: '',
+      ctaLabel: 'Buka SurePath',
+      note: 'Anda menerima pengumuman layanan ini karena memiliki akun SurePath.',
+    },
+  },
+];
+
+export const EMAIL_CATALOG_BY_KEY: Record<string, EmailTemplateDef> =
+  Object.fromEntries(EMAIL_CATALOG.map((t) => [t.key, t]));
+
+export const TEXT_LIMITS: Record<keyof EmailTemplateText, number> = {
+  subject: 150, preheader: 200, eyebrow: 60, heading: 150, intro: 600,
+  body: 1500, callout: 400, ctaLabel: 40, note: 400,
+};
+
+const TEXT_KEYS = Object.keys(TEXT_LIMITS) as Array<keyof EmailTemplateText>;
+
+/** Bersihkan override dari klien: hanya kunci dikenal, string, dipotong, tanpa kontrol. */
+export function sanitizeOverride(input: unknown): EmailTemplateOverride {
+  const out: EmailTemplateOverride = {};
+  if (!input || typeof input !== 'object') return out;
+  const src = input as Record<string, unknown>;
+  if (typeof src.enabled === 'boolean') out.enabled = src.enabled;
+  const clean = (s: unknown, max: number) =>
+    String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
+  for (const k of TEXT_KEYS) {
+    if (!(k in src)) continue;
+    if (k === 'body') {
+      const arr = Array.isArray(src.body) ? src.body : [];
+      out.body = arr.slice(0, 6).map((p) => clean(p, TEXT_LIMITS.body)).filter(Boolean);
+    } else {
+      (out as Record<string, unknown>)[k] = clean(src[k], TEXT_LIMITS[k]);
+    }
+  }
+  return out;
+}
+
+/** Gabungkan bawaan + override; override kosong untuk teks wajib jatuh ke bawaan. */
+export function mergeText(def: EmailTemplateDef, override?: EmailTemplateOverride): EmailTemplateText {
+  const merged: EmailTemplateText = { ...def.defaults, body: [...def.defaults.body] };
+  if (!override) return merged;
+  for (const k of TEXT_KEYS) {
+    const val = override[k];
+    if (val === undefined) continue;
+    if (k === 'body') merged.body = (val as string[]).slice();
+    else if (typeof val === 'string' && (val !== '' || k === 'callout' || k === 'note' || k === 'ctaLabel')) {
+      (merged as unknown as Record<string, unknown>)[k] = val;
+    }
+  }
+  return merged;
+}
+
+const PLACEHOLDER = /\{\{\s*([a-z_]+)\s*\}\}/g;
+
+/** Subjek: teks biasa, variabel apa adanya, tanpa CR/LF. */
+function plain(text: string, vars: Record<string, string>): string {
+  return text.replace(PLACEHOLDER, (_m, k: string) => vars[k] ?? '').replace(/[\r\n]+/g, ' ').trim();
+}
+
+/** Teks HTML: escape dulu, lalu variabel (juga di-escape), lalu **tebal**. */
+function rich(text: string, vars: Record<string, string>): string {
+  const withVars = escapeHtml(text).replace(PLACEHOLDER, (_m, k: string) => escapeHtml(vars[k] ?? ''));
+  return withVars.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+}
+
+const isHttps = (u: string) => /^https:\/\/[^\s"'<>]+$/i.test(u);
+
+export interface RenderedEmail { subject: string; html: string; text: string }
+
+export function renderCatalogEmail(
+  def: EmailTemplateDef,
+  override: EmailTemplateOverride | undefined,
+  vars: Record<string, string>,
+): RenderedEmail {
+  const t = mergeText(def, override);
+  const val = (k: string) => String(vars[k] ?? '');
+
+  const blocks: string[] = [];
+  if (def.tokenVar) blocks.push(tokenBlock(escapeHtml(val(def.tokenVar))));
+  if (def.rows?.length) {
+    const rows = def.rows
+      .map((r) => ({ label: escapeHtml(r.label), value: escapeHtml(val(r.var)), emphasis: r.emphasis }))
+      .filter((r) => r.value !== '');
+    if (rows.length) blocks.push(dataTableBlock(rows));
+  }
+  for (const p of t.body) {
+    // Kosong? Diperiksa dari teks mentah (bukan dengan membuang tag dari HTML).
+    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars)));
+  }
+  if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars)));
+  const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
+  const hasCta = Boolean(t.ctaLabel && ctaUrl && isHttps(ctaUrl));
+  if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
+
+  const subject = plain(t.subject, vars);
+  const html = renderEmail({
+    title: escapeHtml(subject),
+    preheader: rich(t.preheader, vars),
+    eyebrow: rich(t.eyebrow, vars),
+    heading: rich(t.heading, vars),
+    intro: rich(t.intro, vars),
+    blocks,
+    note: t.note ? rich(t.note, vars) : undefined,
+    signoff: def.signoff,
+  });
+
+  const lines = [
+    plain(t.heading, vars), '', plain(t.intro, vars), '',
+    ...(def.tokenVar ? [`Kode: ${val(def.tokenVar)}`, ''] : []),
+    ...(def.rows ?? []).filter((r) => val(r.var)).map((r) => `${r.label}: ${val(r.var)}`),
+    ...(def.rows?.length ? [''] : []),
+    ...t.body.map((p) => plain(p, vars).replace(/\*\*/g, '')).filter(Boolean).flatMap((p) => [p, '']),
+    ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
+    ...(hasCta ? [`${plain(t.ctaLabel, vars)}: ${ctaUrl}`, ''] : []),
+    ...(t.note ? [plain(t.note, vars)] : []),
+    '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
+  ];
+  return { subject, html, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+}
+
+/** Variabel contoh untuk pratinjau dan email uji. */
+export function sampleVars(def: EmailTemplateDef): Record<string, string> {
+  return Object.fromEntries(def.vars.map((x) => [x.key, x.sample]));
+}

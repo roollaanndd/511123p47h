@@ -45,7 +45,7 @@ describe('template email Auth', () => {
 
   it.each(TEMPLATES)('%s memakai warna merek dan ukuran wajar', (file) => {
     const html = read(file);
-    expect(html).toContain('#059669');
+    expect(html).toContain('#187038');
     expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(20_000);
   });
 

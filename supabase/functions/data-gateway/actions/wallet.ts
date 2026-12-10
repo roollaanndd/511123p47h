@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -106,10 +107,22 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
 
         if (updates.status === 'APPROVED' && (wd as any).agent_id) {
           db.from('sp_users')
-            .select('name, phone')
+            .select('name, phone, email')
             .eq('id', String((wd as any).agent_id))
             .maybeSingle()
-            .then(({ data: ag }: { data: { name?: string; phone?: string } | null }) => {
+            .then(({ data: ag }: { data: { name?: string; phone?: string; email?: string } | null }) => {
+              // v2.11.0 Email CRM: kabar pencairan lewat email (dapat diatur admin).
+              if (ag?.email) {
+                void sendCatalogEmail({
+                  db, resendKey: ctx.RESEND_KEY, key: 'withdrawal-approved', to: ag.email,
+                  vars: {
+                    nama: firstName(ag.name, 'Mitra'),
+                    jumlah: `Rp ${Number(wd.amount ?? 0).toLocaleString('id-ID')}`,
+                    portal_url: 'https://myinsurepath.com/agapps',
+                  },
+                  idempotencyKey: `withdrawal-approved:${params.withdrawal_id}`,
+                });
+              }
               if (!ag?.phone) return;
               const amtFmt = `Rp ${Number(wd.amount ?? 0).toLocaleString('id-ID')}`;
               dispatchAutomatedWhatsApp({

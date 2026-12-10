@@ -16,8 +16,8 @@
 //   - mengirim `Idempotency-Key` bila diminta, supaya retry tidak
 //     menghasilkan email ganda.
 //
-// Modul ini TIDAK menyimpan log ke database. Bila nanti dibutuhkan riwayat
-// kirim, tambahkan tabel `sp_email_log` dan catat hanya id pesan + status.
+// Modul ini TIDAK menyimpan log ke database. Riwayat kirim (v2.11.0) dicatat
+// oleh `_shared/emailNotify.ts` ke `sp_email_log`, bukan di sini.
 
 export interface EmailConfig {
   apiKey: string;
@@ -91,6 +91,9 @@ export const FLOW_FROM: Record<string, string> = {
   'insurer-email': 'SurePath Polis <policies@myinsurepath.com>',
   'daily-report': 'SurePath Notifikasi <notifications@myinsurepath.com>',
   'welcome': 'SurePath <welcome@myinsurepath.com>',
+  // v2.11.0 (Email CRM): polis/pembayaran untuk nasabah & mitra, pengumuman.
+  'policies': 'SurePath Polis <policies@myinsurepath.com>',
+  'notifications': 'SurePath Notifikasi <notifications@myinsurepath.com>',
 };
 
 /** `pin-reset` → `RESEND_FROM_PIN_RESET`. */

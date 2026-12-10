@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { dispatchPaymentEmails } from '../_shared/emailNotify.ts';
 
 // ─── Doku Webhook ─────────────────────────────────────────────────────────────
 //
@@ -158,7 +159,7 @@ Deno.serve(async (req) => {
     if (status === 'PAID' && payment.order_id) {
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, insurer_id, ai_score, ai_verdict, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, agent_id, insurer_id, ai_score, ai_verdict, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
         .eq('id', payment.order_id)
         .single();
 
@@ -256,6 +257,13 @@ Deno.serve(async (req) => {
         }
 
         const paidFmt = `Rp ${actualPaid.toLocaleString('id-ID')}`;
+
+        // v2.11.0 Email CRM: tanda terima ke nasabah + kabar ke agen (dapat diatur admin).
+        dispatchPaymentEmails({
+          orderId: String(payment.order_id), orderNumber: order.order_number, clientName: order.client_name,
+          clientEmail: order.client_email, productName: order.product_name, agentId: order.agent_id,
+          amount: actualPaid,
+        });
 
         // Operations Autopilot Phase 2 — (1) Automated WA to Agent
         if (order.agent_id) {

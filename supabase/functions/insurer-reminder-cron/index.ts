@@ -19,8 +19,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
-import { sendEmailSafe, emailConfigFor } from '../_shared/email.ts';
-import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
+import { sendCatalogEmail } from '../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 
 Deno.serve(async (req) => {
@@ -130,32 +129,20 @@ Deno.serve(async (req) => {
 
         // Send reminder email
         if (email && RESEND_KEY && tk.review_url) {
-          const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-          const subject = `[Reminder ${reminderCount + 1}/3] Pengajuan Polis Menunggu Review: ${order.order_number}`;
-          const html = renderEmail({
-            title: `Reminder ${reminderCount + 1}/3 — ${order.order_number}`,
-            preheader: `${order.order_number} masih menunggu review Anda.`,
-            eyebrow: `Reminder ${reminderCount + 1} dari 3`,
-            heading: 'Pengajuan menunggu review',
-            intro: `Ini pengingat ${reminderStage}. Pengajuan berikut belum Anda tinjau.`,
-            blocks: [
-              dataTableBlock([
-                { label: 'No. order', value: esc(order.order_number) },
-                { label: 'Nasabah', value: esc(order.client_name) },
-                { label: 'Total premi', value: premiumFmt, emphasis: true },
-              ]),
-              buttonBlock(esc(tk.review_url), 'Review sekarang'),
-            ],
-            note: `Tautan berlaku sampai ${new Date(tk.expires_at).toLocaleDateString('id-ID')}.`,
-          });
-          // audit 2026-11-19: satu jalur email (_shared/email.ts).
-          void sendEmailSafe(emailConfigFor(RESEND_KEY), {
-            to: email,
-            subject,
-            html,
+          // v2.11.0: isi dari katalog Email CRM (`insurer-reminder`).
+          void sendCatalogEmail({
+            db, resendKey: RESEND_KEY, key: 'insurer-reminder', to: email,
+            vars: {
+              nama_pic: String(insurer.pic_name || insurer.name || 'Tim Penanggung'),
+              no_order: String(order.order_number ?? ''),
+              nasabah: String(order.client_name ?? ''),
+              premi: premiumFmt,
+              urutan: String(reminderCount + 1),
+              tahap: reminderStage,
+              review_url: String(tk.review_url),
+              berlaku_sampai: new Date(tk.expires_at).toLocaleDateString('id-ID'),
+            },
             idempotencyKey: `reminder:${tk.id}:${reminderCount + 1}`,
-            tags: [{ name: 'flow', value: 'insurer-reminder' }],
           });
         }
 
