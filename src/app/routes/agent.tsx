@@ -4,7 +4,6 @@ import PortalErrorBoundary from '../../routes/PortalErrorBoundary';
 import { hasAppAccess } from '../routeHelpers';
 import type { AppRouteProps } from '../routeHelpers';
 import { InstallPrompt } from '../../../components/InstallPrompt';
-import { needsOnboarding } from '../../../components/onboardingState';
 
 const AgentPortal = lazy(() => import('../../../components/agent/AgentPortal'));
 
@@ -25,8 +24,9 @@ export const AgentRoutes: React.FC<AppRouteProps> = ({
 
   return (
     <>
-      {/* Tur mitra baru punya langkah pasang sendiri; jangan tawarkan dua kali. */}
-      <InstallPrompt lang={lang} deferOffer={needsOnboarding('AGENT')} />
+      {/* Apps Mitra punya ajakan pasang sendiri (AgentInstallNudge, di dalam
+          AgentPortal setelah perjanjian + tur), jadi tawaran generik dimatikan. */}
+      <InstallPrompt lang={lang} offerInstall={false} />
       <PortalErrorBoundary onReset={onLogout}>
         <Suspense fallback={<PortalLoader />}>
           <AgentPortal agent={agentWithSupabaseId} onLogout={onLogout} lang={lang} />

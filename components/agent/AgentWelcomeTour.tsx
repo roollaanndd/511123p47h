@@ -318,6 +318,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       {sheetOpen && (
         <InstallAppSheet
           lang={lang}
+          audience="agent"
           onClose={() => setSheetOpen(false)}
           onInstalled={() => { setSheetOpen(false); setInstallNote('accepted'); advanceFromInstall(); }}
         />
