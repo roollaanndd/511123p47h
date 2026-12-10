@@ -1375,6 +1375,21 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
 
   useEffect(() => { ensurePathyChatKeyframes(); }, []);
 
+  // v2.14.0 — peluncur menyingkir saat pengguna menggulir ke bawah dan kembali saat
+  // menggulir ke atas, supaya tidak menutupi nominal, tombol, dan badge di tepi kanan.
+  const [fabTucked, setFabTucked] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 8) return;
+      setFabTucked(y > lastY && y > 120);
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // v2.7.49 — the greeting follows the clock. The same dayPartOf that drives
   // the SuperAppBackdrop scene (pagi/siang/sore/malam) picks the salutation, so
   // opening Pathy at 21:00 does not greet you with "good morning".
@@ -1936,7 +1951,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
         aria-label={t('Buka asisten AI Pathy', 'Open Pathy AI assistant')}
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="pathy-fab fixed bottom-28 right-4 z-[60] w-14 h-14 rounded-full flex items-center justify-center active:scale-90 transition-transform duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40"
+        className={`pathy-fab fixed bottom-28 right-4 z-[60] w-14 h-14 rounded-full flex items-center justify-center active:scale-90 transition-[transform,opacity] duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40 ${fabTucked && !open ? 'translate-x-16 opacity-0 pointer-events-none' : ''}`}
       >
         <span className="pathy-fab-core">
           <PathyOrb size={30} />

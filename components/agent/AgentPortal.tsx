@@ -815,7 +815,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       )}
 
       {/* Floating Pathy assistant */}
-      <PathyChat lang={lang} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
+      {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain. */}
+      <PathyChat lang={lang} hideLauncher={activeTab === 'home'} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
   );
 };

@@ -1,0 +1,63 @@
+# Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
+
+Status: berlaku mulai v2.14.0. Pelengkap `docs/DESIGN_SYSTEM.md` dan `docs/AGENT_UI_KIT.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`.
+
+Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
+
+## 1. Prinsip
+
+1. **Satu aksi dominan per layar.** Beranda: "Jual polis". Tidak ada dua tombol utama bersaing.
+2. **Uang dan produk di atas lipatan.** Saldo/komisi dan rel produk harus terlihat tanpa menggulir di layar 390×844. Hero dekoratif berada di bawahnya, bukan di atasnya.
+3. **Setiap kartu menjual.** Kartu produk menampilkan alasan bertindak (lencana komisi), bukan hanya nama.
+4. **Hari ini dulu.** Hal yang butuh tindakan (draf penawaran, komisi menunggu bayar, perpanjangan jatuh tempo) muncul sebelum fitur umum.
+5. **Tenang dan tepercaya.** Konteks OJK dan DOKU: tidak ada gaya stiker/starburst, tidak ada biru jenuh, tidak ada kepadatan ritel.
+
+## 2. Persyaratan minimum (wajib lolos sebelum rilis)
+
+| # | Persyaratan | Cara memeriksa |
+|---|---|---|
+| R1 | Di Beranda, saldo dan rel "Jual sekarang" terlihat penuh di 390×844 tanpa gulir | Screenshot Playwright |
+| R2 | Kartu produk yang punya riwayat komisi menampilkan "Rata-rata Anda X%". Tanpa riwayat: **tidak ada lencana**. Tarif tidak boleh dikarang | Tinjau `ownRateByProduct` di `AgentHome.tsx` |
+| R3 | Blok "Perlu ditindak hari ini" hanya tampil bila ada isi nyata; tiap baris membuka layar tujuan | Uji manual dengan draf/komisi PENDING |
+| R4 | Tidak ada konten terbaca di celah bawah dock (scrim `.ag-dock-wrap::before`) | Screenshot setelah gulir |
+| R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
+| R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
+| R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
+| R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, latar putih tanpa semburat hijau; tanpa biru | Token `--sp-forest`, `--sp-leaf`; lint hex di `components/ui/` |
+| R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
+| R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
+
+## 3. Urutan Beranda (baku)
+
+1. Bilah atas
+2. Kartu saldo (`ag-hero`): Jual polis, Tarik dana
+3. Rel produk "Jual sekarang" + lencana komisi
+4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
+5. Perpanjangan (`RenewalAlerts`)
+6. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
+7. Hero ilustrasi + panduan "Cara kerja komisi"
+8. Kartu Pathy
+9. Kinerja bulan ini, Fitur mitra, promo, Komisi terbaru
+
+Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
+
+## 4. Yang diadopsi dari Astro dan statusnya
+
+| Pola | Status |
+|---|---|
+| Rel produk satu ketukan menuju penawaran | Ada; dinaikkan ke posisi 3 |
+| Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
+| Blok "Perlu ditindak hari ini" | Selesai (draf, komisi PENDING; perpanjangan lewat `RenewalAlerts`) |
+| Asisten berlabel yang tidak menutupi konten | Sebagian: peluncur menyingkir; label teks belum |
+| Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
+| Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
+
+## 5. Yang sengaja tidak diadopsi
+
+- Biru jenuh dan gaya stiker/starburst.
+- Kepadatan ritel (banyak harga coret, kupon bertumpuk).
+- Ilustrasi, ikon, dan aset merek Astro. Tidak boleh disalin.
+
+## 6. Cara memperbarui standar ini
+
+Ubah persyaratan hanya bersama bukti (screenshot atau uji). Tambahkan baris ke `docs/CHANGELOG.md` dan perbarui tabel R1–R10 di sini.

@@ -216,11 +216,11 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
             <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
-            <p className="text-lg font-black font-mono text-ds-ink mt-0.5">{formatIDR(sim.monthlyCommission)}</p>
+            <p className="text-lg font-black ag-num text-ds-ink mt-0.5">{formatIDR(sim.monthlyCommission)}</p>
           </div>
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
             <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
-            <p className="text-lg font-black font-mono text-ds-ink mt-0.5">{formatIDR(sim.yearlyCommission)}</p>
+            <p className="text-lg font-black ag-num text-ds-ink mt-0.5">{formatIDR(sim.yearlyCommission)}</p>
           </div>
         </div>
       </div>
@@ -376,7 +376,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0 space-y-1">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--spc-success)', fontVariantNumeric: 'tabular-nums', fontFamily: 'ui-monospace, monospace' }}>+{formatIDR(c.commission_amount)}</p>
+                    <p className="text-sm font-semibold" style={{ color: 'var(--spc-success)', fontVariantNumeric: 'tabular-nums' }}>+{formatIDR(c.commission_amount)}</p>
                     <AgChip tone={chipTone as any}>{c.status}</AgChip>
                   </div>
                 </AgGlass>

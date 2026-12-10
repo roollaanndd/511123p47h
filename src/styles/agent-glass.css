@@ -549,6 +549,17 @@
               color 0.3s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ag-dock-row { display: flex; align-items: center; gap: 8px; }
+/* v2.14.0 — scrim di belakang dock: tanpa ini konten yang bergulir tampak di celah
+ * 12px di bawah pil dock (teks "Kalkulator / Kutipan PDF" terbaca separuh). */
+.ag-dock-wrap::before {
+  content: '';
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+  background: linear-gradient(to top, var(--spc-canvas) 0%, var(--spc-canvas) 42%, transparent 100%);
+  pointer-events: none;
+  z-index: -1;
+}
 .ag-dock-wrap .ag-dock {
   position: relative;
   left: auto;

@@ -113,3 +113,4 @@
 Catatan: deskripsi di atas diturunkan dari judul berkas; bila isi berkas
 berubah, mutakhirkan baris terkait. Dokumen baru WAJIB didaftarkan di sini dan
 diberi lokasi pas salah satu kelompok di atas.
+- [Agent App Standard](design/AGENT_APP_STANDARD.md) — persyaratan minimum dan urutan Beranda Apps Mitra
