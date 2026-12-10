@@ -33,9 +33,19 @@ export function normalizeCode(raw: unknown): string | null {
   return CODE_RE.test(c) ? c : null;
 }
 
-/** 6 digit dari CSPRNG (bukan Math.random). */
-export const newLoginCode = (): string =>
-  String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+/**
+ * 6 digit dari CSPRNG (bukan Math.random), tanpa bias modulo: nilai di atas
+ * kelipatan 1.000.000 terbesar yang muat di uint32 dibuang lalu diambil ulang.
+ */
+const CODE_SPACE = 1_000_000;
+const UNBIASED_LIMIT = Math.floor(0x1_0000_0000 / CODE_SPACE) * CODE_SPACE;
+export function newLoginCode(): string {
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < UNBIASED_LIMIT) return String(buf[0] % CODE_SPACE).padStart(6, '0');
+  }
+}
 
 export const newSalt = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)))

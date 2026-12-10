@@ -31,9 +31,8 @@ export function friendlyTokenError(msg: string): string {
 
 const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSuccess, onBack }) => {
   const [step, setStep] = useState<Step>(initialToken ? 'token' : 'email');
-  const [email, setEmail] = useState(() => {
-    try { return localStorage.getItem('sp_insurer_last_email') ?? ''; } catch { return ''; }
-  });
+  // Email sengaja tidak disimpan di browser (perangkat kantor bisa dipakai bersama).
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [token, setToken] = useState(initialToken ?? '');
   const [loading, setLoading] = useState(false);
@@ -79,7 +78,6 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
     setLoading(true); setError(null);
     try {
       await requestInsurerLoginCode(e);
-      try { localStorage.setItem('sp_insurer_last_email', e); } catch { /* ignore */ }
       setEmail(e);
       setCode('');
       setStep('code');
@@ -150,7 +148,7 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
                   placeholder="nama@asuransi.co.id"
                   className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
                   disabled={loading}
-                  autoFocus={!email}
+                  autoFocus
                 />
               </div>
             </div>
