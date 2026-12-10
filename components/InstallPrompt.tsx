@@ -44,9 +44,11 @@ function compareVersions(a: string, b: string): number {
 
 interface Props {
   lang: string | 'EN' | 'ID';
+  /** Tahan tawaran pasang otomatis (mis. selama tur mitra baru, yang punya langkah pasang sendiri). */
+  deferOffer?: boolean;
 }
 
-const InstallPrompt: React.FC<Props> = ({ lang }) => {
+const InstallPrompt: React.FC<Props> = ({ lang, deferOffer = false }) => {
   const en = String(lang).toUpperCase() === 'EN';
   const t = (id: string, enStr: string) => (en ? enStr : id);
 
@@ -70,7 +72,7 @@ const InstallPrompt: React.FC<Props> = ({ lang }) => {
   // actionable — which may be well after mount, since the browser decides when
   // it is ready to offer an install.
   useEffect(() => {
-    if (askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
+    if (deferOffer || askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
 
     // 'native' = one tap. 'ios-safari' = no install API exists on iOS, so the
     // guided sheet is the only route there — and without this prompt an iPhone
@@ -80,7 +82,7 @@ const InstallPrompt: React.FC<Props> = ({ lang }) => {
     askedRef.current = true;
     const id = setTimeout(() => setShowInstall(true), 1500);
     return () => clearTimeout(id);
-  }, [installed, canPrompt, method]);
+  }, [installed, canPrompt, method, deferOffer]);
 
   const closeInstall = () => { snoozeInstallOffer(); setShowInstall(false); };
 

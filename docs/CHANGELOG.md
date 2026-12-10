@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.17.0 - 2026-12-10
+
+### Apps Mitra: pengenalan baru untuk mitra baru
+
+- **Tur sendiri untuk mitra** (`components/agent/AgentWelcomeTour.tsx`), tampil sekali setelah perjanjian disetujui: Sambutan (dengan nama mitra) → Yang bisa dilakukan (penawaran tarif OJK, komisi per polis, pengingat perpanjangan) → Pasang di HP → Langkah pertama. Menggantikan empat slide AGENT di `OnboardingFlow` (nasabah, operator, insurer tidak berubah).
+- **Langkah "Pasang di HP"** memakai `services/pwaInstall.ts`: satu ketukan bila browser menyediakan prompt, lembar panduan (`InstallAppSheet`) di iPhone/menu browser. Dilewati otomatis di APK, PWA terpasang, dan browser yang tidak bisa memasang. "Nanti saja" menunda semua tawaran pemasangan 7 hari.
+- **Langkah pertama berujung aksi**: "Buat penawaran" langsung membuka pembuat penawaran. Akun yang masih diverifikasi diarahkan ke "Tambah klien" / status di Profil, bukan ke layar Buat yang terkunci.
+- **Tanpa langkah izin notifikasi** dengan sengaja: aplikasi belum punya web push, jadi izin OS tidak akan dipakai.
+- **5 ilustrasi baru** `public/art/agent/onb-*.svg` dari generator yang sama (`scripts/art/build-agent-art.mjs`), digambar untuk pita hutan. Terang dan gelap; tata letak menyesuaikan layar pendek dan teks besar (isi menggulir, tombol tetap terlihat).
+- Kunci selesai tetap `SP_ONBOARDED_AGENT`; pengingat pemasangan pasca-login menunggu kunci ini supaya mitra tidak ditanya dua kali.
+
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar

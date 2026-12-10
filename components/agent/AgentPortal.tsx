@@ -50,7 +50,8 @@ import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { SectionLabel } from '../shared/cards';
-import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { needsOnboarding } from '../onboardingState';
+import AgentWelcomeTour from './AgentWelcomeTour';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -623,7 +624,15 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
-        <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
+        <AgentWelcomeTour
+          lang={lang === Language.EN ? 'EN' : 'ID'}
+          agentName={agent?.name}
+          pendingVerification={pendingVerification}
+          onComplete={(target) => {
+            setShowOnboarding(false);
+            if (target) handleTabChange(target);
+          }}
+        />
       )}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
