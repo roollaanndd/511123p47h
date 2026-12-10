@@ -1,5 +1,29 @@
 # SurePath - Changelog
 
+## v2.13.0 - 2026-12-10
+
+### Tampilan lebih hidup: Agent, B2B, Insurer + kit gerak + unggah R2
+
+- **Filosofi visual "Living Terrace"** (`docs/design/LIVING_TERRACE.md`) dan tiga
+  ilustrasi hero hijau logo (`public/art/{agent,b2b,insurer}-hero.svg` + `@2x.png`),
+  dipasang lewat `components/shared/HeroArt.tsx` di beranda Agent, dashboard B2B,
+  dan dashboard Insurer. Gerak berhenti bila pengguna meminta animasi dikurangi.
+- **Kit gerak** `components/ui/motion`: `Spinner`, `AnimatedCheck`, `useShake`,
+  `HeartPop`, `HoldToFill`, `SlideToConfirm`, `GrowToScreen`, `AnimatedIcon`.
+  Semuanya mematuhi `prefers-reduced-motion`, bisa dipakai lewat keyboard, dan
+  memakai warna hijau logo lewat `--sp-forest`/`--sp-leaf` (tanpa biru).
+- **Dipakai di alur nyata:** Insurer setujui = geser untuk konfirmasi, tolak =
+  tahan untuk menolak; penarikan dana agen = tahan untuk menarik; login B2B
+  bergetar saat gagal; HeartPop pada tip Pathy; panduan komisi tumbuh dari
+  tombolnya (GrowToScreen).
+- **Login B2B tidak lagi indigo**: seluruh aksen dipindah ke hijau logo.
+- **Klien unggah R2** (`services/r2Upload.ts`): presign → PUT langsung → konfirmasi.
+  KTP agen memakai R2 bila aktif dan otomatis jatuh ke Supabase Storage bila
+  belum dikonfigurasi. Rujukan tersimpan sebagai `r2:<key>` dan dibuka lewat
+  `resolveDocumentUrl`. **R2 baru aktif setelah** secret `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` dipasang dan bucket
+  privat + CORS dibuat di Cloudflare. Unggahan lain (order, klaim) belum dipindah.
+
 ## v2.12.0 - 2026-12-10
 
 ### Alur Insurer end-to-end: approval, e-polis, sinkron ke semua portal

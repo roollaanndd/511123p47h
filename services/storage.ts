@@ -4,6 +4,7 @@
 // private buckets.
 
 import { supabase, callGateway } from './db';
+import { uploadToR2, getR2DownloadUrl, isR2Ref, r2Accepts } from './r2Upload';
 
 const ALLOWED_IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'heic'];
 const ALLOWED_PDF_TYPES   = ['pdf'];
@@ -104,6 +105,7 @@ const GATEWAY_SIGNED_BUCKETS = new Set(['order-documents']);
 
 export async function resolveDocumentUrl(rawUrl: string | null | undefined, expiresIn = 300): Promise<string | null> {
   if (!rawUrl) return null;
+  if (isR2Ref(rawUrl)) return getR2DownloadUrl(rawUrl);
   // Cocokkan URL objek publik maupun privat: /object/{bucket}/... dan
   // /object/public/{bucket}/...
   const match = rawUrl.match(/\/storage\/v1\/object\/(?:public\/)?([^/]+)\/(.+)$/);
@@ -208,6 +210,15 @@ export async function uploadAgentAvatar(agentId: string, base64: string): Promis
 }
 
 export async function uploadAgentKtp(agentId: string, file: File): Promise<string | null> {
+  // R2 lebih dulu bila aktif; jatuh ke Supabase Storage bila belum dikonfigurasi.
+  if (r2Accepts('agent-document', file)) {
+    const r2 = await uploadToR2({ purpose: 'agent-document', entityId: agentId, docType: 'KTP', file });
+    if (r2.ok) {
+      await callGateway('update_my_profile', { ktp_document_url: r2.ref }).catch(() => {});
+      return r2.ref;
+    }
+    if ('error' in r2) console.warn('uploadAgentKtp(R2):', r2.error);
+  }
   const rawExt = file.name.split('.').pop() ?? 'jpg';
   // Hanya ekstensi huruf, tanpa path traversal
   const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'jpg';

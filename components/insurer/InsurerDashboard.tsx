@@ -21,6 +21,7 @@ import {
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import HeroArt from '../shared/HeroArt';
 
 interface Props {
   authToken: string;
@@ -312,6 +313,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
           </button>
         ))}
       </div>
+
+      <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
 
       <InsurerWorkflowBoard orders={data.orders} hideAmounts={hideAmounts} onNavigate={onNavigate} />
 

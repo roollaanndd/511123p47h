@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import HeroArt from '../shared/HeroArt';
+import { HeartPop, GrowToScreen, originFromElement, AnimatedIcon, type GrowOrigin } from '../ui';
+import { Eye, EyeOff, ArrowRight, Wallet, Sparkles } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -71,6 +73,15 @@ const AgentHome: React.FC<Props> = ({
     }
   }, [agentId]);
 
+  const TIP_KEY = 'surepath:agent-tip-liked:' + new Date().toDateString();
+  const [tipLiked, setTipLiked] = useState<boolean>(() => { try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return false; } });
+  const likeTip = (next: boolean) => {
+    setTipLiked(next);
+    try { localStorage.setItem(TIP_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+  };
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOrigin, setGuideOrigin] = useState<GrowOrigin | undefined>(undefined);
+
   const conversion = stats.clientsCount ? Math.min(100, Math.round((stats.policiesCount / stats.clientsCount) * 100)) : 0;
 
   const statusTone: Record<string, AgChipTone> = { PAID: 'green', PENDING: 'spark', CANCELLED: 'danger' };
@@ -127,6 +138,25 @@ const AgentHome: React.FC<Props> = ({
 
   return (
     <div className="space-y-7 pb-6 pt-2">
+      <div className="ag-rise px-4">
+        <HeroArt variant="agent" eyebrow={t('Your day', 'Hari ini')} title={t('Sell protection, grow your income', 'Jual perlindungan, tumbuhkan penghasilan')} subtitle={t('Every policy you close pays you commission.', 'Setiap polis yang Anda tutup menambah komisi.')} />
+        <button
+          type="button"
+          onClick={(e) => { setGuideOrigin(originFromElement(e.currentTarget)); setGuideOpen(true); }}
+          className="ag-press mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"
+          style={{ background: 'var(--spc-surface)', border: '1px solid var(--spc-border-strong)', color: 'var(--spc-text)' }}
+        >
+          <AnimatedIcon icon={Sparkles} size={14} motionType="wiggle" idle /> {t('How commission works', 'Cara kerja komisi')}
+        </button>
+      </div>
+      <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
+        <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
+          <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
+          <li>2. {t('Your client pays through Xendit.', 'Klien membayar lewat Xendit.')}</li>
+          <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
+          <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
+        </ol>
+      </GrowToScreen>
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
@@ -232,7 +262,10 @@ const AgentHome: React.FC<Props> = ({
               ? <img src={pathyCustomIcon} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-full object-contain" />
               : <PathyOrb size={36} />}
             <div className="min-w-0 flex-1">
-              <p className="ag-eyebrow">{t("Pathy's tip for today", 'Tip Pathy hari ini')}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="ag-eyebrow">{t("Pathy's tip for today", 'Tip Pathy hari ini')}</p>
+                <HeartPop active={tipLiked} onChange={likeTip} size={18} label={t('Like this tip', 'Suka tip ini')} />
+              </div>
               <p className="mt-1 text-[0.9375rem] font-medium leading-snug" style={{ color: 'var(--spc-text)' }}>{dailyTip}</p>
             </div>
           </div>

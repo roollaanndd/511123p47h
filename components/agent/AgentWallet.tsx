@@ -10,6 +10,7 @@ import {
   maskAccountNumber, sanitizeCsvCell, validateWithdrawalInput,
 } from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
+import { HoldToFill, Spinner, useShake } from '../ui';
 import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 
@@ -143,6 +144,10 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
     if (val >= 10_000) setAmount(String(val));
     else if (balance >= 10_000) setAmount(String(Math.floor(balance)));
   };
+
+  const errShake = useShake<HTMLParagraphElement>();
+  useEffect(() => { if (err) errShake.shake(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [err]);
 
   const doSubmit = async () => {
     setErr('');
@@ -307,20 +312,25 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
           </div>
         )}
 
-        {err && <p role="alert" className="text-xs text-ds-red font-bold px-1">{err}</p>}
+        {err && <p role="alert" ref={errShake.ref} className="text-xs text-ds-red font-bold px-1">{err}</p>}
 
         <div className="flex gap-3 pt-2">
           <AgButton variant="glass" onClick={onCancel} className="flex-1">Batal</AgButton>
-          <AgButton
-            variant="primary"
-            onClick={handleSubmitClick}
-            loading={loading}
-            disabled={loading || amt < 10000 || !bankCode || !accNum || !accName}
-            className="flex-[2]"
-          >
-            <ArrowUpRight size={16} />
-            {loading ? 'Memproses...' : 'Tarik Dana'}
-          </AgButton>
+          <div className="flex-[2]">
+            {loading ? (
+              <div role="status" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#187038]/10 px-5 py-3.5 text-sm font-extrabold text-[#187038]">
+                <Spinner size={18} label="Memproses" /> Memproses…
+              </div>
+            ) : (
+              <HoldToFill
+                key={err || 'ok'}
+                label="Tahan untuk tarik dana"
+                doneLabel="Diproses"
+                disabled={amt < 10000 || !bankCode || !accNum || !accName}
+                onComplete={handleSubmitClick}
+              />
+            )}
+          </div>
         </div>
       </div>
     </>
