@@ -80,7 +80,21 @@ sun, clay, jade, plum.
 - Workspace admin lain (Keuangan, Penagihan, Dukungan, Onboarding, Marketing,
   Insurer) masih kartu putih polos; pola `.dt-band` + strip metrik bernada bisa
   diterapkan bertahap.
-- Pil status tabel B2B masih huruf kapital ber-tracking lebar.
 - B2B "Pertumbuhan MoM −100%" merah saat bulan berjalan belum punya batch
   lunas: angka benar secara aritmetika tapi menyesatkan; perlu aturan tampilan
   (mis. "Belum ada pembayaran bulan ini").
+
+## v2.16.1: pil status B2B
+
+Item "pil status tabel B2B masih huruf kapital ber-tracking lebar" selesai.
+
+- `B2BPill` (`components/b2b/dashboard/ui.tsx`): `uppercase tracking-wider`
+  dihapus; teks ditulis sesuai bacaannya (sentence case), bobot tetap bold,
+  `whitespace-nowrap` agar label dua kata tidak patah di kolom sempit. Peta
+  nada (`neutral/info/warn/success/danger/accent/spark`) tidak berubah.
+- Label sumber diubah ke sentence case di peta status tiap layar. Kode tanpa
+  terjemahan memakai `humanizeStatus()`.
+- Pil satu-kali di Profil, Pemilih Asuransi, dan Order Unit diseragamkan.
+- Tidak diubah: chip filter bersegmen (`B2BFilterTabs` dan chip filter di
+  Pemilih Asuransi) masih huruf kapital. Itu kontrol, bukan pil status; perlu
+  keputusan tersendiri bila ingin diseragamkan.

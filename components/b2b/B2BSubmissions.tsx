@@ -13,6 +13,7 @@ import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput,
   B2BSidePanel, B2BButton, B2BFilterTabs,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -23,9 +24,9 @@ interface Props {
 }
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
-  SUBMITTED: { tone: 'warn',    en: 'Awaiting',   id: 'Menunggu Review' },
-  REVIEWING: { tone: 'info',    en: 'Reviewing',  id: 'Sedang Dikaji' },
-  QUOTED:    { tone: 'accent',  en: 'Quoted',     id: 'Penawaran Siap' },
+  SUBMITTED: { tone: 'warn',    en: 'Awaiting',   id: 'Menunggu review' },
+  REVIEWING: { tone: 'info',    en: 'Reviewing',  id: 'Sedang dikaji' },
+  QUOTED:    { tone: 'accent',  en: 'Quoted',     id: 'Penawaran siap' },
   ACCEPTED:  { tone: 'success', en: 'Accepted',   id: 'Diterima' },
   REJECTED:  { tone: 'danger',  en: 'Rejected',   id: 'Ditolak' },
 };
@@ -150,7 +151,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
     {
       key: 'status', header: 'Status', align: 'right',
       render: (s) => {
-        const m = STATUS_MAP[s.status] ?? { tone: 'neutral' as B2BPillTone, en: s.status, id: s.status };
+        const m = STATUS_MAP[s.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(s.status), id: humanizeStatus(s.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },

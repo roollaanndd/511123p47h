@@ -28,6 +28,7 @@ import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput, B2BButton,
   B2BFilterTabs, B2BListSkeleton, useB2BToast,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -40,10 +41,10 @@ interface Props {
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
   DRAFT:     { tone: 'neutral', en: 'Draft',             id: 'Draf' },
-  SUBMITTED: { tone: 'info',    en: 'Awaiting Invoice',  id: 'Menunggu Invoice' },
-  INVOICED:  { tone: 'warn',    en: 'Awaiting Payment',  id: 'Menunggu Bayar' },
+  SUBMITTED: { tone: 'info',    en: 'Awaiting invoice',  id: 'Menunggu invoice' },
+  INVOICED:  { tone: 'warn',    en: 'Awaiting payment',  id: 'Menunggu bayar' },
   PAID:      { tone: 'success', en: 'Paid',              id: 'Lunas' },
-  ISSUED:    { tone: 'success', en: 'Policy Issued',     id: 'Polis Terbit' },
+  ISSUED:    { tone: 'success', en: 'Policy issued',     id: 'Polis terbit' },
   CANCELLED: { tone: 'danger',  en: 'Cancelled',         id: 'Dibatalkan' },
 };
 
@@ -288,7 +289,7 @@ const B2BBulkBatches: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (b) => {
-        const m = STATUS_MAP[b.status] ?? { tone: 'neutral' as B2BPillTone, en: b.status, id: b.status };
+        const m = STATUS_MAP[b.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(b.status), id: humanizeStatus(b.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -297,7 +298,7 @@ const B2BBulkBatches: React.FC<Props> = ({
   const renderDetail = () => {
     if (!selected) return null;
     const { batch, items, payment } = selected;
-    const status = STATUS_MAP[batch.status] ?? { tone: 'neutral' as B2BPillTone, en: batch.status, id: batch.status };
+    const status = STATUS_MAP[batch.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(batch.status), id: humanizeStatus(batch.status) };
     const safeInvoiceUrl = safeExternalUrl(payment?.invoice_url);
     const safeMasterPolicyUrl = safeExternalUrl(batch.master_policy_signed_url);
     const currentStepIdx = STEP_ORDER[batch.status] ?? -1;

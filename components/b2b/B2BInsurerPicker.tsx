@@ -403,7 +403,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                           </span>
                         )}
                         {ins.featured && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 b2b-alpha-border">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
                             <Sparkles size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('Featured', 'Unggulan')}
                           </span>

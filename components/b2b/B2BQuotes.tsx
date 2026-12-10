@@ -18,6 +18,7 @@ import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput,
   B2BSidePanel, B2BButton, B2BFilterTabs, B2BConfirmModal, useB2BToast,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 
@@ -31,7 +32,7 @@ interface Props {
 }
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
-  PENDING:  { tone: 'warn',    en: 'Pending',  id: 'Menunggu Keputusan' },
+  PENDING:  { tone: 'warn',    en: 'Pending',  id: 'Menunggu keputusan' },
   ACCEPTED: { tone: 'success', en: 'Accepted', id: 'Diterima' },
   REJECTED: { tone: 'danger',  en: 'Rejected', id: 'Ditolak' },
 };
@@ -235,7 +236,7 @@ const B2BQuotes: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (q) => {
-        const m = STATUS_MAP[q.status] ?? { tone: 'neutral' as B2BPillTone, en: q.status, id: q.status };
+        const m = STATUS_MAP[q.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(q.status), id: humanizeStatus(q.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -434,7 +435,7 @@ const B2BQuotes: React.FC<Props> = ({
         <div className="space-y-3">
           {comparableQuotes.map((q) => {
             const isBest = lowestPremium !== null && Number(q.premium_amount ?? 0) === lowestPremium;
-            const st = STATUS_MAP[q.status] ?? { tone: 'neutral' as B2BPillTone, en: q.status, id: q.status };
+            const st = STATUS_MAP[q.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(q.status), id: humanizeStatus(q.status) };
             const details = Object.entries(q.coverage_details ?? {}).filter(([k]) => !k.startsWith('__'));
             return (
               <div
@@ -449,7 +450,7 @@ const B2BQuotes: React.FC<Props> = ({
                       <span className="text-sm font-black text-slate-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</span>
                       {isBest && (
                         <B2BPill tone="success">
-                          <CheckCircle2 size={10} /> {t('Best Price', 'Terhemat')}
+                          <CheckCircle2 size={10} /> {t('Best price', 'Terhemat')}
                         </B2BPill>
                       )}
                     </div>

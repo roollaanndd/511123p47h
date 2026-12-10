@@ -7,7 +7,7 @@ import { Language } from '../../types';
 import { getMyB2BBatchesWithDocuments, type SpB2BBatchWithSignedUrl } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
-import { B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, B2BCardGridSkeleton, type B2BPillTone } from './dashboard/ui';
+import { B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, B2BCardGridSkeleton, type B2BPillTone, humanizeStatus } from './dashboard/ui';
 
 interface Props { lang: Language }
 
@@ -124,7 +124,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 b2b-stagger">
           {filtered.map((b) => {
-            const label = STATUS_LABEL[b.status] ?? { id: b.status, en: b.status };
+            const label = STATUS_LABEL[b.status] ?? { id: humanizeStatus(b.status), en: humanizeStatus(b.status) };
             const tone = STATUS_TONE[b.status] ?? 'neutral';
             const safeUrl = safeExternalUrl(b.master_policy_signed_url);
             const canDownload = b.status === 'ISSUED' && !!safeUrl;
