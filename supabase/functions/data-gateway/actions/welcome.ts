@@ -14,20 +14,21 @@
 //     Itu kerugian kecil, dan lebih baik daripada menambah tabel penanda yang
 //     harus dimigrasikan ke produksi hanya untuk satu email.
 //
+// Isi email kini berasal dari katalog Email CRM (`welcome-customer` /
+// `welcome-agent`) sehingga admin dapat mengubah teks atau mematikannya.
+//
 // Email ini tidak boleh menggagalkan login: klien memanggilnya tanpa menunggu
 // hasil, dan kegagalan hanya berarti percobaan berikutnya.
 
 import type { GatewayContext, ActionResult } from './types.ts';
-import { sendEmail, emailConfigFor, escapeHtml } from '../../_shared/email.ts';
-import {
-  renderEmail, paragraphBlock, buttonBlock, calloutBlock,
-} from '../../_shared/emailLayout.ts';
+import { emailConfigFor } from '../../_shared/email.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 const ACTION_KEY = 'send_welcome_email';
 const APP_URL = 'https://myinsurepath.com';
-const PORTAL_AGEN_URL = 'https://myinsurepath.com/agent';
+const PORTAL_AGEN_URL = 'https://myinsurepath.com/agapps';
 
 export async function handleWelcomeAction(
   action: string,
@@ -68,40 +69,24 @@ export async function handleWelcomeAction(
     return json({ data: { sent: false, skipped: 'role' } });
   }
 
-  const rawName = String(caller.spUser?.name ?? '').trim().split(/\s+/)[0] ?? '';
-  const name = escapeHtml(rawName || 'Kak');
   const isAgent = role === 'AGENT';
-
-  const html = renderEmail({
-    title: 'Selamat datang di SurePath',
-    preheader: 'Akun Anda aktif. Ini langkah pertama yang paling berguna.',
-    eyebrow: 'Selamat datang',
-    heading: `Selamat datang, ${name}`,
-    intro: isAgent
-      ? 'Akun mitra Anda sudah aktif. Berikut yang paling berguna untuk dikerjakan lebih dulu.'
-      : 'Akun Anda sudah aktif. Berikut tiga hal yang paling sering dipakai nasabah.',
-    blocks: [
-      calloutBlock(isAgent
-        ? '<strong>Lengkapi profil mitra</strong> — data diri dan rekening dipakai untuk pencairan komisi.'
-        : '<strong>Simpan polis Anda</strong> — semua polis dan dokumen ada di satu tempat.'),
-      paragraphBlock(isAgent
-        ? 'Buat order pertama dari portal agen, lalu pantau statusnya sampai polis terbit.'
-        : 'Bandingkan produk, hitung premi, dan ajukan polis langsung dari aplikasi.'),
-      buttonBlock(isAgent ? PORTAL_AGEN_URL : APP_URL, isAgent ? 'Buka portal agen' : 'Buka SurePath'),
-    ],
-    note: 'Butuh bantuan? Balasan ke email ini tidak dibaca — gunakan menu Bantuan di aplikasi.',
+  const res = await sendCatalogEmail({
+    db, resendKey: RESEND_KEY,
+    key: isAgent ? 'welcome-agent' : 'welcome-customer',
+    to: caller.email,
+    vars: {
+      nama: firstName(caller.spUser?.name),
+      app_url: APP_URL,
+      portal_url: PORTAL_AGEN_URL,
+    },
+    idempotencyKey: `welcome:${caller.ownerId}`,
   });
 
-  try {
-    await sendEmail(cfg, {
-      to: caller.email,
-      subject: 'Selamat datang di SurePath',
-      html,
-      flow: 'welcome',
-      idempotencyKey: `welcome:${caller.ownerId}`,
-    });
-  } catch (err) {
-    console.error('[welcome] gagal', (err as { status?: number })?.status ?? 0);
+  if (!res.ok) {
+    // Dimatikan admin / dijeda / kuota harian: bukan 200 supaya tidak dicatat OK
+    // (OK memblokir pengiriman selamanya); login berikutnya mencoba lagi.
+    if (res.skipped) return json({ data: { sent: false, skipped: res.skipped } }, 409);
+    console.error('[welcome] gagal');
     return json({ error: 'Email belum terkirim. Coba lagi nanti.' }, 502);
   }
 

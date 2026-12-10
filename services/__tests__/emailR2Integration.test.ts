@@ -42,8 +42,17 @@ describe('Resend — satu pintu', () => {
     expect(read(rel)).not.toContain('api.resend.com');
   });
 
-  it.each(EMAIL_CALLERS)('%s memakai _shared/email.ts', (rel) => {
-    expect(read(rel)).toContain('_shared/email.ts');
+  // v2.11.0: pengirim boleh lewat `_shared/emailNotify.ts`, yang sendiri hanya
+  // mengirim lewat `_shared/email.ts` (dikunci di tes berikutnya).
+  it.each(EMAIL_CALLERS)('%s memakai _shared/email.ts (langsung atau lewat emailNotify)', (rel) => {
+    expect(/_shared\/email(Notify)?\.ts/.test(read(rel))).toBe(true);
+  });
+
+  it('emailNotify mengirim lewat _shared/email.ts dan tidak memanggil Resend langsung', () => {
+    const src = read('_shared/emailNotify.ts');
+    expect(src).toContain("from './email.ts'");
+    expect(src).not.toContain('api.resend.com');
+    expect(src).not.toMatch(/console\.[a-z]+\([^)]*\bto\b\s*[,+]/);
   });
 
   it('modul email tidak mencatat penerima, subjek, atau isi', () => {

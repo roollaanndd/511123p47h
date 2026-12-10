@@ -21,6 +21,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { dispatchAutomatedEmail, firstName } from '../_shared/emailNotify.ts';
 
 type RenewalStage = 'H-30' | 'H-14' | 'H-7';
 
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
   try {
     const { data: expiringOrders, error: orderErr } = await db
       .from('sp_policy_orders')
-      .select('id, order_number, policy_number, product_name, client_name, client_phone, agent_id, insurer_name, end_date, total_premium')
+      .select('id, order_number, policy_number, product_name, client_name, client_phone, client_email, agent_id, insurer_name, end_date, total_premium')
       .eq('status', 'ISSUED')
       .gte('end_date', todayDate)
       .lte('end_date', horizonDate)
@@ -207,6 +208,19 @@ Deno.serve(async (req) => {
             message: `${urgencyIcon} *Pengingat Perpanjangan Polis (${stage})*\n\nHalo ${order.client_name ?? 'Nasabah'}, perlindungan polis Anda ${urgencyText}:\n• No. Polis: *${policyRef}*\n• Produk: ${order.product_name ?? 'Asuransi SurePath'}\n• Penanggung: ${order.insurer_name ?? 'Mitra SurePath'}\n• Jatuh Tempo: *${expiryFmt}*\n\nPerpanjang sebelum jatuh tempo agar perlindungan tetap aktif tanpa jeda. Balas pesan ini atau hubungi agen SurePath Anda untuk penawaran renewal terbaik.\n\nPT Ruang Proteksi Indonesia`,
           });
           results.customer_wa_sent++;
+        }
+
+        // 2b. v2.11.0 Email CRM: pengingat perpanjangan lewat email (dapat diatur admin).
+        if (order.client_email) {
+          dispatchAutomatedEmail({
+            key: 'renewal-reminder', to: String(order.client_email),
+            vars: {
+              nama: firstName(order.client_name), no_polis: policyRef,
+              produk: order.product_name ?? 'Asuransi SurePath', penanggung: order.insurer_name ?? 'Mitra SurePath',
+              jatuh_tempo: expiryFmt, app_url: 'https://myinsurepath.com',
+            },
+            idempotencyKey: `renewal:${order.id}:${stage}`,
+          });
         }
 
         // 3. Automated WhatsApp to Agent

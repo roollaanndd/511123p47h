@@ -78,6 +78,20 @@ Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit pe
 
 Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diterapkan, `RESEND_KEY` ada di secret gateway, dan `pic_email`/`admin_email` insurer terisi.
 
+### Email CRM (v2.11.0 — `actions/emailCrm.ts`, admin inti saja: MASTER_ADMIN/ADMIN)
+
+| Action | Params → hasil |
+|---|---|
+| `admin_email_overview` | — → katalog template (digabung override), statistik 30 hari, kuota hari ini, segmen. |
+| `admin_email_save_template` | `{key, override}` — teks dan/atau `enabled` (diabaikan untuk template terkunci). Disimpan di `sp_website_config['email_crm_config']`. |
+| `admin_email_reset_template` | `{key}` — kembali ke teks bawaan (status aktif dipertahankan). |
+| `admin_email_set_global` | `{paused?, dailyCap?}` — jeda semua email non-keamanan; batas harian 1–3000. |
+| `admin_email_preview` | `{key, override?}` → `{subject, html, text}` (data contoh). |
+| `admin_email_send_test` | `{key, to?, override?}` — kirim draf ke alamat (bawaan: email admin), awalan `[Uji]`. Limit 10/jam. |
+| `admin_email_log` | `{status?, template_key?, campaign?, before?, limit?}` dari `sp_email_log`. |
+| `admin_email_audiences` | — → jumlah penerima per segmen + sisa kuota hari ini. |
+| `admin_email_send_campaign` | `{segment, name, subject, heading, intro, body[], ctaLabel?, ctaUrl?, note?, dryRun? , confirm, offset?}`. Penerima dihitung server; ditolak seluruhnya bila melebihi sisa kuota; dikirim per batch 20 (klien mengulang dengan `nextOffset`). `ctaUrl` wajib https myinsurepath.com. |
+
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
 `admin_delete_user` (v2.9.7 — MASTER_ADMIN/ADMIN saja; menolak self-delete dan

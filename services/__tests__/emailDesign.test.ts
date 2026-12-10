@@ -17,11 +17,16 @@ const FN = join(ROOT, 'supabase/functions');
 
 const readFn = (rel: string) => readFileSync(join(FN, rel), 'utf8');
 
-const EMAIL_FILES = [
+// Pengirim yang langsung memakai layout bersama.
+const EMAIL_FILES = ['daily-report/index.ts'];
+
+// v2.11.0: pengirim lain mengambil isi dari katalog Email CRM (yang sendiri
+// memakai layout bersama), bukan HTML tulisan tangan.
+const CATALOG_SENDERS = [
   'data-gateway/actions/agentPin.ts',
+  'data-gateway/actions/insurerLogin.ts',
   'data-gateway/actions/orders.ts',
   'data-gateway/actions/welcome.ts',
-  'daily-report/index.ts',
   'insurer-reminder-cron/index.ts',
 ];
 
@@ -29,7 +34,7 @@ describe('layout email bersama', () => {
   const layout = readFn('_shared/emailLayout.ts');
 
   it('memakai merek dan lebar yang sama dengan template Auth', () => {
-    expect(layout).toContain('#059669');
+    expect(layout).toContain('#187038');
     expect(layout).toContain('max-width:560px');
     expect(layout).toContain('PT Ruang Proteksi Indonesia');
   });
@@ -53,6 +58,21 @@ describe('layout email bersama', () => {
     expect(src).toContain('renderEmail(');
     // Tidak ada lagi dokumen HTML utuh yang ditulis tangan di modul email.
     expect(src).not.toMatch(/<!DOCTYPE html>/i);
+  });
+});
+
+describe('pengirim memakai katalog Email CRM', () => {
+  it.each(CATALOG_SENDERS)('%s mengirim lewat sendCatalogEmail', (rel) => {
+    const src = readFn(rel);
+    expect(src).toContain('sendCatalogEmail(');
+    expect(src).not.toMatch(/<!DOCTYPE html>/i);
+    expect(src).not.toContain('renderEmail(');
+  });
+
+  it('katalog merender lewat layout bersama', () => {
+    const src = readFn('_shared/emailCatalog.ts');
+    expect(src).toContain('emailLayout.ts');
+    expect(src).toContain('renderEmail(');
   });
 });
 

@@ -93,7 +93,7 @@ function validate(tpl) {
     problems.push(`${tpl.file}: memakai gradient/background-image (dilarang)`);
   }
   if (/<img\b/i.test(html)) problems.push(`${tpl.file}: memuat gambar eksternal (bisa diblokir klien email)`);
-  if (!html.includes('#059669')) problems.push(`${tpl.file}: warna merek #059669 tidak ada`);
+  if (!html.includes('#187038')) problems.push(`${tpl.file}: warna merek #187038 tidak ada`);
   if (bytes > MAX_BYTES) problems.push(`${tpl.file}: ${bytes} byte > ${MAX_BYTES}`);
 
   return problems;

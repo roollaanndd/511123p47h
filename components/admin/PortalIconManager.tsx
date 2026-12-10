@@ -26,6 +26,7 @@ const ICONS = [
   { id: 'pathy', label: 'Pathy AI', group: 'AI & Sistem' }, { id: 'ai_admin', label: 'AI Admin', group: 'AI & Sistem' },
   { id: 'ai_finance', label: 'AI Finance', group: 'AI & Sistem' }, { id: 'pathy_logs', label: 'Percakapan Pathy', group: 'AI & Sistem' },
   { id: 'wa_crm', label: 'WA CRM & Otomasi', group: 'AI & Sistem' },
+  { id: 'email_crm', label: 'Email CRM', group: 'AI & Sistem' },
   { id: 'ops_console', label: 'Konsol operasi', group: 'AI & Sistem' }, { id: 'security', label: 'Keamanan', group: 'AI & Sistem' },
   { id: 'settings', label: 'Pengaturan', group: 'AI & Sistem' }, { id: 'system', label: 'Sistem', group: 'AI & Sistem' },
   { id: 'product', label: 'Katalog produk', group: 'Produk Asuransi' }, { id: 'car_protection', label: 'Perlindungan kendaraan', group: 'Produk Asuransi' },

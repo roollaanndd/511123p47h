@@ -11,7 +11,7 @@ import {
   ShieldAlert, FilePen, FolderOpen, UserCog, Handshake, ScrollText, Coins, Building2, Wrench, Package, Tag,
   Landmark, Percent, Truck, Layers, PieChart, Car, Globe, Image as ImageIcon, Bot, Calculator, MessageSquare,
   MessagesSquare, History, ShieldCheck, Settings, Bell, Receipt, RefreshCcw, HeartPulse, Briefcase, Wallet,
-  Sparkles, Circle, type LucideIcon,
+  Sparkles, Circle, Mail, type LucideIcon,
 } from 'lucide-react';
 
 export type IconStyle = 'illustrated' | 'line';
@@ -68,6 +68,7 @@ export const LINE_ICON: Record<string, LucideIcon> = {
   pathy_logs: MessagesSquare,
   pathy_ai: Sparkles,
   wa_crm: MessageSquare,
+  email_crm: Mail,
   activity_log: History,
   security: ShieldCheck,
   settings: Settings,

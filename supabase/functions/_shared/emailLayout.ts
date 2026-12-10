@@ -17,8 +17,8 @@
 // Variabel Go template (`{{ .ConfirmationURL }}`) tidak dipakai di sini —
 // email transaksional SurePath dirakit di server, bukan oleh Supabase Auth.
 
-const BRAND = '#059669';
-const INK = '#0f172a';
+const BRAND = '#187038';
+const INK = '#161616';
 const BODY = '#475569';
 const MUTED = '#94a3b8';
 const LINE = '#eef0f2';
@@ -31,6 +31,8 @@ export interface EmailLayoutOptions {
   intro: string;
   blocks?: string[];
   note?: string;
+  /** Salam penutup. Default menyala; matikan untuk email kode/keamanan yang singkat. */
+  signoff?: boolean;
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
@@ -39,6 +41,9 @@ const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 /** Kerangka email: header merek, kartu putih, footer perusahaan. */
 export function renderEmail(o: EmailLayoutOptions): string {
   const blocks = (o.blocks ?? []).join('');
+  const signoff = o.signoff === false
+    ? ''
+    : `<p style="margin:4px 0 0;font-size:13px;line-height:1.7;color:${BODY};">Salam hangat,<br><strong style="color:${INK};">Tim SurePath</strong></p>`;
   const note = o.note
     ? `<p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:${MUTED};border-top:1px solid ${LINE};padding-top:16px;">${o.note}</p>`
     : '';
@@ -51,9 +56,9 @@ export function renderEmail(o: EmailLayoutOptions): string {
 <meta name="color-scheme" content="light only">
 <title>${o.title}</title>
 </head>
-<body style="margin:0;padding:0;background:#f4f5f7;">
+<body style="margin:0;padding:0;background:#f5f5f5;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${o.preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7;padding:32px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5f5;padding:32px 12px;">
   <tr>
     <td align="center">
       <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e6e8eb;border-radius:14px;font-family:${FONT};">
@@ -68,13 +73,14 @@ export function renderEmail(o: EmailLayoutOptions): string {
             <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:800;color:${INK};letter-spacing:-0.4px;">${o.heading}</h1>
             <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:${BODY};">${o.intro}</p>
 ${blocks}
+${signoff}
 ${note}
           </td>
         </tr>
         <tr>
           <td style="padding:18px 28px;background:#fafbfc;border-top:1px solid ${LINE};">
             <p style="margin:0;font-size:11px;line-height:1.6;color:${MUTED};">PT Ruang Proteksi Indonesia · myinsurepath.com</p>
-            <p style="margin:6px 0 0;font-size:11px;line-height:1.6;color:#b0b8c4;">Email otomatis. Balasan ke alamat ini tidak dibaca.</p>
+            <p style="margin:6px 0 0;font-size:11px;line-height:1.6;color:#b0b8c4;">Email ini dikirim otomatis. Butuh bantuan? Buka menu Bantuan di aplikasi SurePath.</p>
           </td>
         </tr>
       </table>

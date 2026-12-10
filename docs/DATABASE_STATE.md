@@ -17,6 +17,14 @@
   bundle frontend sudah memuat menu — keduanya tidak membuktikan edge function
   produksi menjalankan kode baru.
 
+## Email CRM (v2.11.0, migrasi `20261211_email_crm.sql`, **MENUNGGU APPLY**)
+
+- Tabel baru `sp_email_log` (riwayat kirim Resend; RLS aktif, tanpa policy = deny-all,
+  hak anon/authenticated dicabut). Tanpa tabel ini email tetap terkirim; hanya
+  riwayat dan penghitung kuota harian yang kosong.
+- Terapkan lewat Supabase MCP `apply_migration` atau SQL editor. Rollback:
+  `DROP TABLE public.sp_email_log;`.
+
 ## Kelola pengguna B2B (v2.9.17, migrasi `20261119000000`, **SUDAH DITERAPKAN 19 Nov 2026**)
 
 - `20261119000000_b2b_user_management.sql` menambah `company_npwp`,

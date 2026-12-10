@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { dispatchPaymentEmails } from '../_shared/emailNotify.ts';
 
 // Server-to-server: called by Xendit payment gateway (no browser CORS needed).
 const CORS = { 'Content-Type': 'application/json' };
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
       // do NOT credit commission — flag for manual review.
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, agent_id, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
         .eq('id', payment.order_id)
         .single();
 
@@ -229,6 +230,13 @@ Deno.serve(async (req) => {
         }
 
         // Send WhatsApp to agent
+        // v2.11.0 Email CRM: tanda terima ke nasabah + kabar ke agen (dapat diatur admin).
+        dispatchPaymentEmails({
+          orderId: String(payment.order_id), orderNumber: order.order_number, clientName: order.client_name,
+          clientEmail: order.client_email, productName: order.product_name, agentId: order.agent_id,
+          amount: actualPaid,
+        });
+
         if (order.agent_id) {
           const { data: agentUser } = await supabase
             .from('sp_users')

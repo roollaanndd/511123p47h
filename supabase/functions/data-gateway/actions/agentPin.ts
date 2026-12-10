@@ -6,8 +6,7 @@
 // tabel sp_pin_resets (hash OTP, TTL 10 menit, 5 attempt) dan Resend.
 
 import type { GatewayContext, ActionResult } from './types.ts';
-import { sendEmailSafe, emailConfigFor, escapeHtml } from '../../_shared/email.ts';
-import { renderEmail, tokenBlock, paragraphBlock } from '../../_shared/emailLayout.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import {
   isValidPin, makePinRecord, newOtp, verifyPin, hashPin, newPinSalt,
 } from '../../_shared/pin.ts';
@@ -137,26 +136,12 @@ export async function handleAgentPinAction(
       }).select('id').single();
       if (insertError) { const _err = safeError(insertError); return json(_err.body, _err.status); }
 
-      const html = renderEmail({
-        title: 'Reset PIN SurePath',
-        preheader: 'Kode reset PIN berlaku 10 menit.',
-        eyebrow: 'Keamanan akun',
-        heading: 'Kode reset PIN',
-        intro: `Halo ${escapeHtml(String(caller.spUser?.name ?? 'Agen').slice(0, 80))}, gunakan kode berikut untuk membuat PIN agen baru.`,
-        blocks: [
-          tokenBlock(code),
-          paragraphBlock('Kode berlaku 10 menit dan hanya bisa dipakai sekali.'),
-        ],
-        note: 'Kalau kamu tidak meminta reset, abaikan email ini — PIN lama tetap berlaku.',
-      });
-      // audit 2026-11-19: satu jalur email (_shared/email.ts).
+      // v2.11.0: isi dari katalog Email CRM (`pin-reset`, terkunci: selalu terkirim).
       // Idempotency-Key memakai id baris reset: retry tidak mengirim dua kode.
-      const mail = await sendEmailSafe(emailConfigFor(RESEND_KEY), {
-        to: caller.email,
-        subject: 'Kode reset PIN SurePath',
-        html,
+      const mail = await sendCatalogEmail({
+        db, resendKey: RESEND_KEY, key: 'pin-reset', to: caller.email,
+        vars: { nama: firstName(caller.spUser?.name, 'Mitra'), kode: code, menit: String(Math.round(OTP_TTL_MS / 60000)) },
         idempotencyKey: `pin-reset:${reset.id}`,
-        tags: [{ name: 'flow', value: 'pin-reset' }],
       });
       if (!mail.ok) {
         // Jangan biarkan kode yang tidak pernah sampai jadi sampel serangan.

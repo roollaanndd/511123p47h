@@ -48,6 +48,7 @@ import { handleAgentPinAction } from './actions/agentPin.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
+import { handleEmailCrmAction } from './actions/emailCrm.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 
@@ -328,6 +329,7 @@ Deno.serve(async (req) => {
       await handleDocumentsAction(action, ctx) ??
       await handleR2Action(action, ctx) ??
       await handleWelcomeAction(action, ctx) ??
+      await handleEmailCrmAction(action, ctx) ??
       await handleB2BBulkAction(action, ctx) ??
       await handleB2BSettingsAction(action, ctx) ??
       await handleManualCommissionAction(action, ctx) ??

@@ -1,5 +1,45 @@
 # SurePath - Changelog
 
+## v2.11.0 - 2026-12-11
+
+### Email CRM (Resend) di Admin dashboard
+
+- **Menu baru Admin → AI & Pathy → Email CRM** (admin inti saja). Empat tab:
+  Ringkasan (kuota kirim hari ini, jeda darurat, batas harian), Template
+  (ubah isi, pratinjau langsung, email uji, nyalakan/matikan, kembalikan ke
+  bawaan), Kampanye (pengumuman ke segmen dengan konfirmasi dan batas kuota),
+  Riwayat (terkirim/gagal/ditahan).
+- **16 template Bahasa Indonesia** (hangat tapi profesional, satu pesan utama per
+  email): selamat datang nasabah/mitra, mitra terverifikasi, reset PIN, kode
+  masuk insurer, pengajuan menunggu persetujuan, pengingat insurer, pembayaran
+  diterima (nasabah & agen), pengajuan disetujui, polis terbit, pengajuan belum
+  dapat disetujui, perubahan status order (agen), pencairan komisi, pengingat
+  perpanjangan, dan kampanye. Katalog: `supabase/functions/_shared/emailCatalog.ts`.
+- **Email baru yang sebelumnya tidak ada:** tanda terima pembayaran (Xendit & DOKU),
+  polis disetujui/terbit/ditolak ke nasabah, status order ke agen, pencairan
+  komisi, verifikasi mitra, pengingat perpanjangan polis.
+- **Pengirim lama dipindah ke katalog:** selamat datang, reset PIN agen, kode
+  masuk insurer, review insurer, pengingat insurer. Kode keamanan (reset PIN,
+  kode insurer) terkunci: selalu terkirim, tidak bisa dimatikan.
+- **Merek email:** hijau hutan `#187038` (sebelumnya zamrud `#059669`) di layout
+  bersama dan 6 template Supabase Auth; salam penutup "Tim SurePath" default.
+- **Pengaman:** teks admin di-escape (hanya `**tebal**`), subjek bebas CR/LF,
+  tombol wajib https (kampanye: myinsurepath.com), penerima kampanye dihitung
+  server dari segmen, kuota harian (bawaan 90 dari batas gratis Resend 100),
+  tombol jeda, Idempotency-Key per email.
+- **Database:** tabel baru `sp_email_log` (migrasi `20261211_email_crm.sql`,
+  deny-all RLS). Pengaturan template disimpan di `sp_website_config`
+  (`email_crm_config`), tanpa migrasi. Bila tabel belum ada, email tetap
+  terkirim; hanya riwayat/kuota yang belum tercatat.
+- **Perlu deploy:** edge function `data-gateway`, `xendit-webhook`, `doku-webhook`,
+  `insurer-reminder-cron`, `renewal-reminder-cron` (otomatis lewat workflow saat
+  merge ke `main`) + terapkan migrasi.
+- **Belum ada** tautan berhenti berlangganan: kampanye dibatasi untuk pengumuman
+  layanan kepada pemegang akun.
+- **Email Auth** (reset kata sandi, konfirmasi daftar) dirender Supabase Auth;
+  agar memakai template baru dan terkirim lewat Resend, SMTP Auth harus
+  menunjuk ke Resend (lihat `docs/EMAIL_SETUP.md`).
+
 ## v2.10.3 - 2026-12-10
 
 ### Admin CMS dirapikan + login desktop kembali hijau
