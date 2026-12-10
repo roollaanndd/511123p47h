@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.14.0 - 2026-12-10
+
+### Standar desain Apps Mitra + perbaikan Beranda
+
+- **`docs/design/AGENT_APP_STANDARD.md`**: persyaratan minimum R1–R10 dan urutan baku Beranda, hasil perbandingan jujur dengan Astro (pola diambil, warna dan aset tidak).
+- **Beranda**: saldo lalu rel "Jual sekarang" kini di atas lipatan; hero ilustrasi dipindah ke bawah. Kartu produk menampilkan "Rata-rata Anda X%" dari riwayat komisi mitra sendiri (tanpa riwayat, tanpa lencana; tarif tidak dikarang).
+- **Blok baru "Perlu ditindak hari ini"**: draf penawaran tersimpan dan komisi yang menunggu pembayaran klien. Hanya tampil bila ada isi.
+- **Dock**: scrim di belakang pil dock; teks tidak lagi terbaca di celah bawahnya.
+- **Pathy**: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain, agar tidak menutupi nominal.
+- **Angka**: nominal komisi memakai angka tabular, bukan monospace.
+- **Kode mati**: hapus 20 file yang tidak diimpor di mana pun (landing lama, `superapp/*` kecuali Backdrop, `CustomIcons`, `IconRenderer`, `SurePathIcon`, `AgentBuyMarketplace`, `StepPreSummary1`, `ProductAIExplainer`, `src/routes/splash.tsx`, `src/admin/permissions.ts`). Dibuktikan dengan pencarian impor dan `tsc`.
+
 ## v2.13.1 - 2026-12-10
 
 - Hapus workflow `deploy-cloudflare-pages.yml`: selalu dilewati tetapi tampil hijau, sehingga menyesatkan. Produksi tetap di Vercel.

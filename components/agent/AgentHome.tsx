@@ -133,30 +133,29 @@ const AgentHome: React.FC<Props> = ({
     { id: 'quotes',       label: t('Quote', 'Penawaran'),         icon: 'quote' },
   ];
 
+  // Lencana komisi di kartu produk memakai rata-rata riil mitra sendiri (komisi ÷ premi
+  // dari riwayat). Tidak ada riwayat → tidak ada lencana: angka tarif tidak dikarang.
+  const ownRateByProduct = React.useMemo(() => {
+    const acc: Record<string, { c: number; p: number }> = {};
+    for (const r of recentCommissions) {
+      const type = r.product_type as string | undefined;
+      const c = Number(r.commission_amount ?? r.amount);
+      const prem = Number(r.premium_amount);
+      if (!type || !(prem > 0) || !(c >= 0) || r.status === 'CANCELLED') continue;
+      (acc[type] ??= { c: 0, p: 0 }).c += c;
+      acc[type].p += prem;
+    }
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(acc)) out[k] = Math.round((v.c / v.p) * 1000) / 10;
+    return out;
+  }, [recentCommissions]);
+  const pendingCommissionCount = recentCommissions.filter(c => c.status === 'PENDING').length;
+
   const RING = 2 * Math.PI * 22;
   const monthCommission = stats.totalCommissionMonth ?? 0;
 
   return (
     <div className="space-y-7 pb-6 pt-2">
-      <div className="ag-rise px-4">
-        <HeroArt variant="agent" eyebrow={t('Your day', 'Hari ini')} title={t('Sell protection, grow your income', 'Jual perlindungan, tumbuhkan penghasilan')} subtitle={t('Every policy you close pays you commission.', 'Setiap polis yang Anda tutup menambah komisi.')} />
-        <button
-          type="button"
-          onClick={(e) => { setGuideOrigin(originFromElement(e.currentTarget)); setGuideOpen(true); }}
-          className="ag-press mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"
-          style={{ background: 'var(--spc-surface)', border: '1px solid var(--spc-border-strong)', color: 'var(--spc-text)' }}
-        >
-          <AnimatedIcon icon={Sparkles} size={14} motionType="wiggle" idle /> {t('How commission works', 'Cara kerja komisi')}
-        </button>
-      </div>
-      <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
-        <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
-          <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
-          <li>2. {t('Your client pays through Xendit.', 'Klien membayar lewat Xendit.')}</li>
-          <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
-          <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
-        </ol>
-      </GrowToScreen>
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
@@ -224,18 +223,59 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </div>
 
-      {savedDraftProduct && (
-        <div className="ag-rise px-4" style={{ ['--i' as string]: 1 }} role="status">
-          <AgGlass strong className="flex items-center gap-3 p-3.5">
-            <AgTile icon="quote" size={40} iconSize={19} managedId="quotes" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.9375rem] font-semibold" style={{ color: 'var(--spc-text)' }}>{t('Continue your saved quote', 'Lanjutkan draf penawaran')}</p>
-              <p className="ag-caption mt-0.5">{t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}</p>
-            </div>
-            <AgButton variant="spark" size="sm" onClick={() => onNavigate('quotes')}>{t('Resume', 'Lanjutkan')}</AgButton>
-          </AgGlass>
+      {/* ── Jual sekarang: rel produk ─────────────────────────────────────── */}
+      <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={3}>
+        <div className="flex gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity' }}>
+          {products.map(p => (
+            <AgGlass
+              key={p.id}
+              strong
+              onClick={() => onNavigate(`quotes:${p.productCode}`)}
+              ariaLabel={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
+              className="!w-[8.5rem] shrink-0 p-3.5"
+              style={{ scrollSnapAlign: 'start' }}
+            >
+              <AgTile icon={p.icon} size={40} iconSize={20} managedId={p.managedId} />
+              <span className="mt-3 block text-[0.9375rem] font-semibold" style={{ color: 'var(--spc-text)' }}>{p.title}</span>
+              <span className="ag-caption mt-0.5 block leading-snug">{p.note}</span>
+              {ownRateByProduct[p.productCode] !== undefined && (
+                <AgChip tone="spark" className="mt-2">{t('Your avg', 'Rata-rata Anda')} {ownRateByProduct[p.productCode]}%</AgChip>
+              )}
+            </AgGlass>
+          ))}
         </div>
+      </AgSection>
+
+      {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
+      {(savedDraftProduct || pendingCommissionCount > 0) && (
+        <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
+          <div className="px-4">
+            <AgGlass strong className="overflow-hidden">
+              {savedDraftProduct && (
+                <AgRow
+                  icon="quote"
+                  title={t('Continue your saved quote', 'Lanjutkan draf penawaran')}
+                  subtitle={t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}
+                  onClick={() => onNavigate('quotes')}
+                />
+              )}
+              {pendingCommissionCount > 0 && (
+                <AgRow
+                  icon="commission"
+                  title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
+                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
+                  onClick={() => onNavigate('commission')}
+                />
+              )}
+            </AgGlass>
+          </div>
+        </AgSection>
       )}
+
+      {/* ── Perpanjangan ─────────────────────────────────────────────────── */}
+      <div className="ag-rise" style={{ ['--i' as string]: 3 }}>
+        <RenewalAlerts agentId={agentId} lang={lang} onNavigate={onNavigate} />
+      </div>
 
       {/* ── Pintasan bundar ───────────────────────────────────────────────── */}
       <div className="ag-rise grid grid-cols-4 gap-2 px-4" style={{ ['--i' as string]: 1 }}>
@@ -254,6 +294,25 @@ const AgentHome: React.FC<Props> = ({
         ))}
       </div>
 
+      <div className="ag-rise px-4">
+        <HeroArt variant="agent" eyebrow={t('Your day', 'Hari ini')} title={t('Sell protection, grow your income', 'Jual perlindungan, tumbuhkan penghasilan')} subtitle={t('Every policy you close pays you commission.', 'Setiap polis yang Anda tutup menambah komisi.')} />
+        <button
+          type="button"
+          onClick={(e) => { setGuideOrigin(originFromElement(e.currentTarget)); setGuideOpen(true); }}
+          className="ag-press mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"
+          style={{ background: 'var(--spc-surface)', border: '1px solid var(--spc-border-strong)', color: 'var(--spc-text)' }}
+        >
+          <AnimatedIcon icon={Sparkles} size={14} motionType="wiggle" idle /> {t('How commission works', 'Cara kerja komisi')}
+        </button>
+      </div>
+      <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
+        <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
+          <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
+          <li>2. {t('Your client pays through Xendit.', 'Klien membayar lewat Xendit.')}</li>
+          <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
+          <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
+        </ol>
+      </GrowToScreen>
       {/* ── Pathy ────────────────────────────────────────────────────────── */}
       <div className="ag-rise px-4" style={{ ['--i' as string]: 2 }}>
         <AgGlass className="p-4" >
@@ -285,26 +344,6 @@ const AgentHome: React.FC<Props> = ({
           </button>
         </AgGlass>
       </div>
-
-      {/* ── Jual sekarang: rel produk ─────────────────────────────────────── */}
-      <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={3}>
-        <div className="flex gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity' }}>
-          {products.map(p => (
-            <AgGlass
-              key={p.id}
-              strong
-              onClick={() => onNavigate(`quotes:${p.productCode}`)}
-              ariaLabel={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
-              className="!w-[8.5rem] shrink-0 p-3.5"
-              style={{ scrollSnapAlign: 'start' }}
-            >
-              <AgTile icon={p.icon} size={40} iconSize={20} managedId={p.managedId} />
-              <span className="mt-3 block text-[0.9375rem] font-semibold" style={{ color: 'var(--spc-text)' }}>{p.title}</span>
-              <span className="ag-caption mt-0.5 block leading-snug">{p.note}</span>
-            </AgGlass>
-          ))}
-        </div>
-      </AgSection>
 
       {/* ── Kinerja bulan ini: dua ubin ──────────────────────────────────── */}
       <AgSection title={t('This month', 'Kinerja bulan ini')} index={4}>
@@ -358,11 +397,6 @@ const AgentHome: React.FC<Props> = ({
       {/* ── Promo ────────────────────────────────────────────────────────── */}
       <div className="ag-rise px-4" style={{ ['--i' as string]: 6 }}>
         <AgentPromoBanner lang={lang} onNavigate={onNavigate} onCta={() => onNavigate('quotes')} />
-      </div>
-
-      {/* ── Perpanjangan ─────────────────────────────────────────────────── */}
-      <div className="ag-rise" style={{ ['--i' as string]: 7 }}>
-        <RenewalAlerts agentId={agentId} lang={lang} onNavigate={onNavigate} />
       </div>
 
       {/* ── Komisi terbaru ───────────────────────────────────────────────── */}

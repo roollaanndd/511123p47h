@@ -178,7 +178,7 @@ const AgentPartnerCard: React.FC<Props> = ({ stats, activeQuotesCount, monthlyTa
             </p>
             <div className="flex items-baseline gap-1.5">
               <span className="text-white/40 text-base font-medium">Rp</span>
-              <span className="text-3xl sm:text-4xl font-black font-mono leading-none tracking-tight break-words"
+              <span className="text-3xl sm:text-4xl font-black ag-num leading-none tracking-tight break-words"
                 style={{ backgroundImage: palette.money, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
                 {stats.totalCommissionMonth >= 1000000
                   ? `${(stats.totalCommissionMonth / 1000000).toFixed(1)}jt`
@@ -216,7 +216,7 @@ const AgentPartnerCard: React.FC<Props> = ({ stats, activeQuotesCount, monthlyTa
           ].map((s, i) => (
             <div key={s.label} className={`flex-1 min-w-0 flex flex-col ${i > 0 ? 'pl-3 border-l border-white/10' : ''}`}>
               <p className="flex-1 text-white/45 text-2xs font-medium uppercase tracking-wide leading-tight mb-1">{s.label}</p>
-              <p className="text-white text-base font-black font-mono tabular-nums">{s.value}</p>
+              <p className="text-white text-base font-black ag-num tabular-nums">{s.value}</p>
             </div>
           ))}
         </div>
