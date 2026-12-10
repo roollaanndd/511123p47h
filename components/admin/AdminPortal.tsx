@@ -699,17 +699,9 @@ const AdminPortal = ({
           default:            return null;
         }
       })();
-      if (dash) {
-        // Master admin: pengalih workspace — empat dashboard orphan kini
-        // terjangkau dari sini (audit high #1).
-        const showSwitcher = userRole === UserRole.MASTER_ADMIN;
-        return (
-          <>
-            {showSwitcher && <AdminWorkspaceSwitcher value={ws} onChange={setWsOverride} />}
-            {dash}
-          </>
-        );
-      }
+      // Pemilih workspace (master admin) tidak lagi dirender di sini sebagai
+      // bar tab kedua — ia menempel di bar tab section (lihat sectionNav).
+      if (dash) return dash;
     }
     switch (activeTab) {
       case 'dashboard':
@@ -774,11 +766,18 @@ const AdminPortal = ({
   const headerBg = 'sp-glass-strong border-ds-border shadow-ds-sm transition-[background-color,border-color,box-shadow] duration-300';
 
   const reduce = useReducedMotion();
+  // Master admin: pengalih workspace — empat dashboard orphan terjangkau dari
+  // sini (audit high #1). Hanya relevan di tab Dashboard, dan hanya bila
+  // dashboard workspace memang yang sedang tampil.
+  const dashWorkspace = wsOverride ?? getAdminWorkspace(userRole);
+  const workspacePicker = activeTab === 'dashboard' && dashWorkspace && userRole === UserRole.MASTER_ADMIN
+    ? <AdminWorkspaceSwitcher value={dashWorkspace} onChange={setWsOverride} />
+    : null;
   const sectionTabs = activeSection && activeSectionChildren.length > 1 ? (
     <div
       role="tablist"
       aria-label={`Tab ${activeSection.label}`}
-      className="flex gap-6 overflow-x-auto no-scrollbar border-b border-[#EAEAEA]"
+      className="flex min-w-0 flex-1 gap-6 overflow-x-auto no-scrollbar"
     >
       {activeSectionChildren.map(id => {
         const leaf = MENU_ITEMS.find(m => !m.isSeparator && m.id === id) as { label?: string } | undefined;
@@ -802,7 +801,7 @@ const AdminPortal = ({
                 layoutId="admin-section-tab-pill"
                 transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
                 aria-hidden
-                className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#187038]"
+                className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#187038]"
               />
             )}
             <span className="relative z-10">{leaf?.label ?? id}</span>
@@ -814,6 +813,19 @@ const AdminPortal = ({
           </button>
         );
       })}
+    </div>
+  ) : null;
+
+  // v2.16.1 (A2) — SATU baris navigasi: tab section di kiri, pemilih workspace
+  // di kanan pada garis dasar yang sama. Dulu dua bar tab bertumpuk di atas
+  // judul. Di ponsel pemilih turun ke baris sendiri, lebar penuh, supaya tab
+  // tetap punya ruang gulir.
+  const sectionNav = sectionTabs || workspacePicker ? (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6 sm:border-b sm:border-[#EAEAEA]">
+      {sectionTabs
+        ? <div className="min-w-0 flex-1 border-b border-[#EAEAEA] sm:border-b-0 flex">{sectionTabs}</div>
+        : <div className="hidden sm:block flex-1" />}
+      {workspacePicker && <div className="shrink-0 sm:pb-2 [&>label]:w-full sm:[&>label]:w-auto">{workspacePicker}</div>}
     </div>
   ) : null;
 
@@ -1188,8 +1200,8 @@ const AdminPortal = ({
         {/* Content */}
         <div ref={contentRef} className="adm4-content flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8 no-scrollbar">
           <div className="max-w-7xl mx-auto">
-            {activeTab === 'dashboard' && sectionTabs && (
-              <div className="mb-6">{sectionTabs}</div>
+            {activeTab === 'dashboard' && sectionNav && (
+              <div className="mb-6">{sectionNav}</div>
             )}
 
             {activeTab !== 'dashboard' && activeSection && (
@@ -1205,7 +1217,7 @@ const AdminPortal = ({
                     <p className="text-[13px] text-neutral-500">{TAB_SUBTITLE[activeTab]}</p>
                   )}
                 </div>
-                {sectionTabs && <div className="mt-4">{sectionTabs}</div>}
+                {sectionNav && <div className="mt-4">{sectionNav}</div>}
               </div>
             )}
 
