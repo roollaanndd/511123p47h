@@ -215,3 +215,11 @@ atau lewat Supabase Dashboard → Edge Functions → data-gateway → paste & de
 - v4 (10 Juni 2026): + `ensure_profile`, + CORS `https://localhost` & `capacitor://localhost`.
 - v8 (13 Juni 2026): + `admin_transaksi_overview`, `admin_financial_detail`, `admin_analytics_data`, `admin_list_commissions`, `admin_update_commission`, `admin_security_stats`, `admin_traffic_stats`.
 - v11 (15 Juni 2026): + `cancel_my_order` (customer self-service order cancellation, ownership enforced server-side).
+
+
+### Penyaringan data agen untuk Insurer (v2.12.0)
+`get_insurer_review` dan `insurer_upload_policy` mengembalikan order tanpa kolom
+`agent_id`, `agent_*`, `client_id`, `commission_*`, `coin_reward`, `reviewer_id`
+(`stripAgentFields` di `actions/insurers.ts`). `get_insurer_dashboard` memilih
+kolom secara eksplisit tanpa data agen. Keputusan insurer dan unggah e-polis
+memicu `dispatchOrderOutcomeEmails` (nasabah + agen) dari `_shared/emailNotify.ts`.

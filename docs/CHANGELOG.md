@@ -1,5 +1,36 @@
 # SurePath - Changelog
 
+## v2.12.0 - 2026-12-10
+
+### Alur Insurer end-to-end: approval, e-polis, sinkron ke semua portal
+
+- **Email otomatis ke PIC asuransi** begitu nasabah membayar (webhook Xendit dan
+  DOKU). Sebelumnya hanya admin yang bisa mengirim manual. Penerima = PIC
+  penanggung yang dipilih pada order. Idempotent dengan pengiriman manual admin.
+- **Email baru "Pengajuan baru: an. <nasabah> butuh approval"**: ilustrasi header
+  (`public/email/hero-approval.png`, hijau SurePath, tanpa gradient), tabel
+  ringkasan, tombol review langsung, dan tautan masuk ke Portal Insurer.
+  Pengingat 24/72/120 jam memakai subjek yang sama gayanya.
+- **Email "Polis terbit"** memakai ilustrasi `hero-policy.png`.
+- **Insurer tidak lagi menerima data agen**: halaman review dan hasil unggah
+  e-polis disaring (`agent_id`, `client_id`, komisi, dll.); prompt InsurerAI dan
+  UI Portal Insurer tidak memuat nama/kode agen.
+- **Beranda Portal Insurer dibangun ulang**: papan 4 tahap (menunggu keputusan,
+  menunggu info nasabah, perlu unggah e-polis, polis terbit), antrean "perlu
+  keputusan" dan "perlu unggah e-polis" dengan umur dan SLA (24 jam kuning,
+  72 jam merah).
+- **Sinkron lintas portal**: keputusan insurer (setuju/tolak) dan unggah e-polis
+  kini juga mengirim email ke nasabah (template `policy-approved`,
+  `order-rejected`, `policy-issued`) dan ke agen (`agent-order-update`), selain
+  notifikasi in-app dan WhatsApp yang sudah ada.
+- **Nasabah dapat mengunduh e-polis** langsung dari detail pesanan.
+
+### Deploy
+- Edge function (`data-gateway`, `xendit-webhook`, `doku-webhook`,
+  `insurer-reminder-cron`) auto-deploy saat merge. Tidak ada migrasi baru.
+  Migrasi `20261211_email_crm.sql` (v2.11.0) masih perlu diterapkan agar
+  riwayat dan kuota email terisi.
+
 ## v2.11.0 - 2026-12-11
 
 ### Email CRM (Resend) di Admin dashboard

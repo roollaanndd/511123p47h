@@ -140,6 +140,7 @@ Deno.serve(async (req) => {
               urutan: String(reminderCount + 1),
               tahap: reminderStage,
               review_url: String(tk.review_url),
+              portal_url: 'https://myinsurepath.com/insurerapp',
               berlaku_sampai: new Date(tk.expires_at).toLocaleDateString('id-ID'),
             },
             idempotencyKey: `reminder:${tk.id}:${reminderCount + 1}`,

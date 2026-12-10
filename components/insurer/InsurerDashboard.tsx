@@ -20,6 +20,7 @@ import {
 } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
+import InsurerWorkflowBoard from './InsurerWorkflowBoard';
 
 interface Props {
   authToken: string;
@@ -311,6 +312,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
           </button>
         ))}
       </div>
+
+      <InsurerWorkflowBoard orders={data.orders} hideAmounts={hideAmounts} onNavigate={onNavigate} />
 
       {/* KPI grid — crisp Polished White 2x2 / 4-col cards + deep-link */}
       <section>

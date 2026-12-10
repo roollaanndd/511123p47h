@@ -64,12 +64,22 @@ export interface EmailTemplateDef {
   rows?: Array<{ label: string; var: string; emphasis?: boolean }>;
   /** Email singkat berisi kode tidak memakai salam penutup. */
   signoff?: boolean;
+  /** Ilustrasi header (file di public/email/). */
+  hero?: 'approval' | 'policy';
+  /** Tautan kedua (mis. masuk ke portal) — variabel URL dan label tombol sekunder. */
+  secondaryUrlVar?: string;
+  secondaryLabel?: string;
   defaults: EmailTemplateText;
 }
 
 export type EmailTemplateOverride = Partial<EmailTemplateText> & { enabled?: boolean };
 
 const APP = 'https://myinsurepath.com';
+
+const HERO_FILES: Record<'approval' | 'policy', { src: string; alt: string }> = {
+  approval: { src: `${APP}/email/hero-approval.png`, alt: 'Pengajuan polis menunggu persetujuan' },
+  policy: { src: `${APP}/email/hero-policy.png`, alt: 'Polis Anda sudah terbit' },
+};
 
 const v = (key: string, label: string, sample: string): EmailVarDef => ({ key, label, sample });
 
@@ -197,14 +207,18 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
       v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
       v('premi', 'Total premi', 'Rp 4.850.000'), v('review_url', 'Tautan review', `${APP}/review/contoh`),
+      v('portal_url', 'Tautan masuk portal insurer', `${APP}/insurerapp`),
     ],
     ctaUrlVar: 'review_url',
+    hero: 'approval',
+    secondaryUrlVar: 'portal_url',
+    secondaryLabel: 'Masuk ke Portal Insurer',
     rows: [
       { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
       { label: 'Produk', var: 'produk' }, { label: 'Total premi', var: 'premi', emphasis: true },
     ],
     defaults: {
-      subject: 'Pengajuan polis {{no_order}} menunggu persetujuan Anda',
+      subject: 'Pengajuan baru: an. {{nasabah}} butuh approval',
       preheader: '{{no_order}} atas nama {{nasabah}} siap ditinjau.',
       eyebrow: 'Persetujuan pengajuan',
       heading: 'Ada pengajuan polis yang menunggu keputusan Anda',
@@ -212,7 +226,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       body: [],
       callout: '',
       ctaLabel: 'Tinjau pengajuan',
-      note: 'Tautan berlaku 7 hari. Di halaman review Anda dapat menyetujui, meminta informasi tambahan, atau menolak pengajuan.',
+      note: 'Tautan review berlaku 7 hari. Anda juga bisa masuk ke Portal Insurer dengan kode yang dikirim ke email ini untuk melihat semua pengajuan, menyetujui, meminta informasi tambahan, menolak, dan mengunggah e-polis.',
     },
   },
   {
@@ -226,14 +240,17 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('premi', 'Total premi', 'Rp 4.850.000'),
       v('urutan', 'Pengingat ke-', '2'), v('tahap', 'Tahap', 'kedua (72 jam)'),
       v('review_url', 'Tautan review', `${APP}/review/contoh`), v('berlaku_sampai', 'Tautan berlaku sampai', '17 Des 2026'),
+      v('portal_url', 'Tautan masuk portal insurer', `${APP}/insurerapp`),
     ],
     ctaUrlVar: 'review_url',
+    secondaryUrlVar: 'portal_url',
+    secondaryLabel: 'Masuk ke Portal Insurer',
     rows: [
       { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
       { label: 'Total premi', var: 'premi', emphasis: true },
     ],
     defaults: {
-      subject: 'Pengingat {{urutan}}/3: pengajuan {{no_order}} masih menunggu review',
+      subject: 'Pengingat {{urutan}}/3: an. {{nasabah}} masih menunggu approval',
       preheader: '{{no_order}} masih menunggu keputusan Anda.',
       eyebrow: 'Pengingat {{urutan}} dari 3',
       heading: 'Pengajuan ini masih menunggu review',
@@ -303,6 +320,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP),
     ],
     ctaUrlVar: 'app_url',
+    hero: 'policy',
     rows: [{ label: 'No. polis', var: 'no_polis', emphasis: true }, { label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }],
     defaults: {
       subject: 'Polis Anda sudah terbit ({{no_polis}})',
@@ -546,6 +564,11 @@ export function renderCatalogEmail(
   const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
   const hasCta = Boolean(t.ctaLabel && ctaUrl && isHttps(ctaUrl));
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
+  const secUrl = def.secondaryUrlVar ? val(def.secondaryUrlVar) : '';
+  const hasSecondary = Boolean(def.secondaryLabel && secUrl && isHttps(secUrl));
+  if (hasSecondary) {
+    blocks.push(paragraphBlock(`Atau <a href="${escapeHtml(secUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">${escapeHtml(def.secondaryLabel as string)}</a> untuk mengelola semua pengajuan Anda.`));
+  }
 
   const subject = plain(t.subject, vars);
   const html = renderEmail({
@@ -557,6 +580,7 @@ export function renderCatalogEmail(
     blocks,
     note: t.note ? rich(t.note, vars) : undefined,
     signoff: def.signoff,
+    hero: def.hero ? HERO_FILES[def.hero] : undefined,
   });
 
   const lines = [
@@ -567,6 +591,7 @@ export function renderCatalogEmail(
     ...t.body.map((p) => plain(p, vars).replace(/\*\*/g, '')).filter(Boolean).flatMap((p) => [p, '']),
     ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(hasCta ? [`${plain(t.ctaLabel, vars)}: ${ctaUrl}`, ''] : []),
+    ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
   ];

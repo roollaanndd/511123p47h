@@ -7,6 +7,7 @@ import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import { SecureDocLink } from '../shared/SecureDoc';
 
 interface Props {
   order: SpPolicyOrder;
@@ -179,6 +180,22 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
               <p className="mt-3 text-xs text-ds-ink3 italic bg-ds-card2 rounded-xl px-3 py-2 leading-relaxed">{order.reviewer_notes}</p>
             )}
           </div>
+
+          {/* e-Polis — diunggah penanggung, otomatis tersedia di sini */}
+          {order.policy_document_url && (
+            <SecureDocLink
+              url={order.policy_document_url}
+              className="w-full flex items-center justify-center gap-2 py-3.5 bg-ds-green text-white rounded-2xl font-bold text-xs active:scale-[0.99] transition-transform"
+            >
+              <Download size={15} />
+              {t('Download e-Policy', 'Unduh e-Polis')}{order.policy_number ? ` — ${order.policy_number}` : ''}
+            </SecureDocLink>
+          )}
+          {order.status === 'APPROVED' && !order.policy_document_url && (
+            <p className="rounded-2xl bg-ds-green-tint px-4 py-3 text-xs text-ds-ink2 leading-relaxed">
+              {t('Approved by the insurer. Your e-policy will appear here as soon as it is issued.', 'Disetujui penanggung. e-Polis Anda akan muncul di sini begitu diterbitkan.')}
+            </p>
+          )}
 
           {/* Kendaraan */}
           {order.vehicle_type && (
