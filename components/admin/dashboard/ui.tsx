@@ -121,21 +121,25 @@ export const AdminStyles: React.FC = () => (
     /* Row hover accent — a left stripe that slides in on any <tr> inside
        a .adm-table tbody. Same vocabulary as the B2B dashboard, retuned
        to emerald. */
-    .adm-table tbody tr { position: relative; transition: background-color .18s ease }
-    .adm-table tbody tr::before {
+    .adm-table tbody tr { transition: background-color .18s ease }
+    /* Garis pada sel pertama, bukan pada <tr>: Chromium menjadikan ::before
+       di baris tabel sebagai sel anonim (walau absolute), sehingga seluruh
+       sel bergeser satu kolom dari header-nya. */
+    .adm-table tbody tr > td:first-child { position: relative }
+    .adm-table tbody tr > td:first-child::before {
       content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
       width: 3px; border-radius: 0 3px 3px 0;
       background: linear-gradient(180deg, #076653, #E3EF26);
       transform: translateX(-4px); opacity: 0;
       transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
     }
-    .adm-table tbody tr:hover::before,
-    .adm-table tbody tr[data-active="true"]::before { transform: translateX(0); opacity: 1 }
+    .adm-table tbody tr:hover > td:first-child::before,
+    .adm-table tbody tr[data-active="true"] > td:first-child::before { transform: translateX(0); opacity: 1 }
 
     @media (prefers-reduced-motion: reduce) {
       .adm-fade-up, .adm-skel, .adm-shake, .adm-ripple-dot { animation: none !important }
       .adm-press:active:not(:disabled) { transform: none !important }
-      .adm-table tbody tr::before { transition: none !important }
+      .adm-table tbody tr > td:first-child::before { transition: none !important }
     }
   `}</style>
 );

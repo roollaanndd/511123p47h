@@ -1267,7 +1267,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   );
 
   const renderPremiumPreviewCard = () => (
-    <div className="rounded-2xl border-2 border-emerald-400/60 bg-gradient-to-br from-emerald-50/80 via-white to-indigo-50/40 dark:from-emerald-950/30 dark:via-ds-card2 dark:to-indigo-950/20 p-4 space-y-2.5">
+    <div className="rounded-2xl border-2 border-emerald-400/60 bg-gradient-to-br from-emerald-50/80 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-ds-card2 dark:to-emerald-950/20 p-4 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="text-2xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
           <Info size={11} /> {t('Premium preview', 'Preview premi')}
@@ -1633,7 +1633,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         type="button"
         onClick={handleDownloadProposal}
         title={t('Download quotation PDF', 'Unduh PDF penawaran')}
-        className="inline-flex items-center gap-1 rounded-xl border border-indigo-300 bg-white dark:bg-ds-card2 px-2.5 h-11 text-2xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50"
+        className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white dark:bg-ds-card2 px-2.5 h-11 text-2xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50"
       >
         <Download size={13} />
         <span className="hidden sm:inline">{t('PDF Quote', 'PDF')}</span>
@@ -1658,7 +1658,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   return (
     <StepFlowShell
       intentLabel={isQuoteMode ? t('Calculator & Quote', 'Kalkulator & Penawaran') : t('Unit Order', 'Order Unit')}
-      intentTone={isQuoteMode ? 'indigo' : 'emerald'}
+      intentTone={isQuoteMode ? 'amber' : 'emerald'}
       title={currentStepDef.title}
       subtitle={currentStepDef.subtitle}
       steps={activeStepDefs.map(s => s.label)}

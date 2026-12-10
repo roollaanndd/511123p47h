@@ -321,7 +321,7 @@ const B2BBulkBatches: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => setSelected(null)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-700 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-700 transition-colors"
         >
           <ChevronLeft size={14} /> {t('Back to batches', 'Kembali ke daftar batch')}
         </button>
@@ -336,7 +336,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => void copyValue('batch', batch.batch_number)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
                   aria-label={t('Copy batch number', 'Salin nomor batch')}
                   title={t('Copy batch number', 'Salin nomor batch')}
                 >
@@ -406,13 +406,13 @@ const B2BBulkBatches: React.FC<Props> = ({
                           done
                             ? 'bg-emerald-600 text-white'
                             : active
-                              ? 'bg-indigo-600 text-white ring-4 ring-indigo-500/20'
+                              ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
                               : 'bg-slate-200 text-slate-500'
                         }`}>
                           {done ? <Check size={12} strokeWidth={3} /> : idx + 1}
                         </span>
                         <span className={`text-2xs font-bold truncate hidden sm:inline ${
-                          done ? 'text-emerald-700' : active ? 'text-indigo-700' : 'text-slate-400'
+                          done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-slate-400'
                         }`}>
                           {lang === Language.EN ? st.en : st.id}
                         </span>
@@ -530,7 +530,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                     </td>
                   </tr>
                 ) : visibleItems.map(it => (
-                  <tr key={it.id} className="border-b border-slate-100/70 last:border-0 hover:bg-indigo-50/40 transition-colors">
+                  <tr key={it.id} className="border-b border-slate-100/70 last:border-0 hover:bg-emerald-50/40 transition-colors">
                     <td className="py-2.5 px-3 text-slate-400 tabular-nums">{it.row_no}</td>
                     <td className="py-2.5 px-3 font-bold text-slate-900 max-w-[200px] truncate">
                       {it.nasabah_name}
@@ -540,7 +540,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                     </td>
                     <td className="py-2.5 px-3 text-slate-600 hidden md:table-cell">
                       {[it.make, it.model].filter(Boolean).join(' ') || '—'}
-                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-indigo-700' : 'text-slate-500'}`}>
+                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-emerald-700' : 'text-slate-500'}`}>
                         {it.coverage_type === 'COMPREHENSIVE' ? 'Comprehensive' : 'TLO'}
                       </span>
                     </td>
@@ -560,7 +560,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                                 href={safePhoto}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-2xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-2xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
                               >
                                 {p.slot}
                               </a>
@@ -638,7 +638,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={load}
-                    className="p-2 rounded-xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                    className="p-2 rounded-xl text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
                     aria-label={t('Refresh', 'Muat ulang')}
                   >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />

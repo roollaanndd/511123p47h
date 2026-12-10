@@ -139,7 +139,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                 onClick={() => void load(true)}
                 disabled={loading}
                 aria-label={t('Reload', 'Muat ulang')}
-                className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-2xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
                 {t('Reload', 'Muat ulang')}
@@ -178,9 +178,9 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                 <li key={e.id} className="flex items-start gap-3 p-3.5 rounded-xl hover:bg-white/60 transition-colors border border-slate-200/70">
                   <div
                     className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
-                    style={{ background: 'rgba(99,102,241,0.10)' }}
+                    style={{ background: 'rgba(24,112,56,0.10)' }}
                   >
-                    <Icon size={14} className="text-indigo-600" />
+                    <Icon size={14} className="text-emerald-600" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -214,7 +214,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
               type="button"
               onClick={() => void load(false)}
               disabled={loading}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+              className="text-xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50"
             >
               {loading ? t('Loading…', 'Memuat…') : t('Load older', 'Muat lebih lama')}
             </button>

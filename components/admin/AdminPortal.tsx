@@ -4,6 +4,7 @@ import '../../src/styles/portal-modernization.css';
 import '../../src/styles/portal-clear.css';
 import '../../src/styles/admin-craft.css';
 import '../../src/styles/admin-v4.css';
+import '../../src/styles/dash-terrace.css';
 import { IconStyleProvider } from '../shared/iconStyle';
 import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';

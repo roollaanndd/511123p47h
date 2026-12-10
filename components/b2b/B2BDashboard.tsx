@@ -10,7 +10,6 @@
 //     misrouted to 'submissions').
 
 import React, { useMemo } from 'react';
-import HeroArt from '../shared/HeroArt';
 import {
   FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
   TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
@@ -195,7 +194,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'amount', header: 'Nilai', align: 'right', hideBelow: 'md',
       render: (b) => (
-        <span className="font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
+        <span className="dt-num text-xs font-bold text-emerald-800 dark:text-emerald-300">
           {formatIDR(b.total_amount)}
         </span>
       ),
@@ -211,70 +210,38 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <HeroArt variant="b2b" eyebrow="Portal Korporat" title="Lindungi armada dan aset perusahaan" subtitle="Ajukan, pantau, dan unduh polis dalam satu tempat." />
-      {/* ── Hero glassmorphism — SurePath-green ambient glow on frosted surface ── */}
-      <div className="relative overflow-hidden b2b-concentric-shell">
-        <div aria-hidden className="absolute inset-0 pointer-events-none b2b-concentric-shell overflow-hidden">
-          {/* Backdrop: whisper of brand mint on white, instead of the old indigo tint. */}
-          <div className="absolute inset-0" style={{
-            background: 'var(--b2b-hero-bg, linear-gradient(135deg, var(--sp-brand-mint, #ECFDF5) 0%, #ffffff 55%, var(--sp-brand-mint, #ECFDF5) 100%))',
-          }} />
-          {/* Ambient glow: forest-emerald instead of indigo. */}
-          <div className="b2b-blend-ambient absolute -right-24 -top-24 w-80 h-80 rounded-full" style={{
-            background: 'radial-gradient(circle at 60% 30%, color-mix(in srgb, var(--sp-brand-emerald, #059669) 18%, transparent), transparent 65%)',
-          }} />
-          <div className="b2b-blend-ambient absolute -left-24 -bottom-24 w-72 h-72 rounded-full" style={{
-            background: 'radial-gradient(circle at 40% 70%, color-mix(in srgb, var(--sp-brand-forest, #064E3B) 14%, transparent), transparent 70%)',
-          }} />
-        </div>
-        <div
-          className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 p-6 lg:p-8 b2b-concentric-shell transition-colors duration-200"
-          style={{
-            background: 'var(--b2b-hero-glass, linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(236,253,245,0.82) 100%))',
-            backdropFilter: 'blur(18px) saturate(145%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(145%)',
-            border: '1px solid color-mix(in srgb, var(--sp-brand-emerald, #059669) 18%, transparent)',
-            boxShadow: 'var(--b2b-shadow-strong, 0 20px 60px -24px color-mix(in srgb, var(--sp-brand-forest, #064E3B) 22%, transparent))',
-          }}
-        >
-          <div className="relative min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-70 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-              </span>
-              <span className="text-2xs font-black text-emerald-700 uppercase tracking-[0.2em]">
-                {t('B2B Dashboard', 'Dashboard B2B')}
-              </span>
-            </div>
-            <p className="text-xs font-bold text-slate-500">
-              {t('Welcome back,', 'Selamat datang kembali,')}
-            </p>
-            <h1 className="mt-0.5 text-2xl lg:text-3xl font-black tracking-tight text-slate-900 break-words">
-              {companyName}
-            </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-xl">
-              {t('Overview of your fleet policies, quotes, and bulk batches.',
-                 'Ringkasan polis armada, penawaran, dan batch massal Anda.')}
-            </p>
-          </div>
-
-          <div className="relative flex items-center gap-2 flex-wrap flex-shrink-0">
-            <B2BButton variant="ghost" icon={Calculator} onClick={() => onNavigate('new-quote')}>
-              {t('Calculator & Quote', 'Kalkulator & Penawaran')}
-            </B2BButton>
-            <B2BButton variant="primary" icon={Car} onClick={() => onNavigate('new-unit')}>
-              {t('Unit Order', 'Order Unit')}
-            </B2BButton>
-            <B2BButton variant="success" icon={Upload} onClick={() => onNavigateBulk?.('new-bulk')}>
-              {t('Bulk Import', 'Impor Massal')}
-            </B2BButton>
-            <B2BButton variant="ghost" icon={FilePlus} onClick={() => onNavigate('new-single')}>
-              {t('Other Request', 'Pengajuan Lain')}
-            </B2BButton>
+      {/* ── Pita kepala hutan (dash-terrace.css): sapaan + 4 alur kerja korporat.
+             Satu blok setinggi ~220px menggantikan HeroArt + kartu sapaan terpisah
+             (dulu ~760px) sehingga "Perlu Tindakan" dan KPI terlihat tanpa gulir. ── */}
+      <section className="dt-band" aria-labelledby="b2b-dash-title">
+        <div aria-hidden className="dt-band__art" style={{ backgroundImage: 'url(/art/b2b-hero.svg)' }} />
+        <div className="relative px-5 py-6 sm:px-7 sm:py-7 lg:px-8 lg:py-7 max-w-[48rem]">
+          <span className="dt-band__eyebrow">
+            <span className="dt-band__dot" aria-hidden />
+            {t('Corporate Portal', 'Portal Korporat')}
+          </span>
+          <p className="dt-band__kicker mt-3">{t('Welcome back,', 'Selamat datang kembali,')}</p>
+          <h1 id="b2b-dash-title" className="dt-band__title mt-0.5">{companyName}</h1>
+          <p className="dt-band__sub mt-1.5">
+            {t('Fleet policies, quotes and bulk batches in one place.',
+               'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button type="button" className="dt-band-btn dt-band-btn--solid" onClick={() => onNavigate('new-unit')}>
+              <Car size={15} strokeWidth={2.2} aria-hidden /> {t('Unit Order', 'Order Unit')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--sun" onClick={() => onNavigateBulk?.('new-bulk')}>
+              <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-quote')}>
+              <Calculator size={15} strokeWidth={2.2} aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-single')}>
+              <FilePlus size={15} strokeWidth={2.2} aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
+            </button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ── Banner gagal muat ──────────────────────────────────────────── */}
       {loadError && (
@@ -305,21 +272,14 @@ const B2BDashboard: React.FC<Props> = ({
              a lopsided empty slot on wide screens. ──────────────────── */}
       {!loading && actionItems.length > 0 && (
         <div
-          className="grid grid-cols-1 gap-3 b2b-stagger"
-          style={{ gridTemplateColumns: `repeat(${Math.min(actionItems.length, 3)}, minmax(0, 1fr))` }}
+          className="grid grid-cols-1 gap-3 b2b-stagger md:[grid-template-columns:repeat(var(--act-cols),minmax(0,1fr))]"
+          style={{ '--act-cols': Math.min(actionItems.length, 3) } as React.CSSProperties}
         >
           {actionItems.map((act) => {
-            const palette = act.tone === 'warn'
-              ? { bg: 'color-mix(in srgb, var(--ds-warning, #F59E0B) 10%, transparent)',
-                  border: 'color-mix(in srgb, var(--ds-warning, #F59E0B) 32%, transparent)',
-                  iconBg: 'bg-amber-100', iconFg: 'text-amber-700' }
-              : act.tone === 'accent'
-                ? { bg: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 10%, transparent)',
-                    border: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 30%, transparent)',
-                    iconBg: 'bg-emerald-100', iconFg: 'text-emerald-700' }
-                : { bg: 'color-mix(in srgb, var(--ds-info, #3B82F6) 10%, transparent)',
-                    border: 'color-mix(in srgb, var(--ds-info, #3B82F6) 30%, transparent)',
-                    iconBg: 'bg-sky-100', iconFg: 'text-sky-700' };
+            // Nada Terrace: tagihan = matahari, penawaran = hutan, batch = jade.
+            // Dulu `grid-template-columns` inline memaksa 2–3 kolom juga di ponsel.
+            const tone = act.tone === 'warn' ? 'dt-tone-sun' : act.tone === 'accent' ? 'dt-tone-forest' : 'dt-tone-jade';
+            const ActIcon = act.tone === 'warn' ? CreditCard : act.tone === 'accent' ? BellRing : Layers;
             return (
               <motion.button
                 key={act.id}
@@ -327,17 +287,15 @@ const B2BDashboard: React.FC<Props> = ({
                 onClick={() => onNavigate(act.target)}
                 whileHover={reduce ? undefined : { y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.98 }}
-                className="group flex items-center gap-3 p-4 rounded-2xl text-left transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
-                style={{ background: palette.bg, borderColor: palette.border }}
+                className={`${tone} dt-glow group flex items-center gap-3 p-3.5 rounded-2xl text-left overflow-hidden transition-shadow border bg-white dark:bg-slate-900/70 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60`}
+                style={{ borderColor: 'color-mix(in srgb, var(--dt-ink) 22%, transparent)' }}
               >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${palette.iconBg} ${palette.iconFg}`}>
-                  {act.tone === 'warn' ? <CreditCard size={15} /> : act.tone === 'accent' ? <BellRing size={15} /> : <Layers size={15} />}
-                </div>
+                <span className={`${tone} dt-tile`}><ActIcon size={17} strokeWidth={2.2} aria-hidden /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-black text-slate-900 truncate">{act.label}</p>
-                  <p className="text-2xs font-bold text-slate-600 mt-0.5 tabular-nums truncate">{act.detail}</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50 line-clamp-2">{act.label}</p>
+                  <p className="text-xs font-semibold mt-0.5 dt-num truncate" style={{ color: 'var(--dt-ink)' }}>{act.detail}</p>
                 </div>
-                <ArrowRight size={14} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+                <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
               </motion.button>
             );
           })}
@@ -385,7 +343,7 @@ const B2BDashboard: React.FC<Props> = ({
               `across ${bulkBatches.length} ${bulkBatches.length === 1 ? 'batch' : 'batches'}`,
               `di ${bulkBatches.length} batch`,
             )}
-            tone="default"
+            tone="jade"
             icon={Layers}
             onClick={() => onNavigateBulk?.('batches')}
           />
@@ -424,21 +382,12 @@ const B2BDashboard: React.FC<Props> = ({
 
         <div className="space-y-4">
           {/* Open quotes callout — brand-green when active, plain glass when idle. */}
-          <B2BGlass strong className="p-5"
-            style={{
-              background: openQuotes.length > 0
-                ? 'linear-gradient(135deg, color-mix(in srgb, var(--sp-brand-emerald, #059669) 10%, transparent), color-mix(in srgb, var(--sp-brand-mint, #ECFDF5) 55%, transparent))'
-                : undefined,
-              borderColor: openQuotes.length > 0
-                ? 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 28%, transparent)'
-                : undefined,
-            }}
-          >
+          <B2BGlass strong className={`p-5 ${openQuotes.length > 0 ? 'dt-quotes-active' : ''}`}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center">
-                  <FileCheck size={13} className="text-emerald-700" strokeWidth={2.5} />
-                </div>
+                <span className="dt-tone-forest dt-tile !w-8 !h-8 !rounded-[10px]">
+                  <FileCheck size={15} strokeWidth={2.3} aria-hidden />
+                </span>
                 <h3 className="text-sm font-black text-slate-900">
                   {t('Open Quotes', 'Penawaran Aktif')}
                 </h3>
@@ -481,7 +430,7 @@ const B2BDashboard: React.FC<Props> = ({
                         <div className="text-xs font-bold text-slate-900 truncate">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
                         <div className="text-2xs text-slate-500 truncate">{fmtDate(q.created_at, lang)}</div>
                       </div>
-                      <span className="text-xs font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
+                      <span className="dt-num text-sm font-bold text-emerald-800 dark:text-emerald-300 flex-shrink-0">
                         {formatIDR(q.premium_amount ?? 0)}
                       </span>
                     </button>
@@ -507,8 +456,8 @@ const B2BDashboard: React.FC<Props> = ({
               whileTap={reduce ? undefined : { scale: 0.98 }}
               className="w-full text-left p-5 rounded-2xl transition-shadow"
               style={{
-                background: 'linear-gradient(135deg, var(--sp-brand-forest, #064E3B) 0%, color-mix(in srgb, var(--sp-brand-forest, #064E3B) 55%, var(--sp-brand-emerald, #059669)) 60%, var(--sp-brand-emerald, #059669) 100%)',
-                boxShadow: '0 12px 32px -16px color-mix(in srgb, var(--sp-brand-emerald, #059669) 55%, transparent)',
+                background: 'var(--dt-band)',
+                boxShadow: '0 16px 32px -18px rgba(11,58,29,0.6)',
               }}
             >
               <div className="flex items-center gap-3 mb-2">

@@ -110,17 +110,21 @@ export const B2BAmbient: React.FC = () => (
       .b2b-ripple-container.is-rippling::after { animation: b2b-ripple .55s cubic-bezier(.2,.8,.2,1) both }
 
       /* Row hover accent — a left stripe that glides in from -4px.
-         Scoped to any <tr> inside a .b2b-table tbody. */
-      .b2b-table tbody tr { position: relative; transition: background-color .18s ease, transform .14s cubic-bezier(.2,.8,.2,1) }
-      .b2b-table tbody tr::before {
+         Drawn on the FIRST CELL, not on the <tr>: Chromium turns a ::before on
+         a table row into an anonymous cell even when it is absolutely
+         positioned, which pushed every body cell one column right of its
+         header (measured v2.16.0: th x=289/439/663, td x=439/663/774). */
+      .b2b-table tbody tr { transition: background-color .18s ease, transform .14s cubic-bezier(.2,.8,.2,1) }
+      .b2b-table tbody tr > td:first-child { position: relative }
+      .b2b-table tbody tr > td:first-child::before {
         content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
         width: 3px; border-radius: 0 3px 3px 0;
         background: linear-gradient(180deg, var(--sp-brand-emerald, #059669), var(--sp-brand-forest, #064E3B));
         transform: translateX(-4px); opacity: 0;
         transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
       }
-      .b2b-table tbody tr:hover::before,
-      .b2b-table tbody tr:focus-visible::before { transform: translateX(0); opacity: 1 }
+      .b2b-table tbody tr:hover > td:first-child::before,
+      .b2b-table tbody tr:focus-visible > td:first-child::before { transform: translateX(0); opacity: 1 }
       .b2b-table tbody tr[role="button"]:active { transform: scale(0.996) }
 
       /* Sleek fonts: Inter-like feature settings on body + mono.
@@ -141,7 +145,7 @@ export const B2BAmbient: React.FC = () => (
 
       @media (prefers-reduced-motion: reduce) {
         .b2b-fade-in, .b2b-blob, .b2b-stagger > *, .b2b-skel { animation: none !important }
-        .b2b-table tbody tr::before, .b2b-table tbody tr { transition: none !important; transform: none !important }
+        .b2b-table tbody tr > td:first-child::before, .b2b-table tbody tr { transition: none !important; transform: none !important }
         .b2b-ripple-container.is-rippling::after { animation: none !important }
       }
     `}</style>
@@ -309,7 +313,7 @@ export const B2BKpi: React.FC<{
   label: string;
   value: string | number;
   hint?: string;
-  tone?: 'default' | 'accent' | 'warn' | 'success' | 'spark';
+  tone?: 'default' | 'accent' | 'warn' | 'success' | 'spark' | 'jade';
   icon?: LucideIcon;
   /** Format the counted-up number — used only when value is a plain number. */
   format?: (n: number) => string;
@@ -319,35 +323,33 @@ export const B2BKpi: React.FC<{
   onClick?: () => void;
 }> = ({ label, value, hint, tone = 'default', icon: Icon, format, animate = true, onClick }) => {
   const reduce = useReducedMotion();
-  const toneMap = {
-    default: { text: 'text-slate-900', accent: 'rgba(100,116,139,0.5)',  iconBg: 'rgba(100,116,139,0.10)', iconCls: 'text-slate-500' },
-    accent:  { text: 'text-emerald-700', accent: 'rgba(5,150,105,0.65)', iconBg: 'rgba(5,150,105,0.12)',  iconCls: 'text-emerald-700' },
-    warn:    { text: 'text-amber-600',  accent: 'rgba(245,158,11,0.65)', iconBg: 'rgba(245,158,11,0.12)',  iconCls: 'text-amber-600' },
-    success: { text: 'text-emerald-600',accent: 'rgba(16,185,129,0.65)', iconBg: 'rgba(16,185,129,0.12)',  iconCls: 'text-emerald-600' },
-    spark:   { text: 'text-orange-600', accent: 'rgba(249,115,22,0.65)', iconBg: 'rgba(249,115,22,0.12)',  iconCls: 'text-orange-600' },
+  // Nada Terrace (src/styles/dash-terrace.css): ubin ikon solid + cahaya sudut,
+  // menggantikan garis aksen 2px dan ikon pucat yang membuat keempat kartu tampak sama.
+  const toneCls = {
+    default: 'dt-tone-slate',
+    accent:  'dt-tone-forest',
+    warn:    'dt-tone-sun',
+    success: 'dt-tone-leaf',
+    spark:   'dt-tone-clay',
+    jade:    'dt-tone-jade',
   }[tone];
   const numeric = typeof value === 'number';
   const inner = (
     <>
-      <div className="h-[2px] w-full" style={{ background: toneMap.accent, opacity: 0.78 }} />
       <div className="p-5">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest truncate">{label}</span>
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <span className="text-xs font-semibold text-slate-600 leading-snug pt-0.5">{label}</span>
           {Icon && (
-            <div
-              className="w-8 h-8 b2b-concentric-inner flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-110"
-              style={{
-                background: toneMap.iconBg,
-                border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.10))',
-              }}
-            >
-              <Icon size={14} className={toneMap.iconCls} strokeWidth={B2B_ICON_STROKE} />
-            </div>
+            <span className={`${toneCls} dt-tile transition-transform duration-200 group-hover:scale-105`}>
+              <Icon size={18} strokeWidth={2.2} aria-hidden />
+            </span>
           )}
         </div>
+        {/* Sans + digit tabular; tanpa truncate — nilai Rupiah panjang dulu terpotong
+            jadi "Rp 298.420.0…" di kartu Analitik. */}
         <div
-          className={`text-2xl sm:text-3xl font-black b2b-numerals truncate ${toneMap.text}`}
-          style={{ fontFamily: '"JetBrains Mono","SF Mono",ui-monospace,monospace', letterSpacing: '-0.025em' }}
+          className={`dt-num text-2xl sm:text-[28px] leading-tight font-extrabold break-words ${tone === 'default' ? 'text-slate-900' : ''}`}
+          style={{ color: tone === 'default' ? undefined : 'var(--dt-ink)' }}
         >
           {numeric && animate
             ? <B2BCountUp value={value as number} format={format} />
@@ -360,7 +362,7 @@ export const B2BKpi: React.FC<{
               <ArrowUpRight
                 size={13}
                 strokeWidth={B2B_ICON_STROKE}
-                className="text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
+                className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
               />
             )}
           </div>
@@ -378,7 +380,7 @@ export const B2BKpi: React.FC<{
         whileHover={reduce ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.975 }}
         transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 32 }}
-        className="group w-full text-left b2b-concentric-card overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 focus-visible:ring-offset-2"
+        className={`${toneCls} dt-glow group w-full text-left b2b-concentric-card overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-2`}
         style={{
           background: 'var(--b2b-glass, rgba(255,255,255,0.78))',
           backdropFilter: 'blur(20px) saturate(145%)',
@@ -393,7 +395,7 @@ export const B2BKpi: React.FC<{
   }
 
   return (
-    <B2BGlass className="group overflow-hidden">
+    <B2BGlass className={`${toneCls} dt-glow group overflow-hidden`}>
       {inner}
     </B2BGlass>
   );
@@ -437,16 +439,16 @@ export function B2BFilterTabs<T extends string>({
             aria-selected={active}
             whileTap={reduce ? undefined : { scale: 0.95 }}
             onClick={() => onChange(opt.id)}
-            className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-2xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+            className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-2xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
               active
                 ? 'text-white'
-                : 'text-slate-600 hover:text-indigo-700 bg-white/60 hover:bg-indigo-50/70 b2b-alpha-border'
+                : 'text-slate-600 hover:text-emerald-700 bg-white/60 hover:bg-emerald-50/70 b2b-alpha-border'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-full bg-indigo-600 shadow-sm"
+                className="absolute inset-0 rounded-full bg-emerald-600 shadow-sm"
                 transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 36 }}
                 aria-hidden
               />
@@ -524,7 +526,7 @@ export function B2BTable<T extends { id: string }>({
               } : undefined}
               role={onRowClick ? 'button' : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-indigo-50/60 ${onRowClick ? 'cursor-pointer hover:bg-indigo-50/40' : ''}`}
+              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-emerald-50/60 ${onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
             >
               {columns.map(c => (
                 <td
@@ -682,7 +684,7 @@ export const B2BConfirmModal: React.FC<{
                   size={18}
                   strokeWidth={B2B_ICON_STROKE}
                   className={
-                    variant === 'danger' ? 'text-rose-600' : variant === 'success' ? 'text-emerald-600' : 'text-indigo-600'
+                    variant === 'danger' ? 'text-rose-600' : variant === 'success' ? 'text-emerald-600' : 'text-emerald-600'
                   }
                 />
               </div>
@@ -1283,15 +1285,16 @@ export const B2BSearchInput: React.FC<{
   </div>
 );
 
-/* Primary action button — indigo gradient, matches B2BLogin's submit.
-   Mounts a variant-aware pointer ripple on press (indigo tint on ghost,
+/* Primary action button — emerald gradient, matches B2BLogin's submit.
+   Sentence case (v2.16.0): label kapital + tracking lebar terasa berteriak di
+   setiap layar. Mounts a variant-aware pointer ripple on press (emerald tint on ghost,
    white sheen on solid fills) + blurred icon swap between icon & loader. */
 export const B2BButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'ghost' | 'danger' | 'success';
   icon?: LucideIcon;
   loading?: boolean;
 }> = ({ variant = 'primary', icon: Icon, loading = false, children, className = '', onClick, disabled, style: userStyle, ...rest }) => {
-  const base = 'b2b-ripple-container inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.965] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-600/60';
+  const base = 'b2b-ripple-container inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-bold tracking-[-0.005em] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.965] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-600/60';
   const variantCls = {
     primary: 'text-white',
     ghost:   'text-emerald-800 dark:text-emerald-200 bg-white/80 hover:bg-emerald-50/80 b2b-alpha-border',
@@ -1805,10 +1808,10 @@ export const B2BCommandPalette: React.FC<{
                       onMouseEnter={() => setCursor(i)}
                       onClick={() => pick(r)}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 b2b-concentric-inner text-left transition-all ${
-                        i === cursor ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-indigo-50/60'
+                        i === cursor ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-emerald-50/60'
                       }`}
                     >
-                      <RI size={14} strokeWidth={B2B_ICON_STROKE} className={i === cursor ? 'text-indigo-600' : 'text-slate-400'} />
+                      <RI size={14} strokeWidth={B2B_ICON_STROKE} className={i === cursor ? 'text-emerald-600' : 'text-slate-400'} />
                       <span className="text-xs font-bold flex-1 truncate">{r.label}</span>
                       <span className="text-2xs font-bold text-slate-400 uppercase tracking-widest">{r.group}</span>
                       {i === cursor && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} />}

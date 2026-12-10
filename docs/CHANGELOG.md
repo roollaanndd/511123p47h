@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.16.0 - 2026-12-10
+
+### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar
+
+- **Perbaikan tabel**: di semua `B2BTable` dan `.adm-table` (Admin Operasional, Konsol Operasi, InsurerAdmin) isi baris tidak lagi bergeser satu kolom ke kanan dari judulnya. Penyebabnya garis hover `tr::before`, yang dijadikan sel anonim oleh Chromium; garis kini digambar di sel pertama.
+- **B2B Dashboard**: ilustrasi besar + kartu sapaan diganti satu pita hutan (sapaan, nama perusahaan, 4 alur kerja), sehingga tagihan, penawaran, dan KPI terlihat tanpa gulir. Strip "Perlu Tindakan" kini 1 kolom di ponsel.
+- **KPI B2B** (Dashboard & Analitik): ubin ikon bernada, angka sans tabular tanpa terpotong (dulu "Rp 298.420.0…"). Tombol B2B memakai huruf biasa.
+- **Tanpa indigo di B2B**: kelas dan hex indigo diganti hijau SurePath; palet grafik Analitik = forest/leaf/jade/sun.
+- **Admin Ringkasan**: premi diterbitkan di pita hutan dengan sparkline; enam metrik punya ubin bernada dan metrik yang butuh tindakan diberi latar warna. Admin tetap terang-saja.
+- Lapisan gaya baru `src/styles/dash-terrace.css`. Audit, angka sebelum/sesudah, dan sisa pekerjaan: `docs/design/DASHBOARD_VISUAL_REFRESH.md`.
+
 ## v2.15.0 - 2026-12-10
 
 ### Apps Mitra: latar berwarna, ilustrasi, ubin per kategori

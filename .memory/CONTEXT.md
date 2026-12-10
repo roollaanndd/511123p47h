@@ -1,5 +1,21 @@
 # SurePath Session Context
-**Updated:** 2026-12-10 (v2.15.0 penyegaran visual Apps Mitra: pita latar, ilustrasi SVG, nada kategori)
+**Updated:** 2026-12-10 (v2.16.0 penyegaran visual dashboard B2B & Admin)
+
+## 10 Des 2026 — v2.16.0 dashboard B2B & Admin
+
+Lanjutan v2.15.0 (PR #453, sudah di-merge). Owner: "continue with b2b dashboard and admin dashboard".
+
+- **Lapisan** `src/styles/dash-terrace.css` (diimpor B2BPortal + AdminPortal): `.dt-band` pita hutan,
+  `.dt-tile` + `.dt-tone-*`, `.dt-glow`, `.dt-num`.
+- **Bug tabel**: `tr::before` membuat sel anonim di Chromium → isi bergeser 1 kolom. Diperbaiki di
+  `components/b2b/dashboard/ui.tsx` dan `components/admin/dashboard/ui.tsx` (`td:first-child::before`).
+  Jangan pakai pseudo-elemen pada `<tr>`.
+- B2BDashboard: HeroArt + kartu sapaan → satu `.dt-band`. B2BKpi bernada (nada `jade` baru).
+  Indigo dihapus dari `components/b2b/`.
+- CommandDashboard (MASTER_ADMIN "Ringkasan") hero → `.dt-band`, metrik bernada. Admin tetap terang-saja.
+- **Backlog**: dua bar tab bertumpuk di admin (perlu keputusan navigasi); workspace admin lain masih
+  putih polos; "Pertumbuhan MoM −100%" B2B menyesatkan saat bulan berjalan kosong.
+  Detail: `docs/design/DASHBOARD_VISUAL_REFRESH.md`.
 
 ## 10 Des 2026 — v2.15.0 penyegaran visual Apps Mitra ("Terrace")
 

@@ -477,7 +477,7 @@ const B2BQuotes: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => { setCompareOpen(false); setSelected(q); }}
-                    className="text-2xs font-black uppercase tracking-wider text-indigo-600 hover:text-indigo-800"
+                    className="text-2xs font-black uppercase tracking-wider text-emerald-600 hover:text-emerald-800"
                   >
                     {t('Inspect & Decide →', 'Lihat Detail & Putuskan →')}
                   </button>

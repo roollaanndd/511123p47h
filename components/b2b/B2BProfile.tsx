@@ -103,7 +103,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200">
                 <ShieldCheck size={12} />
                 {t('Master Admin · Monitor', 'Master Admin · Mode Pantau')}
               </div>
@@ -136,7 +136,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   }
 
   /* ── Client view — full form + security center ────────────────────────── */
-  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-indigo-500/35';
+  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-emerald-500/35';
   const inputStyle: React.CSSProperties = {
     background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
     border: '1px solid var(--b2b-border, rgba(67,56,202,0.14))',

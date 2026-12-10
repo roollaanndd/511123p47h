@@ -1,0 +1,212 @@
+/*
+ * Dashboard Terrace — lapisan visual dashboard B2B (/b2bapps) dan Admin (/admin).
+ *
+ * Meneruskan bahasa visual "Living Terrace" dari aplikasi agen
+ * (src/styles/agent-terrace.css, docs/design/AGENT_VISUAL_REFRESH.md) ke dua
+ * dashboard desktop:
+ *   - pita kepala hutan (forest band) dengan ilustrasi di kanan, teks di kiri;
+ *   - ubin ikon berwarna per nada (forest, leaf, sun, clay, jade, plum);
+ *   - angka uang memakai sans + tabular-nums, bukan monospace.
+ *
+ * Nada mengikuti agent-terrace.css. Tidak ada biru/indigo: SurePath = hijau.
+ * Dark mode mengikuti kelas `.dark` di <html>.
+ */
+
+:root {
+  --dt-forest: #187038;
+  --dt-forest-deep: #0F4724;
+  --dt-forest-ink: #0B3A1D;
+  --dt-leaf: #7DB843;
+  --dt-sun: #F5B335;
+  --dt-clay: #E2704A;
+  --dt-jade: #149080;
+  --dt-plum: #7A4EA3;
+  --dt-band: linear-gradient(160deg, #0F4724 0%, #187038 55%, #2B8040 100%);
+  --dt-num-font: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Pita kepala hutan ─────────────────────────────────────────────────── */
+.dt-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #fff;
+  background: var(--dt-band);
+  box-shadow: 0 24px 48px -28px rgba(11, 58, 29, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+/* Ilustrasi di kanan; sisi kirinya memudar ke hutan agar teks selalu di atas warna solid. */
+.dt-band__art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(46%, 640px);
+  z-index: -2;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 75% 55%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 24%, #000 50%);
+          mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 24%, #000 50%);
+}
+/* Pola teras tipis + cahaya matahari di pojok kiri atas. */
+.dt-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(420px 220px at 8% -10%, rgba(245, 179, 53, 0.22), transparent 70%),
+    url("/art/agent/terrace-band.svg") left top / 560px auto no-repeat;
+  opacity: 0.9;
+}
+.dt-band__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #E9F6DD;
+}
+.dt-band__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dt-sun);
+  box-shadow: 0 0 0 3px rgba(245, 179, 53, 0.25);
+}
+.dt-band__kicker { font-size: 13px; font-weight: 600; color: rgba(233, 246, 221, 0.82); }
+.dt-band__title {
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.dt-band__sub { font-size: 14px; line-height: 1.5; color: rgba(233, 246, 221, 0.86); max-width: 34rem; }
+
+/* Tombol di atas hutan: satu solid putih (aksi utama), sisanya kaca. */
+.dt-band-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform .16s cubic-bezier(.2,.8,.2,1), background-color .16s ease, box-shadow .16s ease;
+}
+.dt-band-btn:hover { transform: translateY(-1px); }
+.dt-band-btn:active { transform: translateY(0) scale(0.97); }
+.dt-band-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dt-band-btn--solid {
+  background: #fff;
+  color: var(--dt-forest-ink);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.45);
+}
+.dt-band-btn--solid:hover { background: #F4FBEF; }
+.dt-band-btn--sun { background: var(--dt-sun); color: #3D2A00; }
+.dt-band-btn--sun:hover { background: #F7C058; }
+.dt-band-btn--glass {
+  background: rgba(15, 71, 36, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #fff;
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+}
+.dt-band-btn--glass:hover { background: rgba(255, 255, 255, 0.18); }
+
+.dark .dt-band {
+  background: linear-gradient(160deg, #0A2E18 0%, #114F28 60%, #1A6233 100%);
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.dark .dt-band__art { opacity: 0.78; }
+
+@media (max-width: 1279px) {
+  .dt-band__art { width: 42%; opacity: .7; }
+}
+
+/* Kartu "Penawaran Aktif" saat ada penawaran terbuka. Dulu campuran mint 55%
+   inline yang berubah abu-abu pucat di dark mode. */
+.dt-quotes-active {
+  background: linear-gradient(150deg, rgba(24,112,56,.10) 0%, rgba(141,198,63,.14) 100%) !important;
+  border-color: rgba(24,112,56,.26) !important;
+}
+.dark .dt-quotes-active {
+  background: linear-gradient(150deg, rgba(24,112,56,.30) 0%, rgba(15,71,36,.45) 100%) !important;
+  border-color: rgba(141,198,63,.22) !important;
+}
+@media (max-width: 767px) {
+  .dt-band { border-radius: 20px; }
+  /* Di ponsel ilustrasi jadi latar samar penuh supaya teks tidak terjepit. */
+  .dt-band__art {
+    width: 100%;
+    opacity: 0.28;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
+            mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
+  }
+}
+
+/* ── Ubin ikon bernada (KPI, kartu aksi) ───────────────────────────────── */
+.dt-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--dt-tile, var(--dt-forest));
+  box-shadow: 0 8px 16px -10px var(--dt-tile-shadow, rgba(24, 112, 56, 0.7)), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.dt-tone-forest { --dt-tile: linear-gradient(150deg, #2B8040, #187038); --dt-tile-shadow: rgba(24,112,56,.7); --dt-tint: rgba(24,112,56,.10); --dt-ink: #135A2D; }
+.dt-tone-leaf   { --dt-tile: linear-gradient(150deg, #8DC63F, #6AA532); --dt-tile-shadow: rgba(106,165,50,.7); --dt-tint: rgba(125,184,67,.14); --dt-ink: #3F6E17; }
+.dt-tone-sun    { --dt-tile: linear-gradient(150deg, #F7C058, #EBA21C); --dt-tile-shadow: rgba(235,162,28,.7); --dt-tint: rgba(245,179,53,.16); --dt-ink: #8A5A00; }
+.dt-tone-clay   { --dt-tile: linear-gradient(150deg, #EC8763, #D55E37); --dt-tile-shadow: rgba(213,94,55,.7); --dt-tint: rgba(226,112,74,.13); --dt-ink: #A13D1B; }
+.dt-tone-jade   { --dt-tile: linear-gradient(150deg, #22A592, #11806F); --dt-tile-shadow: rgba(17,128,111,.7); --dt-tint: rgba(20,144,128,.12); --dt-ink: #0C6457; }
+.dt-tone-plum   { --dt-tile: linear-gradient(150deg, #9168B8, #6B4194); --dt-tile-shadow: rgba(107,65,148,.7); --dt-tint: rgba(122,78,163,.12); --dt-ink: #5A3480; }
+.dt-tone-slate  { --dt-tile: linear-gradient(150deg, #7C8796, #5B6676); --dt-tile-shadow: rgba(71,85,105,.6); --dt-tint: rgba(100,116,139,.10); --dt-ink: #334155; }
+.dt-tone-sun.dt-tile { color: #3D2A00; }
+.dark .dt-tone-forest { --dt-ink: #8ED6A4; }
+.dark .dt-tone-leaf   { --dt-ink: #B7DE8A; }
+.dark .dt-tone-sun    { --dt-ink: #F7C976; }
+.dark .dt-tone-clay   { --dt-ink: #F3A486; }
+.dark .dt-tone-jade   { --dt-ink: #6FD3C3; }
+.dark .dt-tone-plum   { --dt-ink: #C7A8E6; }
+.dark .dt-tone-slate  { --dt-ink: #CBD5E1; }
+
+/* Cahaya nada di pojok kartu KPI — memberi variasi latar tanpa garis 2px. */
+.dt-glow { position: relative; isolation: isolate; }
+.dt-glow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--dt-tint, transparent) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Angka: sans proporsional dengan digit tabular. Monospace tetap untuk nomor dokumen. */
+.dt-num {
+  font-family: var(--dt-num-font);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-band-btn { transition: none; }
+  .dt-band-btn:hover, .dt-band-btn:active { transform: none; }
+}

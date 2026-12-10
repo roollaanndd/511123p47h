@@ -149,7 +149,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                 onClick={() => void load(true)}
                 disabled={loading}
                 aria-label={t('Reload', 'Muat ulang')}
-                className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-2xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
                 {t('Reload', 'Muat ulang')}
@@ -226,7 +226,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-black uppercase tracking-widest text-white transition-all hover:-translate-y-0.5 active:scale-[0.97]"
-                          style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)' }}
+                          style={{ background: 'linear-gradient(115deg, #135A2D 0%, #187038 100%)' }}
                         >
                           <ExternalLink size={11} /> {t('Pay now', 'Bayar sekarang')}
                         </a>
@@ -235,7 +235,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-indigo-300 transition-all active:scale-[0.97]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 transition-all active:scale-[0.97]"
                       >
                         <FileDown size={11} /> {t('View invoice', 'Lihat invoice')}
                       </a>
@@ -253,7 +253,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
               type="button"
               onClick={() => void load(false)}
               disabled={loading}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+              className="text-xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50"
             >
               {loading ? t('Loading…', 'Memuat…') : t('Load older', 'Muat lebih lama')}
             </button>

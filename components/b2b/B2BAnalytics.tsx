@@ -62,7 +62,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
     <div className="space-y-2">
       <div className="flex items-center justify-between min-h-[24px] text-xs">
         {active ? (
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">
             <span>{active.fullLabel}:</span>
             <span className="font-mono font-black tabular-nums">{formatIDR(active.value)}</span>
           </div>
@@ -118,7 +118,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
                 x={cx}
                 y={H + 16}
                 textAnchor="middle"
-                className={isHot ? 'fill-indigo-600' : 'fill-slate-500'}
+                className={isHot ? 'fill-emerald-600' : 'fill-slate-500'}
                 style={{ fontSize: 10, fontWeight: isHot ? 800 : 700 }}
               >
                 {d.label}
@@ -128,12 +128,12 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
         })}
         <defs>
           <linearGradient id="b2b-bar-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4338ca" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#8DC63F" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#8DC63F" stopOpacity="0.4" />
           </linearGradient>
           <linearGradient id="b2b-bar-grad-hot" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#059669" stopOpacity="1" />
-            <stop offset="100%" stopColor="#047857" stopOpacity="0.9" />
+            <stop offset="0%" stopColor="#187038" stopOpacity="1" />
+            <stop offset="100%" stopColor="#135A2D" stopOpacity="0.9" />
           </linearGradient>
         </defs>
       </svg>
@@ -342,7 +342,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
                   label={name}
                   value={premium}
                   max={insurerMax}
-                  color={['#4338ca', '#8b5cf6', '#059669', '#f59e0b', '#64748b'][i] ?? '#64748b'}
+                  color={['#187038', '#8DC63F', '#149080', '#F5B335', '#64748b'][i] ?? '#64748b'}
                   valueLabel={formatIDR(premium)}
                 />
               ))}
