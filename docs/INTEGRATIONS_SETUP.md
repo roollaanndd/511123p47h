@@ -6,7 +6,7 @@ Diperiksa 2026-12-10. Tandai langkah setelah dikerjakan.
 | Layanan | Status | Bukti |
 |---|---|---|
 | Web produksi | **Vercel** (bukan Cloudflare Pages) | deployment `main` READY pada commit v2.13.0 |
-| Workflow "Deploy SurePath to Cloudflare Pages" | **Selalu dilewati** (job hijau, semua langkah skipped) | anotasi: secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` belum ada |
+| Workflow "Deploy SurePath to Cloudflare Pages" | **Dihapus di v2.13.1** (dulu selalu dilewati, job hijau palsu) | anotasi: secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` belum ada |
 | Resend domain myinsurepath.com | Verified, kirim & terima aktif | API Resend |
 | Resend untuk email aplikasi | Edge secret `RESEND_API_KEY` ada | inspeksi Supabase |
 | Resend untuk email Auth (login/reset) | **Belum**: Supabase Auth masih SMTP bawaan | `custom_smtp_configured=false` |
@@ -32,9 +32,9 @@ Rate limit email Auth ada di Supabase → Authentication → Rate Limits; naikka
   Buat R2 API token (Object Read & Write, terbatas ke bucket itu). Isi Supabase → Edge
   Functions → Secrets: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
   Uji: unggah KTP di profil agen; baris baru muncul di `sp_documents` dengan `bucket='r2'`.
-- **Pages (opsional):** produksi sudah di Vercel. Bila ingin cadangan di Cloudflare Pages,
-  isi 4 secret GitHub di atas (token dengan izin *Cloudflare Pages: Edit*). Bila tidak
-  dipakai, hapus workflow `deploy-cloudflare-pages.yml` supaya tidak menyesatkan.
+- **Pages:** workflow `deploy-cloudflare-pages.yml` sudah dihapus (v2.13.1); produksi di Vercel.
+  Bila kelak butuh cadangan di Cloudflare Pages, tambahkan lagi workflow beserta 4 secret
+  (`CLOUDFLARE_API_TOKEN` izin *Pages: Edit*, `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
 - **DNS:** untuk menulis record Resend otomatis, token butuh izin *Zone → DNS → Edit*.
 
 ## 3. GitHub
