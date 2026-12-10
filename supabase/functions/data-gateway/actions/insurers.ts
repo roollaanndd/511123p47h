@@ -57,9 +57,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
     case 'admin_list_insurer_tokens': {
         if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
         const { data, error } = await db.from('sp_insurer_auth_tokens')
-          .select('id, insurer_id, token, email, expires_at, used_at, created_at')
+          // v2.10.2 (audit): kolom token plaintext tidak dikembalikan lagi.
+          .select('id, insurer_id, email, expires_at, used_at, created_at')
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 200));
+          .limit(Math.min(500, Math.max(1, Number(params.limit) || 200)));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         // Enrich with insurer name
         const insurerIds = [...new Set((data ?? []).map((t: any) => t.insurer_id))];
@@ -109,14 +110,27 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // token_hash belum ada (migration belum jalan), simpan seperti lama.
         const tokenHash = await sha256Hex(newToken);
         let tkErr: { message: string } | null = null;
-        const insertWithHash = await db.from('sp_insurer_auth_tokens').insert({
+        // v2.10.2 (audit): plaintext TIDAK lagi disimpan. Link hanya dikembalikan
+        // sekali di respons ini. Sebelum migration 20261210 kolom `token` masih
+        // NOT NULL — maka coba tanpa plaintext dulu, lalu jatuh ke perilaku lama.
+        const insertHashOnly = await db.from('sp_insurer_auth_tokens').insert({
           insurer_id: insurerId,
-          token: newToken,
+          token: null,
           token_hash: tokenHash,
           email,
           expires_at: expiresAt,
         });
-        tkErr = insertWithHash.error;
+        tkErr = insertHashOnly.error;
+        if (tkErr && /null value in column "token"|not-null/i.test(tkErr.message)) {
+          const withPlain = await db.from('sp_insurer_auth_tokens').insert({
+            insurer_id: insurerId,
+            token: newToken,
+            token_hash: tokenHash,
+            email,
+            expires_at: expiresAt,
+          });
+          tkErr = withPlain.error;
+        }
         if (tkErr && /token_hash/i.test(tkErr.message)) {
           const retry = await db.from('sp_insurer_auth_tokens').insert({
             insurer_id: insurerId,
@@ -132,9 +146,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         db.from('sp_admin_notifications').insert({
           type: 'INSURER_TOKEN_GENERATED',
           title: 'Token Insurer Baru Dibuat',
-          body: `Token akses baru untuk ${ins.name}. Link: ${magicLink}`,
+          // Link/token TIDAK ditulis ke notifikasi (tersimpan permanen & dibaca
+          // banyak admin). Cukup jejak siapa membuat untuk insurer mana.
+          body: `Token akses baru untuk ${ins.name} (${email}).`,
           read: false,
-          metadata: { insurer_id: insurerId, token_id: newToken, generated_by: caller.authId },
+          metadata: { insurer_id: insurerId, generated_by: caller.authId },
         }).then(() => {}, () => {});
         return json({ data: { success: true, token: newToken, magic_link: magicLink, insurer_name: ins.name, email } });
       }
@@ -146,7 +162,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const { data, error } = await db.from('sp_review_tokens')
           .select('id, token, order_id, expires_at, insurer_action, insurer_notes, actioned_at, accessed_count, last_accessed_at, created_at, review_url')
           .order('created_at', { ascending: false })
-          .limit(Number(params.limit ?? 200));
+          .limit(Math.min(500, Math.max(1, Number(params.limit) || 200)));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         // Enrich with order info
         const orderIds = [...new Set((data ?? []).map((t: any) => t.order_id))];

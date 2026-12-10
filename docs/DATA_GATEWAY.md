@@ -67,6 +67,17 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 
 > Client (`services/quotationService.ts`) memanggil **`quotations-gateway` DULU** untuk 3 action ini — data-gateway hanya fallback jaringan, karena bundle data-gateway production dideploy manual dan bisa tertinggal. Jaga `data-gateway/actions/quotations.ts` tetap sinkron dengan `quotations-gateway/index.ts`.
 
+### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit per email.
+
+| Action | Keterangan |
+|---|---|
+| `insurer_request_login_code` | `{email}`. Bila email = `pic_email`/`admin_email` insurer aktif, kirim kode 6 digit (berlaku 10 menit) ke email itu. Kode disimpan sebagai `sha256(salt:code)` di `sp_insurer_login_codes`, kode lama untuk email yang sama dibatalkan. Respons **selalu** `{sent:true}` dengan waktu minimum 1,2 dtk, jadi tidak membocorkan email mana yang terdaftar. Limit 5 permintaan/jam/email. |
+| `insurer_verify_login_code` | `{email, code}`. Maks 5 percobaan per kode, lalu kode terkunci. Kode dipakai secara atomik (`consumed_at is null`). Cek ulang insurer masih aktif dan email masih terdaftar, lalu terbitkan sesi 7 hari di `sp_insurer_auth_tokens` (hanya `token_hash`). Respons `{token, insurer_name, expires_at}`. Limit 20/jam/email. |
+
+Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diterapkan, `RESEND_KEY` ada di secret gateway, dan `pic_email`/`admin_email` insurer terisi.
+
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
 `admin_delete_user` (v2.9.7 — MASTER_ADMIN/ADMIN saja; menolak self-delete dan

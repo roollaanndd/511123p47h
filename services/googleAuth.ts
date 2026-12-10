@@ -243,6 +243,11 @@ export interface GoogleButtonHandlers {
  * Returns a cleanup function that cancels any pending prompt (no-op if the
  * script is still loading).
  */
+/** True when a Google client id is configured for this build. */
+export function isGoogleSignInConfigured(): boolean {
+  return String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim().length > 0;
+}
+
 export function initializeGoogleButton(
   container: HTMLElement,
   handlers: GoogleButtonHandlers,
@@ -251,7 +256,9 @@ export function initializeGoogleButton(
   let cancelled = false;
   const clientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
   if (!clientId) {
-    handlers.onError?.(new Error('Google login belum dikonfigurasi. Tambahkan VITE_GOOGLE_CLIENT_ID.'));
+    // Konfigurasi build, bukan kesalahan pengguna: jangan tampilkan ke layar.
+    // Pemanggil menyembunyikan tombol lewat isGoogleSignInConfigured().
+    if (import.meta.env.DEV) console.warn('[googleAuth] VITE_GOOGLE_CLIENT_ID kosong — tombol Google disembunyikan.');
     return () => { cancelled = true; };
   }
 

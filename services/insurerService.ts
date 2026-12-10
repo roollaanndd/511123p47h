@@ -13,16 +13,45 @@ const GATEWAY_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/data-gate
 
 // Token-based gateway call (no JWT required)
 async function callGatewayToken<T = any>(action: string, params: Record<string, unknown> = {}): Promise<{ data?: T; error?: string }> {
+  // v2.10.2: timeout 15 dtk (sama seperti callGateway) — sebelumnya permintaan
+  // yang menggantung membuat tombol "Masuk" berputar tanpa akhir.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
   try {
     const res = await fetch(GATEWAY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, params }),
+      signal: ctrl.signal,
     });
-    return await res.json();
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok && !body?.error) return { error: `HTTP ${res.status}` };
+    return body;
   } catch (e: any) {
-    return { error: e?.message ?? 'Network error' };
+    return { error: e?.name === 'AbortError' ? 'Koneksi lambat. Coba lagi.' : (e?.message ?? 'Network error') };
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/**
+ * Login Insurer dengan email terdaftar (v2.10.2). Server selalu menjawab
+ * "terkirim" agar tidak membocorkan email mana yang terdaftar.
+ */
+export async function requestInsurerLoginCode(email: string): Promise<void> {
+  const { error } = await callGatewayToken('insurer_request_login_code', { email });
+  if (error) throw new Error(error);
+}
+
+export async function verifyInsurerLoginCode(
+  email: string,
+  code: string,
+): Promise<{ token: string; insurer_name: string; expires_at: string }> {
+  const { data, error } = await callGatewayToken<{ token: string; insurer_name: string; expires_at: string }>(
+    'insurer_verify_login_code', { email, code },
+  );
+  if (error || !data?.token) throw new Error(error ?? 'Kode salah atau sudah kedaluwarsa.');
+  return data;
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────

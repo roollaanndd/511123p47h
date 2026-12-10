@@ -25,6 +25,7 @@ import { handleOrdersAction } from './actions/orders.ts';
 import { handleClaimsAction } from './actions/claims.ts';
 import { handleWalletAction } from './actions/wallet.ts';
 import { handleInsurersAction } from './actions/insurers.ts';
+import { handleInsurerLoginAction } from './actions/insurerLogin.ts';
 import { handleAgentsAction } from './actions/agents.ts';
 import { handleNotificationsAction } from './actions/notifications.ts';
 import { handleAdminAction } from './actions/admin.ts';
@@ -83,7 +84,7 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
@@ -315,6 +316,7 @@ Deno.serve(async (req) => {
       await handleOrdersAction(action, ctx) ??
       await handleClaimsAction(action, ctx) ??
       await handleWalletAction(action, ctx) ??
+      await handleInsurerLoginAction(action, ctx) ??
       await handleInsurersAction(action, ctx) ??
       await handleAgentsAction(action, ctx) ??
       await handleNotificationsAction(action, ctx) ??

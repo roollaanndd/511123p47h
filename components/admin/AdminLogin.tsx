@@ -4,7 +4,7 @@ import {
   BarChart3, ShieldCheck, SlidersHorizontal, ShieldAlert,
 } from 'lucide-react';
 import { supabase } from '../../services/supabaseService';
-import { googleAuthErrorMessage, initializeGoogleButton } from '../../services/googleAuth';
+import { googleAuthErrorMessage, initializeGoogleButton, isGoogleSignInConfigured } from '../../services/googleAuth';
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '../../services/authService';
 import { UserRole } from '../../types';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
@@ -294,20 +294,17 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
           </button>
         </form>
 
-        <div className="flex items-center gap-3 pt-1">
-          <div className="h-px flex-1 bg-emerald-950/10" />
-          <span className="text-2xs font-bold uppercase tracking-[0.16em] text-slate-400 whitespace-nowrap">
-            Atau lanjutkan dengan
-          </span>
-          <div className="h-px flex-1 bg-emerald-950/10" />
-        </div>
-
-        {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
-        <div
-          ref={googleButtonRef}
-          className="w-full h-12 flex items-center justify-center"
-          aria-label="Lanjutkan dengan Google"
-        />
+        {isGoogleSignInConfigured() && (
+          <>
+            <div className="sp-login-divider"><span>atau</span></div>
+            {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
+            <div
+              ref={googleButtonRef}
+              className="w-full h-12 flex items-center justify-center"
+              aria-label="Lanjutkan dengan Google"
+            />
+          </>
+        )}
       </div>
     </LoginSplitShell>
   );

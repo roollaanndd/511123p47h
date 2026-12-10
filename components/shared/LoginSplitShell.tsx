@@ -1,9 +1,16 @@
-// LoginSplitShell.tsx — shared executive split-screen login shell for
-// Agent (/agapps), Customer (/custapp), Admin (/admin), Operator (/operatorapp),
-// and Insurer (/insurerapp) portals. Aligned with the Admin Dashboard emerald
-// forest design system (--ds-admin-hero, --ds-admin-forest, --ds-admin-lime).
-// B2BLogin.tsx remains intentionally separate and untouched.
-import React from 'react';
+// LoginSplitShell.tsx — login bersama Agent (/agapps), Customer (/custapp),
+// Admin (/admin), Operator (/operatorapp), dan Insurer (/insurerapp).
+//
+// v2.10.2 — SurePath Clear (docs/DESIGN_SYSTEM.md):
+//  - Mobile = satu layar (100dvh): logo, judul, form. Tanpa eyebrow, badge
+//    "… Session", subjudul generik, atau footer — kata yang tidak membantu
+//    pengguna masuk dihapus.
+//  - Latar putih; hijau hutan logo (#187038) hanya untuk aksi.
+//  - Desktop: panel kiri charcoal (warna "Sure" di logo) + aksen hijau daun.
+//  - Animated click: setiap tombol/tautan di dalam shell mendapat efek tekan
+//    dan riak dari titik sentuh (dihentikan oleh prefers-reduced-motion).
+// B2BLogin.tsx tetap terpisah.
+import React, { useCallback } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { AdminStyles } from '../admin/dashboard/ui';
 
@@ -14,43 +21,37 @@ export interface LoginFeatureItem {
 }
 
 export interface LoginSplitShellProps {
-  /** Small uppercase eyebrow above desktop hero & card header. */
+  /** Label kecil di panel desktop (tidak tampil di mobile). */
   eyebrow: string;
-  /** Accessible main <h1> heading (e.g. "Admin Portal", "Operator App"). */
+  /** Satu-satunya <h1> halaman (mis. "Admin", "Masuk ke Agent App"). */
   portalTitle: string;
-  /** Short subtitle displayed under the portal heading. */
+  /** Kalimat pendek di bawah judul — hanya desktop. */
   portalSubtitle: string;
-  /** Editorial display headline shown in the left desktop brand panel. */
   heroHeadline: React.ReactNode;
-  /** Supporting description in the left desktop brand panel. */
   heroDescription: string;
-  /** Feature highlights rendered in the left desktop brand panel. */
   features: LoginFeatureItem[];
-  /** Live session badge text in the top-right corner (e.g. "Admin Session"). */
-  sessionLabel: string;
-  /** Brand emblem rendered inside the frosted icon tile. */
+  /** @deprecated v2.10.2 — tidak dirender lagi (generik). */
+  sessionLabel?: string;
   brandMark: React.ReactNode;
-  /** Footer trust caption at the bottom of the left desktop panel. */
   brandFooter?: string;
-  /** Optional back handler for top-left "Kembali" button. */
   onBack?: () => void;
-  /** Optional custom label for the back button. */
   backLabel?: string;
-  /** Optional footer block below the form card (e.g. OJK / security badges). */
+  /** Blok di bawah form — hanya desktop agar mobile tetap satu layar. */
   cardFooter?: React.ReactNode;
-  /** Max width of the form container (default max-w-[420px]). */
   maxWidthClass?: string;
   children: React.ReactNode;
 }
 
 export const LOGIN_INPUT_CLS =
-  'sp-login-field block w-full h-12 rounded-2xl text-sm text-slate-900 placeholder:text-slate-400 outline-none';
+  'sp-login-field block w-full h-12 rounded-xl text-[15px] text-neutral-900 placeholder:text-neutral-400 outline-none';
 
 export const LOGIN_CTA_STYLE: React.CSSProperties = {
-  background: 'var(--ds-admin-hero, linear-gradient(125deg, #0b3329 0%, #0f3d31 52%, #076653 100%))',
-  color: '#f0fdf4',
-  boxShadow: '0 14px 30px -14px rgba(7, 102, 83, 0.58)',
+  background: '#187038',
+  color: '#ffffff',
+  boxShadow: '0 10px 24px -12px rgba(24, 112, 56, 0.65)',
 };
+
+const RIPPLE_SELECTOR = 'button:not(:disabled), a[href], [role="button"]';
 
 const LoginSplitShell: React.FC<LoginSplitShellProps> = ({
   eyebrow,
@@ -59,258 +60,149 @@ const LoginSplitShell: React.FC<LoginSplitShellProps> = ({
   heroHeadline,
   heroDescription,
   features,
-  sessionLabel,
   brandMark,
-  brandFooter = `PT Ruang Proteksi Indonesia · OJK Registered · ${new Date().getFullYear()}`,
+  brandFooter = `PT Ruang Proteksi Indonesia · ${new Date().getFullYear()}`,
   onBack,
   backLabel = 'Kembali',
   cardFooter,
   maxWidthClass = 'max-w-[420px]',
   children,
 }) => {
+  // Animated click: riak dari titik sentuh, didelegasikan dari root supaya
+  // semua tombol anak (termasuk dari form tiap portal) ikut tanpa perubahan.
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>(RIPPLE_SELECTOR);
+    if (!el || !e.currentTarget.contains(el)) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--sp-rx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--sp-ry', `${e.clientY - r.top}px`);
+    el.classList.remove('sp-tap');
+    // reflow agar animasi bisa diulang pada ketukan beruntun
+    void el.offsetWidth;
+    el.classList.add('sp-tap');
+    window.setTimeout(() => el.classList.remove('sp-tap'), 520);
+  }, []);
+
   return (
     <div
-      className="min-h-screen w-full flex flex-col lg:flex-row relative overflow-x-hidden"
-      style={{ background: '#f5f9f7', fontFamily: "'Sora', sans-serif" }}
+      className="sp-login-shell min-h-[100dvh] w-full flex flex-col lg:flex-row bg-white relative overflow-x-hidden"
+      style={{ fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" }}
+      onPointerDown={onPointerDown}
     >
       <AdminStyles />
       <style>{`
-        @keyframes sp-login-rise {
-          from { opacity: 0; transform: translateY(14px) scale(0.988); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
+        @keyframes sp-login-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @keyframes sp-login-ripple { from { transform: translate(-50%, -50%) scale(0); opacity: .32; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+        .sp-login-rise { animation: sp-login-rise .42s cubic-bezier(.2,.8,.2,1) both; }
+        /* :where() = spesifisitas 0, jadi .absolute dsb. dari Tailwind tetap menang
+           (ikon mata/kunci di dalam input tidak boleh ikut berpindah). */
+        :where(.sp-login-shell) :where(button, a[href], [role="button"]) {
+          position: relative; overflow: hidden; isolation: isolate;
+          -webkit-tap-highlight-color: transparent;
+          transition: transform 120ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, background-color 160ms ease, opacity 160ms ease;
         }
-        @keyframes sp-login-pop {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
+        .sp-login-shell :is(button, a[href], [role="button"]):active:not(:disabled) { transform: scale(.97); }
+        .sp-login-shell .sp-tap::after {
+          content: ""; position: absolute; left: var(--sp-rx, 50%); top: var(--sp-ry, 50%);
+          width: 260%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; z-index: -1;
+          background: currentColor; animation: sp-login-ripple .5s cubic-bezier(.2,.8,.2,1) forwards;
         }
-        @keyframes sp-login-pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.45; transform: scale(1.32); }
-        }
-        @keyframes sp-login-drift {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          50% { transform: translate(2.5%, -3%) scale(1.06); }
-        }
-        .sp-login-rise { animation: sp-login-rise 0.52s cubic-bezier(.2,.8,.2,1) both; }
-        .sp-login-stagger-1 { animation: sp-login-pop 0.48s cubic-bezier(.2,.8,.2,1) 0.06s both; }
-        .sp-login-stagger-2 { animation: sp-login-pop 0.48s cubic-bezier(.2,.8,.2,1) 0.14s both; }
-        .sp-login-stagger-3 { animation: sp-login-pop 0.48s cubic-bezier(.2,.8,.2,1) 0.22s both; }
-        .sp-login-stagger-4 { animation: sp-login-pop 0.48s cubic-bezier(.2,.8,.2,1) 0.30s both; }
-        .sp-login-pulse { animation: sp-login-pulse 2.4s ease-in-out infinite; }
-        .sp-login-drift { animation: sp-login-drift 18s ease-in-out infinite; }
-
         .sp-login-field {
-          background: #f8fbf9;
-          border: 1px solid rgba(7, 102, 83, 0.16);
-          transition: border-color 180ms ease, box-shadow 220ms cubic-bezier(.16,1,.3,1), background-color 180ms ease;
-        }
-        .sp-login-field:hover:not(:focus) {
-          border-color: rgba(7, 102, 83, 0.30);
           background: #ffffff;
+          border: 1px solid #e3e3e3;
+          transition: border-color 160ms ease, box-shadow 200ms ease;
         }
-        .sp-login-field:focus {
-          border-color: #076653;
-          background: #ffffff;
-          box-shadow: 0 0 0 4px rgba(7, 102, 83, 0.12);
-        }
-
+        .sp-login-field:hover:not(:focus) { border-color: #cfcfcf; }
+        .sp-login-field:focus { border-color: #187038; box-shadow: 0 0 0 3px rgba(24,112,56,.16); }
+        .sp-login-divider { display: flex; align-items: center; gap: 12px; color: #737373; font-size: 13px; }
+        .sp-login-divider::before, .sp-login-divider::after { content: ""; flex: 1; height: 1px; background: #ececec; }
+        /* Label kecil di dalam form: kalimat biasa, bukan KAPITAL berjarak. */
+        .sp-login-card :where(label, .text-2xs).uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+        .sp-login-card :where([class*="tracking-widest"], [class*="tracking-[0."]) { letter-spacing: 0; }
+        .sp-login-card :where(button, a).uppercase,
+        .sp-login-card :where(button, a) .uppercase { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+        /* Token warna lama di form tiap portal → hijau hutan logo */
+        .sp-login-shell { --ds-admin-forest: #187038; --ds-admin-hero: #187038; --ds-admin-emerald: #2B8040; --ds-admin-lime-tint: #F2F8EE; }
         @media (prefers-reduced-motion: reduce) {
-          .sp-login-rise,
-          .sp-login-stagger-1,
-          .sp-login-stagger-2,
-          .sp-login-stagger-3,
-          .sp-login-stagger-4,
-          .sp-login-pulse,
-          .sp-login-drift {
-            animation: none !important;
-          }
+          .sp-login-rise, .sp-login-shell .sp-tap::after { animation: none !important; }
+          .sp-login-shell :is(button, a[href], [role="button"]):active:not(:disabled) { transform: none; }
         }
       `}</style>
 
-      {/* ── Left desktop editorial brand panel ─────────────────────────── */}
+      {/* ── Panel desktop: charcoal (warna "Sure" di logo) ──────────────── */}
       <aside
-        className="hidden lg:flex lg:w-[44%] xl:w-[42%] flex-col justify-between relative overflow-hidden p-11 xl:p-14 text-white shrink-0"
-        style={{
-          background: 'var(--ds-admin-hero, linear-gradient(130deg, #0b3329 0%, #0f3d31 52%, #076653 100%))',
-        }}
+        className="hidden lg:flex lg:w-[44%] xl:w-[42%] flex-col justify-between relative overflow-hidden p-12 xl:p-14 text-white shrink-0"
+        style={{ background: '#161616' }}
       >
-        {/* Subtle architectural grid & concentric rings */}
         <div
           aria-hidden
-          className="absolute inset-0 pointer-events-none opacity-[0.09]"
-          style={{
-            backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.55) 0px, rgba(255,255,255,0.55) 1px, transparent 1px, transparent 48px)',
-          }}
+          className="absolute -top-40 -right-40 w-[34rem] h-[34rem] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(141,198,63,0.16) 0%, transparent 62%)' }}
         />
-        <div
-          aria-hidden
-          className="sp-login-drift absolute -top-28 -right-28 w-[26rem] h-[26rem] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(227,239,38,0.16) 0%, transparent 66%)' }}
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-36 -left-24 w-[24rem] h-[24rem] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.20) 0%, transparent 68%)' }}
-        />
-        <svg
-          aria-hidden
-          className="absolute -top-12 -right-12 w-[24rem] h-[24rem] pointer-events-none"
-          viewBox="0 0 420 420"
-          fill="none"
-        >
-          <circle cx="340" cy="80" r="175" stroke="rgba(255,255,255,0.08)" strokeWidth="1.5" />
-          <circle cx="340" cy="80" r="125" stroke="rgba(255,255,255,0.10)" strokeWidth="1.5" />
-          <circle cx="340" cy="80" r="74" stroke="rgba(255,255,255,0.13)" strokeWidth="1.5" />
-        </svg>
-
-        {/* Top brand lockup */}
-        <div className="relative z-10 sp-login-stagger-1">
-          <div className="flex items-center gap-3.5">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-              style={{
-                background: 'rgba(255,255,255,0.12)',
-                backdropFilter: 'blur(14px)',
-                WebkitBackdropFilter: 'blur(14px)',
-                border: '1px solid rgba(255,255,255,0.20)',
-              }}
-            >
-              {brandMark}
-            </div>
+        <div className="relative z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/10 border border-white/10">{brandMark}</div>
             <div className="min-w-0">
-              <p className="text-lg font-black tracking-tight leading-tight">
-                Sure<span className="text-ds-admin-lime">Path</span>
-              </p>
-              <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-lime/90 mt-0.5 truncate">
-                {eyebrow}
-              </p>
+              <p className="text-lg font-bold tracking-tight leading-tight">Sure<span style={{ color: '#8DC63F' }}>Path</span></p>
+              <p className="text-[13px] text-white/60 truncate">{eyebrow}</p>
             </div>
           </div>
-
-          <h2 className="mt-11 text-3xl xl:text-[2.5rem] font-black tracking-tight leading-[1.12]">
-            {heroHeadline}
-          </h2>
-          <p className="mt-4 text-sm text-white/80 leading-relaxed max-w-md">
-            {heroDescription}
-          </p>
+          <h2 className="mt-14 text-[2.25rem] xl:text-[2.6rem] font-bold tracking-[-0.025em] leading-[1.1]">{heroHeadline}</h2>
+          <p className="mt-4 text-[15px] text-white/70 leading-relaxed max-w-md">{heroDescription}</p>
         </div>
-
-        {/* Middle feature highlights */}
         <div className="relative z-10 space-y-4 my-10">
-          {features.map((item, idx) => (
-            <div
-              key={item.title}
-              className={`flex items-start gap-3.5 sp-login-stagger-${Math.min(idx + 2, 4)}`}
-            >
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-ds-admin-lime"
-                style={{
-                  background: 'rgba(255,255,255,0.10)',
-                  border: '1px solid rgba(255,255,255,0.16)',
-                }}
-              >
+          {features.map(item => (
+            <div key={item.title} className="flex items-start gap-3.5">
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-white/[0.08]" style={{ color: '#8DC63F' }}>
                 {item.icon}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white leading-snug">{item.title}</p>
-                <p className="text-xs text-white/70 mt-0.5 leading-relaxed">{item.desc}</p>
+                <p className="text-sm font-semibold text-white leading-snug">{item.title}</p>
+                <p className="text-[13px] text-white/60 mt-0.5 leading-relaxed">{item.desc}</p>
               </div>
             </div>
           ))}
         </div>
-
-        {/* Bottom trust line */}
-        <div className="relative z-10 sp-login-stagger-4">
-          <div className="h-px w-full mb-4" style={{ background: 'linear-gradient(90deg, rgba(227,239,38,0.35), transparent)' }} />
-          <p className="text-2xs font-bold uppercase tracking-[0.14em] text-white/60">
-            {brandFooter}
-          </p>
-        </div>
+        <p className="relative z-10 text-[13px] text-white/50">{brandFooter}</p>
       </aside>
 
-      {/* ── Right authentication workspace ─────────────────────────────── */}
+      {/* ── Area masuk ──────────────────────────────────────────────────── */}
       <main
-        className="flex-1 relative overflow-hidden flex flex-col items-center justify-center px-4 sm:px-8 py-16 lg:py-12 min-w-0"
+        className="flex-1 min-w-0 flex flex-col items-center px-6 sm:px-8 lg:justify-center lg:py-12"
         style={{
-          paddingTop: 'max(4.5rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(2.5rem, env(safe-area-inset-bottom))',
+          paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
         }}
       >
-        {/* Subtle dot-matrix & emerald ambient wash */}
-        <div
-          aria-hidden
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(7,102,83,0.06) 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute -top-24 left-1/2 -translate-x-1/2 w-full max-w-[36rem] h-[22rem] pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse, rgba(7,102,83,0.10) 0%, transparent 68%)' }}
-        />
-
-        {/* Top navigation bar (Back + Session badge) */}
-        <div className="absolute top-5 inset-x-5 sm:top-6 sm:inset-x-7 flex items-center justify-between gap-3 z-20">
-          {onBack ? (
+        <div className="w-full h-12 flex items-center lg:absolute lg:top-6 lg:left-auto lg:right-auto lg:max-w-none">
+          {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="adm-press inline-flex items-center gap-1 text-2xs font-bold uppercase tracking-[0.16em] text-slate-500 hover:text-ds-admin-forest transition-colors"
+              aria-label={backLabel}
+              className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-[15px] font-medium text-neutral-600 hover:text-neutral-900"
             >
-              <ChevronLeft size={14} />
-              {backLabel}
+              <ChevronLeft size={20} />
+              <span className="lg:inline hidden">{backLabel}</span>
             </button>
-          ) : (
-            <span />
           )}
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white/80 backdrop-blur-md px-3 py-1.5 shadow-sm">
-            <span className="sp-login-pulse w-1.5 h-1.5 rounded-full bg-emerald-600" />
-            <span className="text-2xs font-bold uppercase tracking-[0.14em] text-slate-600 whitespace-nowrap">
-              {sessionLabel}
-            </span>
-          </div>
         </div>
 
-        {/* Centered card column */}
-        <div className={`relative z-10 w-full ${maxWidthClass} sp-login-rise`}>
-          {/* Brand emblem & portal heading (single semantic <h1>) */}
-          <div className="flex flex-col items-center lg:items-start text-center lg:text-left mb-6">
-            <div className="lg:hidden mb-4">
-              <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-ds-md"
-                style={{
-                  background: 'var(--ds-admin-hero, linear-gradient(125deg, #0b3329, #076653))',
-                }}
-              >
-                {brandMark}
-              </div>
+        <div className={`w-full ${maxWidthClass} flex-1 lg:flex-none flex flex-col justify-center sp-login-rise`}>
+          <div className="mb-7 lg:mb-8">
+            <div className="lg:hidden mb-5 w-12 h-12 rounded-2xl flex items-center justify-center bg-white border border-neutral-200 shadow-[0_6px_18px_-10px_rgba(0,0,0,0.25)]">
+              {brandMark}
             </div>
-            <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-forest">
-              {eyebrow}
-            </p>
-            <h1 className="mt-1 text-2xl sm:text-[1.75rem] font-black tracking-tight text-slate-900 leading-tight">
-              {portalTitle}
-            </h1>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 leading-relaxed max-w-sm">
-              {portalSubtitle}
-            </p>
+            <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.025em] text-neutral-900">{portalTitle}</h1>
+            <p className="hidden lg:block mt-2 text-[15px] text-neutral-500 leading-relaxed max-w-sm">{portalSubtitle}</p>
           </div>
 
-          {/* Frosted elevated form card */}
-          <div
-            className="rounded-[1.75rem] border border-emerald-950/10 bg-white/95 backdrop-blur-xl p-6 sm:p-7"
-            style={{ boxShadow: '0 24px 60px -28px rgba(6, 78, 59, 0.22)' }}
-          >
+          <div className="sp-login-card lg:rounded-[28px] lg:border lg:border-neutral-200 lg:bg-white lg:p-8 lg:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.22)]">
             {children}
           </div>
 
-          {/* Optional footer below card */}
           {cardFooter && (
-            <div className="mt-6 flex flex-col items-center gap-3">
-              {cardFooter}
-            </div>
+            <div className="hidden lg:flex mt-6 flex-col items-center gap-3">{cardFooter}</div>
           )}
         </div>
       </main>

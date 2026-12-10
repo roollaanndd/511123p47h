@@ -1371,7 +1371,7 @@ const InsurerAdmin: React.FC = () => {
 interface InsurerToken {
   id: string;
   insurer_id: string;
-  token: string;
+  token?: string | null; // v2.10.2: tidak lagi dikembalikan (hash saja)
   email: string;
   expires_at: string;
   used_at: string | null;
@@ -1533,13 +1533,9 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => handleCopy(`https://myinsurepath.com/insurerapp?token=${t.token}`, t.id)}
-                        className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-emerald-400 hover:bg-ds-card2 transition-colors"
-                        title="Copy magic link"
-                      >
-                        {copiedId === t.id ? <Check size={12} /> : <Copy size={12} />}
-                      </button>
+                      {/* v2.10.2: token hanya disimpan sebagai hash, jadi link lama tidak
+                          bisa disalin ulang. Insurer kini bisa masuk dengan email
+                          terdaftar; buat token baru bila tetap perlu link. */}
                       <button
                         onClick={() => handleRevoke(t.id, t.insurer_name ?? 'insurer')}
                         className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-rose-400 hover:bg-ds-card2 transition-colors"
