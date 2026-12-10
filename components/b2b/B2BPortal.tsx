@@ -29,6 +29,7 @@ import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { useDarkMode } from '../shared/theme';
 import '../../src/styles/b2b-craft.css';
+import '../../src/styles/dash-terrace.css';
 import '../../src/styles/nav-patterns.css';
 import {
   B2BAmbient, B2BShell, B2BGlass, B2BToastProvider, B2BCommandPalette,

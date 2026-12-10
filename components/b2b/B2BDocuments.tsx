@@ -81,7 +81,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
               onClick={load}
               disabled={loading}
               aria-label={t('Reload', 'Muat ulang')}
-              className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+              className="inline-flex items-center gap-1.5 text-2xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
               {t('Refresh Signed Links', 'Perbarui Tautan')}
@@ -101,7 +101,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
               type="checkbox"
               checked={onlyIssued}
               onChange={e => setOnlyIssued(e.target.checked)}
-              className="accent-indigo-600"
+              className="accent-emerald-600"
             />
             {t('Issued only', 'Hanya yang terbit')}
           </label>
@@ -146,8 +146,8 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                       {t('Items', 'Unit')}: {b.item_count} · {formatIDR(b.total_amount ?? 0)}
                     </p>
                   </div>
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.10)' }}>
-                    <FileText size={16} className="text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(24,112,56,0.10)' }}>
+                    <FileText size={16} className="text-emerald-600" />
                   </div>
                 </div>
 
@@ -177,7 +177,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-black uppercase tracking-widest text-white transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]"
-                      style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)' }}
+                      style={{ background: 'linear-gradient(115deg, #135A2D 0%, #187038 100%)' }}
                     >
                       <Download size={12} /> {t('Download', 'Unduh')}
                     </a>

@@ -73,8 +73,10 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(switcher).toContain('bg-[#187038]');
     expect(switcher).toContain("active ? 'text-white'");
 
-    // CommandDashboard di kartu putih: delta pakai tint terang, bukan teks putih
-    expect(cmd).toContain("bg-[#EEF6EA] text-[#11552A]");
+    // v2.16.0 — ringkasan premi CommandDashboard pindah ke pita hutan (dash-terrace.css):
+    // delta tetap lencana tint terang ber-teks gelap (bukan teks putih polos) agar AA di #187038
+    expect(cmd).toContain('className="dt-band p-5 sm:p-7"');
+    expect(cmd).toContain("bg-[#D9F0C2] text-[#11552A]");
 
     // Tugas Saya converts ageDays to hours (* 24)
     expect(dash).toContain('task.ageDays ?? 0) * 24');

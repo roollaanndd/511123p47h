@@ -25,7 +25,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip,
 } from 'recharts';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, LogIn, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle, ArrowDownRight, ArrowUpRight, ClipboardCheck, Clock, Coins, FileText, LogIn, RefreshCw,
+  ShieldAlert, Users, Wallet, type LucideIcon,
+} from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
 import { adminNotifMeta, adminNotifTimeAgo } from '../../notifMeta';
 import { buildDashboardModel, groupProducts, type DashboardTask } from '../../dashboardData';
@@ -129,13 +132,14 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
   const greeting = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 19 ? 'Selamat sore' : 'Selamat malam';
   const firstName = (currentUser?.name ?? currentUser?.email ?? 'Master Admin').split(' ')[0];
 
+  // Lencana delta di atas pita hutan: latar kaca, teks terang (kontras ≥4.5:1 di #187038).
   const deltaBadge = (value: number | null) => {
-    if (value === null) return <span className="text-[13px] text-neutral-400">—</span>;
+    if (value === null) return <span className="text-[13px] text-white/60">—</span>;
     const good = value >= 0;
     const Icon = good ? ArrowUpRight : ArrowDownRight;
     return (
-      <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12.5px] font-medium tabular-nums ${
-        good ? 'bg-[#EEF6EA] text-[#11552A]' : 'bg-[#FDEDED] text-[#B42318]'
+      <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12.5px] font-semibold tabular-nums ${
+        good ? 'bg-[#D9F0C2] text-[#11552A]' : 'bg-[#FFE3DA] text-[#9A2B12]'
       }`}>
         <Icon size={13} strokeWidth={2} /> {Math.abs(value)}%
       </span>
@@ -191,25 +195,32 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
     >
       <div className="animate-fade-in space-y-5">
 
-        {/* ── Ringkasan premi: angka utama + tren, satu kartu putih ── */}
-        <section className={`${card} p-5 sm:p-6`}>
+        {/* ── Ringkasan premi di pita hutan (src/styles/dash-terrace.css) ──
+               v2.16.0: kartu putih ini dulu sama persis dengan kartu lain di
+               bawahnya, jadi angka terpenting platform tidak punya bobot visual.
+               Pita hutan + cahaya matahari memberi satu titik fokus; sisa layar
+               tetap putih (design.md §1: aksen hijau yang disiplin, terang-saja). */}
+        <section className="dt-band p-5 sm:p-7">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-end">
             <div className="min-w-0">
-              <p className="text-[13px] text-neutral-500">{greeting}, {firstName}</p>
-              <p className="mt-4 text-[13px] font-medium text-neutral-600">Premi diterbitkan · seluruh platform</p>
-              <p className="mt-1.5 text-[40px] sm:text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#161616]">
+              <span className="dt-band__eyebrow">
+                <span className="dt-band__dot" aria-hidden />
+                {greeting}, {firstName}
+              </span>
+              <p className="mt-5 text-[13px] font-medium text-[#E9F6DD]/85">Premi diterbitkan · seluruh platform</p>
+              <p className="dt-num mt-1.5 text-[40px] sm:text-[48px] font-bold leading-none text-white">
                 {idr(model.totals.issuedPremium)}
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-neutral-500">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-[#E9F6DD]/80">
                 {deltaBadge(model.deltas.premium)}
                 <span>vs 30 hari sebelumnya</span>
-                {updatedAt && <span className="text-neutral-400">· diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
-                {onlineUsers && onlineUsers.total > 0 && <span className="text-neutral-400">· {onlineUsers.total} online</span>}
+                {updatedAt && <span className="text-[#E9F6DD]/60">· diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+                {onlineUsers && onlineUsers.total > 0 && <span className="text-[#E9F6DD]/60">· {onlineUsers.total} online</span>}
               </div>
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center justify-between text-[12.5px] text-neutral-500">
-                <span>Tren premi 6 bulan</span>
+            <div className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
+              <div className="flex items-center justify-between text-[12.5px] text-[#E9F6DD]/80">
+                <span className="font-medium">Tren premi 6 bulan</span>
                 <span className="tabular-nums">{model.months[0]?.label} – {model.months[model.months.length - 1]?.label}</span>
               </div>
               <div className="mt-2 h-24 w-full">
@@ -217,15 +228,15 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
                   <AreaChart data={model.months} margin={{ top: 6, right: 2, bottom: 0, left: 2 }}>
                     <defs>
                       <linearGradient id="commandHeroSparkline" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#187038" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#187038" stopOpacity={0} />
+                        <stop offset="0%" stopColor="#B7DE8A" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="#B7DE8A" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <Tooltip
                       formatter={(value: number) => [idr(value), 'Premi']}
                       contentStyle={{ borderRadius: 10, border: '1px solid #EAEAEA', fontSize: 12, boxShadow: '0 8px 24px -12px rgba(0,0,0,.2)' }}
                     />
-                    <Area type="monotone" dataKey="premium" stroke="#187038" strokeWidth={2} fill="url(#commandHeroSparkline)" isAnimationActive />
+                    <Area type="monotone" dataKey="premium" stroke="#D9F0C2" strokeWidth={2.25} fill="url(#commandHeroSparkline)" isAnimationActive />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -240,23 +251,37 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
           </div>
         )}
 
-        {/* ── Metrik utama: satu strip, dua pertama = butuh tindakan ── */}
-        <section className={`${card} grid grid-cols-2 divide-[#EFEFEF] lg:grid-cols-6 lg:divide-x [&>*]:min-w-0`}>
-          {[
-            { label: 'Perlu keputusan', value: String(model.totals.pendingOrders), sub: 'Pesanan menunggu review', urgent: model.totals.pendingOrders > 0 },
-            { label: 'Penarikan mitra', value: String(model.totals.pendingWithdrawals), sub: `Total ${formatIDRCompact(model.totals.withdrawalAmount)}`, urgent: model.totals.pendingWithdrawals > 0 },
-            { label: 'Total pesanan', value: String(adminStats?.totalOrders ?? model.totals.orders), sub: 'Seluruh status' },
-            { label: 'Mitra aktif', value: String(model.totals.activeAgents), sub: `${model.totals.tierPending} tier menunggu` },
-            { label: 'Komisi tertunda', value: adminStats ? formatIDRCompact(adminStats.pendingCommissions) : '—', sub: 'Perlu review' },
-            { label: 'Klaim menunggu', value: String(model.totals.pendingClaims), sub: `${claims.length} klaim total`, urgent: model.totals.pendingClaims > 0 },
-          ].map((m, i) => (
-            <div key={m.label} className={`px-5 py-4 ${i >= 2 ? 'border-t border-[#EFEFEF] lg:border-t-0' : ''} ${i % 2 === 1 ? 'border-l border-[#EFEFEF] lg:border-l-0' : ''}`}>
-              <p className="flex items-center gap-1.5 text-[13px] text-neutral-500">
-                {m.urgent && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />}
-                {m.label}
+        {/* ── Metrik utama: satu strip, dua pertama = butuh tindakan ──
+               v2.16.0: tiap metrik punya ubin ikon bernada (identitas tetap),
+               dan metrik yang butuh tindakan diberi latar nada + angka berwarna —
+               dulu hanya titik oranye 6px yang nyaris tak terlihat. */}
+        <section className={`${card} grid grid-cols-2 divide-[#EFEFEF] overflow-hidden lg:grid-cols-6 lg:divide-x [&>*]:min-w-0`}>
+          {([
+            { label: 'Perlu keputusan', value: String(model.totals.pendingOrders), sub: 'Pesanan menunggu review', urgent: model.totals.pendingOrders > 0, tone: 'dt-tone-sun', Icon: ClipboardCheck },
+            { label: 'Penarikan mitra', value: String(model.totals.pendingWithdrawals), sub: `Total ${formatIDRCompact(model.totals.withdrawalAmount)}`, urgent: model.totals.pendingWithdrawals > 0, tone: 'dt-tone-clay', Icon: Wallet },
+            { label: 'Total pesanan', value: String(adminStats?.totalOrders ?? model.totals.orders), sub: 'Seluruh status', tone: 'dt-tone-forest', Icon: FileText },
+            { label: 'Mitra aktif', value: String(model.totals.activeAgents), sub: `${model.totals.tierPending} tier menunggu`, tone: 'dt-tone-jade', Icon: Users },
+            { label: 'Komisi tertunda', value: adminStats ? formatIDRCompact(adminStats.pendingCommissions) : '—', sub: 'Perlu review', tone: 'dt-tone-leaf', Icon: Coins },
+            { label: 'Klaim menunggu', value: String(model.totals.pendingClaims), sub: `${claims.length} klaim total`, urgent: model.totals.pendingClaims > 0, tone: 'dt-tone-plum', Icon: ShieldAlert },
+          ] as { label: string; value: string; sub: string; urgent?: boolean; tone: string; Icon: LucideIcon }[]).map((m, i) => (
+            <div
+              key={m.label}
+              className={`${m.tone} px-5 py-4 ${i >= 2 ? 'border-t border-[#EFEFEF] lg:border-t-0' : ''} ${i % 2 === 1 ? 'border-l border-[#EFEFEF] lg:border-l-0' : ''}`}
+              style={m.urgent ? { background: 'var(--dt-tint)' } : undefined}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[13px] font-medium text-neutral-600 leading-snug">{m.label}</p>
+                <span className={`${m.tone} dt-tile !h-8 !w-8 !rounded-[10px]`}>
+                  <m.Icon size={15} strokeWidth={2.2} aria-hidden />
+                </span>
+              </div>
+              <p
+                className="dt-num mt-2 text-[26px] font-bold leading-none text-[#161616]"
+                style={m.urgent ? { color: 'var(--dt-ink)' } : undefined}
+              >
+                {m.value}
               </p>
-              <p className="mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[#161616]">{m.value}</p>
-              <p className="mt-1.5 truncate text-[12.5px] text-neutral-400">{m.sub}</p>
+              <p className="mt-1.5 truncate text-[12.5px] text-neutral-500">{m.sub}</p>
             </div>
           ))}
         </section>

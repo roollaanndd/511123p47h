@@ -28,7 +28,7 @@ interface Props {
 
 type ProductType = 'FLEET_MV' | 'BONDING' | 'GROUP_HEALTH';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 transition-all';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all';
 const LABEL = 'block text-2xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider';
 
 const PRODUCT_LABEL: Record<string, string> = {
@@ -315,7 +315,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
             className={`w-full flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
               active
                 ? 'border-emerald-500 bg-emerald-50/50 shadow-sm'
-                : 'border-slate-200/80 bg-white/70 hover:border-indigo-300'
+                : 'border-slate-200/80 bg-white/70 hover:border-emerald-300'
             }`}
           >
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -683,13 +683,13 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
                   i < step
                     ? 'bg-emerald-600 text-white'
                     : i === step
-                      ? 'bg-indigo-600 text-white ring-4 ring-indigo-500/20'
+                      ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
                       : 'bg-slate-200/80 text-slate-500'
                 }`}>
                   {i < step ? <Check size={13} strokeWidth={3} /> : i + 1}
                 </div>
                 <span className={`text-2xs font-bold hidden sm:inline ${
-                  i < step ? 'text-emerald-700' : i === step ? 'text-indigo-700' : 'text-slate-400'
+                  i < step ? 'text-emerald-700' : i === step ? 'text-emerald-700' : 'text-slate-400'
                 }`}>
                   {lang === Language.EN ? st.en : st.id}
                 </span>

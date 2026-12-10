@@ -321,13 +321,13 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                     done
                       ? 'bg-emerald-600 text-white'
                       : active
-                        ? 'bg-indigo-600 text-white ring-4 ring-indigo-500/20'
+                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
                         : 'bg-slate-200/80 text-slate-500'
                   }`}>
                     {done ? <Check size={13} strokeWidth={3} /> : idx + 1}
                   </span>
                   <span className={`text-xs font-bold truncate hidden sm:inline ${
-                    done ? 'text-emerald-700' : active ? 'text-indigo-700' : 'text-slate-400'
+                    done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-slate-400'
                   }`}>
                     {lang === Language.EN ? st.en : st.id_}
                   </span>
@@ -373,7 +373,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 }}
                 className={`flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed py-14 px-4 cursor-pointer transition-all duration-200 ${
                   dragOver
-                    ? 'border-indigo-500 bg-indigo-50/70 scale-[1.01]'
+                    ? 'border-emerald-500 bg-emerald-50/70 scale-[1.01]'
                     : 'border-emerald-400/60 bg-emerald-500/5 hover:border-emerald-500 hover:bg-emerald-500/10'
                 }`}
               >
@@ -563,7 +563,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                       <Filter size={11} /> {t(`Flagged (${flaggedCount})`, `Perlu Cek (${flaggedCount})`)}
                     </button>
                   )}
-                  <button type="button" onClick={() => setStep('mapping')} className="text-xs font-bold text-slate-500 hover:text-indigo-700 flex items-center gap-1">
+                  <button type="button" onClick={() => setStep('mapping')} className="text-xs font-bold text-slate-500 hover:text-emerald-700 flex items-center gap-1">
                     <ChevronLeft size={12} /> {t('Mapping', 'Pemetaan')}
                   </button>
                 </div>
