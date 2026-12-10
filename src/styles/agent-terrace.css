@@ -1,0 +1,241 @@
+/* ══ Apps Mitra — lapisan "Terrace" (v2.15.0) ═══════════════════════════════
+ *
+ * Dimuat SETELAH agent-glass.css. Owner (Des 2026): tampilan terlalu polos,
+ * minta latar bervariasi, hierarki jelas, ilustrasi nyata — pola DANA/Gojek
+ * (pita warna di kepala, kartu saldo menumpang di atasnya, ikon layanan
+ * berwarna). Aturan lengkap: docs/design/AGENT_VISUAL_REFRESH.md.
+ *
+ *  - Kanvas abu hangat netral (#F5F5F3) supaya kartu putih terangkat.
+ *  - Pita kepala per layar: Beranda = pita hutan penuh; layar lain = pita
+ *    nada muda yang memudar ke kanvas. Kontur undakan putih sebagai tekstur.
+ *  - Enam nada kategori dari palet logo + satu aksen hangat. Tanpa biru.
+ *  - Kartu kepala layar (.ag-herocard) memakai nada layar + ilustrasi besar.
+ */
+
+/* ── 1. Nada ─────────────────────────────────────────────────────────────── */
+.ag-app {
+  --agt-forest: #187038; --agt-forest-ink: #187038; --agt-forest-tint: #E6F2EA; --agt-forest-acc: #8DC63F;
+  --agt-leaf: #7DB843;   --agt-leaf-ink: #3D7420;   --agt-leaf-tint: #EEF7E3;   --agt-leaf-acc: #187038;
+  --agt-sun: #F5B335;    --agt-sun-ink: #9A5B00;    --agt-sun-tint: #FFF3DC;    --agt-sun-acc: #E39A12;
+  --agt-clay: #E2704A;   --agt-clay-ink: #A8462A;   --agt-clay-tint: #FDEBE4;   --agt-clay-acc: #E2704A;
+  --agt-jade: #149080;   --agt-jade-ink: #0B6B5F;   --agt-jade-tint: #E0F3EF;   --agt-jade-acc: #22B39F;
+  --agt-plum: #7A4EA3;   --agt-plum-ink: #6A3F93;   --agt-plum-tint: #F2EAF8;   --agt-plum-acc: #B48AD8;
+  --agt-band-forest: linear-gradient(160deg, #0F4724 0%, #187038 55%, #2B8040 100%);
+}
+.dark .ag-app {
+  --agt-forest-ink: #9FCF78; --agt-forest-tint: rgba(141, 198, 63, 0.14);
+  --agt-leaf-ink: #B9DD8A;   --agt-leaf-tint: rgba(125, 184, 67, 0.16);
+  --agt-sun-ink: #F7C766;    --agt-sun-tint: rgba(245, 179, 53, 0.15);
+  --agt-clay-ink: #F4A386;   --agt-clay-tint: rgba(226, 112, 74, 0.16);
+  --agt-jade-ink: #7FD3C4;   --agt-jade-tint: rgba(34, 179, 159, 0.16);
+  --agt-plum-ink: #CDB0EA;   --agt-plum-tint: rgba(180, 138, 216, 0.16);
+}
+.ag-app [data-tone="forest"] { --tone: var(--agt-forest); --tone-ink: var(--agt-forest-ink); --tone-tint: var(--agt-forest-tint); --tone-acc: var(--agt-forest-acc); }
+.ag-app [data-tone="leaf"]   { --tone: var(--agt-leaf);   --tone-ink: var(--agt-leaf-ink);   --tone-tint: var(--agt-leaf-tint);   --tone-acc: var(--agt-leaf-acc); }
+.ag-app [data-tone="sun"]    { --tone: var(--agt-sun);    --tone-ink: var(--agt-sun-ink);    --tone-tint: var(--agt-sun-tint);    --tone-acc: var(--agt-sun-acc); }
+.ag-app [data-tone="clay"]   { --tone: var(--agt-clay);   --tone-ink: var(--agt-clay-ink);   --tone-tint: var(--agt-clay-tint);   --tone-acc: var(--agt-clay-acc); }
+.ag-app [data-tone="jade"]   { --tone: var(--agt-jade);   --tone-ink: var(--agt-jade-ink);   --tone-tint: var(--agt-jade-tint);   --tone-acc: var(--agt-jade-acc); }
+.ag-app [data-tone="plum"]   { --tone: var(--agt-plum);   --tone-ink: var(--agt-plum-ink);   --tone-tint: var(--agt-plum-tint);   --tone-acc: var(--agt-plum-acc); }
+
+/* ── 2. Kanvas + kartu putih padat ───────────────────────────────────────── */
+html:not(.dark) .ag-app {
+  --spc-canvas: #F5F5F3;
+  --spc-glass: rgba(255, 255, 255, 0.94);
+  --spc-glass-strong: #FFFFFF;
+  --spc-glass-edge: rgba(20, 40, 28, 0.06);
+  --spc-surface-2: #F3F4F1;
+}
+
+/* ── 3. Pita kepala per layar ────────────────────────────────────────────── */
+.ag-app > .ag-stage-backdrop {
+  display: block !important;
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 15rem);
+  pointer-events: none;
+  --tone-tint: var(--agt-forest-tint);
+  background: linear-gradient(180deg, var(--tone-tint) 0%, var(--tone-tint) 45%, transparent 100%);
+}
+.ag-app > .ag-stage-backdrop[data-screen="home"] {
+  height: calc(env(safe-area-inset-top, 0px) + 15.25rem);
+  background:
+    radial-gradient(60% 70% at 100% 0%, rgba(245, 179, 53, 0.22), transparent 70%),
+    url('/art/agent/terrace-band.svg') right -30px top 0 / 460px auto no-repeat,
+    var(--agt-band-forest);
+}
+/* Pita muda memakai kontur gelap tipis agar teksturnya tetap terbaca. */
+.ag-app > .ag-stage-backdrop:not([data-screen="home"])::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: url('/art/agent/terrace-band.svg') right -40px top -10px / 440px auto no-repeat;
+  filter: brightness(0);
+  opacity: 0.35;
+}
+.ag-app > .ag-stage-backdrop[data-screen="policy"],
+.ag-app > .ag-stage-backdrop[data-screen="commission"],
+.ag-app > .ag-stage-backdrop[data-screen="wallet"] { --tone-tint: var(--agt-forest-tint); }
+.ag-app > .ag-stage-backdrop[data-screen="clients"],
+.ag-app > .ag-stage-backdrop[data-screen="quotes"] { --tone-tint: var(--agt-jade-tint); }
+.ag-app > .ag-stage-backdrop[data-screen="claims"] { --tone-tint: var(--agt-clay-tint); }
+.ag-app > .ag-stage-backdrop[data-screen="renewals"],
+.ag-app > .ag-stage-backdrop[data-screen="leaderboard"] { --tone-tint: var(--agt-sun-tint); }
+.ag-app > .ag-stage-backdrop[data-screen="network"],
+.ag-app > .ag-stage-backdrop[data-screen="profile"] { --tone-tint: var(--agt-leaf-tint); }
+.ag-app > .ag-stage-backdrop[data-screen="endorsements"] { --tone-tint: var(--agt-plum-tint); }
+
+/* Bar atas di atas pita hutan Beranda: teks dan tombol terang. */
+.ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.78) !important; }
+.ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: #fff !important; }
+.ag-topbar[data-hero-stage="true"] .ag-iconbtn {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+.ag-topbar[data-hero-stage="true"] .ag-avatar { color: var(--agt-forest); background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3); }
+.ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: #187038; }
+.ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #187038; }
+.ag-topbar[data-hero-stage="true"] .ag-menu__item {
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.ag-topbar[data-hero-stage="true"] .ag-menu__item[aria-current="page"] { color: var(--agt-forest); background: transparent; border-color: transparent; }
+.ag-topbar[data-hero-stage="true"] .ag-menu__pill { background: #fff; }
+
+/* ── 4. Ubin ikon berwarna ───────────────────────────────────────────────── */
+.ag-app .ag-tile[data-tone] {
+  color: var(--tone-ink);
+  background: var(--tone-tint);
+  --ag-icon-accent: var(--tone-acc);
+}
+.ag-app .ag-tile[data-tone] img { filter: none; }
+.ag-app .ag-tile[data-tone][data-solid="true"] {
+  color: #fff;
+  background: linear-gradient(150deg, var(--tone-acc), var(--tone));
+  --ag-icon-accent: #fff;
+  box-shadow: 0 8px 16px -10px var(--tone);
+}
+
+/* ── 5. Kartu saldo di atas pita ─────────────────────────────────────────── */
+.ag-app .ag-hero {
+  background: var(--spc-glass-strong);
+  border: 1px solid var(--spc-glass-edge);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 22px 44px -22px rgba(8, 40, 20, 0.45), 0 2px 6px rgba(8, 40, 20, 0.06);
+}
+.ag-hero__deco {
+  position: absolute; right: -28px; bottom: -36px; z-index: -1;
+  width: 180px; height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--agt-forest-tint), transparent);
+  pointer-events: none;
+}
+
+/* ── 6. Kartu produk ─────────────────────────────────────────────────────── */
+.ag-prod {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column;
+  width: 8.75rem; flex: none;
+  padding: 10px 12px 12px;
+  border-radius: 20px;
+  text-align: left;
+  background: linear-gradient(170deg, var(--tone-tint) 0%, var(--tone-tint) 52%, var(--spc-glass-strong) 52.2%);
+  border: 1px solid var(--spc-glass-edge);
+  box-shadow: var(--spc-e1);
+  scroll-snap-align: start;
+}
+.ag-prod__art { display: block; width: 76px; height: 76px; margin: -2px auto 6px; }
+.ag-prod__title { font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; color: var(--spc-text); }
+.ag-prod__note { margin-top: 2px; font-size: 0.75rem; line-height: 1.3; color: var(--spc-text-3); }
+
+/* ── 7. Kartu kepala layar ───────────────────────────────────────────────── */
+.ag-herocard {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 9rem;
+  padding: 20px 20px 18px;
+  border-radius: 28px;
+  color: var(--hc-text);
+  background: var(--hc-bg);
+  box-shadow: 0 18px 36px -22px var(--hc-shadow), 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+}
+.ag-herocard::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background: url('/art/agent/terrace-band.svg') left -60px bottom -120px / 420px auto no-repeat;
+  opacity: var(--hc-pattern, 1);
+}
+.ag-herocard__body { position: relative; max-width: 62%; }
+.ag-herocard__title { font-size: 1.3125rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.ag-herocard__sub { margin-top: 6px; font-size: 0.8125rem; line-height: 1.4; color: var(--hc-sub); }
+.ag-herocard__art {
+  position: absolute; right: -6px; bottom: -6px;
+  width: 9.5rem; height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.14));
+}
+.ag-herocard[data-tone="forest"] { --hc-bg: linear-gradient(140deg, #0F4724 0%, #187038 58%, #2B8040 100%); --hc-text: #fff; --hc-sub: rgba(255,255,255,.78); --hc-shadow: rgba(15,71,36,.8); }
+.ag-herocard[data-tone="night"]  { --hc-bg: linear-gradient(140deg, #0B2416 0%, #12432A 60%, #187038 100%); --hc-text: #fff; --hc-sub: rgba(255,255,255,.74); --hc-shadow: rgba(11,36,22,.85); }
+.ag-herocard[data-tone="jade"]   { --hc-bg: linear-gradient(140deg, #084C44 0%, #0E7468 55%, #149080 100%); --hc-text: #fff; --hc-sub: rgba(255,255,255,.8); --hc-shadow: rgba(8,76,68,.8); }
+.ag-herocard[data-tone="plum"]   { --hc-bg: linear-gradient(140deg, #3A2054 0%, #5A3684 58%, #7A4EA3 100%); --hc-text: #fff; --hc-sub: rgba(255,255,255,.78); --hc-shadow: rgba(58,32,84,.8); }
+.ag-herocard[data-tone="sun"]    { --hc-bg: linear-gradient(140deg, #FFF6E2 0%, #FFE9B8 60%, #FFDB8F 100%); --hc-text: #3A2A06; --hc-sub: #6B5420; --hc-shadow: rgba(217,142,11,.55); --hc-pattern: .0; }
+.ag-herocard[data-tone="clay"]   { --hc-bg: linear-gradient(140deg, #FFF1EB 0%, #FCDCCD 60%, #F8C6AF 100%); --hc-text: #3D1A0C; --hc-sub: #74402B; --hc-shadow: rgba(181,80,46,.5); --hc-pattern: .0; }
+.dark .ag-herocard[data-tone="sun"]  { --hc-bg: linear-gradient(140deg, #3A2A06 0%, #5C420C 100%); --hc-text: #FFF3D6; --hc-sub: rgba(255,243,214,.75); }
+.dark .ag-herocard[data-tone="clay"] { --hc-bg: linear-gradient(140deg, #3D1A0C 0%, #6A2E18 100%); --hc-text: #FFE9DF; --hc-sub: rgba(255,233,223,.75); }
+
+/* Tombol di dalam kartu kepala gelap */
+.ag-herocard[data-ink="light"] .ag-btn--primary { color: #12432A; background: #fff; }
+.ag-herocard[data-ink="light"] .ag-btn--glass { color: #fff; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
+.ag-herocard[data-ink="dark"] .ag-btn--glass { background: rgba(255, 255, 255, 0.7); border-color: rgba(0, 0, 0, 0.08); }
+
+/* ── 8. Banner hangat (cara kerja komisi) & kartu Pathy ──────────────────── */
+.ag-sunbanner {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: block; width: 100%;
+  min-height: 9.5rem;
+  padding: 18px 18px 16px;
+  border-radius: 24px;
+  text-align: left;
+  color: #3A2A06;
+  background: linear-gradient(135deg, #FFF8EA 0%, #FFEFCB 100%);
+  border: 1px solid rgba(217, 142, 11, 0.16);
+  box-shadow: var(--spc-e1);
+}
+.ag-sunbanner__art { position: absolute; right: -14px; bottom: -6px; width: 15.5rem; max-width: 64%; pointer-events: none; }
+.ag-sunbanner__body { position: relative; max-width: 54%; }
+.dark .ag-sunbanner { color: #FFF3D6; background: linear-gradient(135deg, #2E2205 0%, #4A360A 100%); border-color: rgba(245, 179, 53, 0.2); }
+
+.ag-pathycard { background: linear-gradient(140deg, #F2F9EA 0%, #FFFFFF 62%) !important; }
+.dark .ag-pathycard { background: linear-gradient(140deg, rgba(141, 198, 63, 0.12) 0%, var(--spc-glass) 62%) !important; }
+
+/* ── 9. Keadaan kosong berilustrasi ──────────────────────────────────────── */
+.ag-empty-art { width: 8.5rem; height: auto; margin-bottom: 4px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .ag-app > .ag-stage-backdrop::after { display: none; }
+}
+
+/* ── Profil: pita hutan yang sama dengan Beranda ─────────────────────────── */
+.ag-profile-band {
+  background:
+    radial-gradient(60% 70% at 100% 0%, rgba(245, 179, 53, 0.2), transparent 70%),
+    url('/art/agent/terrace-band.svg') right -40px top -10px / 460px auto no-repeat,
+    var(--agt-band-forest);
+  border-radius: 0 0 28px 28px;
+}
+.ag-profile-band[data-dark="true"] {
+  background:
+    url('/art/agent/terrace-band.svg') right -40px top -10px / 460px auto no-repeat,
+    linear-gradient(160deg, #0A2416 0%, #0F3A20 100%);
+}
+
+/* ── Ilustrasi produk di Buat Penawaran / Beli Polis ─────────────────────── */
+.ag-qb-art {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  background: var(--tone-tint, var(--spc-surface-2));
+}
+.ag-qb-art img { width: 3rem; height: 3rem; }

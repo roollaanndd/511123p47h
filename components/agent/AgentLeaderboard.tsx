@@ -3,7 +3,8 @@ import { RefreshCw, TrendingUp, Star } from 'lucide-react';
 import { Language } from '../../types';
 import { getLeaderboard, getAgentStats, type AgentStats } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotTrophy, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { SpAgentTier } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -121,7 +122,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         <AgentHero
           title={t('Leaderboard', 'Papan Peringkat')}
           subtitle={t('Top performing partners this month.', 'Mitra dengan performa terbaik bulan ini.')}
-          art={<SpotTrophy size={76} />}
+          art={<AgArt name="hero-rank" width={152} className="ag-herocard__art" />}
+          tone="night"
         >
           <button
             type="button"
@@ -262,6 +264,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             </div>
           ) : leaderboard.length === 0 ? (
             <AgentEmpty
+              art={<AgArt name="hero-rank" width={136} className="ag-empty-art" />}
               title={t('No data yet', 'Belum ada data')}
               desc={t(
                 'Convert quotes to policies to appear on the leaderboard.',

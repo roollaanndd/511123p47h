@@ -11,7 +11,8 @@ import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
-import { AgentArtKeyframes, AgentHero, SpotOrders, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
 
@@ -347,8 +348,9 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
       {/* Hero banner */}
       <AgentHero
         title={t('Policies & Orders', 'Polis & Order')}
-        subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan — dari penawaran sampai polis terbit.')}
-        art={<SpotOrders size={76} />}
+        subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan dari penawaran sampai polis terbit.')}
+        art={<AgArt name="hero-policy" width={150} className="ag-herocard__art" />}
+        tone="forest"
         className="mb-4"
       />
 
@@ -385,6 +387,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
         </div>
       ) : visible.length === 0 ? (
         <AgentEmpty
+          art={<AgArt name="hero-policy" width={136} className="ag-empty-art" />}
           title={search ? t('No matching orders', 'Order tidak ditemukan') : t('No orders yet', 'Belum ada order')}
           desc={search
             ? t('Try another client name, order number, or plate.', 'Coba kata kunci nama klien, nomor order, atau plat lain.')

@@ -23,7 +23,7 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 | R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
 | R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
 | R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
-| R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, latar putih tanpa semburat hijau; tanpa biru | Token `--sp-forest`, `--sp-leaf`; lint hex di `components/ui/` |
+| R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, plus nada kategori sun/clay/jade/plum dari `agent-terrace.css`; kanvas `#F5F5F3` dengan pita kepala per layar (Beranda dan Profil: pita hutan); kartu konten putih; tanpa biru. Diubah v2.15.0 atas permintaan pemilik, lihat `AGENT_VISUAL_REFRESH.md` | Token `--agt-*`, `--sp-forest`, `--sp-leaf`; screenshot 13 layar terang dan gelap |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
 
@@ -35,7 +35,7 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
 5. Perpanjangan (`RenewalAlerts`)
 6. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
-7. Hero ilustrasi + panduan "Cara kerja komisi"
+7. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
 8. Kartu Pathy
 9. Kinerja bulan ini, Fitur mitra, promo, Komisi terbaru
 

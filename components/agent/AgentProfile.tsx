@@ -11,7 +11,6 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
 import AgentHandlerCard from './AgentHandlerCard';
 import AgentPartnerCard from './AgentPartnerCard';
-import SuperAppBackdrop, { dayPartOf } from '../shared/superapp/SuperAppBackdrop';
 import { getMyAgreement, type SpAgentAgreement } from '../../services/agreements';
 import { validateUpload, UPLOAD_RULES } from '../../services/uploadGuard';
 import { generateAgreementPDF } from '../../services/agreementPdf';
@@ -211,14 +210,9 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
     <div className="min-h-screen pb-28">
       {showChangePassword && <ChangePasswordModal email={profile?.email ?? agent?.email ?? ""} lang={lang} onClose={() => setShowChangePassword(false)} />}
 
-      {/* Avatar + Name hero — pita ink netral (SurePath Clear) + adegan super app, selaras
-          Beranda (SuperAppHeader). Adegan digambar sendiri (SVG inline), bukan
-          foto; motifnya "jalan yang pasti" dan ikut berganti menurut jam. */}
-      <div className="relative overflow-hidden px-5 pt-12 pb-7 text-center text-white"
-        style={{ background: darkMode
-          ? 'var(--spc-ink-950)'
-          : 'var(--spc-ink-900)' }}>
-        <SuperAppBackdrop part={dayPartOf(new Date().getHours())} />
+      {/* Avatar + nama — pita hutan bertekstur kontur teras, sama dengan pita
+          Beranda (docs/design/AGENT_VISUAL_REFRESH.md §2). */}
+      <div className="ag-profile-band relative overflow-hidden px-5 pt-12 pb-7 text-center text-white" data-dark={darkMode ? 'true' : undefined}>
         <div className="relative z-10">
         <div className="relative w-20 h-20 mx-auto mb-3">
           <button
@@ -257,7 +251,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
 
         <div className="flex items-center justify-center gap-2 mt-2.5 flex-wrap">
           {profile?.verified && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sky-300 text-xs font-bold">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#B9DD8A] text-xs font-bold">
               <BadgeCheck className="w-3.5 h-3.5" />
               {t('Verified Partner', 'Mitra Terverifikasi')}
             </span>
