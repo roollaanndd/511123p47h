@@ -65,14 +65,16 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(adminPortal).toContain('<main className="flex-1 flex flex-col min-w-0 relative">');
     expect(adminPortal).toContain('relative z-30 flex-shrink-0');
     expect(adminPortal).toContain('w-[min(20rem,calc(100vw-2rem))]');
-    expect(adminPortal).toContain('Sure<span className="text-emerald-300">Path</span>');
-    expect(adminPortal).toContain('bg-emerald-400/20');
+    // v2.10.3 — sidebar putih + ikon garis (IconStyleProvider "line"), wordmark hijau hutan
+    expect(adminPortal).toContain('<IconStyleProvider value="line">');
+    expect(adminPortal).toContain('Sure<span className="text-[#187038]">Path</span>');
 
-    // Workspace switcher uses high-contrast forest pill + accent dot instead of white on yellow/cyan
-    expect(switcher).toContain('bg-ds-admin-forest text-white');
+    // Workspace switcher: kontrol segmen, pil aktif hijau hutan dengan teks putih
+    expect(switcher).toContain('bg-[#187038]');
+    expect(switcher).toContain("active ? 'text-white'");
 
-    // CommandDashboard hero deltaBadge readable on dark green gradient
-    expect(cmd).toContain('bg-emerald-400/20 text-emerald-100');
+    // CommandDashboard di kartu putih: delta pakai tint terang, bukan teks putih
+    expect(cmd).toContain("bg-[#EEF6EA] text-[#11552A]");
 
     // Tugas Saya converts ageDays to hours (* 24)
     expect(dash).toContain('task.ageDays ?? 0) * 24');

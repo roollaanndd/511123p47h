@@ -122,59 +122,85 @@ const LoginSplitShell: React.FC<LoginSplitShellProps> = ({
         .sp-login-card :where(button, a).uppercase,
         .sp-login-card :where(button, a) .uppercase { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
         /* Token warna lama di form tiap portal → hijau hutan logo */
-        .sp-login-shell { --ds-admin-forest: #187038; --ds-admin-hero: #187038; --ds-admin-emerald: #2B8040; --ds-admin-lime-tint: #F2F8EE; }
+        .sp-login-shell { --ds-admin-lime: #A6D65F; --ds-admin-forest: #187038; --ds-admin-hero: #187038; --ds-admin-emerald: #2B8040; --ds-admin-lime-tint: #F2F8EE; }
         @media (prefers-reduced-motion: reduce) {
           .sp-login-rise, .sp-login-shell .sp-tap::after { animation: none !important; }
           .sp-login-shell :is(button, a[href], [role="button"]):active:not(:disabled) { transform: none; }
         }
       `}</style>
 
-      {/* ── Panel desktop: charcoal (warna "Sure" di logo) ──────────────── */}
+      {/* ── Panel desktop: hijau hutan logo (dikembalikan dari v2.10.1) ─── */}
       <aside
         className="hidden lg:flex lg:w-[44%] xl:w-[42%] flex-col justify-between relative overflow-hidden p-12 xl:p-14 text-white shrink-0"
-        style={{ background: '#161616' }}
+        style={{ background: 'linear-gradient(130deg, #0b2e1a 0%, #124d2a 52%, #187038 100%)' }}
       >
         <div
           aria-hidden
-          className="absolute -top-40 -right-40 w-[34rem] h-[34rem] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(circle, rgba(141,198,63,0.16) 0%, transparent 62%)' }}
+          className="absolute inset-0 pointer-events-none opacity-[0.08]"
+          style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.55) 0px, rgba(255,255,255,0.55) 1px, transparent 1px, transparent 48px)' }}
         />
+        <div
+          aria-hidden
+          className="absolute -top-28 -right-28 w-[26rem] h-[26rem] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(141,198,63,0.22) 0%, transparent 66%)' }}
+        />
+        <div
+          aria-hidden
+          className="absolute -bottom-36 -left-24 w-[24rem] h-[24rem] rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(43,128,64,0.35) 0%, transparent 68%)' }}
+        />
+        <svg aria-hidden className="absolute -top-12 -right-12 w-[24rem] h-[24rem] pointer-events-none" viewBox="0 0 420 420" fill="none">
+          <circle cx="340" cy="80" r="175" stroke="rgba(255,255,255,0.08)" strokeWidth="1.5" />
+          <circle cx="340" cy="80" r="125" stroke="rgba(255,255,255,0.10)" strokeWidth="1.5" />
+          <circle cx="340" cy="80" r="74" stroke="rgba(255,255,255,0.13)" strokeWidth="1.5" />
+        </svg>
         <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/10 border border-white/10">{brandMark}</div>
+          <div className="flex items-center gap-3.5">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,0.20)' }}
+            >
+              {brandMark}
+            </div>
             <div className="min-w-0">
               <p className="text-lg font-bold tracking-tight leading-tight">Sure<span style={{ color: '#8DC63F' }}>Path</span></p>
-              <p className="text-[13px] text-white/60 truncate">{eyebrow}</p>
+              <p className="text-[13px] text-white/70 truncate">{eyebrow}</p>
             </div>
           </div>
           <h2 className="mt-14 text-[2.25rem] xl:text-[2.6rem] font-bold tracking-[-0.025em] leading-[1.1]">{heroHeadline}</h2>
-          <p className="mt-4 text-[15px] text-white/70 leading-relaxed max-w-md">{heroDescription}</p>
+          <p className="mt-4 text-[15px] text-white/80 leading-relaxed max-w-md">{heroDescription}</p>
         </div>
         <div className="relative z-10 space-y-4 my-10">
           {features.map(item => (
             <div key={item.title} className="flex items-start gap-3.5">
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-white/[0.08]" style={{ color: '#8DC63F' }}>
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ color: '#B5DE7A', background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}
+              >
                 {item.icon}
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white leading-snug">{item.title}</p>
-                <p className="text-[13px] text-white/60 mt-0.5 leading-relaxed">{item.desc}</p>
+                <p className="text-[13px] text-white/70 mt-0.5 leading-relaxed">{item.desc}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="relative z-10 text-[13px] text-white/50">{brandFooter}</p>
+        <div className="relative z-10">
+          <div className="h-px w-full mb-4" style={{ background: 'linear-gradient(90deg, rgba(141,198,63,0.45), transparent)' }} />
+          <p className="text-[13px] text-white/60">{brandFooter}</p>
+        </div>
       </aside>
 
       {/* ── Area masuk ──────────────────────────────────────────────────── */}
       <main
-        className="flex-1 min-w-0 flex flex-col items-center px-6 sm:px-8 lg:justify-center lg:py-12"
+        className="relative flex-1 min-w-0 flex flex-col items-center px-6 sm:px-8 lg:justify-center lg:py-12"
         style={{
           paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
           paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="w-full h-12 flex items-center lg:absolute lg:top-6 lg:left-auto lg:right-auto lg:max-w-none">
+        <div className="w-full h-12 flex items-center lg:absolute lg:top-6 lg:left-10 lg:w-auto">
           {onBack && (
             <button
               type="button"

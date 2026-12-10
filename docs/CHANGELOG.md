@@ -1,5 +1,29 @@
 # SurePath - Changelog
 
+## v2.10.3 - 2026-12-10
+
+### Admin CMS dirapikan + login desktop kembali hijau
+
+- **Admin CMS:** sidebar putih dengan ikon garis satu warna (Lucide) menggantikan
+  ikon ilustrasi berwarna; item aktif = tint hijau muda + teks hijau hutan.
+  Header lebih ringkas (pencarian, status sinkron, notifikasi); chip email,
+  tombol shortcut dan badge "BACKUP SELESAI" kapital dihapus/diredam.
+  Label ALL-CAPS berjarak lebar dan font-black dijinakkan di seluruh area admin
+  (`src/styles/admin-v4.css`). Kartu abu besar jadi kartu putih bergaris.
+- **Command Center:** header kedua (logo "SP", badge peran, Keluar, chip nama)
+  dihapus; hero jadi kartu putih dengan grafik hijau hutan; enam metrik dalam
+  satu strip; pengalih workspace jadi kontrol segmen berlabel Indonesia.
+- **Ikon:** `IconStyleProvider` (`components/shared/iconStyle.tsx`) — di admin
+  `ModuleIcon`/`PathyNavIcon` merender ikon garis; Agent/Customer tetap ilustrasi;
+  halaman Icon Manager tetap menampilkan ilustrasi.
+- **Login desktop:** panel kiri kembali ke gradien hijau hutan logo (sebelumnya
+  charcoal gelap); tombol Kembali tidak lagi menimpa panel.
+- **Bug:** Pesanan Polis crash ("reading 'color'") bila ada status yang tidak
+  dikenal — sekarang tampil sebagai label netral. Tombol pindah-aplikasi master
+  admin tidak lagi menutupi akun di sidebar.
+- **Docs:** `docs/EMAIL_SETUP.md` — email @myinsurepath.com gratis (Resend +
+  Cloudflare Email Routing).
+
 ## v2.10.2 - 2026-12-10
 
 ### Login mobile satu halaman + login Insurer lewat email

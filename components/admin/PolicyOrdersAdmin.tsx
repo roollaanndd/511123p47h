@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, ChevronDown, Download, Link } from 'lucide-react';
+import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, uploadPolicyDocument,
   addNotification, addCommission, getAgentProfile, getProductConfig, awardCoins,
@@ -26,6 +26,12 @@ import { safeAdminUrl } from '../../services/adminSecurity';
 const STATUS_META = Object.fromEntries(
   Object.entries(ORDER_STATUS_META).map(([k, m]) => [k, { label: m.label, color: m.badgeClass, Icon: m.Icon }]),
 ) as Record<SpPolicyOrder['status'], { label: string; color: string; Icon: any }>;
+
+// Status yang tidak dikenal (data lama / status baru dari backend) dulu membuat
+// seluruh halaman crash ("reading 'color'"). Sekarang tampil sebagai label netral.
+const statusMetaFor = (status: string) =>
+  STATUS_META[status as SpPolicyOrder['status']]
+  ?? { label: String(status ?? '—').replace(/_/g, ' ').toLowerCase(), color: 'bg-neutral-100 text-neutral-700', Icon: Circle };
 
 const AI_SCORE_COLOR = (score?: number) => {
   if (!score) return 'text-ds-ink3';
@@ -209,7 +215,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     setTimeout(() => onClose(), 3000);
   };
 
-  const statusMeta = STATUS_META[order.status];
+  const statusMeta = statusMetaFor(order.status);
 
   return (
     <DetailDrawer
@@ -639,7 +645,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       ) : (
         <div className="space-y-3">
           {visible.map(order => {
-            const m = STATUS_META[order.status];
+            const m = statusMetaFor(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
               <div
