@@ -27,6 +27,7 @@ export { Skeleton, SkeletonCard, SkeletonList, SkeletonText } from './Skeleton';
 // Follow-up: move AgentEmpty and the illustration set into this layer, which
 // is a file move rather than a design decision.
 export { useHaptic, type HapticPattern } from './useHaptic';
+export * from './motion';
 
 // Trust signals — drop into headers at conversion moments
 export { OjkBadge, EncryptionBadge, LicensedInsurersBadge, TrustBar } from './TrustBadges';

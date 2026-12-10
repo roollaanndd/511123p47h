@@ -10,6 +10,7 @@
 //     misrouted to 'submissions').
 
 import React, { useMemo } from 'react';
+import HeroArt from '../shared/HeroArt';
 import {
   FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
   TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
@@ -210,6 +211,7 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
+      <HeroArt variant="b2b" eyebrow="Portal Korporat" title="Lindungi armada dan aset perusahaan" subtitle="Ajukan, pantau, dan unduh polis dalam satu tempat." />
       {/* ── Hero glassmorphism — SurePath-green ambient glow on frosted surface ── */}
       <div className="relative overflow-hidden b2b-concentric-shell">
         <div aria-hidden className="absolute inset-0 pointer-events-none b2b-concentric-shell overflow-hidden">

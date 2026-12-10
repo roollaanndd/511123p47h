@@ -5,7 +5,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, submitInsurerDecisionAuthed, uploadInsurerPolicy, listInsurerOrderDocuments, type InsurerOrder, type InsurerOrderDocument } from '../../services/insurerService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
@@ -89,6 +89,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   const [decisionMode, setDecisionMode] = useState<'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null>(null);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmKey, setConfirmKey] = useState(0);
+  const notesShake = useShake<HTMLTextAreaElement>();
   const [uploadMode, setUploadMode] = useState(false);
   const [policyNumber, setPolicyNumber] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -167,6 +169,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     if (!selectedOrder || !decisionMode) return;
     if ((decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') && notes.trim().length < 5) {
       toast.error('Catatan wajib diisi (min 5 karakter) untuk Minta Info dan Tolak');
+      notesShake.shake();
+      setConfirmKey(k => k + 1);
       return;
     }
     setSubmitting(true);
@@ -182,6 +186,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
       load();
     } catch (e: any) {
       toast.error(`Gagal: ${e.message}`);
+      notesShake.shake();
+      setConfirmKey(k => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -432,6 +438,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       Catatan {(decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') ? '(wajib — min 5 karakter)' : '(opsional)'}
                     </label>
                     <textarea
+                      ref={notesShake.ref}
                       value={notes}
                       onChange={e => setNotes(e.target.value)}
                       rows={4}
@@ -443,17 +450,22 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       className={`w-full px-3 py-2.5 rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-sm outline-none focus:border-emerald-500 resize-none`}
                     />
                   </div>
-                  <button
-                    onClick={handleDecisionSubmit}
-                    disabled={submitting}
-                    className={`w-full py-3 rounded-xl text-sm font-bold text-white active:scale-95 transition-transform disabled:opacity-50 flex items-center justify-center gap-2 ${
-                      decisionMode === 'APPROVED' ? 'bg-emerald-500'
-                      : decisionMode === 'REQUEST_INFO' ? 'bg-amber-500'
-                      : 'bg-rose-500'
-                    }`}
-                  >
-                    {submitting ? <><div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> Mengirim…</> : `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}`}
-                  </button>
+                  {submitting ? (
+                    <div className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-100 py-3.5 text-sm font-bold text-slate-600" role="status">
+                      <Spinner size={18} label="Mengirim" /> Mengirim…
+                    </div>
+                  ) : decisionMode === 'APPROVED' ? (
+                    <SlideToConfirm key={confirmKey} label="Geser untuk menyetujui" doneLabel="Disetujui" onConfirm={handleDecisionSubmit} />
+                  ) : decisionMode === 'DECLINED' ? (
+                    <HoldToFill key={confirmKey} tone="danger" label="Tahan untuk menolak" doneLabel="Ditolak" disabled={notes.trim().length < 5} onComplete={handleDecisionSubmit} />
+                  ) : (
+                    <button
+                      onClick={handleDecisionSubmit}
+                      className="w-full py-3 rounded-xl text-sm font-bold text-white bg-amber-500 active:scale-95 transition-transform flex items-center justify-center gap-2"
+                    >
+                      Konfirmasi Permintaan Info
+                    </button>
+                  )}
                 </div>
               ) : (
                 /* Detail view */
