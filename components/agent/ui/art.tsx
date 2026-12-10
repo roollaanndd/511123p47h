@@ -8,10 +8,9 @@ import { useAdminIcon } from './AgIcon';
 export type AgArtName =
   | 'product-car' | 'product-motor' | 'product-travel' | 'product-pa' | 'product-gadget' | 'product-life'
   | 'hero-policy' | 'hero-clients' | 'hero-claims' | 'hero-renewals' | 'hero-network'
-  | 'hero-endorse' | 'hero-rank' | 'hero-wallet' | 'hero-quote' | 'hero-scan' | 'banner-sell'
-  | 'onboard-welcome' | 'onboard-quote' | 'onboard-wallet' | 'onboard-network' | 'onboard-install';
+  | 'hero-endorse' | 'hero-rank' | 'hero-wallet' | 'hero-quote' | 'hero-scan' | 'banner-sell';
 
-const RATIO: Record<string, number> = { product: 1, hero: 128 / 160, banner: 150 / 320, onboard: 220 / 280 };
+const RATIO: Record<string, number> = { product: 1, hero: 128 / 160, banner: 150 / 320 };
 
 export const AgArt: React.FC<{
   name: AgArtName;

@@ -283,30 +283,3 @@ html:not(.dark) .ag-app {
 .ag-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([class*="rounded"]) {
   border-radius: 12px;
 }
-
-/* ── v2.17.0 Kartu "Pasang Apps Mitra" di Beranda ────────────────────────── */
-.ag-install-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 40px 16px 12px;
-  border-radius: var(--spc-r-lg, 20px);
-  background:
-    radial-gradient(80% 90% at 0% 100%, rgba(141, 198, 63, 0.22), transparent 70%),
-    #EEF6E6;
-  border: 1px solid rgba(24, 112, 56, 0.12);
-}
-.dark .ag-install-card { background: linear-gradient(160deg, #0F3A20 0%, #0A2416 100%); border-color: rgba(141, 198, 63, 0.2); }
-.ag-install-card__art { width: 5.5rem; height: auto; flex: none; }
-.ag-install-card__body { min-width: 0; }
-.ag-install-card__title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ag-ink); line-height: 1.25; }
-.ag-install-card__text { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2, #4b5563); }
-.ag-install-card__close {
-  position: absolute; top: 2px; right: 2px;
-  display: grid; place-items: center;
-  width: 44px; height: 44px; border-radius: 999px;
-  color: var(--spc-text-3, #6b7280);
-}
-
-.ag-install-card .ag-btn { min-height: 44px; }

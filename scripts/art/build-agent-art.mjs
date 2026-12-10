@@ -297,147 +297,7 @@ const terraceBand = () => svg(420, 320,
   Array.from({ length: 6 }, (_, i) => `<circle cx="${300 + (i % 3) * 22}" cy="${40 + Math.floor(i / 3) * 22}" r="1.6" fill="#fff" fill-opacity=".18"/>`).join(''),
   '');
 
-/* ═══ ONBOARDING (280×220) — carousel mitra baru, AgentOnboardingTour ════ */
-// Latar bersama: matahari pucat + dua undakan bukit (teras) di bawah. Objek
-// utama berdiri di atas undakan; kanvas di belakangnya diisi pita CSS.
-
-const hills = (w = 280, h = 220) =>
-  `<path d="M0 ${h - 38}C${w * 0.2} ${h - 62} ${w * 0.42} ${h - 60} ${w * 0.6} ${h - 48}S${w * 0.9} ${h - 40} ${w} ${h - 58}V${h}H0Z" fill="${P.leaf300}" opacity=".5"/>` +
-  `<path d="M0 ${h - 18}C${w * 0.26} ${h - 34} ${w * 0.5} ${h - 32} ${w * 0.72} ${h - 24}S${w * 0.94} ${h - 22} ${w} ${h - 30}V${h}H0Z" fill="${P.leaf400}" opacity=".55"/>`;
-
-const sunDisc = (cx, cy, r) =>
-  `<circle cx="${cx}" cy="${cy}" r="${r * 1.55}" fill="${P.sunLight}" opacity=".45"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.sunLight}"/>`;
-
-// Ponsel: bingkai tinta, layar putih, takik kamera. Isi layar via `screen`.
-const phone = (x, y, w, h, screen, tilt = 0) =>
-  `<g transform="translate(${x} ${y}) rotate(${tilt} ${w / 2} ${h / 2})">` +
-  `<rect x="3" y="5" width="${w}" height="${h}" rx="${w * 0.17}" fill="${P.forest900}" opacity=".18"/>` +
-  `<rect width="${w}" height="${h}" rx="${w * 0.17}" fill="${P.ink}"/>` +
-  `<rect x="${w * 0.06}" y="${w * 0.06}" width="${w * 0.88}" height="${h - w * 0.12}" rx="${w * 0.12}" fill="#fff"/>` +
-  `<g transform="translate(${w * 0.06} ${w * 0.06})">${screen(w * 0.88, h - w * 0.12)}</g>` +
-  `<rect x="${w * 0.38}" y="${w * 0.1}" width="${w * 0.24}" height="${w * 0.05}" rx="${w * 0.025}" fill="${P.ink}"/></g>`;
-
-// Mini Apps Mitra: pita hutan, kartu saldo, ubin bernada, baris daftar.
-const miniApp = (w, h) =>
-  `<path d="M0 ${w * 0.14}a${w * 0.14} ${w * 0.14} 0 0 1 ${w * 0.14}-${w * 0.14}h${w * 0.72}a${w * 0.14} ${w * 0.14} 0 0 1 ${w * 0.14} ${w * 0.14}V${h * 0.34}H0Z" fill="${P.forest700}"/>` +
-  `<rect x="${w * 0.1}" y="${h * 0.12}" width="${w * 0.3}" height="${h * 0.025}" rx="${h * 0.0125}" fill="#fff" opacity=".6"/>` +
-  `<rect x="${w * 0.08}" y="${h * 0.2}" width="${w * 0.84}" height="${h * 0.2}" rx="${w * 0.08}" fill="#fff"/>` +
-  `<rect x="${w * 0.16}" y="${h * 0.245}" width="${w * 0.3}" height="${h * 0.025}" rx="${h * 0.0125}" fill="${P.line}"/>` +
-  `<rect x="${w * 0.16}" y="${h * 0.3}" width="${w * 0.46}" height="${h * 0.045}" rx="${h * 0.02}" fill="${P.forest700}"/>` +
-  [P.leaf100, '#FFF3DC', '#E0F3EF', '#FDEBE4'].map((c, i) =>
-    `<rect x="${w * (0.08 + i * 0.22)}" y="${h * 0.46}" width="${w * 0.17}" height="${w * 0.17}" rx="${w * 0.05}" fill="${c}"/>` +
-    `<circle cx="${w * (0.165 + i * 0.22)}" cy="${h * 0.46 + w * 0.085}" r="${w * 0.035}" fill="${[P.forest600, P.sun, P.jade, P.clay][i]}"/>`).join('') +
-  [0, 1].map(i => `<rect x="${w * 0.08}" y="${h * (0.66 + i * 0.13)}" width="${w * 0.84}" height="${h * 0.1}" rx="${w * 0.05}" fill="${P.paper2}"/>` +
-    `<rect x="${w * 0.16}" y="${h * (0.695 + i * 0.13)}" width="${w * (0.44 - i * 0.12)}" height="${h * 0.025}" rx="${h * 0.0125}" fill="${P.line}"/>`).join('');
-
-const onboardWelcome = () => svg(280, 220,
-  sunDisc(214, 52, 26) + hills() +
-  ground(140, 196, 64, 0.16) +
-  phone(104, 26, 76, 160, miniApp) +
-  person(66, 98, 1.12, P.forest600, P.forest800, P.ink, '#E9B98F') +
-  // Tangan melambai dari bahu kiri orang.
-  `<path d="M48 142c-10-6-14-18-12-30" stroke="${P.forest600}" stroke-width="9" stroke-linecap="round"/><circle cx="36" cy="109" r="6.5" fill="#E9B98F"/>` +
-  shield(196, 104, 54, P.leaf400, P.forest600) +
-  coin(208, 178, 9) + sparkle(40, 40, 7) + sparkle(236, 92, 4, '#fff') + sparkle(90, 22, 4, P.leaf400) +
-  sprig(26, 206, 0.9, true) + sprig(256, 206, 0.8),
-  '');
-
-const onboardQuote = () => svg(280, 220,
-  sunDisc(58, 50, 20) + hills() +
-  ground(118, 198, 60, 0.16) +
-  `<g transform="rotate(-7 110 110)">${doc(70, 44, 82, 116, '#E0F3EF', false)}</g>` +
-  doc(84, 36, 84, 122) +
-  `<rect x="96" y="52" width="34" height="6" rx="3" fill="${P.jade}"/>` +
-  textLines(96, 68, [58, 46, 58, 38], 9) +
-  `<g transform="translate(96 112)"><rect width="56" height="24" rx="12" fill="${P.sunLight}"/><text x="28" y="16.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="12" fill="${P.sunDeep}">Rp</text></g>` +
-  `<rect x="96" y="142" width="26" height="4" rx="2" fill="${P.line}"/>` +
-  // Lintasan pesawat kertas dari dokumen ke klien.
-  `<path d="M168 92C192 82 204 64 210 46" stroke="${P.jade}" stroke-width="2.4" stroke-dasharray="4 6" stroke-linecap="round" opacity=".7"/>` +
-  `<g transform="translate(196 20) rotate(14)"><path d="M0 18 42 0 28 38 19 24Z" fill="#fff"/><path d="M19 24 42 0 12 20Z" fill="${P.glass}"/><path d="M0 18 42 0 28 38 19 24Z" stroke="${P.jadeDeep}" stroke-width="2" stroke-linejoin="round"/></g>` +
-  avatar(222, 132, 20, P.jade, '#fff') +
-  `<g transform="translate(232 150)"><circle r="10" fill="${P.leaf400}"/><path d="m-4.4 0 3 3 6-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>` +
-  sparkle(48, 110, 6) + sparkle(250, 84, 4, '#fff') + sprig(36, 204, 0.9, true),
-  '');
-
-const onboardWallet = () => svg(280, 220,
-  sunDisc(222, 46, 22) + hills() +
-  ground(132, 198, 70, 0.17) +
-  `<rect x="92" y="62" width="88" height="54" rx="8" fill="${P.leaf400}" transform="rotate(-10 136 89)"/>` +
-  `<rect x="96" y="74" width="84" height="7" fill="${P.forest600}" opacity=".5" transform="rotate(-10 136 89)"/>` +
-  `<rect x="64" y="88" width="136" height="94" rx="20" fill="url(#owal)"/>` +
-  `<rect x="70" y="94" width="124" height="5" rx="2.5" fill="#fff" opacity=".22"/>` +
-  `<path d="M160 116h44v38h-44a19 19 0 0 1 0-38Z" fill="${P.forest800}"/><circle cx="164" cy="135" r="7" fill="${P.sun}"/>` +
-  // Tumpukan koin naik di kiri: komisi terkumpul.
-  [0, 1, 2, 3].map(i => `<ellipse cx="44" cy="${186 - i * 9}" rx="16" ry="5.5" fill="${P.sunDeep}"/><ellipse cx="44" cy="${183 - i * 9}" rx="16" ry="5.5" fill="${P.sun}"/>`).join('') +
-  coin(44, 136, 11) +
-  `<path d="M226 168V126" stroke="${P.forest600}" stroke-width="5" stroke-linecap="round"/><path d="m214 138 12-13 12 13" stroke="${P.forest600}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
-  `<g transform="translate(226 180)"><rect x="-22" y="-8" width="44" height="22" rx="7" fill="#fff"/><rect x="-22" y="-8" width="44" height="7" rx="3.5" fill="${P.jade}"/><rect x="-15" y="5" width="18" height="3.4" rx="1.7" fill="${P.line}"/></g>` +
-  coin(184, 52, 10) + coin(160, 30, 7) + sparkle(78, 52, 6) + sparkle(250, 100, 4, '#fff') + sprig(258, 210, 0.8),
-  lin('owal', P.forest600, P.forest800));
-
-const onboardNetwork = () => svg(280, 220,
-  sunDisc(54, 46, 18) + hills() +
-  // Tangga tier: tiga undakan naik ke kanan.
-  `<rect x="150" y="150" width="38" height="40" rx="7" fill="#fff"/><rect x="188" y="124" width="38" height="66" rx="7" fill="#fff"/><rect x="226" y="96" width="38" height="94" rx="7" fill="#fff"/>` +
-  `<rect x="150" y="150" width="38" height="8" rx="4" fill="${P.leaf300}"/><rect x="188" y="124" width="38" height="8" rx="4" fill="${P.leaf400}"/><rect x="226" y="96" width="38" height="8" rx="4" fill="${P.forest600}"/>` +
-  [[169, 172, 1], [207, 156, 2], [245, 140, 3]].map(([cx, cy, n]) =>
-    Array.from({ length: n }, (_, i) => sparkle(cx + (i - (n - 1) / 2) * 10, cy, 4.4, P.sun)).join('')).join('') +
-  `<path d="M245 88V60" stroke="${P.ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M245 60h22l-6 7 6 7h-22Z" fill="${P.clay}"/>` +
-  // Jaringan mitra di kiri: satu mitra mengajak dua mitra.
-  `<path d="M82 92 46 140M82 92l40 48" stroke="#fff" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>` +
-  `<path d="M82 92 46 140M82 92l40 48" stroke="${P.forest600}" stroke-width="1.4" stroke-dasharray="5 5" stroke-linecap="round" opacity=".45"/>` +
-  avatar(82, 88, 22, P.forest600, '#fff') + avatar(46, 146, 16, P.jade, '#fff') + avatar(122, 146, 16, P.sun, '#fff') +
-  `<g transform="translate(102 70)"><circle r="9" fill="${P.leaf400}"/><path d="M0-4.4v8.8M-4.4 0h8.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>` +
-  ground(84, 196, 58, 0.14) + sparkle(140, 50, 6) + sparkle(200, 70, 4, '#fff') + sprig(22, 206, 0.8, true),
-  '');
-
-// Ikon aplikasi SurePath Mitra: kotak hutan membulat + daun putih + centang.
-const appIcon = (x, y, s) =>
-  `<g transform="translate(${x} ${y})"><rect width="${s}" height="${s}" rx="${s * 0.26}" fill="url(#oicon)"/>` +
-  `<rect x="${s * 0.08}" y="${s * 0.06}" width="${s * 0.84}" height="${s * 0.12}" rx="${s * 0.06}" fill="#fff" opacity=".18"/>` +
-  `<path d="M${s * 0.3} ${s * 0.68}C${s * 0.26} ${s * 0.4} ${s * 0.46} ${s * 0.24} ${s * 0.74} ${s * 0.24}C${s * 0.76} ${s * 0.52} ${s * 0.58} ${s * 0.72} ${s * 0.3} ${s * 0.68}Z" fill="#fff"/>` +
-  `<path d="M${s * 0.3} ${s * 0.68}C${s * 0.42} ${s * 0.52} ${s * 0.52} ${s * 0.44} ${s * 0.64} ${s * 0.36}" stroke="${P.forest600}" stroke-width="${s * 0.05}" stroke-linecap="round"/></g>`;
-
-const homeScreen = (w, h) => {
-  const cell = w / 4, s = cell * 0.62;
-  const tones = [P.line, '#E7ECE8', '#DDE6DF', '#E9EFEA'];
-  let icons = '';
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-    if (r === 2 && c === 1) continue;
-    icons += `<rect x="${c * cell + (cell - s) / 2}" y="${h * 0.12 + r * cell * 1.18}" width="${s}" height="${s}" rx="${s * 0.26}" fill="${tones[(r + c) % 4]}"/>`;
-  }
-  return `<rect width="${w}" height="${h}" rx="${w * 0.14}" fill="url(#ohome)"/>` +
-    `<rect x="${w * 0.08}" y="${h * 0.045}" width="${w * 0.18}" height="${h * 0.02}" rx="${h * 0.01}" fill="${P.forest700}" opacity=".35"/>` +
-    icons + `<rect x="${w * 0.08}" y="${h * 0.86}" width="${w * 0.84}" height="${h * 0.1}" rx="${w * 0.08}" fill="#fff" opacity=".7"/>`;
-};
-
-const onboardInstall = () => {
-  const pw = 96, ph = 172, px = 92, py = 32;
-  const sw = pw * 0.88, cell = sw / 4, s = cell * 0.62;
-  // Posisi ikon SurePath (baris 3, kolom 2) di koordinat adegan.
-  const ix = px + pw * 0.06 + cell + (cell - s) / 2, iy = py + pw * 0.06 + (ph - pw * 0.12) * 0.12 + 2 * cell * 1.18;
-  // Ikon SurePath diperbesar dan "terangkat" dari petaknya supaya jadi fokus.
-  const big = 46, bx = ix + s / 2 - big / 2, by = iy + s / 2 - big / 2;
-  return svg(280, 220,
-    sunDisc(222, 62, 22) + hills() +
-    ground(140, 202, 62, 0.17) +
-    phone(px, py, pw, ph, homeScreen) +
-    `<circle cx="${bx + big / 2}" cy="${by + big / 2}" r="${big * 0.82}" fill="${P.leaf400}" opacity=".25"/>` +
-    `<rect x="${bx + 3}" y="${by + 6}" width="${big}" height="${big}" rx="${big * 0.26}" fill="${P.forest900}" opacity=".22"/>` +
-    appIcon(bx, by, big) +
-    `<g transform="translate(${bx + big - 4} ${by - 4})"><circle r="9" fill="${P.sun}" stroke="#fff" stroke-width="2.4"/><path d="M0-4v7M-3.4 0.4 0 3.8 3.4 0.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>` +
-    // Ketukan jari: cincin riak di kanan bawah ikon.
-    `<circle cx="${bx + big * 0.86}" cy="${by + big * 1.02}" r="6" fill="#fff" opacity=".95"/><circle cx="${bx + big * 0.86}" cy="${by + big * 1.02}" r="12" stroke="#fff" stroke-width="2" opacity=".7"/>` +
-    // Lencana manfaat di kiri dan kanan ponsel.
-    `<g transform="translate(26 92)"><rect width="56" height="30" rx="15" fill="#fff"/><circle cx="15" cy="15" r="8" fill="${P.leaf400}"/><path d="m11.4 15 2.6 2.6 4.6-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="28" y="12" width="20" height="5" rx="2.5" fill="${P.line}"/></g>` +
-    `<g transform="translate(198 120)"><rect width="56" height="30" rx="15" fill="#fff"/><circle cx="15" cy="15" r="8" fill="${P.sun}"/><path d="M12 11.5c0-2 1.4-3.2 3-3.2s3 1.2 3 3.2v3.2l1.4 2H10.6l1.4-2Z" fill="#fff"/><rect x="28" y="12" width="20" height="5" rx="2.5" fill="${P.line}"/></g>` +
-    sparkle(46, 50, 7) + sparkle(250, 98, 4, '#fff') + sparkle(76, 160, 4, P.leaf400) + sprig(28, 210, 0.85, true) + sprig(254, 210, 0.8),
-    lin('oicon', P.forest600, P.forest900) + lin('ohome', '#F4FAF5', '#E3EFE5'));
-};
-
 const ASSETS = {
-  'onboard-welcome': onboardWelcome, 'onboard-quote': onboardQuote, 'onboard-wallet': onboardWallet,
-  'onboard-network': onboardNetwork, 'onboard-install': onboardInstall,
   'product-car': productCar, 'product-motor': productMotor, 'product-travel': productTravel,
   'product-pa': productPA, 'product-gadget': productGadget, 'product-life': productLife,
   'hero-policy': heroPolicy, 'hero-clients': heroClients, 'hero-claims': heroClaims,
@@ -447,10 +307,7 @@ const ASSETS = {
 };
 
 mkdirSync(OUT, { recursive: true });
-// Adegan onboarding: bulatkan koordinat hasil hitung ke satu desimal agar
-// tiap berkas tetap < 6 KB. Aset lama tidak disentuh (keluaran byte-identik).
-const tidy = (s) => s.replace(/\d+\.\d{2,}/g, (m) => (Number(m) >= 1 || m.length > 5 ? String(Number(Number(m).toFixed(1))) : m));
 for (const [name, fn] of Object.entries(ASSETS)) {
-  writeFileSync(join(OUT, `${name}.svg`), name.startsWith('onboard-') ? tidy(fn()) : fn());
+  writeFileSync(join(OUT, `${name}.svg`), fn());
 }
 console.log(`${Object.keys(ASSETS).length} aset ditulis ke ${OUT}`);

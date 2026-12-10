@@ -115,7 +115,7 @@ yang tampil. Diuji di `onboardingSwipeAndAgentIconsSync.test.tsx`.
 | Aset | Alasan |
 |---|---|
 | Ilustrasi kosong khusus (bukan versi kecil hero) untuk Dompet, Koin, Notifikasi | Keadaan kosong sekarang memakai ulang hero |
-| ~~Adegan onboarding 4 layar dari primitif yang sama~~ | **Selesai v2.17.0**: `onboard-welcome/quote/wallet/network/install`, dipakai `AgentOnboardingTour` |
+| Adegan onboarding 4 layar dari primitif yang sama | Carousel onboarding masih gaya lama |
 | Lencana tier (Standard, Bintang, Elite) | Tier memakai emoji dari tabel `sp_agent_tiers` |
 | Ilustrasi notifikasi per jenis (order, komisi, klaim) | Daftar notifikasi berisi ikon saja |
 | Versi raster/3D lewat generator AI (IMG.LY) | Perlu login peramban pemilik; SVG cukup untuk rilis ini |

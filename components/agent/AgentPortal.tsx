@@ -49,10 +49,8 @@ import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
-import { needsOnboarding } from '../OnboardingFlow';
-import AgentOnboardingTour from './AgentOnboardingTour';
-import { claimPortalViewportLock, isAppMode } from '../../services/appViewport';
-import { reportAppDownloadedOnce } from '../../services/agentPin';
+import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -296,13 +294,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,
   // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
   useEffect(() => claimPortalViewportLock(), []);
-
-  // Mitra membuka versi terpasang (PWA/APK): catat sekali agar admin tahu siapa
-  // yang sudah memasang. Gagal jaringan tidak boleh mengganggu portal.
-  useEffect(() => {
-    if (!agent?.id || !isAppMode()) return;
-    reportAppDownloadedOnce(agent.id).catch(() => { /* dicoba lagi saat dibuka berikutnya */ });
-  }, [agent?.id]);
 
   useEffect(() => { loadData(); }, [agent?.id]);
 
@@ -652,9 +643,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   return (
     <div
       data-screen={activeTab}
-      // Tur onboarding adalah dialog modal yang dirender ke <body>; portal di
-      // belakangnya tidak boleh terjangkau Tab atau pembaca layar.
-      inert={showOnboarding && agreementOk ? true : undefined}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
       {/* Pita kepala per layar (agent-terrace.css): hutan di Beranda, nada muda di layar lain */}
@@ -662,7 +650,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
-        <AgentOnboardingTour lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
+        <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}

@@ -6,8 +6,7 @@
 - Zoom: kunci viewport dulu hanya dari `<html data-sp-app>` (agent.html). Login di `/` lalu pushState ke `/agapps` = index.html = masih bisa di-zoom. Kini `AgentPortal` memanggil `claimPortalViewportLock()`.
 - Profil dirombak (satu kartu Kinerja, Status Dokumen menggabungkan KTP/foto/rekening). `AgentPartnerCard.tsx` kini tidak dipakai (kandidat hapus).
 - Dock: pil tint di belakang ikon; `DOCK_PARENT` + prop `indicatorId` di `AgDock`.
-- Onboarding baru `AgentOnboardingTour` (portal ke body, `.ag-app` inert) + kartu `AgentInstallCard` di Beranda; `mark_app_downloaded` kini benar-benar dipanggil saat app mode.
-- Pasang aplikasi TIDAK dipaksa (browser dalam WhatsApp/IG dan laptop akan terkunci). Opsi gerbang wajib menunggu keputusan pemilik.
+- Onboarding bergambar dan ajakan pasang aplikasi ada di PR #458/#459 (thread lain), bukan di PR ini (#460).
 
 ## 10 Des 2026 — v2.16.0 dashboard B2B & Admin
 
