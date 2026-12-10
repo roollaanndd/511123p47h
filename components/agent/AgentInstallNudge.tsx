@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Language } from '../../types';
 import { usePwaInstall, isMobileView, promptInstall } from '../../services/pwaInstall';
-import { accountHasApp, readAskRecord, recordAsk, shouldAutoAsk, shouldShowHomeCard } from '../../services/agentInstall';
+import { appOpenedBefore, readAskRecord, recordAsk, shouldAutoAsk, shouldShowHomeCard } from '../../services/agentInstall';
 import InstallAppSheet from '../shared/InstallAppSheet';
 import InstallArt from '../shared/InstallArt';
 import { AgButton, AgGlass } from './ui/kit';
@@ -32,7 +32,7 @@ export const AgentInstallNudge: React.FC<{ userId: string | undefined; lang: Lan
       // menulis flag localStorage) — jadi itulah sumber kebenarannya.
       onboarded: true,
       mobile: isMobileView(),
-      accountHasApp: accountHasApp(),
+      appOpenedBefore: appOpenedBefore(),
       last: readAskRecord(),
       now: Date.now(),
     });
@@ -60,7 +60,7 @@ export const AgentInstallCard: React.FC<{ userId: string | undefined; lang: Lang
   const [mobile] = useState(() => isMobileView());
 
   if (!shouldShowHomeCard({ installed, method, mobile })) return null;
-  const hasAppElsewhere = !!userId && accountHasApp();
+  const hasAppElsewhere = !!userId && appOpenedBefore();
 
   const onInstall = async () => {
     // Satu ketukan bila browser sudah menyerahkan prompt; selain itu panduan bergambar.

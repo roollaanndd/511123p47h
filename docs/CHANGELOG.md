@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.17.0 - 2026-12-10
+## v2.18.0 - 2026-12-10
 
 ### Apps Mitra: ajakan pasang aplikasi di HP (wajib-lunak)
 
@@ -8,8 +8,19 @@
 - **Lembar otomatis** (`components/agent/AgentInstallNudge.tsx`): muncul setelah perjanjian dan onboarding selesai, lalu diulang 1 → 3 → 7 hari sampai terpasang. Diam di desktop, di aplikasi terpasang, dan bila server mencatat akun ini sudah memasang.
 - **Kartu Beranda** "Pasang Apps Mitra di HP": tetap tampil di ponsel sampai terpasang; satu ketukan di Android bila Chrome menyerahkan prompt, selain itu panduan bergambar.
 - **Panduan bergambar** (`components/shared/InstallArt.tsx`, `InstallAppSheet audience="agent"`; situs dan portal lain tetap daftar ringkas lama): satu langkah per layar dengan ilustrasi SVG bagian layar yang diketuk. iOS mengenali Safari 26 (Bagikan pindah ke menu ⋯, sakelar "Buka sebagai Apl Web") dan versi lama; Android memakai menu ⋮ → "Instal aplikasi"; browser dalam aplikasi diarahkan "Buka di browser". Mitra iOS diingatkan untuk masuk sekali lagi di aplikasinya.
-- **Perbaikan**: ajakan pasang generik di `/agapps` tidak lagi muncul di atas gerbang perjanjian dan onboarding (`InstallPrompt offerInstall={false}`).
+- **Perbaikan**: ajakan pasang generik di `/agapps` dimatikan; ajakan mitra baru muncul setelah perjanjian dan tur pengenalan, dan tur yang sudah menawarkan pasang dihitung sebagai ajakan pertama (`InstallPrompt offerInstall={false}`).
 - Logika keputusan murni di `services/agentInstall.ts`, diuji di `services/__tests__/agentInstall.test.ts`.
+
+## v2.17.0 - 2026-12-10
+
+### Apps Mitra: pengenalan baru untuk mitra baru
+
+- **Tur sendiri untuk mitra** (`components/agent/AgentWelcomeTour.tsx`), tampil sekali setelah perjanjian disetujui: Sambutan (dengan nama mitra) → Yang bisa dilakukan (penawaran tarif OJK, komisi per polis, pengingat perpanjangan) → Pasang di HP → Langkah pertama. Menggantikan empat slide AGENT di `OnboardingFlow` (nasabah, operator, insurer tidak berubah).
+- **Langkah "Pasang di HP"** memakai `services/pwaInstall.ts`: satu ketukan bila browser menyediakan prompt, lembar panduan (`InstallAppSheet`) di iPhone/menu browser. Dilewati otomatis di APK, PWA terpasang, dan browser yang tidak bisa memasang. "Nanti saja" menunda semua tawaran pemasangan 7 hari.
+- **Langkah pertama berujung aksi**: "Buat penawaran" langsung membuka pembuat penawaran. Akun yang masih diverifikasi diarahkan ke "Tambah klien" / status di Profil, bukan ke layar Buat yang terkunci.
+- **Tanpa langkah izin notifikasi** dengan sengaja: aplikasi belum punya web push, jadi izin OS tidak akan dipakai.
+- **5 ilustrasi baru** `public/art/agent/onb-*.svg` dari generator yang sama (`scripts/art/build-agent-art.mjs`), digambar untuk pita hutan. Terang dan gelap; tata letak menyesuaikan layar pendek dan teks besar (isi menggulir, tombol tetap terlihat).
+- Kunci selesai tetap `SP_ONBOARDED_AGENT`; pengingat pemasangan pasca-login menunggu kunci ini supaya mitra tidak ditanya dua kali.
 
 ## v2.16.0 - 2026-12-10
 

@@ -50,8 +50,10 @@ import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { SectionLabel } from '../shared/cards';
-import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { needsOnboarding } from '../onboardingState';
+import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
+import { recordAsk } from '../../services/agentInstall';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -624,7 +626,18 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
-        <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
+        <AgentWelcomeTour
+          lang={lang === Language.EN ? 'EN' : 'ID'}
+          agentName={agent?.name}
+          pendingVerification={pendingVerification}
+          onComplete={(target) => {
+            setShowOnboarding(false);
+            // Tur sudah punya langkah pasang: hitung sebagai ajakan pertama,
+            // supaya lembar AgentInstallNudge tidak langsung bertanya lagi.
+            recordAsk();
+            if (target) handleTabChange(target);
+          }}
+        />
       )}
       {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
       {agreementOk && !showOnboarding && <AgentInstallNudge userId={agent?.id} lang={lang} />}

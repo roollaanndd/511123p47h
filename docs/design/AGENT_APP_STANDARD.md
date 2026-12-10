@@ -33,7 +33,7 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 2. Kartu saldo (`ag-hero`): Jual polis, Tarik dana
 3. Rel produk "Jual sekarang" + lencana komisi
 4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
-5. Kartu "Pasang Apps Mitra di HP" (hanya ponsel, hilang setelah terpasang; v2.17.0)
+5. Kartu "Pasang Apps Mitra di HP" (hanya ponsel, hilang setelah terpasang; v2.18.0)
 6. Perpanjangan (`RenewalAlerts`)
 7. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
 8. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)

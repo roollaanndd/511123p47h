@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   shouldAutoAsk, shouldShowHomeCard, recordAsk, readAskRecord,
-  markAccountHasApp, accountHasApp, iosShareIsInMoreMenu, safariMajorVersion,
+  markAppOpenedBefore, appOpenedBefore, iosShareIsInMoreMenu, safariMajorVersion,
   type NudgeInput,
 } from '../agentInstall';
 
 const DAY = 24 * 60 * 60 * 1000;
 const base: NudgeInput = {
   installed: false, method: 'native', onboarded: true, mobile: true,
-  accountHasApp: false, last: null, now: 10 * DAY,
+  appOpenedBefore: false, last: null, now: 10 * DAY,
 };
 
 describe('agentInstall — kapan meminta agen memasang aplikasi', () => {
@@ -29,7 +29,7 @@ describe('agentInstall — kapan meminta agen memasang aplikasi', () => {
   });
 
   it('tidak menagih agen iOS yang sudah memasang tetapi membuka tab Safari', () => {
-    expect(shouldAutoAsk({ ...base, method: 'ios-safari', accountHasApp: true })).toBe(false);
+    expect(shouldAutoAsk({ ...base, method: 'ios-safari', appOpenedBefore: true })).toBe(false);
   });
 
   it('jeda makin panjang: 1 → 3 → 7 hari, lalu tetap 7', () => {
@@ -55,15 +55,15 @@ describe('agentInstall — kapan meminta agen memasang aplikasi', () => {
   });
 
   it('catatan server "sudah punya aplikasi" ditimpa tiap sesi', () => {
-    expect(accountHasApp()).toBe(false);
-    markAccountHasApp(true);
-    expect(accountHasApp()).toBe(true);
-    markAccountHasApp(false);
-    expect(accountHasApp()).toBe(false);
+    expect(appOpenedBefore()).toBe(false);
+    markAppOpenedBefore(true);
+    expect(appOpenedBefore()).toBe(true);
+    markAppOpenedBefore(false);
+    expect(appOpenedBefore()).toBe(false);
   });
 
   it('tidak menyimpan id akun di localStorage', () => {
-    recordAsk(1); markAccountHasApp(true);
+    recordAsk(1); markAppOpenedBefore(true);
     expect(Object.keys(localStorage).some(k => k.includes(':'))).toBe(false);
   });
 

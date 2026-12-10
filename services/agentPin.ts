@@ -12,7 +12,7 @@
 // Rilis v2.9.16.
 
 import { callGateway } from './db';
-import { markAccountHasApp } from './agentInstall';
+import { markAppOpenedBefore } from './agentInstall';
 
 export const PIN_IDLE_MS = 30 * 60 * 1000;
 export const PIN_LOCKOUT_MS = 15 * 60 * 1000;
@@ -138,8 +138,8 @@ export const getAgentPinStatus = async (userId: string): Promise<AgentPinStatus>
   // aplikasinya sudah terpasang, catatan server inilah satu-satunya bukti.
   // Cabang dengan literal, bukan nilai turunan respons: yang disimpan hanya
   // ya/tidak, tidak pernah data profil.
-  if (typeof data.app_downloaded_at === 'string') markAccountHasApp(true);
-  else markAccountHasApp(false);
+  if (typeof data.app_downloaded_at === 'string') markAppOpenedBefore(true);
+  else markAppOpenedBefore(false);
   return {
     configured,
     lockedUntil: typeof data.pin_locked_until === 'string' ? data.pin_locked_until : null,

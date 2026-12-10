@@ -50,9 +50,11 @@ interface Props {
    * the agreement gate — this generic one would pop over both.
    */
   offerInstall?: boolean;
+  /** Tahan tawaran pasang otomatis (mis. selama tur mitra baru, yang punya langkah pasang sendiri). */
+  deferOffer?: boolean;
 }
 
-const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true }) => {
+const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true, deferOffer = false }) => {
   const en = String(lang).toUpperCase() === 'EN';
   const t = (id: string, enStr: string) => (en ? enStr : id);
 
@@ -76,7 +78,7 @@ const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true }) => {
   // actionable — which may be well after mount, since the browser decides when
   // it is ready to offer an install.
   useEffect(() => {
-    if (!offerInstall || askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
+    if (!offerInstall || deferOffer || askedRef.current || installed || isInstallOfferSnoozed() || !isMobileView()) return;
 
     // 'native' = one tap. 'ios-safari' = no install API exists on iOS, so the
     // guided sheet is the only route there — and without this prompt an iPhone
@@ -86,7 +88,7 @@ const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true }) => {
     askedRef.current = true;
     const id = setTimeout(() => setShowInstall(true), 1500);
     return () => clearTimeout(id);
-  }, [offerInstall, installed, canPrompt, method]);
+  }, [offerInstall, deferOffer, installed, canPrompt, method]);
 
   const closeInstall = () => { snoozeInstallOffer(); setShowInstall(false); };
 

@@ -18,7 +18,7 @@
 import type { InstallMethod } from './pwaInstall';
 
 const ASK_KEY = 'sp_agent_install_ask';
-const ACCOUNT_INSTALLED_KEY = 'sp_agent_app_on_account';
+const APP_OPENED_KEY = 'sp_agent_app_opened';
 
 /** Jeda sebelum meminta lagi, menurut berapa kali sudah diminta. */
 export const ASK_BACKOFF_DAYS = [1, 3, 7] as const;
@@ -59,12 +59,12 @@ export function recordAsk(now = Date.now()): AskRecord {
  * pun). Diisi dari `get_my_profile` oleh getAgentPinStatus() di setiap sesi
  * agen, jadi nilainya selalu milik akun yang sedang masuk di perangkat ini.
  */
-export function markAccountHasApp(has: boolean): void {
-  write(ACCOUNT_INSTALLED_KEY, has ? '1' : '0');
+export function markAppOpenedBefore(has: boolean): void {
+  write(APP_OPENED_KEY, has ? '1' : '0');
 }
 
-export function accountHasApp(): boolean {
-  return read(ACCOUNT_INSTALLED_KEY) === '1';
+export function appOpenedBefore(): boolean {
+  return read(APP_OPENED_KEY) === '1';
 }
 
 export interface NudgeInput {
@@ -74,7 +74,7 @@ export interface NudgeInput {
   onboarded: boolean;
   mobile: boolean;
   /** Akun ini sudah pernah membuka aplikasi terpasang (catatan server). */
-  accountHasApp: boolean;
+  appOpenedBefore: boolean;
   last: AskRecord | null;
   now: number;
 }
@@ -85,7 +85,7 @@ export function shouldAutoAsk(i: NudgeInput): boolean {
   if (i.method === 'unsupported') return false;
   // Sudah terpasang di HP ini tetapi dibuka dari tab browser (khas iOS):
   // jangan menagih lagi, kartu Beranda cukup mengingatkan cara membukanya.
-  if (i.accountHasApp) return false;
+  if (i.appOpenedBefore) return false;
   if (!i.last) return true;
   const idx = Math.min(i.last.count - 1, ASK_BACKOFF_DAYS.length - 1);
   const waitDays = ASK_BACKOFF_DAYS[Math.max(0, idx)];

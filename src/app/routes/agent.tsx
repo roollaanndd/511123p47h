@@ -24,6 +24,8 @@ export const AgentRoutes: React.FC<AppRouteProps> = ({
 
   return (
     <>
+      {/* Apps Mitra punya ajakan pasang sendiri (AgentInstallNudge, di dalam
+          AgentPortal setelah perjanjian + tur), jadi tawaran generik dimatikan. */}
       <InstallPrompt lang={lang} offerInstall={false} />
       <PortalErrorBoundary onReset={onLogout}>
         <Suspense fallback={<PortalLoader />}>
