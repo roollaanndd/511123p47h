@@ -298,9 +298,6 @@ export async function getInsurerAIRecommendation(
     totalPremium: number;
     coverageType: string;
     insurerName: string;
-    agentName: string;
-    agentVerified: boolean;
-    agentTrackRecord?: string;
     promoCode?: string;
     discountRate?: number;
     previousClaims?: number;
@@ -315,7 +312,6 @@ Nilai Pertanggungan: Rp ${orderData.sumInsured.toLocaleString('id-ID')}
 Total Premi: Rp ${orderData.totalPremium.toLocaleString('id-ID')}
 Coverage: ${orderData.coverageType}
 Insurer: ${orderData.insurerName}
-Agent: ${orderData.agentName} (Verified: ${orderData.agentVerified})
 Promo: ${orderData.promoCode ?? 'N/A'} (Discount: ${(orderData.discountRate ?? 0) * 100}%)
 Riwayat klaim nasabah: ${orderData.previousClaims ?? 0}
 

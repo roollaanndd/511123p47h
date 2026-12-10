@@ -7,8 +7,8 @@
 // masing-masing, tidak ada cara memperbaikinya serentak.
 //
 // Kontrak modul ini:
-//   - tidak ada gradient, gambar eksternal, atau <script>; klien email
-//     memblokirnya dan hasilnya terlihat rusak;
+//   - tidak ada gradient atau <script>; gambar hanya satu ilustrasi header
+//     opsional (`hero`) dari domain sendiri dengan warna latar cadangan;
 //   - lebar 560 px, tabel + inline CSS, satu kolom — aman di Gmail/Outlook;
 //   - SEMUA nilai teks dari pemanggil sudah di-escape (`escapeHtml` di
 //     _shared/email.ts). Modul ini tidak meng-escape ulang supaya tidak
@@ -33,6 +33,12 @@ export interface EmailLayoutOptions {
   note?: string;
   /** Salam penutup. Default menyala; matikan untuk email kode/keamanan yang singkat. */
   signoff?: boolean;
+  /**
+   * Ilustrasi header opsional. Hanya dari domain SurePath sendiri (PNG statis,
+   * `public/email/`), dengan warna latar hijau sebagai cadangan bila klien
+   * email memblokir gambar. Tanpa gradient.
+   */
+  hero?: { src: string; alt: string };
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
@@ -68,7 +74,12 @@ export function renderEmail(o: EmailLayoutOptions): string {
             <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>
           </td>
         </tr>
-        <tr>
+${o.hero ? `        <tr>
+          <td bgcolor="${BRAND}" style="background:${BRAND};line-height:0;font-size:0;">
+            <img src="${o.hero.src}" width="560" alt="${o.hero.alt}" style="display:block;width:100%;max-width:560px;height:auto;border:0;">
+          </td>
+        </tr>
+` : ''}        <tr>
           <td style="padding:28px;">
             <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:800;color:${INK};letter-spacing:-0.4px;">${o.heading}</h1>
             <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:${BODY};">${o.intro}</p>

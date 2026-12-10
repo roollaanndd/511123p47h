@@ -6,6 +6,7 @@ import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -33,6 +34,20 @@ async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
     .select('id, insurer_id, email, expires_at, used_at')
     .eq('token', token)
     .maybeSingle();
+}
+
+// Kolom yang mengidentifikasi agen/pengaju atau memuat komisi. Insurer hanya
+// boleh melihat data underwriting — tidak boleh tahu siapa agen yang mengajukan.
+const INSURER_HIDDEN_ORDER_FIELDS = [
+  'agent_id', 'agent_name', 'agent_code', 'agent_phone', 'agent_email',
+  'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
+  'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
+];
+function stripAgentFields<T extends Record<string, unknown> | null | undefined>(order: T): T {
+  if (!order) return order;
+  const out: Record<string, unknown> = { ...order };
+  for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
+  return out as T;
 }
 
 export async function handleInsurersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -567,7 +582,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // ── Log activity (review page opened) ───────────────────────────────
         logActivity(order.insurer_id ?? null, rt.order_id, 'REVIEW_OPENED', { token_id: rt.id, accessed_count: (rt.accessed_count ?? 0) + 1 });
-        return json({ data: { token: rt, order, insurer } });
+        // Insurer never sees who submitted the order (agent / client account
+        // ids, agent commission, referral). They get the underwriting data only.
+        return json({ data: { token: rt, order: stripAgentFields(order), insurer } });
       }
 
     case 'submit_insurer_decision': {
@@ -705,6 +722,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           `Waktu: ${tgTime} WIB`
         );
         // ── Log activity ────────────────────────────────────────────────────
+        dispatchOrderOutcomeEmails({ orderId: String(rt.order_id), outcome: action === 'DECLINED' ? 'REJECTED' : (action as 'APPROVED' | 'REQUEST_INFO'), notes });
         logActivity(order?.insurer_id ?? null, rt.order_id, 'DECISION_SUBMITTED', { action, notes, via: 'review_token' });
         return json({ data: { success: true, order_status: orderStatus, action } });
       }
@@ -910,6 +928,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           `Insurer Decision (Dashboard) - SurePath\n\nOrder: ${order.order_number}\nNasabah: ${order.client_name}\nDecision: ${action}\nNotes: ${notes || '-'}`
         );
         // ── Log activity ────────────────────────────────────────────────────
+        dispatchOrderOutcomeEmails({ orderId, outcome: action === 'DECLINED' ? 'REJECTED' : (action as 'APPROVED' | 'REQUEST_INFO'), notes });
         logActivity(authToken.insurer_id, orderId, 'DECISION_SUBMITTED', { action, notes, via: 'dashboard' });
         return json({ data: { success: true, order_status: orderStatus, action } });
       }
@@ -1341,8 +1360,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           );
         }
         // ── Log activity ────────────────────────────────────────────────────
+        dispatchOrderOutcomeEmails({ orderId, outcome: 'ISSUED', policyNumber });
         logActivity(authToken.insurer_id, orderId, 'POLICY_UPLOADED', { policy_number: policyNumber, document_url: policyDocumentUrl });
-        return json({ data: { success: true, order: updated } });
+        return json({ data: { success: true, order: stripAgentFields(updated) } });
       }
 
     default:

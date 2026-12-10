@@ -249,3 +249,114 @@ export function dispatchPaymentEmails(p: PaymentEmailInput): void {
   (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
     .EdgeRuntime?.waitUntil?.(job);
 }
+
+
+export const INSURER_PORTAL_URL = 'https://myinsurepath.com/insurerapp';
+
+/**
+ * Email otomatis ke PIC penanggung yang dipilih pada order, begitu ada
+ * pengajuan yang perlu persetujuan (dipanggil dari webhook pembayaran).
+ * Subjek memuat nama nasabah; isi memuat tautan review langsung dan tautan
+ * masuk ke Portal Insurer. Tidak pernah melempar, tidak menahan webhook.
+ * Kunci idempotensi sama dengan pengiriman manual admin, jadi tidak dobel.
+ */
+export function dispatchInsurerReviewEmail(p: { orderId: string; reviewUrl?: string | null }): void {
+  const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const sk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (!url || !sk || !p.orderId || !p.reviewUrl) return;
+  const job = (async () => {
+    try {
+      const db = createClient(url, sk);
+      const { data: order } = await db.from('sp_policy_orders')
+        .select('order_number, client_name, product_name, total_premium, insurer_id')
+        .eq('id', p.orderId).maybeSingle();
+      if (!order?.insurer_id) return;
+      const { data: ins } = await db.from('sp_insurers')
+        .select('name, pic_name, pic_email, admin_email')
+        .eq('id', order.insurer_id).maybeSingle();
+      const to = String(ins?.pic_email || ins?.admin_email || '').trim();
+      if (!to) return;
+      await sendCatalogEmail({
+        db, key: 'insurer-review', to,
+        vars: {
+          nama_pic: String(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung')),
+          no_order: String(order.order_number ?? ''),
+          nasabah: String(order.client_name ?? ''),
+          produk: String(order.product_name ?? ''),
+          premi: rupiah(order.total_premium),
+          review_url: String(p.reviewUrl),
+          portal_url: INSURER_PORTAL_URL,
+        },
+        idempotencyKey: `insurer-review:${order.order_number}`,
+      });
+    } catch (e) {
+      console.warn('[insurer-review-email]', e instanceof Error ? e.message : e);
+    }
+  })();
+  (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+    .EdgeRuntime?.waitUntil?.(job);
+}
+
+export type InsurerOutcome = 'APPROVED' | 'ISSUED' | 'REJECTED' | 'REQUEST_INFO';
+
+/**
+ * Kabar email ke nasabah dan agen setelah penanggung memutuskan atau
+ * menerbitkan e-polis dari Portal Insurer / halaman review. Isi diambil dari
+ * katalog Email CRM. Agen mendapat kabar status saja; penanggung tidak pernah
+ * menerima data agen. Tidak melempar, tidak menahan respons.
+ */
+export function dispatchOrderOutcomeEmails(p: {
+  orderId: string; outcome: InsurerOutcome; notes?: string | null; policyNumber?: string | null;
+}): void {
+  const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const sk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (!url || !sk || !p.orderId) return;
+  const job = (async () => {
+    try {
+      const db = createClient(url, sk);
+      const { data: o } = await db.from('sp_policy_orders')
+        .select('id, order_number, client_name, client_email, product_name, agent_id')
+        .eq('id', p.orderId).maybeSingle();
+      if (!o) return;
+      const notes = String(p.notes ?? '').slice(0, 300);
+      const label = p.outcome === 'ISSUED' ? 'Polis diterbitkan'
+        : p.outcome === 'APPROVED' ? 'Disetujui penanggung'
+        : p.outcome === 'REJECTED' ? 'Ditolak penanggung' : 'Perlu informasi tambahan';
+      const custKey = p.outcome === 'ISSUED' ? 'policy-issued'
+        : p.outcome === 'APPROVED' ? 'policy-approved'
+        : p.outcome === 'REJECTED' ? 'order-rejected' : '';
+      if (custKey && o.client_email) {
+        await sendCatalogEmail({
+          db, key: custKey, to: String(o.client_email),
+          vars: {
+            nama: firstName(o.client_name), no_order: String(o.order_number ?? ''),
+            no_polis: String(p.policyNumber ?? ''), produk: String(o.product_name ?? ''),
+            catatan: notes, app_url: 'https://myinsurepath.com',
+          },
+          idempotencyKey: `order-${p.outcome.toLowerCase()}:${o.id}`,
+        });
+      }
+      if (o.agent_id) {
+        const { data: ag } = await db.from('sp_users').select('name, email').eq('id', String(o.agent_id)).maybeSingle();
+        if (ag?.email) {
+          await sendCatalogEmail({
+            db, key: 'agent-order-update', to: String(ag.email),
+            vars: {
+              nama: firstName(ag.name, 'Mitra'), nasabah: String(o.client_name ?? ''),
+              no_order: String(o.order_number ?? ''), status: label,
+              catatan: p.outcome === 'ISSUED' && p.policyNumber
+                ? `Polis terbit dengan nomor ${p.policyNumber}. e-Polis sudah bisa diunduh dari aplikasi.`
+                : notes ? `Catatan penanggung: ${notes}` : `Order ${o.order_number ?? ''} kini berstatus ${label}.`,
+              portal_url: 'https://myinsurepath.com/agapps',
+            },
+            idempotencyKey: `agent-order-${p.outcome.toLowerCase()}:${o.id}`,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('[order-outcome-email]', e instanceof Error ? e.message : e);
+    }
+  })();
+  (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+    .EdgeRuntime?.waitUntil?.(job);
+}

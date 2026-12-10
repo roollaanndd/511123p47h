@@ -666,8 +666,6 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     totalPremium: selectedOrder.total_premium ?? 0,
                     coverageType: selectedOrder.coverage_type ?? 'COMPREHENSIVE',
                     insurerName: (selectedOrder as any).insurer_name ?? 'Insurer',
-                    agentName: (selectedOrder as any).agent_name ?? 'Agent',
-                    agentVerified: true,
                     promoCode: (selectedOrder as any).promo_code,
                     discountRate: (selectedOrder as any).discount_rate,
                     previousClaims: 0,

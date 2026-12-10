@@ -35,7 +35,11 @@ describe('katalog', () => {
     expect(r.subject.length).toBeGreaterThan(5);
     expect(r.html).toContain('PT Ruang Proteksi Indonesia');
     expect(r.html).not.toMatch(/\{\{|\}\}/);      // tidak ada variabel tersisa
-    expect(r.html).not.toMatch(/gradient|<script|<img/i);
+    expect(r.html).not.toMatch(/gradient|<script/i);
+    // Satu-satunya gambar yang diizinkan: ilustrasi header dari domain SurePath sendiri.
+    const imgs = r.html.match(/<img\b[^>]*>/gi) ?? [];
+    expect(imgs.length).toBe(def.hero ? 1 : 0);
+    for (const tag of imgs) expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/email\/hero-[a-z]+\.png"/);
     expect(r.text).not.toMatch(/\{\{|\}\}/);
     expect(r.text).toContain('Tim SurePath');
   });

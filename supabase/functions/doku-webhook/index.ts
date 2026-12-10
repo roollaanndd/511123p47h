@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
-import { dispatchPaymentEmails } from '../_shared/emailNotify.ts';
+import { dispatchPaymentEmails, dispatchInsurerReviewEmail } from '../_shared/emailNotify.ts';
 
 // ─── Doku Webhook ─────────────────────────────────────────────────────────────
 //
@@ -234,6 +234,9 @@ Deno.serve(async (req) => {
               .eq('token', (newToken as any).token);
           }
         }
+
+        // Pengajuan baru butuh approval → PIC penanggung yang dipilih langsung diemail.
+        dispatchInsurerReviewEmail({ orderId: String(payment.order_id), reviewUrl });
 
         await supabase.from('sp_admin_notifications').insert({
           type:       'PAYMENT_CONFIRMED',

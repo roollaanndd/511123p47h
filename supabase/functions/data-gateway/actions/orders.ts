@@ -147,6 +147,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               produk: String(order.product_name ?? ''),
               premi: premiumFmt,
               review_url: reviewUrl,
+              portal_url: 'https://myinsurepath.com/insurerapp',
             },
             idempotencyKey: `insurer-review:${order.order_number}`,
           });

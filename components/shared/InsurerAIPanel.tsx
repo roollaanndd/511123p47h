@@ -19,8 +19,6 @@ interface Props {
     totalPremium: number;
     coverageType: string;
     insurerName: string;
-    agentName: string;
-    agentVerified: boolean;
     promoCode?: string;
     discountRate?: number;
     previousClaims?: number;
