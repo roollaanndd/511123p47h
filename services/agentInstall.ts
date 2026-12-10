@@ -27,9 +27,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const read = (key: string): string | null => {
   try { return localStorage.getItem(key); } catch { return null; }
 };
-const write = (key: string, value: string): void => {
-  try { localStorage.setItem(key, value); } catch { /* mode privat */ }
-};
 
 export interface AskRecord { at: number; count: number }
 
@@ -49,8 +46,8 @@ export function readAskRecord(): AskRecord | null {
 
 export function recordAsk(now = Date.now()): AskRecord {
   const prev = readAskRecord();
-  const next = { at: now, count: (prev?.count ?? 0) + 1 };
-  write(ASK_KEY, JSON.stringify(next));
+  const next = { at: Math.floor(Number(now)), count: Math.floor(Number(prev?.count ?? 0)) + 1 };
+  try { localStorage.setItem(ASK_KEY, `{"at":${next.at},"count":${next.count}}`); } catch { /* mode privat */ }
   return next;
 }
 
@@ -60,7 +57,10 @@ export function recordAsk(now = Date.now()): AskRecord {
  * agen, jadi nilainya selalu milik akun yang sedang masuk di perangkat ini.
  */
 export function markAppOpenedBefore(has: boolean): void {
-  write(APP_OPENED_KEY, has ? '1' : '0');
+  try {
+    if (has) localStorage.setItem(APP_OPENED_KEY, '1');
+    else localStorage.setItem(APP_OPENED_KEY, '0');
+  } catch { /* mode privat */ }
 }
 
 export function appOpenedBefore(): boolean {
