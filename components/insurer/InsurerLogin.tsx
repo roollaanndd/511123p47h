@@ -1,17 +1,17 @@
-// InsurerLogin.tsx — token-based auth gate for /insurerapp (v2.7.59 redesign).
+// InsurerLogin.tsx — pintu masuk /insurerapp (v2.10.2).
 //
-// Insurers tidak punya akun Supabase Auth; mereka masuk lewat rolling 7-day
-// token yang diterima lewat email undangan (URL ?token=xxx) atau input manual.
-// Pada success token disimpan di sessionStorage dan dashboard dimuat.
+// Cara utama: email kantor yang terdaftar di SurePath (pic_email/admin_email
+// insurer) → kode 6 digit dikirim ke email itu → masuk. Tidak perlu token.
+// Token undangan lama tetap jalan: lewat link ?token=… (otomatis) atau opsi
+// "Punya link undangan?" di bawah form.
 //
-// Visual DNA: emerald bank-grade (konsisten dengan InsurerHero di Dashboard).
-// Login screen adalah "first impression" — jadi kita beri branded gradient
-// panel kiri (desktop) + card login clean di kanan. Di mobile tumpuk vertikal.
-import React, { useState, useEffect } from 'react';
-import { ArrowRight, AlertCircle, KeyRound, ShieldCheck, Clock, Mail, FileCheck2, X } from 'lucide-react';
-import { getInsurerDashboard } from '../../services/insurerService';
+// Sesi yang diterbitkan sama dengan token undangan (7 hari, diperpanjang tiap
+// login) dan disimpan di sessionStorage seperti sebelumnya.
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, AlertCircle, ShieldCheck, Clock, Mail, FileCheck2, KeyRound, ChevronLeft } from 'lucide-react';
+import { getInsurerDashboard, requestInsurerLoginCode, verifyInsurerLoginCode } from '../../services/insurerService';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
-import { triggerAdminRipple } from '../admin/dashboard/ui';
+import { SurePathLogo } from '../Navbar';
 
 interface InsurerLoginProps {
   initialToken?: string;
@@ -19,151 +19,237 @@ interface InsurerLoginProps {
   onBack?: () => void;
 }
 
+type Step = 'email' | 'code' | 'token';
+const RESEND_COOLDOWN_S = 45;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+export function friendlyTokenError(msg: string): string {
+  if (/Invalid token|not found/i.test(msg)) return 'Link tidak valid. Minta link baru atau masuk dengan email.';
+  if (/Token expired/i.test(msg)) return 'Link sudah kedaluwarsa. Masuk dengan email terdaftar.';
+  return msg || 'Gagal masuk. Coba lagi.';
+}
+
 const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSuccess, onBack }) => {
+  const [step, setStep] = useState<Step>(initialToken ? 'token' : 'email');
+  const [email, setEmail] = useState(() => {
+    try { return localStorage.getItem('sp_insurer_last_email') ?? ''; } catch { return ''; }
+  });
+  const [code, setCode] = useState('');
   const [token, setToken] = useState(initialToken ?? '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
 
-  // URL ?token=xxx → auto-validate on mount.
   useEffect(() => {
-    if (initialToken) handleLogin(initialToken);
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
+
+  useEffect(() => { if (step === 'code') codeRef.current?.focus(); }, [step]);
+
+  const finish = async (sessionToken: string) => {
+    const dashboard = await getInsurerDashboard(sessionToken);
+    sessionStorage.setItem('SUREPATH_INSURER_TOKEN', sessionToken);
+    sessionStorage.setItem('SUREPATH_INSURER_NAME', dashboard.insurer?.name ?? 'Insurer');
+    onLoginSuccess(sessionToken);
+  };
+
+  const loginWithToken = async (value?: string) => {
+    const t = (value ?? token).trim();
+    if (!t) { setError('Tempel link atau token dari email undangan.'); return; }
+    // Terima link utuh "…/insurerapp?token=…" maupun token saja.
+    const fromLink = /[?&]token=([0-9a-f-]{36})/i.exec(t)?.[1];
+    setLoading(true); setError(null);
+    try { await finish(fromLink ?? t); }
+    catch (e) { setError(friendlyTokenError((e as Error)?.message ?? '')); }
+    finally { setLoading(false); }
+  };
+
+  // Link ?token=… → masuk otomatis.
+  useEffect(() => {
+    if (initialToken) void loginWithToken(initialToken);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialToken]);
 
-  const handleLogin = async (tokenToValidate?: string) => {
-    const t = (tokenToValidate ?? token).trim();
-    if (!t) { setError('Token wajib diisi'); return; }
-    setLoading(true);
-    setError(null);
+  const sendCode = async () => {
+    const e = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(e)) { setError('Masukkan email kantor yang valid.'); return; }
+    setLoading(true); setError(null);
     try {
-      const dashboard = await getInsurerDashboard(t);
-      sessionStorage.setItem('SUREPATH_INSURER_TOKEN', t);
-      sessionStorage.setItem('SUREPATH_INSURER_NAME', dashboard.insurer.name);
-      onLoginSuccess(t);
-    } catch (e: any) {
-      console.error('InsurerLogin error:', e);
-      const msg = e?.message ?? '';
-      const friendly = msg.includes('Invalid token') || msg.includes('not found')
-        ? 'Token tidak valid. Periksa kembali link dari email atau hubungi tim SurePath.'
-        : msg.includes('Token expired')
-        ? 'Token sudah kedaluwarsa. Minta link baru dari tim SurePath.'
-        : `Gagal masuk: ${msg}`;
-      setError(friendly);
+      await requestInsurerLoginCode(e);
+      try { localStorage.setItem('sp_insurer_last_email', e); } catch { /* ignore */ }
+      setEmail(e);
+      setCode('');
+      setStep('code');
+      setCooldown(RESEND_COOLDOWN_S);
+    } catch (err) {
+      setError((err as Error)?.message || 'Kode belum terkirim. Coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
+  const verifyCode = async (value = code) => {
+    const c = value.replace(/\D/g, '');
+    if (c.length !== 6) { setError('Masukkan 6 digit kode dari email.'); return; }
+    setLoading(true); setError(null);
+    try {
+      const { token: sessionToken } = await verifyInsurerLoginCode(email, c);
+      await finish(sessionToken);
+    } catch (err) {
+      setError((err as Error)?.message || 'Kode salah atau sudah kedaluwarsa.');
+      setCode('');
+      codeRef.current?.focus();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const title = step === 'code' ? 'Cek email Anda' : step === 'token' ? 'Masuk dengan link' : 'Insurer Portal';
+
   return (
     <LoginSplitShell
-      eyebrow="Mitra Asuransi SurePath"
-      portalTitle="Insurer Portal"
-      portalSubtitle="Masukkan token akses dari email undangan SurePath untuk meninjau penempatan polis."
-      heroHeadline={
-        <>
-          Pintu masuk
-          <br />
-          <span className="text-ds-admin-lime">mitra asuransi.</span>
-        </>
-      }
-      heroDescription="Pusat kontrol pengajuan polis individual, armada B2B, klaim, dan rekonsiliasi premi dari jaringan SurePath — real-time, satu layar."
+      eyebrow="Mitra asuransi SurePath"
+      portalTitle={title}
+      portalSubtitle="Masuk dengan email kantor yang terdaftar di SurePath."
+      heroHeadline={<>Pintu masuk<br /><span style={{ color: '#8DC63F' }}>mitra asuransi.</span></>}
+      heroDescription="Pengajuan polis individual, armada B2B, klaim, dan rekonsiliasi premi dari jaringan SurePath dalam satu layar."
       features={[
-        {
-          icon: <ShieldCheck size={17} />,
-          title: 'Pengajuan ter-triase otomatis',
-          desc: 'AI pre-score dokumen dan foto survey sebelum masuk antrean underwriting Anda.',
-        },
-        {
-          icon: <FileCheck2 size={17} />,
-          title: 'Individual & Corporate B2B',
-          desc: 'Keputusan cepat, unggah polis PDF, dan terbitkan polis induk armada dalam satu portal.',
-        },
-        {
-          icon: <Clock size={17} />,
-          title: 'Token aktif 7 hari',
-          desc: 'Auto-renew setiap kali masuk; sesi aman tanpa perlu mengelola password terpisah.',
-        },
+        { icon: <ShieldCheck size={17} />, title: 'Pengajuan ter-triase', desc: 'Dokumen dan foto survei dinilai lebih dulu sebelum masuk antrean underwriting.' },
+        { icon: <FileCheck2 size={17} />, title: 'Individual & armada B2B', desc: 'Putuskan, unggah polis PDF, dan terbitkan polis induk dari satu portal.' },
+        { icon: <Clock size={17} />, title: 'Tanpa password', desc: 'Masuk dengan kode sekali pakai yang dikirim ke email terdaftar.' },
       ]}
-      sessionLabel="Insurer Session"
-      brandMark={<ShieldCheck size={26} className="text-ds-admin-lime" />}
-      onBack={onBack}
-      cardFooter={
-        <p className="inline-flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.14em] text-slate-400">
-          <ShieldCheck size={12} className="text-ds-admin-forest" />
-          PT Ruang Proteksi Indonesia · {new Date().getFullYear()}
-        </p>
-      }
+      brandMark={<SurePathLogo className="w-7 h-7 object-contain" />}
+      onBack={step === 'email' ? onBack : () => { setStep('email'); setError(null); }}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {error && (
-          <div
-            key={error}
-            role="alert"
-            className="adm-shake p-3.5 rounded-2xl flex items-start gap-2.5 bg-rose-50 border border-rose-200/80"
-          >
-            <AlertCircle className="shrink-0 mt-0.5 text-rose-500" size={15} />
-            <p className="text-xs font-semibold text-rose-700 leading-relaxed">{error}</p>
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-600" />
+            <p className="text-sm font-medium leading-snug text-red-700">{error}</p>
           </div>
         )}
 
-        <div>
-          <label
-            htmlFor="insurer-login-token"
-            className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500 mb-1.5"
-          >
-            Token Akses
-          </label>
-          <div className="relative">
-            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-ds-admin-forest" size={15} />
+        {step === 'email' && (
+          <form onSubmit={e => { e.preventDefault(); void sendCode(); }} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="insurer-email" className="mb-1.5 block text-[13px] font-semibold text-neutral-700">Email kantor</label>
+              <div className="relative">
+                <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <input
+                  id="insurer-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="nama@asuransi.co.id"
+                  className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
+                  disabled={loading}
+                  autoFocus={!email}
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading || !email.trim()}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
+              style={LOGIN_CTA_STYLE}
+            >
+              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Kirim kode <ArrowRight size={16} /></>}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setStep('token'); setError(null); }}
+              className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900"
+            >
+              Punya link undangan?
+            </button>
+          </form>
+        )}
+
+        {step === 'code' && (
+          <form onSubmit={e => { e.preventDefault(); void verifyCode(); }} className="space-y-4" noValidate>
+            <p className="text-[15px] leading-relaxed text-neutral-600">
+              Kode 6 digit dikirim ke <span className="font-semibold text-neutral-900 break-all">{email}</span> bila email ini terdaftar.
+            </p>
             <input
-              id="insurer-login-token"
-              type="text"
-              value={token}
-              onChange={e => setToken(e.target.value)}
-              placeholder="Paste token dari email…"
-              onKeyDown={e => { if (e.key === 'Enter' && !loading && token.trim()) handleLogin(); }}
-              className={`${LOGIN_INPUT_CLS} pl-10 pr-10 font-mono text-xs`}
+              ref={codeRef}
+              id="insurer-code"
+              aria-label="Kode 6 digit"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={code}
+              onChange={e => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setCode(v);
+                if (v.length === 6 && !loading) void verifyCode(v);
+              }}
+              placeholder="••••••"
+              className={`${LOGIN_INPUT_CLS} h-14 text-center text-2xl font-semibold tracking-[0.5em] tabular-nums`}
+              disabled={loading}
             />
-            {token && (
+            <button
+              type="submit"
+              disabled={loading || code.length !== 6}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
+              style={LOGIN_CTA_STYLE}
+            >
+              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Masuk <ArrowRight size={16} /></>}
+            </button>
+            <div className="flex items-center justify-between text-sm">
+              <button type="button" onClick={() => { setStep('email'); setError(null); }} className="inline-flex items-center gap-1 rounded-lg py-2 font-medium text-neutral-500 hover:text-neutral-900">
+                <ChevronLeft size={15} /> Ganti email
+              </button>
               <button
                 type="button"
-                onClick={() => { setToken(''); setError(null); }}
-                aria-label="Hapus token"
-                className="adm-press absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                onClick={() => void sendCode()}
+                disabled={loading || cooldown > 0}
+                className="rounded-lg py-2 font-semibold text-[#187038] disabled:text-neutral-400"
               >
-                <X size={14} />
+                {cooldown > 0 ? `Kirim ulang (${cooldown})` : 'Kirim ulang kode'}
               </button>
-            )}
-          </div>
-        </div>
+            </div>
+          </form>
+        )}
 
-        <button
-          type="button"
-          onClick={(e) => { triggerAdminRipple(e); void handleLogin(); }}
-          disabled={loading || !token.trim()}
-          className="adm-ripple adm-press w-full h-12 flex justify-center items-center gap-2.5 rounded-2xl font-bold text-xs uppercase tracking-[0.16em] disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
-          style={{
-            ...LOGIN_CTA_STYLE,
-            boxShadow: loading ? 'none' : LOGIN_CTA_STYLE.boxShadow,
-            ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)',
-          }}
-        >
-          {loading ? (
-            <>
-              <div className="w-4 h-4 rounded-full border-2 border-white/25 border-t-white animate-spin" />
-              Memverifikasi…
-            </>
-          ) : (
-            <>Masuk ke Dashboard <ArrowRight size={15} /></>
-          )}
-        </button>
-
-        <div className="pt-4 border-t border-emerald-950/10 flex items-start gap-2.5 text-2xs text-slate-500 leading-relaxed">
-          <Mail size={13} className="shrink-0 mt-0.5 text-ds-admin-forest" />
-          <span>
-            Belum terima token? Hubungi tim SurePath untuk minta link akses baru. Token berlaku 7 hari dan diperpanjang otomatis setiap login.
-          </span>
-        </div>
+        {step === 'token' && (
+          <form onSubmit={e => { e.preventDefault(); void loginWithToken(); }} className="space-y-4" noValidate>
+            <div className="relative">
+              <KeyRound size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input
+                id="insurer-login-token"
+                aria-label="Link atau token undangan"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={token}
+                onChange={e => setToken(e.target.value)}
+                placeholder="Tempel link dari email undangan"
+                className={`${LOGIN_INPUT_CLS} pl-11 pr-4 font-mono text-sm`}
+                disabled={loading}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading || !token.trim()}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
+              style={LOGIN_CTA_STYLE}
+            >
+              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Masuk <ArrowRight size={16} /></>}
+            </button>
+            <button type="button" onClick={() => { setStep('email'); setError(null); }} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
+              Masuk dengan email
+            </button>
+          </form>
+        )}
       </div>
     </LoginSplitShell>
   );

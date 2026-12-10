@@ -85,6 +85,7 @@ const DEFAULT_BASE = 'https://api.resend.com';
  */
 export const FLOW_FROM: Record<string, string> = {
   'pin-reset': 'SurePath Keamanan <security@myinsurepath.com>',
+  'insurer-login': 'SurePath Keamanan <security@myinsurepath.com>',
   'insurer-review': 'SurePath Polis <policies@myinsurepath.com>',
   'insurer-reminder': 'SurePath Polis <policies@myinsurepath.com>',
   'insurer-email': 'SurePath Polis <policies@myinsurepath.com>',

@@ -10,7 +10,7 @@ import { SurePathLogo } from './Navbar';
 import { Language, UserRole } from '../types';
 import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
 import { callGateway } from '../services/db';
-import { initializeGoogleButton } from '../services/googleAuth';
+import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
 import { OjkBadge, EncryptionBadge } from './ui';
@@ -1034,20 +1034,17 @@ const AuthGate: React.FC<AuthGateProps> = ({
               </form>
 
               <div className="space-y-3 pt-1">
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-emerald-950/10" />
-                  <span className="text-2xs font-bold text-slate-400 uppercase tracking-[0.16em] whitespace-nowrap">
-                    {mode === 'REGISTER' ? t('Or register with', 'Atau daftar dengan') : t('Or continue with', 'Atau lanjutkan dengan')}
-                  </span>
-                  <div className="flex-1 h-px bg-emerald-950/10" />
-                </div>
+                <div className="sp-login-divider"><span>{t('or', 'atau')}</span></div>
 
-                {/* v2.9.28: tombol resmi Google (GIS renderButton) langsung di halaman */}
-                <div
-                  ref={googleButtonRef}
-                  className="w-full h-12 flex items-center justify-center"
-                  aria-label={mode === 'REGISTER' ? t('Sign up with Google', 'Daftar dengan Google') : t('Continue with Google', 'Lanjut dengan Google')}
-                />
+                {/* v2.9.28: tombol resmi Google (GIS renderButton) langsung di halaman.
+                    v2.10.2: hanya bila client id ada — tanpa ruang kosong. */}
+                {isGoogleSignInConfigured() && (
+                  <div
+                    ref={googleButtonRef}
+                    className="w-full h-12 flex items-center justify-center"
+                    aria-label={mode === 'REGISTER' ? t('Sign up with Google', 'Daftar dengan Google') : t('Continue with Google', 'Lanjut dengan Google')}
+                  />
+                )}
 
                 {mode === 'LOGIN' && (
                   <button
@@ -1057,7 +1054,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     className="adm-ripple adm-press w-full py-3 rounded-2xl flex items-center justify-center gap-2.5 text-ds-admin-forest bg-ds-admin-lime-tint/55 border border-ds-admin-forest/15 hover:bg-ds-admin-lime-tint/85 disabled:opacity-50 transition-colors"
                   >
                     <Mail size={15} />
-                    <span className="text-2xs font-black uppercase tracking-widest">{t('Email OTP / Magic Link', 'OTP Email / Magic Link')}</span>
+                    <span className="text-2xs font-black uppercase tracking-widest">{t('Sign in with an email code', 'Masuk dengan kode email')}</span>
                   </button>
                 )}
 

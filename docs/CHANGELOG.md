@@ -1,5 +1,25 @@
 # SurePath - Changelog
 
+## v2.10.2 - 2026-12-10
+
+### Login mobile satu halaman + login Insurer lewat email
+
+- **Login mobile (Admin, Operator, Insurer, Agent, Customer):** satu layar
+  tanpa scroll di 390×844, latar putih, logo, judul, form. Eyebrow, badge sesi,
+  subjudul dan footer generik dihapus di mobile (tetap ada di desktop). Tombol
+  hijau hutan #187038, teks kalimat biasa. Efek klik: ripple dari titik sentuh
+  + tekan 0,97, mati bila `prefers-reduced-motion`.
+- **Tombol Google** hanya tampil bila Google Sign-In sudah dikonfigurasi (tidak
+  ada lagi pesan "belum dikonfigurasi" di layar login).
+- **Insurer masuk dengan email terdaftar:** email kantor → kode 6 digit ke email
+  → masuk. Token undangan lama tetap jalan (link `?token=` atau "Punya link
+  undangan?", sekarang menerima link utuh). Gateway: `insurer_request_login_code`,
+  `insurer_verify_login_code`; tabel baru `sp_insurer_login_codes`.
+- **Audit keamanan:** token akses insurer tidak lagi disimpan sebagai teks biasa
+  (hanya hash; migrasi mengosongkan kolom `token`), tidak lagi dikirim di notifikasi
+  admin, dan tidak lagi ditampilkan di daftar token. `limit` daftar token dibatasi
+  1–500. Panggilan gateway insurer punya timeout 15 dtk.
+
 ## v2.10.1 - 2026-12-10
 
 ### Admin, Operator, Insurer & website — SurePath Clear + perbaikan UX
