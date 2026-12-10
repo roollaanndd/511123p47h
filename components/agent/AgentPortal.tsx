@@ -652,6 +652,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   return (
     <div
       data-screen={activeTab}
+      // Tur onboarding adalah dialog modal yang dirender ke <body>; portal di
+      // belakangnya tidak boleh terjangkau Tab atau pembaca layar.
+      inert={showOnboarding && agreementOk ? true : undefined}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
       {/* Pita kepala per layar (agent-terrace.css): hutan di Beranda, nada muda di layar lain */}
@@ -739,7 +742,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       <AgDock
         tabs={TABS}
-        activeId={DOCK_PARENT[activeTab] ?? activeTab}
+        activeId={activeTab}
+        indicatorId={DOCK_PARENT[activeTab]}
         onSelect={handleTabChange}
         lockedIds={pendingVerification ? Object.keys(LOCKED_WHILE_PENDING) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}

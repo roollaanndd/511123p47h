@@ -212,12 +212,15 @@ export interface AgDockLabels {
 const DockButton: React.FC<{
   tab: AgDockTab;
   active: boolean;
+  /** Tab induk dari layar menu atas: indikator menyala, tapi bukan "halaman ini". */
+  parentActive?: boolean;
   locked: boolean;
   lockedHint?: string;
   shortcuts?: ShortcutItem[];
   onSelect: (id: string) => void;
   onOpenShortcuts: (tab: AgDockTab, el: HTMLElement) => void;
-}> = ({ tab, active, locked, lockedHint, shortcuts, onSelect, onOpenShortcuts }) => {
+}> = ({ tab, active: isPage, parentActive = false, locked, lockedHint, shortcuts, onSelect, onOpenShortcuts }) => {
+  const active = isPage || parentActive;
   const reduce = useReducedMotion();
   const hasShortcuts = !!shortcuts?.length;
   const hold = useLongPress(hasShortcuts ? (el) => onOpenShortcuts(tab, el) : undefined);
@@ -237,7 +240,7 @@ const DockButton: React.FC<{
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => { triggerAgRipple(e); onSelect(tab.id); },
     onKeyDown,
     'aria-label': ariaLabel,
-    'aria-current': active ? ('page' as const) : undefined,
+    'aria-current': isPage ? ('page' as const) : parentActive ? ('true' as const) : undefined,
     'aria-haspopup': hasShortcuts ? ('menu' as const) : undefined,
     ...hold,
   };
@@ -298,7 +301,13 @@ export const AgDock: React.FC<{
   /** #3 + #6 Isi lembar menu yang tumbuh dari dock. Tanpa ini, dock tidak bisa memanjang. */
   menu?: AgMenuItem[];
   labels?: AgDockLabels;
-}> = ({ tabs, activeId, onSelect, lockedIds, lockedHint, shortcuts, menu, labels }) => {
+  /**
+   * Tab dock yang menyala saat `activeId` adalah layar tanpa tab sendiri
+   * (mis. Klien → Beranda). Hanya indikator; menu dan auto-tutup tetap
+   * mengikuti `activeId`.
+   */
+  indicatorId?: string;
+}> = ({ tabs, activeId, onSelect, lockedIds, lockedHint, shortcuts, menu, labels, indicatorId }) => {
   const reduce = useReducedMotion();
   const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 10 });
   const [expanded, setExpanded] = useState(false);
@@ -458,6 +467,7 @@ export const AgDock: React.FC<{
               key={tab.id}
               tab={tab}
               active={tab.id === activeId}
+              parentActive={!!indicatorId && tab.id === indicatorId}
               locked={!!lockedIds?.includes(tab.id)}
               lockedHint={lockedHint}
               shortcuts={shortcuts?.[tab.id]}

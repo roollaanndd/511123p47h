@@ -245,15 +245,15 @@ html:not(.dark) .ag-app {
  * Sekarang pola Material 3 / iOS: pil tint di belakang IKON saja, ikon + label
  * berwarna hutan dan tebal. Pil memakai layoutId motion, jadi meluncur
  * antartab. Layar menu atas menyalakan tab induknya (DOCK_PARENT). */
-.ag-dock__item[aria-current="page"] { color: var(--spc-primary); }
-.ag-dock__item[aria-current="page"] .ag-dock__label { font-weight: 800; }
+.ag-dock__item[aria-current] { color: var(--spc-primary); }
+.ag-dock__item[aria-current] .ag-dock__label { font-weight: 800; }
 .ag-dock__pill {
   inset: 3px auto auto 50%;
   width: 3.5rem;
   height: 1.875rem;
   margin-left: -1.75rem;
-  background: rgba(24, 112, 56, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.14);
+  background: rgba(24, 112, 56, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.26);
 }
 .dark .ag-dock__pill {
   background: rgba(141, 198, 63, 0.18);
@@ -272,8 +272,6 @@ html:not(.dark) .ag-app {
 .ag-app {
   touch-action: pan-x pan-y;              /* tolak pinch & double-tap zoom */
   -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
 /* iOS memperbesar layar saat fokus ke kolom < 16 px. Berlaku juga di lembar
@@ -305,8 +303,10 @@ html:not(.dark) .ag-app {
 .ag-install-card__title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ag-ink); line-height: 1.25; }
 .ag-install-card__text { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2, #4b5563); }
 .ag-install-card__close {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: 2px; right: 2px;
   display: grid; place-items: center;
-  width: 32px; height: 32px; border-radius: 999px;
+  width: 44px; height: 44px; border-radius: 999px;
   color: var(--spc-text-3, #6b7280);
 }
+
+.ag-install-card .ag-btn { min-height: 44px; }

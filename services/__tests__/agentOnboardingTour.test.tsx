@@ -30,8 +30,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe('AgentOnboardingTour', () => {
   it('walks four intro slides then the install step, and Nanti saja completes', async () => {
     const done = vi.fn();
-    const { container } = render(<AgentOnboardingTour lang="ID" onComplete={done} />);
-    expect(container.querySelectorAll('section.ag-onb__slide')).toHaveLength(5);
+    render(<AgentOnboardingTour lang="ID" onComplete={done} />);
+    expect(document.querySelectorAll('section.ag-onb__slide')).toHaveLength(5);
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: /Lanjut/ }));
     expect(screen.getByRole('heading', { name: 'Pasang Apps Mitra di HP Anda' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Lihat cara pasang/ }));
@@ -43,9 +43,9 @@ describe('AgentOnboardingTour', () => {
 
   it('skips the install step when already running as an installed app', () => {
     pwa.standalone = true;
-    const { container } = render(<AgentOnboardingTour lang="ID" onComplete={() => {}} />);
-    expect(container.querySelectorAll('section.ag-onb__slide')).toHaveLength(4);
-    expect(container.textContent).not.toContain('Pasang Apps Mitra di HP Anda');
+    render(<AgentOnboardingTour lang="ID" onComplete={() => {}} />);
+    expect(document.querySelectorAll('section.ag-onb__slide')).toHaveLength(4);
+    expect(document.body.textContent).not.toContain('Pasang Apps Mitra di HP Anda');
   });
 
   it('Lewati finishes and remembers the agent has onboarded', async () => {
@@ -71,7 +71,7 @@ describe('AgentInstallCard', () => {
   it('shows on a phone browser and snoozes on Nanti', () => {
     const { container } = render(<AgentInstallCard lang="ID" />);
     expect(screen.getByTestId('agent-install-card')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Nanti saja' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sembunyikan selama 3 hari' }));
     expect(container.querySelector('[data-testid="agent-install-card"]')).toBeNull();
     cleanup();
     render(<AgentInstallCard lang="ID" />);

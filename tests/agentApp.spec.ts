@@ -280,19 +280,24 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
 
-    const lanjut = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i });
+    // Tur dirender ke <body> sebagai dialog modal (v2.17.0); portal di belakangnya
+    // punya tombol "Mulai jual", jadi carinya harus di dalam tur.
+    const tour = page.getByTestId('agent-onboarding-tour');
+    const lanjut = tour.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i });
     await expect(lanjut.first()).toBeVisible({ timeout: 25_000 });
     await testInfo.attach('onboarding-slide-1.png', { body: await page.screenshot(), contentType: 'image/png' });
 
     // Tekan terus sampai carousel habis (maks 6 slide — penjaga anti-loop).
     for (let i = 0; i < 6; i++) {
-      const btn = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i }).first();
+      // Langkah terakhir (v2.17.0) mengajak memasang aplikasi; "Nanti saja" menutup tur.
+      const btn = tour.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai|Nanti saja|Maybe later/i }).first();
       if (!(await btn.isVisible().catch(() => false))) break;
       await btn.click();
       await page.waitForTimeout(500);
     }
     await testInfo.attach('onboarding-selesai.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // Setelah carousel, portal yang harus muncul.
+    // Setelah carousel, tur harus benar-benar tertutup, lalu portal muncul.
+    await expect(tour).toHaveCount(0, { timeout: 5_000 });
     await expect(page.getByText('Beranda', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 

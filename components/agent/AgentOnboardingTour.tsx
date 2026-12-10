@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Download, Smartphone } from 'lucide-react';
 import { AgArt, type AgArtName } from './ui/art';
 import { onboardingKey } from '../OnboardingFlow';
@@ -96,7 +97,7 @@ function methodHint(method: InstallMethod, isID: boolean): string | null {
     case 'browser-menu':
       return isAndroid()
         ? t('Di Chrome: ketuk menu ⋮, lalu "Instal aplikasi".', 'In Chrome: tap the ⋮ menu, then “Install app”.')
-        : t('Klik ikon pasang di ujung kanan address bar.', 'Click the install icon at the right of the address bar.');
+        : t('Klik ikon pasang di ujung kanan bilah alamat.', 'Click the install icon at the right of the address bar.');
     case 'unsupported':
       return t('Buka di Chrome, Edge, atau Safari untuk memasang.', 'Open in Chrome, Edge or Safari to install.');
     default:
@@ -132,6 +133,7 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
   const [leaving, setLeaving] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const liveId = useId();
   const reduced = useRef(prefersReducedMotion()).current;
 
   const start = useRef<{ x: number; y: number; locked: boolean } | null>(null);
@@ -142,16 +144,21 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
   const slide = slides[step];
   const onInstallSlide = slide.key === 'install';
 
+  // onComplete lewat ref: induk biasanya mengirim arrow function baru tiap
+  // render, dan itu tidak boleh memicu ulang pemeriksaan CMS di bawah.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   const finish = useCallback(() => {
     if (done.current) return;
     done.current = true;
     try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* mode privat */ }
-    if (reduced) { onComplete(); return; }
+    if (reduced) { onCompleteRef.current(); return; }
     setLeaving(true);
-    window.setTimeout(onComplete, 260);
-  }, [onComplete, reduced]);
+    window.setTimeout(() => onCompleteRef.current(), 260);
+  }, [reduced]);
 
-  // Saklar CMS yang sama dengan OnboardingFlow lama.
+  // Saklar CMS yang sama dengan OnboardingFlow lama. Sekali saat dibuka.
   useEffect(() => {
     fetchWebsiteSection('onboarding')
       .then(cfg => { if (cfg && cfg.is_visible === false) finish(); })
@@ -164,11 +171,18 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
 
   // Fokus berpindah ke tombol utama agar pembaca layar mengikuti slide.
   // Tidak saat pertama dibuka: fokus otomatis di awal hanya memunculkan cincin fokus.
-  const firstRender = useRef(true);
+  // Tur adalah dialog modal: fokus masuk ke wadahnya saat dibuka (tanpa cincin
+  // fokus di tombol). Pergantian langkah diumumkan lewat wilayah aria-live, jadi
+  // fokus tidak perlu dipindah lagi; tombol "Lanjut" tetap elemen yang sama.
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (firstRender.current) { firstRender.current = false; return; }
-    primaryRef.current?.focus({ preventScroll: true });
-  }, [step]);
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+  // Di langkah pasang, tombol "Lanjut" diganti tombol lain: jangan biarkan
+  // fokus jatuh ke <body>.
+  useEffect(() => {
+    if (onInstallSlide && document.activeElement === document.body) primaryRef.current?.focus({ preventScroll: true });
+  }, [onInstallSlide]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -229,19 +243,25 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
     transition: dragging || reduced ? 'none' : undefined,
   };
 
-  return (
+  const tour = (
     <div
       className={`ag-onb${leaving ? ' is-leaving' : ''}${reduced ? ' is-reduced' : ''}`}
       data-tone={slide.tone}
-      role="region"
-      aria-roledescription={isID ? 'korsel' : 'carousel'}
+      ref={rootRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
       aria-label={isID ? 'Pengenalan Apps Mitra' : 'Apps Mitra introduction'}
+      aria-describedby={liveId}
       data-testid="agent-onboarding-tour"
     >
+      <p id={liveId} className="ag-onb__sr" aria-live="polite">
+        {isID ? `Langkah ${step + 1} dari ${total}: ${t(slide.title)}` : `Step ${step + 1} of ${total}: ${t(slide.title)}`}
+      </p>
       <header className="ag-onb__top">
         <span className="ag-onb__brand">
           <img src="/logo-sm.png" alt="" aria-hidden="true" width={20} height={22} />
-          SurePath Mitra
+          Apps Mitra
         </span>
         {!last && (
           <button type="button" className="ag-onb__skip" onClick={finish}>
@@ -257,7 +277,7 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       >
-        <div className="ag-onb__track" style={trackStyle} aria-live="polite">
+        <div className="ag-onb__track" style={trackStyle} aria-roledescription={isID ? 'korsel' : 'carousel'}>
           {slides.map((s, i) => {
             const active = i === step;
             return (
@@ -266,7 +286,7 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
                 className={`ag-onb__slide ag-onb__slide--${s.key}`}
                 data-tone={s.tone}
                 role="group"
-                aria-roledescription="slide"
+                aria-roledescription={isID ? 'langkah' : 'step'}
                 aria-label={isID ? `${i + 1} dari ${total}` : `${i + 1} of ${total}`}
                 aria-hidden={!active}
                 inert={!active}
@@ -302,13 +322,13 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
       </div>
 
       <footer className="ag-onb__foot">
-        <div className="ag-onb__dots" role="group" aria-label={isID ? 'Pilih slide' : 'Choose slide'}>
+        <div className="ag-onb__dots" role="group" aria-label={isID ? 'Pilih langkah' : 'Choose step'}>
           {slides.map((s, i) => (
             <button
               key={s.key}
               type="button"
               aria-current={i === step ? 'step' : undefined}
-              aria-label={isID ? `Slide ${i + 1} dari ${total}` : `Slide ${i + 1} of ${total}`}
+              aria-label={isID ? `Langkah ${i + 1} dari ${total}` : `Step ${i + 1} of ${total}`}
               className={`ag-onb__dot${i === step ? ' is-active' : ''}`}
               onClick={() => go(i)}
             />
@@ -353,6 +373,11 @@ const AgentOnboardingTour: React.FC<AgentOnboardingTourProps> = ({ lang, onCompl
       )}
     </div>
   );
+
+  // Dirender ke <body> agar berada di luar .ag-app, yang dibuat inert oleh
+  // AgentPortal selama tur terbuka (Tab dan pembaca layar tidak bisa bocor ke
+  // portal di belakang lapisan ini).
+  return typeof document !== 'undefined' ? createPortal(tour, document.body) : tour;
 };
 
 export { AgentOnboardingTour };

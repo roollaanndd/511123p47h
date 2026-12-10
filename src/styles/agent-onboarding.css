@@ -3,10 +3,12 @@
  * Bahasa visual "Terrace" (lihat docs/design/AGENT_VISUAL_REFRESH.md):
  * kanvas #F5F5F3, pita nada per slide di kepala, kartu panggung ilustrasi
  * membulat, Inter, satu tombol utama hutan. Tanpa biru (R8).
- * Komponen ini dirender di luar .ag-app, jadi nadanya didefinisikan ulang di
- * sini dengan nilai yang sama seperti agent-terrace.css.
+ * Komponen ini dirender lewat portal ke <body>, di luar .ag-app (yang dibuat
+ * inert selama tur terbuka), jadi nadanya didefinisikan ulang di sini dengan
+ * nilai yang sama seperti agent-terrace.css.
  */
 
+.ag-onb:focus { outline: none; }
 .ag-onb {
   --onb-canvas: #F5F5F3;
   --onb-card: #FFFFFF;
@@ -82,7 +84,7 @@
 }
 .ag-onb__brand img { width: 20px; height: 22px; object-fit: contain; }
 .ag-onb__skip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   border: 0;
@@ -338,8 +340,13 @@
 .ag-onb__ghost:active { background: rgba(24, 112, 56, 0.08); }
 
 .ag-onb :is(button):focus-visible {
-  outline: 3px solid rgba(141, 198, 63, 0.9);
+  outline: 3px solid #187038;
   outline-offset: 2px;
+}
+.dark .ag-onb :is(button):focus-visible { outline-color: rgba(141, 198, 63, 0.95); }
+.ag-onb__sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
 /* ── Layar pendek (≤ 700 px tinggi, mis. 360×640) ───────────────────────── */

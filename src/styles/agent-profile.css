@@ -52,11 +52,13 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 .ag-prof-copy {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   width: 28px; height: 28px;
   border-radius: 10px;
   color: rgba(255, 255, 255, 0.78);
 }
+.ag-prof-copy::after { content: ''; position: absolute; inset: -8px; } /* area sentuh 44 px */
 .ag-prof-copy:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 
 .ag-prof-pill {

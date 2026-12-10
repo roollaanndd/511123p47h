@@ -21,6 +21,7 @@ import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
+import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 
 interface Props {
   agent: any;
@@ -298,7 +299,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               className="ag-prof-avatar ag-press"
             >
               {photoUrl
-                ? <img loading="lazy" src={photoUrl} alt="Avatar" className="w-full h-full object-cover" />
+                ? <img loading="lazy" src={photoUrl} alt="" className="w-full h-full object-cover" />
                 : <span>{initials}</span>
               }
               {avatarUploading && (
@@ -419,7 +420,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             icon="document"
             tone="clay"
             title={t('ID card photo', 'Foto KTP')}
-            subtitle={ktpDocUrl ? t('Document uploaded', 'Dokumen terupload') : t('Not uploaded yet, required', 'Belum diupload, wajib')}
+            subtitle={ktpDocUrl ? t('Document uploaded', 'Dokumen sudah diunggah') : t('Not uploaded yet (required)', 'Belum diunggah (wajib)')}
             trailing={
               <div className="flex shrink-0 items-center gap-2">
                 {ktpDocUrl && (
@@ -766,7 +767,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                   className="ag-btn ag-btn--glass ag-press mt-3 w-full disabled:opacity-50"
                 >
                   {agreementDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  {t('Download agreement PDF', 'Unduh PDF agreement')}
+                  {t('Download agreement PDF', 'Unduh PDF perjanjian')}
                 </button>
               </>
             ) : (
@@ -804,6 +805,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             tone="sun"
             title={t('Need help?', 'Butuh bantuan?')}
             subtitle={t('Ask the Pathy assistant', 'Tanya asisten Pathy')}
+            onClick={() => window.dispatchEvent(new Event(PATHY_OPEN_EVENT))}
           />
         </AgGlass>
       </AgSection>

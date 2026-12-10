@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.17.0 - 2026-12-10
+
+### Apps Mitra terasa seperti aplikasi HP: tanpa zoom, profil seragam, indikator dock, onboarding bergambar
+
+- **Tidak bisa di-zoom lagi**: kunci viewport sebelumnya hanya aktif bila dokumennya `agent.html`. Mitra yang masuk lewat `/` atau `/login` lalu dibawa ke `/agapps` lewat navigasi SPA tetap berada di `index.html`, jadi pinch dan ketuk ganda masih memperbesar layar. `AgentPortal` kini memegang kunci sendiri selama terpasang (`claimPortalViewportLock()` di `services/appViewport.ts`, dihitung per pemegang). Ditambah `touch-action: pan-x pan-y` di `.ag-app` dan semua kolom isian minimal 16 px (iOS tidak memperbesar saat fokus).
+- **Profil seragam**: kartu identitas membulat seperti kartu kepala layar lain; satu kartu "Kinerja" menggantikan strip angka, kartu mitra gelap, dan grid "Performa" yang mengulang angka yang sama; tanpa biru; satu gaya judul bagian dan baris; dokumen yang belum lengkap (KTP, foto, rekening) dikumpulkan di "Status Dokumen"; tombol Keluar jadi baris tenang. Status "Rekening Bank" kini membaca rekening yang tersimpan (dulu selalu "Belum").
+- **Indikator dock**: tab aktif = pil tint di belakang ikon + label hutan tebal (dulu kapsul hijau penuh yang terbaca seperti tombol). Layar dari menu atas (Klien, Klaim, Perpanjangan, Jaringan, Peringkat, Endorsemen, Tarik Dana) menyalakan tab induknya (`aria-current="true"`).
+- **Radius dan spacing**: semua kartu 20 px, kolom dan tombol 12 px, chip penuh; gutter layar 16 px di semua layar; label huruf kapital ber-tracking lebar dihapus; teks 9-10 px dinaikkan ke 11 px; uang memakai `ag-num`; sisa biru di catatan admin (Polis, Klaim) jadi hijau.
+- **Onboarding mitra baru** (`AgentOnboardingTour`): 5 langkah dengan ilustrasi baru `onboard-*.svg` dari generator yang sama, langkah terakhir mengajak memasang aplikasi (prompt asli bila browser menyediakan, panduan per platform bila tidak; dilewati bila sudah terpasang). Dialog modal: portal di belakangnya dibuat `inert`.
+- **Ajakan pasang untuk mitra terdaftar**: kartu "Pasang Apps Mitra di HP" di Beranda selama mitra masih membuka lewat browser HP; "Nanti" menyembunyikannya 3 hari. Versi terpasang (PWA atau APK) kini melapor `mark_app_downloaded` sekali, sehingga `sp_users.app_downloaded_at` terisi.
+
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar

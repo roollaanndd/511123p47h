@@ -65,14 +65,14 @@ const AgentInstallCard: React.FC<Props> = ({ lang }) => {
       <div className="ag-install-card__body">
         <h2 className="ag-install-card__title">{t('Pasang Apps Mitra di HP', 'Install Apps Mitra on your phone')}</h2>
         <p className="ag-install-card__text">
-          {t('Buka sekali ketuk dari layar utama, layar penuh tanpa bilah browser.', 'One tap from your home screen, full screen without the browser bar.')}
+          {t('Buka dengan sekali ketuk dari layar utama, tampil layar penuh tanpa bilah browser.', 'One tap from your home screen, full screen without the browser bar.')}
         </p>
         <button type="button" className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3" onClick={install} disabled={busy}>
           <Download size={16} aria-hidden="true" />
           {busy ? t('Memasang…', 'Installing…') : method === 'native' ? t('Pasang sekarang', 'Install now') : t('Lihat cara pasang', 'See how')}
         </button>
       </div>
-      <button type="button" className="ag-install-card__close ag-press" onClick={snooze} aria-label={t('Nanti saja', 'Later')}>
+      <button type="button" className="ag-install-card__close ag-press" onClick={snooze} aria-label={t('Sembunyikan selama 3 hari', 'Hide for 3 days')}>
         <X size={16} aria-hidden="true" />
       </button>
       {sheetOpen && (
