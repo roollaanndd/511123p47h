@@ -245,8 +245,8 @@
   width: 30px; height: 30px;
   margin: 0 auto;
   border-radius: 999px;
-  color: #fff;
-  background: var(--spc-accent);
+  color: var(--spc-on-primary);
+  background: var(--spc-primary);
   box-shadow: 0 8px 18px -8px rgb(var(--spc-brand-700) / 0.7);
   transition: transform var(--spc-dur) var(--spc-ease-spring);
 }

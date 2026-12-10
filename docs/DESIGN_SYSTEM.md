@@ -1,8 +1,8 @@
 # SurePath Clear — Design System v3
 
-**Status:** PROPOSAL, perlu review owner (Roland) sebelum dipakai di portal lain
+**Status:** Revisi 2 sesuai arahan owner (logo tetap, tanpa biru, latar putih, warna dari logo). Review akhir oleh Roland.
 **Versi:** 3.0 draft · 10 Des 2026 · mulai berlaku di app v2.10.0
-**Token:** `src/styles/sp-clear.css` (sumber kebenaran) · Tailwind `azure-*` di `tailwind.config.cjs`
+**Token:** `src/styles/sp-clear.css` (sumber kebenaran) · Tailwind `brand-*` di `tailwind.config.cjs`
 **Penerapan pertama:** Agent app (`/agapps`) dan Pathy
 **Menggantikan:** `docs/DESIGN_SYSTEM_v1_2026-06.md` dan bagian warna di `design.md` §2 untuk portal yang sudah dimigrasi
 
@@ -10,76 +10,69 @@
 
 ## 0. Mengapa berubah
 
-Identitas lama bertumpu pada hijau emerald di semua tempat: kanopi hijau, ubin hijau, tombol hijau, dan status hijau. Akibatnya:
+Identitas lama memakai hijau emerald di semua tempat: kanopi hijau, latar mint, ubin hijau, tombol hijau. Akibatnya layar terasa berat, latar terlihat kehijauan, dan warna kehilangan makna.
 
-- **Hijau kehilangan makna.** "Berhasil", "aktif", dan "merek" terlihat sama, jadi status sukses tidak lagi menonjol.
-- **Kesannya berat dan seperti template super-app.** Kanopi melengkung ala OVO dan ubin multi-warna bersaing dengan data yang penting bagi agen: komisi, polis, dan klaim.
-- **Asuransi butuh tenang dan tepercaya.** Bahasa visual neobank modern (netral, satu aksen, kaca) lebih cocok dengan kesan itu.
-
-**Arah baru — "Clear":** netral dulu, kaca di atas atmosfer lembut, satu aksen biru jernih, dan warna hanya untuk makna.
+**Arah baru — "Clear" (disetujui owner 10 Des 2026):**
+- **Logo tidak diganti.**
+- **Latar putih bersih**, tanpa nuansa hijau.
+- **Warna diambil dari logo**, dipakai hemat di elemen kecil: tombol, ikon aktif, chip, progres.
+- **Kaca putih** untuk lapisan mengambang: top bar, dock, sheet, kartu.
+- **Tidak ada biru** sebagai warna aplikasi.
 
 ## 1. Prinsip
 
-1. **Netral dulu, warna untuk makna.** 90% layar adalah ink dan kaca. Warna hanya muncul untuk aksen interaksi (Azure) atau status (sukses/peringatan/bahaya).
-2. **Aksi utama = Ink, bukan aksen.** Tombol utama hitam (terang) atau putih (gelap), seperti aplikasi modern pada umumnya. Azure dipakai untuk fokus, pilihan aktif, tautan, dan progres.
-3. **Kaca harus bisa dibaca.** Teks selalu di atas kaca ≥ 62% opak. Blur tidak boleh jadi alasan kontras turun. Ada fallback tanpa blur dan dukungan `prefers-reduced-transparency`.
-4. **Angka adalah pahlawan.** Untuk agen, komisi dan jumlah polis adalah inti layar. Pakai tipografi besar, `tabular-nums`, dan jangan pasang dekorasi di sekitarnya.
-5. **Satu bahasa bentuk.** Satu gaya kartu, satu gaya baris, satu gaya ikon (garis 1.75, monokrom).
-6. **Gerak bermakna.** Gerak menandai perubahan keadaan, bukan hiasan. Semua gerak menghormati `prefers-reduced-motion`.
-7. **Pathy terasa berbeda tapi satu keluarga.** Pathy memakai aksen "Prism" yang hanya ada di permukaan AI, sehingga pengguna selalu tahu kapan sedang bicara dengan AI.
+1. **Putih dulu, hijau logo untuk aksi.** Sebagian besar layar adalah putih + charcoal. Hijau hutan logo dipakai untuk aksi utama dan keadaan aktif.
+2. **Hijau tidak pernah jadi latar besar.** Tint hijau hanya boleh di elemen kecil (chip, badge, baris terpilih), tidak di kartu, seksi, atau kanvas.
+3. **Kaca harus bisa dibaca.** Kaca putih ≥ 78% opak dengan garis tepi netral tipis supaya tetap terlihat di atas putih. Ada fallback tanpa blur dan dukungan `prefers-reduced-transparency`.
+4. **Angka adalah pahlawan.** Komisi, saldo, dan jumlah polis ditampilkan besar dengan `tabular-nums`, tanpa dekorasi.
+5. **Satu bahasa bentuk.** Satu gaya kartu, satu gaya baris, ikon garis monokrom 1.75.
+6. **Gerak bermakna.** Gerak menandai perubahan keadaan, tidak untuk hiasan. Semua gerak menghormati `prefers-reduced-motion`.
+7. **Pathy informatif.** Pathy dibuka dengan ringkasan dari data pengguna dan aksi sekali ketuk. Pengguna tidak harus mengetik untuk mulai.
 
 ## 2. Warna
 
-### 2.1 Ink — netral dingin
+### 2.1 Dari logo
 
-| Token | Hex | Pakai untuk |
-|---|---|---|
-| `--spc-ink-0` | `#FFFFFF` | Permukaan solid |
-| `--spc-ink-50` | `#F4F5F7` | Kanvas terang |
-| `--spc-ink-100` | `#ECEEF2` | Permukaan sekunder, chip |
-| `--spc-ink-200` | `#DFE2E8` | Garis pemisah kuat |
-| `--spc-ink-400` | `#9AA1AE` | Ikon nonaktif (bukan teks) |
-| `--spc-ink-500` | `#6B7280` | Teks tersier, minimum untuk teks kecil |
-| `--spc-ink-600` | `#4B5262` | Teks sekunder |
-| `--spc-ink-900` | `#12161C` | Teks utama, tombol utama |
-| `--spc-ink-950` | `#0A0D12` | Kanvas gelap |
-
-### 2.2 Azure — satu-satunya aksen
-
-`#EEF5FF` 50 · `#D9E8FF` 100 · `#B5D2FF` 200 · `#84B4FF` 300 · `#4C8DFF` 400 · **`#1F6BFF` 500** · `#0F55E0` 600 · `#0D44B3` 700 · `#10398C` 800 · `#122F6B` 900
-
-- Di Tailwind tersedia sebagai `azure-*` dengan alpha (`bg-azure-500/10`).
-- Teks aksen di atas terang memakai **700** (kontras 7.9:1). Isian aksen memakai **500**.
-- Dilarang: gradien ungu/indigo, gradien pelangi di tombol, atau aksen kedua.
-
-### 2.3 Status
-
-| Peran | Terang | Gelap | Tint |
+| Peran | Hex | Asal di logo | Pakai untuk |
 |---|---|---|---|
-| Sukses | `#12A150` | `#3CCB7F` | `#E8F7EE` |
-| Peringatan | `#C97A00` | `#F5B544` | `#FFF4E0` |
-| Bahaya | `#E5484D` | `#FF6B6F` | `#FEECEB` |
-| Info | Azure 600 | Azure 300 | Azure 50 |
+| **Hijau Hutan** (`brand-700`) | `#187038` | perisai | Tombol utama, aksen, ikon aktif, tautan. Kontras 6.4:1 di putih |
+| **Hijau Daun** (`brand-400`) | `#7DB843` | "Path" | Sorotan kecil: progres, titik aktif, aksen di mode gelap |
+| **Charcoal** (`ink-700`) | `#404040` | "Sure" | Teks sekunder kuat. Teks utama memakai `ink-900` `#1C1C1C` |
 
-Hijau **hanya** untuk status sukses: "Lunas", "Aktif", saldo naik. Jangan pakai hijau untuk merek atau dekorasi.
+### 2.2 Skala brand (Tailwind `brand-*`, mendukung alpha)
 
-### 2.4 Peran semantik
+`#F2F8EE` 50 · `#E1F0D6` 100 · `#C3E2AC` 200 · `#9FCF78` 300 · `#7DB843` 400 · `#4E9A3A` 500 · `#2B8040` 600 · **`#187038` 700** · `#135A2D` 800 · `#0F4724` 900
 
-Komponen memakai peran, bukan skala mentah: `--spc-canvas`, `--spc-surface`, `--spc-text`/`-2`/`-3`, `--spc-border`, `--spc-accent`, `--spc-accent-ink`, `--spc-primary`/`--spc-on-primary`, `--spc-focus`. Mode gelap cukup mengganti nilai peran di `.dark`.
+### 2.3 Netral (ink, selaras charcoal logo)
 
-## 3. Kaca & Atmosfer
+`#FFFFFF` 0 (kanvas) · `#F6F6F6` 50 (permukaan sekunder) · `#EFEFEF` 100 · `#E3E3E3` 200 · `#A3A3A3` 400 (ikon nonaktif) · `#737373` 500 (teks tersier, minimum teks kecil 4.7:1) · `#525252` 600 (teks sekunder) · `#404040` 700 · `#1C1C1C` 900 (teks utama)
+
+### 2.4 Status
+
+| Peran | Terang | Gelap |
+|---|---|---|
+| Sukses | brand-600 `#2B8040` | brand-400 |
+| Peringatan | `#C97A00` | `#F5B544` |
+| Bahaya | `#E5484D` | `#FF6B6F` |
+
+Status tidak pernah dibedakan lewat warna saja. Selalu ada ikon atau teks.
+
+### 2.5 Peran semantik
+
+Komponen memakai peran, bukan nilai mentah: `--spc-canvas` (putih), `--spc-surface`, `--spc-surface-2`, `--spc-text`/`-2`/`-3`, `--spc-border`, `--spc-accent`, `--spc-accent-tint`, `--spc-leaf`, `--spc-primary`/`--spc-on-primary`, `--spc-focus`. Mode gelap cukup mengganti nilai peran di `.dark`; di sana primary berubah jadi hijau daun dengan teks gelap.
+
+## 3. Kaca
 
 | Token | Terang | Gelap |
 |---|---|---|
-| `--spc-glass` | putih 66% | `#181C24` 58% |
-| `--spc-glass-strong` | putih 84% | `#181C24` 82% |
-| `--spc-glass-edge` | putih 72% | putih 8% |
+| `--spc-glass` | putih 78% | `#1C1C1C` 70% |
+| `--spc-glass-strong` | putih 90% | `#1C1C1C` 88% |
+| `--spc-glass-edge` | hitam 6% | putih 8% |
 | `--spc-blur` | `blur(24px) saturate(180%)` | sama |
 
-- **Atmosfer** (`.spc-atmosphere`) adalah tiga bidang warna lembut yang diburamkan di belakang kaca: Azure kiri-atas, langit kanan-atas, dan peach hangat bawah. Atmosfer inilah yang membuat kaca terlihat seperti kaca. Tanpa atmosfer, kaca hanya terlihat abu-abu.
-- **Kartu kaca** = `--spc-glass` + blur + garis tepi putih + sorotan dalam 1px + `--spc-e2`.
-- **Jangan** menumpuk kaca di atas kaca lebih dari 2 lapis. Untuk sheet atau modal di atas kaca, pakai `--spc-glass-strong`.
-- **Fallback:** tanpa dukungan blur, pakai `glass-strong`. Dengan `prefers-reduced-transparency`, pakai permukaan solid.
+- **Tidak ada atmosfer berwarna.** Kanvas putih polos (owner). Kaca terasa sebagai kaca karena blur di atas konten yang lewat di bawahnya: top bar, dock, sheet.
+- **Kartu** = kaca + garis tepi netral + bayangan netral lembut. Tidak ada bayangan berwarna.
+- Untuk sheet atau modal di atas kaca, pakai `glass-strong`. Lapisan kaca maksimal 2.
 
 ## 4. Tipografi
 
@@ -121,37 +114,47 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 ## 7. Ikonografi
 
 - Lucide / `AgIcon`, garis **1.75**, ukuran 20 (aksi), 22 (dock), 16 (inline).
-- Ikon monokrom mengikuti warna teks. Ikon aktif memakai Ink (bukan Azure) di dalam kapsul kaca. Azure dipakai untuk penanda kecil.
+- Ikon monokrom mengikuti warna teks. Ikon aktif berada di kapsul hijau hutan dengan ikon putih.
 - **Tidak ada** ubin ikon multi-warna. Ubin layanan memakai kapsul `--spc-surface-2` dengan ikon ink.
 
 ## 8. Komponen inti
 
 | Komponen | Spesifikasi |
 |---|---|
-| **Tombol utama** | Isian `--spc-primary`, teks `--spc-on-primary`, tinggi 48 (ponsel) / 40 (desktop), radius 16, berat 600 |
-| **Tombol sekunder** | Kaca + garis `--spc-border-strong`, teks `--spc-text` |
-| **Tombol tinted** | `--spc-accent-tint` + teks `--spc-accent-ink`, untuk aksi kontekstual ("Tanya Pathy", "Lihat semua") |
-| **Tombol bahaya** | Teks `--spc-danger` di tint bahaya; isian penuh hanya untuk konfirmasi akhir |
-| **Kartu** | Kaca, radius 20, padding 16–20, judul Headline + caption |
-| **Kartu hero (angka)** | Kaca kuat radius 28; label caption → angka Display → baris delta (warna status) → 2 aksi |
-| **Baris daftar** | Tinggi ≥ 56, ikon dalam kapsul 36, judul Body 600, sub Footnote, chevron ink-400 |
-| **Chip / segmented** | Pill; terpilih = isian `--spc-primary` (bukan Azure) |
-| **Input** | Tinggi 48, radius 12, isian `--spc-surface`, fokus = garis Azure + `--spc-focus` |
-| **Badge status** | Pill 22px, tint status + teks status, caption 600 |
-| **Dock bawah** | Pill kaca kuat `e3`, 5 tujuan, aktif = kapsul ink dengan ikon putih + label |
-| **Top bar** | Transparan di atas atmosfer → kaca saat scroll; judul besar menyusut (pola #9) |
-| **Sheet** | Kaca kuat, radius atas 28, grabber, scrim ink 40% |
-| **Toast** | Pill ink-900 teks putih, ikon status |
+| **Tombol utama** | Hijau hutan `--spc-primary`, teks putih, tinggi 48 (ponsel) / 40 (desktop), radius 16, berat 600 |
+| **Tombol sekunder** | Putih/kaca + garis `--spc-border-strong`, teks charcoal |
+| **Tombol tinted** | `--spc-accent-tint` + teks hijau hutan, untuk aksi kontekstual ("Bantu follow-up", "Lihat semua") |
+| **Tombol bahaya** | Teks bahaya di tint bahaya; isian penuh hanya untuk konfirmasi akhir |
+| **Kartu** | Putih/kaca, radius 20, garis tepi netral, padding 16–20 |
+| **Kartu angka (hero)** | Kaca kuat radius 28; caption → angka Display → baris ringkas → chip status → 2 tombol |
+| **Baris daftar** | Tinggi ≥ 56, ikon dalam kapsul netral 36–44, judul 15/600, sub 13 tersier |
+| **Chip / segmented** | Pill; terpilih = isian hijau hutan |
+| **Input** | Tinggi 48, radius 12, putih, fokus = garis hijau + `--spc-focus` |
+| **Ubin ikon** | Kapsul netral `surface-2` dengan ikon charcoal. Tidak ada ubin multi-warna |
+| **Dock bawah** | Pill kaca kuat, 5 tujuan; aktif = kapsul hijau hutan dengan ikon + label putih; "Buat" = lingkaran hijau kecil |
+| **Top bar** | Putih bening di puncak, menjadi kaca saat scroll; judul besar menyusut |
+| **Sheet** | Kaca kuat, radius atas 28, scrim hitam 40% |
 
-Pola navigasi seluler v2.9.32 (scroll-shrink, swipe, hold-for-shortcuts, push drawer) tetap berlaku. Yang berubah hanya kulitnya.
+Pola navigasi seluler v2.9.32 (mengecil saat scroll, swipe, tahan untuk pintasan, push drawer) tetap berlaku.
 
-## 9. Pathy — "Prism"
+## 9. Pathy
 
-- **Identitas:** orb kecil berisi `--spc-prism` (conic biru → langit → mint → peach) yang berputar pelan saat Pathy berpikir. Ini satu-satunya gradien multi-warna di sistem, dan hanya boleh dipakai untuk Pathy.
-- **Permukaan:** layar penuh di atas atmosfer. Header kaca berisi orb, nama, dan status. Pesan pengguna memakai gelembung ink (teks putih) rata kanan. Jawaban Pathy tanpa gelembung (teks langsung di kanvas), seperti asisten AI modern, dengan kartu kaca untuk hasil terstruktur (polis, premi, draf penawaran).
-- **Composer:** pill kaca kuat di bawah dengan tombol kirim ink bulat. Saran cepat berupa chip kaca di atas composer.
-- **Status berpikir:** orb berputar + teks "Pathy sedang mengecek…". Tidak ada titik-titik melompat.
-- **Larangan:** gradien Prism di tombol, teks, atau latar layar non-Pathy.
+**Identitas:** orb **"Leaf"**, gradien conic dari hijau-hijau logo. Orb berputar pelan saat Pathy berpikir. Ini satu-satunya gradien di sistem, dan hanya boleh dipakai di permukaan Pathy.
+
+**Layar pembuka informatif (PathyInsights).** Pengguna tidak perlu mengetik pertanyaan untuk mulai. Begitu dibuka, Pathy menampilkan:
+
+1. **Sapaan + tanggal.** Agen melihat "Briefing pagi", nasabah melihat "Ringkasan polismu".
+2. **Tiga angka dari data sendiri.**
+   - Agen: pipeline terbuka, polis aktif, dan peringkat.
+   - Nasabah: polis aktif, jatuh tempo ≤ 30 hari, dan menunggu bayar.
+3. **Perlu perhatian.** Setiap baris punya satu tombol aksi yang mengirim permintaan siap-pakai ke Pathy, misalnya "Bantu follow-up", "Tulis pengingat", atau "Siapkan perpanjangan". Kalau tidak ada yang mendesak, tampil "Semua beres".
+4. **Mau mulai dari mana?** Empat kartu aksi besar, masing-masing dengan ikon, judul, dan satu kalimat tentang apa yang akan Pathy kerjakan.
+
+Aturan kepercayaan: hanya hitungan dan tanggal yang ditampilkan. Angka uang tetap di halaman Komisi/Ledger.
+
+**Percakapan.** Pesan pengguna tampil sebagai gelembung charcoal rata kanan. Jawaban Pathy tanpa gelembung (teks langsung, diawali orb kecil). Hasil terstruktur tampil sebagai kartu putih. Status berpikir berupa orb berputar + "Pathy sedang mengecek…".
+
+**Composer.** Pill kaca berisi lampiran, kamera, teks, mic, dan tombol kirim hijau. Chip ketukan cepat baru muncul setelah percakapan dimulai.
 
 ## 10. Aksesibilitas
 
@@ -163,15 +166,17 @@ Pola navigasi seluler v2.9.32 (scroll-shrink, swipe, hold-for-shortcuts, push dr
 
 | Tahap | Cakupan | Status |
 |---|---|---|
-| 1 | Token + dokumen ini | Draf, review owner |
-| 2 | Agent app shell, beranda, dock, kartu, layar dalam | v2.10.0 |
-| 3 | Pathy (komponen bersama, juga dipakai Customer app) | v2.10.0 |
-| 4 | Customer app | menunggu persetujuan arah |
-| 5 | B2B, Operator, Insurer, Admin | menunggu persetujuan arah |
+| 1 | Token + dokumen ini | Direvisi sesuai arahan owner 10 Des 2026 |
+| 2 | Agent app: shell, beranda, dock, semua layar | v2.10.0 (PR) |
+| 3 | Pathy, komponen bersama yang juga dipakai Customer app | v2.10.0 (PR) |
+| 4 | Customer app | menunggu persetujuan |
+| 5 | B2B, Operator, Insurer, Admin | menunggu persetujuan |
 
-Selama migrasi, portal lama tetap memakai `--sp-brand-*` hijau. Hapus token lama hanya setelah tahap 5 selesai.
+Selama migrasi, portal lain tetap memakai `--sp-brand-*` lama.
 
-**Yang perlu diputuskan owner:**
-1. Apakah aksen Azure `#1F6BFF` disetujui sebagai warna merek baru? Logo SurePath saat ini hijau. Pilihannya: logo ikut biru, logo menjadi monokrom (ink), atau logo tetap hijau sebagai pengecualian.
-2. Apakah tombol utama berwarna Ink (hitam) disetujui, atau tombol utama memakai Azure?
-3. Apakah Customer app dan portal lain ikut dimigrasi setelah Agent app?
+**Keputusan owner (10 Des 2026):**
+- Logo tetap.
+- Aplikasi tidak memakai biru.
+- Warna diambil dari logo.
+- Latar putih tanpa nuansa hijau.
+- Pathy harus informatif tanpa harus mengetik.
