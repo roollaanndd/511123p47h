@@ -54,13 +54,15 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             1.1 MB mp4 is downloaded once, not once per hidden breakpoint variant. */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden"><HeroVideo desktopPosition="78% center" /></div>
         {/* Desktop: subtle left scrim for copy legibility — translucent so video shows through */}
-        <div className="absolute inset-0 pointer-events-none hidden lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 30%, rgba(0,0,0,0.08) 52%, transparent 68%)', zIndex: 1 }} />
-        {/* Light bottom gradient for legibility — much thinner than before */}
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.10) 55%, rgba(0,0,0,0.42) 100%)', zIndex: 1 }} />
+        <div className="absolute inset-0 pointer-events-none hidden lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.46) 32%, rgba(0,0,0,0.12) 56%, transparent 72%)', zIndex: 1 }} />
+        {/* Top band keeps the white nav legible over the light, silvery video
+            frames; bottom band carries the copy on mobile. Both measured for
+            ≥4.5:1 white-on-video at the brightest frame. */}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 18%, rgba(0,0,0,0.16) 50%, rgba(0,0,0,0.62) 100%)', zIndex: 1 }} />
         <div className="relative w-full max-w-[90%] sm:max-w-md lg:max-w-2xl px-6 md:px-10 pb-12 md:pb-16 pt-32 pointer-events-none" style={{ zIndex: 2 }}>
           <h1 className="font-bold uppercase leading-[1.05] tracking-[-0.05em] mb-3 md:mb-5 opacity-0 animate-fade-up"
             style={{ fontSize: 'clamp(3rem,8vw,6rem)', animationDelay: '0.2s', color: 'hsl(0 0% 96%)' }}>
-            Sure<span style={{ color: 'hsl(119 99% 46%)', textShadow: '0 0 40px rgba(1,235,2,0.4)' }}>Path</span>
+            Sure<span style={{ color: 'var(--sp-logo-leaf)', textShadow: '0 2px 18px rgba(0,0,0,0.35)' }}>Path</span>
           </h1>
           <p className="font-light mb-3 md:mb-6 opacity-0 animate-fade-up" style={{ fontSize: 'clamp(1.125rem,2.5vw,1.875rem)', animationDelay: '0.4s', color: 'rgba(245,245,245,0.8)' }}>
             {heroHeadline.split('\n')[0]}
@@ -70,11 +72,11 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             {heroConfig?.subtitle || t('Asuransi yang beneran ngerti kebutuhanmu — transparan, manusiawi, dan nggak ribet. Satu platform, semua perlindungan yang kamu butuhkan.', 'A transparent, human-centered digital insurance platform built around your real needs — not just numbers on paper.')}
           </p>
           <div className="opacity-0 animate-fade-up mb-6 md:mb-8 max-w-lg" style={{ animationDelay: '0.625s' }}>
-            <div style={{ height: '1px', background: 'rgba(1,235,2,0.30)' }} />
+            <div style={{ height: '1px', background: 'rgba(141,198,63,0.45)' }} />
           </div>
           <div className="flex flex-wrap gap-3 opacity-0 animate-fade-up" style={{ animationDelay: '0.7s' }}>
             <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
-              style={{ background: 'hsl(119 99% 46%)', color: 'hsl(0 0% 4%)', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em', boxShadow: '0 0 24px rgba(1,235,2,0.35)' }}>
+              style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em', boxShadow: '0 10px 24px -12px rgba(0,0,0,0.55)' }}>
               {heroCta}
             </button>
             <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
@@ -83,19 +85,19 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             </button>
           </div>
           <div className="mt-5 md:mt-7 flex items-center gap-2 opacity-0 animate-fade-up" style={{ animationDelay: '0.85s' }}>
-            <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 animate-trust-pulse" style={{ background: 'rgba(1,235,2,0.85)' }} />
-            <p className="text-xs font-light" style={{ color: 'hsl(0 0% 50%)' }}>
+            <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 animate-trust-pulse" style={{ background: 'var(--sp-logo-leaf)' }} />
+            <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.82)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>
               {t('Platform asuransi terpercaya', 'Trusted insurance platform')}
-              <span className="mx-1.5" style={{ color: 'rgba(1,235,2,0.4)' }}>·</span>
+              <span className="mx-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>·</span>
               Jakarta, Indonesia
-              <span className="mx-1.5" style={{ color: 'rgba(1,235,2,0.4)' }}>·</span>
+              <span className="mx-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>·</span>
               {t('Amanah & Terpercaya', 'Trusted & Reliable')}
             </p>
           </div>
         </div>
         <div className="absolute bottom-8 right-8 z-10 flex flex-col items-center pointer-events-none" style={{ gap: '2px' }}>
-          <ChevronDown size={20} className="animate-chevron-1" style={{ color: 'hsl(119 99% 46%)' }} />
-          <ChevronDown size={20} className="animate-chevron-2" style={{ color: 'hsl(119 99% 46%)', marginTop: '-8px' }} />
+          <ChevronDown size={20} className="animate-chevron-1" style={{ color: 'var(--sp-logo-leaf)' }} />
+          <ChevronDown size={20} className="animate-chevron-2" style={{ color: 'var(--sp-logo-leaf)', marginTop: '-8px' }} />
         </div>
       </section>
 

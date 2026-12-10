@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, Component, lazy, Suspense } from 'react';
 import '../../src/styles/portal-modernization.css';
+import '../../src/styles/portal-clear.css';
 import '../../src/styles/admin-craft.css';
 import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Upload, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
@@ -1030,11 +1031,12 @@ const AdminPortal = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {currentUser?.email && (
-              <span className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl text-2xs font-bold uppercase tracking-wider adm-alpha-border bg-ds-card2 text-ds-ink3">
-                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 flex items-center justify-center font-black text-badge">
+              <span className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium adm-alpha-border bg-ds-card2 text-ds-ink2" title={currentUser.email}>
+                {/* Email tidak pernah dikapitalkan: alamat surel harus terbaca persis. */}
+                <span className="w-5 h-5 rounded-full bg-brand-50 text-brand-800 dark:bg-brand-400/15 dark:text-brand-200 flex items-center justify-center font-bold text-badge">
                   {(currentUser.name ?? currentUser.email)[0].toUpperCase()}
                 </span>
-                {currentUser.email}
+                <span className="max-w-[14rem] truncate">{currentUser.email}</span>
               </span>
             )}
             {/* Kesegaran data per sumber: klik membuka rincian tiap sumber. */}

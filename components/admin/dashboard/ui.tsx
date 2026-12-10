@@ -479,7 +479,13 @@ export const AdminLiveDot: React.FC<{
   const ageSec = updatedAt ? Math.floor((now - updatedAt.getTime()) / 1000) : null;
   const stale = ageSec === null || ageSec > staleAfter;
   const color = stale ? '#d97706' : '#34d399'; // amber-600 / emerald-400
-  const label = ageSec === null ? 'belum sinkron' : ageSec < 5 ? 'baru saja' : `sinkron ${ageSec < 60 ? `${ageSec}d` : `${Math.floor(ageSec / 60)}m`} lalu`;
+  // Kata utuh, bukan "8d"/"5m": label ini sering dikapitalkan ("8D LALU"
+  // terbaca 8 hari, "5M" terbaca 5 bulan).
+  const label = ageSec === null ? 'belum sinkron'
+    : ageSec < 5 ? 'baru saja'
+    : ageSec < 60 ? `sinkron ${ageSec} detik lalu`
+    : ageSec < 3600 ? `sinkron ${Math.floor(ageSec / 60)} menit lalu`
+    : `sinkron ${Math.floor(ageSec / 3600)} jam lalu`;
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`} title={label}>
       <span className="relative inline-block h-2 w-2">

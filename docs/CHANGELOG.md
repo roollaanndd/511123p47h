@@ -1,5 +1,29 @@
 # SurePath - Changelog
 
+## v2.10.1 - 2026-12-10
+
+### Admin, Operator, Insurer & website — SurePath Clear + perbaikan UX
+
+- **Portal Admin/Operator/Insurer:** lapisan baru `src/styles/portal-clear.css`
+  (dimuat setelah portal-modernization.css). Kanvas putih murni tanpa gradien
+  hijau/mint, garis dan bayangan netral, teks charcoal, hijau logo (#187038)
+  hanya untuk aksi. Sidebar admin putih dengan item aktif hijau hutan; hero
+  admin dan kartu "Perlu keputusan" jadi kartu putih. Font Inter.
+- **Website:** hijau neon `hsl(119 99% 46%)` diganti hijau daun logo `#8DC63F`
+  di hero, nav, Blog, Kalkulator Premi, splash, dan layar error. Scrim hero
+  dipertebal supaya teks putih dan nav terbaca di atas video terang.
+- **Bug:** kartu admin menampilkan "RpNaN" saat stat kosong
+  (`formatIDRCompact` kini aman untuk nilai non-angka); portal Insurer crash
+  total bila respons dasbor kekurangan field (`normalizeInsurerDashboard`);
+  email di header admin tidak lagi dikapitalkan; label sinkron "8d/5m" kini
+  "8 detik/5 menit lalu" (dulu terbaca 8 hari/5 bulan); `${GREEN}22` di Blog
+  dan Kalkulator menghasilkan CSS tidak valid — kini hex.
+
+**SEO PageSpeed 45:** penyebabnya bukan kode. Cloudflare di depan
+myinsurepath.com menyajikan halaman verifikasi (403, `noindex,nofollow`,
+meta refresh) ke Lighthouse dan ke pengunjung. Perlu diubah di dashboard
+Cloudflare.
+
 ## v2.10.0 - 2026-12-10
 
 ### SurePath Clear — design system v3 (Agent app + Pathy)
