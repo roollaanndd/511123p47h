@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, X, CheckCircle2, Copy, Check, MoreVertical, Plus, MonitorDown, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { APP_VERSION } from '../../src/version';
@@ -37,12 +37,13 @@ interface Props {
   /**
    * 'agent' = Apps Mitra: manfaat untuk mitra, nama aplikasi "SurePath Mitra",
    * dan langkah terakhir yang mengingatkan untuk masuk sekali lagi di aplikasi.
-   * Default 'general' mempertahankan perilaku lama untuk situs dan portal lain.
+   * Default 'general' mempertahankan perilaku lama untuk situs dan portal lain
+   * (daftar langkah ringkas tanpa ilustrasi).
    */
   audience?: 'general' | 'agent';
 }
 
-type Step = { icon: React.ReactNode; text: string; art?: InstallArtName; hint?: string };
+type Step = { icon: React.ReactNode; text: string; art?: InstallArtName; hint?: string; final?: boolean };
 
 const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience = 'general' }) => {
   const isAgent = audience === 'agent';
@@ -74,6 +75,15 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
     onClose();
   };
 
+  // Fokus masuk ke lembar saat terbuka (lembar Apps Mitra bisa muncul sendiri),
+  // dan kembali ke pemicunya saat ditutup.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => { try { prev?.focus?.({ preventScroll: true }); } catch { /* elemen sudah hilang */ } };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -102,6 +112,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
   // mitra di iOS juga jujur soal login ulang — aplikasi dari Safari punya
   // penyimpanan sendiri, jadi sesi di tab ini tidak ikut terbawa.
   const finalStep = (iosLogin: boolean): Step => ({
+    final: true,
     icon: <Smartphone size={15} />,
     art: 'home',
     text: t(`Buka ${appName} dari layar utama HP Anda`, `Open ${appName} from your home screen`),
@@ -158,6 +169,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
     ];
   }
 
+  // Langkah bergambar saat ini khusus Apps Mitra. Audiens umum (situs,
+  // navbar portal) mempertahankan daftar ringkas lama: tanpa gambar, tanpa
+  // langkah penutup, dan tombol "Salin Tautan" tetap utama.
+  if (!isAgent) steps = steps.filter(s => !s.final).map(({ art: _art, hint: _hint, ...rest }) => rest);
+
   // Langkah bergambar (ponsel): satu langkah per layar. Desktop/unsupported
   // tetap daftar ringkas — tidak ada ilustrasi yang cocok untuk semua browser.
   const illustrated = steps.length > 0 && steps.every(s => !!s.art);
@@ -186,6 +202,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         {/* Header */}
         <div className="relative px-6 pt-7 pb-4 text-center">
           <button
+            ref={closeRef}
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-900/10 flex items-center justify-center active:scale-95 transition-transform"
             aria-label={t('Tutup', 'Close')}
@@ -240,11 +257,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         ) : illustrated ? (
           <>
             {/* Satu langkah per layar, dengan gambar bagian layar yang diketuk. */}
-            <div className="px-6 pb-1" aria-live="polite">
+            <div className="px-6 pb-1">
               <div className="rounded-2xl overflow-hidden bg-emerald-500/[0.06] border border-emerald-500/15">
                 <InstallArt key={current.art} appName={appName} name={current.art as InstallArtName} className="block w-full h-auto max-h-[11rem]" />
               </div>
-              <div className="mt-3 flex items-start gap-3 min-h-[3.75rem]">
+              <div className="mt-3 flex items-start gap-3 min-h-[3.75rem]" aria-live="polite">
                 <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">
                   {safeIdx + 1}
                 </span>
@@ -253,17 +270,18 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
                   {current.hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-snug">{current.hint}</p>}
                 </div>
               </div>
-              <div className="mt-2 flex justify-center gap-1.5" role="tablist" aria-label={t('Langkah', 'Steps')}>
+              <div className="mt-1 flex justify-center">
                 {steps.map((s, i) => (
                   <button
                     key={s.text}
                     type="button"
-                    role="tab"
-                    aria-selected={i === safeIdx}
-                    aria-label={`${t('Langkah', 'Step')} ${i + 1}`}
+                    aria-current={i === safeIdx ? 'step' : undefined}
+                    aria-label={`${t('Langkah', 'Step')} ${i + 1} ${t('dari', 'of')} ${steps.length}`}
                     onClick={() => setStepIdx(i)}
-                    className={`h-2 rounded-full transition-all ${i === safeIdx ? 'w-6 bg-emerald-600' : 'w-2 bg-emerald-900/15 dark:bg-white/20'}`}
-                  />
+                    className="grid h-7 place-items-center px-1"
+                  >
+                    <span className={`block h-2 rounded-full transition-all ${i === safeIdx ? 'w-6 bg-emerald-600' : 'w-2 bg-emerald-900/15 dark:bg-white/20'}`} />
+                  </button>
                 ))}
               </div>
             </div>

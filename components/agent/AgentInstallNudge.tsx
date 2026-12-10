@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Language } from '../../types';
 import { usePwaInstall, isMobileView, promptInstall } from '../../services/pwaInstall';
 import { accountHasApp, readAskRecord, recordAsk, shouldAutoAsk, shouldShowHomeCard } from '../../services/agentInstall';
-import { needsOnboarding } from '../OnboardingFlow';
 import InstallAppSheet from '../shared/InstallAppSheet';
 import InstallArt from '../shared/InstallArt';
 import { AgButton, AgGlass } from './ui/kit';
@@ -28,7 +27,10 @@ export const AgentInstallNudge: React.FC<{ userId: string | undefined; lang: Lan
     const ask = shouldAutoAsk({
       installed,
       method,
-      onboarded: !needsOnboarding('AGENT'),
+      // AgentPortal memasang komponen ini hanya bila perjanjian dan onboarding
+      // sudah selesai (termasuk onboarding yang disembunyikan admin, yang tidak
+      // menulis flag localStorage) — jadi itulah sumber kebenarannya.
+      onboarded: true,
       mobile: isMobileView(),
       accountHasApp: accountHasApp(userId),
       last: readAskRecord(userId),

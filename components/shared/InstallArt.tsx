@@ -218,7 +218,7 @@ const arts: Record<InstallArtName, (id: string, n: string) => React.ReactNode> =
       <PageGhost y={40} />
       <rect x="40" y="4" width="160" height="28" fill="#F7F8F7" />
       <rect x="50" y="10" width="118" height="16" rx="8" fill={CANVAS} />
-      <text x="62" y="21" fontSize="7" fill={MUTE}>myinsurepath.com/agapps</text>
+      <text x="62" y="21" fontSize="7" fill={MUTE}>myinsurepath.com</text>
       <g fill={FOREST}><circle cx="184" cy="13" r="1.6" /><circle cx="184" cy="18" r="1.6" /><circle cx="184" cy="23" r="1.6" /></g>
       <rect x="98" y="30" width="96" height="98" rx="10" fill={SURFACE} stroke={LINE} />
       <text x="108" y="48" fontSize="8.5" fill={INK}>Tab baru</text>
@@ -245,11 +245,10 @@ const arts: Record<InstallArtName, (id: string, n: string) => React.ReactNode> =
   ),
 };
 
-let seq = 0;
 
 export const InstallArt: React.FC<{ name: InstallArtName; appName?: string; className?: string }> = ({ name, appName = 'SurePath', className }) => {
   // id unik per instans: dua ilustrasi di satu halaman tidak boleh berbagi clipPath.
-  const [id] = React.useState(() => `sp-iart-${name}-${++seq}`);
+  const id = `sp-iart-${React.useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 240 160" className={className} aria-hidden="true" focusable="false"
       style={{ fontFamily: 'inherit' }}>
