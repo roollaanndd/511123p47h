@@ -239,7 +239,7 @@ html:not(.dark) .ag-app {
 }
 .ag-qb-art img { width: 3rem; height: 3rem; }
 
-/* ── v2.17.0 Dock: indikator tab aktif ala aplikasi native ───────────────────
+/* ── v2.17.1 Dock: indikator tab aktif ala aplikasi native ───────────────────
  * Dulu tab aktif = kapsul hijau penuh yang menelan ikon dan label; dari jauh
  * terbaca seperti tombol, bukan "saya sedang di sini" (keluhan pemilik).
  * Sekarang pola Material 3 / iOS: pil tint di belakang IKON saja, ikon + label
@@ -268,7 +268,7 @@ html:not(.dark) .ag-app {
   box-shadow: 0 0 0 3px var(--spc-glass-strong), 0 0 0 5px rgba(24, 112, 56, 0.35);
 }
 
-/* ── v2.17.0 Rasa aplikasi: tanpa zoom, tanpa sorotan ketuk, radius rapi ──── */
+/* ── v2.17.1 Rasa aplikasi: tanpa zoom, tanpa sorotan ketuk, radius rapi ──── */
 .ag-app {
   touch-action: pan-x pan-y;              /* tolak pinch & double-tap zoom */
   -webkit-tap-highlight-color: transparent;

@@ -297,6 +297,140 @@ const terraceBand = () => svg(420, 320,
   Array.from({ length: 6 }, (_, i) => `<circle cx="${300 + (i % 3) * 22}" cy="${40 + Math.floor(i / 3) * 22}" r="1.6" fill="#fff" fill-opacity=".18"/>`).join(''),
   '');
 
+
+/* ═══ ONBOARDING (320×240) — adegan pengenalan Apps Mitra (v2.17.0) ══════
+ * Digambar untuk duduk DI ATAS pita hutan (latar gelap), jadi objek utama
+ * berwarna terang (kertas, leaf, sun) dan bayangan tanah lebih pekat. */
+
+const halo = (cx, cy, r) =>
+  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" opacity=".07"/>` +
+  `<circle cx="${cx}" cy="${cy}" r="${r * 0.72}" fill="#fff" opacity=".07"/>`;
+
+// Ponsel: sudut kiri-atas (x,y), lebar w, tinggi h. `screen` digambar di dalam
+// koordinat layar (0,0 = pojok kiri-atas layar).
+const phone = (x, y, w, h, screen) =>
+  `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="${w * 0.2}" fill="${P.ink}"/>` +
+  `<rect x="${w * 0.06}" y="${w * 0.07}" width="${w * 0.88}" height="${h - w * 0.14}" rx="${w * 0.15}" fill="#fff"/>` +
+  `<rect x="${w * 0.38}" y="${w * 0.1}" width="${w * 0.24}" height="${w * 0.06}" rx="${w * 0.03}" fill="${P.ink}"/>` +
+  `<g transform="translate(${w * 0.06} ${w * 0.07})">${screen(w * 0.88, h - w * 0.14)}</g></g>`;
+
+const onbWelcome = () => svg(320, 240,
+  halo(160, 116, 104) +
+  ground(160, 222, 118, 0.32) +
+  phone(116, 18, 88, 196, (w, h) =>
+    `<path d="M0 ${w * 0.17}a${w * 0.17} ${w * 0.17} 0 0 1 ${w * 0.17}-${w * 0.17}H${w * 0.83}a${w * 0.17} ${w * 0.17} 0 0 1 ${w * 0.17} ${w * 0.17}V58H0Z" fill="${P.forest700}"/>` +
+    `<circle cx="16" cy="26" r="7" fill="${P.sunLight}"/><rect x="28" y="21" width="26" height="4" rx="2" fill="#fff" opacity=".75"/><rect x="28" y="29" width="18" height="3.4" rx="1.7" fill="#fff" opacity=".45"/>` +
+    `<rect x="7" y="44" width="${w - 14}" height="34" rx="9" fill="#fff" stroke="${P.line}"/>` +
+    `<rect x="14" y="52" width="24" height="3.4" rx="1.7" fill="${P.line}"/><rect x="14" y="60" width="38" height="7" rx="3.5" fill="${P.ink}"/>` +
+    `<circle cx="${w - 18}" cy="60" r="7" fill="${P.leaf100}"/><path d="m${w - 21} 60 2.2 2.2 4-4.4" stroke="${P.forest700}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+    [P.leaf100, '#FFF1CC', '#DDF3EE'].map((c, i) => `<rect x="${7 + i * 23}" y="86" width="19" height="19" rx="6" fill="${c}"/><circle cx="${16.5 + i * 23}" cy="95.5" r="4" fill="${[P.forest600, P.sunDeep, P.jade][i]}"/>`).join('') +
+    [0, 1, 2].map(i => `<rect x="7" y="${114 + i * 16}" width="${w - 14}" height="12" rx="4" fill="${P.paper2}"/><rect x="11" y="${118 + i * 16}" width="${[30, 22, 26][i]}" height="3.4" rx="1.7" fill="${P.line}"/><rect x="${w - 26}" y="${118 + i * 16}" width="14" height="3.4" rx="1.7" fill="${P.leaf500}"/>`).join('')) +
+  person(76, 112, 1.42, P.sun, P.sunDeep, P.ink, '#E9B98F') +
+  `<g transform="translate(40 92) rotate(-8)"><path d="M0 8a8 8 0 0 1 8-8h26a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H16l-7 6v-6.4A8 8 0 0 1 0 18Z" fill="#fff"/><text x="21" y="17" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10" fill="${P.forest700}">Hai!</text></g>` +
+  shield(206, 112, 78, P.leaf400, P.forest600) +
+  coin(258, 66, 13) + coin(282, 100, 8) + coin(52, 40, 7) +
+  sparkle(236, 36, 7, P.sunLight) + sparkle(96, 30, 4.4, '#fff') + sparkle(296, 150, 4, '#fff') +
+  sprig(30, 218, 1.2, true) + sprig(298, 218, 1.1),
+  '');
+
+const onbValue = () => svg(320, 240,
+  halo(160, 118, 104) +
+  ground(160, 222, 120, 0.32) +
+  // Kiri: penawaran (jade)
+  `<g transform="rotate(-11 86 132)">${doc(40, 72, 92, 118)}` +
+  `<rect x="50" y="86" width="34" height="6" rx="3" fill="${P.jade}"/>` + textLines(50, 100, [70, 56, 66], 9) +
+  `<g transform="translate(50 134)"><rect width="46" height="18" rx="9" fill="${P.sunLight}"/><text x="23" y="13" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10" fill="${P.sunDeep}">Rp</text></g>` +
+  `<rect x="50" y="162" width="70" height="16" rx="8" fill="${P.jade}"/></g>` +
+  // Kanan: pengingat perpanjangan (sun)
+  `<g transform="rotate(11 234 132)"><rect x="188" y="76" width="92" height="104" rx="14" fill="#fff"/>` +
+  `<path d="M188 90a14 14 0 0 1 14-14h64a14 14 0 0 1 14 14v8h-92Z" fill="${P.sun}"/>` +
+  `<rect x="206" y="68" width="6" height="16" rx="3" fill="${P.ink}"/><rect x="256" y="68" width="6" height="16" rx="3" fill="${P.ink}"/>` +
+  [0, 1, 2, 3].flatMap(c => [0, 1, 2].map(r => `<rect x="${198 + c * 19}" y="${110 + r * 20}" width="13" height="12" rx="3.4" fill="${c === 2 && r === 1 ? P.clay : P.line}"/>`)).join('') + '</g>' +
+  // Tengah: komisi/dompet (forest) — paling depan
+  `<rect x="108" y="40" width="104" height="150" rx="16" fill="#fff"/>` +
+  `<path d="M108 56a16 16 0 0 1 16-16h72a16 16 0 0 1 16 16v38H108Z" fill="${P.forest700}"/>` +
+  `<rect x="120" y="54" width="34" height="4" rx="2" fill="#fff" opacity=".6"/><rect x="120" y="64" width="58" height="10" rx="5" fill="#fff"/>` +
+  coin(196, 62, 9) +
+  [22, 34, 28, 46, 40, 58].map((bh, i) => `<rect x="${122 + i * 13}" y="${164 - bh}" width="9" height="${bh}" rx="3" fill="${i === 5 ? P.leaf400 : P.leaf100}"/>`).join('') +
+  `<path d="M126 ${130}C146 120 160 126 172 112s26-12 36-20" stroke="${P.forest600}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` +
+  `<rect x="120" y="172" width="80" height="8" rx="4" fill="${P.paper2}"/>` +
+  sparkle(64, 46, 7, P.sunLight) + sparkle(270, 44, 5, '#fff') + sparkle(30, 150, 3.6, '#fff') +
+  sprig(24, 218, 1.1, true) + sprig(300, 218, 1.05),
+  '');
+
+const onbInstall = () => svg(320, 240,
+  halo(170, 116, 104) +
+  ground(170, 222, 112, 0.32) +
+  phone(122, 14, 100, 204, (w, h) => {
+    const icons = [];
+    const cols = 4, size = 15, gap = (w - 12 - cols * size) / (cols - 1);
+    const tones = [P.line, '#F6DCCF', '#DDF3EE', '#FFF1CC', '#EDE3F6', P.line, P.leaf100, '#F6DCCF', '#DDF3EE', P.line, '#FFF1CC', P.line];
+    for (let i = 0; i < 12; i++) {
+      const cx = 6 + (i % cols) * (size + gap), cy = 34 + Math.floor(i / cols) * 26;
+      if (i === 6) continue; // slot SurePath digambar terpisah
+      icons.push(`<rect x="${cx}" y="${cy}" width="${size}" height="${size}" rx="4.6" fill="${tones[i]}"/><rect x="${cx + 2}" y="${cy + size + 3}" width="${size - 4}" height="2.4" rx="1.2" fill="${P.line}"/>`);
+    }
+    const sx = 6 + 2 * (size + gap) - 4, sy = 34 + 26 - 4, ss = size + 8;
+    return `<rect width="${w}" height="${h}" rx="${w * 0.17}" fill="url(#onbHome)"/>` +
+      `<rect x="8" y="12" width="20" height="3.4" rx="1.7" fill="${P.inkSoft}" opacity=".5"/><rect x="${w - 26}" y="12" width="18" height="3.4" rx="1.7" fill="${P.inkSoft}" opacity=".5"/>` +
+      icons.join('') +
+      `<circle cx="${sx + ss / 2}" cy="${sy + ss / 2}" r="${ss * 0.9}" fill="${P.sunLight}" opacity=".55"/>` +
+      `<rect x="${sx}" y="${sy}" width="${ss}" height="${ss}" rx="7" fill="${P.forest700}"/>` +
+      `<g transform="translate(${sx + ss / 2 - 7.5} ${sy + 4})">${shield(0, 0, 15, P.leaf400, P.forest600)}</g>` +
+      `<circle cx="${sx + ss}" cy="${sy}" r="5.5" fill="${P.clay}"/><path d="M${sx + ss - 2.6} ${sy}h5.2M${sx + ss} ${sy - 2.6}v5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<rect x="${sx - 1}" y="${sy + ss + 3}" width="${ss + 2}" height="3" rx="1.5" fill="${P.forest700}"/>` +
+      `<rect x="6" y="${h - 30}" width="${w - 12}" height="22" rx="9" fill="#fff" opacity=".85"/>` +
+      [0, 1, 2, 3].map(i => `<rect x="${12 + i * ((w - 24 - 14) / 3)}" y="${h - 26}" width="14" height="14" rx="4.4" fill="${[P.leaf100, '#DDF3EE', '#FFF1CC', P.line][i]}"/>`).join('');
+  }) +
+  // Pil "Tambah ke Layar Utama" dari menu browser, panah ke ikon
+  `<g transform="translate(20 132)"><rect width="104" height="34" rx="12" fill="#fff"/>` +
+  `<rect x="9" y="9" width="16" height="16" rx="4.4" stroke="${P.forest700}" stroke-width="2"/><path d="M17 13v8M13 17h8" stroke="${P.forest700}" stroke-width="2" stroke-linecap="round"/>` +
+  textLines(32, 11, [60, 44], 8, P.line, 3.6) + '</g>' +
+  `<path d="M96 130C104 106 132 94 166 90" stroke="#fff" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" opacity=".9"/>` +
+  `<path d="m158 84 9 6-8 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>` +
+  coin(268, 60, 11) + sparkle(256, 26, 6, P.sunLight) + sparkle(48, 60, 5, '#fff') + sparkle(290, 160, 4, '#fff') +
+  sprig(34, 218, 1.1, true) + sprig(300, 218, 1.05),
+  lin('onbHome', P.leaf100, '#FFFFFF'));
+
+const onbStart = () => svg(320, 240,
+  halo(160, 118, 104) +
+  ground(150, 222, 116, 0.32) +
+  `<g transform="rotate(-6 118 130)">${doc(70, 46, 104, 150)}` +
+  `<rect x="82" y="62" width="40" height="7" rx="3.5" fill="${P.forest700}"/>` +
+  `<g transform="translate(82 80)">${productCarMini()}</g>` +
+  textLines(82, 132, [78, 60, 70], 9) +
+  `<g transform="translate(82 162)"><rect width="56" height="20" rx="10" fill="${P.sunLight}"/><text x="28" y="14" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="10.5" fill="${P.sunDeep}">Rp</text></g></g>` +
+  `<circle cx="172" cy="190" r="17" fill="${P.leaf400}"/><circle cx="172" cy="190" r="17" stroke="#fff" stroke-width="3"/><path d="m164 190 5.6 5.6 10-11" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="M186 104C214 96 230 78 238 56" stroke="#fff" stroke-width="2.4" stroke-dasharray="4 5" stroke-linecap="round" opacity=".9"/>` +
+  `<g transform="translate(228 22) rotate(14)"><path d="M0 22 52 0 34 46 23 29Z" fill="#fff"/><path d="M23 29 52 0 14 24Z" fill="${P.glass}"/><path d="M0 22 52 0 34 46 23 29Z" stroke="${P.jadeDeep}" stroke-width="2.2" stroke-linejoin="round"/></g>` +
+  `<g transform="translate(232 120)">${avatar(26, 26, 22, P.jade, '#fff')}</g>` +
+  `<g transform="translate(222 172)"><rect width="70" height="26" rx="10" fill="#fff"/><circle cx="13" cy="13" r="5" fill="${P.leaf400}"/>${textLines(24, 8, [36, 26], 7, P.line, 3.2)}</g>` +
+  coin(54, 70, 10) + sparkle(42, 120, 6, P.sunLight) + sparkle(292, 92, 4, '#fff') +
+  sprig(30, 218, 1.1, true),
+  lin('mcar', P.leaf400, P.forest600));
+
+// Mobil kecil 72×40 untuk slip penawaran.
+const productCarMini = () =>
+  `<rect width="80" height="44" rx="10" fill="${P.paper2}"/>` +
+  `<path d="M20 22 26 13c.8-1.3 1.9-2 3.4-2h17c1.5 0 2.7.7 3.5 2l5.8 9Z" fill="${P.forest800}"/>` +
+  `<rect x="12" y="21" width="56" height="14" rx="6" fill="url(#mcar)"/>` +
+  `<circle cx="25" cy="35" r="5.4" fill="${P.ink}"/><circle cx="55" cy="35" r="5.4" fill="${P.ink}"/><circle cx="25" cy="35" r="2.2" fill="#C9D3CC"/><circle cx="55" cy="35" r="2.2" fill="#C9D3CC"/>`;
+
+const onbVerify = () => svg(320, 240,
+  halo(160, 118, 104) +
+  ground(160, 222, 116, 0.32) +
+  `<g transform="rotate(-7 130 126)"><rect x="52" y="70" width="150" height="96" rx="14" fill="#fff"/>` +
+  `<path d="M52 84a14 14 0 0 1 14-14h122a14 14 0 0 1 14 14v8H52Z" fill="${P.forest700}"/>` +
+  `<rect x="64" y="76" width="40" height="4" rx="2" fill="#fff" opacity=".7"/>` +
+  `<rect x="64" y="104" width="38" height="46" rx="8" fill="${P.leaf100}"/>` +
+  `<circle cx="83" cy="120" r="9" fill="#E9B98F"/><path d="M70 150c0-10 6-15 13-15s13 5 13 15Z" fill="${P.forest600}"/>` +
+  textLines(112, 108, [70, 54, 62, 40], 10) + '</g>' +
+  shield(186, 92, 92, P.leaf400, P.forest600, 'check') +
+  `<g transform="translate(248 82)"><circle r="22" fill="#fff"/><circle r="17" fill="${P.sunLight}"/><path d="M0-10V0l7 5" stroke="${P.sunDeep}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>` +
+  coin(52, 54, 9) + sparkle(110, 36, 6, P.sunLight) + sparkle(292, 168, 4, '#fff') + sparkle(34, 172, 4, '#fff') +
+  sprig(30, 218, 1.1, true) + sprig(300, 218, 1),
+  '');
+
 const ASSETS = {
   'product-car': productCar, 'product-motor': productMotor, 'product-travel': productTravel,
   'product-pa': productPA, 'product-gadget': productGadget, 'product-life': productLife,
@@ -304,6 +438,8 @@ const ASSETS = {
   'hero-renewals': heroRenewals, 'hero-network': heroNetwork, 'hero-endorse': heroEndorse,
   'hero-rank': heroRank, 'hero-wallet': heroWallet, 'hero-quote': heroQuote, 'hero-scan': heroScan,
   'banner-sell': bannerSell, 'terrace-band': terraceBand,
+  'onb-welcome': onbWelcome, 'onb-value': onbValue, 'onb-install': onbInstall,
+  'onb-start': onbStart, 'onb-verify': onbVerify,
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -49,7 +49,8 @@ import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
-import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { needsOnboarding } from '../onboardingState';
+import AgentWelcomeTour from './AgentWelcomeTour';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
@@ -96,7 +97,7 @@ const LOCKED_WHILE_PENDING: Record<string, string> = {
 /**
  * Layar yang dibuka dari menu atas tidak punya tab sendiri di dock. Seperti
  * aplikasi native, indikator dock tetap menunjuk tab induknya supaya mitra
- * selalu tahu sedang berada di bagian mana (v2.17.0).
+ * selalu tahu sedang berada di bagian mana (v2.17.1).
  */
 const DOCK_PARENT: Record<string, string> = {
   clients: 'home',
@@ -650,7 +651,15 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
-        <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
+        <AgentWelcomeTour
+          lang={lang === Language.EN ? 'EN' : 'ID'}
+          agentName={agent?.name}
+          pendingVerification={pendingVerification}
+          onComplete={(target) => {
+            setShowOnboarding(false);
+            if (target) handleTabChange(target);
+          }}
+        />
       )}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}

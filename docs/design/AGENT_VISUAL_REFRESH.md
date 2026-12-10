@@ -110,12 +110,18 @@ mengunggah gambar untuk id produk itu (`car_protection`, `moto_protection`,
 `travel_safe`, `personal_safety`, `item_shield`, `family_health`), gambar admin
 yang tampil. Diuji di `onboardingSwipeAndAgentIconsSync.test.tsx`.
 
+### Onboarding mitra (v2.17.0, selesai)
+
+Lima adegan 320×240 `onb-welcome`, `onb-value`, `onb-install`, `onb-start`, `onb-verify`
+dari primitif yang sama, digambar untuk duduk di atas pita hutan (objek terang, bayangan
+tanah lebih pekat). Dipakai `components/agent/AgentWelcomeTour.tsx`. Urutan tur dan
+alasannya (termasuk kenapa tidak ada langkah izin notifikasi) ada di komentar atas berkas itu.
+
 ### Fase 2 (direncanakan, belum dibuat)
 
 | Aset | Alasan |
 |---|---|
 | Ilustrasi kosong khusus (bukan versi kecil hero) untuk Dompet, Koin, Notifikasi | Keadaan kosong sekarang memakai ulang hero |
-| Adegan onboarding 4 layar dari primitif yang sama | Carousel onboarding masih gaya lama |
 | Lencana tier (Standard, Bintang, Elite) | Tier memakai emoji dari tabel `sp_agent_tiers` |
 | Ilustrasi notifikasi per jenis (order, komisi, klaim) | Daftar notifikasi berisi ikon saja |
 | Versi raster/3D lewat generator AI (IMG.LY) | Perlu login peramban pemilik; SVG cukup untuk rilis ini |

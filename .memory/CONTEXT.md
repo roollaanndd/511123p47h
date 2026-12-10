@@ -1,7 +1,7 @@
 # SurePath Session Context
-**Updated:** 2026-12-10 (v2.17.0 Apps Mitra rasa aplikasi HP)
+**Updated:** 2026-12-10 (v2.17.1 Apps Mitra rasa aplikasi HP)
 
-## 10 Des 2026 — v2.17.0 Apps Mitra rasa aplikasi HP
+## 10 Des 2026 — v2.17.1 Apps Mitra rasa aplikasi HP
 
 - Zoom: kunci viewport dulu hanya dari `<html data-sp-app>` (agent.html). Login di `/` lalu pushState ke `/agapps` = index.html = masih bisa di-zoom. Kini `AgentPortal` memanggil `claimPortalViewportLock()`.
 - Profil dirombak (satu kartu Kinerja, Status Dokumen menggabungkan KTP/foto/rekening). `AgentPartnerCard.tsx` kini tidak dipakai (kandidat hapus).

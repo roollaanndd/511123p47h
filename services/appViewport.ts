@@ -62,7 +62,7 @@ function isPortalApp(): boolean {
 }
 
 /**
- * v2.17.0 — portals mounted INSIDE the website document. After signing in on
+ * v2.17.1 — portals mounted INSIDE the website document. After signing in on
  * `/` or `/login` the SPA moves to `/agapps` with history.pushState, so the
  * document is still index.html (no `data-sp-app`) and the lock above never
  * engaged: the Agent app stayed pinch-zoomable in a plain browser tab. A

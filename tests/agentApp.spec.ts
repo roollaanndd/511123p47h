@@ -275,24 +275,30 @@ test.describe('Apps Mitra — UI/UX', () => {
     await testInfo.attach('gerbang-snk.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
-  test('mitra BARU melewati carousel onboarding sampai masuk portal', async ({ page }, testInfo) => {
+  test('mitra BARU melewati pengenalan sampai masuk portal', async ({ page }, testInfo) => {
+    // v2.17.0: tur mitra (AgentWelcomeTour) — Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
+    // Langkah Pasang hanya ada bila browser bisa memasang; di Chromium headless biasanya ada.
     await installMocks(page);
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
 
-    const lanjut = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i });
-    await expect(lanjut.first()).toBeVisible({ timeout: 25_000 });
-    await testInfo.attach('onboarding-slide-1.png', { body: await page.screenshot(), contentType: 'image/png' });
+    const tour = page.getByRole('dialog');
+    await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
+    await testInfo.attach('onboarding-sambutan.png', { body: await page.screenshot(), contentType: 'image/png' });
 
-    // Tekan terus sampai carousel habis (maks 6 slide — penjaga anti-loop).
-    for (let i = 0; i < 6; i++) {
-      const btn = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i }).first();
-      if (!(await btn.isVisible().catch(() => false))) break;
-      await btn.click();
-      await page.waitForTimeout(500);
-    }
-    await testInfo.attach('onboarding-selesai.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // Setelah carousel, portal yang harus muncul.
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+    await expect(tour.getByRole('heading', { name: /Semua untuk berjualan/ })).toBeVisible();
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+
+    const later = tour.getByRole('button', { name: 'Nanti saja' });
+    if (await later.isVisible().catch(() => false)) await later.click();
+
+    await expect(tour.getByRole('heading', { name: /Kirim penawaran pertama|sedang diverifikasi/ })).toBeVisible();
+    await testInfo.attach('onboarding-langkah-pertama.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await tour.getByRole('button', { name: /Lihat Beranda dulu|Cek status di Profil/ }).click();
+
+    await expect(page.locator('.agw')).toHaveCount(0, { timeout: 5_000 });
+    expect(await page.evaluate(() => localStorage.getItem('SP_ONBOARDED_AGENT'))).toBe('1');
     await expect(page.getByText('Beranda', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 
