@@ -136,7 +136,10 @@ export const getAgentPinStatus = async (userId: string): Promise<AgentPinStatus>
   cachePinConfigured(userId, configured);
   // Dipakai ajakan pasang aplikasi: di iOS tab Safari tidak bisa melihat bahwa
   // aplikasinya sudah terpasang, catatan server inilah satu-satunya bukti.
-  markAccountHasApp(userId, typeof data.app_downloaded_at === 'string');
+  // Cabang dengan literal, bukan nilai turunan respons: yang disimpan hanya
+  // ya/tidak, tidak pernah data profil.
+  if (typeof data.app_downloaded_at === 'string') markAccountHasApp(userId, true);
+  else markAccountHasApp(userId, false);
   return {
     configured,
     lockedUntil: typeof data.pin_locked_until === 'string' ? data.pin_locked_until : null,
