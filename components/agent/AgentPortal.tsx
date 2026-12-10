@@ -614,7 +614,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   return (
     <div
       data-screen={activeTab}
-      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora"
+      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
       {/* Kanopi lengkung premium bergaya OVO — variasi nuansa per layar */}
       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
@@ -629,7 +629,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         eyebrow={activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`}
         title={activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName)}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
-        heroStage
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? (
           <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>

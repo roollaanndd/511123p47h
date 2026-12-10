@@ -24,44 +24,36 @@ const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
-  it('agent-glass.css defines curved OVO stage backdrop, per-screen background variations, ambient aurora, multi-tone squircles, and reduced-motion guards', () => {
+  it('agent-glass.css renders the SurePath Clear skin: white canvas, neutral glass, monochrome tiles, reduced-motion guards (v2.10.0)', () => {
     const css = read('src/styles/agent-glass.css');
+    const tokens = read('src/styles/sp-clear.css');
 
-    // Curved OVO backdrop stage + 6 screen background variations
-    expect(css).toContain('.ag-stage-backdrop');
-    expect(css).toContain('.ag-app[data-screen="home"]');
-    expect(css).toContain('.ag-app[data-screen="commission"]');
-    expect(css).toContain('.ag-app[data-screen="policy"]');
-    expect(css).toContain('.ag-app[data-screen="clients"]');
-    expect(css).toContain('.ag-app[data-screen="claims"]');
-    expect(css).toContain('.ag-app[data-screen="profile"]');
+    // Design system v3: --ag-* tokens alias the --spc-* roles, canvas is white
+    expect(css).toContain('--ag-canvas: var(--spc-canvas);');
+    expect(tokens).toContain('--spc-canvas: var(--spc-ink-0);');
+    expect(tokens).toMatch(/--spc-atmo-a: transparent;/);
+    // The OVO canopy and aurora are retired, not merely hidden by screen
+    expect(css).toMatch(/\.ag-stage-backdrop,\s*\n\.ag-aurora \{ display: none !important; \}/);
 
-    // Ambient aurora orbs + adaptive topbar over hero canopy
-    expect(css).toContain('@keyframes ag-orb-float-a');
-    expect(css).toContain('.ag-topbar[data-hero-stage="true"]');
+    // Accent and primary come from the logo green, never blue
+    expect(tokens).toContain('--spc-primary: rgb(var(--spc-brand-700));');
+    expect(tokens).not.toMatch(/azure/);
 
-    // Multi-tone OVO squircle tiles + floating grid card + shimmer CTA + FAB halo
-    expect(css).toContain('.ag-tile--sky');
-    expect(css).toContain('.ag-tile--amber');
-    expect(css).toContain('.ag-tile--teal');
-    expect(css).toContain('.ag-tile--rose');
-    expect(css).toContain('.ag-tile--gold');
+    // Every legacy tile tone collapses to one neutral capsule
+    expect(css).toMatch(/\.ag-tile--sky, \.ag-tile--amber, \.ag-tile--teal, \.ag-tile--rose,/);
     expect(css).toContain('.ag-ovo-grid-card');
-    expect(css).toContain('.ag-hero__pill-cta::before');
-    expect(css).toContain('.ag-dock__create::before');
+    expect(css).toContain('.ag-hero__pill-cta::before { content: none; }');
 
-    // Reduced-motion guard disables ambient/shimmer/halo/ripple animations
+    // Reduced-motion guard still covers ripple and press transitions
     const reducedBlock = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reducedBlock).toContain('.ag-hero__pill-cta::before');
-    expect(reducedBlock).toContain('.ag-dock__create::before');
     expect(reducedBlock).toContain('.ag-ripple.is-rippling::after');
+    expect(reducedBlock).toContain('.ag-press');
   });
 
-  it('AgentPortal wires per-screen data-screen backdrop stage and AnimatePresence directional spring transitions', () => {
+  it('AgentPortal keeps data-screen and AnimatePresence directional transitions, without the canopy hero stage', () => {
     const portal = read('components/agent/AgentPortal.tsx');
     expect(portal).toContain('data-screen={activeTab}');
-    expect(portal).toContain('className="ag-stage-backdrop"');
-    expect(portal).toContain('heroStage');
+    expect(portal).not.toMatch(/^\s*heroStage\s*$/m);
     expect(portal).toContain('<AnimatePresence mode="wait" initial={false}>');
     expect(portal).toContain('<motion.div');
     expect(portal).toContain('useReducedMotion');
@@ -95,7 +87,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     try { localStorage.removeItem('sp_agent_hide_balance'); } catch { /* ignore */ }
   });
 
-  it('AgentHome renders OVO floating balance + komisi card, multi-tone 8-icon service card, and fires click ripple on tap', () => {
+  it('AgentHome renders the Clear balance card, monochrome feature grid, and fires click ripple on tap', () => {
     const onNavigate = vi.fn();
     const { container } = render(
       <AgentHome
@@ -109,20 +101,16 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
       />,
     );
 
-    // Floating OVO hero + 8-icon multi-tone service card
-    expect(container.querySelector('.ag-hero--ovo')).toBeTruthy();
+    expect(container.querySelector('.ag-hero')).toBeTruthy();
     expect(container.querySelector('.ag-ovo-grid-card')).toBeTruthy();
-    expect(container.querySelector('.ag-tile--sky')).toBeTruthy();
-    expect(container.querySelector('.ag-tile--rose')).toBeTruthy();
-    expect(container.querySelector('.ag-tile--gold')).toBeTruthy();
+    // Monochrome: no multi-tone tiles are rendered any more
+    expect(container.querySelector('[class*="ag-tile--"]')).toBeNull();
 
-    // Secondary komisi pill navigates to commission
-    const komisiPill = screen.getByRole('button', { name: /Komisi bulan ini:/i });
-    fireEvent.click(komisiPill);
-    expect(komisiPill.classList.contains('is-rippling')).toBe(true);
-    expect(onNavigate).toHaveBeenCalledWith('commission');
+    // Opening the wallet from the balance
+    fireEvent.click(screen.getByRole('button', { name: /Buka dompet/i }));
+    expect(onNavigate).toHaveBeenCalledWith('wallet');
 
-    // Service card button triggers pointer ripple & navigates
+    // Feature grid button triggers pointer ripple & navigates
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);

@@ -4,86 +4,89 @@
  * docs/DESIGN_SYSTEM.md. Prinsip singkat:
  *
  *  - Netral dulu. Kanvas abu dingin + kaca; warna hanya untuk makna.
- *  - Satu aksen: Azure (biru jernih) untuk fokus, pilihan aktif, tautan.
- *    Aksi utama memakai Ink (hampir hitam) — bukan aksen.
- *  - Hijau/kuning/merah HANYA untuk status (sukses/peringatan/bahaya).
- *  - Kaca (glassmorphism) di atas "Atmosfer": bidang warna lembut yang
- *    diburamkan di belakang kartu. Teks selalu di atas kaca ≥ 62% opak.
- *  - Pathy punya identitas sendiri ("Prism") — dipakai hanya di permukaan AI.
+ *  - Latar PUTIH bersih. Tidak ada latar bernuansa hijau.
+ *  - Warna diambil dari logo: Hijau Hutan #187038 (aksi utama, aksen),
+ *    Hijau Daun #8DC63F (sorotan kecil), Charcoal #404040 (teks).
+ *    Hijau hanya di elemen kecil: tombol, ikon aktif, chip, progres.
+ *  - Kaca (glassmorphism) putih untuk lapisan mengambang (top bar, dock,
+ *    sheet, kartu) dengan garis tepi netral tipis.
+ *  - Pathy punya orb "Leaf" (gradien hijau logo) — hanya di permukaan AI.
  *
  * Semua token berawalan --spc- agar tidak bentrok dengan --sp-brand-* lama
  * (portal lain masih memakainya sampai dimigrasi).
  */
 
 :root {
-  /* ── Ink (netral dingin) ─────────────────────────────────────────────── */
+  /* ── Ink (netral — selaras charcoal logo) ─────────────────────────────────────────────── */
   --spc-ink-0: #ffffff;
-  --spc-ink-25: #fafbfc;
-  --spc-ink-50: #f4f5f7;
-  --spc-ink-100: #eceef2;
-  --spc-ink-200: #dfe2e8;
-  --spc-ink-300: #c6cbd4;
-  --spc-ink-400: #9aa1ae;
-  --spc-ink-500: #6b7280;
-  --spc-ink-600: #4b5262;
-  --spc-ink-700: #343a46;
-  --spc-ink-800: #1f242d;
-  --spc-ink-900: #12161c;
-  --spc-ink-950: #0a0d12;
+  --spc-ink-25: #fcfcfc;
+  --spc-ink-50: #f6f6f6;
+  --spc-ink-100: #efefef;
+  --spc-ink-200: #e3e3e3;
+  --spc-ink-300: #cfcfcf;
+  --spc-ink-400: #a3a3a3;
+  --spc-ink-500: #737373;
+  --spc-ink-600: #525252;
+  --spc-ink-700: #404040;
+  --spc-ink-800: #2b2b2b;
+  --spc-ink-900: #1c1c1c;
+  --spc-ink-950: #0d0d0d;
 
-  /* ── Azure (satu-satunya aksen) — RGB triplet agar bisa diberi alpha ─── */
-  --spc-azure-50: 238 245 255;   /* #eef5ff */
-  --spc-azure-100: 217 232 255;  /* #d9e8ff */
-  --spc-azure-200: 181 210 255;  /* #b5d2ff */
-  --spc-azure-300: 132 180 255;  /* #84b4ff */
-  --spc-azure-400: 76 141 255;   /* #4c8dff */
-  --spc-azure-500: 31 107 255;   /* #1f6bff */
-  --spc-azure-600: 15 85 224;    /* #0f55e0 */
-  --spc-azure-700: 13 68 179;    /* #0d44b3 */
-  --spc-azure-800: 16 57 140;    /* #10398c */
-  --spc-azure-900: 18 47 107;    /* #122f6b */
+  /* ── Brand (hijau logo) — RGB triplet agar bisa diberi alpha ─────────── */
+  --spc-brand-50: 242 248 238;   /* #f2f8ee */
+  --spc-brand-100: 225 240 214;   /* #e1f0d6 */
+  --spc-brand-200: 195 226 172;   /* #c3e2ac */
+  --spc-brand-300: 159 207 120;   /* #9fcf78 */
+  --spc-brand-400: 125 184 67;    /* #7db843 daun */
+  --spc-brand-500: 78 154 58;     /* #4e9a3a */
+  --spc-brand-600: 43 128 64;     /* #2b8040 */
+  --spc-brand-700: 24 112 56;     /* #187038 hutan (logo) */
+  --spc-brand-800: 19 90 45;      /* #135a2d */
+  --spc-brand-900: 15 71 36;      /* #0f4724 */
 
   /* ── Status (makna, bukan merek) ─────────────────────────────────────── */
-  --spc-success: #12a150;
-  --spc-success-tint: #e8f7ee;
+  --spc-success: rgb(var(--spc-brand-600));
+  --spc-success-tint: rgb(var(--spc-brand-50));
   --spc-warning: #c97a00;
   --spc-warning-tint: #fff4e0;
   --spc-danger: #e5484d;
   --spc-danger-tint: #feeceb;
-  --spc-info: rgb(var(--spc-azure-600));
-  --spc-info-tint: rgb(var(--spc-azure-50));
+  --spc-info: #2563eb;
+  --spc-info-tint: #eff4ff;
 
   /* ── Peran semantik (pakai ini di komponen, bukan skala mentah) ──────── */
-  --spc-canvas: var(--spc-ink-50);
+  --spc-canvas: var(--spc-ink-0);           /* putih bersih */
   --spc-surface: var(--spc-ink-0);
-  --spc-surface-2: var(--spc-ink-100);
+  --spc-surface-2: var(--spc-ink-50);
   --spc-text: var(--spc-ink-900);
   --spc-text-2: var(--spc-ink-600);
-  --spc-text-3: var(--spc-ink-500);       /* min. untuk teks kecil: 4.6:1 di atas kaca */
-  --spc-border: rgba(18, 22, 28, 0.08);
-  --spc-border-strong: rgba(18, 22, 28, 0.14);
-  --spc-accent: rgb(var(--spc-azure-500));
-  --spc-accent-ink: rgb(var(--spc-azure-700));   /* teks aksen di atas terang */
-  --spc-accent-tint: rgb(var(--spc-azure-50));
-  --spc-primary: var(--spc-ink-900);              /* tombol aksi utama */
-  --spc-on-primary: var(--spc-ink-0);
-  --spc-focus: 0 0 0 3px rgb(var(--spc-azure-500) / 0.35);
+  --spc-text-3: var(--spc-ink-500);       /* min. teks kecil: 4.7:1 di atas putih */
+  --spc-border: rgba(0, 0, 0, 0.07);
+  --spc-border-strong: rgba(0, 0, 0, 0.12);
+  --spc-accent: rgb(var(--spc-brand-700));      /* hijau hutan logo: 6.4:1 di putih */
+  --spc-accent-ink: rgb(var(--spc-brand-700));
+  --spc-accent-tint: rgb(var(--spc-brand-50));   /* hanya elemen kecil */
+  --spc-leaf: rgb(var(--spc-brand-400));         /* sorotan: progres, titik aktif */
+  --spc-primary: rgb(var(--spc-brand-700));      /* tombol aksi utama */
+  --spc-on-primary: #ffffff;
+  --spc-focus: 0 0 0 3px rgb(var(--spc-brand-500) / 0.35);
 
   /* ── Kaca ────────────────────────────────────────────────────────────── */
-  --spc-glass: rgba(255, 255, 255, 0.66);
-  --spc-glass-strong: rgba(255, 255, 255, 0.84);
-  --spc-glass-edge: rgba(255, 255, 255, 0.72);
+  --spc-glass: rgba(255, 255, 255, 0.78);
+  --spc-glass-strong: rgba(255, 255, 255, 0.9);
+  --spc-glass-edge: rgba(0, 0, 0, 0.06);           /* tepi netral: kaca tetap terbaca di atas putih */
   --spc-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --spc-blur: blur(24px) saturate(180%);
 
-  /* ── Atmosfer (bidang warna di belakang kaca) ────────────────────────── */
-  --spc-atmo-a: rgb(var(--spc-azure-300) / 0.38);
-  --spc-atmo-b: rgba(125, 211, 252, 0.30);   /* sky */
-  --spc-atmo-c: rgba(253, 186, 140, 0.26);   /* peach hangat — penyeimbang */
+  /* ── Atmosfer: DIMATIKAN (owner: latar tetap putih). Dibiarkan sebagai
+     token transparan agar komponen yang membacanya tetap valid. ────────── */
+  --spc-atmo-a: transparent;
+  --spc-atmo-b: transparent;
+  --spc-atmo-c: transparent;
 
-  /* ── Pathy "Prism" (hanya permukaan AI) ──────────────────────────────── */
-  --spc-prism: conic-gradient(from 200deg, #4c8dff, #38bdf8, #5eead4, #fdba8c, #4c8dff);
-  --spc-prism-soft: linear-gradient(135deg, rgb(var(--spc-azure-100)) 0%, #e0f5ff 55%, #fff1e6 100%);
+  /* ── Pathy "Leaf" orb (hanya permukaan AI) — hijau logo ────────────── */
+  --spc-prism: conic-gradient(from 210deg, #c3e2ac, #8dc63f, #2b8040, #187038, #7db843, #c3e2ac);
+  --spc-prism-soft: rgb(var(--spc-brand-50));
 
   /* ── Tipografi (Inter) ───────────────────────────────────────────────── */
   --spc-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -103,9 +106,9 @@
   --spc-r-pill: 999px;
 
   /* ── Elevasi ─────────────────────────────────────────────────────────── */
-  --spc-e1: 0 1px 2px rgba(18, 22, 28, 0.05), 0 4px 12px -4px rgba(18, 22, 28, 0.06);
-  --spc-e2: 0 2px 6px rgba(18, 22, 28, 0.05), 0 16px 36px -14px rgba(18, 22, 28, 0.14);
-  --spc-e3: 0 6px 16px rgba(18, 22, 28, 0.08), 0 28px 60px -20px rgba(18, 22, 28, 0.24);
+  --spc-e1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.06);
+  --spc-e2: 0 2px 6px rgba(0, 0, 0, 0.05), 0 16px 36px -14px rgba(0, 0, 0, 0.14);
+  --spc-e3: 0 6px 16px rgba(0, 0, 0, 0.08), 0 28px 60px -20px rgba(0, 0, 0, 0.24);
 
   /* ── Gerak ───────────────────────────────────────────────────────────── */
   --spc-dur-fast: 120ms;
@@ -124,25 +127,23 @@
   --spc-text-3: #8b93a1;
   --spc-border: rgba(255, 255, 255, 0.08);
   --spc-border-strong: rgba(255, 255, 255, 0.14);
-  --spc-accent: rgb(var(--spc-azure-400));
-  --spc-accent-ink: rgb(var(--spc-azure-300));
-  --spc-accent-tint: rgb(var(--spc-azure-500) / 0.16);
-  --spc-primary: #f3f4f6;
+  --spc-accent: rgb(var(--spc-brand-400));
+  --spc-accent-ink: rgb(var(--spc-brand-300));
+  --spc-accent-tint: rgb(var(--spc-brand-400) / 0.14);
+  --spc-leaf: rgb(var(--spc-brand-400));
+  --spc-primary: rgb(var(--spc-brand-400));
   --spc-on-primary: var(--spc-ink-950);
-  --spc-success: #3ccb7f;
-  --spc-success-tint: rgba(60, 203, 127, 0.14);
+  --spc-success: rgb(var(--spc-brand-400));
+  --spc-success-tint: rgb(var(--spc-brand-400) / 0.14);
   --spc-warning: #f5b544;
   --spc-warning-tint: rgba(245, 181, 68, 0.14);
   --spc-danger: #ff6b6f;
   --spc-danger-tint: rgba(255, 107, 111, 0.14);
-  --spc-glass: rgba(24, 28, 36, 0.58);
-  --spc-glass-strong: rgba(24, 28, 36, 0.82);
+  --spc-glass: rgba(28, 28, 28, 0.7);
+  --spc-glass-strong: rgba(28, 28, 28, 0.88);
   --spc-glass-edge: rgba(255, 255, 255, 0.08);
   --spc-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --spc-atmo-a: rgb(var(--spc-azure-500) / 0.22);
-  --spc-atmo-b: rgba(56, 189, 248, 0.14);
-  --spc-atmo-c: rgba(251, 146, 60, 0.10);
-  --spc-prism-soft: linear-gradient(135deg, rgb(var(--spc-azure-500) / 0.18) 0%, rgba(56, 189, 248, 0.12) 55%, rgba(251, 146, 60, 0.10) 100%);
+  --spc-prism-soft: rgb(var(--spc-brand-400) / 0.12);
   --spc-e1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.6);
   --spc-e2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -18px rgba(0, 0, 0, 0.75);
   --spc-e3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 64px -22px rgba(0, 0, 0, 0.85);
@@ -174,3 +175,22 @@
 @media (prefers-reduced-transparency: reduce) {
   .spc-glass { background: var(--spc-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ── Pathy Prism orb ──────────────────────────────────────────────────── */
+.pathy-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--spc-prism);
+  box-shadow: inset 0 0 0 var(--orb-ring, 3px) rgba(255, 255, 255, 0.55), 0 4px 12px -4px rgb(var(--spc-brand-700) / 0.45);
+}
+.pathy-orb::after {
+  content: "";
+  position: absolute; inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%);
+}
+.pathy-orb--thinking { animation: pathy-orb-spin 2.4s linear infinite; }
+@keyframes pathy-orb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pathy-orb--thinking { animation: none; } }

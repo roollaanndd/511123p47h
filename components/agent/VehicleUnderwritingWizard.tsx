@@ -193,9 +193,9 @@ function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
 
 const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => {
   const colors: Record<Zone, string> = {
-    1: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
-    2: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
-    3: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    1: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
+    2: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
+    3: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
   };
   return (
     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${colors[zone]}`}>
@@ -217,7 +217,7 @@ const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-2 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-ds-green text-xs sm:text-sm transition';
+  'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-2 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm transition';
 
 const PrimaryBtn: React.FC<{
   children: React.ReactNode;
@@ -229,7 +229,7 @@ const PrimaryBtn: React.FC<{
     type={type}
     onClick={onClick}
     disabled={disabled}
-    className="bg-ds-green hover:bg-ds-green-dk disabled:opacity-40 text-ds-on-green rounded-xl font-black uppercase tracking-widest px-5 py-2.5 transition text-xs"
+    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-black uppercase tracking-widest px-5 py-2.5 transition text-xs"
   >
     {children}
   </button>
@@ -882,7 +882,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 onClick={() => handleSwitchVehicleType(type)}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-black transition-all ${
                   active
-                    ? 'bg-emerald-700 text-white shadow-sm'
+                    ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
                 }`}
               >
@@ -913,8 +913,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </StepInfoDrawer>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-500/30 dark:bg-emerald-950/30">
-            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 min-w-0">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/5">
+            <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300 min-w-0">
               <CheckCircle className="h-4 w-4 shrink-0" />
               <p className="text-2xs font-bold truncate">
                 Data kendaraan sudah terisi dari Penawaran. Lengkapi plat, rangka & mesin.
@@ -923,7 +923,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setShowStnkCard(true)}
-              className="shrink-0 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-2xs font-bold text-emerald-700 dark:border-emerald-500/40 dark:bg-transparent dark:text-emerald-300"
+              className="shrink-0 rounded-lg border border-brand-300 bg-white px-2.5 py-1 text-2xs font-bold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
             >
               Pindai STNK
             </button>
@@ -954,7 +954,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   allowCustom
                 />
                 {autoValue && autoValue > 0 && (
-                  <p className="text-[11px] text-ds-green dark:text-emerald-400 font-bold mt-0.5 truncate">
+                  <p className="text-[11px] text-brand-700 dark:text-brand-300 font-bold mt-0.5 truncate">
                     Pasar: Rp {autoValue.toLocaleString('id-ID')}
                   </p>
                 )}
@@ -1020,7 +1020,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     placeholder="XYZ"
                   />
                   {vehicleDetails.plateCode && (
-                    <span className="hidden sm:inline text-[11px] font-bold text-emerald-700 dark:text-emerald-400 ml-1 truncate">
+                    <span className="hidden sm:inline text-[11px] font-bold text-brand-700 dark:text-brand-300 ml-1 truncate">
                       Zona {getZone(PLATE_CODES.find(p => p.code === vehicleDetails.plateCode)?.province ?? '')}
                     </span>
                   )}
@@ -1109,7 +1109,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
-                      className="text-[11px] font-black text-ds-green dark:text-emerald-400 uppercase hover:underline"
+                      className="text-[11px] font-black text-brand-700 dark:text-brand-300 uppercase hover:underline"
                     >
                       Pasar Rp {(dbVal / 1_000_000).toFixed(0)}jt
                     </button>
@@ -1146,11 +1146,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onClick={() => setCoverageType(ct)}
                   className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
                     coverageType === ct
-                      ? 'border-ds-green bg-ds-green/10 shadow-xs'
-                      : 'border-slate-200 dark:border-white/10 hover:border-ds-green'
+                      ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15 shadow-xs'
+                      : 'border-slate-200 dark:border-white/10 hover:border-brand-300'
                   }`}
                 >
-                  <p className={`font-black text-xs ${coverageType === ct ? 'text-ds-green' : 'text-slate-700 dark:text-slate-200'}`}>
+                  <p className={`font-black text-xs ${coverageType === ct ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-200'}`}>
                     {ct === 'COMPREHENSIVE' ? 'All Risk (Komprehensif)' : 'TLO (Total Loss)'}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
@@ -1185,8 +1185,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
                       className={`rounded-xl border px-2.5 py-2 text-left transition ${
                         active
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
+                          ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950'
+                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
                       }`}
                     >
                       <p className="text-xs font-bold leading-tight">{label}</p>
@@ -1245,7 +1245,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </strong>{' '}
           ({vehicleDetails.make} {vehicleDetails.model} {vehicleDetails.year}).
         </p>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-2xs font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
           <ShieldCheck size={12} /> 1-Tap Lanjut
         </span>
       </div>
@@ -1258,7 +1258,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
       {loadingProducts ? (
         <div className="space-y-2">
-          <p className="text-2xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+          <p className="text-2xs font-semibold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
             <Sparkles size={13} className="animate-pulse" />
             Mencari mitra asuransi terbaik sesuai profil kendaraan…
           </p>
@@ -1286,14 +1286,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 aria-pressed={selected}
                 whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                 onClick={() => handleSelectInsurer(p)}
-                className={`group relative text-left rounded-xl border p-3.5 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`group relative text-left rounded-xl border p-3.5 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   selected
-                    ? 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/20 dark:bg-emerald-500/10'
-                    : 'border-slate-200 bg-white hover:border-emerald-400 hover:shadow-xs dark:border-white/10 dark:bg-white/[0.03]'
+                    ? 'border-brand-500 bg-brand-50/70 shadow-sm ring-2 ring-brand-500/20 dark:bg-brand-500/15'
+                    : 'border-slate-200 bg-white hover:border-brand-300 hover:shadow-xs dark:border-white/10 dark:bg-white/[0.03]'
                 }`}
               >
                 {selected && (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold text-white">
                     <CheckCircle size={11} /> Dipilih
                   </span>
                 )}
@@ -1309,14 +1309,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     )}
                   </span>
                   <div className="min-w-0">
-                    <p className={`font-black text-xs sm:text-sm truncate ${selected ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'}`}>
+                    <p className={`font-black text-xs sm:text-sm truncate ${selected ? 'text-brand-700 dark:text-brand-300' : 'text-slate-800 dark:text-slate-100'}`}>
                       {p.insurer_name ?? p.insurer_code}
                     </p>
                     <div className="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">
                       <Star size={11} className="fill-amber-400 text-amber-400" />
                       <span className="font-bold">{p.rating ? `${p.rating}/5` : '—'}</span>
                       {(p as any).is_recommended === true && (
-                        <span className="text-emerald-700 dark:text-emerald-300">· Rekomendasi</span>
+                        <span className="text-brand-700 dark:text-brand-300">· Rekomendasi</span>
                       )}
                     </div>
                   </div>
@@ -1354,11 +1354,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const score = aiResult?.score ?? 0;
     const scoreBadge =
       score >= 80
-        ? { label: 'LAYAK', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
+        ? { label: 'LAYAK', cls: 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' }
         : score >= 60
         ? { label: 'PERLU REVIEW', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
         : { label: 'TIDAK MEMENUHI SYARAT', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-    const scoreColor = score >= 80 ? 'text-ds-green' : score >= 60 ? 'text-ds-amber' : 'text-rose-500';
+    const scoreColor = score >= 80 ? 'text-green-600 dark:text-green-400' : score >= 60 ? 'text-ds-amber' : 'text-rose-500';
 
     return (
       <div className="space-y-3">
@@ -1369,7 +1369,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <ul className="flex flex-col gap-1.5 pt-1">
             {PHOTO_GUIDELINES.map((g, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                <CheckCircle className="w-3.5 h-3.5 text-ds-green flex-shrink-0 mt-0.5" />
+                <CheckCircle className="w-3.5 h-3.5 text-brand-500 flex-shrink-0 mt-0.5" />
                 {g}
               </li>
             ))}
@@ -1379,7 +1379,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         <SectionCard>
           <div className="flex items-center justify-between mb-2.5">
             <p className="text-2xs font-black uppercase text-slate-500 tracking-wider">Foto Kendaraan</p>
-            <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500'}`}>
+            <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' : 'bg-slate-100 text-slate-500'}`}>
               {photoCount}/5 foto
             </span>
           </div>
@@ -1398,8 +1398,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     preview
                       ? isInvalid
                         ? 'border-rose-400 border-solid'
-                        : 'border-emerald-400 border-solid bg-emerald-500/5'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] hover:border-emerald-400'
+                        : 'border-brand-400 border-solid bg-brand-500/5'
+                      : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] hover:border-brand-300'
                   }`}
                 >
                   {preview ? (
@@ -1417,7 +1417,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         </div>
                       )}
                       {isValid && (
-                        <div className="absolute top-1.5 right-1.5 bg-emerald-500 rounded-full p-0.5 z-10">
+                        <div className="absolute top-1.5 right-1.5 bg-green-600 rounded-full p-0.5 z-10">
                           <CheckCircle className="w-3 h-3 text-white" />
                         </div>
                       )}
@@ -1437,8 +1437,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     </>
                   ) : (
                     <label className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer p-2 text-center active:scale-95 transition-transform">
-                      <Upload className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                      <span className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-300 group-hover:text-ds-green">{slot.label}</span>
+                      <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
+                      <span className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-300 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1460,7 +1460,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <div className="mt-3">
               {aiScoring ? (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-300">
+                  <div className="flex items-center justify-center gap-2 text-brand-700 dark:text-brand-300">
                     <Sparkles className="w-4 h-4 animate-pulse" />
                     <p className="text-xs font-bold">Pathy AI sedang memeriksa kondisi bodi & keaslian foto…</p>
                   </div>
@@ -1608,7 +1608,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         <SectionCard className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <User size={15} className="text-ds-green" />
+              <User size={15} className="text-slate-500 dark:text-slate-400" />
               <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 Data Pemegang Polis
               </p>
@@ -1620,7 +1620,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   setSelectedClient(null);
                   setCustomerInput({ name: '', phone: '', ktp: '' });
                 }}
-                className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="text-[11px] font-bold text-brand-700 dark:text-brand-300 hover:underline"
               >
                 Klien CRM terpilih · Ganti
               </button>
@@ -1640,9 +1640,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     type="button"
                     whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                     onClick={() => handleSelectCrmClient(c)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
                   >
-                    <span className="w-4 h-4 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-black">
+                    <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-[10px] font-black">
                       {c.name.charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate max-w-[130px]">{c.name}</span>
@@ -1697,7 +1697,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </div>
 
-          <p className="text-2xs text-ds-green font-semibold flex items-center gap-1.5">
+          <p className="text-2xs text-green-600 dark:text-green-400 font-semibold flex items-center gap-1.5">
             <CheckCircle className="w-3.5 h-3.5 shrink-0" />
             {selectedClient
               ? 'Terhubung dengan data CRM Anda — siap terbitkan polis.'
@@ -1708,11 +1708,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         {/* Compact Total + Agent Earnings Hero */}
         <SectionCard className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 bg-ds-green/10 text-ds-green-dk dark:text-ds-green font-bold text-2xs px-2.5 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200 font-bold text-2xs px-2.5 py-0.5 rounded-full">
               <FileText className="w-3 h-3" /> {code} — {name}
             </span>
             {selectedInsurerProduct && (
-              <span className="inline-flex items-center bg-emerald-500/10 text-ds-green dark:text-emerald-400 font-bold text-2xs px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold text-2xs px-2.5 py-0.5 rounded-full">
                 {selectedInsurerProduct.insurer_name ?? selectedInsurerProduct.insurer_code}
               </span>
             )}
@@ -1728,7 +1728,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 {formatIDR(grandTotal)}
               </p>
               {discountRate > 0 && (
-                <p className="text-2xs text-emerald-700 font-bold">
+                <p className="text-2xs text-brand-700 dark:text-brand-300 font-bold">
                   Net Premi Klien: {formatIDR(netPrem)} (Diskon {(discountRate * 100).toFixed(1)}%)
                 </p>
               )}
@@ -1740,9 +1740,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-emerald-50 dark:bg-emerald-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black uppercase text-ds-green">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
-              <span className="text-sm font-black text-ds-green dark:text-emerald-400 tabular-nums">{formatIDR(commAmt)}</span>
+            <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span className="text-2xs font-black uppercase text-green-600 dark:text-green-400">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
+              <span className="text-sm font-black text-green-600 dark:text-green-400 tabular-nums">{formatIDR(commAmt)}</span>
             </div>
             <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
               <span className="text-2xs font-black uppercase text-ds-amber">Reward Koin</span>
@@ -1769,10 +1769,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryMethod(opt.id)}
                   className={`rounded-xl border-2 p-2.5 text-left transition ${
-                    active ? 'border-ds-green bg-ds-green/10' : 'border-slate-200 dark:border-white/10'
+                    active ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10'
                   }`}
                 >
-                  <Icon size={15} className={active ? 'text-ds-green' : 'text-slate-400'} />
+                  <Icon size={15} className={active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400'} />
                   <p className="text-xs font-black text-slate-800 dark:text-white mt-1 leading-tight">{opt.label}</p>
                   <p className="text-[11px] text-slate-400">{opt.sub}</p>
                 </motion.button>
@@ -1790,7 +1790,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onClick={() => setDeliveryRegion(r)}
                   className={`py-2 rounded-xl border text-2xs font-black uppercase tracking-wider transition ${
                     deliveryRegion === r
-                      ? 'border-ds-green bg-ds-green/10 text-ds-green-dk dark:text-ds-green'
+                      ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
                       : 'border-slate-200 dark:border-white/10 text-slate-400'
                   }`}
                 >
@@ -1884,7 +1884,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     <div className="flex flex-col items-center gap-4 py-2">
       {submitting && (
         <SectionCard className="w-full space-y-3">
-          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
             <Sparkles className="w-4 h-4 animate-pulse" />
             <p className="text-xs font-bold">Mengajukan order & mengarsipkan foto survei…</p>
           </div>
@@ -1903,7 +1903,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
       {!submitting && orderNumber && (
         <SectionCard className="w-full max-w-md text-center space-y-4">
-          <CheckCircle className="w-14 h-14 text-ds-green mx-auto" />
+          <CheckCircle className="w-14 h-14 text-green-600 dark:text-green-400 mx-auto" />
           <div>
             <h3 className="text-lg font-black text-slate-800 dark:text-white">Order Berhasil Diajukan!</h3>
             <p className="text-slate-400 text-xs mt-1">
@@ -1912,7 +1912,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
           <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-5 py-3">
             <p className="text-2xs text-slate-400 uppercase tracking-widest">Nomor Order</p>
-            <p className="text-xl font-black text-ds-green mt-0.5">{orderNumber}</p>
+            <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{orderNumber}</p>
           </div>
 
           {needsManualReview ? (
@@ -1936,9 +1936,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               {payError && <p className="text-xs text-rose-500">{payError}</p>}
             </div>
           ) : (
-            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl text-center space-y-2.5">
-              <CheckCircle className="w-7 h-7 text-ds-green mx-auto" />
-              <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">Invoice Pembayaran Siap</p>
+            <div className="p-3.5 bg-white border border-slate-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
+              <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto" />
+              <p className="text-xs font-bold text-green-600 dark:text-green-400">Invoice Pembayaran Siap</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
                 <button
                   type="button"
@@ -1946,7 +1946,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     const safe = safeAgentUrl(invoiceUrl);
                     if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition"
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 text-xs font-bold hover:bg-brand-800 dark:hover:bg-brand-300 transition"
                 >
                   Buka Link Pembayaran
                 </button>
@@ -1954,7 +1954,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   href={buildPaymentShareWaUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-bold hover:bg-slate-50 dark:hover:bg-white/10 transition"
                 >
                   <Send size={13} /> Kirim Link via WA
                 </a>

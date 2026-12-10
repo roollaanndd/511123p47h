@@ -53,11 +53,11 @@ module.exports = {
         'ds-amber-on-dark': 'var(--ds-amber-on-dark)',
       },
       colors: {
-        // SurePath Clear (design system v3, docs/DESIGN_SYSTEM.md): the single
-        // accent, driven by CSS variables in src/styles/sp-clear.css so alpha
-        // modifiers work (bg-azure-500/10). Brand action buttons use ink, not azure.
-        azure: Object.fromEntries(
-          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(n => [n, `rgb(var(--spc-azure-${n}) / <alpha-value>)`]),
+        // SurePath Clear (design system v3, docs/DESIGN_SYSTEM.md): the logo
+        // green, driven by CSS variables in src/styles/sp-clear.css so alpha
+        // modifiers work (bg-brand-500/10). 700 = logo forest green (primary).
+        brand: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(n => [n, `rgb(var(--spc-brand-${n}) / <alpha-value>)`]),
         ),
         'hero-bg':      'hsl(0 0% 8%)',
         'nav-button':   'hsl(0 0% 18%)',
@@ -77,12 +77,6 @@ module.exports = {
           500: '#f97316',
           600: '#ea580c',
           700: '#c2410c',
-        },
-        brand: {
-          50:  '#ecfccb',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
         },
         'sp-emerald': {
           50:  '#ecfdf5',
