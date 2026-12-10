@@ -35,8 +35,9 @@ import {
   VEHICLE_BRANDS, getModelsForBrand, getMarketValue, getMarketValueForYear,
   MOTO_BRANDS, getModelsForMotoBrand, getMarketValueForMoto, getMarketValueForMotoYear,
 } from '../../services/vehicleDatabase';
-import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
+import { AgArt, type AgArtName } from './ui/art';
+import type { AgTone } from './ui/kit';
 
 export type AgentJourneyIntent = 'calculator' | 'quote' | 'buy';
 
@@ -77,12 +78,15 @@ interface TravelInputs { destination: string; startDate: string; endDate: string
 interface PAInputs { category: 'GENERAL' | 'STUDENT'; plan: 'BASIC' | 'PREMIUM' | 'ELITE'; }
 interface MPARInputs { category: 'ELECTRONIC' | 'GADGET'; itemName: string; price: number; period: 6 | 12; }
 
-const PRODUCTS: { type: ProductType; icon: React.ElementType; color: string; bgColor: string; enLabel: string; idLabel: string; enDesc: string; idDesc: string; ojk?: boolean }[] = [
-  { type: 'CAR',        icon: moduleIcon('car_protection'),        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
-  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'),       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
-  { type: 'TRAVEL',     icon: moduleIcon('travel_safe'),      color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white', enLabel: 'Travel Insurance',    idLabel: 'Asuransi Perjalanan',  enDesc: 'Domestic & International',        idDesc: 'Domestik & Internasional' },
-  { type: 'PA',         icon: moduleIcon('personal_safety'),     color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',  enLabel: 'Personal Accident',   idLabel: 'Kecelakaan Diri',      enDesc: 'General & Student Plans',         idDesc: 'Umum & Pelajar' },
-  { type: 'MPAR',       icon: moduleIcon('item_shield'), color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',   enLabel: 'Gadget / MPAR',       idLabel: 'Gadget / MPAR',        enDesc: 'Electronics & Gadgets',           idDesc: 'Elektronik & Gadget' },
+// managedId: id Icon Manager admin, gambar unggahan admin menggantikan ilustrasi.
+const PRODUCT_MANAGED_ID: Record<ProductType, string> = { CAR: 'car_protection', MOTORCYCLE: 'moto_protection', TRAVEL: 'travel_safe', PA: 'personal_safety', MPAR: 'item_shield' };
+
+const PRODUCTS: { type: ProductType; icon: React.ElementType; art: AgArtName; tone: AgTone; color: string; bgColor: string; enLabel: string; idLabel: string; enDesc: string; idDesc: string; ojk?: boolean }[] = [
+  { type: 'CAR',        icon: moduleIcon('car_protection'), art: 'product-car', tone: 'forest',        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
+  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'), art: 'product-motor', tone: 'sun',       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
+  { type: 'TRAVEL',     icon: moduleIcon('travel_safe'), art: 'product-travel', tone: 'jade',      color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white', enLabel: 'Travel Insurance',    idLabel: 'Asuransi Perjalanan',  enDesc: 'Domestic & International',        idDesc: 'Domestik & Internasional' },
+  { type: 'PA',         icon: moduleIcon('personal_safety'), art: 'product-pa', tone: 'clay',     color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',  enLabel: 'Personal Accident',   idLabel: 'Kecelakaan Diri',      enDesc: 'General & Student Plans',         idDesc: 'Umum & Pelajar' },
+  { type: 'MPAR',       icon: moduleIcon('item_shield'), art: 'product-gadget', tone: 'plum', color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',   enLabel: 'Gadget / MPAR',       idLabel: 'Gadget / MPAR',        enDesc: 'Electronics & Gadgets',           idDesc: 'Elektronik & Gadget' },
 ];
 
 const calcPremium = (product: ProductType, inputs: any, addonState?: AddonState): number => {
@@ -985,7 +989,6 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {PRODUCTS.map(p => {
-              const Icon = p.icon;
               return (
                 <motion.button
                   key={p.type}
@@ -1006,9 +1009,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   }}
                   className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
                 >
-                  <div className={`w-10 h-10 ${p.bgColor} rounded-xl flex items-center justify-center mb-2`}>
-                    <Icon size={28} />
-                  </div>
+                  <span className="ag-qb-art mb-2" data-tone={p.tone}>
+                    <AgArt name={p.art} width={48} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                  </span>
                   <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                     {lang === Language.EN ? p.enLabel : p.idLabel}
                   </p>
@@ -1024,9 +1027,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               onClick={() => { setProduct(null); setActiveProduct('life'); }}
               className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
             >
-              <div className="w-10 h-10 bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white rounded-xl flex items-center justify-center mb-2">
-                <ModuleIcon id="family_health" size={28} />
-              </div>
+              <span className="ag-qb-art mb-2" data-tone="leaf">
+                <AgArt name="product-life" width={48} managedId="family_health" />
+              </span>
               <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                 {lang === Language.EN ? 'Life Insurance' : 'Asuransi Jiwa'}
               </p>
@@ -1063,7 +1066,6 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           {step === 'product' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {PRODUCTS.map(p => {
-                const Icon = p.icon;
                 const active = product === p.type;
                 return (
                   <motion.button
@@ -1090,9 +1092,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 hover:border-brand-300'
                     }`}
                   >
-                    <div className={`w-10 h-10 ${p.bgColor} rounded-xl flex items-center justify-center mb-2`}>
-                      <Icon size={28} />
-                    </div>
+                    <span className="ag-qb-art mb-2" data-tone={p.tone}>
+                      <AgArt name={p.art} width={48} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                    </span>
                     <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
                       {lang === Language.EN ? p.enLabel : p.idLabel}
                     </p>

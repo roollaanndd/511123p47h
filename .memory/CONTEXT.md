@@ -1,5 +1,26 @@
 # SurePath Session Context
-**Updated:** 2026-11-23 (gerbang Perjanjian Mitra: hanya untuk AGENT, tidak diulang bila sudah setuju)
+**Updated:** 2026-12-10 (v2.15.0 penyegaran visual Apps Mitra: pita latar, ilustrasi SVG, nada kategori)
+
+## 10 Des 2026 — v2.15.0 penyegaran visual Apps Mitra ("Terrace")
+
+Permintaan owner: tampilan lebih kaya, premium, hierarki jelas, latar tidak polos
+(pola Gojek/DANA), mulai dari ilustrasi dan aset; fokus seluruh layar Apps Mitra.
+
+- **Aset**: 19 SVG di `public/art/agent/` dari `scripts/art/build-agent-art.mjs`
+  (jalankan ulang setelah mengubah gambar). Komponen `AgArt` (`components/agent/ui/art.tsx`)
+  menerima `managedId` sehingga unggahan Icon Manager admin tetap menang.
+- **Latar & nada**: `src/styles/agent-terrace.css` (diimpor terakhir di AgentPortal).
+  Kanvas `#F5F5F3`, pita hutan di Beranda/Profil, pita muda bernada per layar.
+  Keputusan lama "latar tetap putih" sengaja diganti; R8 di `AGENT_APP_STANDARD.md` diperbarui.
+- **Komponen**: `AgTile` terima `tone`/`solid`, `AgRow` terima `tone`, `AgEmpty` terima `art`;
+  `AgentHero` kini kartu bernada (`forest|night|jade|plum|sun|clay`).
+- Dokumen lead: `docs/design/AGENT_VISUAL_REFRESH.md` (audit, inventaris aset, fase 2).
+- **Backlog**: "Estimasi GWP" = komisi×8 (angka karangan, perlu keputusan owner);
+  `AgentOrderStatus` crash pada status tak dikenal; 18 pemakaian `bg-ds-card2/NN` tidak
+  dihasilkan Tailwind (mode gelap jadi putih); aset fase 2 (onboarding, lencana tier, notifikasi).
+- Lingkungan cloud: `cdn.sheetjs.com` diblokir proxy, jadi `xlsx` tidak bisa dipasang;
+  10 uji Excel B2B gagal hanya karena itu.
+
 
 ## 23 Nov 2026 — Perjanjian Mitra muncul di admin & diulang setelah ditandatangani
 

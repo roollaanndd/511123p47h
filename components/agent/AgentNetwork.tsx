@@ -12,7 +12,8 @@ import {
   type SpAgentTier,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotNetwork } from './AgentArt';
+import { AgentArtKeyframes, AgentHero } from './AgentArt';
+import { AgArt } from './ui/art';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -159,7 +160,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       <AgentHero
         title={t('Partner Network', 'Jaringan Mitra')}
         subtitle={t('Grow your team and earn override commission.', 'Kembangkan tim Anda dan dapatkan komisi override.')}
-        art={<SpotNetwork size={80} />}
+        art={<AgArt name="hero-network" width={156} className="ag-herocard__art" />}
+        tone="forest"
       />
 
       {/* ── My Tier Card ─────────────────────────────────────────────────── */}

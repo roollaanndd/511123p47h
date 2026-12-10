@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import HeroArt from '../shared/HeroArt';
-import { HeartPop, GrowToScreen, originFromElement, AnimatedIcon, type GrowOrigin } from '../ui';
-import { Eye, EyeOff, ArrowRight, Wallet, Sparkles } from 'lucide-react';
+import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
+import { Eye, EyeOff, ArrowRight, Wallet } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -12,8 +11,9 @@ import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import {
   AgGlass, AgSection, AgButton, AgChip, AgTile, AgRow, AgEmpty, AgCountUp, AgIcon, triggerAgRipple,
-  type AgIconName, type AgChipTone,
+  type AgIconName, type AgChipTone, type AgTone,
 } from './ui/kit';
+import { AgArt, type AgArtName } from './ui/art';
 
 interface Props {
   agent: any;
@@ -27,12 +27,12 @@ interface Props {
   walletBalance: number | null;
 }
 
-/* ─── Beranda Mitra — SurePath Clear (design system v3, v2.10.0) ────────────
+/* ─── Beranda Mitra — lapisan Terrace (v2.15.0) ─────────────────────────────
  *
- * Satu kartu angka (saldo + komisi bulan ini) dengan dua aksi, empat pintasan
- * bundar, kartu Pathy berorb Prism, rel produk, dua ubin kinerja, kisi fitur
- * monokrom, lalu promo, perpanjangan, dan komisi terbaru. Netral dulu: warna
- * hanya untuk status (naik/turun, lunas/menunggu) dan aksen fokus.
+ * Pola DANA/Gojek: pita hutan di kepala, kartu saldo putih menumpang di
+ * atasnya, rel produk berilustrasi dengan nada per produk, pintasan dan fitur
+ * berwarna, banner hangat untuk edukasi komisi. Urutan blok mengikuti
+ * docs/design/AGENT_APP_STANDARD.md §3.
  */
 
 const HIDE_BALANCE_KEY = 'sp_agent_hide_balance';
@@ -90,47 +90,50 @@ const AgentHome: React.FC<Props> = ({
   };
   const productLabel: Record<string, string> = {
     CAR: t('Auto', 'Mobil'),
+    MOTORCYCLE: t('Motorcycle', 'Motor'),
     TRAVEL: t('Travel', 'Perjalanan'),
     PA: t('Personal Acc.', 'Kecelakaan Diri'),
     MPAR: t('Gadget', 'Gadget'),
   };
-  const productIcon: Record<string, AgIconName> = { CAR: 'car', TRAVEL: 'travel', PA: 'health', MPAR: 'gadget' };
+  const productIcon: Record<string, AgIconName> = { CAR: 'car', MOTORCYCLE: 'motor', TRAVEL: 'travel', PA: 'health', MPAR: 'gadget' };
+  const productTone: Record<string, AgTone> = { CAR: 'forest', MOTORCYCLE: 'sun', TRAVEL: 'jade', PA: 'clay', MPAR: 'plum' };
 
+  // Tanpa angka statistik: tip ini tampil sebagai saran, bukan klaim riset.
   const salesTips = [
-    t('Clients who buy Travel insurance are 3× more likely to add a PA policy within 6 months.', 'Klien Travel 3× lebih mungkin menambah polis PA dalam 6 bulan. Follow up sekarang.'),
-    t('Follow up with a prospect within 24 hours to increase conversion by 60%.', 'Follow-up dalam 24 jam menaikkan konversi 60%. Hubungi 3 prospek hari ini.'),
-    t('Referrals close 4× faster than cold leads. Ask every happy client for one.', 'Referral 4× lebih cepat closing. Minta referensi dari setiap klien yang puas.'),
-    t('Cross-selling MPAR to car insurance clients adds avg Rp 90k commission per deal.', 'Cross-sell MPAR ke klien asuransi mobil menambah komisi rata-rata Rp 90rb per deal.'),
+    t('Travel clients often need personal accident cover too. Offer it at your next follow-up.', 'Klien Perjalanan sering butuh proteksi Kecelakaan Diri juga. Tawarkan saat follow-up berikutnya.'),
+    t('Contact new prospects within 24 hours, while your quote is still fresh.', 'Hubungi prospek baru dalam 24 jam, selagi penawaranmu masih mereka ingat.'),
+    t('Ask every satisfied client for a referral. Their friends trust them more than an ad.', 'Minta referensi dari klien yang puas. Kenalan mereka lebih percaya pada rekomendasi teman.'),
+    t('Offer gadget cover to your car insurance clients as an add-on.', 'Tawarkan proteksi Gadget ke klien asuransi mobil sebagai tambahan.'),
   ];
   const dailyTip = salesTips[new Date().getDate() % salesTips.length];
   const dailyContactGoal = 3;
 
   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
 
-  const shortcuts: Array<{ id: string; label: string; icon: AgIconName; managedId: string; target: string }> = [
-    { id: 'calc',       label: t('OJK calculator', 'Kalkulator'), icon: 'calculator', managedId: 'ojk_rates',   target: 'quotes:calc' },
-    { id: 'quote',      label: t('PDF quote', 'Kutipan PDF'),     icon: 'quote',      managedId: 'quotes',      target: 'quotes:quote' },
-    { id: 'commission', label: t('Commission', 'Komisi'),         icon: 'commission', managedId: 'commission',  target: 'commission' },
-    { id: 'rank',       label: t('Ranking', 'Peringkat'),         icon: 'rank',       managedId: 'leaderboard', target: 'leaderboard' },
+  const shortcuts: Array<{ id: string; label: string; icon: AgIconName; managedId: string; target: string; tone: AgTone }> = [
+    { id: 'calc',       label: t('OJK calculator', 'Kalkulator'), icon: 'calculator', managedId: 'ojk_rates',   target: 'quotes:calc',  tone: 'jade' },
+    { id: 'quote',      label: t('PDF quote', 'Kutipan PDF'),     icon: 'quote',      managedId: 'quotes',      target: 'quotes:quote', tone: 'clay' },
+    { id: 'commission', label: t('Commission', 'Komisi'),         icon: 'commission', managedId: 'commission',  target: 'commission',   tone: 'forest' },
+    { id: 'rank',       label: t('Ranking', 'Peringkat'),         icon: 'rank',       managedId: 'leaderboard', target: 'leaderboard',  tone: 'sun' },
   ];
 
-  const products: Array<{ id: string; productCode: string; icon: AgIconName; managedId: string; title: string; note: string }> = [
-    { id: 'car',    productCode: 'CAR',        icon: 'car',    managedId: 'car_protection',  title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
-    { id: 'motor',  productCode: 'MOTORCYCLE', icon: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
-    { id: 'travel', productCode: 'TRAVEL',     icon: 'travel', managedId: 'travel_safe',     title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
-    { id: 'pa',     productCode: 'PA',         icon: 'health', managedId: 'personal_safety', title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
-    { id: 'gadget', productCode: 'MPAR',       icon: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
+  const products: Array<{ id: string; productCode: string; art: AgArtName; managedId: string; tone: AgTone; title: string; note: string }> = [
+    { id: 'car',    productCode: 'CAR',        art: 'product-car', managedId: 'car_protection',    tone: 'forest', title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
+    { id: 'motor',  productCode: 'MOTORCYCLE', art: 'product-motor', managedId: 'moto_protection',  tone: 'sun',    title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
+    { id: 'travel', productCode: 'TRAVEL',     art: 'product-travel', managedId: 'travel_safe', tone: 'jade',   title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
+    { id: 'pa',     productCode: 'PA',         art: 'product-pa', managedId: 'personal_safety',     tone: 'clay',   title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
+    { id: 'gadget', productCode: 'MPAR',       art: 'product-gadget', managedId: 'item_shield', tone: 'plum',   title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
   ];
 
-  const features: Array<{ id: string; label: string; icon: AgIconName }> = [
-    { id: 'policy',       label: t('Policies', 'Polis'),          icon: 'policy' },
-    { id: 'clients',      label: t('Clients', 'Klien'),           icon: 'clients' },
-    { id: 'claims',       label: t('Claims', 'Klaim'),            icon: 'claims' },
-    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   icon: 'renewals' },
-    { id: 'network',      label: t('Network', 'Jaringan'),        icon: 'network' },
-    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements' },
-    { id: 'wallet',       label: t('Withdraw', 'Tarik dana'),     icon: 'withdraw' },
-    { id: 'quotes',       label: t('Quote', 'Penawaran'),         icon: 'quote' },
+  const features: Array<{ id: string; label: string; icon: AgIconName; tone: AgTone }> = [
+    { id: 'policy',       label: t('Policies', 'Polis'),          icon: 'policy',       tone: 'forest' },
+    { id: 'clients',      label: t('Clients', 'Klien'),           icon: 'clients',      tone: 'jade' },
+    { id: 'claims',       label: t('Claims', 'Klaim'),            icon: 'claims',       tone: 'clay' },
+    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   icon: 'renewals',     tone: 'sun' },
+    { id: 'network',      label: t('Network', 'Jaringan'),        icon: 'network',      tone: 'leaf' },
+    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', tone: 'plum' },
+    { id: 'wallet',       label: t('Withdraw', 'Tarik dana'),     icon: 'withdraw',     tone: 'forest' },
+    { id: 'quotes',       label: t('Quote', 'Penawaran'),         icon: 'quote',        tone: 'jade' },
   ];
 
   // Lencana komisi di kartu produk memakai rata-rata riil mitra sendiri (komisi ÷ premi
@@ -155,10 +158,11 @@ const AgentHome: React.FC<Props> = ({
   const monthCommission = stats.totalCommissionMonth ?? 0;
 
   return (
-    <div className="space-y-7 pb-6 pt-2">
+    <div className="space-y-7 pb-6 pt-1">
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
+          <span aria-hidden="true" className="ag-hero__deco" />
           <div className="flex items-center justify-between gap-2">
             <p className="ag-eyebrow">{t('Wallet balance', 'Saldo dompet')}</p>
             <button
@@ -225,23 +229,23 @@ const AgentHome: React.FC<Props> = ({
 
       {/* ── Jual sekarang: rel produk ─────────────────────────────────────── */}
       <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={3}>
-        <div className="flex gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity' }}>
+        <div className="flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity', scrollPaddingInline: '1rem' }}>
           {products.map(p => (
-            <AgGlass
+            <button
               key={p.id}
-              strong
-              onClick={() => onNavigate(`quotes:${p.productCode}`)}
-              ariaLabel={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
-              className="!w-[8.5rem] shrink-0 p-3.5"
-              style={{ scrollSnapAlign: 'start' }}
+              type="button"
+              data-tone={p.tone}
+              onClick={(e) => { triggerAgRipple(e); onNavigate(`quotes:${p.productCode}`); }}
+              aria-label={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
+              className="ag-prod ag-press ag-ripple"
             >
-              <AgTile icon={p.icon} size={40} iconSize={20} managedId={p.managedId} />
-              <span className="mt-3 block text-[0.9375rem] font-semibold" style={{ color: 'var(--spc-text)' }}>{p.title}</span>
-              <span className="ag-caption mt-0.5 block leading-snug">{p.note}</span>
+              <AgArt name={p.art} width={76} managedId={p.managedId} className="ag-prod__art" />
+              <span className="ag-prod__title">{p.title}</span>
+              <span className="ag-prod__note">{p.note}</span>
               {ownRateByProduct[p.productCode] !== undefined && (
                 <AgChip tone="spark" className="mt-2">{t('Your avg', 'Rata-rata Anda')} {ownRateByProduct[p.productCode]}%</AgChip>
               )}
-            </AgGlass>
+            </button>
           ))}
         </div>
       </AgSection>
@@ -286,23 +290,28 @@ const AgentHome: React.FC<Props> = ({
             onClick={(e) => { triggerAgRipple(e); onNavigate(s.target); }}
             className="ag-press flex flex-col items-center gap-2 rounded-2xl py-1"
           >
-            <span className="ag-glass grid h-14 w-14 place-items-center !rounded-full" style={{ color: 'var(--spc-text)' }}>
-              <AgIcon name={s.icon} size={22} strokeWidth={1.75} managedId={s.managedId} />
-            </span>
-            <span className="w-full truncate text-center text-xs font-medium" style={{ color: 'var(--spc-text-2)' }}>{s.label}</span>
+            <AgTile icon={s.icon} size={56} iconSize={24} managedId={s.managedId} tone={s.tone} solid />
+            <span className="w-full truncate text-center text-xs font-semibold" style={{ color: 'var(--spc-text)' }}>{s.label}</span>
           </button>
         ))}
       </div>
 
       <div className="ag-rise px-4">
-        <HeroArt variant="agent" eyebrow={t('Your day', 'Hari ini')} title={t('Sell protection, grow your income', 'Jual perlindungan, tumbuhkan penghasilan')} subtitle={t('Every policy you close pays you commission.', 'Setiap polis yang Anda tutup menambah komisi.')} />
         <button
           type="button"
           onClick={(e) => { setGuideOrigin(originFromElement(e.currentTarget)); setGuideOpen(true); }}
-          className="ag-press mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"
-          style={{ background: 'var(--spc-surface)', border: '1px solid var(--spc-border-strong)', color: 'var(--spc-text)' }}
+          className="ag-sunbanner ag-press"
         >
-          <AnimatedIcon icon={Sparkles} size={14} motionType="wiggle" idle /> {t('How commission works', 'Cara kerja komisi')}
+          <AgArt name="banner-sell" width={248} className="ag-sunbanner__art" />
+          <span className="ag-sunbanner__body block">
+            <span className="ag-chip ag-chip--spark">{t('How commission works', 'Cara kerja komisi')}</span>
+            <span className="mt-2 block text-[1.0625rem] font-bold leading-tight tracking-[-0.02em]">
+              {t('Commission lands in your wallet once the client pays', 'Komisi masuk dompet setelah klien membayar')}
+            </span>
+            <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold" style={{ color: 'var(--agt-sun-ink)' }}>
+              {t('See the 4 steps', 'Lihat 4 langkahnya')} <ArrowRight size={14} />
+            </span>
+          </span>
         </button>
       </div>
       <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
@@ -315,7 +324,7 @@ const AgentHome: React.FC<Props> = ({
       </GrowToScreen>
       {/* ── Pathy ────────────────────────────────────────────────────────── */}
       <div className="ag-rise px-4" style={{ ['--i' as string]: 2 }}>
-        <AgGlass className="p-4" >
+        <AgGlass className="ag-pathycard p-4">
           <div className="flex items-start gap-3">
             {pathyCustomIcon
               ? <img src={pathyCustomIcon} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-full object-contain" />
@@ -336,7 +345,7 @@ const AgentHome: React.FC<Props> = ({
             style={{ background: 'var(--spc-surface)', border: '1px solid var(--spc-border-strong)' }}
           >
             <span className="truncate text-sm" style={{ color: 'var(--spc-text-3)' }}>
-              {t(`Today's goal: contact ${dailyContactGoal} clients — ask me how`, `Target: hubungi ${dailyContactGoal} klien hari ini — tanya caranya`)}
+              {t(`Goal today: contact ${dailyContactGoal} clients. Ask me how`, `Target hari ini: hubungi ${dailyContactGoal} klien. Tanya caranya`)}
             </span>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: 'var(--spc-primary)', color: 'var(--spc-on-primary)' }}>
               <ArrowRight size={15} />
@@ -385,7 +394,7 @@ const AgentHome: React.FC<Props> = ({
                   onClick={(e) => { triggerAgRipple(e); onNavigate(f.id); }}
                   className="ag-press ag-ripple flex flex-col items-center gap-2 rounded-2xl px-1 py-1"
                 >
-                  <AgTile icon={f.icon} size={44} iconSize={21} managedId={f.id} />
+                  <AgTile icon={f.icon} size={48} iconSize={22} managedId={f.id} tone={f.tone} />
                   <span className="w-full truncate text-center text-xs font-medium" style={{ color: 'var(--spc-text-2)' }}>{f.label}</span>
                 </button>
               ))}
@@ -406,6 +415,7 @@ const AgentHome: React.FC<Props> = ({
             {recentCommissions.length === 0 ? (
               <AgEmpty
                 icon="commission"
+                art={<AgArt name="hero-wallet" width={136} className="ag-empty-art" />}
                 title={t('No commissions yet', 'Belum ada komisi')}
                 body={t('Close your first policy to start earning.', 'Tutup polis pertamamu untuk mulai dapat komisi.')}
                 action={{ label: t('Create a quote', 'Buat penawaran'), onClick: () => onNavigate('quotes') }}
@@ -415,6 +425,7 @@ const AgentHome: React.FC<Props> = ({
                 <AgRow
                   key={c.id}
                   icon={productIcon[c.product_type] ?? 'commission'}
+                  tone={productTone[c.product_type] ?? 'forest'}
                   title={productLabel[c.product_type] ?? c.product_type ?? t('Commission', 'Komisi')}
                   subtitle={new Date(c.created_at).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short' })}
                   trailing={(

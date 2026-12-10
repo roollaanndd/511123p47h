@@ -9,7 +9,8 @@ import {
   type SpPolicyOrder,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotEndorse, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { AgBottomSheet, AgButton } from './ui/kit';
 
 interface Props {
@@ -124,7 +125,8 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       <AgentHero
         title={t('Endorsements', 'Endorsemen')}
         subtitle={t('Policy amendment requests', 'Permintaan perubahan polis')}
-        art={<SpotEndorse size={76} />}
+        art={<AgArt name="hero-endorse" width={148} className="ag-herocard__art" />}
+        tone="plum"
       >
         <button
           onClick={openModal}
@@ -144,6 +146,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       {endorsements.length === 0 ? (
         <div className="bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[2rem]">
           <AgentEmpty
+            art={<AgArt name="hero-endorse" width={136} className="ag-empty-art" />}
             title={t('No endorsement requests yet', 'Belum ada permintaan endorsemen')}
             desc={t('Submit a request to amend an issued policy.', 'Ajukan permintaan untuk mengubah polis yang sudah diterbitkan.')}
           />

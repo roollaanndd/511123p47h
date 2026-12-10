@@ -20,7 +20,15 @@ import { ChevronRight, X } from 'lucide-react';
 import { fetchWebsiteSection, type SpWebsiteConfig } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { Language } from '../../types';
-import { PROMO_ART, PromoArtKeyframes, type PromoArtKey } from './AgentPromoArt';
+import type { PromoArtKey } from './AgentPromoArt';
+import { AgArt, type AgArtName } from './ui/art';
+
+// v2.15.0: adegan gelap AgentPromoArt diganti ilustrasi Terrace berlatar nada.
+const PROMO_ILLUSTRATION: Record<PromoArtKey, { art: AgArtName; tone: string }> = {
+  car: { art: 'product-car', tone: 'forest' },
+  commission: { art: 'hero-wallet', tone: 'sun' },
+  ai: { art: 'hero-scan', tone: 'jade' },
+};
 
 const STORAGE_KEY = (id: number | string) => `sp_banner_agent_dismissed_${id}`;
 const AUTOPLAY_MS = 6500;
@@ -68,8 +76,8 @@ const builtIn = (en: boolean): PromoSlide[] => [
     eyebrow: en ? 'AI survey' : 'Survei AI',
     headline: en ? 'Photograph the car, score is automatic' : 'Foto kendaraan, skor otomatis',
     body: en
-      ? 'Five photos are enough — AI rates the vehicle before the order goes in.'
-      : 'Lima foto cukup — AI menilai kelayakan kendaraan sebelum order diajukan.',
+      ? 'Five photos are enough. AI rates the vehicle before the order goes in.'
+      : 'Cukup lima foto. AI menilai kelayakan kendaraan sebelum order diajukan.',
     cta: en ? 'Try it now' : 'Coba sekarang',
     target: 'quotes',
   },
@@ -191,7 +199,6 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
         if (Math.abs(delta) > 40) go(index + (delta < 0 ? 1 : -1));
       }}
     >
-      <PromoArtKeyframes />
 
       {/* v2.9.0 "Kaca Pagi": kartu promo berbentuk tiket terang — teks di badan
           tiket, gambar di potongan kanan, garis sobek di antaranya. Jalur data,
@@ -206,7 +213,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
           }}
         >
           {slides.map((slide, i) => {
-            const Art = PROMO_ART[slide.art];
+            const ill = PROMO_ILLUSTRATION[slide.art];
             return (
               <button
                 key={slide.id}
@@ -236,7 +243,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
                       membulat, dipisah garis sobek dari badan tiket. */}
                   <div className="relative py-3 pr-3">
                     <span aria-hidden="true" className="absolute -left-px bottom-3 top-3 border-l-[1.5px] border-dashed" style={{ borderColor: 'rgba(234, 88, 12, 0.32)' }} />
-                    <div className="relative ml-2.5 h-full overflow-hidden rounded-[18px] bg-[#12161C]" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 14px 24px -18px rgba(18,22,28,0.6)' }}>
+                    <div data-tone={ill.tone} className="relative ml-2.5 grid h-full place-items-center overflow-hidden rounded-[18px]" style={{ background: 'var(--tone-tint)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.04)' }}>
                       {slide.imageUrl ? (
                         <img
                           src={slide.imageUrl}
@@ -247,7 +254,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
                           className="absolute inset-0 h-full w-full object-cover"
                         />
                       ) : (
-                        <Art />
+                        <AgArt name={ill.art} width={124} style={{ width: '100%', height: 'auto', maxWidth: 136 }} />
                       )}
                     </div>
                   </div>

@@ -5,10 +5,11 @@ import { getAgentCommissions, getAgentCoinBalance, getAgentCoinLedger, getMyWith
 import { sanitizeCsvCell } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
-import { IcWallet, IcCoin } from './AgentIcons';
+import { IcCoin } from './AgentIcons';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
 import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgArt } from './ui/art';
 
 interface Props {
   agentId: string;
@@ -150,15 +151,13 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       {/* Balance Hero Card — OVO-style high-contrast Wealth Vault card */}
       <div className="ag-rise mx-4 mt-3 ag-hero ag-hero--ovo p-5 space-y-4">
         <span className="ag-hero__sheen" aria-hidden="true" />
-        <div className="relative z-10 flex items-center justify-between">
-          <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-          <span className="text-slate-900 dark:text-white"><IcWallet size={22} /></span>
-        </div>
-        <div className="relative z-10 flex items-center justify-between gap-3">
-          <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white">{formatIDR(totalEarned)}</p>
-          <div className="w-12 h-12 rounded-2xl ag-hero__glass flex items-center justify-center shrink-0 text-slate-900 dark:text-white">
-            <IcWallet size={26} />
+        <span className="ag-hero__deco" aria-hidden="true" />
+        <div className="relative z-10 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
+            <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">{formatIDR(totalEarned)}</p>
           </div>
+          <AgArt name="hero-wallet" width={104} className="shrink-0 -mb-2 -mr-1" />
         </div>
 
         <div className="relative z-10 grid grid-cols-2 gap-2.5">
@@ -216,11 +215,11 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
             <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
-            <p className="text-lg font-black ag-num text-ds-ink mt-0.5">{formatIDR(sim.monthlyCommission)}</p>
+            <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.monthlyCommission)}</p>
           </div>
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
             <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
-            <p className="text-lg font-black ag-num text-ds-ink mt-0.5">{formatIDR(sim.yearlyCommission)}</p>
+            <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.yearlyCommission)}</p>
           </div>
         </div>
       </div>
@@ -353,7 +352,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
               <div key={i} className="ag-glass rounded-2xl p-4 h-16 ag-skel" />
             ))
           ) : getFilteredCommissions().length === 0 ? (
-            <AgEmpty icon="wallet" title={t('No commissions found', 'Belum ada komisi')} body={t('Create a quote and convert it to a policy to earn commissions.', 'Buat penawaran dan konversikan ke polis untuk mendapatkan komisi.')} />
+            <AgEmpty icon="wallet" art={<AgArt name="hero-wallet" width={136} className="ag-empty-art" />} title={t('No commissions found', 'Belum ada komisi')} body={t('Create a quote and convert it to a policy to earn commissions.', 'Buat penawaran dan konversikan ke polis untuk mendapatkan komisi.')} />
           ) : (
             getFilteredCommissions().map((c, i) => {
               const Icon = productIcons[c.product_type] ?? moduleIcon('product');

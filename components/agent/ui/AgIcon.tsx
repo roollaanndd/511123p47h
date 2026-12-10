@@ -135,7 +135,8 @@ export interface AgIconProps {
   managedId?: string | false;
 }
 
-function useAdminIcon(id: string | undefined): string | undefined {
+/** Gambar unggahan admin (Icon Manager) untuk `id`, bila ada. */
+export function useAdminIcon(id: string | undefined): string | undefined {
   const [src, setSrc] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (!id) return undefined;

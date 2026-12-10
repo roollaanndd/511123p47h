@@ -374,29 +374,41 @@ export const AgChip: React.FC<{ children: React.ReactNode; tone?: AgChipTone; ic
 
 /* ── Wadah ikon (squircle multi-tone bergaya OVO) ──────────────────────── */
 export type AgTileTone = 'emerald' | 'sky' | 'amber' | 'teal' | 'rose' | 'blue' | 'gold' | 'mint';
-export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false; tone?: AgTileTone; className?: string }> = ({
-  icon, size = 44, iconSize, managedId, tone = 'emerald', className,
-}) => (
-  <span
-    className={cx('ag-tile shrink-0', tone !== 'emerald' && `ag-tile--${tone}`, className)}
-    style={{ width: size, height: size, borderRadius: Math.round(size * 0.36) }}
-  >
-    <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
-  </span>
-);
+/** Nada kategori lapisan Terrace (agent-terrace.css). Tanpa nada = kapsul netral. */
+export type AgTone = 'forest' | 'leaf' | 'sun' | 'clay' | 'jade' | 'plum';
+export const AgTile: React.FC<{
+  icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false;
+  tone?: AgTileTone | AgTone; solid?: boolean; className?: string;
+}> = ({
+  icon, size = 44, iconSize, managedId, tone = 'emerald', solid = false, className,
+}) => {
+  const terrace = TERRACE_TONES.has(tone as AgTone);
+  return (
+    <span
+      className={cx('ag-tile shrink-0', !terrace && tone !== 'emerald' && `ag-tile--${tone}`, className)}
+      data-tone={terrace ? tone : undefined}
+      data-solid={terrace && solid ? 'true' : undefined}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.36) }}
+    >
+      <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
+    </span>
+  );
+};
+const TERRACE_TONES = new Set<AgTone>(['forest', 'leaf', 'sun', 'clay', 'jade', 'plum']);
 
 /* ── Baris daftar ───────────────────────────────────────────────────────── */
 export const AgRow: React.FC<{
   icon?: AgIconName;
+  tone?: AgTone;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   trailing?: React.ReactNode;
   onClick?: () => void;
   className?: string;
-}> = ({ icon, title, subtitle, trailing, onClick, className }) => {
+}> = ({ icon, tone, title, subtitle, trailing, onClick, className }) => {
   const body = (
     <>
-      {icon && <AgTile icon={icon} size={40} />}
+      {icon && <AgTile icon={icon} size={40} tone={tone} />}
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</span>
         {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
@@ -416,9 +428,12 @@ export const AgEmpty: React.FC<{
   title: string;
   body?: string;
   action?: { label: string; onClick: () => void };
-}> = ({ icon, title, body, action }) => (
+  /** Ilustrasi pengganti ubin ikon (mis. <AgArt name="hero-wallet" />). */
+  art?: React.ReactNode;
+  tone?: AgTone;
+}> = ({ icon, title, body, action, art, tone }) => (
   <div className="flex flex-col items-center gap-2 px-6 py-9 text-center">
-    <AgTile icon={icon} size={56} />
+    {art ?? <AgTile icon={icon} size={56} tone={tone} />}
     <p className="mt-2 text-[0.9375rem] font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</p>
     {body && <p className="ag-caption max-w-[17rem]">{body}</p>}
     {action && <AgButton variant="glass" size="sm" onClick={action.onClick} className="mt-3">{action.label}</AgButton>}

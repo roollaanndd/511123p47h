@@ -618,18 +618,13 @@ export const SpotEmpty: React.FC<SpotProps> = (p) => (
   </Spot>
 );
 
-/* ═══ AgentHero — shared gradient banner used at the top of app screens ═══ */
+/* ═══ AgentHero — kartu kepala layar (lapisan Terrace, v2.15.0) ═══════════
+ * Nada layar + ilustrasi besar yang keluar dari tepi kanan. Gaya ada di
+ * src/styles/agent-terrace.css (.ag-herocard). `tone` lama (emerald/purple)
+ * dipetakan ke nada baru supaya pemanggil lama tetap jalan. */
 
-const HERO_TONES = {
-  emerald: {
-    bg: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 55%, #0B5E3B 100%)',
-    glow: 'radial-gradient(circle, rgba(0,193,106,0.28), transparent 70%)',
-  },
-  purple: {
-    bg: 'linear-gradient(120deg, #0B1120 0%, #2E1065 55%, #5B21B6 100%)',
-    glow: 'radial-gradient(circle, rgba(139,92,246,0.30), transparent 70%)',
-  },
-} as const;
+export type AgentHeroTone = 'forest' | 'night' | 'jade' | 'plum' | 'sun' | 'clay' | 'emerald' | 'purple';
+const LIGHT_INK = new Set(['forest', 'night', 'jade', 'plum']);
 
 export const AgentHero: React.FC<{
   title: string;
@@ -637,32 +632,24 @@ export const AgentHero: React.FC<{
   art?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
-  tone?: keyof typeof HERO_TONES;
-}> = ({ title, subtitle, art, children, className = '', tone = 'emerald' }) => (
-  <div className={`sp-agent-hero relative overflow-hidden rounded-[1.75rem] px-5 py-5 text-white ${className}`}
-    style={{ background: HERO_TONES[tone].bg, boxShadow: '0 14px 36px -14px rgba(11,17,32,0.55)' }}>
-    {/* decorative rings + glow */}
-    <div aria-hidden className="absolute -top-14 -right-10 w-48 h-48 rounded-full pointer-events-none"
-      style={{ background: HERO_TONES[tone].glow }} />
-    <svg aria-hidden className="absolute right-0 top-0 h-full opacity-[0.14] pointer-events-none" viewBox="0 0 200 140" fill="none">
-      <circle cx="170" cy="30" r="70" stroke="#fff" strokeWidth="1.4" />
-      <circle cx="170" cy="30" r="46" stroke="#fff" strokeWidth="1.4" />
-      <circle cx="170" cy="30" r="24" stroke="#fff" strokeWidth="1.4" />
-    </svg>
-    <div className="relative z-10 flex items-center gap-4">
-      <div className="flex-1 min-w-0">
-        <h2 className="text-lg font-black tracking-tight leading-tight">{title}</h2>
-        {subtitle && <p className="text-[11px] text-white/60 font-medium mt-1 leading-snug">{subtitle}</p>}
+  tone?: AgentHeroTone;
+}> = ({ title, subtitle, art, children, className = '', tone = 'forest' }) => {
+  const t = tone === 'emerald' ? 'forest' : tone === 'purple' ? 'plum' : tone;
+  return (
+    <div className={`ag-herocard ${className}`} data-tone={t} data-ink={LIGHT_INK.has(t) ? 'light' : 'dark'}>
+      <div className="ag-herocard__body">
+        <h2 className="ag-herocard__title">{title}</h2>
+        {subtitle && <p className="ag-herocard__sub">{subtitle}</p>}
         {children}
       </div>
-      {art && <div className="flex-shrink-0 -my-1">{art}</div>}
+      {art}
     </div>
-  </div>
-);
+  );
+};
 
 /* Empty-state block for lists (light surface) */
 export const AgentEmpty: React.FC<{ title: string; desc?: string; art?: React.ReactNode }> = ({ title, desc, art }) => (
-  <div className="flex flex-col items-center text-center gap-3 py-10 px-6">
+  <div className="flex flex-col items-center text-center gap-2 py-10 px-6">
     {art ?? <SpotEmpty size={110} />}
     <p className="text-sm font-black text-ds-ink">{title}</p>
     {desc && <p className="text-xs text-ds-ink3 max-w-[16rem] leading-relaxed">{desc}</p>}

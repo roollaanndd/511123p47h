@@ -5,6 +5,8 @@ import '../../src/styles/portal-modernization.css';
 // dan permukaan lama di bawah .ag-app.
 import '../../src/styles/agent-glass.css';
 import '../../src/styles/nav-patterns.css';
+// Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
+import '../../src/styles/agent-terrace.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -616,7 +618,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       data-screen={activeTab}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
-      {/* Kanopi lengkung premium bergaya OVO — variasi nuansa per layar */}
+      {/* Pita kepala per layar (agent-terrace.css): hutan di Beranda, nada muda di layar lain */}
       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
@@ -640,6 +642,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         onBellClick={openNotifications}
         onToggleDark={() => setDarkMode(!darkMode)}
         onAvatarClick={() => setAccountOpen(true)}
+        heroStage={activeTab === 'home'}
         avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),

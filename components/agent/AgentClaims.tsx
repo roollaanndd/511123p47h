@@ -7,7 +7,8 @@ import {
   type SpClaim, type SpPolicy,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotClaims, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { AgBottomSheet, AgButton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import { moduleIcon } from '../shared/ModuleIcon';
 
@@ -319,8 +320,9 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
       <AgentArtKeyframes />
       <AgentHero
         title={t('Claims', 'Klaim')}
-        subtitle={`${claims.length} ${t('total claims — file and track on behalf of your clients.', 'klaim — ajukan dan pantau atas nama klien Anda.')}`}
-        art={<SpotClaims size={76} />}
+        subtitle={`${claims.length} ${t('claims. File and track them for your clients.', 'klaim. Ajukan dan pantau atas nama klien Anda.')}`}
+        art={<AgArt name="hero-claims" width={148} className="ag-herocard__art" />}
+        tone="clay"
         className="mb-4"
       >
         <button
@@ -357,6 +359,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
         </div>
       ) : filtered.length === 0 ? (
         <AgentEmpty
+          art={<AgArt name="hero-claims" width={136} className="ag-empty-art" />}
           title={t('No claims yet', 'Belum ada klaim')}
           desc={t('File a claim on behalf of your client', 'Ajukan klaim untuk klien Anda')}
         />

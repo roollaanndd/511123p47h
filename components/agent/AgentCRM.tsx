@@ -10,7 +10,8 @@ import {
 } from '../../services/supabaseService';
 import { safeWhatsAppUrl, sanitizeCsvCell } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotClients, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { AgBottomSheet, AgButton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 
 interface Props {
@@ -191,8 +192,9 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
         <AgentArtKeyframes />
         <AgentHero
           title={t('Client Book', 'Buku Klien')}
-          subtitle={t('Your relationships, organized like a private banker.', 'Kelola relasi klien Anda serapi private banker.')}
-          art={<SpotClients size={76} />}
+          subtitle={t('Contacts, status, and policy history for every client.', 'Kontak, status, dan riwayat polis setiap klien.')}
+          art={<AgArt name="hero-clients" width={152} className="ag-herocard__art" />}
+          tone="jade"
         />
       </div>
 
@@ -248,6 +250,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
         ) : filtered.length === 0 ? (
           <div className="bg-ds-card2 rounded-2xl border border-ds-border mt-4">
             <AgentEmpty
+              art={<AgArt name="hero-clients" width={136} className="ag-empty-art" />}
               title={t('No clients found', 'Klien tidak ditemukan')}
               desc={t('Try adjusting your search or add a new client.', 'Coba ubah pencarian atau tambah klien baru.')}
             />

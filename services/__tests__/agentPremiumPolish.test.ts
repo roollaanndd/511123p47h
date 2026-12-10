@@ -34,8 +34,10 @@ describe('agent premium motion', () => {
 });
 
 describe('agent profile aligns with the corporate band language', () => {
-  it('hero uses SuperAppBackdrop, not the navy gradient', () => {
-    expect(profile).toContain('SuperAppBackdrop');
+  it('hero uses the forest terrace band shared with Beranda, not the navy gradient', () => {
+    // v2.15.0: pita profil = pita hutan bertekstur kontur (agent-terrace.css),
+    // menggantikan SuperAppBackdrop ink-900. Lihat docs/design/AGENT_VISUAL_REFRESH.md.
+    expect(profile).toContain('ag-profile-band');
     expect(profile).not.toContain('#0B1120');
   });
 

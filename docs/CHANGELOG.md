@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.15.0 - 2026-12-10
+
+### Apps Mitra: latar berwarna, ilustrasi, ubin per kategori
+
+- **Ilustrasi sendiri**: 19 SVG datar di `public/art/agent/`, dibangun dari satu generator (`scripts/art/build-agent-art.mjs`) dan dipasang lewat `AgArt` (`components/agent/ui/art.tsx`). Produk (mobil, motor, perjalanan, kecelakaan diri, gadget, jiwa), kepala tiap layar, dan keadaan kosong. Gambar unggahan admin di Icon Manager tetap menggantikan ilustrasi produk.
+- **Latar**: kanvas `#F5F5F3`, pita hutan bertekstur kontur di Beranda dan Profil, pita muda bernada berbeda di setiap layar lain (`src/styles/agent-terrace.css`). R8 di `AGENT_APP_STANDARD.md` diperbarui.
+- **Nada kategori** forest/leaf/sun/clay/jade/plum dipakai sama di ubin, kartu kepala (`AgentHero`), kartu produk, dan pita layar.
+- **Beranda**: kartu produk berilustrasi, pintasan bundar berwarna, kartu krem "Cara kerja komisi" menggantikan hero lama + tombol terpisah. Tips Pathy tanpa angka statistik yang tidak bersumber.
+- **Perbaikan**: nominal simulator komisi tidak lagi terpecah baris; rel produk tidak lagi menempel tepi layar; kartu langkah `StepFlowShell` kini gelap di mode gelap; em dash dihapus dari teks antarmuka.
+- Rincian audit, inventaris aset, dan rencana fase 2: `docs/design/AGENT_VISUAL_REFRESH.md`.
+
 ## v2.14.0 - 2026-12-10
 
 ### Standar desain Apps Mitra + perbaikan Beranda
