@@ -61,9 +61,36 @@ function isPortalApp(): boolean {
   return document.documentElement.hasAttribute('data-sp-app');
 }
 
+/**
+ * v2.17.0 — portals mounted INSIDE the website document. After signing in on
+ * `/` or `/login` the SPA moves to `/agapps` with history.pushState, so the
+ * document is still index.html (no `data-sp-app`) and the lock above never
+ * engaged: the Agent app stayed pinch-zoomable in a plain browser tab. A
+ * portal now claims the lock itself while it is mounted (refcounted so two
+ * claimants cannot release each other's lock).
+ */
+let portalClaims = 0;
+
 /** Portals always lock; the website locks once it runs as an installed app. */
 function shouldLock(): boolean {
-  return isPortalApp() || isAppMode();
+  return isPortalApp() || isAppMode() || portalClaims > 0;
+}
+
+/**
+ * Lock the viewport for as long as the calling portal is mounted. Returns the
+ * release function — call it from the effect cleanup.
+ */
+export function claimPortalViewportLock(): () => void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  portalClaims += 1;
+  apply(shouldLock());
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    portalClaims = Math.max(0, portalClaims - 1);
+    apply(shouldLock());
+  };
 }
 
 function viewportTag(): HTMLMetaElement | null {

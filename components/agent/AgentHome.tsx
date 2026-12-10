@@ -6,6 +6,7 @@ import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { formatIDRCompact } from '../../src/i18n';
 import RenewalAlerts from './RenewalAlerts';
+import AgentInstallCard from './AgentInstallCard';
 import PathyOrb from '../shared/PathyOrb';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
@@ -275,6 +276,9 @@ const AgentHome: React.FC<Props> = ({
           </div>
         </AgSection>
       )}
+
+      {/* ── Pasang aplikasi (hanya di browser HP, sampai terpasang) ───────── */}
+      <AgentInstallCard lang={lang === Language.EN ? 'EN' : 'ID'} />
 
       {/* ── Perpanjangan ─────────────────────────────────────────────────── */}
       <div className="ag-rise" style={{ ['--i' as string]: 3 }}>

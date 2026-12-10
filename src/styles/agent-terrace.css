@@ -221,7 +221,6 @@ html:not(.dark) .ag-app {
     radial-gradient(60% 70% at 100% 0%, rgba(245, 179, 53, 0.2), transparent 70%),
     url('/art/agent/terrace-band.svg') right -40px top -10px / 460px auto no-repeat,
     var(--agt-band-forest);
-  border-radius: 0 0 28px 28px;
 }
 .ag-profile-band[data-dark="true"] {
   background:
@@ -239,3 +238,75 @@ html:not(.dark) .ag-app {
   background: var(--tone-tint, var(--spc-surface-2));
 }
 .ag-qb-art img { width: 3rem; height: 3rem; }
+
+/* ── v2.17.0 Dock: indikator tab aktif ala aplikasi native ───────────────────
+ * Dulu tab aktif = kapsul hijau penuh yang menelan ikon dan label; dari jauh
+ * terbaca seperti tombol, bukan "saya sedang di sini" (keluhan pemilik).
+ * Sekarang pola Material 3 / iOS: pil tint di belakang IKON saja, ikon + label
+ * berwarna hutan dan tebal. Pil memakai layoutId motion, jadi meluncur
+ * antartab. Layar menu atas menyalakan tab induknya (DOCK_PARENT). */
+.ag-dock__item[aria-current="page"] { color: var(--spc-primary); }
+.ag-dock__item[aria-current="page"] .ag-dock__label { font-weight: 800; }
+.ag-dock__pill {
+  inset: 3px auto auto 50%;
+  width: 3.5rem;
+  height: 1.875rem;
+  margin-left: -1.75rem;
+  background: rgba(24, 112, 56, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.14);
+}
+.dark .ag-dock__pill {
+  background: rgba(141, 198, 63, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(141, 198, 63, 0.2);
+}
+.ag-dock__dot { display: none; }
+.ag-dock-wrap[data-compact="true"] .ag-dock__pill { top: 6px; height: 1.875rem; }
+/* Tombol "Buat" saat aktif: cincin hutan di sekitar tombol bundar. */
+.ag-dock__item--create[aria-current="page"] { color: var(--spc-primary); }
+.ag-dock__item--create[aria-current="page"] .ag-dock__label { font-weight: 800; }
+.ag-dock__item--create[aria-current="page"] .ag-dock__create {
+  box-shadow: 0 0 0 3px var(--spc-glass-strong), 0 0 0 5px rgba(24, 112, 56, 0.35);
+}
+
+/* ── v2.17.0 Rasa aplikasi: tanpa zoom, tanpa sorotan ketuk, radius rapi ──── */
+.ag-app {
+  touch-action: pan-x pan-y;              /* tolak pinch & double-tap zoom */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+/* iOS memperbesar layar saat fokus ke kolom < 16 px. Berlaku juga di lembar
+ * dan modal yang dirender di luar <main>. */
+.ag-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  font-size: max(16px, 1em);
+}
+/* Jaring pengaman radius: kolom dan tombol tanpa radius tidak boleh tampil tajam. */
+.ag-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([class*="rounded"]) {
+  border-radius: 12px;
+}
+
+/* ── v2.17.0 Kartu "Pasang Apps Mitra" di Beranda ────────────────────────── */
+.ag-install-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 40px 16px 12px;
+  border-radius: var(--spc-r-lg, 20px);
+  background:
+    radial-gradient(80% 90% at 0% 100%, rgba(141, 198, 63, 0.22), transparent 70%),
+    #EEF6E6;
+  border: 1px solid rgba(24, 112, 56, 0.12);
+}
+.dark .ag-install-card { background: linear-gradient(160deg, #0F3A20 0%, #0A2416 100%); border-color: rgba(141, 198, 63, 0.2); }
+.ag-install-card__art { width: 5.5rem; height: auto; flex: none; }
+.ag-install-card__body { min-width: 0; }
+.ag-install-card__title { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ag-ink); line-height: 1.25; }
+.ag-install-card__text { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2, #4b5563); }
+.ag-install-card__close {
+  position: absolute; top: 8px; right: 8px;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 999px;
+  color: var(--spc-text-3, #6b7280);
+}
