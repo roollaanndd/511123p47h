@@ -109,8 +109,8 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
   });
 
   const fieldCls =
-    'w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card px-3 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
-  const lblCls = 'block text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1';
+    'w-full h-12 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card px-3 text-base font-semibold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
+  const lblCls = 'block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5';
 
   return (
     <div className="space-y-3">
@@ -143,7 +143,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
               <button
                 type="button"
                 onClick={() => handleVehicleSwitch('CAR')}
-                className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-2xs font-black transition-all ${
+                className={`flex items-center justify-center gap-1 py-1.5 rounded-xl text-2xs font-black transition-all ${
                   vehicleType === 'CAR' ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -152,7 +152,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
               <button
                 type="button"
                 onClick={() => handleVehicleSwitch('MOTORCYCLE')}
-                className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-2xs font-black transition-all ${
+                className={`flex items-center justify-center gap-1 py-1.5 rounded-xl text-2xs font-black transition-all ${
                   vehicleType === 'MOTORCYCLE' ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -169,7 +169,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                   key={cov}
                   type="button"
                   onClick={() => setCoverage(cov)}
-                  className={`py-1.5 rounded-lg text-2xs font-black transition-all ${
+                  className={`py-1.5 rounded-xl text-2xs font-black transition-all ${
                     coverage === cov ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -284,7 +284,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                     key={key}
                     type="button"
                     onClick={() => setAddons(v => ({ ...v, [key]: !v[key] }))}
-                    className={`py-1.5 px-2 rounded-lg text-2xs font-bold border transition-all ${
+                    className={`py-1.5 px-2 rounded-xl text-2xs font-bold border transition-all ${
                       addons[key]
                         ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950'
                         : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card text-slate-600 dark:text-slate-300'
@@ -303,7 +303,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                         key={lim}
                         type="button"
                         onClick={() => setAddons(v => ({ ...v, tplLimit: lim }))}
-                        className={`py-1 rounded-lg text-[11px] font-bold ${
+                        className={`py-1 rounded-xl text-[11px] font-bold ${
                           addons.tplLimit === lim
                             ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950'
                             : 'bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 text-slate-600'
@@ -322,7 +322,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                         key={seats}
                         type="button"
                         onClick={() => setAddons(v => ({ ...v, paPassengerSeats: seats }))}
-                        className={`py-1 rounded-lg text-[11px] font-bold ${
+                        className={`py-1 rounded-xl text-[11px] font-bold ${
                           addons.paPassengerSeats === seats
                             ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950'
                             : 'bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 text-slate-600'
@@ -345,7 +345,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
       >
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-2xs font-black uppercase tracking-[0.18em] text-brand-300">
+            <p className="text-2xs font-black tracking-[0.18em] text-brand-300">
               {t('Indicative OJK Premium / Year', 'Estimasi Premi OJK / Tahun')}
             </p>
             <p className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums mt-0.5">

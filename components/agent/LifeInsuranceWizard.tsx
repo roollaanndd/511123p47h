@@ -364,7 +364,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
                   <p className="text-xs text-slate-400 font-mono">{app.order_number}</p>
                   <p className="text-xs text-slate-400">{app.product_code} · {fmtIDR(app.sum_assured)}</p>
                 </div>
-                <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${STATUS_BADGE[app.status] ?? STATUS_BADGE.DRAFT}`}>
+                <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${STATUS_BADGE[app.status] ?? STATUS_BADGE.DRAFT}`}>
                   {app.status}
                 </span>
               </div>
@@ -518,7 +518,7 @@ const StepCoverage: React.FC<{
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{t('Indicative Premium', 'Premi Indikatif')}</p>
           <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{fmtIDR(Math.round(periodPremium))}<span className="text-sm font-medium">/{FREQS.find(f => f.value === paymentFreq)?.label ?? ''}</span></p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('Annual:', 'Tahunan:')} {fmtIDR(annualPremium)}</p>
-          <p className="text-[10px] text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
+          <p className="text-2xs text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
         </div>
       </div>
     </div>
@@ -687,7 +687,7 @@ const StepSummary: React.FC<{
           <p className="text-sm font-bold text-slate-900 dark:text-white mb-2">{t('Premium Breakdown', 'Rincian Premi')}</p>
           <SummaryRow label={t('Annual', 'Tahunan')} value={fmtIDR(annualPremium)} />
           <SummaryRow label={`${freqLabel}`} value={fmtIDR(Math.round(periodPremium))} />
-          <p className="text-[10px] text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
+          <p className="text-2xs text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
         </div>
       </div>
     </div>
@@ -696,7 +696,7 @@ const StepSummary: React.FC<{
 
 // ─── Shared UI atoms ──────────────────────────────────────────────────────────
 
-const INPUT_CLS = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
+const INPUT_CLS = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-brand-500';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -707,7 +707,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 const SummarySection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="p-3 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/5">
-    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">{title}</p>
+    <p className="text-2xs font-black text-slate-400 mb-2">{title}</p>
     {children}
   </div>
 );

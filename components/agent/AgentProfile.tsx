@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Phone, MapPin, ShieldCheck, BadgeCheck, Edit2, Save, X, LogOut, Copy, CheckCircle, Loader2, LockKeyhole, AlertCircle, Camera, Building2, FileCheck2, Download } from 'lucide-react';
+import { User, Mail, Phone, MapPin, ShieldCheck, BadgeCheck, Save, Copy, CheckCircle, Loader2, AlertCircle, Camera, FileCheck2, Download, Clock3 } from 'lucide-react';
 import { Language } from '../../types';
 import { APP_VERSION } from '../../src/version';
 import {
@@ -8,19 +8,19 @@ import {
   type SpUser, type AgentStats,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { formatIDRCompact } from '../../src/i18n';
 import { SecureDocLink } from '../shared/SecureDoc';
 import AgentHandlerCard from './AgentHandlerCard';
-import AgentPartnerCard from './AgentPartnerCard';
 import { getMyAgreement, type SpAgentAgreement } from '../../services/agreements';
 import { validateUpload, UPLOAD_RULES } from '../../services/uploadGuard';
 import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
-import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton } from './ui/kit';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, type AgTone, type AgIconName } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { markAgentPinLocked } from '../../services/agentPin';
+import '../../src/styles/agent-profile.css';
 
 interface Props {
   agent: any;
@@ -36,6 +36,36 @@ interface Props {
 
 const inputCls =
   'w-full rounded-xl border border-ds-border bg-ds-card2 px-4 py-3 text-ds-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition';
+
+/** Baris daftar profil: satu bentuk untuk semua grup (ubin bernada + judul +
+ *  keterangan + ekor). Mirip AgRow di kit, tetapi meneruskan `managedId` agar
+ *  ikon dari Icon Manager admin tetap berlaku seperti sebelumnya. */
+const ProfileRow: React.FC<{
+  icon: AgIconName;
+  tone?: AgTone;
+  managedId?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onClick?: () => void;
+  danger?: boolean;
+  ariaLabel?: string;
+}> = ({ icon, tone, managedId, title, subtitle, trailing, onClick, danger, ariaLabel }) => {
+  const body = (
+    <>
+      <AgTile icon={icon} size={40} tone={tone} managedId={managedId} />
+      <span className="min-w-0 flex-1 text-left">
+        <span className={`block truncate text-sm font-semibold ${danger ? 'ag-prof-danger' : ''}`} style={danger ? undefined : { color: 'var(--ag-ink)' }}>{title}</span>
+        {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
+      </span>
+      {trailing}
+      {onClick && !trailing && !danger && <AgIcon name="chevron" size={16} strokeWidth={2} className="opacity-40" />}
+    </>
+  );
+  return onClick
+    ? <button type="button" onClick={onClick} aria-label={ariaLabel} className="ag-row ag-press w-full">{body}</button>
+    : <div className="ag-row">{body}</div>;
+};
 
 const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, darkMode = false }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
@@ -206,502 +236,249 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const tierCode = agentTier ?? (profile as any)?.tier ?? (profile as any)?.agent_tier ?? agent?.tier ?? agent?.agent_tier;
   const tierDef = getTierByCode(tiers, tierCode);
 
+  const agentCode = profile?.agent_code ?? agent?.agent_code;
+  const isVerified = !!profile?.verified;
+  const photoUrl: string | undefined = (profile as any)?.profile_photo_url;
+  const ktpDocUrl: string | undefined = (profile as any)?.ktp_document_url;
+  const joinedAt = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
+  const downlineCount: number = (profile as any)?.downline_count ?? 0;
+
+  // Satu sumber angka (R7): kartu Kinerja di bawah adalah satu-satunya tempat
+  // angka komisi/polis/klien tampil di layar ini. Uang memakai format ringkas
+  // yang sama dengan Beranda (formatIDRCompact); nominal penuh di `title`.
+  const monthlyTarget: number = (profile as any)?.monthly_target ?? agent?.monthly_target ?? 10000000;
+  const monthCommission = stats?.totalCommissionMonth ?? 0;
+  const targetPct = monthlyTarget > 0 ? Math.min((monthCommission / monthlyTarget) * 100, 100) : 0;
+  const statCells: Array<{ label: string; value: string; title?: string }> = [
+    { label: t('Policies', 'Polis'), value: stats ? String(stats.policiesCount) : '—' },
+    { label: t('Clients', 'Klien'), value: stats ? String(stats.clientsCount) : '—' },
+    { label: t('Open quotes', 'Penawaran aktif'), value: String(activeQuotes) },
+    {
+      label: t('Total commission', 'Total komisi'),
+      value: stats ? formatIDRCompact(stats.totalCommissionAllTime, lang) : '—',
+      title: stats ? formatIDR(stats.totalCommissionAllTime) : undefined,
+    },
+  ];
+
+  const docs = [
+    { label: t('ID number (KTP)', 'KTP'), done: !!profile?.ktp },
+    { label: t('Profile photo', 'Foto Profil'), done: !!photoUrl },
+    { label: t('Bank account', 'Rekening Bank'), done: !!savedAccount },
+    { label: t('Admin verification', 'Verifikasi Admin'), done: isVerified },
+  ];
+  const docsDone = docs.filter(d => d.done).length + (ktpDocUrl ? 1 : 0);
+  const docsTotal = docs.length + 1;
+
+  const statusChip = (done: boolean) => (
+    <AgChip tone={done ? 'green' : 'spark'} icon={done ? 'check' : 'history'}>
+      {done ? t('Complete', 'Lengkap') : t('Missing', 'Belum')}
+    </AgChip>
+  );
+
   return (
-    <div className="min-h-screen pb-28">
+    <div className="ag-profile min-h-screen pb-28">
       {showChangePassword && <ChangePasswordModal email={profile?.email ?? agent?.email ?? ""} lang={lang} onClose={() => setShowChangePassword(false)} />}
 
-      {/* Avatar + nama — pita hutan bertekstur kontur teras, sama dengan pita
-          Beranda (docs/design/AGENT_VISUAL_REFRESH.md §2). */}
-      <div className="ag-profile-band relative overflow-hidden px-5 pt-12 pb-7 text-center text-white" data-dark={darkMode ? 'true' : undefined}>
-        <div className="relative z-10">
-        <div className="relative w-20 h-20 mx-auto mb-3">
-          <button
-            onClick={() => avatarInputRef.current?.click()}
-            className="w-20 h-20 rounded-full flex items-center justify-center text-white font-bold text-2xl mx-auto overflow-hidden relative ring-4 ring-white/15"
-            style={{ background: 'rgba(255, 255, 255, 0.14)' }}
-          >
-            {(profile as any)?.profile_photo_url
-              ? <img loading="lazy" src={(profile as any).profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
-              : <span>{initials}</span>
-            }
-            {avatarUploading && (
-              <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin motion-reduce:animate-none" />
-              </div>
-            )}
-            <div className="absolute bottom-0.5 right-0.5 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow">
-              <Camera size={11} className="text-slate-900" />
+      {/* 1. Identitas — kartu kepala berpita hutan (sama dengan pita Beranda,
+          docs/design/AGENT_VISUAL_REFRESH.md §2), membulat seperti kartu
+          kepala layar lain (.ag-herocard). */}
+      <section
+        className="ag-profile-band ag-profile-hero ag-rise mx-4 mt-3 text-white"
+        data-dark={darkMode ? 'true' : undefined}
+        aria-label={t('Partner identity', 'Identitas mitra')}
+      >
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              aria-label={t('Change profile photo', 'Ganti foto profil')}
+              className="ag-prof-avatar ag-press"
+            >
+              {photoUrl
+                ? <img loading="lazy" src={photoUrl} alt="Avatar" className="w-full h-full object-cover" />
+                : <span>{initials}</span>
+              }
+              {avatarUploading && (
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                  <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin motion-reduce:animate-none" />
+                </div>
+              )}
+            </button>
+            <span className="ag-prof-avatar__cam" aria-hidden="true"><Camera size={12} /></span>
+            <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[1.25rem] font-bold leading-tight tracking-[-0.02em] text-white">{profile?.name ?? agent?.name}</h2>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <span className="ag-prof-code">{agentCode ?? '—'}</span>
+              <button
+                type="button"
+                onClick={copyCode}
+                aria-label={t('Copy agent code', 'Salin kode agen')}
+                className="ag-prof-copy ag-press"
+              >
+                {copied
+                  ? <CheckCircle className="w-3.5 h-3.5 text-[#B9DD8A]" />
+                  : <Copy className="w-3.5 h-3.5" />}
+              </button>
             </div>
-          </button>
-          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+          </div>
         </div>
 
-        <h2 className="text-lg font-black text-white">{profile?.name ?? agent?.name}</h2>
-
-        <div className="flex items-center justify-center gap-2 mt-1.5">
-          <span className="inline-flex px-3 py-1 rounded-full bg-white/10 border border-white/15 text-white/85 text-xs font-bold tracking-wider font-mono">
-            {profile?.agent_code ?? agent?.agent_code}
-          </span>
-          <button onClick={copyCode} className="text-white/60 hover:text-white transition">
-            {copied
-              ? <CheckCircle className="w-3.5 h-3.5 text-brand-300" />
-              : <Copy className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 mt-2.5 flex-wrap">
-          {profile?.verified && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#B9DD8A] text-xs font-bold">
+        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+          {isVerified ? (
+            <span className="ag-prof-pill ag-prof-pill--leaf">
               <BadgeCheck className="w-3.5 h-3.5" />
               {t('Verified Partner', 'Mitra Terverifikasi')}
             </span>
+          ) : (
+            <span className="ag-prof-pill ag-prof-pill--sun">
+              <Clock3 className="w-3.5 h-3.5" />
+              {t('Pending verification', 'Menunggu verifikasi')}
+            </span>
           )}
           {tierDef && !tierDef.is_default && (
-            <span
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black border border-white/15 bg-white/10"
-              style={{ color: tierDef.color }}
-            >
-              {tierDef.emoji} {tierDef.name}
+            <span className="ag-prof-pill">
+              <span aria-hidden="true">{tierDef.emoji}</span> {tierDef.name}
             </span>
           )}
         </div>
-        </div>
-      </div>
 
-      {/* Stats strip */}
-      {stats && (
-        <div className="flex" style={{ background: 'var(--ag-surface)', borderBottom: '1px solid var(--ag-hairline)' }}>
-          {[
-            { value: stats.policiesCount.toString(), label: t('Policies', 'Polis') },
-            { value: formatIDR(stats.totalCommissionAllTime), label: t('Total Komisi', 'Total Komisi') },
-            { value: stats.clientsCount.toString(), label: t('Clients', 'Klien') },
-          ].map((item, i) => (
-            <div key={i} className="flex-1 text-center px-2 py-4" style={{ borderRight: i < 2 ? '1px solid var(--ag-hairline)' : undefined }}>
-              <p className="text-sm font-bold" style={{ color: 'var(--ag-ink)', fontVariantNumeric: 'tabular-nums' }}>{item.value}</p>
-              <p className="ag-caption mt-0.5 uppercase tracking-widest">{item.label}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* SurePath Partner Card — tier-driven bank card (moved off Beranda v2.7.10) */}
-      {stats && (
-        <div className="mx-5 mt-4">
-          <AgentPartnerCard
-            stats={stats}
-            activeQuotesCount={activeQuotes}
-            monthlyTarget={(profile as any)?.monthly_target ?? agent?.monthly_target ?? 10000000}
-            lang={lang}
-            tier={tierDef}
-            onNavigate={onNavigate}
-          />
-        </div>
-      )}
-
-      {tierDef && (
-        <section className="mx-5 mt-4 ag-glass rounded-2xl p-4" aria-label={t('Agent tier details', 'Detail tier agen')}>
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" style={{ color: tierDef.color || '#64748b', background: `${tierDef.color || '#64748b'}18` }}>
-              {tierDef.emoji || '✦'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3">{t('Your partner tier', 'Tier mitra Anda')}</p>
-              <p className="text-base font-black text-ds-ink">{tierDef.name}</p>
-            </div>
-            <span className="rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ color: tierDef.color || '#64748b', background: `${tierDef.color || '#64748b'}18` }}>
-              {tierDef.is_default ? t('Starting tier', 'Tier awal') : t('Active tier', 'Tier aktif')}
-            </span>
+        <dl className="ag-prof-meta relative z-10 mt-4">
+          <div>
+            <dt>{t('Joined', 'Bergabung')}</dt>
+            <dd className="ag-num">{joinedAt ?? '—'}</dd>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-ds-card2 p-2.5">
-              <p className="text-[9px] font-bold uppercase tracking-wide text-ds-ink3">{t('Coin bonus', 'Bonus koin')}</p>
-              <p className="mt-1 text-sm font-black text-ds-ink">{Math.round((tierDef.coin_bonus_rate ?? 0) * 100)}%</p>
-            </div>
-            <div className="rounded-xl bg-ds-card2 p-2.5">
-              <p className="text-[9px] font-bold uppercase tracking-wide text-ds-ink3">L1</p>
-              <p className="mt-1 text-sm font-black text-ds-ink">{Math.round((tierDef.l1_override_rate ?? 0) * 100)}%</p>
-            </div>
-            <div className="rounded-xl bg-ds-card2 p-2.5">
-              <p className="text-[9px] font-bold uppercase tracking-wide text-ds-ink3">L2</p>
-              <p className="mt-1 text-sm font-black text-ds-ink">{Math.round((tierDef.l2_override_rate ?? 0) * 100)}%</p>
-            </div>
+          <div>
+            <dt>Downline</dt>
+            <dd className="ag-num">{downlineCount}</dd>
           </div>
-        </section>
-      )}
-
-      {/* Marketing pendamping — read-only; penugasan hanya dari CMS. */}
-      <AgentHandlerCard />
-
-      {/* Referral Link */}
-      <AgSection title="Link Rekrutmen" className="mx-5 mt-4" index={2}>
-        <AgGlass className="p-4 space-y-3">
-          <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}>
-            <p className="text-xs font-mono flex-1 truncate" style={{ color: 'var(--ag-ink2)' }}>
-              myinsurepath.com?ref={profile?.agent_code}
-            </p>
-            <button type="button"
-              onClick={() => { navigator.clipboard.writeText(`https://myinsurepath.com?ref=${profile?.agent_code}`); }}
-              className="ag-iconbtn ag-press shrink-0" aria-label="Salin link"
-            >
-              <AgIcon name="copy" size={16} />
-            </button>
-          </div>
-          <p className="ag-caption">Bagikan link ini untuk merekrut agen baru di bawah kamu.</p>
-        </AgGlass>
-      </AgSection>
-
-      {/* Partnership agreement — fetched from the signed agreement record for the authenticated agent. */}
-      <section className="mx-5 mt-4 ag-glass rounded-2xl overflow-hidden" aria-labelledby="agent-agreement-heading">
-        <div className="px-5 py-4 flex items-center gap-3 border-b border-ds-border">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center">
-            <FileCheck2 className="w-5 h-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 id="agent-agreement-heading" className="text-sm font-black text-ds-ink">{t('Partnership Agreement', 'Perjanjian Mitra')}</h3>
-            <p className="text-xs text-ds-ink3 mt-0.5">{t('Your signed agreement record', 'Catatan perjanjian yang telah disetujui')}</p>
-          </div>
-          {agreement && <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{t('RECORDED', 'TERCATAT')}</span>}
-        </div>
-        <div className="p-5">
-          {agreementLoading ? (
-            <div className="flex items-center gap-2 text-sm text-ds-ink3"><Loader2 className="w-4 h-4 animate-spin" />{t('Loading agreement…', 'Memuat agreement…')}</div>
-          ) : agreement ? (
-            <>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">{t('Agreement number', 'Nomor agreement')}</p>
-              <p className="font-mono text-base font-black text-ds-ink break-all">{agreement.agreement_no}</p>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-xs text-ds-ink3">
-                <span>{t('Version', 'Versi')}: {agreement.doc_version}</span>
-                <span>{t('Accepted', 'Disetujui')}: {agreement.accepted_at ? new Date(agreement.accepted_at).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span>
-              </div>
-              <button
-                type="button"
-                disabled={agreementDownloading}
-                onClick={async () => {
-                  setAgreementDownloading(true);
-                  try {
-                    await generateAgreementPDF({
-                      agreementNo: agreement.agreement_no,
-                      docVersion: agreement.doc_version,
-                      fullName: agreement.full_name,
-                      ktpNumber: agreement.ktp_number,
-                      acceptedAt: agreement.accepted_at,
-                      agentEmail: profile?.email ?? agent?.email,
-                      agentPhone: profile?.phone ?? agent?.phone,
-                    });
-                  } finally {
-                    setAgreementDownloading(false);
-                  }
-                }}
-                className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl border border-ds-border bg-ds-card2 px-4 py-3 text-sm font-bold text-ds-ink disabled:opacity-50"
-              >
-                {agreementDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                {t('Download agreement PDF', 'Unduh PDF agreement')}
-              </button>
-            </>
-          ) : (
-            <div className="flex items-start gap-2 text-sm text-ds-ink3">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-ds-amber" />
-              <span>{t('No signed agreement was found for this account. If you have already accepted it, refresh the app or contact support.', 'Agreement yang sudah ditandatangani belum ditemukan untuk akun ini. Jika sudah menyetujui, muat ulang aplikasi atau hubungi dukungan.')}</span>
-            </div>
-          )}
-        </div>
+        </dl>
       </section>
 
-      {/* Document Status */}
-      <AgSection title="Status Dokumen" className="mx-5 mt-4" index={3}>
-        <AgGlass className="overflow-hidden">
-          {[
-            { label: 'KTP', done: !!profile?.ktp },
-            { label: 'Foto Profil', done: !!(profile as any)?.profile_photo_url },
-            { label: 'Rekening Bank', done: false },
-            { label: 'Verifikasi Admin', done: !!profile?.verified },
-          ].map((doc, i, arr) => (
-            <div key={doc.label} className="flex items-center justify-between px-5 py-3" style={i < arr.length - 1 ? { borderBottom: '1px solid var(--ag-hairline)' } : {}}>
-              <span className="text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{doc.label}</span>
-              <AgChip tone={doc.done ? 'green' : 'spark'} icon={doc.done ? 'check' : 'history'}>
-                {doc.done ? 'Lengkap' : 'Belum'}
-              </AgChip>
+      {/* 2. Kinerja — satu kartu angka (menggantikan strip stat, kartu mitra
+          gelap, dan grid "Performa" yang menduplikasi angka yang sama). */}
+      <AgSection
+        title={t('Performance', 'Kinerja')}
+        className="mx-4 mt-6"
+        index={1}
+        action={onNavigate ? { label: t('Wallet', 'Dompet'), onClick: () => onNavigate('commission') } : undefined}
+      >
+        <AgGlass className="p-4">
+          <p className="ag-caption">{t('Commission this month', 'Komisi bulan ini')}</p>
+          <p className="ag-display ag-num mt-1 text-[1.75rem]" style={{ color: 'var(--spc-text)' }} title={formatIDR(monthCommission)}>
+            {stats ? formatIDRCompact(monthCommission, lang) : '—'}
+          </p>
+          <div className="mt-3">
+            <div
+              className="ag-prof-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(targetPct)}
+              aria-label={t('Monthly target progress', 'Progres target bulanan')}
+            >
+              <span style={{ width: `${targetPct}%` }} />
             </div>
-          ))}
+            <p className="ag-caption mt-1.5 flex justify-between gap-2">
+              <span className="ag-num">{Math.round(targetPct)}% {t('of target', 'dari target')}</span>
+              <span className="ag-num" title={formatIDR(monthlyTarget)}>{t('Target', 'Target')} {formatIDRCompact(monthlyTarget, lang)}</span>
+            </p>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sp-stagger-cards">
+            {statCells.map(cell => (
+              <div key={cell.label} className="ag-prof-stat">
+                <p className="ag-caption truncate">{cell.label}</p>
+                <p className="ag-num mt-0.5 truncate text-base font-bold" style={{ color: 'var(--spc-text)' }} title={cell.title}>{cell.value}</p>
+              </div>
+            ))}
+          </div>
         </AgGlass>
       </AgSection>
 
-      {/* Secondary navigation grouped by purpose */}
-      {onNavigate && (
-        <>
-          <AgSection title={t('Bisnis', 'Bisnis')} className="mx-5 mt-5" index={4}>
-            <AgGlass className="overflow-hidden">
-              {[
-                { id: 'network', label: t('Jaringan Agen', 'Jaringan Agen'), icon: moduleIcon('network','network') },
-                { id: 'leaderboard', label: t('Papan Peringkat', 'Papan Peringkat'), icon: moduleIcon('tier_promo','trophy') },
-                { id: 'renewals', label: t('Perpanjangan Polis', 'Perpanjangan Polis'), icon: moduleIcon('renewal','renewal') },
-                { id: 'endorsements', label: t('Perubahan Polis', 'Perubahan Polis'), icon: moduleIcon('endorsements') },
-              ].map((item, i, arr) => (
-                <button key={item.id} type="button" onClick={() => onNavigate(item.id)}
-                  className="ag-row ag-press w-full"
-                  style={i < arr.length - 1 ? { borderBottom: '1px solid var(--ag-hairline)' } : {}}>
-                  <span className="ag-tile h-10 w-10 shrink-0"><item.icon size={22} /></span>
-                  <span className="flex-1 text-left text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{item.label}</span>
-                  <AgIcon name="chevron" size={16} strokeWidth={2} className="opacity-40" />
-                </button>
-              ))}
-            </AgGlass>
-          </AgSection>
-          <AgSection title={t('Penghasilan', 'Penghasilan')} className="mx-5 mt-4" index={5}>
-            <AgGlass className="overflow-hidden">
-              {[
-                { id: 'commission', label: t('Komisi & Riwayat', 'Komisi & Riwayat'), icon: moduleIcon('commission') },
-                { id: 'wallet', label: t('Dompet & Penarikan', 'Dompet & Penarikan'), icon: moduleIcon('withdraw','wallet') },
-              ].map((item, i, arr) => (
-                <button key={item.id} type="button" onClick={() => onNavigate(item.id)}
-                  className="ag-row ag-press w-full"
-                  style={i < arr.length - 1 ? { borderBottom: '1px solid var(--ag-hairline)' } : {}}>
-                  <span className="ag-tile h-10 w-10 shrink-0"><item.icon size={22} /></span>
-                  <span className="flex-1 text-left text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{item.label}</span>
-                  <AgIcon name="chevron" size={16} strokeWidth={2} className="opacity-40" />
-                </button>
-              ))}
-            </AgGlass>
-          </AgSection>
-        </>
-      )}
+      {/* 3. Yang perlu ditindak: dokumen, rekening penghasilan. */}
+      <AgSection title={t('Documents & account', 'Status Dokumen')} className="mx-4 mt-6" index={2}>
+        <AgGlass className="overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2">
+            <p className="ag-caption">
+              <span className="ag-num font-semibold" style={{ color: 'var(--ag-ink)' }}>{docsDone}/{docsTotal}</span> {t('complete', 'lengkap')}
+            </p>
+            {docsDone < docsTotal && (
+              <span className="rounded-full bg-ds-amber-lt px-2.5 py-0.5 text-[11px] font-semibold text-ds-amber">
+                {t('Needs action', 'Perlu dilengkapi')}
+              </span>
+            )}
+          </div>
 
-      {/* Profile Info */}
-      <div className="mx-5 mt-4 ag-glass rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-ds-border">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3">
-            {t('Personal Info', 'Informasi Pribadi')}
-          </span>
-          {!editing ? (
-            <button
-              onClick={() => setEditing(true)}
-              className="flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 transition"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-              {t('Edit', 'Ubah')}
-            </button>
+          {/* Foto KTP — wajib */}
+          <ProfileRow
+            icon="document"
+            tone="clay"
+            title={t('ID card photo', 'Foto KTP')}
+            subtitle={ktpDocUrl ? t('Document uploaded', 'Dokumen terupload') : t('Not uploaded yet, required', 'Belum diupload, wajib')}
+            trailing={
+              <div className="flex shrink-0 items-center gap-2">
+                {ktpDocUrl && (
+                  <SecureDocLink url={ktpDocUrl} className="ag-prof-link">{t('View', 'Lihat')}</SecureDocLink>
+                )}
+                <button
+                  type="button"
+                  onClick={() => ktpInputRef.current?.click()}
+                  disabled={ktpUploading}
+                  className={`ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition-all disabled:opacity-50 ${
+                    ktpDocUrl
+                      ? 'bg-ds-card2 border border-ds-border text-ds-ink2'
+                      : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
+                  }`}
+                >
+                  {ktpUploading ? '...' : ktpDocUrl ? t('Replace', 'Ganti') : 'Upload'}
+                </button>
+                <input ref={ktpInputRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={handleKtpChange} />
+              </div>
+            }
+          />
+          <ProfileRow icon="profile" tone="jade" title={docs[0].label} subtitle={t('ID number on file', 'Nomor KTP tercatat')} trailing={statusChip(docs[0].done)} />
+          <ProfileRow
+            icon="camera"
+            tone="leaf"
+            title={docs[1].label}
+            subtitle={docs[1].done ? t('Tap to change', 'Ketuk untuk mengganti') : t('Tap to upload', 'Ketuk untuk mengunggah')}
+            trailing={statusChip(docs[1].done)}
+            onClick={() => avatarInputRef.current?.click()}
+          />
+          {/* Rekening penghasilan */}
+          {savedAccount ? (
+            <ProfileRow
+              icon="bank"
+              tone="forest"
+              title={<span className="ag-num">{savedAccount.bank_code} · {maskAccountNumber(savedAccount.account_number)}</span>}
+              subtitle={savedAccount.account_holder_name}
+              trailing={
+                <button type="button" onClick={deleteBankAccount} className="ag-press shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ag-prof-danger">
+                  {t('Remove', 'Hapus')}
+                </button>
+              }
+            />
           ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleCancel}
-                className="p-1.5 rounded-xl bg-ds-card2 border border-ds-border text-ds-ink2 hover:text-ds-ink transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 text-xs font-bold disabled:opacity-50 transition active:scale-95"
-              >
-                {saving
-                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  : <Save className="w-3.5 h-3.5" />}
-                {t('Save', 'Simpan')}
-              </button>
-            </div>
+            <ProfileRow
+              icon="bank"
+              tone="forest"
+              title={docs[2].label}
+              subtitle={t('For commission payouts', 'Untuk pencairan komisi')}
+              trailing={
+                <button type="button" onClick={() => setShowBankForm(true)} className="ag-press shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ag-prof-addbtn">
+                  + {t('Add', 'Tambah')}
+                </button>
+              }
+            />
           )}
-        </div>
-
-        <div className="divide-y divide-ds-border">
-          {/* Name */}
-          <div className="flex items-start gap-3 px-5 py-4">
-            <User className="w-4 h-4 text-ds-ink3 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">
-                {t('Full Name', 'Nama Lengkap')}
-              </p>
-              {editing ? (
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                  className={inputCls}
-                />
-              ) : (
-                <p className="text-sm font-semibold text-ds-ink truncate">{profile?.name}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Email — read-only */}
-          <div className="flex items-start gap-3 px-5 py-4">
-            <Mail className="w-4 h-4 text-ds-ink3 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">
-                {t('Email', 'Email')}
-              </p>
-              <p className="text-sm font-semibold text-ds-ink truncate">
-                {profile?.email ?? agent?.email}
-              </p>
-            </div>
-          </div>
-
-          {/* Phone */}
-          <div className="flex items-start gap-3 px-5 py-4">
-            <Phone className="w-4 h-4 text-ds-ink3 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">
-                {t('Phone', 'Nomor HP')}
-              </p>
-              {editing ? (
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                  className={inputCls}
-                />
-              ) : (
-                <p className="text-sm font-semibold text-ds-ink">{profile?.phone}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Address */}
-          <div className="flex items-start gap-3 px-5 py-4">
-            <MapPin className="w-4 h-4 text-ds-ink3 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">
-                {t('Address', 'Alamat')}
-              </p>
-              {editing ? (
-                <textarea
-                  value={form.address}
-                  onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
-                  className={`${inputCls} resize-none`}
-                  rows={2}
-                  placeholder={t('Your address…', 'Alamat Anda…')}
-                />
-              ) : (
-                <p className="text-sm font-semibold text-ds-ink">
-                  {profile?.address || <span className="text-ds-ink3 font-normal italic">{t('Not set', 'Belum diisi')}</span>}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* KTP — read-only */}
-          {profile?.ktp && (
-            <div className="flex items-start gap-3 px-5 py-4">
-              <ShieldCheck className="w-4 h-4 text-ds-ink3 mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">
-                  {t('ID Number (KTP)', 'Nomor KTP')}
-                </p>
-                <p className="text-sm font-semibold text-ds-ink font-mono tracking-widest">
-                  {profile.ktp.replace(/(.{4})/g, '$1 ').trim()}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* KTP Document Upload */}
-          <div className="flex items-center justify-between px-5 py-3">
-            <div>
-              <p className="text-xs font-black text-ds-ink">Foto KTP</p>
-              <p className="text-[10px] text-ds-ink3 font-bold">
-                {(profile as any)?.ktp_document_url ? '✓ Dokumen terupload' : '⚠ Belum diupload — Wajib'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {(profile as any)?.ktp_document_url && (
-                <SecureDocLink url={(profile as any).ktp_document_url}
-                   className="text-[10px] font-black text-ds-blue underline">Lihat</SecureDocLink>
-              )}
-              <button
-                onClick={() => ktpInputRef.current?.click()}
-                disabled={ktpUploading}
-                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                  (profile as any)?.ktp_document_url
-                    ? 'bg-ds-card2 border border-ds-border text-ds-ink3'
-                    : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
-                }`}
-              >
-                {ktpUploading ? '...' : (profile as any)?.ktp_document_url ? 'Ganti' : 'Upload'}
-              </button>
-              <input ref={ktpInputRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={handleKtpChange} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Info Grid */}
-      <div className="mx-5 mt-4 grid grid-cols-2 gap-3 sp-stagger-cards">
-        <div className="ag-glass rounded-2xl p-4">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Bergabung</p>
-          <p className="text-sm font-black text-ds-ink">
-            {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('id-ID', {day:'numeric',month:'short',year:'numeric'}) : '—'}
-          </p>
-        </div>
-        <div className="ag-glass rounded-2xl p-4">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Status</p>
-          <span className={`text-xs font-black px-2.5 py-1 rounded-full ${(profile as any)?.verified ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300' : 'bg-ds-amber-lt text-ds-amber'}`}>
-            {(profile as any)?.verified ? 'Terverifikasi' : 'Pending'}
-          </span>
-        </div>
-        <div className="ag-glass rounded-2xl p-4">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Kode Referral</p>
-          <button
-            type="button"
-            onClick={() => { navigator.clipboard?.writeText(agent?.agent_code ?? profile?.agent_code ?? '').catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            className="ag-press text-xs font-black text-brand-700 dark:text-brand-300 flex items-center gap-1"
-          >
-            {agent?.agent_code ?? profile?.agent_code ?? '—'} {copied ? '✓' : <Copy size={10} />}
-          </button>
-        </div>
-        <div className="ag-glass rounded-2xl p-4">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Downline</p>
-          <p className="text-sm font-black text-ds-ink">{(profile as any)?.downline_count ?? 0}</p>
-        </div>
-      </div>
-
-      {/* Performance Summary */}
-      <div className="mx-5 mt-4">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-3">Performa</p>
-        <div className="grid grid-cols-2 gap-3 sp-stagger-cards">
-          <div className="ag-glass rounded-2xl p-4 text-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Komisi Bulan Ini</p>
-            <p className="text-base font-black text-ds-ink">
-              {stats ? `Rp ${(stats.totalCommissionMonth/1000000).toFixed(1)}jt` : '—'}
-            </p>
-          </div>
-          <div className="ag-glass rounded-2xl p-4 text-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Total Klien</p>
-            <p className="text-base font-black text-ds-ink">{stats?.clientsCount ?? '—'}</p>
-          </div>
-          <div className="ag-glass rounded-2xl p-4 text-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Polis Aktif</p>
-            <p className="text-base font-black text-ds-ink">{stats?.policiesCount ?? '—'}</p>
-          </div>
-          <div className="ag-glass rounded-2xl p-4 text-center">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Total Komisi</p>
-            <p className="text-base font-black text-ds-blue">
-              {stats ? `Rp ${(stats.totalCommissionAllTime/1000000).toFixed(1)}jt` : '—'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Earnings account details */}
-      <div className="mx-5 mt-5">
-        <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-3">{t('Earnings account', 'Rekening Penghasilan')}</p>
-        {savedAccount ? (
-          <div className="ag-glass rounded-2xl p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Building2 className="w-5 h-5 text-ds-blue" />
-              <div>
-                <p className="text-xs font-black text-ds-ink ag-num">{savedAccount.bank_code} — {maskAccountNumber(savedAccount.account_number)}</p>
-                <p className="text-[10px] text-ds-ink3 font-bold">{savedAccount.account_holder_name}</p>
-              </div>
-            </div>
-            <button type="button" onClick={deleteBankAccount} className="ag-press text-ds-red text-[10px] font-black">Hapus</button>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setShowBankForm(true)}
-            className="ag-press w-full py-3 rounded-2xl border border-dashed border-ds-border bg-ds-card text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 transition-all">
-            + Tambah Rekening Bank
-          </button>
-        )}
-      </div>
+          <ProfileRow icon="check" tone="forest" title={docs[3].label} subtitle={isVerified ? t('Account verified', 'Akun terverifikasi') : t('Under review by admin', 'Sedang ditinjau admin')} trailing={statusChip(docs[3].done)} />
+        </AgGlass>
+      </AgSection>
 
       {/* Bank Form Bottom Sheet */}
       <AgBottomSheet
@@ -736,50 +513,306 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
       </AgBottomSheet>
 
-      {/* Help and settings */}
-      <div className="mx-5 mt-5">
-        <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-2">{t('Help & Settings', 'Bantuan & Pengaturan')}</p>
-        <div className="ag-glass rounded-2xl p-4 flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center shrink-0"><ShieldCheck size={17} /></div>
-          <div>
-            <p className="text-sm font-semibold text-ds-ink">{t('Need help?', 'Butuh bantuan?')}</p>
-            <p className="text-xs leading-relaxed text-ds-ink3 mt-1">{t('Open the Pathy assistant from the floating assistant button for help with your account and workflow.', 'Buka asisten Pathy melalui tombol asisten mengambang untuk bantuan akun dan alur kerja.')}</p>
+      {/* 4. Bisnis: tier, pintasan, link rekrutmen, pendamping. */}
+      {tierDef && (
+        <AgSection title={t('Partner tier', 'Tier mitra')} className="mx-4 mt-6" index={3}>
+          <AgGlass className="p-4">
+            <section aria-label={t('Agent tier details', 'Detail tier agen')}>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl" style={{ color: tierDef.color || '#64748b', background: `${tierDef.color || '#64748b'}18` }}>
+                  {tierDef.emoji || '✦'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="ag-caption">{t('Your partner tier', 'Tier mitra Anda')}</p>
+                  <p className="truncate text-base font-bold" style={{ color: 'var(--ag-ink)' }}>{tierDef.name}</p>
+                </div>
+                <AgChip tone={tierDef.is_default ? 'mute' : 'green'}>
+                  {tierDef.is_default ? t('Starting tier', 'Tier awal') : t('Active tier', 'Tier aktif')}
+                </AgChip>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[
+                  { label: t('Coin bonus', 'Bonus koin'), value: tierDef.coin_bonus_rate },
+                  { label: 'Override L1', value: tierDef.l1_override_rate },
+                  { label: 'Override L2', value: tierDef.l2_override_rate },
+                ].map(cell => (
+                  <div key={cell.label} className="ag-prof-stat">
+                    <p className="ag-caption truncate">{cell.label}</p>
+                    <p className="ag-num mt-0.5 text-base font-bold" style={{ color: 'var(--spc-text)' }}>{Math.round((cell.value ?? 0) * 100)}%</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </AgGlass>
+        </AgSection>
+      )}
+
+      {onNavigate && (
+        <>
+          <AgSection title={t('Business', 'Bisnis')} className="mx-4 mt-6" index={4}>
+            <AgGlass className="overflow-hidden">
+              {([
+                { id: 'network', label: t('Agent network', 'Jaringan Agen'), icon: 'network', tone: 'leaf', managedId: 'network' },
+                { id: 'leaderboard', label: t('Leaderboard', 'Papan Peringkat'), icon: 'rank', tone: 'sun', managedId: 'tier_promo' },
+                { id: 'renewals', label: t('Policy renewals', 'Perpanjangan Polis'), icon: 'renewals', tone: 'sun', managedId: 'renewal' },
+                { id: 'endorsements', label: t('Policy changes', 'Perubahan Polis'), icon: 'endorsements', tone: 'plum', managedId: 'endorsements' },
+              ] as const).map(item => (
+                <ProfileRow key={item.id} icon={item.icon} tone={item.tone} managedId={item.managedId} title={item.label} onClick={() => onNavigate(item.id)} />
+              ))}
+            </AgGlass>
+          </AgSection>
+          <AgSection title={t('Earnings', 'Penghasilan')} className="mx-4 mt-6" index={5}>
+            <AgGlass className="overflow-hidden">
+              {([
+                { id: 'commission', label: t('Commission & history', 'Komisi & Riwayat'), icon: 'commission', tone: 'forest', managedId: 'commission' },
+                { id: 'wallet', label: t('Wallet & withdrawals', 'Dompet & Penarikan'), icon: 'withdraw', tone: 'forest', managedId: 'withdraw' },
+              ] as const).map(item => (
+                <ProfileRow key={item.id} icon={item.icon} tone={item.tone} managedId={item.managedId} title={item.label} onClick={() => onNavigate(item.id)} />
+              ))}
+            </AgGlass>
+          </AgSection>
+        </>
+      )}
+
+      {/* Referral Link */}
+      <AgSection title="Link Rekrutmen" className="mx-4 mt-6" index={6}>
+        <AgGlass className="p-4 space-y-3">
+          <div className="flex items-center gap-2 rounded-2xl py-1.5 pl-3.5 pr-1.5" style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}>
+            <p className="text-xs font-mono flex-1 truncate" style={{ color: 'var(--ag-ink2)' }}>
+              myinsurepath.com?ref={profile?.agent_code}
+            </p>
+            <button type="button"
+              onClick={() => { navigator.clipboard.writeText(`https://myinsurepath.com?ref=${profile?.agent_code}`); }}
+              className="ag-iconbtn ag-press shrink-0" aria-label="Salin link"
+            >
+              <AgIcon name="copy" size={16} />
+            </button>
           </div>
-        </div>
+          <p className="ag-caption">Bagikan link ini untuk merekrut agen baru di bawah kamu.</p>
+        </AgGlass>
+      </AgSection>
+
+      {/* Marketing pendamping — read-only; penugasan hanya dari CMS. */}
+      <div className="ag-prof-handler">
+        <AgentHandlerCard />
       </div>
 
-      <div className="mx-5 mt-4 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => setShowChangePassword(true)}
-          className="ag-press h-12 rounded-xl border border-ds-border bg-ds-card text-ds-ink font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
-        >
-          <LockKeyhole className="w-4 h-4 shrink-0" />
-          <span className="truncate">{t('Change Password', 'Ubah Sandi')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (agentId) markAgentPinLocked(agentId);
-            window.location.reload();
-          }}
-          className="ag-press h-12 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300 font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
-        >
-          <ShieldCheck className="w-4 h-4 shrink-0" />
-          <span className="truncate">{t('Lock Portal (PIN)', 'Kunci Portal')}</span>
-        </button>
-      </div>
-
-      {/* Logout */}
-      <button
-        type="button"
-        onClick={onLogout}
-        className="ag-press mx-5 mt-3 w-[calc(100%-2.5rem)] h-12 rounded-xl border border-ds-red-lt bg-ds-red-lt text-ds-red font-semibold text-sm active:bg-ds-red active:text-white transition-all flex items-center justify-center gap-2"
+      {/* 5. Data pribadi */}
+      <AgSection
+        title={t('Personal Info', 'Informasi Pribadi')}
+        className="mx-4 mt-6"
+        index={7}
+        action={!editing ? { label: t('Edit', 'Ubah'), onClick: () => setEditing(true) } : undefined}
       >
-        <LogOut className="w-4 h-4" />
-        {t('Sign Out', 'Keluar')}
-      </button>
-      <p className="text-center text-[10px] font-bold uppercase tracking-[0.25em] text-ds-ink3 mt-4 pb-2">
+        <AgGlass className="overflow-hidden">
+          {/* Name */}
+          <div className="ag-prof-field">
+            <span className="ag-prof-field__icon"><User className="w-4 h-4" /></span>
+            <div className="flex-1 min-w-0">
+              <p className="ag-caption mb-0.5">{t('Full Name', 'Nama Lengkap')}</p>
+              {editing ? (
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+                  className={inputCls}
+                />
+              ) : (
+                <p className="text-sm font-semibold text-ds-ink truncate">{profile?.name}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Email — read-only */}
+          <div className="ag-prof-field">
+            <span className="ag-prof-field__icon"><Mail className="w-4 h-4" /></span>
+            <div className="flex-1 min-w-0">
+              <p className="ag-caption mb-0.5">{t('Email', 'Email')}</p>
+              <p className="text-sm font-semibold text-ds-ink truncate">
+                {profile?.email ?? agent?.email}
+              </p>
+            </div>
+          </div>
+
+          {/* Phone */}
+          <div className="ag-prof-field">
+            <span className="ag-prof-field__icon"><Phone className="w-4 h-4" /></span>
+            <div className="flex-1 min-w-0">
+              <p className="ag-caption mb-0.5">{t('Phone', 'Nomor HP')}</p>
+              {editing ? (
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                  className={inputCls}
+                />
+              ) : (
+                <p className="text-sm font-semibold text-ds-ink ag-num">
+                  {profile?.phone || <span className="text-ds-ink3 font-normal">{t('Not set', 'Belum diisi')}</span>}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Address */}
+          <div className="ag-prof-field">
+            <span className="ag-prof-field__icon"><MapPin className="w-4 h-4" /></span>
+            <div className="flex-1 min-w-0">
+              <p className="ag-caption mb-0.5">{t('Address', 'Alamat')}</p>
+              {editing ? (
+                <textarea
+                  value={form.address}
+                  onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
+                  className={`${inputCls} resize-none`}
+                  rows={2}
+                  placeholder={t('Your address…', 'Alamat Anda…')}
+                />
+              ) : (
+                <p className="text-sm font-semibold text-ds-ink">
+                  {profile?.address || <span className="text-ds-ink3 font-normal">{t('Not set', 'Belum diisi')}</span>}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* KTP — read-only (nomor dokumen: monospace diizinkan, R6) */}
+          {profile?.ktp && (
+            <div className="ag-prof-field">
+              <span className="ag-prof-field__icon"><ShieldCheck className="w-4 h-4" /></span>
+              <div className="flex-1 min-w-0">
+                <p className="ag-caption mb-0.5">{t('ID Number (KTP)', 'Nomor KTP')}</p>
+                <p className="text-sm font-semibold text-ds-ink font-mono tracking-widest">
+                  {profile.ktp.replace(/(.{4})/g, '$1 ').trim()}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {editing && (
+            <div className="flex gap-2 px-4 pb-4 pt-1">
+              <AgButton variant="glass" onClick={handleCancel} className="flex-1">
+                {t('Cancel', 'Batal')}
+              </AgButton>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="ag-btn ag-btn--primary ag-press flex-1 disabled:opacity-50"
+              >
+                {saving
+                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : <Save className="w-4 h-4" />}
+                {t('Save', 'Simpan')}
+              </button>
+            </div>
+          )}
+        </AgGlass>
+      </AgSection>
+
+      {/* Partnership agreement — fetched from the signed agreement record for the authenticated agent. */}
+      <section className="ag-rise mx-4 mt-6" style={{ ['--i' as string]: 8 }} aria-labelledby="agent-agreement-heading">
+        <div className="mb-3 px-4">
+          <h2 id="agent-agreement-heading" className="ag-title">{t('Partnership Agreement', 'Perjanjian Mitra')}</h2>
+        </div>
+        <AgGlass className="overflow-hidden">
+          <div className="ag-row">
+            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 14 }}>
+              <FileCheck2 className="w-5 h-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>
+                {agreement?.agreement_no || t('Partnership agreement', 'Perjanjian kemitraan')}
+              </p>
+              <p className="ag-caption mt-0.5 truncate">{t('Your signed agreement record', 'Catatan perjanjian yang telah disetujui')}</p>
+            </div>
+            {agreement && <AgChip tone="green" icon="check">{t('Recorded', 'Tercatat')}</AgChip>}
+          </div>
+          <div className="px-4 pb-4">
+            {agreementLoading ? (
+              <div className="flex items-center gap-2 text-sm text-ds-ink3"><Loader2 className="w-4 h-4 animate-spin" />{t('Loading agreement…', 'Memuat agreement…')}</div>
+            ) : agreement ? (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="ag-prof-stat">
+                    <p className="ag-caption">{t('Version', 'Versi')}</p>
+                    <p className="mt-0.5 truncate text-sm font-semibold" style={{ color: 'var(--spc-text)' }}>{agreement.doc_version}</p>
+                  </div>
+                  <div className="ag-prof-stat">
+                    <p className="ag-caption">{t('Accepted', 'Disetujui')}</p>
+                    <p className="ag-num mt-0.5 truncate text-sm font-semibold" style={{ color: 'var(--spc-text)' }}>
+                      {agreement.accepted_at ? new Date(agreement.accepted_at).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={agreementDownloading}
+                  onClick={async () => {
+                    setAgreementDownloading(true);
+                    try {
+                      await generateAgreementPDF({
+                        agreementNo: agreement.agreement_no,
+                        docVersion: agreement.doc_version,
+                        fullName: agreement.full_name,
+                        ktpNumber: agreement.ktp_number,
+                        acceptedAt: agreement.accepted_at,
+                        agentEmail: profile?.email ?? agent?.email,
+                        agentPhone: profile?.phone ?? agent?.phone,
+                      });
+                    } finally {
+                      setAgreementDownloading(false);
+                    }
+                  }}
+                  className="ag-btn ag-btn--glass ag-press mt-3 w-full disabled:opacity-50"
+                >
+                  {agreementDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  {t('Download agreement PDF', 'Unduh PDF agreement')}
+                </button>
+              </>
+            ) : (
+              <div className="flex items-start gap-2 text-sm text-ds-ink3">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-ds-amber" />
+                <span>{t('No signed agreement was found for this account. If you have already accepted it, refresh the app or contact support.', 'Agreement yang sudah ditandatangani belum ditemukan untuk akun ini. Jika sudah menyetujui, muat ulang aplikasi atau hubungi dukungan.')}</span>
+              </div>
+            )}
+          </div>
+        </AgGlass>
+      </section>
+
+      {/* 6. Keamanan & bantuan */}
+      <AgSection title={t('Security & Help', 'Keamanan & Bantuan')} className="mx-4 mt-6" index={9}>
+        <AgGlass className="overflow-hidden">
+          <ProfileRow
+            icon="lock"
+            tone="jade"
+            title={t('Change Password', 'Ubah Sandi')}
+            subtitle={t('Update your sign-in password', 'Perbarui sandi masuk Anda')}
+            onClick={() => setShowChangePassword(true)}
+          />
+          <ProfileRow
+            icon="settings"
+            tone="forest"
+            title={t('Lock Portal (PIN)', 'Kunci Portal')}
+            subtitle={t('Require your PIN to open again', 'Minta PIN saat dibuka lagi')}
+            onClick={() => {
+              if (agentId) markAgentPinLocked(agentId);
+              window.location.reload();
+            }}
+          />
+          <ProfileRow
+            icon="help"
+            tone="sun"
+            title={t('Need help?', 'Butuh bantuan?')}
+            subtitle={t('Ask the Pathy assistant', 'Tanya asisten Pathy')}
+          />
+        </AgGlass>
+      </AgSection>
+
+      {/* 7. Keluar — baris destruktif yang tenang */}
+      <AgGlass className="mx-4 mt-4 overflow-hidden">
+        <ProfileRow icon="logout" tone="clay" title={t('Sign Out', 'Keluar')} onClick={onLogout} danger />
+      </AgGlass>
+      <p className="ag-caption ag-num text-center mt-5 pb-2">
         SurePath · v{APP_VERSION}
       </p>
     </div>

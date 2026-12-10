@@ -153,7 +153,7 @@ const OrderSheet: React.FC<{
               [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
             ].map(([k, val]) => (
               <div key={k} className="flex justify-between py-2.5 border-b border-slate-100 dark:border-white/5">
-                <span className="text-2xs font-bold text-slate-400">{k}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{k}</span>
                 <span className="text-sm font-bold text-right">{val}</span>
               </div>
             ))}
@@ -179,9 +179,9 @@ const OrderSheet: React.FC<{
           )}
 
           {order.reviewer_notes && (
-            <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-2xl">
-              <p className="text-2xs font-bold text-blue-500 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
-              <p className="text-sm text-blue-700 dark:text-blue-300">{order.reviewer_notes}</p>
+            <div className="p-4 bg-brand-50 dark:bg-brand-500/10 rounded-2xl">
+              <p className="text-xs font-semibold text-brand-700 dark:text-brand-300 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
+              <p className="text-sm text-ds-ink">{order.reviewer_notes}</p>
             </div>
           )}
 
@@ -351,11 +351,11 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
         subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan dari penawaran sampai polis terbit.')}
         art={<AgArt name="hero-policy" width={150} className="ag-herocard__art" />}
         tone="forest"
-        className="mb-4"
+        className="mb-5"
       />
 
       {/* Search + Refresh */}
-      <div className="flex items-center gap-2 mb-3">
+      <div className="flex items-center gap-2 mb-4">
         <AgSearchInput
           value={search}
           onChange={setSearch}
@@ -403,7 +403,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
                 key={order.id}
                 type="button"
                 onClick={() => setSelected(order)}
-                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[1.75rem] p-4 flex items-start gap-3 shadow-sm"
+                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[20px] p-4 flex items-start gap-3 shadow-sm"
               >
                 <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
                   <ModuleIcon id={vehicleIconId} size={30} />
@@ -413,7 +413,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
                     <p className="font-bold text-sm truncate">{order.client_name}</p>
                     <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
                   </div>
-                  <p className="text-2xs font-semibold text-slate-400 mb-1.5 truncate">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate">
                     {order.order_number} · {order.vehicle_details?.make} {order.vehicle_details?.model}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -421,7 +421,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
                       <meta.Icon size={10} />
                       {lang === Language.EN ? meta.en : meta.id}
                     </span>
-                    <span className="text-2xs font-bold text-slate-900 dark:text-white tabular-nums">{formatIDR(order.total_premium)}</span>
+                    <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
                     {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (() => {
                       const pmt = payments[order.id];
                       if (pmt?.status === 'PAID') return (

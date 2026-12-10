@@ -188,7 +188,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     <div className="sp-agent-crm min-h-screen pb-28">
 
       {/* Hero banner */}
-      <div className="px-5 pt-5">
+      <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Client Book', 'Buku Klien')}
@@ -199,7 +199,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
       </div>
 
       {/* Header */}
-      <div className="bg-ds-card px-5 pt-4 pb-4 border-b border-ds-border mt-4">
+      <div className="px-4 mt-5">
         {/* Search */}
         <AgSearchInput
           value={search}
@@ -242,13 +242,13 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
       </div>
 
       {/* Client List */}
-      <div className="px-4 py-3 space-y-2">
+      <div className="px-4 pt-4 pb-3 space-y-3">
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="sp-glass rounded-2xl p-4 animate-pulse h-20" />
           ))
         ) : filtered.length === 0 ? (
-          <div className="bg-ds-card2 rounded-2xl border border-ds-border mt-4">
+          <div className="bg-ds-card2 rounded-[20px] border border-ds-border">
             <AgentEmpty
               art={<AgArt name="hero-clients" width={136} className="ag-empty-art" />}
               title={t('No clients found', 'Klien tidak ditemukan')}
@@ -383,7 +383,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
 
             {/* Policies */}
             <div>
-              <p className="text-2xs font-bold text-ds-ink3 mb-2">
+              <p className="text-xs font-semibold text-ds-ink2 mb-2">
                 {t('Policies', 'Polis')} ({clientPolicies(selectedClient.id).length})
               </p>
               {clientPolicies(selectedClient.id).length === 0 ? (
@@ -469,21 +469,21 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
               { key: 'occupation', label: t('Occupation', 'Pekerjaan'), type: 'text', required: false },
             ].map(field => (
               <div key={field.key}>
-                <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+                <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                   {field.label}
                 </label>
                 <input
                   type={field.type}
                   value={(form as any)[field.key]}
                   onChange={e => setForm(f => ({ ...f, [field.key]: e.target.value }))}
-                  className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3 text-sm font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-base font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
               </div>
             ))}
 
             {/* Status */}
             <div>
-              <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+              <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                 {t('Status', 'Status')}
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -506,14 +506,14 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
 
             {/* Notes */}
             <div>
-              <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+              <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                 {t('Notes', 'Catatan')}
               </label>
               <textarea
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                 rows={3}
-                className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3 text-sm font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"
+                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-base font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"
               />
             </div>
           </div>

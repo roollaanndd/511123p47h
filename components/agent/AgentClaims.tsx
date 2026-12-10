@@ -114,13 +114,13 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
 
         {/* Policy select */}
         <div>
-          <label className="text-2xs font-bold text-slate-400 mb-1.5 block">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 block">
             {t('Policy *', 'Polis *')}
           </label>
           <select
             value={policyId}
             onChange={e => setPolicyId(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-xl text-base font-medium border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">{t('Select a policy…', 'Pilih polis…')}</option>
             {policies.filter(p => p.status === 'ACTIVE').map(p => (
@@ -133,7 +133,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
 
         {/* Incident date */}
         <div>
-          <label className="text-2xs font-bold text-slate-400 mb-1.5 block">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 block">
             {t('Incident Date *', 'Tanggal Kejadian *')}
           </label>
           <input
@@ -141,13 +141,13 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             max={todayIso}
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-xl text-base font-medium border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         {/* Location */}
         <div>
-          <label className="text-2xs font-bold text-slate-400 mb-1.5 block">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 block">
             {t('Location *', 'Lokasi Kejadian *')}
           </label>
           <input
@@ -155,13 +155,13 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             value={location}
             onChange={e => setLocation(e.target.value)}
             placeholder={t('e.g. Jl. Sudirman, Jakarta', 'cth: Jl. Sudirman, Jakarta')}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-xl text-base font-medium border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         {/* Chronology */}
         <div>
-          <label className="text-2xs font-bold text-slate-400 mb-1.5 block">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 block">
             {t('Incident Description *', 'Kronologi Kejadian *')}
           </label>
           <textarea
@@ -169,13 +169,13 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             onChange={e => setChronology(e.target.value)}
             rows={4}
             placeholder={t('Describe what happened…', 'Jelaskan kronologi kejadian…')}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-xl text-base font-medium border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
           />
         </div>
 
         {/* Estimated amount */}
         <div>
-          <label className="text-2xs font-bold text-slate-400 mb-1.5 block">
+          <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 block">
             {t('Estimated Loss (IDR)', 'Estimasi Kerugian (IDR)')}
           </label>
           <input
@@ -184,7 +184,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             value={estimated}
             onChange={e => setEstimated(e.target.value)}
             placeholder="0"
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-xl text-base font-medium border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -233,20 +233,20 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
               [t('Location', 'Lokasi'), claim.location ?? '-'],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between items-start py-2.5 border-b border-slate-100 dark:border-white/5">
-                <span className="text-2xs font-bold text-slate-400">{label}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
                 <span className="text-sm font-bold text-right max-w-[60%]">{value}</span>
               </div>
             ))}
             {claim.amount_estimated ? (
               <div className="flex justify-between items-start py-2.5 border-b border-slate-100 dark:border-white/5">
-                <span className="text-2xs font-bold text-slate-400">{t('Est. Loss', 'Est. Kerugian')}</span>
-                <span className="text-sm font-bold">{formatIDR(claim.amount_estimated)}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Est. Loss', 'Est. Kerugian')}</span>
+                <span className="text-sm font-bold ag-num">{formatIDR(claim.amount_estimated)}</span>
               </div>
             ) : null}
             {claim.amount_approved !== undefined && claim.amount_approved !== null && (
               <div className="flex justify-between items-start py-2.5 border-b border-slate-100 dark:border-white/5">
-                <span className="text-2xs font-bold text-slate-400">{t('Approved', 'Disetujui')}</span>
-                <span className="text-sm font-bold text-brand-700 dark:text-brand-300">{formatIDR(claim.amount_approved)}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Approved', 'Disetujui')}</span>
+                <span className="text-sm font-bold ag-num text-brand-700 dark:text-brand-300">{formatIDR(claim.amount_approved)}</span>
               </div>
             )}
           </div>
@@ -259,9 +259,9 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
           )}
 
           {claim.admin_notes && (
-            <div className="p-4 bg-blue-50 dark:bg-blue-500/10 rounded-2xl">
-              <p className="text-2xs font-bold text-blue-500 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
-              <p className="text-sm font-medium text-blue-700 dark:text-blue-300">{claim.admin_notes}</p>
+            <div className="p-4 bg-brand-50 dark:bg-brand-500/10 rounded-2xl">
+              <p className="text-xs font-semibold text-brand-700 dark:text-brand-300 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
+              <p className="text-sm font-medium text-ds-ink">{claim.admin_notes}</p>
             </div>
           )}
         </div>
@@ -323,7 +323,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
         subtitle={`${claims.length} ${t('claims. File and track them for your clients.', 'klaim. Ajukan dan pantau atas nama klien Anda.')}`}
         art={<AgArt name="hero-claims" width={148} className="ag-herocard__art" />}
         tone="clay"
-        className="mb-4"
+        className="mb-5"
       >
         <button
           type="button"
@@ -340,7 +340,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
         value={search}
         onChange={setSearch}
         placeholder={t('Search claims…', 'Cari klaim…')}
-        className="mb-3"
+        className="mb-4"
       />
 
       {/* Animated Filter chips */}
@@ -373,7 +373,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
                 key={claim.id}
                 type="button"
                 onClick={() => setSelected(claim)}
-                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[1.75rem] p-5 flex items-start gap-4 shadow-sm"
+                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[20px] p-4 flex items-start gap-3 shadow-sm"
               >
                 <div className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
                   <Icon size={32} />
