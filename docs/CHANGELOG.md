@@ -1,5 +1,10 @@
 # SurePath - Changelog
 
+## v2.13.1 - 2026-12-10
+
+- Hapus workflow `deploy-cloudflare-pages.yml`: selalu dilewati tetapi tampil hijau, sehingga menyesatkan. Produksi tetap di Vercel.
+- Tambah `scripts/idor-probe.mjs` dan `docs/INTEGRATIONS_SETUP.md` (PR #450).
+
 ## v2.13.0 - 2026-12-10
 
 ### Tampilan lebih hidup: Agent, B2B, Insurer + kit gerak + unggah R2
