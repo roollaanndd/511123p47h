@@ -13,8 +13,8 @@ import type { SpAgentTier } from '../../services/dbTypes';
    - Graphite ("abu-abu metalik") = STANDARD / starting tier / unknown tier;
      a custom tier that carries its own DB colour keeps graphite as base and
      uses that colour as the accent (ring, glow, chip ink).
-   - GOLD keeps the original emerald + gold look — it is the template every
-     other tier palette was derived from.
+   - GOLD is graphite + gold (SurePath Clear: no large green surfaces); its
+     ring and chip ink use the brand accent tokens.
    Purely presentational. */
 
 export interface TierPalette {
@@ -33,11 +33,11 @@ export interface TierPalette {
 
 const GOLD: TierPalette = {
   key: 'GOLD',
-  card: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 52%, #0B5E3B 100%)',
-  glow: 'rgba(0,193,106,0.22)',
-  progress: '#00C16A',
+  card: 'linear-gradient(120deg, #0B1120 0%, #2A2418 52%, #4A3B17 100%)',
+  glow: 'rgba(253,224,71,0.18)',
+  progress: 'var(--spc-accent)',
   money: 'linear-gradient(160deg, #FFFDF0 10%, #FDE047 55%, #EAB308 100%)',
-  chip: '#00A05A',
+  chip: 'var(--spc-accent-ink)',
 };
 
 const SILVER: TierPalette = {
@@ -79,7 +79,7 @@ const BRONZE: TierPalette = {
 const STANDARD: TierPalette = {
   key: 'STANDARD',
   card: 'linear-gradient(120deg, #10131A 0%, #23272E 52%, #3A4150 100%)',
-  glow: 'rgba(0,224,122,0.26)',
+  glow: 'rgba(203,213,225,0.20)',
   progress: '#9CA3AF',
   money: 'linear-gradient(160deg, #F8FAFC 10%, #CBD5E1 55%, #94A3B8 100%)',
   chip: '#475569',

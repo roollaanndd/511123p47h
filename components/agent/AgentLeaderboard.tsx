@@ -42,7 +42,7 @@ const rankMedal: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 // Circular SVG Progress
 const CircularProgress: React.FC<{ value: number; size?: number; color?: string }> = ({
-  value, size = 110, color = '#00C896',
+  value, size = 110, color = 'var(--spc-accent)',
 }) => {
   const strokeWidth = 10;
   const r = (size - strokeWidth) / 2;
@@ -246,7 +246,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             <p className="text-[10px] font-bold text-ds-ink3 uppercase tracking-widest">
               {t('Top Partners', 'Mitra Terbaik')}
             </p>
-            <div className="flex items-center gap-1 text-ds-green">
+            <div className="flex items-center gap-1 text-ds-ink2">
               <TrendingUp size={14} />
               <span className="text-[10px] font-black uppercase tracking-widest">
                 {t('This Month', 'Bulan Ini')}
@@ -280,17 +280,17 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   <div
                     key={entry.agent_id}
                     className={`flex items-center gap-3 px-5 py-3 transition-colors ${
-                      isMe ? 'bg-ds-green-tint' : rank === 1 ? 'bg-ds-navy' : 'bg-ds-card'
+                      isMe ? 'bg-brand-50 dark:bg-brand-500/15' : rank === 1 ? 'bg-ds-navy' : 'bg-ds-card'
                     }`}
                   >
                     {/* Rank badge */}
-                    <div className={`w-6 text-center text-xs font-bold ${rank === 1 ? 'text-ds-green' : 'text-ds-ink3'}`}>
+                    <div className={`w-6 text-center text-xs font-bold ${rank === 1 ? 'text-white' : 'text-ds-ink3'}`}>
                       {medal ?? rank}
                     </div>
 
                     {/* Avatar */}
                     <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${
-                      rank === 1 ? 'bg-ds-green text-ds-on-green' : 'bg-ds-green-tint text-ds-green'
+                      rank === 1 ? 'bg-white text-slate-900' : 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white'
                     }`}>
                       {initials(entry.agent_name)}
                     </div>
@@ -298,7 +298,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                     {/* Name & code */}
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-semibold truncate ${
-                        rank === 1 ? 'text-white' : isMe ? 'text-ds-green' : 'text-ds-ink'
+                        rank === 1 ? 'text-white' : isMe ? 'text-brand-700 dark:text-brand-300' : 'text-ds-ink'
                       }`}>
                         {entry.agent_name}
                         {isMe && (
@@ -317,7 +317,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
 
                     {/* Commission */}
                     <div className="text-right flex-shrink-0">
-                      <p className={`text-sm font-bold font-mono ${rank === 1 ? 'text-ds-green' : 'text-ds-green'}`}>
+                      <p className={`text-sm font-bold font-mono ${rank === 1 ? 'text-white' : 'text-ds-ink'}`}>
                         {formatIDR(entry.total_commission)}
                       </p>
                       <p className={`text-[9px] font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{t('commission', 'komisi')}</p>

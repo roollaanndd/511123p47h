@@ -168,8 +168,11 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   useEffect(() => { void loadData(); }, [loadData]);
   useEffect(() => {
     void loadNotifications();
-    const poll = window.setInterval(() => { void loadNotifications(); }, 60_000);
-    return () => window.clearInterval(poll);
+    const poll = window.setInterval(() => { if (document.visibilityState === 'visible') void loadNotifications(); }, 60_000);
+    // Catch up as soon as the tab is shown again.
+    const onVisible = () => { if (document.visibilityState === 'visible') void loadNotifications(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(poll); document.removeEventListener('visibilitychange', onVisible); };
   }, [loadNotifications]);
 
   // Corporate session idle timeout watcher (25m warn, 30m auto-logout)

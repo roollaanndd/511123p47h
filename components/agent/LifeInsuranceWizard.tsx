@@ -65,10 +65,10 @@ const PRODUCTS = [
 ] as const;
 
 const PRODUCT_COLOR_MAP: Record<string, string> = {
-  blue:   'border-blue-400   bg-blue-50   dark:bg-blue-900/20   text-blue-600   dark:text-blue-400',
-  purple: 'border-purple-400 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
-  amber:  'border-amber-400  bg-amber-50  dark:bg-amber-900/20  text-ds-amber  dark:text-amber-400',
-  green:  'border-green-400  bg-green-50  dark:bg-green-900/20  text-green-600  dark:text-green-400',
+  blue:   'border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  purple: 'border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  amber:  'border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  green:  'border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300',
 };
 
 const TERMS: Record<string, number[]> = {
@@ -219,14 +219,14 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
           {t('Application Submitted!', 'Aplikasi Berhasil Dikirim!')}
         </h2>
         <p className="text-slate-500 dark:text-slate-400 text-sm mb-2">
-          {t('Order Number', 'Nomor Aplikasi')}: <span className="font-mono font-bold text-ds-green">{successApp.order_number}</span>
+          {t('Order Number', 'Nomor Aplikasi')}: <span className="font-mono font-bold text-slate-900 dark:text-white">{successApp.order_number}</span>
         </p>
         <p className="text-xs text-slate-400 mb-6">
           {t('Prudential will review and contact within 3-5 business days.', 'Prudential akan mereview dan menghubungi dalam 3-5 hari kerja.')}
         </p>
         <button
           onClick={() => { setSuccessApp(null); setStep(1); setProductCode(''); setClientName(''); setClientDob(''); setClientPhone(''); setClientEmail(''); setSmoker(false); setSumAssured(500_000_000); setRiders([]); setHealthDecl({}); setBenefName(''); setHealthIdx(0); }}
-          className="px-6 py-2 bg-ds-green text-ds-on-green rounded-xl font-semibold text-sm"
+          className="px-6 py-2 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 rounded-xl font-semibold text-sm"
         >
           {t('New Application', 'Aplikasi Baru')}
         </button>
@@ -255,7 +255,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
           <div key={s} className="flex items-center gap-1.5">
             <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
               s < step ? 'bg-green-500 text-white' :
-              s === step ? 'bg-ds-green text-ds-on-green' :
+              s === step ? 'bg-brand-500 text-white' :
               'bg-slate-100 dark:bg-white/5 text-slate-400'
             }`}>{s < step ? <CheckCircle2 size={14} /> : s}</div>
             {s < 7 && <div className={`w-4 h-0.5 rounded ${s < step ? 'bg-green-400' : 'bg-slate-200 dark:bg-white/10'}`} />}
@@ -330,7 +330,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
           <button
             disabled={!canNext()}
             onClick={() => setStep(s => s + 1)}
-            className="flex-1 py-3 rounded-xl bg-ds-green text-ds-on-green font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"
+            className="flex-1 py-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {t('Next', 'Lanjut')} <ChevronRight size={16} />
           </button>
@@ -338,7 +338,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
           <button
             disabled={submitting}
             onClick={handleSubmit}
-            className="flex-1 py-3 rounded-xl bg-ds-green text-ds-on-green font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"
+            className="flex-1 py-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {submitting ? <RefreshCw size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
             {t('Submit Application', 'Submit Aplikasi')}
@@ -395,7 +395,7 @@ const StepPlanType: React.FC<{
             key={code}
             onClick={() => onSelect(code)}
             className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${
-              selected ? cls + ' shadow-md' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5'
+              selected ? cls + ' shadow-sm' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5'
             }`}
           >
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${selected ? 'bg-white/50 dark:bg-black/20' : 'bg-slate-100 dark:bg-white/5'}`}>
@@ -405,7 +405,7 @@ const StepPlanType: React.FC<{
               <p className="font-bold text-sm text-slate-900 dark:text-white">{label}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{desc}</p>
             </div>
-            {selected && <CheckCircle2 size={18} className="ml-auto text-ds-green flex-shrink-0" />}
+            {selected && <CheckCircle2 size={18} className="ml-auto text-brand-500 flex-shrink-0" />}
           </button>
         );
       })}
@@ -444,7 +444,7 @@ const StepPersonal: React.FC<{
           <div className="flex gap-2">
             {(['M', 'F'] as const).map(g => (
               <button key={g} onClick={() => setClientGender(g)}
-                className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${clientGender === g ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
+                className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${clientGender === g ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
                 {g === 'M' ? t('Male', 'Pria') : t('Female', 'Wanita')}
               </button>
             ))}
@@ -460,7 +460,7 @@ const StepPersonal: React.FC<{
           <div className="flex gap-2">
             {([true, false] as const).map(v => (
               <button key={String(v)} onClick={() => setSmoker(v)}
-                className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${smoker === v ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
+                className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${smoker === v ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
                 {v ? t('Yes', 'Ya') : t('No', 'Tidak')}
               </button>
             ))}
@@ -498,7 +498,7 @@ const StepCoverage: React.FC<{
           <div className="flex gap-2 flex-wrap">
             {terms.map(y => (
               <button key={y} onClick={() => setPolicyTermYears(y)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${policyTermYears === y ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
+                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${policyTermYears === y ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'}`}>
                 {y === 99 ? t('Lifetime', 'Seumur Hidup') : `${y} ${t('yr', 'thn')}`}
               </button>
             ))}
@@ -508,16 +508,16 @@ const StepCoverage: React.FC<{
           <div className="flex gap-2 flex-wrap">
             {FREQS.map(f => (
               <button key={f.value} onClick={() => setPaymentFreq(f.value)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${paymentFreq === f.value ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'}`}>
+                className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${paymentFreq === f.value ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'}`}>
                 {f.label}
               </button>
             ))}
           </div>
         </Field>
-        <div className="p-4 bg-ds-green/5 dark:bg-ds-green/10 border border-ds-green/20 dark:border-ds-green/20 rounded-2xl">
-          <p className="text-xs font-semibold text-ds-green-dk dark:text-ds-green mb-1">{t('Indicative Premium', 'Premi Indikatif')}</p>
-          <p className="text-2xl font-black text-ds-green">{fmtIDR(Math.round(periodPremium))}<span className="text-sm font-medium">/{FREQS.find(f => f.value === paymentFreq)?.label ?? ''}</span></p>
-          <p className="text-xs text-ds-green mt-0.5">{t('Annual:', 'Tahunan:')} {fmtIDR(annualPremium)}</p>
+        <div className="p-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl">
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{t('Indicative Premium', 'Premi Indikatif')}</p>
+          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{fmtIDR(Math.round(periodPremium))}<span className="text-sm font-medium">/{FREQS.find(f => f.value === paymentFreq)?.label ?? ''}</span></p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('Annual:', 'Tahunan:')} {fmtIDR(annualPremium)}</p>
           <p className="text-[10px] text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
         </div>
       </div>
@@ -541,15 +541,15 @@ const StepRiders: React.FC<{
           const selected = riders.includes(code);
           return (
             <button key={code} onClick={() => toggle(code)}
-              className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${selected ? 'border-ds-green bg-ds-green/5 dark:bg-ds-green/10' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5'}`}>
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${selected ? 'bg-ds-green-tint dark:bg-ds-green-dk/30' : 'bg-slate-100 dark:bg-white/5'}`}>
-                <Icon size={20} className={selected ? 'text-ds-green' : 'text-slate-400'} />
+              className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${selected ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5'}`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${selected ? 'bg-white text-brand-700 dark:bg-white/10 dark:text-brand-300' : 'bg-slate-100 dark:bg-white/5'}`}>
+                <Icon size={20} className={selected ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400'} />
               </div>
               <div className="flex-1">
                 <p className="font-semibold text-sm text-slate-900 dark:text-white">{label}</p>
                 <p className="text-xs text-slate-400">{desc}</p>
               </div>
-              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${selected ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/10 text-slate-500'}`}>{loading}</span>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${selected ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/10 text-slate-500'}`}>{loading}</span>
             </button>
           );
         })}
@@ -582,7 +582,7 @@ const StepHealth: React.FC<{
       <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('Health Declaration', 'Deklarasi Kesehatan')}</h2>
       <p className="text-xs text-slate-400 mb-4">{healthIdx + 1} / {HEALTH_QUESTIONS.length}</p>
       <div className="w-full bg-slate-100 dark:bg-white/10 rounded-full h-1.5 mb-6">
-        <div className="bg-ds-green h-1.5 rounded-full transition-all" style={{ width: `${((Object.keys(healthDecl).length) / HEALTH_QUESTIONS.length) * 100}%` }} />
+        <div className="bg-brand-500 h-1.5 rounded-full transition-all" style={{ width: `${((Object.keys(healthDecl).length) / HEALTH_QUESTIONS.length) * 100}%` }} />
       </div>
       <div className="p-5 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 mb-4 min-h-[100px] flex items-center">
         <p className="text-sm font-medium text-slate-800 dark:text-white leading-relaxed">{question}</p>
@@ -593,7 +593,7 @@ const StepHealth: React.FC<{
           {t('Yes', 'Ya')}
         </button>
         <button onClick={() => answer(false)}
-          className={`flex-1 py-3 rounded-xl font-semibold text-sm transition-colors ${answered && healthDecl[String(healthIdx)] === false ? 'bg-green-500 text-white' : 'border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}`}>
+          className={`flex-1 py-3 rounded-xl font-semibold text-sm transition-colors ${answered && healthDecl[String(healthIdx)] === false ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}`}>
           {t('No', 'Tidak')}
         </button>
       </div>
@@ -628,7 +628,7 @@ const StepBeneficiary: React.FC<{
         <div className="flex flex-wrap gap-2">
           {RELATIONS.map(r => (
             <button key={r} onClick={() => setBenefRelation(r)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${benefRelation === r ? 'bg-ds-green text-ds-on-green' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'}`}>
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${benefRelation === r ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400'}`}>
               {r}
             </button>
           ))}
@@ -683,8 +683,8 @@ const StepSummary: React.FC<{
           <SummaryRow label={t('Relation', 'Hubungan')} value={benefRelation} />
           <SummaryRow label={t('Percentage', 'Persentase')} value={`${benefPct}%`} />
         </SummarySection>
-        <div className="p-4 bg-ds-green/5 dark:bg-ds-green/10 border border-ds-green/20 dark:border-ds-green/20 rounded-2xl">
-          <p className="text-sm font-bold text-ds-green-dk dark:text-ds-green mb-2">{t('Premium Breakdown', 'Rincian Premi')}</p>
+        <div className="p-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl">
+          <p className="text-sm font-bold text-slate-900 dark:text-white mb-2">{t('Premium Breakdown', 'Rincian Premi')}</p>
           <SummaryRow label={t('Annual', 'Tahunan')} value={fmtIDR(annualPremium)} />
           <SummaryRow label={`${freqLabel}`} value={fmtIDR(Math.round(periodPremium))} />
           <p className="text-[10px] text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
@@ -696,7 +696,7 @@ const StepSummary: React.FC<{
 
 // ─── Shared UI atoms ──────────────────────────────────────────────────────────
 
-const INPUT_CLS = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-ds-green';
+const INPUT_CLS = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>

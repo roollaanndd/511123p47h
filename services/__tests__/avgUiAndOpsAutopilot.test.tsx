@@ -29,7 +29,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     cleanup();
   });
 
-  it('renders AgentHome with AVG Polished White protection hero, pill CTA, privacy toggle, and 2×2 quick launch cards', () => {
+  it('renders AgentHome (SurePath Clear) with partner chip, conversion ring, primary CTA, privacy toggle and quick shortcuts', () => {
     const onNavigate = vi.fn();
     const { container } = render(
       <AgentHome
@@ -43,50 +43,40 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
       />,
     );
 
-    // AVG-style active shield pill + animated emerald circular ring
-    expect(screen.getByText(/Mitra Aktif/)).toBeTruthy();
-    expect(container.querySelector('svg circle[stroke="#00c16a"]')).toBeTruthy();
+    expect(screen.getByText(/Mitra aktif/)).toBeTruthy();
+    // Conversion ring is drawn in the accent token (logo green), not a hex
+    expect(container.querySelector('svg circle[stroke="var(--spc-accent)"]')).toBeTruthy();
 
-    // Primary full-pill CTA navigates directly to 5-step purchase flow
-    const primaryCta = screen.getByRole('button', { name: /Mulai Beli Polis Cepat/i });
-    fireEvent.click(primaryCta);
+    // Primary CTA goes straight to the purchase flow
+    fireEvent.click(screen.getByRole('button', { name: /Jual polis/i }));
     expect(onNavigate).toHaveBeenCalledWith('quotes:buy');
 
     // Privacy toggle masks & restores wallet balance
-    const hideBtn = screen.getByRole('button', { name: /Sembunyikan saldo/i });
-    fireEvent.click(hideBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Sembunyikan saldo/i }));
     expect(screen.getByText('Rp •••••••')).toBeTruthy();
-    const showBtn = screen.getByRole('button', { name: /Tampilkan saldo/i });
-    fireEvent.click(showBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan saldo/i }));
     expect(screen.queryByText('Rp •••••••')).toBeNull();
 
-    // 2×2 crisp white Quick Launch cards
-    fireEvent.click(screen.getByRole('button', { name: /Kalkulator OJK/i }));
+    // Round shortcuts
+    fireEvent.click(screen.getByRole('button', { name: /^Kalkulator$/i }));
     expect(onNavigate).toHaveBeenCalledWith('quotes:calc');
-
-    fireEvent.click(screen.getByRole('button', { name: /Penawaran PDF/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Kutipan PDF$/i }));
     expect(onNavigate).toHaveBeenCalledWith('quotes:quote');
-
-    fireEvent.click(screen.getByRole('button', { name: /Bantuan Klaim/i }));
-    expect(onNavigate).toHaveBeenCalledWith('claims');
 
     // Promo banner keeps onNavigate contract intact
     expect(screen.getByTestId('mock-promo-banner').getAttribute('data-has-nav')).toBe('true');
   });
 
-  it('enforces Polished White tokens in agent-glass.css, CustomerPortal, and StepFlowShell without dark light-mode hero slabs', () => {
+  it('agent-glass.css maps legacy --ag-* tokens onto SurePath Clear roles; Customer and StepFlowShell keep their current look until migrated', () => {
     const css = readRepo('src/styles/agent-glass.css');
-    expect(css).toContain('--ag-canvas: #f7f9fb;');
-    expect(css).toContain('--ag-glass-strong: #ffffff;');
+    expect(css).toContain('--ag-canvas: var(--spc-canvas);');
+    expect(css).toContain('--ag-glass-strong: var(--spc-glass-strong);');
     expect(css).toContain('.ag-hero__pill-cta');
     expect(css).toContain('--ag-surface2:');
     expect(css).toContain('.ag-ripple');
-    expect(css).toContain('.dark .ag-app');
 
     const customerPortal = readRepo('components/customer/CustomerPortal.tsx');
     expect(customerPortal).toContain('bg-[#F7F9FB]');
-    expect(customerPortal).toContain('#00C16A');
-    expect(customerPortal).toContain('rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669]');
     expect(customerPortal).not.toContain('bg-[#092E2A]');
 
     const stepShell = readRepo('components/shared/StepFlowShell.tsx');

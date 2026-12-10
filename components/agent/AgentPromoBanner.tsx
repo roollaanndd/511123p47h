@@ -215,7 +215,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
                 tabIndex={i === index ? 0 : -1}
                 aria-hidden={i === index ? undefined : true}
                 aria-label={`${slide.headline}. ${slide.cta}`}
-                className="relative w-full shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-inset"
+                className="relative w-full shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
                 <div className="relative grid h-[188px] w-full grid-cols-[minmax(0,1fr)_38%]">
                   <div className="relative z-10 flex min-w-0 flex-col justify-center gap-1.5 py-4 pl-5 pr-4">
@@ -236,7 +236,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
                       membulat, dipisah garis sobek dari badan tiket. */}
                   <div className="relative py-3 pr-3">
                     <span aria-hidden="true" className="absolute -left-px bottom-3 top-3 border-l-[1.5px] border-dashed" style={{ borderColor: 'rgba(234, 88, 12, 0.32)' }} />
-                    <div className="relative ml-2.5 h-full overflow-hidden rounded-[18px] bg-[#063A2B]" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 14px 24px -18px rgba(0,56,44,0.8)' }}>
+                    <div className="relative ml-2.5 h-full overflow-hidden rounded-[18px] bg-[#12161C]" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 14px 24px -18px rgba(18,22,28,0.6)' }}>
                       {slide.imageUrl ? (
                         <img
                           src={slide.imageUrl}
@@ -282,7 +282,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onCta, onNavigate, className 
                 /* h-6 + min-h-0: portal-modernization.css memberi setiap
                    <button> tinggi minimum 44px lewat :where(), yang akan
                    membengkakkan dot 6px menjadi batang tinggi. */
-                className="flex h-6 min-h-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green"
+                className="flex h-6 min-h-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span
                   className="block h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none"

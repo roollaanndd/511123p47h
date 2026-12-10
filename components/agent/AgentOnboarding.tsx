@@ -38,7 +38,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
   const [agreed, setAgreed] = useState(false);
 
   const inputClass =
-    'w-full h-12 pl-12 pr-4 rounded-full border border-slate-200 bg-white text-slate-900 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/60 transition-all';
+    'w-full h-12 pl-12 pr-4 rounded-full border border-slate-200 bg-white text-slate-900 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60 transition-all';
 
   const canProceedStep1 =
     name.trim() && email.trim() && phone.trim() && password.length >= 6 && password === confirmPassword;
@@ -166,15 +166,15 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
             type="button"
             onClick={step === 1 ? onBack : () => setStep(1)}
             aria-label={t('Back', 'Kembali')}
-            className="w-10 h-10 shrink-0 rounded-xl border border-emerald-900/10 bg-white flex items-center justify-center text-emerald-900 shadow-sm transition active:scale-95 motion-reduce:active:scale-100"
+            className="w-10 h-10 shrink-0 rounded-xl border border-slate-900/10 bg-white flex items-center justify-center text-slate-900 shadow-sm transition active:scale-95 motion-reduce:active:scale-100"
           >
             <ChevronLeft size={18} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-2xl font-black tracking-tight text-emerald-950">
+            <h1 className="text-2xl font-black tracking-tight text-slate-900">
               {t('Partner Registration', 'Daftar Mitra')}
             </h1>
-            <p className="text-sm font-medium text-emerald-900/60">
+            <p className="text-sm font-medium text-slate-600">
               {checkEmail
                 ? t('Confirm your email', 'Konfirmasi email Anda')
                 : t(`Step ${step} of 2`, `Langkah ${step} dari 2`)}
@@ -210,7 +210,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
               <div
                 key={s}
                 className={`h-1.5 flex-1 rounded-full transition-all duration-500 motion-reduce:transition-none ${
-                  s <= step ? 'bg-emerald-600' : 'bg-emerald-900/10'
+                  s <= step ? 'bg-brand-500' : 'bg-slate-900/10'
                 }`}
               />
             ))}
@@ -218,40 +218,40 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
         )}
 
         {step === 2 && !checkEmail && (
-          <div className="sp-ob-step rounded-2xl border border-emerald-600/15 bg-emerald-50 p-4">
-            <p className="mb-2 text-2xs font-black uppercase tracking-wider text-emerald-700">
+          <div className="sp-ob-step rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="mb-2 text-2xs font-black uppercase tracking-wider text-brand-700">
               {t('What happens next', 'Langkah berikutnya')}
             </p>
-            <div className="space-y-2 text-xs leading-relaxed text-emerald-950/75">
-              <p className="flex gap-2"><span className="font-black text-emerald-700">1.</span>{t('Finish your registration details.', 'Selesaikan data pendaftaran.')}</p>
-              <p className="flex gap-2"><span className="font-black text-emerald-700">2.</span>{t('Confirm your email if prompted, then sign in.', 'Konfirmasi email jika diminta, lalu masuk.')}</p>
-              <p className="flex gap-2"><span className="font-black text-emerald-700">3.</span>{t('Review and accept the partner agreement; your agreement number will be saved to your account.', 'Baca dan setujui perjanjian mitra; nomor agreement akan disimpan ke akun Anda.')}</p>
-              <p className="flex gap-2"><span className="font-black text-emerald-700">4.</span>{t('Complete the app introduction and check your verification status in Profile.', 'Selesaikan pengenalan aplikasi dan cek status verifikasi di Profil.')}</p>
+            <div className="space-y-2 text-xs leading-relaxed text-slate-700">
+              <p className="flex gap-2"><span className="font-black text-brand-700">1.</span>{t('Finish your registration details.', 'Selesaikan data pendaftaran.')}</p>
+              <p className="flex gap-2"><span className="font-black text-brand-700">2.</span>{t('Confirm your email if prompted, then sign in.', 'Konfirmasi email jika diminta, lalu masuk.')}</p>
+              <p className="flex gap-2"><span className="font-black text-brand-700">3.</span>{t('Review and accept the partner agreement; your agreement number will be saved to your account.', 'Baca dan setujui perjanjian mitra; nomor agreement akan disimpan ke akun Anda.')}</p>
+              <p className="flex gap-2"><span className="font-black text-brand-700">4.</span>{t('Complete the app introduction and check your verification status in Profile.', 'Selesaikan pengenalan aplikasi dan cek status verifikasi di Profil.')}</p>
             </div>
           </div>
         )}
 
         {/* Card */}
-        <div className="rounded-[2rem] border border-emerald-900/5 bg-white p-7 shadow-[0_24px_70px_-30px_rgba(6,95,70,0.32)]">
+        <div className="rounded-[2rem] border border-slate-900/5 bg-white p-7 shadow-[0_24px_70px_-30px_rgba(18,22,28,0.22)]">
 
           {/* ─── Email confirmation required ─── */}
           {checkEmail && (
             <div className="sp-ob-step space-y-4 text-center" key="ob-check-email">
-              <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-50">
+              <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-100 text-slate-900">
                 <ModuleIcon id="security" size={46} />
               </div>
-              <p className="text-xl font-black text-emerald-950">
+              <p className="text-xl font-black text-slate-900">
                 {t('Check Your Email', 'Cek Email Kamu')}
               </p>
               <p className="mx-auto mb-6 max-w-xs text-sm leading-relaxed text-slate-600">
                 {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
-                <span className="font-bold text-emerald-700">{email}</span>
+                <span className="font-bold text-slate-900">{email}</span>
                 {t('. Click it, then sign in to activate your partner account.', '. Klik link tersebut, lalu masuk untuk mengaktifkan akun mitra Anda.')}
               </p>
               <button
                 type="button"
                 onClick={onBack}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white transition hover:brightness-110 active:scale-[.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-[.99] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 {t('Back to Login', 'Kembali ke Login')}
               </button>
@@ -273,7 +273,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
           {!checkEmail && step === 1 && (
             <form onSubmit={handleStep1} className="sp-ob-step space-y-4" key="ob-step-1">
               <div className="mb-6">
-                <p className="mb-1 text-xl font-black text-emerald-950">
+                <p className="mb-1 text-xl font-black text-slate-900">
                   {t('Personal Information', 'Informasi Pribadi')}
                 </p>
                 <p className="text-sm text-slate-600">
@@ -371,7 +371,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
               <button
                 type="submit"
                 disabled={!canProceedStep1}
-                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white transition hover:brightness-110 active:scale-[.99] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-[.99] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 {t('Next', 'Lanjut')} <ChevronRight size={16} />
               </button>
@@ -382,7 +382,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
           {!checkEmail && step === 2 && (
             <form onSubmit={handleSubmit} className="sp-ob-step space-y-4" key="ob-step-2">
               <div className="mb-6">
-                <p className="mb-1 text-xl font-black text-emerald-950">
+                <p className="mb-1 text-xl font-black text-slate-900">
                   {t('Professional Information', 'Informasi Profesional')}
                 </p>
                 <p className="text-sm text-slate-600">
@@ -411,7 +411,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
                   placeholder={t('Address (optional)', 'Alamat (opsional)')}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full resize-none rounded-3xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  className="w-full resize-none rounded-3xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
               </div>
 
@@ -421,7 +421,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 flex-shrink-0 accent-ds-green"
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 accent-brand-500"
                 />
                 <span className="text-xs font-medium leading-relaxed text-slate-600">
                   {t(
@@ -440,7 +440,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
               <button
                 type="submit"
                 disabled={!canSubmit || loading}
-                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white transition hover:brightness-110 active:scale-[.99] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-[.99] disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 {loading ? (
                   <RefreshCw size={18} className="animate-spin motion-reduce:animate-none" />
@@ -455,7 +455,7 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
           )}
         </div>
 
-        <p className="text-center text-2xs font-bold uppercase tracking-widest text-emerald-900/40">
+        <p className="text-center text-2xs font-bold uppercase tracking-widest text-slate-500">
           {t('Secured by SurePath Smart Security', 'Diamankan oleh SurePath Smart Security')}
         </p>
       </div>

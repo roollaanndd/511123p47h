@@ -1,5 +1,31 @@
 # SurePath - Changelog
 
+## v2.10.0 - 2026-12-10
+
+### SurePath Clear — design system v3 (Agent app + Pathy)
+
+Arahan owner: logo tetap, aplikasi tidak biru, latar putih tanpa nuansa
+hijau, warna diambil dari logo. Spesifikasi: `docs/DESIGN_SYSTEM.md`,
+token: `src/styles/sp-clear.css`, Tailwind `brand-*` (50–900, berbasis
+variabel CSS). Desain v1 diarsipkan di `docs/DESIGN_SYSTEM_v1_2026-06.md`.
+
+- **Warna:** hijau hutan `#187038` (tombol utama, aksen), hijau daun `#7DB843`
+  (sorotan), charcoal netral; kanvas putih; tint hijau hanya di elemen kecil.
+- **Agent app:** kanopi OVO, aurora, ubin multi-warna, dan shimmer dihapus.
+  Beranda baru: kartu saldo + komisi, empat pintasan bundar, kartu Pathy,
+  rel produk, dua ubin kinerja, kisi fitur monokrom. Dock pill kaca dengan
+  kapsul aktif hijau. 27 layar dalam diselaraskan ke brand/netral/status.
+  Font Agent app kini Inter saja.
+- **Pathy:** orb "Leaf" (hijau logo) menggantikan maskot di header/launcher;
+  layar pembuka **PathyInsights**: briefing/ringkasan dari data sendiri (3
+  angka, "Perlu perhatian" dengan aksi sekali ketuk, 4 kartu aksi) sehingga
+  tidak perlu mengetik untuk mulai. Jawaban Pathy tanpa gelembung, composer
+  pill kaca, chip cepat muncul setelah percakapan dimulai. Briefing harian
+  dan cek perpanjangan nasabah pindah dari pesan chat ke PathyInsights.
+- **Polling:** notifikasi agen/B2B dan daftar B2B tidak lagi polling saat tab
+  di latar belakang; menyusul saat tab tampil lagi.
+- B2B: ubin "Radar perpanjangan" di Kalender Armada keluar dari indigo.
+
 ## v2.9.32 - 2026-12-09
 
 ### Sepuluh pola navigasi seluler — Agent app & B2B app (<lg)

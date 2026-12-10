@@ -133,7 +133,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
 
         <div className="px-6 pb-6 pt-2">
           {done ? (
-            <div className="flex items-center gap-2 justify-center py-3 text-ds-green font-black text-sm">
+            <div className="flex items-center gap-2 justify-center py-3 text-brand-700 dark:text-brand-300 font-black text-sm">
               <CheckCircle size={18} />
               {t('Renewal order created!', 'Order renewal berhasil dibuat!')}
             </div>
@@ -141,7 +141,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
             <button
               onClick={handleCreate}
               disabled={saving}
-              className="w-full py-3.5 bg-gradient-to-br from-ds-green to-ds-green-dk text-white rounded-2xl font-black text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 hover:brightness-105 transition-all shadow-lg shadow-ds-green/25"
+              className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-2xl font-black text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition-all"
             >
               {saving ? t('Creating…', 'Membuat…') : t('Create Renewal Order', 'Buat Order Renewal')}
             </button>

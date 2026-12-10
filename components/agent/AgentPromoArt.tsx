@@ -4,7 +4,8 @@ import React from 'react';
    Wide (16:7) vector scenes drawn for the Beranda promo carousel. Vector, not
    raster: they ship inside the bundle (no extra request, no hotlinked stock
    photography — the same rule the customer onboarding already follows), stay
-   sharp on every screen, and follow the SurePath emerald palette.
+   sharp on every screen, and follow SurePath Clear: neutral slate backdrops,
+   brand green only on small accents (no large green or blue fields).
    Purely presentational — no logic, no external assets. */
 
 export const PromoArtKeyframes: React.FC = () => (
@@ -58,9 +59,9 @@ const Backdrop: React.FC<{ from: string; to: string; id: string }> = ({ from, to
    gelap pembaca teks, jadi apa pun yang digambar di sana tidak terlihat. */
 export const PromoArtCar: React.FC = () => (
   <Canvas>
-    <Backdrop id="ppc" from="#0B6844" to="#043A2B" />
+    <Backdrop id="ppc" from="#343A46" to="#12161C" />
     <g style={float('4.2s')}>
-      <path d="M186 98h108a9 9 0 0 0 9-9V74c0-9-7-14-16-16l-18-18c-4-4-8-6-13-6h-36c-6 0-11 3-14 7l-15 17c-9 2-15 8-15 16v14a9 9 0 0 0 9 9h1Z" fill="#F6FBF8" />
+      <path d="M186 98h108a9 9 0 0 0 9-9V74c0-9-7-14-16-16l-18-18c-4-4-8-6-13-6h-36c-6 0-11 3-14 7l-15 17c-9 2-15 8-15 16v14a9 9 0 0 0 9 9h1Z" fill="#FAFBFC" />
       <path d="M217 42h29l12 15h-54l13-15Z" fill="#8FE3BC" />
       <circle cx="209" cy="98" r="12" fill="#0B1120" />
       <circle cx="209" cy="98" r="5" fill="#CBF3DF" />
@@ -105,25 +106,25 @@ export const PromoArtCommission: React.FC = () => (
 /* Scene 3 — Survei AI: phone scanning a vehicle, score badge. */
 export const PromoArtAi: React.FC = () => (
   <Canvas>
-    <Backdrop id="ppa" from="#13487F" to="#071E3C" />
+    <Backdrop id="ppa" from="#4B5262" to="#1F242D" />
     <g style={float('4s')}>
       <rect x="168" y="22" width="80" height="100" rx="16" fill="#0B1120" />
-      <rect x="174" y="29" width="68" height="86" rx="11" fill="#F6FBF8" />
-      <rect x="184" y="41" width="48" height="28" rx="7" fill="#DCEBFB" />
-      <path d="M189 63l11-12 8 8 7-6 12 10H189Z" fill="#13487F" />
-      <rect x="184" y="78" width="32" height="5" rx="2.5" fill="#9DB7D2" />
-      <rect x="184" y="90" width="48" height="5" rx="2.5" fill="#C7D6E6" />
+      <rect x="174" y="29" width="68" height="86" rx="11" fill="#FAFBFC" />
+      <rect x="184" y="41" width="48" height="28" rx="7" fill="#ECEEF2" />
+      <path d="M189 63l11-12 8 8 7-6 12 10H189Z" fill="#12161C" />
+      <rect x="184" y="78" width="32" height="5" rx="2.5" fill="#C6CBD4" />
+      <rect x="184" y="90" width="48" height="5" rx="2.5" fill="#DFE2E8" />
     </g>
     <g style={float('3.2s', '.5s')}>
       <circle cx="282" cy="78" r="42" fill="rgba(255,255,255,0.12)" />
       <circle cx="282" cy="78" r="32" fill="#FFFFFF" />
-      <text x="282" y="76" textAnchor="middle" fontSize="21" fontWeight="800" fill="#13487F">92</text>
-      <text x="282" y="92" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6B8CAE">SKOR AI</text>
+      <text x="282" y="76" textAnchor="middle" fontSize="21" fontWeight="800" fill="#12161C">92</text>
+      <text x="282" y="92" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6B7280">SKOR AI</text>
     </g>
     {/* scan beam */}
     <g style={{ animation: 'spp-drift 4.5s ease-in-out infinite' }}>
-      <rect x="134" y="58" width="30" height="3" rx="1.5" fill="#7FD1FF" opacity=".85" />
-      <rect x="140" y="72" width="24" height="3" rx="1.5" fill="#7FD1FF" opacity=".45" />
+      <rect x="134" y="58" width="30" height="3" rx="1.5" fill="#8FE3BC" opacity=".85" />
+      <rect x="140" y="72" width="24" height="3" rx="1.5" fill="#8FE3BC" opacity=".45" />
     </g>
   </Canvas>
 );
@@ -133,18 +134,18 @@ export const PromoArtAi: React.FC = () => (
    Dipakai sebagai pita hero di layar pendaftaran Mitra. */
 export const PromoArtSignup: React.FC = () => (
   <Canvas>
-    <Backdrop id="pps" from="#0B6844" to="#06332A" />
+    <Backdrop id="pps" from="#343A46" to="#0A0D12" />
     <g style={float('4.4s')}>
       {/* kartu mitra */}
       <rect x="146" y="30" width="118" height="80" rx="16" fill="#FFFFFF" />
       <rect x="146" y="30" width="118" height="24" rx="16" fill="#0B6844" />
       <rect x="158" y="39" width="50" height="6" rx="3" fill="rgba(255,255,255,0.85)" />
-      <circle cx="176" cy="80" r="16" fill="#D9F3E5" />
+      <circle cx="176" cy="80" r="16" fill="#ECEEF2" />
       <circle cx="176" cy="74" r="6" fill="#0B6844" />
       <path d="M164 90c2-7 6-10 12-10s10 3 12 10h-24Z" fill="#0B6844" />
       <rect x="200" y="66" width="52" height="7" rx="3.5" fill="#0B1120" />
-      <rect x="200" y="80" width="38" height="5" rx="2.5" fill="#9CC9B6" />
-      <rect x="200" y="92" width="26" height="5" rx="2.5" fill="#CBE6DA" />
+      <rect x="200" y="80" width="38" height="5" rx="2.5" fill="#C6CBD4" />
+      <rect x="200" y="92" width="26" height="5" rx="2.5" fill="#DFE2E8" />
     </g>
     <g style={float('3.6s', '.5s')}>
       <path d="M288 22l30 11v26c0 19-12 32-30 39-18-7-30-20-30-39V33l30-11Z" fill="#FFFFFF" />

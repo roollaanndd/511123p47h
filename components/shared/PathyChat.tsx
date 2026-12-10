@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Language } from '../../types';
 import { pathyChat, PathyError } from '../../services/supabaseService';
 import type { PathyCard, PathyDocument } from '../../services/supabaseService';
-import { getAgentOrders, getCustomerOrders, getLeaderboard } from '../../services/supabaseService';
 import { SUREPATH_WHATSAPP } from '../../constants';
 import { extractDocumentOcr, type DocKind } from '../../services/docOcr';
 import { requestClaimStart } from '../../services/claimHandoff';
@@ -12,6 +11,8 @@ import {
 } from '../../services/speech';
 import { dayPartOf } from './superapp/SuperAppBackdrop';
 import { usePlatformControl } from './PlatformBroadcastBanner';
+import PathyOrb from './PathyOrb';
+import PathyInsights, { type PathyInsightAction } from './pathy/PathyInsights';
 
 type Lang = Language | 'EN' | 'ID';
 const isEN = (lang: Lang) => lang === Language.EN;
@@ -19,13 +20,13 @@ const isEN = (lang: Lang) => lang === Language.EN;
 // ─── Pathy mascot (self-contained, animated) ──────────────────────────────────
 // v2.7.49 — mood: the face answers the conversation state, so the user can
 // read what Pathy is doing from across the room. idle = the old face;
-// listening = an emerald halo pulses around the shield; thinking = the eyes
+// listening = a halo pulses around the shield; thinking = the eyes
 // drift up and a bubble of dots floats above; speaking = the mouth moves.
 // Mood animations live in classes (not inline styles) so the injected
 // stylesheet can switch them off under prefers-reduced-motion.
 export type PathyMood = 'idle' | 'listening' | 'thinking' | 'speaking';
 
-const PathyFace: React.FC<{ size?: number; animate?: boolean; mood?: PathyMood }> = ({ size = 44, animate = true, mood = 'idle' }) => {
+export const PathyFace: React.FC<{ size?: number; animate?: boolean; mood?: PathyMood }> = ({ size = 44, animate = true, mood = 'idle' }) => {
   const W = size, H = Math.round(size * 1.16);
   return (
     <div style={{ position: 'relative', width: W, height: H, animation: animate ? 'pathy-bob 3.2s ease-in-out infinite' : 'none' }}>
@@ -98,82 +99,77 @@ function ensurePathyChatKeyframes() {
     }
     @media (prefers-reduced-motion: reduce) { [data-pathychat-anim] { animation: none !important; } }
 
-    /* ── v2.9.8 Pathy glassmorphism theme ──────────────────────────────── */
-
-    /* FAB launcher — kaca putih + dua halo blur (emerald + orange). */
-    .pathy-fab {
-      background: transparent;
-      backdrop-filter: none;
-    }
+    /* ── v2.10.0 Pathy "Prism" — SurePath Clear (docs/DESIGN_SYSTEM.md §9) ──
+       Kanvas atmosfer netral, header & composer kaca, gelembung pengguna ink,
+       jawaban Pathy tanpa gelembung. Prism (orb) satu-satunya warna AI. */
     .pathy-fab-core {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
+      position: relative; z-index: 2;
+      width: 100%; height: 100%;
       border-radius: 9999px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.72));
-      -webkit-backdrop-filter: blur(14px) saturate(140%);
-      backdrop-filter: blur(14px) saturate(140%);
-      border: 1px solid rgba(255,255,255,0.7);
-      box-shadow: 0 14px 34px -14px rgba(16,157,87,0.45), inset 0 1px 0 0 rgba(255,255,255,0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--spc-glass-strong, rgba(255,255,255,0.84));
+      -webkit-backdrop-filter: var(--spc-blur, blur(24px) saturate(180%));
+      backdrop-filter: var(--spc-blur, blur(24px) saturate(180%));
+      border: 1px solid var(--spc-glass-edge, rgba(255,255,255,0.72));
+      box-shadow: var(--spc-glass-highlight), var(--spc-e3);
     }
-    .pathy-fab-halo {
-      position: absolute;
-      inset: -6px;
-      border-radius: 9999px;
-      filter: blur(14px);
-      opacity: 0.85;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .pathy-fab-halo--emerald { background: radial-gradient(circle at 30% 30%, rgba(16,185,129,0.55), transparent 65%); }
-    .pathy-fab-halo--orange  { background: radial-gradient(circle at 75% 75%, rgba(249,115,22,0.45), transparent 60%); }
-    @media (prefers-color-scheme: dark) {
-      .pathy-fab-core {
-        background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(15,23,42,0.72));
-        border-color: rgba(255,255,255,0.08);
-      }
-    }
-
-    /* Panel — latar putih dengan dua lingkaran blur aksen SurePath. */
     .pathy-panel {
-      background:
-        radial-gradient(circle at 12% -10%, rgba(16,185,129,0.14), transparent 55%),
-        radial-gradient(circle at 92% 110%, rgba(249,115,22,0.12), transparent 60%),
-        linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+      color: var(--spc-text);
+      background-color: var(--spc-canvas, #f4f5f7);
+      background-image:
+        radial-gradient(70% 40% at 0% 0%, var(--spc-atmo-a), transparent 72%),
+        radial-gradient(60% 36% at 100% 6%, var(--spc-atmo-b), transparent 72%),
+        radial-gradient(70% 40% at 80% 100%, var(--spc-atmo-c), transparent 74%);
     }
-    .dark .pathy-panel {
-      background:
-        radial-gradient(circle at 12% -10%, rgba(16,185,129,0.14), transparent 55%),
-        radial-gradient(circle at 92% 110%, rgba(249,115,22,0.10), transparent 60%),
-        linear-gradient(180deg, #0a0a0a 0%, #050505 100%);
+    .pathy-glass {
+      background: var(--spc-glass-strong, rgba(255,255,255,0.84));
+      -webkit-backdrop-filter: var(--spc-blur, blur(24px) saturate(180%));
+      backdrop-filter: var(--spc-blur, blur(24px) saturate(180%));
     }
-
-    /* Watermark logo SurePath — di tengah area pesan, sangat tipis. */
+    /* Watermark logo SurePath — sangat tipis, hanya tekstur. */
     .pathy-watermark {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
       background-image: url('/logo-full.png');
       background-repeat: no-repeat;
       background-position: center 58%;
       background-size: min(62vw, 360px) auto;
-      opacity: 0.045;
-      filter: saturate(140%);
-      z-index: 0;
+      opacity: 0.03;
+      filter: grayscale(1);
     }
-    .dark .pathy-watermark { opacity: 0.06; }
-
-    /* Message area sits on top of the watermark */
     .pathy-messages { z-index: 1; }
-
-    /* User bubble — gradasi emerald → orange SurePath, bukan solid hijau datar. */
-    .pathy-bubble-user {
-      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #f97316 180%);
+    .pathy-bubble-user { background: var(--spc-primary, #12161c); color: var(--spc-on-primary, #fff); }
+    .pathy-iconbtn {
+      width: 40px; height: 40px; border-radius: 9999px;
+      display: inline-flex; align-items: center; justify-content: center; flex: none;
+      color: var(--spc-text-2);
+      background: var(--spc-surface-2);
+      transition: background 120ms ease, color 120ms ease, transform 200ms ease;
     }
+    .pathy-iconbtn:active { transform: scale(0.94); }
+    .pathy-iconbtn[aria-pressed="true"] { color: var(--spc-on-primary); background: var(--spc-primary); }
+    .pathy-chip {
+      min-height: 36px; padding: 0 14px; border-radius: 9999px;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+      color: var(--spc-text);
+      background: var(--spc-glass-strong);
+      border: 1px solid var(--spc-border-strong);
+      transition: background 120ms ease, transform 200ms ease;
+    }
+    .pathy-chip:active { transform: scale(0.96); }
+    .pathy-chip--wa { color: #fff; background: #12a150; border-color: transparent; }
+    .pathy-card {
+      border-radius: 20px;
+      background: var(--spc-surface, #fff);
+      border: 1px solid var(--spc-border);
+      box-shadow: var(--spc-e1);
+    }
+    .pathy-card--press { transition: transform 200ms ease, box-shadow 200ms ease; }
+    .pathy-card--press:active { transform: scale(0.98); }
+    @media (hover: hover) { .pathy-card--press:hover { box-shadow: var(--spc-e2); } }
+    .pathy-skel { border-radius: 8px; background: var(--spc-surface-2); animation: pathy-skel 1.2s ease-in-out infinite alternate; }
+    @keyframes pathy-skel { from { opacity: 0.5; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .pathy-skel { animation: none; } }
+    .pathy-panel :where(button, input):focus-visible { outline: 2px solid var(--spc-accent); outline-offset: 2px; }
   `;
   document.head.appendChild(style);
 }
@@ -255,10 +251,10 @@ const shortDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
 const STATUS_TONE: Record<string, string> = {
-  ISSUED: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  ACTIVE: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  PAID: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  APPROVED: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  ISSUED: 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  ACTIVE: 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  PAID: 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
+  APPROVED: 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
   PENDING: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
   DRAFT: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
   REVIEW: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
@@ -269,7 +265,7 @@ const STATUS_TONE: Record<string, string> = {
 const Pill: React.FC<{ value?: string | null }> = ({ value }) => {
   const key = String(value ?? '').toUpperCase();
   return (
-    <span className={`px-1.5 py-0.5 rounded-full text-[0.55rem] font-black tracking-wide ${
+    <span className={`px-1.5 py-0.5 rounded-full text-2xs font-semibold tracking-wide ${
       STATUS_TONE[key] ?? 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
     }`}>
       {key || '—'}
@@ -298,8 +294,8 @@ type Indication = 'LIKELY_COVERED' | 'LIKELY_NOT_COVERED' | 'NEEDS_REVIEW';
 
 const INDICATION_TONE: Record<Indication, { bg: string; text: string; icon: string; glyph: string }> = {
   LIKELY_COVERED: {
-    bg: 'bg-emerald-500/10', text: 'text-emerald-700 dark:text-emerald-300',
-    icon: 'text-ds-green', glyph: '≈',
+    bg: 'bg-brand-500/10', text: 'text-brand-700 dark:text-brand-300',
+    icon: 'text-brand-700', glyph: '≈',
   },
   LIKELY_NOT_COVERED: {
     bg: 'bg-rose-500/10', text: 'text-rose-700 dark:text-rose-300',
@@ -326,17 +322,16 @@ const indicationOf = (d: any, legacy?: boolean): Indication => {
 };
 
 const CardShell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="mt-2 rounded-2xl border border-slate-100 dark:border-white/10 bg-white/92 dark:bg-slate-900/85 backdrop-blur-sm overflow-hidden shadow-[0_6px_20px_-12px_rgba(16,157,87,0.25)]">
-    <div className="h-0.5 bg-gradient-to-r from-emerald-500 via-emerald-400 to-orange-400" />
-    <p className="px-3 py-1.5 text-[0.55rem] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300 bg-emerald-500/5">
+  <div className="pathy-card mt-2.5 overflow-hidden">
+    <p className="px-4 pt-3.5 text-[13px] font-semibold" style={{ color: 'var(--spc-text)' }}>
       {title}
     </p>
-    <div className="px-3 py-2 space-y-2">{children}</div>
+    <div className="px-4 pt-2 pb-3.5 space-y-2.5">{children}</div>
   </div>
 );
 
 const Row: React.FC<{ label: React.ReactNode; value: React.ReactNode }> = ({ label, value }) => (
-  <div className="flex items-baseline justify-between gap-3 text-[0.68rem]">
+  <div className="flex items-baseline justify-between gap-3 text-[13px]">
     <span className="text-slate-500 dark:text-slate-400">{label}</span>
     <span className="font-bold text-slate-800 dark:text-slate-100 text-right">{value}</span>
   </div>
@@ -377,7 +372,7 @@ const QuotationCard: React.FC<{ data: any; en: boolean; sourceApp: 'AGENT' | 'CU
 
   return (
     <CardShell title={t('Proposal penawaran', 'Quotation proposal')}>
-      <p className="text-[0.62rem] font-bold text-emerald-600 dark:text-emerald-400" data-pathychat-anim style={{ animation: 'pathychat-pop 0.4s ease-out' }}>
+      <p className="text-2xs font-bold text-brand-600 dark:text-brand-400" data-pathychat-anim style={{ animation: 'pathychat-pop 0.4s ease-out' }}>
         {t('🎉 Kutipan jadi — siap kirim!', '🎉 Quotation ready — ready to send!')}
       </p>
       <Row label={t('Nomor', 'Number')} value={data.quotationNumber} />
@@ -387,15 +382,15 @@ const QuotationCard: React.FC<{ data: any; en: boolean; sourceApp: 'AGENT' | 'CU
       <Row label={t('Pertanggungan', 'Sum insured')} value={rp(data.sumInsured)} />
       <div className="pt-1.5 border-t border-slate-100 dark:border-white/10">
         <Row
-          label={<span className="font-black">{t('Total premi', 'Total premium')}</span>}
-          value={<span className="text-ds-green dark:text-emerald-400">{rp(data.totalPremium)}</span>}
+          label={<span className="font-semibold">{t('Total premi', 'Total premium')}</span>}
+          value={<span className="text-brand-700 dark:text-brand-400">{rp(data.totalPremium)}</span>}
         />
       </div>
       <button
         type="button"
         onClick={download}
         disabled={busy}
-        className="mt-1 w-full py-2 rounded-xl bg-emerald-500 text-white text-[0.7rem] font-black disabled:opacity-60 active:scale-[0.98] transition-transform"
+        className="mt-1 w-full py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold disabled:opacity-60 active:scale-[0.98] transition-transform"
       >
         {busy ? t('Menyiapkan…', 'Preparing…') : t('Unduh PDF penawaran', 'Download quotation PDF')}
       </button>
@@ -408,12 +403,12 @@ const QuotationCard: React.FC<{ data: any; en: boolean; sourceApp: 'AGENT' | 'CU
           `${t('Halo! Berikut penawaran', 'Hi! Here is the offer for')} ${data?.clientName ?? ''}: ${[data?.vehicle, data?.plate].filter(Boolean).join(' ')} — ${rp(data?.totalPremium)} (${data?.optionLabel}). ${t('PDF-nya bisa kusertakan juga, mau lanjut buat polisnya?', 'I can also send the PDF — ready to proceed with the policy?')} SurePath 🚗`,
         )}`}
         target="_blank" rel="noopener noreferrer"
-        className="w-full py-2 rounded-xl text-center text-[0.66rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 active:scale-[0.98] transition-transform"
+        className="w-full py-2 rounded-xl text-center text-xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 active:scale-[0.98] transition-transform"
       >
         {t('Bagikan penawaran ke WhatsApp', 'Share offer to WhatsApp')}
       </a>
-      {err && <p className="text-[0.6rem] text-rose-500 leading-snug">{err}</p>}
-      <p className="text-[0.55rem] text-slate-400 leading-snug">
+      {err && <p className="text-2xs text-rose-500 leading-snug">{err}</p>}
+      <p className="text-2xs text-slate-400 leading-snug">
         {t(
           `Berlaku sampai ${shortDate(data.validUntil)}. Penawaran indikatif — belum penerbitan polis.`,
           `Valid until ${shortDate(data.validUntil)}. Indicative quote — not a policy issuance.`,
@@ -464,34 +459,34 @@ const FollowupCard: React.FC<{ data: any; en: boolean }> = ({ data, en }) => {
 
   return (
     <CardShell title={t('Draft pesan follow-up', 'Follow-up draft')}>
-      <p className="text-[0.62rem] text-slate-500">{t('Untuk', 'For')}: <span className="font-bold text-slate-700 dark:text-slate-200">{data?.client_name}</span></p>
+      <p className="text-2xs text-slate-500">{t('Untuk', 'For')}: <span className="font-bold text-slate-700 dark:text-slate-200">{data?.client_name}</span></p>
       <textarea
         value={text}
         onChange={e => setText(e.target.value)}
         rows={6}
-        className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-[0.66rem] leading-snug text-slate-700 dark:text-slate-200 resize-none focus:outline-none focus:ring-1 focus:ring-emerald-500"
+        className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-xs leading-snug text-slate-700 dark:text-slate-200 resize-none focus:outline-none focus:ring-1 focus:ring-brand-500"
         aria-label={t('Isi pesan', 'Message body')}
       />
       <div className="flex gap-2">
         <button onClick={shareOs}
-          className="flex-1 py-2 rounded-xl text-[0.62rem] font-black uppercase tracking-wider text-white text-center active:scale-[0.98] transition-transform"
+          className="flex-1 py-2 rounded-xl text-2xs font-semiboldr text-white text-center active:scale-[0.98] transition-transform"
           style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
           aria-label={t('Bagikan pesan', 'Share message')}>
           {shared ? t('Terbagikan', 'Shared') : t('Bagikan', 'Share')}
         </button>
         <button onClick={copy}
-          className="flex-1 py-2 rounded-xl text-[0.62rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 active:scale-[0.98] transition-transform">
+          className="flex-1 py-2 rounded-xl text-2xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 active:scale-[0.98] transition-transform">
           {copied ? t('Tersalin', 'Copied') : t('Salin', 'Copy')}
         </button>
         <a
           href={`https://wa.me/?text=${encodeURIComponent(text)}`}
           target="_blank" rel="noopener noreferrer"
-          className="flex-1 py-2 rounded-xl text-[0.62rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 text-center active:scale-[0.98] transition-transform"
+          className="flex-1 py-2 rounded-xl text-2xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 text-center active:scale-[0.98] transition-transform"
         >
           WhatsApp
         </a>
       </div>
-      <p className="text-[0.55rem] text-slate-400 leading-snug">
+      <p className="text-2xs text-slate-400 leading-snug">
         {t('Pathy tidak mengirim pesan. Kamu yang memilih penerima dan menekan kirim.',
            'Pathy does not send messages. You pick the recipient and hit send.')}
       </p>
@@ -530,22 +525,15 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Mau mulai dari mana?', 'Where shall we start?')}>
           <div className="grid gap-2">
-            {taps.map((tap, i) => {
-              const useOrange = i === 1;
-              return (
-                <button key={tap.id} type="button" onClick={() => openTap(tap.id)}
-                  className={`w-full py-2.5 px-3 rounded-xl text-left text-[0.7rem] font-black uppercase tracking-wide ring-1 ring-inset active:scale-[0.98] transition-all ${
-                    useOrange
-                      ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 ring-orange-500/20 hover:bg-orange-500/20'
-                      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20 hover:bg-emerald-500/20'
-                  }`}>
-                  {tap.label}
-                </button>
-              );
-            })}
+            {taps.map(tap => (
+              <button key={tap.id} type="button" onClick={() => openTap(tap.id)}
+                className="w-full py-2.5 px-3 rounded-xl text-left text-sm font-semibold ring-1 ring-inset ring-slate-200 dark:ring-white/10 text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.98] transition-all">
+                {tap.label}
+              </button>
+            ))}
           </div>
-          <p className="text-[0.55rem] text-slate-400 flex items-center gap-1.5">
-            <span className="inline-block w-1 h-1 rounded-full bg-gradient-to-r from-emerald-500 to-orange-400" />
+          <p className="text-2xs text-slate-400 flex items-center gap-1.5">
+            <span className="inline-block w-1 h-1 rounded-full bg-brand-400" />
             {t('Ketik bebas atau pilih di atas — Pathy akan bantu langkah demi langkah.',
                'Type freely or tap above — Pathy will walk you through it.')}
           </p>
@@ -556,20 +544,20 @@ const PathyCardView: React.FC<{
       if (d.step === 'product') {
         return (
           <CardShell title={t('Kutipan 3 ketukan', '3-tap quotation')}>
-            <p className="text-[0.62rem] text-slate-500 dark:text-slate-400">
+            <p className="text-2xs text-slate-500 dark:text-slate-400">
               {t('Produk apa yang mau dikutip?', 'Which product shall we quote?')}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => onFlow?.('product', 'CAR')}
-                className="py-2.5 rounded-xl text-[0.7rem] font-black uppercase tracking-wide bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/20 active:scale-[0.98] transition-transform">
+                className="py-2.5 rounded-xl text-xs font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-1 ring-inset ring-brand-500/20 active:scale-[0.98] transition-transform">
                 🚗 {t('Mobil', 'Car')}
               </button>
               <button type="button" onClick={() => onFlow?.('product', 'MOTOR')}
-                className="py-2.5 rounded-xl text-[0.7rem] font-black uppercase tracking-wide bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/20 active:scale-[0.98] transition-transform">
+                className="py-2.5 rounded-xl text-xs font-semibold bg-brand-500/10 text-brand-700 dark:text-brand-300 ring-1 ring-inset ring-brand-500/20 active:scale-[0.98] transition-transform">
                 🏍️ {t('Motor', 'Motorbike')}
               </button>
             </div>
-            <p className="text-[0.55rem] text-slate-400">
+            <p className="text-2xs text-slate-400">
               {t('Lalu cukup foto STNK — angkanya aku hitung dari data pasar.', 'Then just photograph the registration — I do the math from market data.')}
             </p>
           </CardShell>
@@ -577,11 +565,11 @@ const PathyCardView: React.FC<{
       }
       return (
         <CardShell title={t('Ketuk 2: foto STNK', 'Tap 2: photograph the registration')}>
-          <p className="text-[0.62rem] text-slate-500 dark:text-slate-400 leading-snug">
+          <p className="text-2xs text-slate-500 dark:text-slate-400 leading-snug">
             {t('Seluruh kartu STNK masuk frame, cahaya cukup — hasil bacaannya akan kutinggalkan di chip di bawah untuk kamu periksa.', 'Fit the whole card in frame with good light — the read lands in a chip below for you to check.')}
           </p>
           <button type="button" onClick={() => onCamera?.()}
-            className="w-full py-2.5 rounded-xl text-[0.7rem] font-black uppercase tracking-wide bg-emerald-500 text-white active:scale-[0.98] transition-transform">
+            className="w-full py-2.5 rounded-xl text-xs font-semibold bg-brand-700 text-white active:scale-[0.98] transition-transform">
             📷 {t('Buka kamera', 'Open camera')}
           </button>
         </CardShell>
@@ -594,7 +582,7 @@ const PathyCardView: React.FC<{
         <CardShell title={t('Briefing pagi', 'Morning briefing')}>
           <Row
             label={t('Pipeline menunggu tindak lanjut', 'Pipeline awaiting follow-up')}
-            value={<span className="text-ds-green dark:text-emerald-400">{String(d.pending ?? 0)}</span>}
+            value={<span className="text-brand-700 dark:text-brand-400">{String(d.pending ?? 0)}</span>}
           />
           {rank > 0 && total > 0 && (
             <Row label={t('Peringkat kamu bulan ini', 'Your rank this month')} value={`#${rank} ${t('dari', 'of')} ${total}`} />
@@ -603,10 +591,10 @@ const PathyCardView: React.FC<{
             onClick={() => onAsk?.(
               t('Tampilkan pipeline yang belum di-follow-up dan draf balasannya.', 'Show the pipeline awaiting follow-up and draft replies for it.'),
             )}
-            className="w-full py-2 rounded-xl text-[0.66rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/20 active:scale-[0.98] transition-transform">
+            className="w-full py-2 rounded-xl text-xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 ring-1 ring-inset ring-brand-500/20 active:scale-[0.98] transition-transform">
             {t('Bantu saya follow-up sekarang', 'Help me follow up now')}
           </button>
-          <p className="text-[0.55rem] text-slate-400 leading-snug">
+          <p className="text-2xs text-slate-400 leading-snug">
             {t('Dibangun dari datamu sendiri — angka uang tetap aman di halaman Ledger.',
                'Built from your own data — money figures stay safe on the Ledger page.')}
           </p>
@@ -616,16 +604,16 @@ const PathyCardView: React.FC<{
     case 'resume_prompt':
       return (
         <CardShell title={t('Lanjutkan percakapan terakhir?', 'Resume your last conversation?')}>
-          <p className="text-[0.62rem] text-slate-500 dark:text-slate-400">
+          <p className="text-2xs text-slate-500 dark:text-slate-400">
             {t('Kamu terakhir kirim pesan', 'You last messaged')} {d?.when ?? '—'}.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => onFlow?.('resume')}
-              className="py-2 rounded-xl text-[0.66rem] font-black uppercase tracking-wider text-white bg-emerald-500 active:scale-[0.98] transition-transform">
+              className="py-2 rounded-xl text-xs font-semiboldr text-white bg-brand-500 active:scale-[0.98] transition-transform">
               {t('Lanjutkan', 'Resume')}
             </button>
             <button type="button" onClick={() => onFlow?.('fresh')}
-              className="py-2 rounded-xl text-[0.66rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 active:scale-[0.98] transition-transform">
+              className="py-2 rounded-xl text-xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 active:scale-[0.98] transition-transform">
               {t('Mulai baru', 'Start fresh')}
             </button>
           </div>
@@ -635,7 +623,7 @@ const PathyCardView: React.FC<{
       const rows = (Array.isArray(d.rows) ? d.rows : []) as any[];
       return (
         <CardShell title={t('Sekadar perhatian', 'Just checking in')}>
-          <p className="text-[0.62rem] text-slate-600 dark:text-slate-300 leading-snug">
+          <p className="text-2xs text-slate-600 dark:text-slate-300 leading-snug">
             {t('Asuransimu berikutnya akan jatuh tempo:', 'Your next insurance expiry is coming up:')}
           </p>
           {rows.map((row, idx) => (
@@ -645,7 +633,7 @@ const PathyCardView: React.FC<{
             onClick={() => onAsk?.(
               t('Buatkan penawaran perpanjangan untuk polis yang akan jatuh tempo ya.', 'Please prepare renewal offers for the policies about to expire.'),
             )}
-            className="w-full py-2 rounded-xl text-[0.66rem] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/20 active:scale-[0.98] transition-transform">
+            className="w-full py-2 rounded-xl text-xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 ring-1 ring-inset ring-brand-500/20 active:scale-[0.98] transition-transform">
             {t('Siapkan penawaran perpanjangan', 'Prepare a renewal offer')}
           </button>
         </CardShell>
@@ -657,7 +645,7 @@ const PathyCardView: React.FC<{
       if (list.length === 0) {
         return (
           <CardShell title={t('Polis', 'Policies')}>
-            <p className="text-[0.68rem] text-slate-500">{t('Belum ada polis pada akun ini.', 'No policies on this account yet.')}</p>
+            <p className="text-xs text-slate-500">{t('Belum ada polis pada akun ini.', 'No policies on this account yet.')}</p>
           </CardShell>
         );
       }
@@ -666,11 +654,11 @@ const PathyCardView: React.FC<{
           {list.map((o, i) => (
             <div key={o.order_number ?? i} className="pb-2 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-black text-[0.7rem] text-slate-800 dark:text-slate-100">{o.policy_number || o.order_number}</span>
+                <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">{o.policy_number || o.order_number}</span>
                 <Pill value={o.status} />
               </div>
               <p className="text-[0.65rem] text-slate-500 dark:text-slate-400">{o.product}{o.insurer ? ` · ${o.insurer}` : ''}</p>
-              <div className="flex justify-between text-[0.62rem] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="flex justify-between text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
                 <span>{t('Premi', 'Premium')}: {rp(o.total_premium)}</span>
                 <span>{t('s/d', 'until')} {shortDate(o.end_date)}</span>
               </div>
@@ -695,7 +683,7 @@ const PathyCardView: React.FC<{
       if (list.length === 0) {
         return (
           <CardShell title={t('Klaim', 'Claims')}>
-            <p className="text-[0.68rem] text-slate-500">{t('Belum ada klaim pada akun ini.', 'No claims on this account yet.')}</p>
+            <p className="text-xs text-slate-500">{t('Belum ada klaim pada akun ini.', 'No claims on this account yet.')}</p>
           </CardShell>
         );
       }
@@ -704,10 +692,10 @@ const PathyCardView: React.FC<{
           {list.map((c, i) => (
             <div key={c.claim_number ?? i} className="pb-2 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-black text-[0.7rem] text-slate-800 dark:text-slate-100">{c.claim_number}</span>
+                <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">{c.claim_number}</span>
                 <Pill value={c.status} />
               </div>
-              <div className="flex justify-between text-[0.62rem] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="flex justify-between text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
                 <span>{shortDate(c.incident_date)}</span>
                 <span>{c.amount_approved != null ? `${t('Disetujui', 'Approved')}: ${rp(c.amount_approved)}` : `${t('Estimasi', 'Estimated')}: ${rp(c.amount_estimated)}`}</span>
               </div>
@@ -721,16 +709,16 @@ const PathyCardView: React.FC<{
       if (list.length === 0) {
         return (
           <CardShell title={t('Penawaran', 'Quotes')}>
-            <p className="text-[0.68rem] text-slate-500">{t('Belum ada penawaran tersimpan.', 'No saved quotes yet.')}</p>
+            <p className="text-xs text-slate-500">{t('Belum ada penawaran tersimpan.', 'No saved quotes yet.')}</p>
           </CardShell>
         );
       }
       return (
         <CardShell title={t(`Penawaran (${list.length})`, `Quotes (${list.length})`)}>
           {list.map((q, i) => (
-            <div key={q.id ?? i} className="flex items-center justify-between gap-2 text-[0.68rem]">
+            <div key={q.id ?? i} className="flex items-center justify-between gap-2 text-xs">
               <span className="truncate text-slate-700 dark:text-slate-200">{q.client_name} · {q.product_type}</span>
-              <span className="font-black text-slate-800 dark:text-slate-100">{rp(q.premium_estimate)}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">{rp(q.premium_estimate)}</span>
             </div>
           ))}
         </CardShell>
@@ -747,9 +735,9 @@ const PathyCardView: React.FC<{
           {Number(d.addonPremium) > 0 && <Row label={t('Perluasan', 'Add-ons')} value={rp(d.addonPremium)} />}
           <Row label={t('Biaya admin + materai', 'Admin + stamp')} value={rp(Number(d.adminFee) + Number(d.stampDuty))} />
           <div className="pt-1.5 border-t border-slate-100 dark:border-white/10">
-            <Row label={<span className="font-black">{t('Total estimasi', 'Estimated total')}</span>} value={<span className="text-ds-green dark:text-emerald-400">{rp(d.total)}</span>} />
+            <Row label={<span className="font-semibold">{t('Total estimasi', 'Estimated total')}</span>} value={<span className="text-brand-700 dark:text-brand-400">{rp(d.total)}</span>} />
           </div>
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">
+          <p className="text-2xs text-slate-400 leading-snug pt-1">
             {t(
               `Tarif OJK ${d.rateSetVersion ?? ''} — estimasi indikatif, premi final ditentukan insurer.`,
               `OJK tariff ${d.rateSetVersion ?? ''} — indicative estimate; the insurer sets the final premium.`,
@@ -763,9 +751,9 @@ const PathyCardView: React.FC<{
           <Row label={t('Untuk', 'For')} value={d.client_name} />
           <Row label={t('Produk', 'Product')} value={`${d.product_type} · ${d.coverage_type}`} />
           {d.vehicle_description && <Row label={t('Kendaraan', 'Vehicle')} value={d.vehicle_description} />}
-          <Row label={t('Estimasi premi', 'Estimated premium')} value={<span className="text-ds-green dark:text-emerald-400">{rp(d.premium_estimate)}</span>} />
+          <Row label={t('Estimasi premi', 'Estimated premium')} value={<span className="text-brand-700 dark:text-brand-400">{rp(d.premium_estimate)}</span>} />
           <Row label={t('Berlaku s/d', 'Valid until')} value={shortDate(d.expires_at)} />
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">
+          <p className="text-2xs text-slate-400 leading-snug pt-1">
             {t('Status DRAFT — ini penawaran indikatif, belum penerbitan polis.', 'DRAFT status — an indicative quote, not a policy issuance.')}
           </p>
         </CardShell>
@@ -779,7 +767,7 @@ const PathyCardView: React.FC<{
           <Row label={t('Komisi (terbayar)', 'Commission (paid)')} value={rp(d.commission_earned_on_paid)} />
           {d.wallet && (
             <div className="pt-1.5 border-t border-slate-100 dark:border-white/10">
-              <Row label={t('Saldo dompet', 'Wallet balance')} value={<span className="text-ds-green dark:text-emerald-400">{rp(d.wallet.balance)}</span>} />
+              <Row label={t('Saldo dompet', 'Wallet balance')} value={<span className="text-brand-700 dark:text-brand-400">{rp(d.wallet.balance)}</span>} />
             </div>
           )}
         </CardShell>
@@ -806,20 +794,20 @@ const PathyCardView: React.FC<{
               <div className="pt-1.5 border-t border-slate-100 dark:border-white/10">
                 <Row
                   label={t('Total ditagihkan', 'Total to invoice')}
-                  value={<span className="text-ds-green dark:text-emerald-400 font-black">{rp(totals.total_ditagihkan)}</span>}
+                  value={<span className="text-brand-700 dark:text-brand-400 font-semibold">{rp(totals.total_ditagihkan)}</span>}
                 />
               </div>
             </>
           ) : (
             <Row
               label={t('Total estimasi premi', 'Total estimated premium')}
-              value={<span className="text-ds-green dark:text-emerald-400 font-black">{rp(d.total_premium)}</span>}
+              value={<span className="text-brand-700 dark:text-brand-400 font-semibold">{rp(d.total_premium)}</span>}
             />
           )}
           {rows.length > 0 && (
             <div className="pt-2 space-y-1.5">
               {rows.slice(0, 8).map((r, i) => (
-                <div key={i} className="flex items-center justify-between gap-2 text-[0.62rem]">
+                <div key={i} className="flex items-center justify-between gap-2 text-2xs">
                   <span className="text-slate-600 dark:text-slate-300 truncate">
                     {r.baris}. {r.nama}{fleet && r.kelas ? ` · ${r.kelas} · Z${r.zona}` : ''}
                   </span>
@@ -842,7 +830,7 @@ const PathyCardView: React.FC<{
               ))}
             </div>
           )}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">
+          <p className="text-2xs text-slate-400 leading-snug pt-1">
             {t('Angka dari mesin hitung platform — bukan perkiraan model. Pengajuan resmi tetap lewat alur Impor Massal.',
                'Numbers from the platform rating engine — not model guesses. Official submission still goes through Bulk Import.')}
           </p>
@@ -886,7 +874,7 @@ const PathyCardView: React.FC<{
           {entries.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => (
             <Row key={k} label={k} value={String(v)} />
           ))}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">
+          <p className="text-2xs text-slate-400 leading-snug pt-1">
             {conf != null ? t(`Keyakinan ${conf}%. `, `${conf}% confident. `) : ''}
             {t('Hasil baca AI bisa keliru — ada yang salah? Ketik koreksinya, aku perbaiki.',
                'AI reading can be wrong — something off? Just type the correction.')}
@@ -899,7 +887,7 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Opsi penawaran', 'Quote options')}>
           {d.vehicle?.brand && (
-            <p className="text-[0.62rem] text-slate-500 dark:text-slate-400 -mt-0.5">
+            <p className="text-2xs text-slate-500 dark:text-slate-400 -mt-0.5">
               {[d.vehicle.brand, d.vehicle.model, d.vehicle.year].filter(Boolean).join(' ')}
               {d.sumInsured ? ` · ${rp(d.sumInsured)}` : ''}{d.zone ? ` · ${t('Zona', 'Zone')} ${d.zone}` : ''}
             </p>
@@ -907,14 +895,14 @@ const PathyCardView: React.FC<{
           {list.map((o, i) => (
             <div key={o.id ?? i} className="rounded-xl border border-slate-100 dark:border-white/10 px-2.5 py-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-black text-[0.7rem] text-slate-800 dark:text-slate-100">{o.label}</span>
-                <span className="font-black text-[0.78rem] text-ds-green dark:text-emerald-400 tabular-nums">{rp(o.total)}</span>
+                <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">{o.label}</span>
+                <span className="font-semibold text-[0.78rem] text-brand-700 dark:text-brand-400 tabular-nums">{rp(o.total)}</span>
               </div>
-              <p className="text-[0.6rem] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{o.blurb}</p>
-              <p className="text-[0.55rem] text-slate-400 mt-1">{t('Tarif', 'Rate')} {o.ratePercent}%</p>
+              <p className="text-2xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{o.blurb}</p>
+              <p className="text-2xs text-slate-400 mt-1">{t('Tarif', 'Rate')} {o.ratePercent}%</p>
             </div>
           ))}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
+          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
         </CardShell>
       );
     }
@@ -935,11 +923,11 @@ const PathyCardView: React.FC<{
             value={saved.length > 0 ? saved.map(pretty).join(', ') : t('tidak ada yang baru', 'nothing new')}
           />
           {skipped.length > 0 && (
-            <p className="text-[0.6rem] text-slate-500 dark:text-slate-400 leading-snug">
+            <p className="text-2xs text-slate-500 dark:text-slate-400 leading-snug">
               {t('Tidak ditimpa karena sudah terisi: ', 'Left as-is (already filled): ')}{skipped.map(pretty).join(', ')}
             </p>
           )}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">
+          <p className="text-2xs text-slate-400 leading-snug pt-1">
             {t('Hasil OCR bisa keliru — cek lagi di menu profil kalau ada yang salah.',
                'OCR can misread — check your profile page if something looks wrong.')}
           </p>
@@ -952,8 +940,8 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Produk SurePath', 'SurePath Products')}>
           {((d.products ?? []) as any[]).map((pr, i) => (
-            <div key={pr.code ?? i} className="text-[0.66rem]">
-              <span className="font-black text-slate-800 dark:text-slate-100">{pr.name}</span>
+            <div key={pr.code ?? i} className="text-xs">
+              <span className="font-semibold text-slate-800 dark:text-slate-100">{pr.name}</span>
               <p className="text-slate-500 dark:text-slate-400 leading-snug">{pr.summary}</p>
             </div>
           ))}
@@ -968,24 +956,24 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Cek jaminan', 'Coverage check')}>
           <div className={`flex items-start gap-2 px-2.5 py-2 rounded-xl ${tone.bg}`}>
-            <span className={`mt-0.5 text-[0.8rem] font-black ${tone.icon}`}>{tone.glyph}</span>
+            <span className={`mt-0.5 text-[0.8rem] font-semibold ${tone.icon}`}>{tone.glyph}</span>
             <div className="min-w-0">
-              <p className={`text-[0.7rem] font-black ${tone.text}`}>
+              <p className={`text-xs font-semibold ${tone.text}`}>
                 {indicationLabel(ind, en)}
               </p>
-              <p className="text-[0.66rem] text-slate-600 dark:text-slate-300 leading-snug">{d.peril_label}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">{d.peril_label}</p>
             </div>
           </div>
-          <p className="text-[0.66rem] text-slate-600 dark:text-slate-300 leading-snug">{d.reason}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">{d.reason}</p>
           <Row label={t('Polis', 'Policy')} value={d.policy?.policy_number || d.policy?.order_number || '—'} />
           <Row label={t('Jenis', 'Type')} value={d.policy?.coverage_type} />
           {d.own_risk ? <Row label={t('Risiko sendiri', 'Own risk')} value={rp(d.own_risk)} /> : null}
           {(d.extensions ?? []).length > 0 && (
-            <p className="text-[0.6rem] text-slate-500 leading-snug">
+            <p className="text-2xs text-slate-500 leading-snug">
               {t('Perluasan aktif: ', 'Active extensions: ')}{(d.extensions as string[]).join(' · ')}
             </p>
           )}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
+          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
         </CardShell>
       );
     }
@@ -995,35 +983,35 @@ const PathyCardView: React.FC<{
       const tone = INDICATION_TONE[ind];
       return (
         <CardShell title={t('Siapkan klaim', 'Prepare a claim')}>
-          <p className="text-[0.68rem] font-bold text-slate-800 dark:text-slate-100">{d.peril_label}</p>
-          <p className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-full text-[0.58rem] font-black ${tone.bg} ${tone.text}`}>
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{d.peril_label}</p>
+          <p className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-full text-2xs font-semibold ${tone.bg} ${tone.text}`}>
             {tone.glyph} {indicationLabel(ind, en)}
           </p>
           {(d.period_warning || (ind !== 'LIKELY_COVERED' && d.coverage_reason)) && (
-            <p className="text-[0.66rem] text-ds-amber dark:text-amber-400 leading-snug">
+            <p className="text-xs text-ds-amber dark:text-amber-400 leading-snug">
               {d.period_warning || d.coverage_reason}
             </p>
           )}
           <Row label={t('Polis', 'Policy')} value={d.policy?.policy_number || d.policy?.order_number || '—'} />
           {d.own_risk ? <Row label={t('Risiko sendiri', 'Own risk')} value={rp(d.own_risk)} /> : null}
           <div className="pt-0.5">
-            <p className="text-[0.6rem] font-black uppercase tracking-wider text-slate-500 mb-1">{t('Siapkan dokumen', 'Documents needed')}</p>
+            <p className="text-2xs font-semiboldr text-slate-500 mb-1">{t('Siapkan dokumen', 'Documents needed')}</p>
             <ul className="space-y-0.5">
               {((d.documents ?? []) as string[]).map((doc, i) => (
                 <li key={i} className="text-[0.65rem] text-slate-600 dark:text-slate-300 leading-snug flex gap-1.5">
-                  <span className="text-ds-green">•</span><span>{doc}</span>
+                  <span className="text-brand-700">•</span><span>{doc}</span>
                 </li>
               ))}
             </ul>
           </div>
           <button
             onClick={() => requestClaimStart(d.prefill)}
-            className="w-full mt-1 py-2.5 rounded-xl text-[0.68rem] font-black uppercase tracking-widest text-white active:scale-[0.98] transition-transform"
+            className="w-full mt-1 py-2.5 rounded-xl text-xs font-semiboldst text-white active:scale-[0.98] transition-transform"
             style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
           >
             {t('Buka formulir klaim', 'Open claim form')}
           </button>
-          <p className="text-[0.55rem] text-slate-400 leading-snug">
+          <p className="text-2xs text-slate-400 leading-snug">
             {t('Klaim belum dikirim. Kamu yang menekan kirim setelah foto diunggah.',
                'The claim is not submitted yet. You send it after uploading photos.')}
           </p>
@@ -1034,7 +1022,7 @@ const PathyCardView: React.FC<{
     case 'claim_status': {
       const list = (d.claims ?? []) as any[];
       if (list.length === 0) {
-        return <CardShell title={t('Klaim', 'Claims')}><p className="text-[0.68rem] text-slate-500">{t('Belum ada klaim.', 'No claims yet.')}</p></CardShell>;
+        return <CardShell title={t('Klaim', 'Claims')}><p className="text-xs text-slate-500">{t('Belum ada klaim.', 'No claims yet.')}</p></CardShell>;
       }
       return (
         <CardShell title={t('Status klaim', 'Claim status')}>
@@ -1043,7 +1031,7 @@ const PathyCardView: React.FC<{
             return (
               <div key={c.claim_number ?? i} className="pb-1.5 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.68rem] font-black text-slate-800 dark:text-slate-100">{c.claim_number}</span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">{c.claim_number}</span>
                   <Pill value={c.status} />
                 </div>
                 {/* v2.7.49 — where the claim stands, readable at a glance. */}
@@ -1052,13 +1040,13 @@ const PathyCardView: React.FC<{
                     {CLAIM_STEP_ORDER.map((step, j) => (
                       <React.Fragment key={step}>
                         {j > 0 && (
-                          <span className={`flex-1 h-0.5 rounded-full ${j <= si ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`} />
+                          <span className={`flex-1 h-0.5 rounded-full ${j <= si ? 'bg-brand-500' : 'bg-slate-200 dark:bg-slate-700'}`} />
                         )}
                         <span
                           title={step}
                           className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                            j < si ? 'bg-emerald-500'
-                              : j === si ? 'bg-emerald-500 ring-2 ring-emerald-500/30'
+                            j < si ? 'bg-brand-500'
+                              : j === si ? 'bg-brand-500 ring-2 ring-brand-500/30'
                                 : 'bg-slate-200 dark:bg-slate-700'
                           }`}
                         />
@@ -1067,9 +1055,9 @@ const PathyCardView: React.FC<{
                   </div>
                 )}
                 <p className="text-[0.65rem] text-slate-600 dark:text-slate-300 leading-snug">{c.stage}</p>
-                <p className="text-[0.62rem] text-emerald-700 dark:text-emerald-400 leading-snug">{c.next_step}</p>
+                <p className="text-2xs text-brand-700 dark:text-brand-400 leading-snug">{c.next_step}</p>
                 {((c.missing ?? []) as string[]).map((m, j) => (
-                  <p key={j} className="text-[0.6rem] text-ds-amber dark:text-amber-400 leading-snug">⚠ {m}</p>
+                  <p key={j} className="text-2xs text-ds-amber dark:text-amber-400 leading-snug">⚠ {m}</p>
                 ))}
               </div>
             );
@@ -1081,7 +1069,7 @@ const PathyCardView: React.FC<{
     case 'renewals': {
       const list = (d.renewals ?? []) as any[];
       if (list.length === 0) {
-        return <CardShell title={t('Perpanjangan', 'Renewals')}><p className="text-[0.68rem] text-slate-500">{t('Tidak ada polis yang segera jatuh tempo.', 'No policies due soon.')}</p></CardShell>;
+        return <CardShell title={t('Perpanjangan', 'Renewals')}><p className="text-xs text-slate-500">{t('Tidak ada polis yang segera jatuh tempo.', 'No policies due soon.')}</p></CardShell>;
       }
       return (
         <CardShell title={t('Akan jatuh tempo', 'Coming up for renewal')}>
@@ -1091,18 +1079,18 @@ const PathyCardView: React.FC<{
                 Number(r.days_left) <= 14 ? 'border-rose-400 dark:border-rose-500' : 'border-amber-400 dark:border-amber-500'
               } border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.68rem] font-black text-slate-800 dark:text-slate-100 truncate">{r.client_name || r.product}</span>
-                <span className={`text-[0.6rem] font-black ${Number(r.days_left) <= 14 ? 'text-rose-600' : 'text-ds-amber'}`}>
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{r.client_name || r.product}</span>
+                <span className={`text-2xs font-semibold ${Number(r.days_left) <= 14 ? 'text-rose-600' : 'text-ds-amber'}`}>
                   {r.days_left} {t('hari', 'days')}
                 </span>
               </div>
-              <p className="text-[0.62rem] text-slate-500">{shortDate(r.end_date)} · {r.coverage_type}</p>
+              <p className="text-2xs text-slate-500">{shortDate(r.end_date)} · {r.coverage_type}</p>
               {r.renewal_estimate != null && (
                 <Row label={t('Estimasi perpanjangan', 'Renewal estimate')} value={rp(r.renewal_estimate)} />
               )}
             </div>
           ))}
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
+          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
         </CardShell>
       );
     }
@@ -1116,14 +1104,14 @@ const PathyCardView: React.FC<{
           <Row label={t('Jenis', 'Type')} value={d.policy?.coverage_type} />
           <Row label={t('Berlaku sampai', 'Valid until')} value={shortDate(d.policy?.end_date)} />
           <div className="pt-0.5">
-            <p className="text-[0.6rem] font-black uppercase tracking-wider text-ds-green mb-0.5">{t('Ditanggung', 'Covered')}</p>
+            <p className="text-2xs font-semiboldr text-brand-700 mb-0.5">{t('Ditanggung', 'Covered')}</p>
             {covered.map((c, i) => <p key={i} className="text-[0.63rem] text-slate-600 dark:text-slate-300 leading-snug">✓ {c}</p>)}
           </div>
           <div className="pt-0.5">
-            <p className="text-[0.6rem] font-black uppercase tracking-wider text-rose-600 mb-0.5">{t('Tidak ditanggung', 'Not covered')}</p>
+            <p className="text-2xs font-semiboldr text-rose-600 mb-0.5">{t('Tidak ditanggung', 'Not covered')}</p>
             {not.map((c, i) => <p key={i} className="text-[0.63rem] text-slate-500 dark:text-slate-400 leading-snug">✕ {c}</p>)}
           </div>
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">{d.own_risk_note}</p>
+          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.own_risk_note}</p>
         </CardShell>
       );
     }
@@ -1131,25 +1119,25 @@ const PathyCardView: React.FC<{
     case 'payment_help': {
       const list = (d.pending ?? []) as any[];
       if (list.length === 0) {
-        return <CardShell title={t('Tagihan', 'Payments')}><p className="text-[0.68rem] text-slate-500">{t('Tidak ada tagihan tertunda.', 'Nothing outstanding.')}</p></CardShell>;
+        return <CardShell title={t('Tagihan', 'Payments')}><p className="text-xs text-slate-500">{t('Tidak ada tagihan tertunda.', 'Nothing outstanding.')}</p></CardShell>;
       }
       return (
         <CardShell title={t('Menunggu pembayaran', 'Awaiting payment')}>
           {list.map((o, i) => (
             <div key={o.order_number ?? i} className="pb-1.5 border-b border-slate-100 dark:border-white/5 last:border-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.68rem] font-black text-slate-800 dark:text-slate-100 truncate">{o.order_number}</span>
-                <span className="text-[0.68rem] font-black text-emerald-700 dark:text-emerald-300">{rp(o.amount)}</span>
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{o.order_number}</span>
+                <span className="text-xs font-semibold text-brand-700 dark:text-brand-300">{rp(o.amount)}</span>
               </div>
-              <p className="text-[0.62rem] text-slate-500">{o.product}</p>
+              <p className="text-2xs text-slate-500">{o.product}</p>
               {o.invoice_url ? (
                 <a href={o.invoice_url} target="_blank" rel="noopener noreferrer"
-                  className="block w-full mt-1.5 py-2 rounded-xl text-center text-[0.64rem] font-black uppercase tracking-wider text-white active:scale-[0.98] transition-transform"
+                  className="block w-full mt-1.5 py-2 rounded-xl text-center text-xs font-semiboldr text-white active:scale-[0.98] transition-transform"
                   style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}>
                   {t('Bayar sekarang', 'Pay now')}
                 </a>
               ) : (
-                <p className="text-[0.6rem] text-ds-amber dark:text-amber-400 leading-snug">{o.hint}</p>
+                <p className="text-2xs text-ds-amber dark:text-amber-400 leading-snug">{o.hint}</p>
               )}
             </div>
           ))}
@@ -1163,11 +1151,11 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Tindak lanjut hari ini', 'Follow up today')}>
           {quotes.length === 0 && stalled.length === 0 && (
-            <p className="text-[0.68rem] text-slate-500">{t('Tidak ada yang mendesak. Rapi 👌', 'Nothing urgent. All clear 👌')}</p>
+            <p className="text-xs text-slate-500">{t('Tidak ada yang mendesak. Rapi 👌', 'Nothing urgent. All clear 👌')}</p>
           )}
           {quotes.length > 0 && (
             <div>
-              <p className="text-[0.6rem] font-black uppercase tracking-wider text-ds-amber mb-0.5">{t('Penawaran hampir kedaluwarsa', 'Quotes expiring')}</p>
+              <p className="text-2xs font-semiboldr text-ds-amber mb-0.5">{t('Penawaran hampir kedaluwarsa', 'Quotes expiring')}</p>
               {quotes.map((q, i) => (
                 <div key={q.id ?? i} className="flex items-center justify-between gap-2 text-[0.65rem]">
                   <span className="text-slate-700 dark:text-slate-200 truncate">{q.client_name}</span>
@@ -1178,7 +1166,7 @@ const PathyCardView: React.FC<{
           )}
           {stalled.length > 0 && (
             <div className="pt-0.5">
-              <p className="text-[0.6rem] font-black uppercase tracking-wider text-rose-600 mb-0.5">{t('Menunggu pembayaran', 'Awaiting payment')}</p>
+              <p className="text-2xs font-semiboldr text-rose-600 mb-0.5">{t('Menunggu pembayaran', 'Awaiting payment')}</p>
               {stalled.map((o, i) => (
                 <div key={o.order_number ?? i} className="flex items-center justify-between gap-2 text-[0.65rem]">
                   <span className="text-slate-700 dark:text-slate-200 truncate">{o.client_name}</span>
@@ -1199,7 +1187,7 @@ const PathyCardView: React.FC<{
           <Row label={t('Sudah dibayar', 'Paid out')} value={rp(d.commission_paid)} />
           <Row label={t('Pengajuan berjalan', 'In-flight orders')} value={d.inflight_orders} />
           <Row label={t('Perkiraan dari yang berjalan', 'Expected from in-flight')} value={rp(d.expected_from_inflight)} />
-          <p className="text-[0.55rem] text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
+          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
         </CardShell>
       );
 
@@ -1295,7 +1283,6 @@ function readThread(key: string): { at: string; msgs: SavedThreadMsg[] } | null 
  * order statuses still owe the agent an action. Pure read, no money — the
  * briefing never writes a money table (trust rules of pathy-agent).
  */
-const PIPELINE_OPEN_STATUSES = new Set(['SUBMITTED', 'UNDER_REVIEW', 'ANALYZING']);
 
 const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher = false }) => {
   const platformControl = usePlatformControl();
@@ -1395,15 +1382,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
   const salutation = en
     ? { pagi: 'Good morning', siang: 'Good afternoon', sore: 'Good evening', malam: 'Good evening' }[dayPart]
     : { pagi: 'Selamat pagi', siang: 'Selamat siang', sore: 'Selamat sore', malam: 'Selamat malam' }[dayPart];
-  const greeting = currentUser?.name
-    ? t(
-        `${salutation}, ${currentUser.name}! Aku Pathy — AI asisten SurePath. ${isAgent ? 'Mau mulai dari mana?' : 'Ada yang bisa kubantu?'}`,
-        `${salutation}, ${currentUser.name}! I'm Pathy — your SurePath AI assistant. ${isAgent ? 'Where shall we start?' : 'How can I help?'}`,
-      )
-    : t(
-        `${salutation}! Aku Pathy, AI asisten SurePath. Tanyakan apa saja soal polis, klaim, atau pembayaran — atau pilih ketukan cepat di bawah.`,
-        `${salutation}! I'm Pathy, your SurePath AI assistant. Ask me anything about policies, claims, or payments — or tap a quick action below.`,
-      );
+  const firstName = String(currentUser?.name ?? '').trim().split(/\s+/)[0] || undefined;
 
   useEffect(() => {
     if (!open || messages.length > 0) return;
@@ -1411,13 +1390,10 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
     // v2.7.11 — P0 session resume: the last transcript (texts only, never
     // attachments or previews) is kept on this device. A fresh open offers it
     // back instead of pretending yesterday never happened.
-    msgIdRef.current += 1;
-    const base: Message[] = [{
-      id: msgIdRef.current,
-      from: 'bot',
-      text: greeting,
-      cards: [{ type: 'greet', data: {} }],
-    }];
+    // v2.10.0 — no greet bubble: PathyInsights (above the thread) opens with
+    // the user's own numbers and one-tap actions, so nobody has to type to
+    // start. The thread only holds the resume offer, if any.
+    const base: Message[] = [];
     const saved = readThread(threadKey);
     if (saved) {
       resumeSavedRef.current = saved;
@@ -1468,69 +1444,10 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
     try { localStorage.setItem(threadKey, JSON.stringify({ at: new Date().toISOString(), msgs })); } catch { /* quota */ }
   }, [messages, threadKey]);
 
-  // P1 — agent briefing, once per day, deterministic: leaderboard rank + open
-  // pipeline count, straight from the same gateway reads the Home screen
-  // already makes. No model call, so no quota burn; and by the briefing trust
-  // rule it recites counts, never a money table.
-  useEffect(() => {
-    if (!open || !isAgent) return;
-    const key = `sp_pathy_briefing_${new Date().toISOString().slice(0, 10)}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-    } catch { return; }
-    void (async () => {
-      try {
-        const [leaderboard, orders] = await Promise.all([
-          getLeaderboard().catch(() => [] as Array<{ agent_id: string; agent_name: string; agent_code: string; tier: string | null; total_commission: number }>),
-          getAgentOrders(currentUser?.id ?? '').catch(() => [] as Array<Record<string, unknown>>),
-        ]);
-        const idx = leaderboard.findIndex(e => e.agent_id === currentUser?.id);
-        const pending = orders.filter(o =>
-          PIPELINE_OPEN_STATUSES.has(String(o?.status ?? '').toUpperCase()),
-        ).length;
-        if (!pending && idx === -1) return; // nothing to say — no noise
-        pushMessage('bot', t('Briefing pagi — dari datamu, bukan tebakan:', 'Morning briefing — from your data, not guesswork:'), {
-          cards: [{ type: 'briefing', data: { pending, rank: idx >= 0 ? idx + 1 : 0, totalAgents: leaderboard.length } }],
-        });
-      } catch { /* data not ready — the briefing skips, the chat keeps working */ }
-    })();
-  }, [open, isAgent, currentUser?.id, pushMessage, t]);  
-
-  // P3 — customer renewal check-in, once per day: orders expiring within 14
-  // days get a warm card and one CTA. Read-only; softens the renewal chase
-  // instead of the panic reminder the app had no piece for before.
-  useEffect(() => {
-    if (!open || isAgent) return;
-    const key = `sp_pathy_renewal_${new Date().toISOString().slice(0, 10)}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, '1');
-    } catch { return; }
-    void (async () => {
-      try {
-        const orders = await getCustomerOrders(currentUser?.id ?? '').catch(() => [] as Array<Record<string, unknown>>);
-        const rows = orders
-          .map(o => ({ o, ts: new Date(String((o as any)?.end_date ?? '')).getTime() }))
-          .filter(x => !isNaN(x.ts))
-          .filter(x => {
-            const diffDays = (x.ts - Date.now()) / 86_400_000;
-            return diffDays >= 0 && diffDays <= 14;
-          })
-          .sort((a, b) => a.ts - b.ts)
-          .slice(0, 3)
-          .map(x => ({
-            label: String((x.o as any)?.product_name ?? (x.o as any)?.product ?? '').slice(0, 30) || t('Polis', 'Policy'),
-            plate: String((x.o as any)?.plate ?? '').trim() || undefined,
-            end_date: (x.o as any)?.end_date,
-          }));
-        if (rows.length === 0) return;
-        pushMessage('bot', t('Aku sempat intip datamu — biar tidak kebablasan:', 'I glanced at your data — so nothing slips by:'), {
-          cards: [{ type: 'renewal_care', data: { rows } }],
-        });
-      } catch { /* fail-quiet */ }
-    })();
-  }, [open, isAgent, currentUser?.id, pushMessage, t]);  
+  // P1/P3 — the agent morning briefing and the customer renewal check-in used
+  // to arrive as chat messages once a day. Since v2.10.0 both live in
+  // PathyInsights at the top of the panel, every time it opens, computed from
+  // the same gateway reads (counts and dates only — never a money table).
 
   const startQuoteFlow = useCallback(() => {
     pushMessage('bot', t('Kutipan 3 ketukan — pilih produknya:', '3-tap quotation — pick the product:'), {
@@ -1957,6 +1874,35 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
     void ask((en ? qr.promptEn : qr.promptId) ?? (en ? qr.chipEn : qr.chipId));
   }, [en, ask, pushMessage, startQuoteFlow]);
 
+  // v2.10.0 — the opening action cards (PathyInsights). Same taps as the chips,
+  // each with a line saying what Pathy will actually do, plus one role extra.
+  const ACTION_COPY: Record<string, { icon: PathyInsightAction['icon']; id: string; en: string }> = {
+    quote3: { icon: 'quote', id: 'Penawaran resmi dari foto STNK, 3 ketukan.', en: 'An official quote from a registration photo, in 3 taps.' },
+    followup: { icon: 'chat', id: 'Draf pesan WhatsApp untuk klien, siap kirim.', en: 'A ready-to-send WhatsApp draft for a client.' },
+    commission: { icon: 'commission', id: 'Perkiraan komisi dan saldo dompetmu.', en: 'Your commission forecast and wallet balance.' },
+    status: { icon: 'policy', id: 'Semua polismu dan statusnya sekarang.', en: 'All your policies and where they stand.' },
+    pay: { icon: 'pay', id: 'Langkah bayar tagihan polis.', en: 'How to pay a policy invoice.' },
+    claim: { icon: 'claim', id: 'Siapkan formulir klaim bersama Pathy.', en: 'Prepare a claim form with Pathy.' },
+    whatsapp: { icon: 'help', id: 'Bicara langsung dengan tim SurePath.', en: 'Talk to the SurePath team directly.' },
+  };
+  const insightActions: PathyInsightAction[] = [
+    ...quickReplies.map(qr => ({
+      id: qr.id,
+      title: en ? qr.chipEn : qr.chipId,
+      desc: en ? (ACTION_COPY[qr.id]?.en ?? '') : (ACTION_COPY[qr.id]?.id ?? ''),
+      icon: ACTION_COPY[qr.id]?.icon ?? 'help',
+      onTap: () => handleQuick(qr),
+    })),
+    ...(isAgent ? [{
+      id: 'renewals',
+      title: t('Polis segera berakhir', 'Policies ending soon'),
+      desc: t('Klien yang perlu diperpanjang bulan ini.', 'Clients due for renewal this month.'),
+      icon: 'renew' as const,
+      onTap: () => askRef.current(t('Polis klien mana yang segera berakhir? Siapkan pesan perpanjangannya.', 'Which client policies end soon? Prepare renewal messages.')),
+    }] : []),
+  ].slice(0, 4);
+  const conversationStarted = messages.some(m => m.from === 'user');
+
   const handleInputKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
@@ -1981,7 +1927,8 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
   return (
     <>
       {/* Floating action button — hidden when the portal supplies its own
-          entry point (e.g. the raised centre tab in the customer nav). */}
+          entry point (e.g. the raised centre tab in the customer nav).
+          v2.10.0 — kapsul kaca netral berisi orb Prism; tanpa halo. */}
       {!hideLauncher && (
       <button
         ref={buttonRef}
@@ -1989,22 +1936,11 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
         aria-label={t('Buka asisten AI Pathy', 'Open Pathy AI assistant')}
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        // v2.9.8 — Launcher glassmorphism putih dengan halo emerald + orange
-        // di belakang, menegaskan identitas AI assistant (bukan CS). Dua
-        // cincin blur (hijau SurePath + oranye aksen) memberi kedalaman tanpa
-        // mengganggu nama yang berdiri di latar isi halaman.
-        className="pathy-fab fixed bottom-28 right-4 z-[60] w-16 h-16 rounded-full flex items-center justify-center active:scale-90 transition-transform duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40"
+        className="pathy-fab fixed bottom-28 right-4 z-[60] w-14 h-14 rounded-full flex items-center justify-center active:scale-90 transition-transform duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/40"
       >
-        <span aria-hidden className="pathy-fab-halo pathy-fab-halo--emerald" />
-        <span aria-hidden className="pathy-fab-halo pathy-fab-halo--orange" />
         <span className="pathy-fab-core">
-          <span data-pathychat-anim>
-            <PathyFace size={40} />
-          </span>
+          <PathyOrb size={30} />
         </span>
-        {!open && (
-          <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-emerald-500 to-orange-400 ring-2 ring-white dark:ring-slate-900 animate-pulse motion-reduce:animate-none" />
-        )}
       </button>
       )}
 
@@ -2016,38 +1952,34 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
           aria-label={t('Asisten Pathy', 'Pathy assistant')}
           data-pathychat-anim
           // Layar penuh. Pathy menampilkan proposal, tabel opsi dan kartu PDF —
-          // isi yang di panel 22rem/70vh harus digulir dalam lubang kecil.
-          // aria-modal ikut jadi true karena sekarang ia memang menutupi
-          // seluruh layar; bilang "false" akan membohongi pembaca layar.
-          className="pathy-panel fixed inset-0 z-[70] w-full flex flex-col overflow-hidden"
+          // isi yang di panel kecil harus digulir dalam lubang sempit.
+          className="pathy-panel fixed inset-0 z-[70] w-full flex flex-col overflow-hidden font-sans"
           style={{
             animation: 'pathychat-pop 0.28s cubic-bezier(.22,1,.36,1)',
-            // Hormati notch//gesture bar di APK dan iOS.
+            // Hormati notch/gesture bar di APK dan iOS.
             paddingTop: 'env(safe-area-inset-top)',
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}
         >
-          {/* v2.9.8 — Watermark logo SurePath di latar area pesan. Tipis,
-              dekoratif, tidak mengganggu baca bubble: pakai pointer-events
-              none dan opacity rendah. Ikut background bahkan di dark mode. */}
           <span aria-hidden className="pathy-watermark" />
-          {/* Header glass putih — tema baru. Tombol header pakai warna
-              slate/emerald yang kontras di latar putih, bukan putih-di-emerald
-              seperti versi lama. */}
-          <div className="relative flex items-center gap-3 px-4 py-3 flex-shrink-0 border-b border-slate-100 bg-white/85 backdrop-blur-xl dark:bg-slate-950/70 dark:border-white/10">
-            <span data-pathychat-anim className="flex-shrink-0 relative">
-              <span aria-hidden className="absolute inset-[-6px] rounded-full bg-gradient-to-br from-emerald-300/40 via-white to-orange-300/30 blur-md" />
-              <span className="relative">
-                <PathyFace size={34} mood={mood} />
-              </span>
-            </span>
+
+          {/* Header kaca: orb Prism (berputar saat berpikir), nama, status. */}
+          <div
+            className="pathy-glass relative flex items-center gap-3 px-4 py-3 flex-shrink-0"
+            style={{ borderBottom: '1px solid var(--spc-border)' }}
+          >
+            <PathyOrb size={36} thinking={mood === 'thinking' || mood === 'speaking'} />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-black tracking-tight leading-none flex items-center gap-1.5">
-                <span className="bg-gradient-to-r from-emerald-600 to-orange-500 bg-clip-text text-transparent">Pathy</span>
-                <span className="text-[0.52rem] font-black uppercase tracking-[0.2em] text-orange-600 bg-orange-500/10 ring-1 ring-inset ring-orange-500/20 px-1.5 py-0.5 rounded-full">AI</span>
+              <p className="text-[17px] font-semibold tracking-[-0.01em] leading-tight flex items-center gap-1.5" style={{ color: 'var(--spc-text)' }}>
+                Pathy
+                <span className="text-2xs font-semibold px-1.5 py-0.5 rounded-full leading-none" style={{ color: 'var(--spc-accent-ink)', background: 'var(--spc-accent-tint)' }}>AI</span>
               </p>
-              <p className="text-[0.6rem] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${listening ? 'bg-rose-500 animate-pulse motion-reduce:animate-none' : loading ? 'bg-orange-400 animate-pulse motion-reduce:animate-none' : 'bg-emerald-500 animate-pulse motion-reduce:animate-none'}`} />
+              <p className="text-[13px] font-medium mt-0.5 flex items-center gap-1.5 truncate" style={{ color: 'var(--spc-text-3)' }}>
+                <span
+                  aria-hidden
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${listening || loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+                  style={{ background: listening ? 'var(--spc-danger)' : loading ? 'var(--spc-accent)' : 'var(--spc-success)' }}
+                />
                 {statusText}
               </p>
             </div>
@@ -2062,13 +1994,9 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                   ? t('Matikan mode percakapan suara', 'Turn off voice conversation mode')
                   : t('Nyalakan mode percakapan suara', 'Turn on voice conversation mode')}
                 aria-pressed={voiceLoop}
-                className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
-                  voiceLoop
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                    : 'bg-slate-100 text-slate-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-emerald-500/20'
-                }`}
+                className="pathy-iconbtn"
               >
-                <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
                   <rect x="9" y="3" width="6" height="11" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0" />
                   <path d="M12 18v3" />
@@ -2084,13 +2012,9 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                 onClick={toggleTts}
                 aria-label={ttsOn ? t('Matikan suara Pathy', 'Turn Pathy voice off') : t('Nyalakan suara Pathy', 'Turn Pathy voice on')}
                 aria-pressed={ttsOn}
-                className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-all duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60 ${
-                  ttsOn
-                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30'
-                    : 'bg-slate-100 text-slate-500 hover:bg-orange-500/10 hover:text-orange-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-orange-500/20'
-                }`}
+                className="pathy-iconbtn"
               >
-                <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
                   <path d="M11 5 6 9H2v6h4l5 4z" />
                   {ttsOn ? (
                     <>
@@ -2107,71 +2031,88 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
               type="button"
               aria-label={t('Tutup', 'Close')}
               onClick={closePanel}
-              className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 flex items-center justify-center active:scale-90 transition-all duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="pathy-iconbtn"
             >
-              <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+              <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
           </div>
 
-          {/* AI disclaimer banner — soft slate, bukan amber yang galak */}
-          <div className="relative flex-shrink-0 px-3 py-2 bg-white/60 backdrop-blur-sm border-b border-slate-100 dark:bg-slate-950/40 dark:border-white/5">
-            <p className="text-[0.58rem] text-slate-500 dark:text-slate-400 font-medium leading-snug text-center">
-              <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 font-bold">
-                <span className="w-1 h-1 rounded-full bg-orange-500" />
-                {t('AI assistant', 'AI assistant')}
-              </span>
-              <span className="mx-1.5 text-slate-300">·</span>
-              {t(
-                'bisa keliru, keputusan klaim ada di pihak asuransi.',
-                'can be wrong, claim decisions rest with the insurer.',
-              )}
-            </p>
-          </div>
+          {/* AI disclaimer — satu baris tenang di bawah header. */}
+          <p className="relative flex-shrink-0 px-4 py-2 text-2xs font-medium leading-snug text-center" style={{ color: 'var(--spc-text-3)' }}>
+            {t(
+              'Pathy adalah AI dan bisa keliru · keputusan klaim ada di pihak asuransi.',
+              'Pathy is an AI and can be wrong · claim decisions rest with the insurer.',
+            )}
+          </p>
 
-          {/* Messages — bg transparan supaya watermark SurePath tembus */}
-          <div ref={scrollRef} className="relative flex-1 overflow-y-auto px-4 py-4 space-y-3 pathy-messages">
+          {/* Messages — pengguna: gelembung ink rata kanan; Pathy: teks langsung
+              di kanvas (tanpa gelembung), kartu kaca untuk hasil terstruktur. */}
+          <div ref={scrollRef} className="relative flex-1 overflow-y-auto px-4 pt-2 pb-4 space-y-5 pathy-messages">
+            <PathyInsights
+              en={en}
+              isAgent={isAgent}
+              userId={currentUser?.id}
+              firstName={firstName}
+              salutation={salutation}
+              actions={insightActions}
+              onAsk={(msg: string) => { askRef.current(msg); }}
+            />
+            {(messages.length > 0 || loading) && (
+              <div className="flex items-center gap-3 pt-1" aria-hidden>
+                <span className="h-px flex-1" style={{ background: 'var(--spc-border)' }} />
+                <span className="text-2xs font-semibold" style={{ color: 'var(--spc-text-3)' }}>{t('Percakapan', 'Conversation')}</span>
+                <span className="h-px flex-1" style={{ background: 'var(--spc-border)' }} />
+              </div>
+            )}
             {messages.map(m => (
               <div key={m.id} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[88%] ${m.from === 'user' ? '' : 'w-full'}`}>
-                  <div
-                    className={`px-3.5 py-2.5 text-xs font-medium leading-relaxed rounded-2xl whitespace-pre-wrap ${
-                      m.from === 'user'
-                        ? 'pathy-bubble-user text-white rounded-br-md shadow-md shadow-emerald-500/25'
-                        : 'bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm text-slate-700 dark:text-slate-200 rounded-bl-md border border-slate-100 dark:border-white/10 shadow-sm'
-                    }`}
-                  >
-                    {m.text}
-                  </div>
+                <div className={m.from === 'user' ? 'max-w-[82%]' : 'w-full max-w-[38rem]'}>
+                  {m.from === 'user' ? (
+                    <div className="pathy-bubble-user px-4 py-2.5 text-[15px] leading-[22px] rounded-[20px] rounded-br-md whitespace-pre-wrap">
+                      {m.text}
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <PathyOrb size={22} className="mt-0.5" />
+                      <div className="min-w-0 flex-1 text-[15px] leading-[22px] whitespace-pre-wrap" style={{ color: 'var(--spc-text)' }}>
+                        {m.text}
+                      </div>
+                    </div>
+                  )}
                   {(m.attachments?.length ?? 0) > 0 && (
-                    <div className={`flex flex-wrap gap-1.5 mt-1.5 ${m.from === 'user' ? 'justify-end' : ''}`}>
+                    <div className={`flex flex-wrap gap-1.5 mt-2 ${m.from === 'user' ? 'justify-end' : 'pl-8'}`}>
                       {m.attachments!.map(att => (
-                        <span key={att.id} className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-xl bg-white dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-white/10">
+                        <span key={att.id} className="pathy-glass inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl" style={{ border: '1px solid var(--spc-border)' }}>
                           <img src={att.preview} alt={`Pratinjau ${att.label ?? 'lampiran'}`} className="w-7 h-7 rounded-lg object-cover" />
-                          <span className="text-[0.58rem] font-bold text-slate-600 dark:text-slate-300 max-w-[8rem] truncate">{att.label}</span>
+                          <span className="text-2xs font-semibold max-w-[8rem] truncate" style={{ color: 'var(--spc-text-2)' }}>{att.label}</span>
                         </span>
                       ))}
                     </div>
                   )}
-                  {m.cards?.map((card, i) => (
-                    <PathyCardView
-                      key={`${m.id}-${i}`}
-                      card={card}
-                      en={en}
-                      isAgent={isAgent}
-                      onAsk={(msg: string) => { askRef.current(msg); }}
-                      onFlow={handleFlow}
-                      onCamera={() => cameraRef.current?.click()}
-                    />
-                  ))}
+                  {(m.cards?.length ?? 0) > 0 && (
+                    <div className={m.from === 'user' ? '' : 'pl-8'}>
+                      {m.cards!.map((card, i) => (
+                        <PathyCardView
+                          key={`${m.id}-${i}`}
+                          card={card}
+                          en={en}
+                          isAgent={isAgent}
+                          onAsk={(msg: string) => { askRef.current(msg); }}
+                          onFlow={handleFlow}
+                          onCamera={() => cameraRef.current?.click()}
+                        />
+                      ))}
+                    </div>
+                  )}
                   {m.from === 'bot' && m.disclaimer && (
-                    <p className="mt-1 px-1 text-[0.55rem] text-slate-400 dark:text-slate-500 leading-snug">
+                    <p className="mt-1.5 pl-8 text-2xs leading-snug" style={{ color: 'var(--spc-text-3)' }}>
                       {m.disclaimer}
                     </p>
                   )}
                   {m.degraded && (
-                    <p className="mt-1 px-1 text-[0.55rem] text-ds-amber dark:text-amber-400 leading-snug">
+                    <p className="mt-1.5 pl-8 text-2xs leading-snug" style={{ color: 'var(--spc-warning)' }}>
                       {t(
                         'Jawaban umum — aku belum bisa membaca data akunmu saat ini.',
                         'General answer — I could not read your account data just now.',
@@ -2182,32 +2123,43 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
               </div>
             ))}
             {loading && (
-              <div className="flex justify-start">
-                <div className="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-100 dark:border-white/10 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm flex items-center gap-1.5">
-                  {[0, 0.2, 0.4].map((delay, i) => (
-                    <span
-                      key={i}
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{
-                        background: i === 0 ? '#10b981' : i === 1 ? '#f59e0b' : '#f97316',
-                        animation: `pathy-typing 1.2s ease-in-out ${delay}s infinite`,
-                      }}
-                    />
-                  ))}
-                </div>
+              <div className="flex items-center gap-2.5" role="status">
+                <PathyOrb size={22} thinking />
+                <span className="text-[13px] font-medium" style={{ color: 'var(--spc-text-3)' }}>
+                  {t('Pathy sedang mengecek…', 'Pathy is checking…')}
+                </span>
               </div>
             )}
           </div>
+
+          {/* Ketukan cepat — chip kaca di atas composer. Role-shaped (v2.7.11):
+              agen melihat ketukan bertindak, nasabah melihat layanan. */}
+          {conversationStarted && (
+          <div className="relative flex-shrink-0 px-4 pb-2">
+            <p className="sr-only">{t('Ketukan Cepat', 'Quick Taps')}</p>
+            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4">
+              {quickReplies.map(qr => (
+                <button
+                  key={qr.id}
+                  type="button"
+                  onClick={() => handleQuick(qr)}
+                  className={`pathy-chip shrink-0 motion-reduce:transition-none ${qr.action === 'whatsapp' ? 'pathy-chip--wa' : ''}`}
+                >
+                  {en ? qr.chipEn : qr.chipId}
+                </button>
+              ))}
+            </div>
+          </div>
+          )}
 
           {/* Composer — attachments first: a photo is the input format
               everyone can produce, and it is what the proposal flow runs on.
 
               Two inputs, deliberately. The upload one has NO `capture`
               attribute, which is what makes the OS offer the gallery, files and
-              recent screenshots; with `capture` set (as this used to be) a
-              phone jumps straight to the camera and a photo the user already
-              has is unreachable — the "there is no upload" complaint. */}
-          <div className="relative flex-shrink-0 px-3 pt-2 pb-1 border-t border-slate-100 dark:border-white/10 bg-white/85 backdrop-blur-xl dark:bg-slate-950/70">
+              recent screenshots; with `capture` set a phone jumps straight to
+              the camera and a photo the user already has is unreachable. */}
+          <div className="relative flex-shrink-0 px-3 pb-3 pt-1">
             <input
               ref={uploadRef}
               type="file"
@@ -2225,40 +2177,43 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
             />
 
             {(pending.length > 0 || scanning || scanError) && (
-              <div className="flex flex-wrap items-center gap-1.5 pb-2">
+              <div className="flex flex-wrap items-center gap-1.5 pb-2 px-1">
                 {pending.map(att => (
-                  <span key={att.id} className="inline-flex items-center gap-1.5 pl-1 pr-1 py-1 rounded-full bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/20">
+                  <span key={att.id} className="pathy-glass inline-flex items-center gap-1.5 pl-1 pr-1 py-1 rounded-full" style={{ border: '1px solid var(--spc-border-strong)' }}>
                     <img
                       src={att.preview}
                       alt={`Pratinjau ${att.label ?? 'lampiran'}`}
-                      className="w-5 h-5 rounded-full object-cover ring-1 ring-emerald-500/30"
+                      className="w-6 h-6 rounded-full object-cover"
                     />
-                    <span className="text-[0.6rem] font-black text-emerald-700 dark:text-emerald-300 max-w-[9rem] truncate">
-                      {att.label} · {t('terbaca', 'read')}
+                    <span className="text-2xs font-semibold max-w-[9rem] truncate" style={{ color: 'var(--spc-text)' }}>
+                      {att.label} · <span style={{ color: 'var(--spc-success)' }}>{t('terbaca', 'read')}</span>
                     </span>
                     <button
                       type="button"
                       aria-label={t(`Hapus ${att.label}`, `Remove ${att.label}`)}
                       onClick={() => setPending(prev => prev.filter(x => x.id !== att.id))}
-                      className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center"
+                      className="w-6 h-6 rounded-full flex items-center justify-center"
+                      style={{ color: 'var(--spc-text-2)', background: 'var(--spc-surface-2)' }}
                     >
-                      <svg viewBox="0 0 24 24" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                      <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                   </span>
                 ))}
                 {scanning && (
-                  <span className="text-[0.6rem] font-bold text-slate-500 dark:text-slate-400">
+                  <span className="text-2xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--spc-text-3)' }}>
+                    <PathyOrb size={14} thinking />
                     {t(`Membaca ${scanning}…`, `Reading ${scanning}…`)}
                   </span>
                 )}
                 {scanError && (
-                  <span className="text-[0.6rem] font-medium text-ds-amber dark:text-amber-400 flex items-center gap-1.5">
+                  <span className="text-2xs font-medium flex items-center gap-1.5" style={{ color: 'var(--spc-warning)' }}>
                     {scanError}
                     <button
                       type="button"
                       onClick={() => cameraRef.current?.click()}
                       disabled={!!scanning}
-                      className="px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-amber-700 dark:text-amber-300 font-black active:scale-95 transition-transform disabled:opacity-50"
+                      className="px-2 py-1 rounded-full font-semibold active:scale-95 transition-transform disabled:opacity-50"
+                      style={{ color: 'var(--spc-text)', background: 'var(--spc-surface-2)' }}
                     >
                       {t('Coba lagi', 'Retry')}
                     </button>
@@ -2267,31 +2222,30 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 pb-2">
+            {/* Pill composer kaca: lampiran · kamera · teks · mic · kirim */}
+            <div
+              className="pathy-glass flex items-center gap-1 rounded-[26px] py-1.5 pl-1.5 pr-1.5 transition-shadow focus-within:shadow-[0_0_0_3px_rgb(var(--spc-brand-500)/0.25)]"
+              style={{ border: '1px solid var(--spc-border-strong)', boxShadow: 'var(--spc-e2)' }}
+            >
               <button
                 type="button"
                 onClick={() => uploadRef.current?.click()}
                 disabled={!!scanning || pending.length >= 4}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 text-[0.62rem] font-bold text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/20 hover:bg-emerald-500/20 active:scale-95 transition-all disabled:opacity-50"
+                aria-label={t('Unggah gambar', 'Upload image')}
+                title={t('STNK · KTP · SIM · polis · kuitansi', 'Registration · ID · licence · policy · receipt')}
+                className="pathy-iconbtn !w-9 !h-9 !bg-transparent disabled:opacity-40"
               >
-                <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M12 3v13M7 8l5-5 5 5" /></svg>
-                {t('Unggah gambar', 'Upload image')}
+                <svg viewBox="0 0 24 24" width={19} height={19} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
               </button>
               <button
                 type="button"
                 onClick={() => cameraRef.current?.click()}
                 disabled={!!scanning || pending.length >= 4}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-orange-500/10 text-[0.62rem] font-bold text-orange-700 dark:text-orange-300 ring-1 ring-inset ring-orange-500/20 hover:bg-orange-500/20 active:scale-95 transition-all disabled:opacity-50"
+                aria-label={t('Kamera', 'Camera')}
+                className="pathy-iconbtn !w-9 !h-9 !bg-transparent disabled:opacity-40"
               >
-                <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-                {t('Kamera', 'Camera')}
+                <svg viewBox="0 0 24 24" width={19} height={19} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
               </button>
-              <span className="text-[0.55rem] text-slate-400 leading-tight">
-                {t('STNK · KTP · SIM · polis · kuitansi', 'Registration · ID · licence · policy · receipt')}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 bg-white dark:bg-slate-900/80 rounded-2xl px-3 py-2 ring-1 ring-slate-200 dark:ring-white/10 focus-within:ring-2 focus-within:ring-emerald-500/40 transition-shadow shadow-sm">
               <input
                 ref={inputRef}
                 type="text"
@@ -2300,7 +2254,9 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                 onKeyDown={handleInputKey}
                 disabled={loading}
                 placeholder={t('Tanya Pathy…', 'Ask Pathy…')}
-                className="flex-1 bg-transparent text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 outline-none disabled:opacity-50"
+                aria-label={t('Tanya Pathy', 'Ask Pathy')}
+                className="flex-1 min-w-0 bg-transparent px-1.5 text-[15px] outline-none disabled:opacity-50 placeholder:text-[color:var(--spc-text-3)]"
+                style={{ color: 'var(--spc-text)' }}
               />
               {speechOk && (
                 <button
@@ -2316,12 +2272,13 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                   disabled={loading}
                   aria-label={listening ? t('Lepas untuk mengirim', 'Release to send') : t('Tahan untuk bicara', 'Hold to talk')}
                   aria-pressed={listening}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 flex-shrink-0 ${
-                    listening ? 'bg-rose-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                  }`}
-                  style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...(listening ? { animation: 'pathy-mic 1.1s ease-in-out infinite' } : {}) }}
+                  className="pathy-iconbtn !w-9 !h-9"
+                  style={{
+                    touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none',
+                    ...(listening ? { color: '#fff', background: 'var(--spc-danger)', animation: 'pathy-mic 1.1s ease-in-out infinite' } : { background: 'transparent' }),
+                  }}
                 >
-                  <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round">
+                  <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
                     <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
                   </svg>
                 </button>
@@ -2331,46 +2288,13 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                 onClick={handleSend}
                 disabled={(!input.trim() && pending.length === 0) || loading}
                 aria-label={t('Kirim', 'Send')}
-                className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-orange-400 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-slate-700 dark:disabled:to-slate-700 flex items-center justify-center active:scale-90 transition-all duration-150 flex-shrink-0 shadow-md shadow-emerald-500/30 disabled:shadow-none"
+                className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-30"
+                style={{ background: 'var(--spc-primary)', color: 'var(--spc-on-primary)' }}
               >
-                <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="white" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" />
+                <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 19V5M5 12l7-7 7 7" />
                 </svg>
               </button>
-            </div>
-          </div>
-
-          {/* Quick reply chips — role-shaped (v2.7.11): the agent sees acting
-              taps, the customer sees service taps. Same set the greet card
-              shows, so nothing surprises twice. */}
-          <div className="relative flex-shrink-0 px-3 pt-1 pb-3 bg-white/85 backdrop-blur-xl dark:bg-slate-950/70 border-t border-slate-50 dark:border-white/5">
-            <p className="text-[0.55rem] font-black uppercase tracking-[0.2em] text-slate-400 mb-2 px-1 flex items-center gap-1.5">
-              <span className="inline-block w-1 h-1 rounded-full bg-gradient-to-r from-emerald-500 to-orange-400" />
-              {t('Ketukan Cepat', 'Quick Taps')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {quickReplies.map((qr, idx) => {
-                // Alternate emerald/orange soft chips for warmer feel; WhatsApp
-                // tetap emerald solid supaya langsung dikenali.
-                const isWa = qr.action === 'whatsapp';
-                const useOrange = !isWa && idx % 2 === 1;
-                return (
-                <button
-                  key={qr.id}
-                  type="button"
-                  onClick={() => handleQuick(qr)}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-full text-[0.68rem] font-bold transition-all duration-200 motion-reduce:transition-none active:scale-95 focus:outline-none focus-visible:ring-2 ${
-                    isWa
-                      ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30 hover:bg-emerald-600 focus-visible:ring-emerald-500/50'
-                      : useOrange
-                        ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-orange-500/20 ring-1 ring-inset ring-orange-500/20 focus-visible:ring-orange-500/40'
-                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/15 focus-visible:ring-emerald-500/50'
-                  }`}
-                >
-                  {en ? qr.chipEn : qr.chipId}
-                </button>
-              );
-              })}
             </div>
           </div>
         </div>

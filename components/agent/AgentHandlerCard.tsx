@@ -33,14 +33,14 @@ const AgentHandlerCard: React.FC = () => {
   return (
     <div className="mx-5 mt-4 rounded-2xl border border-ds-line bg-ds-card p-4">
       <div className="flex items-center gap-2 mb-3">
-        <Headset size={14} className="text-ds-green" />
+        <Headset size={14} className="text-ds-ink" />
         <span className="text-[10px] font-black uppercase tracking-widest text-ds-ink3">
           Marketing pendamping Anda
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-white font-black"
-             style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}>
+        <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 flex items-center justify-center font-black"
+             style={{ background: 'var(--spc-surface-2)', color: 'var(--spc-text)' }}>
           {h.profile_photo_url
             ? <img loading="lazy" src={h.profile_photo_url} alt={`Foto profil ${h.name ?? 'agen'}`} className="w-full h-full object-cover" />
             : <span>{(h.name ?? '?').trim().charAt(0).toUpperCase()}</span>}
@@ -52,7 +52,7 @@ const AgentHandlerCard: React.FC = () => {
         {h.phone && (
           <a href={waLink(h.phone)} target="_blank" rel="noopener noreferrer"
              aria-label={`Hubungi ${h.name ?? 'pendamping'} via WhatsApp`}
-             className="shrink-0 p-2.5 rounded-xl bg-ds-green-tint text-ds-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green">
+             className="shrink-0 p-2.5 rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
             <MessageCircle size={16} />
           </a>
         )}

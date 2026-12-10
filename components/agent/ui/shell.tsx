@@ -112,7 +112,6 @@ export const AgTopBar: React.FC<{
             aria-haspopup={avatarExpanded !== undefined ? 'dialog' : undefined}
             aria-expanded={avatarExpanded}
             className="ag-avatar ag-press ag-ripple shrink-0"
-            style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.45)' }}
           >
             {initial}
           </button>
@@ -143,7 +142,6 @@ export const AgTopBar: React.FC<{
             onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
             aria-label={labels.theme}
             className="ag-iconbtn ag-press ag-ripple shrink-0"
-            style={{ ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 193, 106, 0.22)' }}
           >
             <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
           </button>
@@ -152,7 +150,6 @@ export const AgTopBar: React.FC<{
             onClick={(e) => { triggerAgRipple(e); onBellClick(); }}
             aria-label={unreadCount > 0 ? `${labels.notifications} (${unreadCount})` : labels.notifications}
             className="ag-iconbtn ag-press ag-ripple shrink-0"
-            style={{ ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 193, 106, 0.22)' }}
           >
             <AgIcon name="bell" size={19} managedId="notifications" />
             {unreadCount > 0 && <span className="ag-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
@@ -174,10 +171,6 @@ export const AgTopBar: React.FC<{
                 }}
                 aria-current={active ? 'page' : undefined}
                 className="ag-menu__item ag-press ag-ripple"
-                style={{
-                  ...(active && !overHero ? { ['--ag-icon-accent' as string]: '#fff' } : {}),
-                  ['--ag-ripple-color' as string]: overHero ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 193, 106, 0.22)',
-                }}
               >
                 {active && (
                   <motion.span layoutId="ag-menu-pill" className="ag-menu__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
@@ -254,7 +247,7 @@ const DockButton: React.FC<{
       <button {...common} className="ag-dock__item ag-dock__item--create ag-press nav-holdable">
         <span className="ag-dock__create ag-ripple" aria-hidden="true" style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}>
           <AnimatedNavIcon active={active}>
-            <AgIcon name={tab.icon} size={26} strokeWidth={2.4} managedId={tab.id} />
+            <AgIcon name={tab.icon} size={18} strokeWidth={2.4} managedId={tab.id} />
           </AnimatedNavIcon>
         </span>
         <span className="ag-dock__label">{tab.label}</span>
@@ -266,19 +259,18 @@ const DockButton: React.FC<{
     <button
       {...common}
       className="ag-dock__item ag-press ag-ripple nav-holdable"
-      style={{ ['--ag-ripple-color' as string]: 'rgba(0, 193, 106, 0.22)' }}
     >
       {active && (
         <motion.span layoutId="ag-dock-pill" className="ag-dock__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
       )}
       <motion.span
         aria-hidden="true"
-        animate={reduce ? undefined : { y: active ? -2 : 0, scale: active ? 1.08 : 1 }}
+        animate={reduce ? undefined : { scale: active ? 1.04 : 1 }}
         transition={ICON_HOP}
         className="inline-flex items-center justify-center"
       >
         <AnimatedNavIcon active={active}>
-          <AgIcon name={tab.icon} size={23} strokeWidth={active ? 2.1 : 1.7} managedId={tab.id} />
+          <AgIcon name={tab.icon} size={21} strokeWidth={active ? 2 : 1.75} managedId={tab.id} />
         </AnimatedNavIcon>
       </motion.span>
       <span className="ag-dock__label">{tab.label}</span>

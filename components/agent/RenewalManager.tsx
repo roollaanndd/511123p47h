@@ -31,10 +31,10 @@ const BANDS: Array<{ id: FilterBand; labelEn: string; labelId: string }> = [
 ];
 
 const PRODUCT_BADGE: Record<string, string> = {
-  CAR:    'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400',
-  TRAVEL: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400',
-  PA:     'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400',
-  MPAR:   'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400',
+  CAR:    'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  TRAVEL: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  PA:     'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  MPAR:   'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
 };
 
 function daysUntil(dateStr: string): number {
@@ -140,7 +140,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <div className="w-10 h-10 rounded-full border-4 border-ds-green/20 border-t-ds-green animate-spin motion-reduce:animate-none" />
+        <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
         <p className="text-sm text-slate-400 font-bold">{t('Loading renewals…', 'Memuat renewal…')}</p>
       </div>
     );
@@ -183,8 +183,8 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
       {/* Policy list */}
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-          <div className="w-14 h-14 rounded-[2rem] bg-emerald-100 dark:bg-emerald-500/10 flex items-center justify-center">
-            <CheckCircle size={24} className="text-ds-green" />
+          <div className="w-14 h-14 rounded-[2rem] bg-brand-50 dark:bg-brand-500/15 flex items-center justify-center">
+            <CheckCircle size={24} className="text-brand-700 dark:text-brand-300" />
           </div>
           <p className="font-black text-sm">{t('No expiring policies', 'Tidak ada polis yang akan berakhir')}</p>
           <p className="text-xs text-slate-400">{t('in this range', 'dalam rentang ini')}</p>
@@ -238,7 +238,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
                         className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest flex-shrink-0 active:scale-95 transition-transform shadow-sm ${
                           alreadySent
                             ? 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400'
-                            : 'bg-emerald-500 text-white shadow-emerald-500/20'
+                            : 'bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950'
                         }`}
                       >
                         <MessageCircle size={11} />
@@ -252,14 +252,14 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
                     )}
 
                     {hasRenewal ? (
-                      <span className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                      <span className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300">
                         <CheckCircle size={11} />
                         {t('Renewed','Sudah Diperbarui')}
                       </span>
                     ) : (
                       <button
                         onClick={() => setModal(order)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-br from-ds-green to-ds-green-dk text-white rounded-2xl text-[10px] font-black uppercase tracking-widest active:scale-95 motion-reduce:active:scale-100 hover:brightness-105 transition-all shadow-md shadow-ds-green/25"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-2xl text-[10px] font-black uppercase tracking-widest active:scale-95 motion-reduce:active:scale-100 transition-all"
                       >
                         <RefreshCw size={11} />
                         {t('Proses Renewal','Proses Renewal')}

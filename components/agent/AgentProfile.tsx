@@ -36,7 +36,7 @@ interface Props {
 }
 
 const inputCls =
-  'w-full rounded-xl border border-ds-border bg-ds-card2 px-4 py-3 text-ds-ink text-sm focus:outline-none focus:ring-2 focus:ring-ds-green transition';
+  'w-full rounded-xl border border-ds-border bg-ds-card2 px-4 py-3 text-ds-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition';
 
 const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, darkMode = false }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
@@ -191,7 +191,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-        <Loader2 className="w-10 h-10 text-ds-green animate-spin motion-reduce:animate-none" />
+        <Loader2 className="w-10 h-10 text-brand-500 animate-spin motion-reduce:animate-none" />
         <p className="text-ds-ink3 text-sm">{t('Loading profile…', 'Memuat profil…')}</p>
       </div>
     );
@@ -211,20 +211,20 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
     <div className="min-h-screen pb-28">
       {showChangePassword && <ChangePasswordModal email={profile?.email ?? agent?.email ?? ""} lang={lang} onClose={() => setShowChangePassword(false)} />}
 
-      {/* Avatar + Name hero — pita hijau korporat + adegan super app, selaras
+      {/* Avatar + Name hero — pita ink netral (SurePath Clear) + adegan super app, selaras
           Beranda (SuperAppHeader). Adegan digambar sendiri (SVG inline), bukan
           foto; motifnya "jalan yang pasti" dan ikut berganti menurut jam. */}
       <div className="relative overflow-hidden px-5 pt-12 pb-7 text-center text-white"
         style={{ background: darkMode
-          ? 'linear-gradient(160deg, #04241C 0%, #063025 48%, #0A5741 100%)'
-          : 'linear-gradient(160deg, #003B2F 0%, #04543F 46%, #0A7A52 100%)' }}>
+          ? 'var(--spc-ink-950)'
+          : 'var(--spc-ink-900)' }}>
         <SuperAppBackdrop part={dayPartOf(new Date().getHours())} />
         <div className="relative z-10">
         <div className="relative w-20 h-20 mx-auto mb-3">
           <button
             onClick={() => avatarInputRef.current?.click()}
             className="w-20 h-20 rounded-full flex items-center justify-center text-white font-bold text-2xl mx-auto overflow-hidden relative ring-4 ring-white/15"
-            style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}
+            style={{ background: 'rgba(255, 255, 255, 0.14)' }}
           >
             {(profile as any)?.profile_photo_url
               ? <img loading="lazy" src={(profile as any).profile_photo_url} alt="Avatar" className="w-full h-full object-cover" />
@@ -236,7 +236,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               </div>
             )}
             <div className="absolute bottom-0.5 right-0.5 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow">
-              <Camera size={11} className="text-sp-emerald" />
+              <Camera size={11} className="text-slate-900" />
             </div>
           </button>
           <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
@@ -250,7 +250,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           </span>
           <button onClick={copyCode} className="text-white/60 hover:text-white transition">
             {copied
-              ? <CheckCircle className="w-3.5 h-3.5 text-ds-green" />
+              ? <CheckCircle className="w-3.5 h-3.5 text-brand-300" />
               : <Copy className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -359,14 +359,14 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       {/* Partnership agreement — fetched from the signed agreement record for the authenticated agent. */}
       <section className="mx-5 mt-4 ag-glass rounded-2xl overflow-hidden" aria-labelledby="agent-agreement-heading">
         <div className="px-5 py-4 flex items-center gap-3 border-b border-ds-border">
-          <div className="w-10 h-10 rounded-xl bg-ds-green-tint flex items-center justify-center">
-            <FileCheck2 className="w-5 h-5 text-ds-green" />
+          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center">
+            <FileCheck2 className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
             <h3 id="agent-agreement-heading" className="text-sm font-black text-ds-ink">{t('Partnership Agreement', 'Perjanjian Mitra')}</h3>
             <p className="text-xs text-ds-ink3 mt-0.5">{t('Your signed agreement record', 'Catatan perjanjian yang telah disetujui')}</p>
           </div>
-          {agreement && <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-ds-green-tint text-ds-green">{t('RECORDED', 'TERCATAT')}</span>}
+          {agreement && <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{t('RECORDED', 'TERCATAT')}</span>}
         </div>
         <div className="p-5">
           {agreementLoading ? (
@@ -374,7 +374,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           ) : agreement ? (
             <>
               <p className="text-[10px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">{t('Agreement number', 'Nomor agreement')}</p>
-              <p className="font-mono text-base font-black text-ds-green break-all">{agreement.agreement_no}</p>
+              <p className="font-mono text-base font-black text-ds-ink break-all">{agreement.agreement_no}</p>
               <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-xs text-ds-ink3">
                 <span>{t('Version', 'Versi')}: {agreement.doc_version}</span>
                 <span>{t('Accepted', 'Disetujui')}: {agreement.accepted_at ? new Date(agreement.accepted_at).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span>
@@ -481,7 +481,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           {!editing ? (
             <button
               onClick={() => setEditing(true)}
-              className="flex items-center gap-1.5 text-xs font-bold text-ds-green hover:text-ds-green-dk transition"
+              className="flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 transition"
             >
               <Edit2 className="w-3.5 h-3.5" />
               {t('Edit', 'Ubah')}
@@ -497,7 +497,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ds-green text-ds-on-green text-xs font-bold shadow-ds-green disabled:opacity-50 hover:bg-ds-green-dk transition active:scale-95"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 text-xs font-bold disabled:opacity-50 transition active:scale-95"
               >
                 {saving
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -640,7 +640,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
         <div className="ag-glass rounded-2xl p-4">
           <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Status</p>
-          <span className={`text-xs font-black px-2.5 py-1 rounded-full ${(profile as any)?.verified ? 'bg-ds-green-tint text-ds-green' : 'bg-ds-amber-lt text-ds-amber'}`}>
+          <span className={`text-xs font-black px-2.5 py-1 rounded-full ${(profile as any)?.verified ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300' : 'bg-ds-amber-lt text-ds-amber'}`}>
             {(profile as any)?.verified ? 'Terverifikasi' : 'Pending'}
           </span>
         </div>
@@ -649,7 +649,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           <button
             type="button"
             onClick={() => { navigator.clipboard?.writeText(agent?.agent_code ?? profile?.agent_code ?? '').catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            className="ag-press text-xs font-black text-ds-green flex items-center gap-1"
+            className="ag-press text-xs font-black text-brand-700 dark:text-brand-300 flex items-center gap-1"
           >
             {agent?.agent_code ?? profile?.agent_code ?? '—'} {copied ? '✓' : <Copy size={10} />}
           </button>
@@ -666,7 +666,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         <div className="grid grid-cols-2 gap-3 sp-stagger-cards">
           <div className="ag-glass rounded-2xl p-4 text-center">
             <p className="text-[9px] font-bold uppercase tracking-widest text-ds-ink3 mb-1">Komisi Bulan Ini</p>
-            <p className="text-base font-black text-ds-green">
+            <p className="text-base font-black text-ds-ink">
               {stats ? `Rp ${(stats.totalCommissionMonth/1000000).toFixed(1)}jt` : '—'}
             </p>
           </div>
@@ -703,7 +703,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           </div>
         ) : (
           <button type="button" onClick={() => setShowBankForm(true)}
-            className="ag-press w-full py-3 rounded-2xl border border-dashed border-ds-border bg-ds-card text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-ds-green hover:text-ds-green transition-all">
+            className="ag-press w-full py-3 rounded-2xl border border-dashed border-ds-border bg-ds-card text-[10px] font-black uppercase tracking-widest text-ds-ink3 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 transition-all">
             + Tambah Rekening Bank
           </button>
         )}
@@ -746,7 +746,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       <div className="mx-5 mt-5">
         <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-2">{t('Help & Settings', 'Bantuan & Pengaturan')}</p>
         <div className="ag-glass rounded-2xl p-4 flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-ds-green-tint flex items-center justify-center text-ds-green shrink-0"><ShieldCheck size={17} /></div>
+          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center shrink-0"><ShieldCheck size={17} /></div>
           <div>
             <p className="text-sm font-semibold text-ds-ink">{t('Need help?', 'Butuh bantuan?')}</p>
             <p className="text-xs leading-relaxed text-ds-ink3 mt-1">{t('Open the Pathy assistant from the floating assistant button for help with your account and workflow.', 'Buka asisten Pathy melalui tombol asisten mengambang untuk bantuan akun dan alur kerja.')}</p>
@@ -769,7 +769,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             if (agentId) markAgentPinLocked(agentId);
             window.location.reload();
           }}
-          className="ag-press h-12 rounded-xl border border-ds-green/30 bg-ds-green-tint text-ds-green font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
+          className="ag-press h-12 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300 font-semibold text-xs flex items-center justify-center gap-1.5 px-3"
         >
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span className="truncate">{t('Lock Portal (PIN)', 'Kunci Portal')}</span>

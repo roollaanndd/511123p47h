@@ -17,7 +17,7 @@
 import React, { useEffect, useState } from 'react';
 import { getPortalIconMap, subscribePortalIcons } from '../../../services/portalIcons';
 
-const A = 'var(--ag-icon-accent, #00c16a)';
+const A = 'var(--ag-icon-accent, currentColor)';
 
 /** Titik tujuan. */
 const Dot: React.FC<{ cx: number; cy: number; r?: number }> = ({ cx, cy, r = 1.5 }) => (

@@ -56,7 +56,7 @@ export const AgentVerificationBanner: React.FC<{ lang: Language; onOpenProfile?:
         </p>
         {onOpenProfile && (
           <button type="button" onClick={onOpenProfile}
-            className="mt-3 min-h-10 rounded-xl bg-ds-green px-4 py-2 text-xs font-black text-ds-on-green">
+            className="mt-3 min-h-10 rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 px-4 py-2 text-xs font-black">
             {tx(lang, 'Complete my profile', 'Lengkapi profil saya')}
           </button>
         )}
@@ -90,8 +90,8 @@ export const AgentLockedFeature: React.FC<{
           'Operator masih perlu menyetujui akun mitra kamu. Sampai itu selesai, penerbitan order dan perpindahan dana tetap tertutup — demi keamanan kamu sekaligus kami.')}
       </p>
 
-      <div className="mt-5 rounded-xl bg-ds-green-tint p-4 text-left">
-        <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-ds-green">
+      <div className="mt-5 rounded-xl bg-slate-50 dark:bg-white/5 p-4 text-left">
+        <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">
           <ShieldCheck size={13} aria-hidden="true" />
           {tx(lang, 'Already available to you', 'Sudah bisa kamu pakai')}
         </p>
@@ -104,7 +104,7 @@ export const AgentLockedFeature: React.FC<{
 
       {onOpenProfile && (
         <button type="button" onClick={onOpenProfile}
-          className="mt-5 min-h-11 w-full rounded-xl bg-ds-green px-4 py-2.5 text-xs font-black text-ds-on-green">
+          className="mt-5 min-h-11 w-full rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 px-4 py-2.5 text-xs font-black">
           {tx(lang, 'Check verification status', 'Cek status verifikasi')}
         </button>
       )}

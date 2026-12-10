@@ -11,6 +11,7 @@ import * as Sentry from '@sentry/react';
 import App from './App';
 import './styles.css';
 import './src/styles/portal-modernization.css';
+import './src/styles/sp-clear.css';
 import { registerPwaServiceWorker } from './services/pwaRegistration';
 
 // Error monitoring — no-op unless VITE_SENTRY_DSN is configured in the env

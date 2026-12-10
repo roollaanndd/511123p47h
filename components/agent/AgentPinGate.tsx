@@ -140,7 +140,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
 
   return (
     <div
-      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-8 bg-[#f6faf7] dark:bg-[#0d1512] transition-colors"
+      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-8 bg-[var(--spc-canvas)] transition-colors"
       style={{ paddingTop: 'max(2rem, env(safe-area-inset-top))', paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
     >
       <motion.div
@@ -150,13 +150,13 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
         className="w-full max-w-sm"
       >
         <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-[22px] bg-white dark:bg-[#14201b] shadow-[0_10px_28px_rgba(6,78,59,0.12)] ring-1 ring-emerald-900/10 dark:ring-white/10 flex items-center justify-center mb-4">
-            {mode === 'setup' ? <KeyRound size={28} className="text-ds-green" /> : <ShieldCheck size={28} className="text-ds-green" />}
+          <div className="w-16 h-16 mx-auto rounded-[22px] bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white shadow-[0_10px_28px_rgba(18,22,28,0.10)] ring-1 ring-slate-900/10 dark:ring-white/10 flex items-center justify-center mb-4">
+            {mode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ds-ink">{title}</h1>
           <p className="text-xs text-ds-ink3 mt-1.5 leading-relaxed">{subtitle}</p>
           {(name || email) && (
-            <p className="text-2xs font-bold text-ds-green mt-3">
+            <p className="text-2xs font-bold text-brand-700 dark:text-brand-300 mt-3">
               {name || email}
             </p>
           )}
@@ -168,7 +168,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           className={`sp-glass rounded-3xl p-6 space-y-4 ${shakeKey > 0 ? 'ag-shake' : ''}`}
         >
           {notice && (
-            <div className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 px-3 py-2.5">
+            <div className="flex items-start gap-2 rounded-2xl bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200 px-3 py-2.5">
               <MailCheck size={15} className="mt-0.5 shrink-0" />
               <p className="text-2xs leading-relaxed">{notice}</p>
             </div>
@@ -237,7 +237,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           <button
             type="submit"
             disabled={loading || isLocked}
-            className="ag-press w-full py-3.5 rounded-2xl bg-ds-green text-white text-sm font-bold tracking-wide shadow-[0_8px_20px_rgba(6,78,59,0.22)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 text-sm font-bold tracking-wide disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> :
               mode === 'setup' ? 'Simpan PIN' :
@@ -249,7 +249,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
             <button
               type="button"
               onClick={() => goStep('forgot')}
-              className="ag-press w-full text-center text-xs font-bold text-ds-green hover:underline"
+              className="ag-press w-full text-center text-xs font-bold text-brand-700 dark:text-brand-300 hover:underline"
             >
               Lupa PIN?
             </button>
@@ -299,7 +299,7 @@ const PinField: React.FC<{
           <span
             key={i}
             className={`w-2 h-2 rounded-full transition-all duration-150 ${
-              i < value.length ? 'bg-ds-green scale-110' : 'bg-slate-300 dark:bg-white/20'
+              i < value.length ? 'bg-brand-500 scale-110' : 'bg-slate-300 dark:bg-white/20'
             }`}
           />
         ))}
@@ -316,7 +316,7 @@ const PinField: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder="000000"
-      className="w-full text-center font-mono text-2xl font-black tracking-[0.45em] py-3 rounded-2xl bg-ds-card2 border border-ds-border text-ds-ink outline-none focus:border-ds-green focus:ring-2 focus:ring-ds-green/15 disabled:opacity-50"
+      className="w-full text-center font-mono text-2xl font-black tracking-[0.45em] py-3 rounded-2xl bg-ds-card2 border border-ds-border text-ds-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50"
     />
   </label>
 );

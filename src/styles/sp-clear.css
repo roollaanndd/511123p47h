@@ -1,0 +1,196 @@
+/* ══ SurePath Clear — Design System v3 (tokens) ════════════════════════════
+ *
+ * Sumber kebenaran token visual SurePath mulai v2.10. Dokumentasi lengkap:
+ * docs/DESIGN_SYSTEM.md. Prinsip singkat:
+ *
+ *  - Netral dulu. Kanvas abu dingin + kaca; warna hanya untuk makna.
+ *  - Latar PUTIH bersih. Tidak ada latar bernuansa hijau.
+ *  - Warna diambil dari logo: Hijau Hutan #187038 (aksi utama, aksen),
+ *    Hijau Daun #8DC63F (sorotan kecil), Charcoal #404040 (teks).
+ *    Hijau hanya di elemen kecil: tombol, ikon aktif, chip, progres.
+ *  - Kaca (glassmorphism) putih untuk lapisan mengambang (top bar, dock,
+ *    sheet, kartu) dengan garis tepi netral tipis.
+ *  - Pathy punya orb "Leaf" (gradien hijau logo) — hanya di permukaan AI.
+ *
+ * Semua token berawalan --spc- agar tidak bentrok dengan --sp-brand-* lama
+ * (portal lain masih memakainya sampai dimigrasi).
+ */
+
+:root {
+  /* ── Ink (netral — selaras charcoal logo) ─────────────────────────────────────────────── */
+  --spc-ink-0: #ffffff;
+  --spc-ink-25: #fcfcfc;
+  --spc-ink-50: #f6f6f6;
+  --spc-ink-100: #efefef;
+  --spc-ink-200: #e3e3e3;
+  --spc-ink-300: #cfcfcf;
+  --spc-ink-400: #a3a3a3;
+  --spc-ink-500: #737373;
+  --spc-ink-600: #525252;
+  --spc-ink-700: #404040;
+  --spc-ink-800: #2b2b2b;
+  --spc-ink-900: #1c1c1c;
+  --spc-ink-950: #0d0d0d;
+
+  /* ── Brand (hijau logo) — RGB triplet agar bisa diberi alpha ─────────── */
+  --spc-brand-50: 242 248 238;   /* #f2f8ee */
+  --spc-brand-100: 225 240 214;   /* #e1f0d6 */
+  --spc-brand-200: 195 226 172;   /* #c3e2ac */
+  --spc-brand-300: 159 207 120;   /* #9fcf78 */
+  --spc-brand-400: 125 184 67;    /* #7db843 daun */
+  --spc-brand-500: 78 154 58;     /* #4e9a3a */
+  --spc-brand-600: 43 128 64;     /* #2b8040 */
+  --spc-brand-700: 24 112 56;     /* #187038 hutan (logo) */
+  --spc-brand-800: 19 90 45;      /* #135a2d */
+  --spc-brand-900: 15 71 36;      /* #0f4724 */
+
+  /* ── Status (makna, bukan merek) ─────────────────────────────────────── */
+  --spc-success: rgb(var(--spc-brand-600));
+  --spc-success-tint: rgb(var(--spc-brand-50));
+  --spc-warning: #c97a00;
+  --spc-warning-tint: #fff4e0;
+  --spc-danger: #e5484d;
+  --spc-danger-tint: #feeceb;
+  --spc-info: #2563eb;
+  --spc-info-tint: #eff4ff;
+
+  /* ── Peran semantik (pakai ini di komponen, bukan skala mentah) ──────── */
+  --spc-canvas: var(--spc-ink-0);           /* putih bersih */
+  --spc-surface: var(--spc-ink-0);
+  --spc-surface-2: var(--spc-ink-50);
+  --spc-text: var(--spc-ink-900);
+  --spc-text-2: var(--spc-ink-600);
+  --spc-text-3: var(--spc-ink-500);       /* min. teks kecil: 4.7:1 di atas putih */
+  --spc-border: rgba(0, 0, 0, 0.07);
+  --spc-border-strong: rgba(0, 0, 0, 0.12);
+  --spc-accent: rgb(var(--spc-brand-700));      /* hijau hutan logo: 6.4:1 di putih */
+  --spc-accent-ink: rgb(var(--spc-brand-700));
+  --spc-accent-tint: rgb(var(--spc-brand-50));   /* hanya elemen kecil */
+  --spc-leaf: rgb(var(--spc-brand-400));         /* sorotan: progres, titik aktif */
+  --spc-primary: rgb(var(--spc-brand-700));      /* tombol aksi utama */
+  --spc-on-primary: #ffffff;
+  --spc-focus: 0 0 0 3px rgb(var(--spc-brand-500) / 0.35);
+
+  /* ── Kaca ────────────────────────────────────────────────────────────── */
+  --spc-glass: rgba(255, 255, 255, 0.78);
+  --spc-glass-strong: rgba(255, 255, 255, 0.9);
+  --spc-glass-edge: rgba(0, 0, 0, 0.06);           /* tepi netral: kaca tetap terbaca di atas putih */
+  --spc-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --spc-blur: blur(24px) saturate(180%);
+
+  /* ── Atmosfer: DIMATIKAN (owner: latar tetap putih). Dibiarkan sebagai
+     token transparan agar komponen yang membacanya tetap valid. ────────── */
+  --spc-atmo-a: transparent;
+  --spc-atmo-b: transparent;
+  --spc-atmo-c: transparent;
+
+  /* ── Pathy "Leaf" orb (hanya permukaan AI) — hijau logo ────────────── */
+  --spc-prism: conic-gradient(from 210deg, #c3e2ac, #8dc63f, #2b8040, #187038, #7db843, #c3e2ac);
+  --spc-prism-soft: rgb(var(--spc-brand-50));
+
+  /* ── Tipografi (Inter) ───────────────────────────────────────────────── */
+  --spc-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --spc-fs-caption: 11px;  --spc-lh-caption: 14px;
+  --spc-fs-footnote: 13px; --spc-lh-footnote: 18px;
+  --spc-fs-body: 15px;     --spc-lh-body: 22px;
+  --spc-fs-headline: 17px; --spc-lh-headline: 24px;
+  --spc-fs-title3: 20px;   --spc-lh-title3: 26px;
+  --spc-fs-title2: 24px;   --spc-lh-title2: 30px;
+  --spc-fs-title1: 30px;   --spc-lh-title1: 36px;
+  --spc-fs-display: 36px;  --spc-lh-display: 40px;
+
+  /* ── Ruang (kelipatan 4) & radius ────────────────────────────────────── */
+  --spc-space-1: 4px;  --spc-space-2: 8px;  --spc-space-3: 12px; --spc-space-4: 16px;
+  --spc-space-5: 20px; --spc-space-6: 24px; --spc-space-8: 32px; --spc-space-10: 40px;
+  --spc-r-xs: 8px; --spc-r-sm: 12px; --spc-r-md: 16px; --spc-r-lg: 20px; --spc-r-xl: 28px;
+  --spc-r-pill: 999px;
+
+  /* ── Elevasi ─────────────────────────────────────────────────────────── */
+  --spc-e1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.06);
+  --spc-e2: 0 2px 6px rgba(0, 0, 0, 0.05), 0 16px 36px -14px rgba(0, 0, 0, 0.14);
+  --spc-e3: 0 6px 16px rgba(0, 0, 0, 0.08), 0 28px 60px -20px rgba(0, 0, 0, 0.24);
+
+  /* ── Gerak ───────────────────────────────────────────────────────────── */
+  --spc-dur-fast: 120ms;
+  --spc-dur: 200ms;
+  --spc-dur-slow: 320ms;
+  --spc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spc-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.dark {
+  --spc-canvas: var(--spc-ink-950);
+  --spc-surface: var(--spc-ink-900);
+  --spc-surface-2: rgba(255, 255, 255, 0.06);
+  --spc-text: #f3f4f6;
+  --spc-text-2: #b4bac5;
+  --spc-text-3: #8b93a1;
+  --spc-border: rgba(255, 255, 255, 0.08);
+  --spc-border-strong: rgba(255, 255, 255, 0.14);
+  --spc-accent: rgb(var(--spc-brand-400));
+  --spc-accent-ink: rgb(var(--spc-brand-300));
+  --spc-accent-tint: rgb(var(--spc-brand-400) / 0.14);
+  --spc-leaf: rgb(var(--spc-brand-400));
+  --spc-primary: rgb(var(--spc-brand-400));
+  --spc-on-primary: var(--spc-ink-950);
+  --spc-success: rgb(var(--spc-brand-400));
+  --spc-success-tint: rgb(var(--spc-brand-400) / 0.14);
+  --spc-warning: #f5b544;
+  --spc-warning-tint: rgba(245, 181, 68, 0.14);
+  --spc-danger: #ff6b6f;
+  --spc-danger-tint: rgba(255, 107, 111, 0.14);
+  --spc-glass: rgba(28, 28, 28, 0.7);
+  --spc-glass-strong: rgba(28, 28, 28, 0.88);
+  --spc-glass-edge: rgba(255, 255, 255, 0.08);
+  --spc-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --spc-prism-soft: rgb(var(--spc-brand-400) / 0.12);
+  --spc-e1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --spc-e2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 40px -18px rgba(0, 0, 0, 0.75);
+  --spc-e3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 64px -22px rgba(0, 0, 0, 0.85);
+}
+
+/* ── Primitif bersama ─────────────────────────────────────────────────── */
+.spc-glass {
+  background: var(--spc-glass);
+  -webkit-backdrop-filter: var(--spc-blur);
+  backdrop-filter: var(--spc-blur);
+  border: 1px solid var(--spc-glass-edge);
+  box-shadow: var(--spc-glass-highlight), var(--spc-e2);
+}
+
+/* Atmosfer: tempel pada wadah halaman (position: relative). */
+.spc-atmosphere {
+  background-color: var(--spc-canvas);
+  background-image:
+    radial-gradient(38% 32% at 12% 6%, var(--spc-atmo-a), transparent 72%),
+    radial-gradient(34% 30% at 92% 14%, var(--spc-atmo-b), transparent 72%),
+    radial-gradient(42% 36% at 70% 96%, var(--spc-atmo-c), transparent 74%);
+  background-attachment: fixed;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .spc-glass { background: var(--spc-glass-strong); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .spc-glass { background: var(--spc-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── Pathy Prism orb ──────────────────────────────────────────────────── */
+.pathy-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--spc-prism);
+  box-shadow: inset 0 0 0 var(--orb-ring, 3px) rgba(255, 255, 255, 0.55), 0 4px 12px -4px rgb(var(--spc-brand-700) / 0.45);
+}
+.pathy-orb::after {
+  content: "";
+  position: absolute; inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%);
+}
+.pathy-orb--thinking { animation: pathy-orb-spin 2.4s linear infinite; }
+@keyframes pathy-orb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pathy-orb--thinking { animation: none; } }

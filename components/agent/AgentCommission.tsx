@@ -24,10 +24,11 @@ const productIcons: Record<string, React.ElementType> = {
 };
 
 const productColors: Record<string, string> = {
-  CAR: 'bg-blue-50 text-ds-blue',
-  TRAVEL: 'bg-ds-green-tint text-ds-green',
-  PA: 'bg-ds-purple-lt text-ds-purple',
-  MPAR: 'bg-amber-50 text-ds-amber',
+  // SurePath Clear: no multi-colour tiles — every product uses the neutral capsule.
+  CAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  TRAVEL: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  PA: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
+  MPAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
 };
 
 const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
@@ -151,11 +152,11 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         <span className="ag-hero__sheen" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between">
           <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-          <span className="text-emerald-600 dark:text-emerald-400"><IcWallet size={22} /></span>
+          <span className="text-slate-900 dark:text-white"><IcWallet size={22} /></span>
         </div>
         <div className="relative z-10 flex items-center justify-between gap-3">
           <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white">{formatIDR(totalEarned)}</p>
-          <div className="w-12 h-12 rounded-2xl ag-hero__glass flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
+          <div className="w-12 h-12 rounded-2xl ag-hero__glass flex items-center justify-center shrink-0 text-slate-900 dark:text-white">
             <IcWallet size={26} />
           </div>
         </div>
@@ -198,7 +199,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
             <input
               type="number" min={0} max={200} value={simCount}
               onChange={e => setSimCount(Number(e.target.value))}
-              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-ds-green/40"
+              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               inputMode="numeric"
             />
           </label>
@@ -207,18 +208,18 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
             <input
               type="number" min={0} step={500000} value={simPremium}
               onChange={e => setSimPremium(Number(e.target.value))}
-              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-ds-green/40"
+              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               inputMode="numeric"
             />
           </label>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="rounded-2xl px-4 py-3" style={{ background: 'rgba(0,193,106,0.10)' }}>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-green">{t('Per month', 'Per bulan')}</p>
+          <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
+            <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
             <p className="text-lg font-black font-mono text-ds-ink mt-0.5">{formatIDR(sim.monthlyCommission)}</p>
           </div>
-          <div className="rounded-2xl px-4 py-3" style={{ background: 'rgba(0,193,106,0.10)' }}>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-green">{t('Per year', 'Per tahun')}</p>
+          <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
+            <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
             <p className="text-lg font-black font-mono text-ds-ink mt-0.5">{formatIDR(sim.yearlyCommission)}</p>
           </div>
         </div>
@@ -228,12 +229,12 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       <div className="mx-4 mt-3 ag-glass rounded-[1.5rem] p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 bg-amber-50 rounded-xl flex items-center justify-center text-ds-amber" style={{ ['--ic-tint' as string]: 'rgba(245,158,11,0.15)' }}>
+            <div className="w-9 h-9 bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white rounded-xl flex items-center justify-center" style={{ ['--ic-tint' as string]: 'rgba(245,158,11,0.15)' }}>
               <IcCoin size={22} />
             </div>
             <p className="text-ds-ink2 text-xs font-black uppercase tracking-widest">{t('SurePath Coins', 'Koin SurePath')}</p>
           </div>
-          <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-2xs font-black text-ds-blue hover:text-ds-green uppercase tracking-widest transition-colors">
+          <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-2xs font-black text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 uppercase tracking-widest transition-colors">
             {t('History', 'Riwayat')} →
           </button>
         </div>
@@ -251,7 +252,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
           <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-1">{t('This Month', 'Bulan Ini')}</p>
           <p className="font-black text-lg tracking-tight text-ds-ink">{formatIDR(thisMonth)}</p>
           {monthGrowth !== 0 && (
-            <div className={`flex items-center gap-1 mt-1 text-2xs font-black ${monthGrowth > 0 ? 'text-ds-green' : 'text-ds-red'}`}>
+            <div className={`flex items-center gap-1 mt-1 text-2xs font-black ${monthGrowth > 0 ? 'text-brand-700 dark:text-brand-300' : 'text-ds-red'}`}>
               <TrendingUp size={10} />
               {monthGrowth > 0 ? '+' : ''}{monthGrowth}% {t('vs last month', 'vs bulan lalu')}
             </div>
@@ -280,12 +281,12 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       {/* Refresh + CSV export */}
       <div className="flex items-center justify-end gap-3 px-4 mt-2 mb-1">
         {commissions.length > 0 && (
-          <button type="button" onClick={exportCsv} className="ag-press flex items-center gap-1.5 text-xs font-bold text-ds-green hover:opacity-80 transition-opacity">
+          <button type="button" onClick={exportCsv} className="ag-press flex items-center gap-1.5 text-xs font-bold text-brand-700 dark:text-brand-300 hover:opacity-80 transition-opacity">
             <Download size={12} />
             {t('Export CSV', 'Unduh CSV')}
           </button>
         )}
-        <button type="button" onClick={loadData} className="ag-press flex items-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-ds-green transition-colors">
+        <button type="button" onClick={loadData} className="ag-press flex items-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">
           <RefreshCw size={12} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
           {t('Refresh', 'Perbarui')}
         </button>
@@ -307,7 +308,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
                   <p className="ag-caption">{count} {t('transactions', 'transaksi')}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-bold text-sm" style={{ color: 'var(--ag-green)', fontVariantNumeric: 'tabular-nums' }}>{formatIDR(total)}</p>
+                  <p className="font-bold text-sm" style={{ color: 'var(--spc-text)', fontVariantNumeric: 'tabular-nums' }}>{formatIDR(total)}</p>
                   {pend > 0 && <p className="ag-caption" style={{ fontVariantNumeric: 'tabular-nums' }}>{formatIDR(pend)} pending</p>}
                 </div>
               </AgGlass>
@@ -375,7 +376,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0 space-y-1">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--ag-green)', fontVariantNumeric: 'tabular-nums', fontFamily: 'ui-monospace, monospace' }}>+{formatIDR(c.commission_amount)}</p>
+                    <p className="text-sm font-semibold" style={{ color: 'var(--spc-success)', fontVariantNumeric: 'tabular-nums', fontFamily: 'ui-monospace, monospace' }}>+{formatIDR(c.commission_amount)}</p>
                     <AgChip tone={chipTone as any}>{c.status}</AgChip>
                   </div>
                 </AgGlass>

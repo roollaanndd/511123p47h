@@ -61,7 +61,7 @@ export const AgSection: React.FC<{
   index?: number;
 }> = ({ title, action, children, className, index = 0 }) => (
   <section className={cx('ag-rise', className)} style={{ ['--i' as string]: index }} aria-label={title}>
-    <div className="mb-3 flex items-center justify-between gap-3 px-5">
+    <div className="mb-3 flex items-center justify-between gap-3 px-4">
       <h2 className="ag-title">{title}</h2>
       {action && (
         <button type="button" onClick={action.onClick} className="ag-btn ag-btn--quiet ag-press -mr-2">
@@ -115,10 +115,9 @@ export const AgButton: React.FC<{
   className?: string;
   ariaLabel?: string;
 }> = ({ children, onClick, variant = 'primary', size = 'md', icon, iconRight, disabled, loading, type = 'button', className, ariaLabel }) => {
-  const isSolid = variant === 'primary' || variant === 'spark';
+  const isSolid = variant === 'primary';
   const style: React.CSSProperties & { '--ag-icon-accent'?: string; '--ag-ripple-color'?: string } = {
-    ...(isSolid ? { '--ag-icon-accent': '#fff' } : {}),
-    '--ag-ripple-color': isSolid ? 'rgba(255, 255, 255, 0.42)' : 'rgba(4, 120, 87, 0.16)',
+    ...(isSolid ? { '--ag-ripple-color': 'rgba(255, 255, 255, 0.28)' } : {}),
   };
   return (
     <button
@@ -178,7 +177,7 @@ export function AgSegmentedTabs<T extends string>({
               aria-selected={active}
               onClick={() => onChange(opt.id)}
               className="relative flex-1 py-2.5 px-2 rounded-[14px] text-xs font-bold transition-colors ag-press"
-              style={{ color: active ? '#fff' : 'var(--ag-ink2)' }}
+              style={{ color: active ? 'var(--spc-on-primary)' : 'var(--ag-ink2)' }}
             >
               {active && (
                 <motion.span
@@ -186,16 +185,13 @@ export function AgSegmentedTabs<T extends string>({
                   transition={reduce ? { duration: 0 } : TAB_SPRING}
                   aria-hidden="true"
                   className="absolute inset-0 rounded-[14px]"
-                  style={{
-                    background: 'linear-gradient(135deg, #059669, #047857)',
-                    boxShadow: '0 8px 18px -10px rgba(4, 120, 87, 0.85)',
-                  }}
+                  style={{ background: 'var(--spc-primary)' }}
                 />
               )}
               <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
                 {opt.label}
                 {typeof opt.count === 'number' && (
-                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10')}>
+                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10')}>
                     {opt.count}
                   </span>
                 )}
@@ -223,7 +219,7 @@ export function AgSegmentedTabs<T extends string>({
             onClick={() => onChange(opt.id)}
             className="relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ag-press"
             style={active
-              ? { color: '#fff' }
+              ? { color: 'var(--spc-on-primary)' }
               : { color: 'var(--ag-ink2)', background: 'var(--ag-glass-strong)', border: '1px solid var(--ag-hairline)' }}
           >
             {active && (
@@ -232,10 +228,7 @@ export function AgSegmentedTabs<T extends string>({
                 transition={reduce ? { duration: 0 } : TAB_SPRING}
                 aria-hidden="true"
                 className="absolute inset-0 rounded-full"
-                style={{
-                  background: 'linear-gradient(135deg, #059669, #047857)',
-                  boxShadow: '0 10px 20px -12px rgba(4, 120, 87, 0.9)',
-                }}
+                style={{ background: 'var(--spc-primary)' }}
               />
             )}
             <span className="relative z-10">{opt.label}</span>
@@ -243,7 +236,7 @@ export function AgSegmentedTabs<T extends string>({
               <span
                 className={cx(
                   'relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none',
-                  active ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                  active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10',
                 )}
               >
                 {opt.count}

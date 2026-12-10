@@ -32,7 +32,7 @@ const TYPE_LABELS: Record<SpEndorsement['type'], string> = {
 
 const STATUS_STYLE: Record<SpEndorsement['status'], string> = {
   PENDING:  'bg-amber-500/10 text-ds-amber border-amber-500/30',
-  APPROVED: 'bg-emerald-500/10 text-ds-green border-emerald-500/30',
+  APPROVED: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border-brand-500/30',
   REJECTED: 'bg-rose-500/10 text-rose-600 border-rose-500/30',
 };
 
@@ -111,7 +111,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <div className="w-10 h-10 rounded-full border-4 border-ds-green/20 border-t-ds-green animate-spin motion-reduce:animate-none" />
+        <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
       </div>
     );
   }
@@ -128,14 +128,14 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       >
         <button
           onClick={openModal}
-          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-sp-emerald rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg hover:brightness-95 transition-all"
+          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-slate-900 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg hover:brightness-95 transition-all"
         >
           <Plus size={14} /> {t('Request', 'Ajukan')}
         </button>
       </AgentHero>
 
       {successMsg && (
-        <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-2xl px-4 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+        <div className="bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-500/30 rounded-2xl px-4 py-3 text-xs font-bold text-brand-700 dark:text-brand-300">
           {successMsg}
         </div>
       )}
@@ -160,7 +160,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
                   <span className={`inline-block px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest border mr-2 ${STATUS_STYLE[e.status]}`}>
                     {e.status}
                   </span>
-                  <span className="text-[10px] font-black text-ds-green uppercase tracking-widest">
+                  <span className="text-[10px] font-black text-brand-700 dark:text-brand-300 uppercase tracking-widest">
                     {TYPE_LABELS[e.type]}
                   </span>
                 </div>
@@ -177,7 +177,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
                     </span>
                   )}
                   {e.new_value && (
-                    <span className="px-2 py-1 bg-emerald-50 dark:bg-emerald-500/10 text-ds-green dark:text-emerald-400 rounded-lg">
+                    <span className="px-2 py-1 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 rounded-lg">
                       {t('New:', 'Baru:')} {e.new_value}
                     </span>
                   )}
@@ -213,7 +213,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
                 required
                 value={formOrderId}
                 onChange={(e) => setFormOrderId(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"
               >
                 <option value="">{t('— Select —', '— Pilih —')}</option>
                 {issuedOrders.map((o) => (
@@ -233,7 +233,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
             <select
               value={formType}
               onChange={(e) => setFormType(e.target.value as SpEndorsement['type'])}
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-ds-green"
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"
             >
               {ENDORSEMENT_TYPES.map((type) => (
                 <option key={type} value={type}>{TYPE_LABELS[type]}</option>
@@ -252,7 +252,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
                 value={formOldValue}
                 onChange={(e) => setFormOldValue(e.target.value)}
                 placeholder={t('e.g. B 1234 ABC', 'mis. B 1234 ABC')}
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
               />
             </div>
             <div>
@@ -264,7 +264,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
                 value={formNewValue}
                 onChange={(e) => setFormNewValue(e.target.value)}
                 placeholder={t('e.g. B 5678 XYZ', 'mis. B 5678 XYZ')}
-                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green"
+                className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
               />
             </div>
           </div>
@@ -280,7 +280,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
               onChange={(e) => setFormDescription(e.target.value)}
               rows={3}
               placeholder={t('Describe the requested change…', 'Jelaskan perubahan yang diminta…')}
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-ds-green resize-none"
+              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 resize-none"
             />
           </div>
 

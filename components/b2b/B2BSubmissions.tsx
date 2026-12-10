@@ -97,7 +97,9 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
   }, [clientId, allClients, reloadKey]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey(k => k + 1), 30000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setReloadKey(k => k + 1);
+    }, 30000);
     return () => window.clearInterval(timer);
   }, []);
 

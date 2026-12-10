@@ -105,7 +105,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!referralCode) { setQrDataUrl(null); return; }
-    QRCode.toDataURL(referralLink, { width: 512, margin: 2, color: { dark: '#07362C', light: '#FFFFFF' } })
+    QRCode.toDataURL(referralLink, { width: 512, margin: 2, color: { dark: '#12161C', light: '#FFFFFF' } })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(null));
   }, [referralCode, referralLink]);
@@ -145,7 +145,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       <div className="flex items-center justify-center py-24">
         <div
           className="w-10 h-10 rounded-full border-4 animate-spin motion-reduce:animate-none"
-          style={{ borderColor: 'rgba(0,200,150,0.2)', borderTopColor: '#00C896' }}
+          style={{ borderColor: 'var(--spc-accent-tint)', borderTopColor: 'var(--spc-accent)' }}
         />
       </div>
     );
@@ -312,7 +312,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                   <div className="sp-glass rounded-2xl p-4">
                     <div className="flex items-center gap-3">
                       {/* Avatar */}
-                      <div className="w-10 h-10 rounded-full bg-ds-green-tint flex items-center justify-center font-black text-ds-green text-sm flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-sm flex-shrink-0">
                         {getInitials(dl.name)}
                       </div>
 
@@ -322,7 +322,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                           <p className="font-black text-sm text-ds-ink truncate">{dl.name}</p>
                           <TierBadge tier={dl.tier} tiers={tiers} />
                         </div>
-                        <p className="text-[10px] font-bold text-ds-green">{dl.agent_code ?? '—'}</p>
+                        <p className="text-[10px] font-bold text-ds-ink3">{dl.agent_code ?? '—'}</p>
                         <p className="text-[9px] text-ds-ink3">
                           {t('Joined', 'Bergabung')} {fmtDate(dl.created_at)}
                         </p>
@@ -331,7 +331,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       {/* Stats */}
                       <div className="text-right flex-shrink-0">
                         <p className="text-xs font-black text-ds-ink">{l1Orders.length} {t('policies', 'polis')}</p>
-                        <p className="text-[9px] text-ds-green font-bold">{formatIDR(l1GWP)}</p>
+                        <p className="text-[9px] text-ds-ink font-bold">{formatIDR(l1GWP)}</p>
                         <p className="text-[8px] text-ds-ink3">{t('GWP this month', 'GWP bulan ini')}</p>
                       </div>
 
@@ -359,7 +359,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                             <div key={l2.id} className="flex items-center gap-2">
                               <ChevronRight size={10} className="text-ds-ink3 flex-shrink-0" />
                               <div className="flex-1 flex items-center gap-2.5 bg-ds-card2 rounded-xl p-2.5">
-                                <div className="w-7 h-7 rounded-full bg-ds-purple-lt flex items-center justify-center font-black text-ds-purple text-[0.6rem] flex-shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-[0.6rem] flex-shrink-0">
                                   {getInitials(l2.name)}
                                 </div>
                                 <div className="flex-1 min-w-0">
@@ -371,7 +371,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                                 </div>
                                 <div className="text-right flex-shrink-0">
                                   <p className="text-[0.65rem] font-black text-ds-ink">{l2Orders.length} {t('polis', 'polis')}</p>
-                                  <p className="text-[0.55rem] text-ds-green font-bold">{formatIDR(l2GWP)}</p>
+                                  <p className="text-[0.55rem] text-ds-ink font-bold">{formatIDR(l2GWP)}</p>
                                 </div>
                               </div>
                             </div>
@@ -418,7 +418,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                   </p>
                   <p className="text-[9px] text-ds-ink3">{fmtDate(tx.created_at)}</p>
                 </div>
-                <span className="text-sm font-black text-ds-green">+{formatIDR(tx.amount)}</span>
+                <span className="text-sm font-black text-brand-700 dark:text-brand-300">+{formatIDR(tx.amount)}</span>
               </div>
             ))}
           </div>

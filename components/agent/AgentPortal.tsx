@@ -336,10 +336,16 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
     seenNotificationIds.current = new Set();
     void refreshNotifications();
-    const interval = window.setInterval(() => { void refreshNotifications(); }, 30000);
+    // Background tabs don't poll; returning to the tab catches up at once.
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshNotifications();
+    }, 30000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshNotifications(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
       seenNotificationIds.current = new Set();
     };
   }, [agent?.id]);
@@ -608,7 +614,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   return (
     <div
       data-screen={activeTab}
-      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora"
+      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
       {/* Kanopi lengkung premium bergaya OVO — variasi nuansa per layar */}
       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
@@ -623,7 +629,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         eyebrow={activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`}
         title={activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName)}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
-        heroStage
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? (
           <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>

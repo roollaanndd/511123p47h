@@ -109,16 +109,16 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
   });
 
   const fieldCls =
-    'w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card px-3 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20';
+    'w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card px-3 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
   const lblCls = 'block text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1';
 
   return (
     <div className="space-y-3">
       {/* Compact input card — designed to fit in 1 viewport */}
-      <div className="rounded-2xl border border-emerald-950/10 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3 shadow-xs">
+      <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center">
               <Calculator size={16} />
             </span>
             <div>
@@ -130,7 +130,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-2xs font-black text-emerald-700 dark:text-emerald-300">
+          <span className="rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-0.5 text-2xs font-black text-brand-700 dark:text-brand-300">
             Zona {zone}
           </span>
         </div>
@@ -144,7 +144,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                 type="button"
                 onClick={() => handleVehicleSwitch('CAR')}
                 className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-2xs font-black transition-all ${
-                  vehicleType === 'CAR' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'
+                  vehicleType === 'CAR' ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 <Car size={13} /> {t('Car', 'Mobil')}
@@ -153,7 +153,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                 type="button"
                 onClick={() => handleVehicleSwitch('MOTORCYCLE')}
                 className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-2xs font-black transition-all ${
-                  vehicleType === 'MOTORCYCLE' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'
+                  vehicleType === 'MOTORCYCLE' ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 <Bike size={13} /> {t('Moto', 'Motor')}
@@ -170,7 +170,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                   type="button"
                   onClick={() => setCoverage(cov)}
                   className={`py-1.5 rounded-lg text-2xs font-black transition-all ${
-                    coverage === cov ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'
+                    coverage === cov ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {cov === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}
@@ -264,7 +264,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
             <span>
               {t('Coverage Extensions (optional)', 'Perluasan Jaminan (opsional)')}
               {activeAddonCount > 0 && (
-                <span className="ml-2 rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 text-2xs font-black text-emerald-800 dark:text-emerald-200">
+                <span className="ml-2 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2 py-0.5 text-2xs font-black text-brand-700 dark:text-brand-300">
                   +{activeAddonCount}
                 </span>
               )}
@@ -286,7 +286,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                     onClick={() => setAddons(v => ({ ...v, [key]: !v[key] }))}
                     className={`py-1.5 px-2 rounded-lg text-2xs font-bold border transition-all ${
                       addons[key]
-                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950'
                         : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -305,7 +305,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                         onClick={() => setAddons(v => ({ ...v, tplLimit: lim }))}
                         className={`py-1 rounded-lg text-[11px] font-bold ${
                           addons.tplLimit === lim
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950'
                             : 'bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 text-slate-600'
                         }`}
                       >
@@ -324,7 +324,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
                         onClick={() => setAddons(v => ({ ...v, paPassengerSeats: seats }))}
                         className={`py-1 rounded-lg text-[11px] font-bold ${
                           addons.paPassengerSeats === seats
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950'
                             : 'bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 text-slate-600'
                         }`}
                       >
@@ -341,12 +341,11 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
 
       {/* Live Result + 1-Tap Handoff Card */}
       <div
-        className="rounded-2xl p-4 sm:p-5 text-white shadow-lg space-y-3"
-        style={{ background: 'var(--ds-admin-hero, linear-gradient(125deg, #0b3329 0%, #0f3d31 52%, #076653 100%))' }}
+        className="rounded-2xl p-4 sm:p-5 text-white bg-slate-900 dark:bg-white/10 dark:border dark:border-white/10 shadow-sm space-y-3"
       >
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-2xs font-black uppercase tracking-[0.18em] text-ds-admin-lime">
+            <p className="text-2xs font-black uppercase tracking-[0.18em] text-brand-300">
               {t('Indicative OJK Premium / Year', 'Estimasi Premi OJK / Tahun')}
             </p>
             <p className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums mt-0.5">
@@ -375,7 +374,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
             type="button"
             disabled={!breakdown}
             onClick={() => onStartPurchase(buildPrefill())}
-            className="h-10 rounded-xl bg-ds-admin-lime text-slate-950 hover:brightness-105 text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
+            className="h-10 rounded-xl bg-brand-400 text-slate-950 hover:bg-brand-300 text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
           >
             <ShoppingBag size={14} /> {t('Buy Policy', 'Beli Polis')}
           </button>

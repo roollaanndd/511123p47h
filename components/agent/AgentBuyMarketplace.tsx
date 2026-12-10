@@ -24,28 +24,22 @@ const PRODUCTS = [
   {
     id: 'CAR' as const,
     icon: moduleIcon('car_protection'),
-    gradient: 'from-blue-600 to-blue-800',
-    shadow: 'shadow-blue-500/30',
     label: 'Kendaraan Roda 4',
     desc: 'Comprehensive & TLO · OJK',
     badge: 'OJK',
-    badgeColor: 'bg-blue-400/20 text-blue-200',
+    badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
   },
   {
     id: 'MOTORCYCLE' as const,
     icon: moduleIcon('car_protection'),
-    gradient: 'from-cyan-600 to-teal-700',
-    shadow: 'shadow-cyan-500/30',
     label: 'Kendaraan Roda 2',
     desc: 'Comprehensive & TLO · OJK',
     badge: 'OJK',
-    badgeColor: 'bg-cyan-400/20 text-cyan-200',
+    badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
   },
   {
     id: 'TRAVEL' as const,
     icon: moduleIcon('travel_safe'),
-    gradient: 'from-emerald-600 to-green-700',
-    shadow: 'shadow-emerald-500/30',
     label: 'Asuransi Perjalanan',
     desc: 'Domestik & Internasional',
     badge: null,
@@ -54,8 +48,6 @@ const PRODUCTS = [
   {
     id: 'PA' as const,
     icon: moduleIcon('personal_safety'),
-    gradient: 'from-violet-600 to-purple-800',
-    shadow: 'shadow-violet-500/30',
     label: 'Kecelakaan Diri',
     desc: 'Umum & Pelajar',
     badge: null,
@@ -64,8 +56,6 @@ const PRODUCTS = [
   {
     id: 'MPAR' as const,
     icon: moduleIcon('item_shield'),
-    gradient: 'from-amber-500 to-orange-600',
-    shadow: 'shadow-amber-500/30',
     label: 'Gadget / MPAR',
     desc: 'Elektronik & Gadget',
     badge: null,
@@ -74,8 +64,6 @@ const PRODUCTS = [
   {
     id: 'LIFE' as const,
     icon: moduleIcon('family_health'),
-    gradient: 'from-rose-500 to-pink-700',
-    shadow: 'shadow-rose-500/30',
     label: 'Asuransi Jiwa',
     desc: 'Jiwa, Seumur Hidup & Unit Link',
     badge: null,
@@ -164,27 +152,27 @@ const AgentBuyMarketplace: React.FC<Props> = ({ agentId, agent, clients, lang, o
 
       {/* Product grid */}
       <div className="grid grid-cols-2 gap-3">
-        {PRODUCTS.map(({ id, icon: Icon, gradient, shadow, label, desc, badge, badgeColor }) => (
+        {PRODUCTS.map(({ id, icon: Icon, label, desc, badge, badgeColor }) => (
           <button
             key={id}
             onClick={() => setSelected(id)}
-            className={`relative rounded-[1.75rem] overflow-hidden text-left active:scale-95 motion-reduce:active:scale-100 hover:-translate-y-0.5 hover:brightness-105 transition-all duration-200 motion-reduce:transition-none shadow-xl ${shadow}`}
+            className="relative rounded-[1.75rem] overflow-hidden text-left bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm active:scale-95 motion-reduce:active:scale-100 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-white/20 transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
-            <div className={`bg-gradient-to-br ${gradient} p-5 h-full flex flex-col gap-3`}>
+            <div className="p-5 h-full flex flex-col gap-3">
               {badge && (
-                <span className={`self-start text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${badgeColor}`}>
+                <span className={`self-start text-2xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${badgeColor}`}>
                   {badge}
                 </span>
               )}
-              <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center">
                 <Icon size={36} />
               </div>
               <div>
-                <p className="font-black text-white text-sm leading-snug">{label}</p>
-                <p className="text-[10px] text-white/60 mt-0.5 font-medium leading-tight">{desc}</p>
+                <p className="font-black text-slate-900 dark:text-white text-sm leading-snug">{label}</p>
+                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium leading-tight">{desc}</p>
               </div>
               <div className="self-end">
-                <ChevronRight size={14} className="text-white/40" />
+                <ChevronRight size={14} className="text-slate-400 dark:text-white/40" />
               </div>
             </div>
           </button>

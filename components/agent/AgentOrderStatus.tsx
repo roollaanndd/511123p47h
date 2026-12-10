@@ -100,7 +100,7 @@ const OrderSheet: React.FC<{
                   className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-black/5 dark:bg-white/10"
                   style={{ color: 'var(--ag-ink2)' }}
                 >
-                  {copiedKey === 'order' ? <Check size={11} className="text-ds-green" /> : <Copy size={11} />}
+                  {copiedKey === 'order' ? <Check size={11} className="text-green-600 dark:text-green-400" /> : <Copy size={11} />}
                   {copiedKey === 'order' ? t('Copied', 'Disalin') : t('Copy No.', 'Salin No.')}
                 </button>
               )}
@@ -108,7 +108,7 @@ const OrderSheet: React.FC<{
                 <button
                   type="button"
                   onClick={() => copyRef('policy', order.policy_number)}
-                  className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-emerald-500/10 text-ds-green"
+                  className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-brand-500/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
                 >
                   {copiedKey === 'policy' ? <Check size={11} /> : <Copy size={11} />}
                   {copiedKey === 'policy' ? t('Copied', 'Disalin') : t('Copy Policy', 'Salin Polis')}
@@ -126,12 +126,12 @@ const OrderSheet: React.FC<{
                   <div key={st.key} className="flex flex-col items-center gap-1 text-center">
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold transition-colors ${
-                        done ? 'bg-ds-green text-white' : 'bg-black/10 dark:bg-white/10 text-ds-ink3'
+                        done ? 'bg-brand-500 text-white' : 'bg-black/10 dark:bg-white/10 text-ds-ink3'
                       }`}
                     >
                       {done ? <Check size={12} /> : idx + 1}
                     </div>
-                    <span className={`text-2xs font-semibold truncate w-full ${done ? 'text-ds-green' : 'text-ds-ink3'}`}>
+                    <span className={`text-2xs font-semibold truncate w-full ${done ? 'text-brand-700 dark:text-brand-300' : 'text-ds-ink3'}`}>
                       {lang === Language.EN ? st.en : st.id}
                     </span>
                   </div>
@@ -168,9 +168,9 @@ const OrderSheet: React.FC<{
 
           {order.ai_score !== undefined && (
             <div className={`p-4 rounded-2xl text-center ${
-              order.ai_score >= 80 ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-amber-50 dark:bg-amber-500/10'
+              order.ai_score >= 80 ? 'bg-slate-50 dark:bg-white/5' : 'bg-amber-50 dark:bg-amber-500/10'
             }`}>
-              <p className={`text-3xl font-black ${order.ai_score >= 80 ? 'text-ds-green' : 'text-ds-amber'}`}>
+              <p className={`text-3xl font-black ${order.ai_score >= 80 ? 'text-green-600 dark:text-green-400' : 'text-ds-amber'}`}>
                 {order.ai_score}
               </p>
               <p className="text-2xs font-bold text-slate-400 mt-1">AI Survey Score</p>
@@ -188,7 +188,7 @@ const OrderSheet: React.FC<{
           {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
             <div className={`p-4 rounded-2xl ${
               payment?.status === 'PAID'
-                ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                ? 'bg-slate-50 dark:bg-white/5'
                 : payment?.status === 'PENDING'
                 ? 'bg-amber-50 dark:bg-amber-500/10'
                 : 'bg-slate-50 dark:bg-white/5'
@@ -197,7 +197,7 @@ const OrderSheet: React.FC<{
                 <CreditCard size={11} /> {t('Payment', 'Pembayaran')}
               </p>
               {payment?.status === 'PAID' ? (
-                <p className="text-sm font-bold text-ds-green dark:text-emerald-400">
+                <p className="text-sm font-bold text-green-600 dark:text-green-400">
                   ✓ {t('Premium Paid', 'Premi Telah Dibayar')}
                   {payment.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
                 </p>
@@ -221,7 +221,7 @@ const OrderSheet: React.FC<{
                   type="button"
                   onClick={onPay}
                   disabled={paying}
-                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-br from-ds-green to-ds-green-dk disabled:opacity-50 text-white rounded-xl font-bold text-xs hover:brightness-105 transition-all"
+                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-50 rounded-xl font-bold text-xs transition-all"
                 >
                   {paying ? <Loader2 size={12} className="animate-spin" /> : <CreditCard size={12} />}
                   {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium', 'Bayar Premi')}
@@ -233,7 +233,7 @@ const OrderSheet: React.FC<{
           {order.policy_document_url && (
             <SecureDocLink
               url={order.policy_document_url}
-              className="ag-press w-full flex items-center justify-center gap-2 py-4 bg-emerald-500 text-white rounded-2xl font-bold text-xs shadow-lg shadow-emerald-500/20"
+              className="ag-press w-full flex items-center justify-center gap-2 py-4 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 rounded-2xl font-bold text-xs"
             >
               <Download size={15} />
               {t('Download Policy', 'Unduh Polis')} — {order.policy_number}
@@ -381,7 +381,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
 
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="w-9 h-9 rounded-full border-4 border-ds-green/20 border-t-ds-green animate-spin motion-reduce:animate-none" />
+          <div className="w-9 h-9 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
         </div>
       ) : visible.length === 0 ? (
         <AgentEmpty
@@ -418,11 +418,11 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
                       <meta.Icon size={10} />
                       {lang === Language.EN ? meta.en : meta.id}
                     </span>
-                    <span className="text-2xs font-bold text-ds-green">{formatIDR(order.total_premium)}</span>
+                    <span className="text-2xs font-bold text-slate-900 dark:text-white tabular-nums">{formatIDR(order.total_premium)}</span>
                     {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (() => {
                       const pmt = payments[order.id];
                       if (pmt?.status === 'PAID') return (
-                        <span className="text-2xs font-bold text-ds-green flex items-center gap-0.5">
+                        <span className="text-2xs font-bold text-green-600 dark:text-green-400 flex items-center gap-0.5">
                           <CheckCircle size={10} /> {t('Paid', 'Lunas')}
                         </span>
                       );
@@ -438,7 +438,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
                       );
                     })()}
                     {order.policy_document_url && (
-                      <span className="text-2xs font-bold text-ds-green flex items-center gap-0.5">
+                      <span className="text-2xs font-bold text-brand-700 dark:text-brand-300 flex items-center gap-0.5">
                         <Download size={10} /> {t('Download', 'Unduh')}
                       </span>
                     )}

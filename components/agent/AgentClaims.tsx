@@ -119,7 +119,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
           <select
             value={policyId}
             onChange={e => setPolicyId(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-ds-green"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">{t('Select a policy…', 'Pilih polis…')}</option>
             {policies.filter(p => p.status === 'ACTIVE').map(p => (
@@ -140,7 +140,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             max={todayIso}
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-ds-green"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -154,7 +154,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             value={location}
             onChange={e => setLocation(e.target.value)}
             placeholder={t('e.g. Jl. Sudirman, Jakarta', 'cth: Jl. Sudirman, Jakarta')}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-ds-green"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -168,7 +168,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             onChange={e => setChronology(e.target.value)}
             rows={4}
             placeholder={t('Describe what happened…', 'Jelaskan kronologi kejadian…')}
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-ds-green resize-none"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
           />
         </div>
 
@@ -183,7 +183,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, policies,
             value={estimated}
             onChange={e => setEstimated(e.target.value)}
             placeholder="0"
-            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-ds-green"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-medium border border-slate-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -245,7 +245,7 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
             {claim.amount_approved !== undefined && claim.amount_approved !== null && (
               <div className="flex justify-between items-start py-2.5 border-b border-slate-100 dark:border-white/5">
                 <span className="text-2xs font-bold text-slate-400">{t('Approved', 'Disetujui')}</span>
-                <span className="text-sm font-bold text-ds-green">{formatIDR(claim.amount_approved)}</span>
+                <span className="text-sm font-bold text-brand-700 dark:text-brand-300">{formatIDR(claim.amount_approved)}</span>
               </div>
             )}
           </div>
@@ -353,7 +353,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
       {/* Claims list */}
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="w-10 h-10 rounded-full border-4 border-ds-green/20 border-t-ds-green animate-spin motion-reduce:animate-none" />
+          <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
         </div>
       ) : filtered.length === 0 ? (
         <AgentEmpty

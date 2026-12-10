@@ -3,15 +3,15 @@ import React from 'react';
 /* ─── SurePath Agent — Custom Icon Set ───────────────────────────────────────
    Hand-drawn duotone icons for the bank-grade Agent app (Stitch design system):
    - 48×48 grid, 3px rounded strokes (friendly), stroke = currentColor
-   - Soft duotone tint layer behind (emerald 12–16% by default, overridable
-     via CSS var --ic-tint)
+   - Soft duotone tint layer behind (neutral --spc-surface-2 by default under
+     SurePath Clear, overridable via CSS var --ic-tint)
    - Small fixed gold (#FDE047) accent per icon for the premium wink
    Purely presentational. */
 
 export interface AgentIconProps {
   size?: number;
   className?: string;
-  /** duotone tint fill behind the stroke; defaults to soft emerald */
+  /** duotone tint fill behind the stroke; defaults to the neutral surface tint */
   tint?: string;
   /**
    * Inline style — callers colour the glyph with `color`, because every
@@ -30,7 +30,7 @@ const S: React.FC<AgentIconProps & { children: React.ReactNode }> = ({ size = 24
   </svg>
 );
 
-const TINT = 'var(--ic-tint, rgba(0,193,106,0.14))';
+const TINT = 'var(--ic-tint, var(--spc-surface-2))';
 const GOLD = '#FDE047';
 const GOLD_DK = '#EAB308';
 

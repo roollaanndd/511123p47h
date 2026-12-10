@@ -20,6 +20,22 @@ interface NavbarProps {
   setPage: (p: string) => void;
 }
 
+/**
+ * The admin-uploaded logo (AdminViews → FileReader data URL) is the only
+ * thing ever stored under this key. Anything else in localStorage — a value
+ * planted by another script or extension — is ignored rather than placed in
+ * the DOM: only a base64 image data URL passes (no `<`, `"`, `javascript:`).
+ */
+const CUSTOM_LOGO_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const readCustomLogo = (): string | null => {
+  try {
+    const v = localStorage.getItem('surepath_custom_logo');
+    return v && CUSTOM_LOGO_RE.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+};
+
 export const SurePathLogo = ({
   className = "h-14 w-auto object-contain",
 }: {
@@ -28,11 +44,11 @@ export const SurePathLogo = ({
   const [src, setSrc] = useState("/logo.png");
 
   useEffect(() => {
-    const customLogo = localStorage.getItem('surepath_custom_logo');
+    const customLogo = readCustomLogo();
     if (customLogo) setSrc(customLogo);
 
     const handleUpdate = () => {
-      const updated = localStorage.getItem('surepath_custom_logo');
+      const updated = readCustomLogo();
       if (updated) setSrc(updated);
       else setSrc("/logo.png");
     };
