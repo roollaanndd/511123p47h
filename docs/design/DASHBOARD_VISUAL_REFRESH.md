@@ -77,10 +77,38 @@ sun, clay, jade, plum.
 - A2: dua bar tab bertumpuk di admin. Perlu keputusan owner soal navigasi
   (gabungkan "Dashboard / Konsol Operasi / Prospek Kontak / Analytics" dengan
   switcher workspace, atau pindahkan judul ke atas).
-- Workspace admin lain (Keuangan, Penagihan, Dukungan, Onboarding, Marketing,
-  Insurer) masih kartu putih polos; pola `.dt-band` + strip metrik bernada bisa
-  diterapkan bertahap.
+- ~~Workspace admin lain masih kartu putih polos~~ — selesai di v2.17.0, lihat
+  bagian di bawah. Workspace Operasional (`AdminDashboard`, peran ADMIN) sengaja
+  belum disentuh: hero dan tata letaknya dirancang terpisah (PR #332).
 - Pil status tabel B2B masih huruf kapital ber-tracking lebar.
 - B2B "Pertumbuhan MoM −100%" merah saat bulan berjalan belum punya batch
   lunas: angka benar secara aritmetika tapi menyesatkan; perlu aturan tampilan
   (mis. "Belum ada pembayaran bulan ini").
+
+## v2.17.0 — enam workspace admin
+
+Keuangan, Penagihan, Dukungan, Onboarding agen, Marketing, dan Insurer memakai
+primitif bersama di `components/admin/workspaces/shared/WorkspaceUI.tsx`:
+
+| Primitif | Isi |
+|---|---|
+| `WorkspaceBand` | `.dt-band`: lencana mata (titik matahari), judul h2, sub, panel kaca dengan ≤2 angka kunci |
+| `WorkspaceMetricStrip` | Strip 4 metrik (2 kolom di ponsel) persis pola strip Command; `urgent` → latar `--dt-tint` + angka `--dt-ink` |
+| `WorkspacePanel` | Kartu putih `rounded-[14px]` + kepala 15 px semibold, sub 13 px (tanpa mata kapital `tracking-[0.22em]`) |
+| `WS_BTN` / `WS_BTN_PRIMARY` | Tombol baris 32 px, huruf biasa; utama forest dengan teks putih |
+| `StatusText` | Status lewat `lib/statusMeta`, dengan cadangan Indonesia untuk kode penarikan/B2B |
+
+Aturan nada: tanpa biru/ungu-sebagai-info; tindakan = sun/clay, uang = forest,
+proses = jade, tim/klaim = plum, pertumbuhan = leaf. Metrik yang butuh tindakan
+diletakkan di dua posisi pertama, seperti Command.
+
+Temuan saat audit (sebelum): judul hero keenam workspace hampir tak terlihat
+karena `.sp-admin-root main :where(h1,h2,h3)` (0,1,1) mengalahkan `text-white`
+pada induk; dikunci dengan `.dt-band .dt-band__title` (0,2,0). Teks "Setujui"
+di Keuangan berwarna hijau di atas tombol hijau.
+
+Belum dikerjakan: tombol Tolak/Setujui penarikan di Keuangan, "Hubungi" di
+Penagihan, "Detail" di Dukungan, dan aksi cepat di Keuangan/Insurer belum punya
+handler (sudah begitu sebelum rilis ini). Penarikan punya alur persetujuan
+berjenjang (<10jt L1, ≥10jt +L2, ≥25jt +L3), jadi menyambungkannya perlu
+pekerjaan tersendiri, bukan perubahan gaya. Metrik Insurer masih "—".

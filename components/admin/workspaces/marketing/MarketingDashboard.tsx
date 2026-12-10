@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Megaphone } from 'lucide-react';
+import { Building2, Megaphone, TrendingUp, Users } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
-import KpiCard from '../shared/KpiCard';
+import {
+  PanelCount, PanelEmpty, StatusText, WorkspaceBand, WorkspaceMetricStrip, WorkspacePanel, WorkspaceRefreshButton,
+} from '../shared/WorkspaceUI';
 import { callGateway } from '../../../../services/db';
 import { getAllB2BSubmissions } from '../../../../services/website';
 
@@ -12,6 +14,11 @@ interface Props {
 }
 
 const formatIDR = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+const formatIDRCompact = (n: number) => {
+  if (n >= 1_000_000_000) return `Rp ${(n / 1_000_000_000).toFixed(1)}M`;
+  if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toFixed(1)}jt`;
+  return formatIDR(n);
+};
 
 export const MarketingDashboard: React.FC<Props> = ({ userRole, currentUser, onLogout }) => {
   const [team, setTeam] = useState<any[]>([]);
@@ -39,99 +46,102 @@ export const MarketingDashboard: React.FC<Props> = ({ userRole, currentUser, onL
   const totalTarget = team.reduce((s, m) => s + Number(m.monthly_target ?? 0), 0);
   const openB2b = b2b.filter(s => !['APPROVED', 'REJECTED', 'CONVERTED', 'CLOSED'].includes(String(s.status ?? '').toUpperCase()));
 
+  const productiveRate = totalAgents > 0 ? Math.round((totalProductive / totalAgents) * 100) : 0;
+
   return (
     <WorkspaceShell
       workspace="marketing"
       userRole={userRole}
       userName={currentUser?.name}
       onLogout={onLogout}
-      actions={
-        <button onClick={load} className="flex h-9 items-center gap-1.5 rounded-full border border-ds-border px-3 text-xs font-bold text-ds-ink3 transition-all hover:text-ds-ink">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">Refresh</span>
-        </button>
-      }
+      actions={<WorkspaceRefreshButton onClick={load} loading={loading} />}
     >
-      <div className="space-y-6">
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-[radial-gradient(circle_at_top,_#2E1065,_#0B0418)] p-6 text-white">
-          <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-purple-400/10 blur-3xl" />
-          <div className="relative">
-            <p className="text-2xs font-black uppercase tracking-[0.3em] text-purple-300">Marketing Workspace</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Leads, tim & pertumbuhan</h2>
-            <p className="mt-2 max-w-2xl text-sm text-white/70">Pantau produktivitas handler, pipeline B2B, dan target bulanan dalam satu tampilan.</p>
-          </div>
-        </div>
+      <div className="animate-fade-in space-y-5">
+        <WorkspaceBand
+          eyebrow="Marketing"
+          title="Dorong produktivitas tim & pipeline B2B"
+          sub="Pantau produktivitas handler, pipeline B2B, dan target bulanan dalam satu tampilan."
+          stats={[
+            { label: 'Agen produktif', value: `${productiveRate}%` },
+            { label: 'Target bulanan', value: totalTarget > 0 ? formatIDRCompact(totalTarget) : '—' },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Handler Marketing" value={team.length} sublabel="Tim aktif" iconId="user_mgmt" accent="#A855F7" />
-          <KpiCard label="Agen Terkelola" value={totalAgents} sublabel="Di bawah tim" iconId="agents" accent="#3B82F6" />
-          <KpiCard label="Agen Produktif" value={totalProductive} sublabel="Punya order" iconId="tier_promo" accent="#22C55E" />
-          <KpiCard label="Pipeline B2B" value={openB2b.length} sublabel="Perlu tindak lanjut" iconId="b2b" accent="#F59E0B" />
-        </div>
+        <WorkspaceMetricStrip
+          loading={loading && team.length === 0}
+          metrics={[
+            { label: 'Pipeline B2B', value: openB2b.length, sub: 'Perlu tindak lanjut', tone: 'sun', Icon: Building2, urgent: openB2b.length > 0 },
+            { label: 'Handler marketing', value: team.length, sub: 'Tim aktif', tone: 'plum', Icon: Megaphone },
+            { label: 'Agen terkelola', value: totalAgents, sub: 'Di bawah tim', tone: 'forest', Icon: Users },
+            { label: 'Agen produktif', value: totalProductive, sub: 'Punya order', tone: 'leaf', Icon: TrendingUp },
+          ]}
+        />
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
-              <div>
-                <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Kinerja Tim</p>
-                <h3 className="text-lg font-black tracking-tight">Handler & Agen</h3>
-              </div>
-              {totalTarget > 0 && (
-                <span className="rounded-full bg-ds-card2 px-3 py-1 text-xs font-bold text-ds-ink3">Target {formatIDR(totalTarget)}</span>
-              )}
-            </div>
-            <div className="divide-y divide-ds-border">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <WorkspacePanel
+            className="xl:col-span-2"
+            title="Handler & agen"
+            sub="Kinerja tim"
+            action={totalTarget > 0 ? <PanelCount>Target {formatIDR(totalTarget)}</PanelCount> : undefined}
+          >
+            <div className="divide-y divide-[#F0F0F0]">
               {!loading && team.length === 0 && (
-                <p className="px-6 py-10 text-center text-sm text-ds-ink3">Belum ada handler marketing.</p>
+                <PanelEmpty Icon={Users} title="Belum ada handler marketing" />
               )}
               {team.map(m => {
                 const conv = Number(m.jumlah_agen ?? 0) > 0
                   ? Math.round((Number(m.agen_produktif ?? 0) / Number(m.jumlah_agen ?? 1)) * 100)
                   : 0;
                 return (
-                  <div key={m.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{m.name}</p>
-                      <p className="truncate text-xs text-ds-ink3">{m.email}</p>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-right">
-                        <p className="text-sm font-black tabular-nums">{m.jumlah_agen ?? 0}</p>
-                        <p className="text-2xs font-bold uppercase tracking-wide text-ds-ink3">Agen</p>
+                  <div key={m.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#EEF6EA] text-[13px] font-semibold text-[#11552A]">
+                        {(m.name ?? '?').slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-medium text-[#161616]">{m.name}</p>
+                        <p className="truncate text-[13px] text-neutral-500">{m.email}</p>
                       </div>
+                    </div>
+                    <div className="flex items-center gap-6 pl-12 sm:pl-0">
                       <div className="text-right">
-                        <p className="text-sm font-black tabular-nums">{conv}%</p>
-                        <p className="text-2xs font-bold uppercase tracking-wide text-ds-ink3">Produktif</p>
+                        <p className="dt-num text-[14px] font-semibold text-[#161616]">{m.jumlah_agen ?? 0}</p>
+                        <p className="text-[12px] text-neutral-500">Agen</p>
+                      </div>
+                      <div className="w-24">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-[12px] text-neutral-500">Produktif</span>
+                          <span className="dt-num text-[14px] font-semibold text-[#161616]">{conv}%</span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F2F2F0]">
+                          <div className="h-full rounded-full bg-[#7DB843]" style={{ width: `${conv}%` }} />
+                        </div>
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </WorkspacePanel>
 
-          <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm">
-            <div className="border-b border-ds-border px-6 py-4">
-              <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Pipeline</p>
-              <h3 className="text-lg font-black tracking-tight">Pengajuan B2B</h3>
-            </div>
-            <div className="divide-y divide-ds-border">
+          <WorkspacePanel title="Pengajuan B2B" sub="Pipeline terbuka" action={<PanelCount>{openB2b.length}</PanelCount>}>
+            <div className="divide-y divide-[#F0F0F0]">
               {!loading && openB2b.length === 0 && (
-                <p className="px-6 py-10 text-center text-sm text-ds-ink3">Tidak ada pengajuan B2B terbuka.</p>
+                <PanelEmpty Icon={Building2} title="Tidak ada pengajuan B2B terbuka" />
               )}
               {openB2b.slice(0, 6).map(s => (
-                <div key={s.id} className="flex items-center gap-3 px-6 py-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ds-purple-lt text-ds-purple">
-                    <Megaphone size={14} />
+                <div key={s.id} className="flex items-center gap-3 px-5 py-3">
+                  <span className="dt-tone-sun dt-tile !h-8 !w-8 !rounded-[10px]">
+                    <Building2 size={14} strokeWidth={2.2} aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] font-medium text-[#161616]">{s.company_name ?? s.company ?? 'Perusahaan'}</p>
                   </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{s.company_name ?? s.company ?? 'Perusahaan'}</p>
-                    <p className="text-xs text-ds-ink3">{s.status}</p>
-                  </div>
+                  <StatusText status={s.status} />
                 </div>
               ))}
             </div>
-          </div>
+          </WorkspacePanel>
         </div>
       </div>
     </WorkspaceShell>
