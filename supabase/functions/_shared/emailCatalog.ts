@@ -539,8 +539,8 @@ export function renderCatalogEmail(
     if (rows.length) blocks.push(dataTableBlock(rows));
   }
   for (const p of t.body) {
-    const html = rich(p, vars);
-    if (html.replace(/<[^>]+>/g, '').trim()) blocks.push(paragraphBlock(html));
+    // Kosong? Diperiksa dari teks mentah (bukan dengan membuang tag dari HTML).
+    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars)));
   }
   if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars)));
   const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
