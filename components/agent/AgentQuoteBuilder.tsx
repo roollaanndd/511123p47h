@@ -879,8 +879,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     if (target) setStep(target);
   };
 
-  const inputClass = "w-full bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/60 transition-all";
-  const labelClass = "block text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1";
+  const inputClass = "w-full bg-white dark:bg-ds-card border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-base font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/60 transition-all";
+  const labelClass = "block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5";
 
   const liveEstPremium = (() => {
     if (step === 'product' || step === 'insurer') return undefined;
@@ -895,7 +895,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const activeQuoteMeta = quoteStepMeta[step];
 
   return (
-    <div className="sp-agent-quote bg-gray-50 dark:bg-ds-dk-bg min-h-screen px-3 sm:px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-3 font-sora">
+    <div className="sp-agent-quote bg-gray-50 dark:bg-ds-dk-bg min-h-screen px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-4 font-sora">
       {/* Top 3-Lane Intent Switcher + Compact Orders Pill */}
       <div className="flex items-center gap-2">
         <div
@@ -977,7 +977,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       {quoteTab === 'new' && journeyIntent === 'buy' && (
         <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3 shadow-xs">
           <div>
-            <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-brand-700 dark:text-brand-300">
+            <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-2xs font-black text-brand-700 dark:text-brand-300">
               {t('Direct Policy Purchase', 'Beli Polis Langsung')}
             </span>
             <h2 className="text-base font-black text-slate-900 dark:text-white mt-1">
@@ -1102,7 +1102,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       {lang === Language.EN ? p.enDesc : p.idDesc}
                     </p>
                     {p.ojk && (
-                      <span className="mt-1.5 inline-block text-[10px] font-black uppercase tracking-wider bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 px-2 py-0.5 rounded-full">OJK</span>
+                      <span className="mt-1.5 inline-block text-2xs font-black bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 px-2 py-0.5 rounded-full">OJK</span>
                     )}
                   </motion.button>
                 );
@@ -1141,7 +1141,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                           selected ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2'
                         } ${!hasOfficialLogo ? 'opacity-60 cursor-not-allowed' : 'hover:border-brand-300 hover:shadow-xs'}`}
                       >
-                        <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1.5">
+                        <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-white p-1.5">
                           {hasOfficialLogo ? (
                             <img src={insurer.logo_url} alt={insurer.name + ' official logo'} className="max-h-full max-w-full object-contain" />
                           ) : (
@@ -1205,7 +1205,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                             key={cov}
                             type="button"
                             onClick={() => setCarInputs(v => ({ ...v, coverage: cov }))}
-                            className={`py-1.5 rounded-lg text-2xs font-black transition-all ${
+                            className={`py-1.5 rounded-xl text-2xs font-black transition-all ${
                               carInputs.coverage === cov ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-xs' : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -1335,7 +1335,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         <button key={p} type="button" onClick={() => setPAInputs(v => ({ ...v, plan: p }))}
                           className={`py-2.5 px-2 rounded-xl text-xs font-bold transition-all ${paInputs.plan === p ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
                           <div>{p}</div>
-                          <div className={`text-[10px] mt-0.5 ${paInputs.plan === p ? 'text-white/80' : 'text-slate-400'}`}>
+                          <div className={`text-2xs mt-0.5 ${paInputs.plan === p ? 'text-white/80' : 'text-slate-400'}`}>
                             {formatIDR({ BASIC: 200000, PREMIUM: 500000, ELITE: 1200000 }[p])}
                           </div>
                         </button>
@@ -1381,7 +1381,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <User size={15} className="text-slate-500 dark:text-slate-400" />
-                  <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                  <p className="text-xs font-black text-slate-700 dark:text-slate-200">
                     {t('Customer Details', 'Data Calon Nasabah')}
                   </p>
                 </div>
@@ -1421,7 +1421,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         }}
                         className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
                       >
-                        <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-[10px] font-black">
+                        <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-2xs font-black">
                           {c.name.charAt(0).toUpperCase()}
                         </span>
                         <span className="truncate max-w-[130px]">{c.name}</span>
@@ -1482,7 +1482,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               {/* Compact Insurer & Coverage Strip */}
               <div className="rounded-xl border border-slate-200 bg-white dark:bg-ds-card2 p-3 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1">
+                  <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-white p-1">
                     {selectedInsurer?.logo_url && <img src={selectedInsurer.logo_url} alt={selectedInsurer.name + ' official logo'} className="max-h-full max-w-full object-contain" />}
                   </span>
                   <div className="min-w-0">
@@ -1499,7 +1499,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 <div className="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl shrink-0">
                   {(['COMPREHENSIVE', 'TLO'] as const).map(coverage => (
                     <button key={coverage} type="button" onClick={() => setCarInputs(v => ({ ...v, coverage }))}
-                      className={`px-2.5 py-1 rounded-lg text-2xs font-black transition-all ${carInputs.coverage === coverage ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'text-slate-600'}`}>
+                      className={`px-2.5 py-1 rounded-xl text-2xs font-black transition-all ${carInputs.coverage === coverage ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'text-slate-600'}`}>
                       {coverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}
                     </button>
                   ))}
@@ -1524,29 +1524,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       ['paDriver', 'PA Supir'],
                     ] as const).map(([key, lbl]) => (
                       <button key={key} type="button" onClick={() => setAddons(v => ({ ...v, [key]: !v[key] }))}
-                        className={`py-1.5 px-2 rounded-lg text-2xs font-bold border transition-all ${addons[key] ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                        className={`py-1.5 px-2 rounded-xl text-2xs font-bold border transition-all ${addons[key] ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
                         {lbl}
                       </button>
                     ))}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <span className="block text-[10px] font-bold text-slate-400 mb-1">TPL</span>
+                      <span className="block text-2xs font-bold text-slate-400 mb-1">TPL</span>
                       <div className="grid grid-cols-4 gap-1">
                         {[0, 10000000, 25000000, 50000000].map(limit => (
                           <button key={limit} type="button" onClick={() => setAddons(v => ({ ...v, tplLimit: v.tplLimit === limit ? 0 : limit }))}
-                            className={`py-1 rounded-lg text-[10px] font-bold ${addons.tplLimit === limit ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
+                            className={`py-1 rounded-xl text-2xs font-bold ${addons.tplLimit === limit ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
                             {limit === 0 ? '—' : `${limit / 1000000}jt`}
                           </button>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-bold text-slate-400 mb-1">PA Penumpang</span>
+                      <span className="block text-2xs font-bold text-slate-400 mb-1">PA Penumpang</span>
                       <div className="grid grid-cols-4 gap-1">
                         {[0, 1, 2, 4].map(seats => (
                           <button key={seats} type="button" onClick={() => setAddons(v => ({ ...v, paPassengerSeats: v.paPassengerSeats === seats ? 0 : seats }))}
-                            className={`py-1 rounded-lg text-[10px] font-bold ${addons.paPassengerSeats === seats ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
+                            className={`py-1 rounded-xl text-2xs font-bold ${addons.paPassengerSeats === seats ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
                             {seats === 0 ? '—' : `${seats}k`}
                           </button>
                         ))}
@@ -1562,7 +1562,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">
+                    <p className="text-2xs font-black text-brand-300">
                       {carInputs.brand} {carInputs.model} ({carInputs.year})
                     </p>
                     <p className="text-xs text-white/80">
@@ -1582,7 +1582,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       inputMode="decimal"
                       value={discountRate}
                       onChange={event => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(event.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
+                      className="w-20 rounded-xl border border-white/20 bg-white/10 px-2 py-1.5 text-right text-base font-bold ag-num text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
                       aria-describedby="agent-quote-discount-quote-note"
                     />
                   </div>
@@ -1590,13 +1590,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
                 <div className="flex items-end justify-between gap-2 pt-2 border-t border-white/10">
                   <div>
-                    <p className="text-2xs font-bold uppercase tracking-wider text-white/70">{t('Est. Annual Premium', 'Est. Premi Tahunan')}</p>
+                    <p className="text-2xs font-bold text-white/70">{t('Est. Annual Premium', 'Est. Premi Tahunan')}</p>
                     <p className="text-2xl font-black tracking-tight tabular-nums">{formatIDR(premium)}</p>
                   </div>
                   <div className="text-right text-2xs text-white/75 space-y-0.5">
                     <p>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</p>
                     {discountAmount > 0 && <p className="text-brand-300">Diskon {discountRate}%: −{formatIDR(discountAmount)}</p>}
-                    <p id="agent-quote-discount-quote-note" className="text-[10px] text-white/55">
+                    <p id="agent-quote-discount-quote-note" className="text-2xs text-white/55">
                       Maks {discountCapPercent.toFixed(1)}% · indikatif
                     </p>
                   </div>
@@ -1670,7 +1670,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">{t('Quote Summary', 'Ringkasan Penawaran')} · {product}</p>
+                    <p className="text-2xs font-black text-brand-300">{t('Quote Summary', 'Ringkasan Penawaran')} · {product}</p>
                     <p className="text-2xl font-black tabular-nums mt-0.5">{formatIDR(premium)}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1684,7 +1684,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       inputMode="decimal"
                       value={discountRate}
                       onChange={event => setDiscountRate(Math.min(15, Math.max(0, Number(event.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
+                      className="w-20 rounded-xl border border-white/20 bg-white/10 px-2 py-1.5 text-right text-base font-bold ag-num text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
                       aria-describedby="agent-quote-discount-note"
                     />
                   </div>
@@ -1695,12 +1695,12 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     value={customerName}
                     onChange={e => setCustomerName(e.target.value)}
                     placeholder={t('Customer name (optional)', 'Nama calon nasabah (opsional)')}
-                    className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/50 focus:outline-none"
+                    className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-base text-white placeholder:text-white/50 focus:outline-none"
                   />
                   <div className="text-right text-2xs text-white/75 self-center">
                     <span>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</span>
                     {discountAmount > 0 && <span className="ml-2 text-brand-300">−{formatIDR(discountAmount)}</span>}
-                    <p id="agent-quote-discount-note" className="text-[10px] text-white/55">{t('Max 15% indicative estimate', 'Maks 15% estimasi indikatif')}</p>
+                    <p id="agent-quote-discount-note" className="text-2xs text-white/55">{t('Max 15% indicative estimate', 'Maks 15% estimasi indikatif')}</p>
                   </div>
                 </div>
               </div>

@@ -24,8 +24,8 @@ function fmt(d?: string): string {
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between items-start gap-4">
-      <span className="text-xs text-slate-400 font-bold shrink-0">{label}</span>
-      <span className="text-xs font-black text-right">{value}</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400 font-medium shrink-0">{label}</span>
+      <span className="text-sm font-bold text-right">{value}</span>
     </div>
   );
 }
@@ -107,18 +107,18 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm px-4 pb-8 sm:pb-0">
-      <div className="w-full max-w-md bg-white dark:bg-ds-card rounded-[2rem] border border-slate-100 dark:border-white/10 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100 dark:border-white/10">
+      <div className="w-full max-w-md bg-white dark:bg-ds-card rounded-[20px] border border-slate-100 dark:border-white/10 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100 dark:border-white/10">
           <div>
             <p className="font-black text-base tracking-tight">{t('Process Renewal', 'Proses Renewal')}</p>
             <p className="text-xs text-slate-400 mt-0.5">{order.client_name}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
+          <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
             <X size={14} />
           </button>
         </div>
 
-        <div className="px-6 py-4 space-y-2">
+        <div className="px-5 py-4 space-y-2">
           <SummaryRow label={t('Product', 'Produk')}                  value={order.product_name} />
           <SummaryRow label={t('Coverage', 'Tipe Proteksi')}          value={order.coverage_type} />
           <SummaryRow label={t('Sum Insured', 'Uang Pertanggungan')}  value={formatIDR(order.sum_insured)} />
@@ -129,9 +129,9 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
           )}
         </div>
 
-        {err && <p className="mx-6 text-xs text-rose-600 dark:text-rose-400 font-bold">{err}</p>}
+        {err && <p className="mx-5 text-xs text-rose-600 dark:text-rose-400 font-bold">{err}</p>}
 
-        <div className="px-6 pb-6 pt-2">
+        <div className="px-5 pb-5 pt-2">
           {done ? (
             <div className="flex items-center gap-2 justify-center py-3 text-brand-700 dark:text-brand-300 font-black text-sm">
               <CheckCircle size={18} />
@@ -141,7 +141,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
             <button
               onClick={handleCreate}
               disabled={saving}
-              className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-2xl font-black text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition-all"
+              className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl font-bold text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition-all"
             >
               {saving ? t('Creating…', 'Membuat…') : t('Create Renewal Order', 'Buat Order Renewal')}
             </button>

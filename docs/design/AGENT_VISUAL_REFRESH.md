@@ -16,7 +16,7 @@ Kalkulator).
 | A1 | Semua layar berlatar putih polos; tidak ada pembeda antarlayar | Token atmosfer `--spc-*` transparan, `.ag-stage-backdrop` disembunyikan |
 | A2 | Ubin ikon monokrom abu-abu; kategori tidak bisa dibedakan dari warna | `.ag-tile` memakai filter grayscale, latar `slate-100` |
 | A3 | Ilustrasi hero hanya ada di posisi 7 Beranda; kartu kepala layar lain memakai spot art kecil yang pudar di kartu putih | `AgentHero` lama |
-| A4 | Tiga bahasa kartu gelap yang tidak sejalan: Profil ink-900, kartu mitra arang, promo arang | Screenshot Profil dan Beranda |
+| A4 | Tiga bahasa kartu gelap yang tidak sejalan: Profil ink-900, kartu mitra arang, promo arang (kartu mitra dihapus dari Profil di v2.17.0) | Screenshot Profil dan Beranda |
 | A5 | Keadaan kosong generik (ikon dalam kotak) | Klien, Klaim, Endorsemen, Peringkat, Polis |
 | A6 | Tips penjualan memuat angka tanpa sumber ("3×", "60%", "4×", "Rp 90rb") | `AgentHome.tsx`, daftar tips lama |
 | A7 | Em dash di teks antarmuka | Banner promo AI, hero Polis |

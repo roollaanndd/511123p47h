@@ -212,7 +212,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
                   <p className="text-xs font-bold text-ds-ink ag-num">{acc.bank_code} · {maskAccountNumber(acc.account_number)}</p>
                   <p className="text-2xs text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
                 </button>
-                <button type="button" onClick={() => onDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-1.5 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-ds-red transition-colors">
+                <button type="button" onClick={() => onDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-1.5 rounded-xl bg-ds-card2 text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={14} />
                 </button>
               </div>
@@ -231,13 +231,13 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         {addingNew && (
           <div className="space-y-3 p-4 rounded-2xl border border-ds-border bg-ds-card2">
             <p className="text-2xs font-bold text-ds-ink3">Rekening Baru</p>
-            <select className="w-full bg-ds-card border border-ds-border rounded-2xl py-3.5 px-4 text-sm font-bold text-ds-ink outline-none focus:border-brand-500" value={bankCode} onChange={e => setBankCode(e.target.value)}>
+            <select className="w-full bg-ds-card border border-ds-border rounded-xl h-12 px-4 text-base font-semibold text-ds-ink outline-none focus:border-brand-500" value={bankCode} onChange={e => setBankCode(e.target.value)}>
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all font-mono" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
             {accName && profileName && accName.toUpperCase() !== profileName.toUpperCase() && (
               <p className="text-2xs text-ds-amber flex items-center gap-1"><AlertCircle size={11} />Nama tidak cocok dengan nama terdaftar: {profileName}</p>
             )}
@@ -260,7 +260,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         <div className="space-y-2">
           <label className="text-2xs font-bold text-ds-ink3">Jumlah Penarikan</label>
           <input
-            className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all font-mono"
+            className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num"
             inputMode="numeric"
             placeholder="0"
             value={amount ? parseInt(amount.replace(/\D/g, '') || '0').toLocaleString('id-ID') : ''}
@@ -455,7 +455,7 @@ const AgentWalletView: React.FC = () => {
 
   if (loadError) {
     return (
-      <div role="alert" className="mx-5 my-8 ag-rise">
+      <div role="alert" className="mx-4 my-8 ag-rise">
         <AgGlass className="p-5 space-y-3">
           <h2 className="text-sm font-bold" style={{ color: 'var(--ag-ink)' }}>Data dompet belum dapat dimuat</h2>
           <p className="ag-caption leading-relaxed">Saldo dan riwayat belum bisa diverifikasi. Demi keamanan, penarikan dana dinonaktifkan sampai data berhasil dimuat.</p>
@@ -467,7 +467,7 @@ const AgentWalletView: React.FC = () => {
 
   if (showWithdrawForm) {
     return (
-      <div className="space-y-6 pb-24 px-1">
+      <div className="space-y-5 pb-24">
         <AgPageHeader
           title="Tarik Dana"
           onBack={() => setShowWithdrawForm(false)}
@@ -489,7 +489,7 @@ const AgentWalletView: React.FC = () => {
   return (
     <div className="min-h-screen pb-28">
       {/* Balance card — OVO-style elevated Wealth Vault card */}
-      <div className="ag-rise mx-5 mt-3 ag-hero ag-hero--ovo p-5">
+      <div className="ag-rise mx-4 mt-4 ag-hero ag-hero--ovo p-5">
         <span className="ag-hero__sheen" aria-hidden="true" />
         <div className="space-y-4 relative z-10">
           <div className="flex justify-between items-start gap-2">
@@ -555,8 +555,8 @@ const AgentWalletView: React.FC = () => {
 
       {/* Registered accounts summary */}
       {savedAccounts.length > 0 && (
-        <AgSection title="Rekening Terdaftar" className="mx-5 mt-4" index={0}>
-          <div className="space-y-2">
+        <AgSection title="Rekening Terdaftar" className="mt-6" index={0}>
+          <div className="space-y-2 px-4">
             {savedAccounts.map((acc, idx) => (
               <AgGlass key={idx} className="flex items-center gap-3 px-4 py-3">
                 <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
@@ -576,7 +576,7 @@ const AgentWalletView: React.FC = () => {
       )}
 
       {/* Animated Segmented Tabs */}
-      <div className="mx-5 mt-4">
+      <div className="mx-4 mt-6">
         <AgSegmentedTabs
           options={tabOptions}
           value={tab}
@@ -590,11 +590,11 @@ const AgentWalletView: React.FC = () => {
       {tab === 'ledger' && (
         <AgSection
           title="Riwayat Mutasi"
-          className="mt-4"
+          className="mt-5"
           index={1}
           action={txns.length > 0 ? { label: 'CSV', onClick: exportLedgerCsv } : undefined}
         >
-          <div className="px-5">
+          <div className="px-4">
             <AgGlass className="overflow-hidden">
               {txns.length === 0 && (
                 <AgEmpty icon="wallet" title="Belum ada transaksi" body="Riwayat mutasi dompet akan tampil di sini." />
@@ -623,8 +623,8 @@ const AgentWalletView: React.FC = () => {
 
       {/* Withdrawals */}
       {tab === 'withdrawals' && (
-        <AgSection title="Riwayat Penarikan" className="mt-4" index={1}>
-          <div className="px-5">
+        <AgSection title="Riwayat Penarikan" className="mt-5" index={1}>
+          <div className="px-4">
             {withdrawals.length === 0 && (
               <AgEmpty icon="wallet" title="Belum ada riwayat penarikan" body="Ajukan penarikan dana dan pantau statusnya di sini." />
             )}
@@ -676,7 +676,7 @@ const AgentWalletView: React.FC = () => {
 
       {/* Accounts tab — manage saved bank accounts */}
       {tab === 'accounts' && (
-        <div className="space-y-3 mx-5 mt-4">
+        <div className="space-y-3 mx-4 mt-5">
           {savedAccounts.length === 0 ? (
             <div className="text-center py-12 text-ds-ink3 text-sm">
               <ModuleIcon id="bank" glyph="bank" size={56} className="mx-auto mb-3 opacity-80" />
@@ -695,7 +695,7 @@ const AgentWalletView: React.FC = () => {
                   </p>
                   <p className="text-2xs text-ds-ink3 truncate">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
                 </div>
-                <button type="button" onClick={() => handleDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-2 rounded-lg text-ds-ink3 hover:text-ds-red transition-colors">
+                <button type="button" onClick={() => handleDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-2 rounded-xl text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={16} />
                 </button>
               </div>
@@ -704,12 +704,12 @@ const AgentWalletView: React.FC = () => {
           {/* Add new account form */}
           <div className="p-4 rounded-2xl border border-dashed border-ds-border space-y-3">
             <p className="text-2xs font-bold text-ds-ink3">Tambah Rekening Baru</p>
-            <select className="w-full bg-ds-card border border-ds-border rounded-2xl py-3 px-4 text-sm font-bold text-ds-ink outline-none focus:border-brand-500" value={newBankCode} onChange={e => setNewBankCode(e.target.value)}>
+            <select className="w-full bg-ds-card border border-ds-border rounded-xl h-12 px-4 text-base font-semibold text-ds-ink outline-none focus:border-brand-500" value={newBankCode} onChange={e => setNewBankCode(e.target.value)}>
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all font-mono" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
             {newBankCode && newAccNum.trim().length >= 6 && newAccName.trim().length >= 2 && (
               <AgButton
                 variant="primary"

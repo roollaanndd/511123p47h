@@ -70,25 +70,25 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
   const extra = policies.length - 3;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-amber-200 dark:border-amber-500/20 shadow-xl overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-[20px] border border-amber-200 dark:border-amber-500/20 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+      <div className="flex items-center justify-between px-4 pt-4 pb-2">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-amber-400/20 rounded-2xl flex items-center justify-center">
             <AlertTriangle size={16} className="text-ds-amber" />
           </div>
           <div>
-            <p className="font-black text-sm tracking-tight">
+            <p className="font-bold text-[0.9375rem] tracking-tight">
               {t('Renewal Alerts', 'Pengingat Renewal')}
             </p>
           </div>
-          <span className="ml-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-full">
+          <span className="ml-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-2xs font-black rounded-full">
             {policies.length}
           </span>
         </div>
         <button
           onClick={() => onNavigate('clients')}
-          className="flex items-center gap-1 text-brand-700 dark:text-brand-300 text-xs font-black uppercase tracking-widest"
+          className="flex items-center gap-1 text-brand-700 dark:text-brand-300 text-xs font-bold"
         >
           {t('View All', 'Lihat Semua')} <ChevronRight size={14} />
         </button>
@@ -101,14 +101,14 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
           const clientLabel = policy.client_name_resolved || policy.policy_number || '-';
 
           return (
-            <div key={policy.id} className="flex items-center gap-3 px-5 py-3">
+            <div key={policy.id} className="flex items-center gap-3 px-4 py-3">
               <div className="flex-1 min-w-0">
-                <p className="font-black text-sm leading-tight truncate">{clientLabel}</p>
+                <p className="font-semibold text-sm leading-tight truncate">{clientLabel}</p>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${productBadge[policy.type] ?? 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${productBadge[policy.type] ?? 'bg-slate-100 text-slate-500'}`}>
                     {policy.type}
                   </span>
-                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${daysPillClass(days)}`}>
+                  <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${daysPillClass(days)}`}>
                     {days <= 0
                       ? t('Expires today', 'Habis hari ini')
                       : t(`${days}d left`, `${days} hari lagi`)}
@@ -119,7 +119,7 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
                 href={buildWAMessage(policy, days)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-widest flex-shrink-0 active:scale-95 transition-transform"
+                className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] flex-shrink-0 active:scale-95 transition-transform"
               >
                 <Phone size={11} />
                 {t('Contact', 'Hubungi')}
@@ -131,10 +131,10 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
       {/* Extra count */}
       {extra > 0 && (
-        <div className="px-5 pb-4">
+        <div className="px-4 pb-4">
           <button
             onClick={() => onNavigate('clients')}
-            className="text-xs font-black text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors uppercase tracking-widest"
+            className="text-xs font-black text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
           >
             +{extra} {t('more', 'lainnya')}
           </button>
