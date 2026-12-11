@@ -114,6 +114,20 @@ describe('welcome email', () => {
 
   it('dipicu klien sekali, tanpa menahan login', () => {
     expect(authGate).toContain("void callGateway('send_welcome_email').catch(() => {});");
-    expect(authGate).toContain("import { callGateway } from '../services/db';");
+    expect(authGate).toMatch(/import \{ callGateway(, callPublicGateway)? \} from '\.\.\/services\/db';/);
+  });
+});
+
+describe('reset kata sandi lewat Resend (v2.18.3)', () => {
+  // SMTP Supabase Auth tidak mengirimkan surat reset dengan andal (audit
+  // 11 Des 2026). Semua halaman login wajib lewat gateway request_password_reset.
+  it('tidak ada halaman login yang memanggil resetPasswordForEmail', () => {
+    for (const f of ['components/AuthGate.tsx', 'components/b2b/B2BLogin.tsx', 'components/admin/AdminLogin.tsx']) {
+      const src = readFileSync(join(process.cwd(), f), 'utf8');
+      expect(src, f).not.toMatch(/resetPasswordForEmail\(/);
+    }
+    const admin = readFileSync(join(process.cwd(), 'components/admin/AdminLogin.tsx'), 'utf8');
+    expect(admin).toContain("callPublicGateway('request_password_reset'");
+    expect(admin).toContain('must_change_password');
   });
 });

@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.18.3 - 2026-12-11
+
+### Login & email admin perusahaan asuransi, reset kata sandi lewat Resend
+
+- **Email reset kata sandi kini lewat Resend** (`security@myinsurepath.com`, template katalog `password-reset`). Dulu memakai SMTP bawaan Supabase Auth (`resetPasswordForEmail` / `/auth/v1/recover`) yang tidak mengirimkan surat dengan andal. Aksi publik baru `request_password_reset` (selalu menjawab `{sent:true}`, tanpa membocorkan email terdaftar; batas 10/jam per IP, 3/jam per email). Dipakai AuthGate, login B2B, dan login admin.
+- **Admin perusahaan asuransi selalu menerima email sambutan** (`welcome-insurance-admin`, "Mitra perusahaan asuransi"), termasuk saat dibuat dengan kata sandi manual. Isinya tautan atur kata sandi milik sendiri; kata sandi manual tidak pernah ditulis ke email. Wizard menampilkan status kirimnya.
+- **Login admin**: tautan "Lupa kata sandi?" baru, dan akun dengan kata sandi yang disetel admin (`must_change_password`) kini wajib menggantinya sebelum masuk (sebelumnya halaman ini melewatkan bendera itu).
+- **Manajemen Pengguna**: menu "Kirim reset kata sandi" (ADMIN/MASTER_ADMIN) dan "Kata sandi sementara" (MASTER_ADMIN) untuk INSURANCE_ADMIN, OPERATOR, dan FINANCE*. `admin_send_mitra_reset` / `admin_set_mitra_temp_password` menerima peran itu; ADMIN/MASTER_ADMIN tetap ditolak.
+- Edge function `data-gateway` perlu di-deploy.
+
 ## v2.18.1 - 2026-12-11
 
 ### B2B: pil status huruf biasa

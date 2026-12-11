@@ -2124,6 +2124,50 @@ export const UserManagementView = () => {
     }
   };
 
+  // v2.18.3 — pemulihan kata sandi staf internal non-admin (mis. admin
+  // perusahaan asuransi). Sebelumnya tidak ada jalan sama sekali: gateway
+  // menolak target selain AGENT. ADMIN/MASTER_ADMIN sengaja tidak termasuk —
+  // daftar ini harus sama dengan RESETTABLE_INTERNAL_ROLES di mitraAccounts.ts.
+  const RESETTABLE_ROLES: string[] = [
+    UserRole.INSURANCE_ADMIN, UserRole.OPERATOR, UserRole.FINANCE,
+    UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR,
+  ];
+  const [pwBusyId, setPwBusyId] = useState<string | null>(null);
+
+  const handleSendResetInternal = async (u: UserWithActive) => {
+    setOpenMenuId(null);
+    setPwBusyId(u.id);
+    const res = await sendMitraPasswordReset(u.id);
+    setPwBusyId(null);
+    if (res.error) { toast.error(res.error); return; }
+    if (res.recoveryLink) {
+      setCredential({
+        name: u.name, email: u.email, link: res.recoveryLink,
+        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+      });
+    } else {
+      toast.success(`Email setel ulang kata sandi dikirim ke ${u.email}`);
+    }
+  };
+
+  const handleTempPasswordInternal = async (u: UserWithActive) => {
+    setOpenMenuId(null);
+    const ok = window.confirm(
+      `Setel kata sandi sementara untuk ${u.name}?\n\n` +
+      `Kata sandi lamanya langsung tidak berlaku, dan ${u.name} wajib membuat ` +
+      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+    );
+    if (!ok) return;
+    setPwBusyId(u.id);
+    const res = await setMitraTempPassword(u.id, true);
+    setPwBusyId(null);
+    if (res.error) { toast.error(res.error); return; }
+    setCredential({
+      name: u.name, email: u.email, password: res.tempPassword,
+      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login berikutnya.',
+    });
+  };
+
   const handleSaveEdit = async (
     userId: string,
     updates: { name: string; phone: string; address: string },
@@ -2400,6 +2444,26 @@ export const UserManagementView = () => {
                               >
                                 <FileText size={12} /> Lihat detail
                               </button>
+                              {canDeleteUsers && RESETTABLE_ROLES.includes(String(u.role)) && (
+                                <button
+                                  role="menuitem"
+                                  disabled={pwBusyId === u.id}
+                                  onClick={() => handleSendResetInternal(u)}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left disabled:opacity-50"
+                                >
+                                  <MailCheck size={12} /> Kirim reset kata sandi
+                                </button>
+                              )}
+                              {callerIsMasterAdmin && RESETTABLE_ROLES.includes(String(u.role)) && (
+                                <button
+                                  role="menuitem"
+                                  disabled={pwBusyId === u.id}
+                                  onClick={() => handleTempPasswordInternal(u)}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left disabled:opacity-50"
+                                >
+                                  <KeyRound size={12} /> Kata sandi sementara
+                                </button>
+                              )}
                               {canDeleteUsers && (
                                 <>
                                   <div className="my-1 border-t border-ds-border" />

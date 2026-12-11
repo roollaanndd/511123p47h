@@ -164,6 +164,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
       let createdName = '';
       let createdEmail = '';
       let tempPassword: string | null = null;
+      let welcomeEmail: string | undefined;
 
       const createAction = ROLE_META[role].createAction;
 
@@ -203,6 +204,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         createdName = res.user.name;
         createdEmail = res.user.email;
         tempPassword = res.tempPassword ?? null;
+        welcomeEmail = res.welcomeEmail;
       } else {
         // B2B client — adminCreateB2BUser expects a flat shape with mode/password.
         const res = await adminCreateB2BUser({
@@ -251,7 +253,11 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         password: tempPassword,
         note: role === 'B2B_CLIENT'
           ? 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Kata sandi ini berlaku permanen: pengguna bisa langsung login dengannya.'
-          : 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.',
+          : role === 'INSURANCE_ADMIN'
+            ? `Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama. ${welcomeEmail === 'sent'
+              ? 'Email sambutan untuk perusahaan asuransi (berisi tautan atur kata sandi, tanpa kata sandi ini) sudah terkirim.'
+              : 'Email sambutan belum terkirim — pakai menu "Kirim reset kata sandi" di daftar pengguna.'}`
+            : 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.',
       } : null;
 
       onCreated(

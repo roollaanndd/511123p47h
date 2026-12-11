@@ -40,6 +40,17 @@ export interface GatewayContext {
   logActivity: (insurerId: string | null, orderId: string | null, action: string, details?: Record<string, unknown>) => void;
   checkRateLimit: (identifier: string, limit: number) => Promise<boolean>;
   RESEND_KEY: string;
+  /**
+   * Kirim email dari katalog Email CRM lewat Resend (v2.18.3). Opsional supaya
+   * modul aksi yang diuji di vitest tidak perlu mengimpor `npm:` — dispatcher
+   * (index.ts) yang menyambungkannya ke `_shared/emailNotify.ts`.
+   */
+  sendCatalogEmail?: (o: {
+    key: string;
+    to: string;
+    vars: Record<string, string>;
+    idempotencyKey?: string;
+  }) => Promise<{ ok: boolean; skipped?: string; error?: string }>;
 }
 
 export interface ActionResult {

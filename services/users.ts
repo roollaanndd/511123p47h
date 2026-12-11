@@ -238,13 +238,15 @@ export interface CreateInternalUserInput {
 
 export async function createInternalUser(
   input: CreateInternalUserInput,
-): Promise<{ user?: SpUser; tempPassword?: string | null; mode?: string; error?: string }> {
+): Promise<{ user?: SpUser; tempPassword?: string | null; mode?: string; welcomeEmail?: string; error?: string }> {
   const res = await callGateway('admin_create_internal_user', input as unknown as Record<string, unknown>);
   if (res.error) return { error: res.error };
   return {
     user: res.data as SpUser,
     tempPassword: (res.temp_password as string | null) ?? null,
     mode: res.mode as string | undefined,
+    // v2.18.3 — status email sambutan admin perusahaan asuransi.
+    welcomeEmail: res.welcome_email as string | undefined,
   };
 }
 

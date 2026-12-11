@@ -23,6 +23,7 @@ import { sanitizeReferralCode, pickUplineMatch, generateUniqueUserCode } from '.
 import { logB2BActivity } from '../../_shared/b2bActivityLog.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { generateRecoveryLink, sendRecoveryEmail, type MailOutcome } from './passwordReset.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Per-kapabilitas, bukan `caller.isAdmin`. ADMIN_ROLES di index.ts memuat
@@ -31,12 +32,21 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // FINANCE_ROLES: begitu satu aksi digerbang `isAdmin`, gerbangnya hilang.
 const CAN_MANAGE_MITRA_ACCOUNT = ['MASTER_ADMIN', 'ADMIN'];
 const CAN_SET_MITRA_PASSWORD = ['MASTER_ADMIN'];
+// v2.18.3 — akun internal non-admin yang kata sandinya boleh disetel ulang
+// dari panel. ADMIN/MASTER_ADMIN sengaja tidak termasuk: menyetel ulang sandi
+// sesama admin adalah jalan pengambilalihan akun.
+const RESETTABLE_INTERNAL_ROLES = ['INSURANCE_ADMIN', 'OPERATOR', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 // v2.9.17 — kelola pengguna B2B. Hard delete sengaja lebih sempit: menghapus
 // akun korporat bisa menghanguskan batch polis lewat FK ON DELETE CASCADE.
 const CAN_MANAGE_B2B_USER = ['MASTER_ADMIN', 'ADMIN'];
 const CAN_HARD_DELETE_B2B_USER = ['MASTER_ADMIN'];
 
 const APP_ORIGIN = 'https://myinsurepath.com';
+
+function firstName(full: unknown, fallback = 'Kak'): string {
+  const n = String(full ?? '').trim().split(/\s+/)[0] ?? '';
+  return n.slice(0, 40) || fallback;
+}
 // AuthGate memakai `?reset=1` untuk tetap di formulir setel ulang alih-alih
 // menyelesaikan sesi pemulihan sebagai login biasa (components/AuthGate.tsx).
 const RESET_REDIRECT = `${APP_ORIGIN}?reset=1`;
@@ -852,10 +862,26 @@ export async function handleMitraAccountsAction(
         `Mode: ${mode === 'password' ? 'kata sandi manual' : 'email undangan'}`,
       );
 
+      // v2.18.3 — admin perusahaan asuransi selalu menerima email sambutan
+      // lewat Resend, termasuk pada mode kata sandi manual (yang sebelumnya
+      // tidak mengirim apa pun). Isinya tautan atur kata sandi milik sendiri;
+      // kata sandi manual tidak pernah ditulis ke email.
+      let welcomeEmail: MailOutcome | 'not_applicable' = 'not_applicable';
+      if (role === 'INSURANCE_ADMIN') {
+        welcomeEmail = await sendRecoveryEmail(ctx, {
+          email,
+          key: 'welcome-insurance-admin',
+          linkVar: 'setup_url',
+          vars: { nama: firstName(name), email, login_url: `${APP_ORIGIN}/admin` },
+          idempotencyKey: `welcome-insurance-admin:${profile.id}`,
+        });
+      }
+
       return json({
         data: profile,
         mode,
         temp_password: mode === 'password' ? manualPassword : null,
+        welcome_email: welcomeEmail,
       });
     }
 
@@ -870,10 +896,38 @@ export async function handleMitraAccountsAction(
         .select('id, email, name, role').eq('id', String(params.user_id)).maybeSingle();
       if (targetErr) { const _err = safeError(targetErr); return json(_err.body, _err.status); }
       if (!target) return json({ error: 'Mitra tidak ditemukan' }, 404);
-      // Aksi ini hidup di layar Manajemen Mitra; membiarkannya menyentuh
-      // MASTER_ADMIN atau ADMIN lain menjadikannya alat pengambilalihan akun.
-      if (target.role !== 'AGENT') {
-        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT)', code: 'NOT_AN_AGENT' }, 400);
+      // Membiarkan aksi ini menyentuh MASTER_ADMIN atau ADMIN lain
+      // menjadikannya alat pengambilalihan akun. v2.18.3: akun internal
+      // non-admin (mis. INSURANCE_ADMIN) kini ikut, karena sebelumnya tidak
+      // ada jalan sama sekali untuk memulihkan sandi mereka.
+      if (target.role !== 'AGENT' && !RESETTABLE_INTERNAL_ROLES.includes(String(target.role))) {
+        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT) dan akun internal non-admin', code: 'NOT_AN_AGENT' }, 400);
+      }
+
+      // v2.18.3 — kirim lewat Resend. `/auth/v1/recover` memakai SMTP Supabase
+      // Auth yang tidak andal (audit email 11 Des 2026: surat tidak sampai).
+      // SATU tautan dibuat: membuat tautan kedua untuk MASTER_ADMIN akan
+      // membatalkan tautan yang baru dikirim lewat email.
+      if (ctx.sendCatalogEmail) {
+        const link = await generateRecoveryLink(db, String(target.email));
+        if (!link) {
+          return json({
+            error: 'Pengguna ini belum punya akun login (hanya baris profil).',
+            code: 'NO_AUTH_USER',
+          }, 409);
+        }
+        const sent = await ctx.sendCatalogEmail({
+          key: 'password-reset',
+          to: String(target.email),
+          vars: { nama: firstName(target.name), reset_url: link },
+        });
+        if (!sent.ok && caller.role !== 'MASTER_ADMIN') {
+          return json({ error: 'Email setel ulang belum terkirim. Coba lagi sebentar lagi.' }, 502);
+        }
+        return json({
+          data: { email: target.email, name: target.name, email_sent: sent.ok },
+          recovery_link: caller.role === 'MASTER_ADMIN' ? link : null,
+        });
       }
 
       // GoTrue /auth/v1/recover adalah satu-satunya panggilan yang benar-benar
@@ -935,8 +989,9 @@ export async function handleMitraAccountsAction(
       // v2.8.8 — klien korporat ikut didukung: MASTER_ADMIN bisa menyetel
       // ulang kata sandi B2B_CLIENT secara manual, dan sandi itu berlaku
       // permanen (tanpa wajib ganti) kecuali diminta eksplisit.
-      if (target.role !== 'AGENT' && target.role !== 'B2B_CLIENT') {
-        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT) atau klien korporat (B2B_CLIENT)', code: 'NOT_AN_AGENT' }, 400);
+      if (target.role !== 'AGENT' && target.role !== 'B2B_CLIENT'
+          && !RESETTABLE_INTERNAL_ROLES.includes(String(target.role))) {
+        return json({ error: 'Aksi ini hanya untuk akun mitra, klien korporat, atau akun internal non-admin', code: 'NOT_AN_AGENT' }, 400);
       }
 
       // Kata sandi kustom opsional — tanpa parameter, generator sementara

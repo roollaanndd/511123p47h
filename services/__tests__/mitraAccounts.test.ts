@@ -307,6 +307,85 @@ describe('admin_send_mitra_reset', () => {
   });
 });
 
+describe('v2.18.3 — reset & sambutan lewat Resend', () => {
+  const INS = { id: 'ins-1', email: 'ilham@asuransi.co.id', name: 'Ilham Rizki', role: 'INSURANCE_ADMIN' };
+  const withMail = (ctx: any, ok = true) => {
+    ctx.sendCatalogEmail = vi.fn(async () => ({ ok }));
+    return ctx.sendCatalogEmail as ReturnType<typeof vi.fn>;
+  };
+
+  it('ADMIN bisa mengirim reset ke INSURANCE_ADMIN; SATU tautan, dikirim lewat katalog', async () => {
+    const { db, ctx } = makeCtx('ADMIN', { user_id: 'ins-1' }, { byId: INS });
+    const send = withMail(ctx);
+    const res = await handleMitraAccountsAction('admin_send_mitra_reset', ctx);
+    expect(res?.status).toBe(200);
+    expect(db.authCalls.filter(c => c.fn === 'generateLink')).toHaveLength(1);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'password-reset', to: 'ilham@asuransi.co.id',
+      vars: expect.objectContaining({ nama: 'Ilham', reset_url: 'https://auth.example/recover#token' }),
+    }));
+    // Tautan pemulihan setara akses penuh: ADMIN tidak menerimanya.
+    expect((res?.body as Row).recovery_link).toBeNull();
+  });
+
+  it('MASTER_ADMIN menerima tautan yang SAMA dengan yang dikirim (bukan tautan kedua)', async () => {
+    const { db, ctx } = makeCtx('MASTER_ADMIN', { user_id: 'ins-1' }, { byId: INS });
+    withMail(ctx);
+    const res = await handleMitraAccountsAction('admin_send_mitra_reset', ctx);
+    expect(db.authCalls.filter(c => c.fn === 'generateLink')).toHaveLength(1);
+    expect((res?.body as Row).recovery_link).toBe('https://auth.example/recover#token');
+  });
+
+  it('gagal kirim → 502 untuk ADMIN (bukan sukses palsu)', async () => {
+    const { ctx } = makeCtx('ADMIN', { user_id: 'ins-1' }, { byId: INS });
+    withMail(ctx, false);
+    const res = await handleMitraAccountsAction('admin_send_mitra_reset', ctx);
+    expect(res?.status).toBe(502);
+  });
+
+  it('tetap menolak reset ke ADMIN/MASTER_ADMIN lain', async () => {
+    for (const role of ['ADMIN', 'MASTER_ADMIN']) {
+      const { db, ctx } = makeCtx('MASTER_ADMIN', { user_id: 'x' }, { byId: { ...INS, role } });
+      withMail(ctx);
+      const res = await handleMitraAccountsAction('admin_send_mitra_reset', ctx);
+      expect(res?.status).toBe(400);
+      expect(db.authCalls).toHaveLength(0);
+    }
+  });
+
+  it('MASTER_ADMIN bisa menyetel kata sandi sementara INSURANCE_ADMIN', async () => {
+    const { ctx } = makeCtx('MASTER_ADMIN', { user_id: 'ins-1' }, { byId: INS });
+    const res = await handleMitraAccountsAction('admin_set_mitra_temp_password', ctx);
+    expect(res?.status).toBe(200);
+  });
+
+  it('INSURANCE_ADMIN baru (mode kata sandi) tetap menerima email sambutan khusus asuransi', async () => {
+    const { ctx } = makeCtx('MASTER_ADMIN', {
+      name: 'Ilham Rizki', email: 'ilham@asuransi.co.id', role: 'INSURANCE_ADMIN',
+      mode: 'password', password: 'Rahasia-Kuat-123',
+    });
+    const send = withMail(ctx);
+    const res = await handleMitraAccountsAction('admin_create_internal_user', ctx);
+    expect(res?.status).toBe(200);
+    expect((res?.body as Row).welcome_email).toBe('sent');
+    const arg = send.mock.calls[0][0];
+    expect(arg.key).toBe('welcome-insurance-admin');
+    expect(arg.vars.setup_url).toBe('https://auth.example/recover#token');
+    // Kata sandi manual tidak pernah ditulis ke email.
+    expect(JSON.stringify(arg)).not.toContain('Rahasia-Kuat-123');
+  });
+
+  it('peran internal lain (OPERATOR) tidak menerima sambutan asuransi', async () => {
+    const { ctx } = makeCtx('MASTER_ADMIN', {
+      name: 'Op', email: 'op@surepath.id', role: 'OPERATOR', mode: 'password', password: 'Rahasia-Kuat-123',
+    });
+    const send = withMail(ctx);
+    const res = await handleMitraAccountsAction('admin_create_internal_user', ctx);
+    expect((res?.body as Row).welcome_email).toBe('not_applicable');
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
 describe('aksi di luar modul ini', () => {
   it('diteruskan ke modul berikutnya, bukan dijawab', async () => {
     const { ctx } = makeCtx('MASTER_ADMIN');
