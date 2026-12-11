@@ -91,6 +91,7 @@ export const FLOW_FROM: Record<string, string> = {
   'insurer-email': 'SurePath Polis <policies@myinsurepath.com>',
   'daily-report': 'SurePath Notifikasi <notifications@myinsurepath.com>',
   'welcome': 'SurePath <welcome@myinsurepath.com>',
+  'password-reset': 'SurePath Keamanan <security@myinsurepath.com>',
   // v2.11.0 (Email CRM): polis/pembayaran untuk nasabah & mitra, pengumuman.
   'policies': 'SurePath Polis <policies@myinsurepath.com>',
   'notifications': 'SurePath Notifikasi <notifications@myinsurepath.com>',

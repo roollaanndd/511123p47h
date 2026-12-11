@@ -1,0 +1,120 @@
+// passwordReset.ts — tautan atur/atur-ulang kata sandi lewat Resend (v2.18.3).
+//
+// KENAPA ADA
+// `supabase.auth.resetPasswordForEmail` dan `/auth/v1/recover` mengirim surat
+// lewat SMTP Supabase Auth, yang di proyek ini BUKAN Resend (pengiriman bawaan
+// Supabase: ±2 email/jam dan tidak andal ke alamat di luar tim). Audit email
+// 11 Des 2026 menemukan permintaan reset tidak pernah sampai. Modul ini
+// membuat tautan pemulihan dengan `auth.admin.generateLink` (tidak mengirim
+// apa pun) lalu mengirimnya sendiri lewat katalog Email CRM (`password-reset`).
+//
+//   request_password_reset { email }  (PUBLIK) → selalu { sent: true }
+//
+// Keamanan:
+//  - Tidak membocorkan apakah email terdaftar: respons dan lantai waktu sama.
+//  - Tautan hanya dikirim ke alamat pemilik akun; tidak pernah dikembalikan
+//    ke pemanggil publik.
+//  - Batas: 10 permintaan/jam per IP dan 3/jam per email.
+//
+// Modul ini sengaja bebas impor `npm:` supaya bisa diuji di vitest; pengiriman
+// email lewat `ctx.sendCatalogEmail` yang disambungkan dispatcher.
+
+import type { GatewayContext, ActionResult } from './types.ts';
+
+const json = (body: unknown, status = 200): ActionResult => ({ status, body });
+
+export const APP_ORIGIN = 'https://myinsurepath.com';
+export const RESET_REDIRECT = `${APP_ORIGIN}?reset=1`;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN_RESPONSE_MS = 900;
+
+async function sha256Hex(s: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function firstName(full: unknown, fallback = 'Kak'): string {
+  const n = String(full ?? '').trim().split(/\s+/)[0] ?? '';
+  return n.slice(0, 40) || fallback;
+}
+
+/** Tautan pemulihan dari GoTrue tanpa mengirim surat apa pun. Null bila akun auth tidak ada. */
+export async function generateRecoveryLink(db: any, email: string): Promise<string | null> {
+  try {
+    const { data, error } = await db.auth.admin.generateLink({
+      type: 'recovery',
+      email,
+      options: { redirectTo: RESET_REDIRECT },
+    });
+    if (error) return null;
+    return (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export type MailOutcome = 'sent' | 'failed' | 'no_auth_user' | 'unavailable';
+
+/**
+ * Buat tautan pemulihan lalu kirim lewat template katalog. `linkVar` adalah
+ * nama variabel template yang menampung tautan (`reset_url` / `setup_url`).
+ */
+export async function sendRecoveryEmail(
+  ctx: Pick<GatewayContext, 'db' | 'sendCatalogEmail'>,
+  o: { email: string; key: string; linkVar: string; vars: Record<string, string>; idempotencyKey?: string },
+): Promise<MailOutcome> {
+  if (!ctx.sendCatalogEmail) return 'unavailable';
+  const link = await generateRecoveryLink(ctx.db, o.email);
+  if (!link) return 'no_auth_user';
+  const res = await ctx.sendCatalogEmail({
+    key: o.key,
+    to: o.email,
+    vars: { ...o.vars, [o.linkVar]: link },
+    idempotencyKey: o.idempotencyKey,
+  });
+  return res.ok ? 'sent' : 'failed';
+}
+
+export async function handlePasswordResetAction(
+  action: string,
+  ctx: GatewayContext,
+): Promise<ActionResult | null> {
+  if (action !== 'request_password_reset') return null;
+
+  const started = Date.now();
+  const pad = async () => {
+    const left = MIN_RESPONSE_MS - (Date.now() - started);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+  };
+
+  const email = String(ctx.params.email ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return json({ error: 'Masukkan alamat email yang valid.' }, 400);
+  }
+  if (ctx.reqIp && !(await ctx.checkRateLimit(`pwreset-ip:${ctx.reqIp}`, 10))) {
+    return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+  }
+  const emailKey = await sha256Hex(email);
+  if (!(await ctx.checkRateLimit(`pwreset-email:${emailKey}`, 3))) {
+    return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+  }
+
+  try {
+    const { data: profile } = await ctx.db.from('sp_users')
+      .select('name').eq('email', email).maybeSingle();
+    const outcome = await sendRecoveryEmail(ctx, {
+      email,
+      key: 'password-reset',
+      linkVar: 'reset_url',
+      vars: { nama: firstName(profile?.name) },
+    });
+    if (outcome === 'failed' || outcome === 'unavailable') {
+      console.error('[password-reset] kirim gagal', outcome);
+    }
+  } catch (err) {
+    console.error('[password-reset] gagal', (err as { message?: string })?.message?.slice(0, 120));
+  }
+
+  await pad();
+  return json({ data: { sent: true } });
+}

@@ -16,7 +16,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Spinner, AnimatedCheck, useShake } from '../ui';
 import { ArrowRight, AlertCircle, Mail, Lock, CheckCircle2, Building2, Files, FileCheck, Activity, Sparkle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
-import { supabase } from '../../services/db';
+import { supabase, callPublicGateway } from '../../services/db';
 import { fetchMyProfileForLogin } from '../../services/users';
 import { B2B_LOGIN_MAX_ATTEMPTS, getLoginCooldownRemaining } from '../../services/b2bSecurity';
 import { UserRole } from '../../types';
@@ -131,9 +131,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       // changed before the account is usable. Point to the existing reset
       // flow rather than rebuilding it here.
       if (data.user.user_metadata?.must_change_password === true) {
-        await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}?reset=1`,
-        });
+        await callPublicGateway('request_password_reset', { email: email.trim() });
         setError('Kata sandi Anda disetel oleh admin. Kami mengirim link untuk membuat kata sandi baru — cek email Anda.');
         await supabase.auth.signOut();
         setLoading(false);
@@ -178,11 +176,10 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
     if (!email.trim()) { setError('Masukkan email Anda dulu.'); return; }
     setLoading(true);
     setError(null);
-    const { error: e2 } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}?reset=1`,
-    });
+    // v2.18.3 — lewat gateway (Resend); SMTP Supabase Auth tidak andal.
+    const { error: e2 } = await callPublicGateway('request_password_reset', { email: email.trim() });
     setLoading(false);
-    if (e2) { setError(e2.message); return; }
+    if (e2) { setError(e2); return; }
     setMode('FORGOT_SENT');
   };
 

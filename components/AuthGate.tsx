@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SurePathLogo } from './Navbar';
 import { Language, UserRole } from '../types';
 import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
-import { callGateway } from '../services/db';
+import { callGateway, callPublicGateway } from '../services/db';
 import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
@@ -414,10 +414,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // ── Forgot password ───────────────────────────────────────────────────────
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setError(null);
-    const { error: e2 } = await supabase.auth.resetPasswordForEmail(formData.email, {
-      redirectTo: `${window.location.origin}?reset=1`,
-    });
-    if (e2) { setError(e2.message); setLoading(false); return; }
+    // v2.18.3 — lewat gateway (Resend), bukan resetPasswordForEmail: SMTP
+    // bawaan Supabase Auth tidak mengirimkan surat reset dengan andal.
+    const { error: e2 } = await callPublicGateway('request_password_reset', { email: formData.email.trim() });
+    if (e2) { setError(e2); setLoading(false); return; }
     setMode('FORGOT_SENT'); setLoading(false);
   };
 
