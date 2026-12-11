@@ -568,7 +568,7 @@
   width: auto;
   flex: 1 1 auto;
   min-width: 0;
-  touch-action: pan-x pinch-zoom;
+  touch-action: pan-x;
   transition: padding 0.32s var(--ag-ease), border-radius 0.32s var(--ag-ease);
 }
 .ag-dock__item { transition: color 0.25s var(--ag-ease), height 0.32s var(--ag-ease), gap 0.32s var(--ag-ease); }
@@ -634,7 +634,7 @@
   backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgba(15, 23, 42, 0.08);
   box-shadow: 0 30px 64px -24px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 .dark .ag-dock-sheet {
   background: var(--spc-glass-strong);

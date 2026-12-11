@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, X, CheckCircle2, Copy, Check, MoreVertical, Plus, MonitorDown } from 'lucide-react';
+import { Download, X, CheckCircle2, Copy, Check, MoreVertical, Plus, MonitorDown, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { APP_VERSION } from '../../src/version';
 import { usePwaInstall, promptInstall, isAndroid } from '../../services/pwaInstall';
+import { iosShareIsInMoreMenu } from '../../services/agentInstall';
+import InstallArt, { type InstallArtName } from './InstallArt';
 
 // ─── Install sheet ───────────────────────────────────────────────────────────
 //
@@ -32,17 +34,27 @@ interface Props {
   onClose: () => void;
   /** Called after a successful install so the host can hide its install button. */
   onInstalled?: () => void;
+  /**
+   * 'agent' = Apps Mitra: manfaat untuk mitra, nama aplikasi "SurePath Mitra",
+   * dan langkah terakhir yang mengingatkan untuk masuk sekali lagi di aplikasi.
+   * Default 'general' mempertahankan perilaku lama untuk situs dan portal lain
+   * (daftar langkah ringkas tanpa ilustrasi).
+   */
+  audience?: 'general' | 'agent';
 }
 
-type Step = { icon: React.ReactNode; text: string };
+type Step = { icon: React.ReactNode; text: string; art?: InstallArtName; hint?: string; final?: boolean };
 
-const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
+const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience = 'general' }) => {
+  const isAgent = audience === 'agent';
+  const appName = isAgent ? 'SurePath Mitra' : 'SurePath';
   const en = String(lang).toUpperCase() === 'EN';
   const t = (id: string, enStr: string) => (en ? enStr : id);
 
   const { method: liveMethod } = usePwaInstall();
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [stepIdx, setStepIdx] = useState(0);
 
   // promptInstall() releases the event the instant it is used, which flips
   // liveMethod from 'native' to 'browser-menu' while the browser's own dialog
@@ -63,6 +75,15 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
     onClose();
   };
 
+  // Fokus masuk ke lembar saat terbuka (lembar Apps Mitra bisa muncul sendiri),
+  // dan kembali ke pemicunya saat ditutup.
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => { try { prev?.focus?.({ preventScroll: true }); } catch { /* elemen sudah hilang */ } };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -77,11 +98,27 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
     } catch { /* clipboard blocked — the URL is on screen anyway */ }
   };
 
-  const benefits = [
+  const benefits = isAgent ? [
+    t('Buka Apps Mitra sekali ketuk, tanpa mencari tautan', 'Open the partner app in one tap, no link hunting'),
+    t('Layar penuh, lebih cepat & hemat kuota', 'Full screen, faster & lighter on data'),
+    t('Notifikasi komisi dan status polis nasabah', 'Commission & client policy notifications'),
+  ] : [
     t('Buka sekali ketuk dari layar utama', 'One-tap access from your home screen'),
     t('Lebih cepat & hemat kuota — bisa offline', 'Faster & lighter — works offline'),
     t('Notifikasi status klaim & polis', 'Claim & policy status notifications'),
   ];
+
+  // Langkah penutup yang sama untuk semua cara pasang: cari ikonnya. Untuk
+  // mitra di iOS juga jujur soal login ulang — aplikasi dari Safari punya
+  // penyimpanan sendiri, jadi sesi di tab ini tidak ikut terbawa.
+  const finalStep = (iosLogin: boolean): Step => ({
+    final: true,
+    icon: <Smartphone size={15} />,
+    art: 'home',
+    text: t(`Buka ${appName} dari layar utama HP Anda`, `Open ${appName} from your home screen`),
+    hint: iosLogin && isAgent ? t('Masuk sekali lagi di aplikasinya — setelah itu tidak perlu lagi.', 'Sign in once more inside the app — only this once.') : undefined,
+  });
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent || '';
 
   // ─── Per-method guidance ───────────────────────────────────────────────────
   let steps: Step[] = [];
@@ -89,24 +126,33 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
 
   if (method === 'ios-safari') {
     heading = t('Pasang di iPhone / iPad', 'Install on iPhone / iPad');
+    const safari26 = iosShareIsInMoreMenu(ua);
     steps = [
-      { icon: <IosShareIcon />, text: t('Ketuk tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
-      { icon: <Plus size={15} />, text: t('Gulir, lalu pilih "Tambahkan ke Layar Utama"', 'Scroll and choose “Add to Home Screen”') },
-      { icon: <Check size={15} />, text: t('Ketuk "Tambahkan" — SurePath muncul seperti aplikasi biasa', 'Tap “Add” — SurePath appears like any other app') },
+      safari26
+        ? { icon: <MoreVertical size={15} />, art: 'ios-more', text: t('Ketuk ⋯ di kanan bawah Safari, lalu pilih Bagikan', 'Tap ⋯ at the bottom right of Safari, then Share') }
+        : { icon: <IosShareIcon />, art: 'ios-share', text: t('Ketuk tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
+      { icon: <Plus size={15} />, art: 'ios-add', text: t('Gulir, lalu pilih "Tambahkan ke Layar Utama"', 'Scroll and choose “Add to Home Screen”'),
+        hint: safari26 ? t('Tidak terlihat? Ketuk "Lainnya" di lembar Bagikan.', 'Not there? Tap “More” in the Share sheet.') : undefined },
+      { icon: <Check size={15} />, art: safari26 ? 'ios-confirm' : 'ios-confirm-legacy',
+        text: safari26
+          ? t('Biarkan "Buka sebagai Apl Web" menyala, lalu ketuk Tambah', 'Keep “Open as Web App” on, then tap Add')
+          : t('Ketuk "Tambah" di pojok kanan atas', 'Tap “Add” at the top right') },
+      finalStep(true),
     ];
   } else if (method === 'ios-in-app') {
     heading = t('Buka dulu di browser', 'Open in a browser first');
     steps = [
-      { icon: <MoreVertical size={15} />, text: t('Ketuk menu ⋯ di pojok layar', 'Tap the ⋯ menu in the corner') },
-      { icon: <MonitorDown size={15} />, text: t('Pilih "Buka di Safari" atau "Buka di Chrome"', 'Choose “Open in Safari” or “Open in Chrome”') },
-      { icon: <Download size={15} />, text: t('Ketuk tombol Pasang lagi dari sana', 'Tap Install again from there') },
+      { icon: <MoreVertical size={15} />, art: 'in-app', text: t('Ketuk menu ⋯ di pojok, pilih "Buka di browser"', 'Tap the ⋯ menu, choose “Open in browser”'),
+        hint: t('Atau salin tautan di bawah dan tempel di Chrome / Safari.', 'Or copy the link below and paste it into Chrome / Safari.') },
+      { icon: <Download size={15} />, art: isAndroid() ? 'android-dialog' : 'ios-add', text: t('Dari browser itu, ketuk Pasang lagi', 'From that browser, tap Install again') },
     ];
   } else if (method === 'browser-menu' && isAndroid()) {
     heading = t('Pasang di Android', 'Install on Android');
     steps = [
-      { icon: <MoreVertical size={15} />, text: t('Ketuk menu ⋮ di pojok kanan atas Chrome', 'Tap the ⋮ menu at the top right of Chrome') },
-      { icon: <Download size={15} />, text: t('Pilih "Instal aplikasi" (bukan "Tambahkan ke layar utama")', 'Choose “Install app” (not “Add to Home screen”)') },
-      { icon: <Check size={15} />, text: t('Ketuk "Instal" — selesai', 'Tap “Install” — done') },
+      { icon: <MoreVertical size={15} />, art: 'android-menu', text: t('Ketuk ⋮ di kanan atas Chrome, pilih "Instal aplikasi"', 'Tap ⋮ at the top right of Chrome, choose “Install app”'),
+        hint: t('Bukan "Tambahkan ke layar utama" — itu hanya pintasan.', 'Not “Add to Home screen” — that is only a shortcut.') },
+      { icon: <Check size={15} />, art: 'android-dialog', text: t('Ketuk "Instal" di jendela yang muncul', 'Tap “Install” in the dialog') },
+      finalStep(false),
     ];
   } else if (method === 'browser-menu') {
     heading = t('Pasang di komputer', 'Install on desktop');
@@ -123,6 +169,18 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
     ];
   }
 
+  // Langkah bergambar saat ini khusus Apps Mitra. Audiens umum (situs,
+  // navbar portal) mempertahankan daftar ringkas lama: tanpa gambar, tanpa
+  // langkah penutup, dan tombol "Salin Tautan" tetap utama.
+  if (!isAgent) steps = steps.filter(s => !s.final).map(({ art: _art, hint: _hint, ...rest }) => rest);
+
+  // Langkah bergambar (ponsel): satu langkah per layar. Desktop/unsupported
+  // tetap daftar ringkas — tidak ada ilustrasi yang cocok untuk semua browser.
+  const illustrated = steps.length > 0 && steps.every(s => !!s.art);
+  const safeIdx = Math.min(stepIdx, Math.max(0, steps.length - 1));
+  const current = steps[safeIdx] ?? steps[0];
+  const lastStep = safeIdx >= steps.length - 1;
+
   // Portalled to <body>: the portal navbar sets `backdrop-blur`, and any
   // backdrop-filter makes its element a containing block for position:fixed
   // descendants — the sheet would otherwise be clipped to the 96px navbar.
@@ -133,7 +191,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={t('Pasang aplikasi SurePath', 'Install the SurePath app')}
+      aria-label={t(`Pasang aplikasi ${appName}`, `Install the ${appName} app`)}
     >
       <style>{`@keyframes sp-ias-up { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       <div
@@ -144,6 +202,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
         {/* Header */}
         <div className="relative px-6 pt-7 pb-4 text-center">
           <button
+            ref={closeRef}
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-emerald-900/10 flex items-center justify-center active:scale-95 transition-transform"
             aria-label={t('Tutup', 'Close')}
@@ -153,7 +212,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
           <div className="w-16 h-16 mx-auto rounded-[1.4rem] bg-white shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/20 flex items-center justify-center mb-3">
             <img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-11 h-12 object-contain" />
           </div>
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-ds-green mb-1">SurePath</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-ds-green mb-1">{appName}</p>
           <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
             {method === 'native' ? t('Pasang Aplikasinya', 'Install the App') : heading}
           </h3>
@@ -162,6 +221,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
 
         {method === 'native' ? (
           <>
+            {isAgent && (
+              <div className="px-6 pb-3">
+                <InstallArt appName={appName} name="home" className="block w-full h-auto max-h-[9.5rem] rounded-2xl" />
+              </div>
+            )}
             <div className="px-6 pb-2 space-y-2">
               {benefits.map(b => (
                 <div key={b} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/15">
@@ -188,6 +252,78 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled }) => {
               >
                 {t('Nanti', 'Later')}
               </button>
+            </div>
+          </>
+        ) : illustrated ? (
+          <>
+            {/* Satu langkah per layar, dengan gambar bagian layar yang diketuk. */}
+            <div className="px-6 pb-1">
+              <div className="rounded-2xl overflow-hidden bg-emerald-500/[0.06] border border-emerald-500/15">
+                <InstallArt key={current.art} appName={appName} name={current.art as InstallArtName} className="block w-full h-auto max-h-[11rem]" />
+              </div>
+              <div className="mt-3 flex items-start gap-3 min-h-[3.75rem]" aria-live="polite">
+                <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">
+                  {safeIdx + 1}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">{current.text}</p>
+                  {current.hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-snug">{current.hint}</p>}
+                </div>
+              </div>
+              <div className="mt-1 flex justify-center">
+                {steps.map((s, i) => (
+                  <button
+                    key={s.text}
+                    type="button"
+                    aria-current={i === safeIdx ? 'step' : undefined}
+                    aria-label={`${t('Langkah', 'Step')} ${i + 1} ${t('dari', 'of')} ${steps.length}`}
+                    onClick={() => setStepIdx(i)}
+                    className="grid h-7 place-items-center px-1"
+                  >
+                    <span className={`block h-2 rounded-full transition-all ${i === safeIdx ? 'w-6 bg-emerald-600' : 'w-2 bg-emerald-900/15 dark:bg-white/20'}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="p-6 pt-4 flex gap-2.5">
+              {safeIdx > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setStepIdx(i => Math.max(0, i - 1))}
+                  aria-label={t('Langkah sebelumnya', 'Previous step')}
+                  className="flex items-center justify-center w-12 rounded-2xl text-slate-500 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+              ) : (method === 'ios-in-app') ? (
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  className="flex items-center justify-center gap-1.5 px-4 rounded-2xl font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 active:scale-[0.98] transition-transform"
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? t('Tersalin', 'Copied') : t('Salin tautan', 'Copy link')}
+                </button>
+              ) : null}
+              {lastStep ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white tracking-wide active:scale-[0.98] transition-transform"
+                  style={{ background: 'linear-gradient(135deg, #187038, #0F4724)' }}
+                >
+                  <Check size={16} /> {t('Mengerti', 'Got it')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStepIdx(i => Math.min(steps.length - 1, i + 1))}
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white tracking-wide active:scale-[0.98] transition-transform"
+                  style={{ background: 'linear-gradient(135deg, #187038, #0F4724)' }}
+                >
+                  {t('Lanjut', 'Next')} <ChevronRight size={16} />
+                </button>
+              )}
             </div>
           </>
         ) : (

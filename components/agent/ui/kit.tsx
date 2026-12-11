@@ -84,7 +84,7 @@ export const AgPageHeader: React.FC<{
   onBack?: () => void;
   backLabel?: string;
 }> = ({ title, subtitle, icon, managedId, action, onBack, backLabel = 'Kembali' }) => (
-  <header className="ag-rise flex items-center gap-3 px-5 pb-4 pt-5">
+  <header className="ag-rise flex items-center gap-3 px-4 pb-4 pt-5">
     {onBack ? (
       <button type="button" onClick={onBack} aria-label={backLabel} className="ag-iconbtn ag-press shrink-0">
         <AgIcon name="back" size={20} strokeWidth={2} />
@@ -300,7 +300,7 @@ export const AgBottomSheet: React.FC<{
               <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20" />
             </div>
             {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-3 px-6 pt-2 pb-3 shrink-0">
+              <div className="flex items-start justify-between gap-3 px-5 pt-2 pb-3 shrink-0">
                 <div className="min-w-0">
                   {title && <h3 className="text-base font-bold truncate" style={{ color: 'var(--ag-ink)' }}>{title}</h3>}
                   {subtitle && <p className="ag-caption mt-0.5 truncate">{subtitle}</p>}
@@ -315,7 +315,7 @@ export const AgBottomSheet: React.FC<{
                 </button>
               </div>
             )}
-            <div className="overflow-y-auto px-6 pb-9 pt-1">{children}</div>
+            <div className="overflow-y-auto px-5 pb-9 pt-1">{children}</div>
           </motion.div>
         </div>
       )}
@@ -341,7 +341,7 @@ export const AgSearchInput: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-sm outline-none transition-all"
+      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-base outline-none transition-all"
       style={{
         background: 'var(--ag-glass-strong)',
         border: '1px solid var(--ag-hairline)',
@@ -447,7 +447,7 @@ export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSPropert
 
 /** Kerangka Beranda: bentuknya mengikuti layar yang akan muncul. */
 export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => (
-  <div role="status" aria-label={label} className="space-y-5 px-5 pt-5">
+  <div role="status" aria-label={label} className="space-y-5 px-4 pt-5">
     <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 30 }} />
     <div className="grid grid-cols-4 gap-3">
       {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 20 }} />)}

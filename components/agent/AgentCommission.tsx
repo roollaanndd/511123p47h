@@ -149,7 +149,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
     <div className="sp-agent-commission min-h-screen pb-28">
 
       {/* Balance Hero Card — OVO-style high-contrast Wealth Vault card */}
-      <div className="ag-rise mx-4 mt-3 ag-hero ag-hero--ovo p-5 space-y-4">
+      <div className="ag-rise mx-4 mt-4 ag-hero ag-hero--ovo p-5 space-y-4">
         <span className="ag-hero__sheen" aria-hidden="true" />
         <span className="ag-hero__deco" aria-hidden="true" />
         <div className="relative z-10 flex items-end justify-between gap-3">
@@ -185,8 +185,8 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       </div>
 
       {/* Commission Simulator — motivation that is measurable */}
-      <div className="mx-4 mt-3 ag-glass rounded-[1.5rem] p-5">
-        <p className="text-ds-ink2 text-xs font-black uppercase tracking-widest">{t('Commission Simulator', 'Simulator Komisi')}</p>
+      <div className="mx-4 mt-5 ag-glass rounded-[20px] p-4">
+        <p className="text-[0.9375rem] font-bold text-ds-ink">{t('Commission Simulator', 'Simulator Komisi')}</p>
         <p className="text-ds-ink3 text-2xs mt-1 mb-3">
           {histRate !== null
             ? t(`Rate from your history: ${histRate.toFixed(1)}%`, `Rate dari riwayat Anda: ${histRate.toFixed(1)}%`)
@@ -194,62 +194,62 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         </p>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
-            <span className="text-2xs font-black text-ds-ink3 uppercase tracking-widest">{t('Policies / month', 'Polis / bulan')}</span>
+            <span className="text-xs font-semibold text-ds-ink3">{t('Policies / month', 'Polis / bulan')}</span>
             <input
               type="number" min={0} max={200} value={simCount}
               onChange={e => setSimCount(Number(e.target.value))}
-              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               inputMode="numeric"
             />
           </label>
           <label className="block">
-            <span className="text-2xs font-black text-ds-ink3 uppercase tracking-widest">{t('Avg premium', 'Rata-rata premi')}</span>
+            <span className="text-xs font-semibold text-ds-ink3">{t('Avg premium', 'Rata-rata premi')}</span>
             <input
               type="number" min={0} step={500000} value={simPremium}
               onChange={e => setSimPremium(Number(e.target.value))}
-              className="w-full mt-1 h-11 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-sm font-black focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               inputMode="numeric"
             />
           </label>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
-            <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
+            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
             <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.monthlyCommission)}</p>
           </div>
           <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
-            <p className="text-2xs font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
+            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
             <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.yearlyCommission)}</p>
           </div>
         </div>
       </div>
 
       {/* Coins Balance Card */}
-      <div className="mx-4 mt-3 ag-glass rounded-[1.5rem] p-5">
+      <div className="mx-4 mt-5 ag-glass rounded-[20px] p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white rounded-xl flex items-center justify-center" style={{ ['--ic-tint' as string]: 'rgba(245,158,11,0.15)' }}>
               <IcCoin size={22} />
             </div>
-            <p className="text-ds-ink2 text-xs font-black uppercase tracking-widest">{t('SurePath Coins', 'Koin SurePath')}</p>
+            <p className="text-[0.9375rem] font-bold text-ds-ink">{t('SurePath Coins', 'Koin SurePath')}</p>
           </div>
-          <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-2xs font-black text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 uppercase tracking-widest transition-colors">
+          <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 transition-colors">
             {t('History', 'Riwayat')} →
           </button>
         </div>
         <div className="flex items-end gap-3">
           <div>
-            <p className="font-black text-4xl tracking-tighter text-ds-amber">{coinBalance.toLocaleString('id-ID')}</p>
+            <p className="ag-num font-bold text-3xl tracking-tight text-ds-amber">{coinBalance.toLocaleString('id-ID')}</p>
             <p className="text-ds-ink3 text-2xs font-bold mt-0.5">{t('coins', 'koin')} · {formatIDR(coinBalance * 1000)} {t('value', 'nilai')}</p>
           </div>
         </div>
       </div>
 
       {/* Month Stats */}
-      <div className="grid grid-cols-2 gap-3 mx-4 mt-3">
-        <div className="ag-glass rounded-[1.5rem] p-4">
-          <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-1">{t('This Month', 'Bulan Ini')}</p>
-          <p className="font-black text-lg tracking-tight text-ds-ink">{formatIDR(thisMonth)}</p>
+      <div className="grid grid-cols-2 gap-3 mx-4 mt-5">
+        <div className="ag-glass rounded-[20px] p-4">
+          <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('This Month', 'Bulan Ini')}</p>
+          <p className="ag-num font-bold text-lg tracking-tight text-ds-ink">{formatIDR(thisMonth)}</p>
           {monthGrowth !== 0 && (
             <div className={`flex items-center gap-1 mt-1 text-2xs font-black ${monthGrowth > 0 ? 'text-brand-700 dark:text-brand-300' : 'text-ds-red'}`}>
               <TrendingUp size={10} />
@@ -257,9 +257,9 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
             </div>
           )}
         </div>
-        <div className="ag-glass rounded-[1.5rem] p-4">
-          <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-1">{t('Last Month', 'Bulan Lalu')}</p>
-          <p className="font-black text-lg tracking-tight text-ds-ink">{formatIDR(lastMonth)}</p>
+        <div className="ag-glass rounded-[20px] p-4">
+          <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('Last Month', 'Bulan Lalu')}</p>
+          <p className="ag-num font-bold text-lg tracking-tight text-ds-ink">{formatIDR(lastMonth)}</p>
           <p className="text-2xs text-ds-ink3 font-bold mt-1">{paid.filter(c => {
             const d = new Date(c.created_at ?? 0);
             return d >= startOfLastMonth && d < startOfMonth;
@@ -268,7 +268,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       </div>
 
       {/* Animated Filter Tabs */}
-      <div className="px-4 mt-4">
+      <div className="px-4 mt-5">
         <AgSegmentedTabs
           options={tabOptions}
           value={activeTab}
@@ -366,7 +366,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate" style={{ color: 'var(--ag-ink)' }}>{c.client_name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="ag-caption font-bold uppercase">{c.product_type}</span>
+                      <span className="ag-caption font-semibold">{c.product_type}</span>
                       <span className="ag-caption">·</span>
                       <span className="ag-caption">{formatDate(c.created_at)}</span>
                     </div>

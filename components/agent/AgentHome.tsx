@@ -6,6 +6,7 @@ import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { formatIDRCompact } from '../../src/i18n';
 import RenewalAlerts from './RenewalAlerts';
+import { AgentInstallCard } from './AgentInstallNudge';
 import PathyOrb from '../shared/PathyOrb';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
@@ -158,7 +159,7 @@ const AgentHome: React.FC<Props> = ({
   const monthCommission = stats.totalCommissionMonth ?? 0;
 
   return (
-    <div className="space-y-7 pb-6 pt-1">
+    <div className="space-y-6 pb-6 pt-1">
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
@@ -275,6 +276,9 @@ const AgentHome: React.FC<Props> = ({
           </div>
         </AgSection>
       )}
+
+      {/* ── Pasang Apps Mitra (hanya ponsel, hilang setelah terpasang) ───── */}
+      <AgentInstallCard userId={agentId} lang={lang} />
 
       {/* ── Perpanjangan ─────────────────────────────────────────────────── */}
       <div className="ag-rise" style={{ ['--i' as string]: 3 }}>

@@ -211,13 +211,13 @@ const SectionCard: React.FC<{ children: React.ReactNode; className?: string }> =
 );
 
 const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
     {children}
   </label>
 );
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-2 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs sm:text-sm transition';
+  'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition';
 
 const PrimaryBtn: React.FC<{
   children: React.ReactNode;
@@ -229,7 +229,7 @@ const PrimaryBtn: React.FC<{
     type={type}
     onClick={onClick}
     disabled={disabled}
-    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-black uppercase tracking-widest px-5 py-2.5 transition text-xs"
+    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-black px-5 py-2.5 transition text-xs"
   >
     {children}
   </button>
@@ -923,7 +923,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setShowStnkCard(true)}
-              className="shrink-0 rounded-lg border border-brand-300 bg-white px-2.5 py-1 text-2xs font-bold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
+              className="shrink-0 rounded-xl border border-brand-300 bg-white px-2.5 py-1 text-2xs font-bold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
             >
               Pindai STNK
             </button>
@@ -1109,7 +1109,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
-                      className="text-[11px] font-black text-brand-700 dark:text-brand-300 uppercase hover:underline"
+                      className="text-[11px] font-black text-brand-700 dark:text-brand-300 hover:underline"
                     >
                       Pasar Rp {(dbVal / 1_000_000).toFixed(0)}jt
                     </button>
@@ -1322,13 +1322,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 mb-2">
-                  <div className="rounded-lg bg-slate-50 dark:bg-white/5 px-2.5 py-1.5">
+                  <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-2.5 py-1.5">
                     <p className="text-[11px] text-slate-500">Est. premi</p>
                     <p className="text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
                       {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1.5">
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1.5">
                     <p className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1">
                       <Coins size={10} /> Koin
                     </p>
@@ -1378,7 +1378,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         <SectionCard>
           <div className="flex items-center justify-between mb-2.5">
-            <p className="text-2xs font-black uppercase text-slate-500 tracking-wider">Foto Kendaraan</p>
+            <p className="text-2xs font-black text-slate-500">Foto Kendaraan</p>
             <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' : 'bg-slate-100 text-slate-500'}`}>
               {photoCount}/5 foto
             </span>
@@ -1409,9 +1409,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-10">
                           {isLoading && <Loader2 className="w-5 h-5 text-white animate-spin" />}
                           {isInvalid && (
-                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-500/90 rounded-lg">
+                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-500/90 rounded-xl">
                               <AlertTriangle className="w-3.5 h-3.5 text-white" />
-                              <span className="text-[10px] font-black text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
+                              <span className="text-2xs font-black text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
                             </div>
                           )}
                         </div>
@@ -1433,12 +1433,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       >
                         <XCircle className="w-5 h-5" />
                       </button>
-                      <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 text-white rounded text-[10px] font-black uppercase z-10">{slot.label}</div>
+                      <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 text-white rounded-full text-2xs font-black z-10">{slot.label}</div>
                     </>
                   ) : (
                     <label className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer p-2 text-center active:scale-95 transition-transform">
                       <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
-                      <span className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-300 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
+                      <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1489,7 +1489,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div className="flex items-center gap-3">
                 <span className={`text-3xl font-black tabular-nums ${scoreColor}`}>{score}</span>
                 <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-black uppercase ${scoreBadge.cls}`}>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-black ${scoreBadge.cls}`}>
                     {scoreBadge.label}
                   </span>
                   <p className="text-2xs text-slate-400 mt-0.5">Skor Kelayakan Kendaraan</p>
@@ -1516,7 +1516,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     {aiResult.detailedIssues.map((issue, i) => (
                       <div
                         key={i}
-                        className={`flex items-start gap-2 rounded-lg p-2 text-xs ${
+                        className={`flex items-start gap-2 rounded-xl p-2 text-xs ${
                           issue.severity === 'Severe' ? 'bg-rose-50 dark:bg-rose-900/20' :
                           issue.severity === 'Moderate' ? 'bg-amber-50 dark:bg-amber-900/20' :
                           'bg-slate-50 dark:bg-white/5'
@@ -1561,7 +1561,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     : 'Analisa foto AI belum berhasil diproses. Anda dapat mencoba analisa ulang atau lanjut dengan verifikasi manual.'}
                 </p>
                 {(aiUnavailable || aiFailed) && aiResult.error && (
-                  <p role="alert" className="rounded-lg bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
+                  <p role="alert" className="rounded-xl bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
                     {aiResult.error}
                   </p>
                 )}
@@ -1609,7 +1609,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <User size={15} className="text-slate-500 dark:text-slate-400" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              <p className="text-xs font-black text-slate-700 dark:text-slate-200">
                 Data Pemegang Polis
               </p>
             </div>
@@ -1642,7 +1642,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     onClick={() => handleSelectCrmClient(c)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
                   >
-                    <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-[10px] font-black">
+                    <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-2xs font-black">
                       {c.name.charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate max-w-[130px]">{c.name}</span>
@@ -1721,7 +1721,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
           <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
-              <p className="text-2xs font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-2xs font-bold text-slate-400">
                 Total Premi ({todayISO} s/d {oneYearLater})
               </p>
               <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
@@ -1741,11 +1741,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black uppercase text-green-600 dark:text-green-400">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
+              <span className="text-2xs font-black text-green-600 dark:text-green-400">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
               <span className="text-sm font-black text-green-600 dark:text-green-400 tabular-nums">{formatIDR(commAmt)}</span>
             </div>
             <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black uppercase text-ds-amber">Reward Koin</span>
+              <span className="text-2xs font-black text-ds-amber">Reward Koin</span>
               <span className="text-sm font-black text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</span>
             </div>
           </div>
@@ -1753,7 +1753,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* Compact Delivery Options */}
         <SectionCard className="space-y-2.5">
-          <p className="text-2xs font-black uppercase tracking-wider text-slate-500">Pengiriman Polis</p>
+          <p className="text-2xs font-black text-slate-500">Pengiriman Polis</p>
           <div className="grid grid-cols-3 gap-2">
             {([
               { id: 'DIGITAL', label: 'Polis Digital', sub: 'GRATIS', icon: Smartphone },
@@ -1788,7 +1788,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   type="button"
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryRegion(r)}
-                  className={`py-2 rounded-xl border text-2xs font-black uppercase tracking-wider transition ${
+                  className={`py-2 rounded-xl border text-2xs font-black transition ${
                     deliveryRegion === r
                       ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
                       : 'border-slate-200 dark:border-white/10 text-slate-400'
@@ -1911,7 +1911,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </p>
           </div>
           <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-5 py-3">
-            <p className="text-2xs text-slate-400 uppercase tracking-widest">Nomor Order</p>
+            <p className="text-2xs text-slate-400">Nomor Order</p>
             <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{orderNumber}</p>
           </div>
 
@@ -2038,7 +2038,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   };
 
   return (
-    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-3 sm:px-4 pt-3">
+    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-4 pt-3">
       <StepFlowShell
         intentLabel={vehicleType === 'CAR' ? 'Beli Polis · Mobil' : 'Beli Polis · Motor'}
         intentTone="emerald"

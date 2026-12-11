@@ -26,6 +26,9 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 | R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, plus nada kategori sun/clay/jade/plum dari `agent-terrace.css`; kanvas `#F5F5F3` dengan pita kepala per layar (Beranda dan Profil: pita hutan); kartu konten putih; tanpa biru. Diubah v2.15.0 atas permintaan pemilik, lihat `AGENT_VISUAL_REFRESH.md` | Token `--agt-*`, `--sp-forest`, `--sp-leaf`; screenshot 13 layar terang dan gelap |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
+| R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
+| R12 | Dock selalu menunjukkan posisi: tab aktif punya pil tint di belakang ikon + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
+| R13 | Radius: kartu 20 px, kolom/tombol 12 px, chip penuh. Tidak ada kotak bersudut tajam | Screenshot 12 layar |
 
 ## 3. Urutan Beranda (baku)
 
@@ -33,11 +36,12 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 2. Kartu saldo (`ag-hero`): Jual polis, Tarik dana
 3. Rel produk "Jual sekarang" + lencana komisi
 4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
-5. Perpanjangan (`RenewalAlerts`)
-6. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
-7. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
-8. Kartu Pathy
-9. Kinerja bulan ini, Fitur mitra, promo, Komisi terbaru
+5. Kartu "Pasang Apps Mitra di HP" (hanya ponsel, hilang setelah terpasang; v2.18.0)
+6. Perpanjangan (`RenewalAlerts`)
+7. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
+8. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
+9. Kartu Pathy
+10. Kinerja bulan ini, Fitur mitra, promo, Komisi terbaru
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 
