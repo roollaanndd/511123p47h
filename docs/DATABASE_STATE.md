@@ -17,13 +17,29 @@
   bundle frontend sudah memuat menu — keduanya tidak membuktikan edge function
   produksi menjalankan kode baru.
 
-## Email CRM (v2.11.0, migrasi `20261211_email_crm.sql`, **MENUNGGU APPLY**)
+## Email CRM (v2.11.0, migrasi `20261211_email_crm.sql`, **SUDAH DITERAPKAN 11 Des 2026**)
 
 - Tabel baru `sp_email_log` (riwayat kirim Resend; RLS aktif, tanpa policy = deny-all,
   hak anon/authenticated dicabut). Tanpa tabel ini email tetap terkirim; hanya
   riwayat dan penghitung kuota harian yang kosong.
-- Terapkan lewat Supabase MCP `apply_migration` atau SQL editor. Rollback:
+- Diterapkan lewat Supabase MCP `apply_migration` (11 Des 2026). Rollback:
   `DROP TABLE public.sp_email_log;`.
+
+## Jadwal pg_cron email (diperbaiki 11 Des 2026)
+
+| Job | Jadwal (UTC) | Auth ke function |
+|---|---|---|
+| `daily-report` | `0 0 * * *` (07:00 WIB) | `Authorization: Bearer <CRON_SECRET>` |
+| `insurer-reminder-cron` | `0 */4 * * *` | header `x-cron-secret` |
+| `renewal-reminder-cron` | `0 1 * * *` (08:00 WIB), **baru** | header `x-cron-secret` |
+
+- Sebelumnya `daily-report` hanya mengirim `x-supabase-cron: 1`, sehingga function
+  selalu membalas 401 dan laporan harian (email/WA) tidak pernah terkirim.
+- `renewal-reminder-cron` sudah di-deploy tetapi belum punya job sampai 11 Des 2026.
+- Ketiganya memakai nilai `CRON_SECRET` yang sama dengan secret edge function, dan
+  `timeout_milliseconds := 30000` (bawaan pg_net 5 detik terlalu pendek).
+- Notifikasi admin dari trigger `notify_admin_telegram` hanya mengirim email bila
+  `sp_bot_config.admin_email` diisi (masih kosong per 11 Des 2026).
 
 ## Kelola pengguna B2B (v2.9.17, migrasi `20261119000000`, **SUDAH DITERAPKAN 19 Nov 2026**)
 
