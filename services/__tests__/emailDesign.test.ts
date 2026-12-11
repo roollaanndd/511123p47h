@@ -80,6 +80,7 @@ describe('welcome email', () => {
   const src = readFn('data-gateway/actions/welcome.ts');
   const index = readFn('data-gateway/index.ts');
   const authGate = readFileSync(join(ROOT, 'components/AuthGate.tsx'), 'utf8');
+  const app = readFileSync(join(ROOT, 'App.tsx'), 'utf8');
 
   it('terdaftar di dispatcher gateway', () => {
     expect(index).toContain("import { handleWelcomeAction } from './actions/welcome.ts';");
@@ -113,7 +114,17 @@ describe('welcome email', () => {
   });
 
   it('dipicu klien sekali, tanpa menahan login', () => {
-    expect(authGate).toContain("void callGateway('send_welcome_email').catch(() => {});");
-    expect(authGate).toContain("import { callGateway } from '../services/db';");
+    expect(app).toContain("void callGateway('send_welcome_email').catch(() => {});");
+  });
+
+  it('dipicu di handleAuthSuccess, satu titik untuk semua jalur masuk', () => {
+    // Akun baru (OAuth / pemilih peran) dibuat lewat ensureProfile lalu langsung
+    // ke handleAuthSuccess, tidak lewat cabang sukses AuthGate. Dulu pemicunya di
+    // AuthGate sehingga pendaftar baru baru menerima email pada login berikutnya.
+    const start = app.indexOf('const handleAuthSuccess = useCallback(');
+    const end = app.indexOf('setTimeout(', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(app.slice(start, end)).toContain("callGateway('send_welcome_email')");
+    expect(authGate).not.toContain("send_welcome_email')");
   });
 });

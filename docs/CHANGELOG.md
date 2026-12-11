@@ -1,5 +1,12 @@
 # SurePath - Changelog
 
+## v2.18.2 - 2026-12-11
+
+### Email selamat datang untuk pendaftar baru
+
+- **Perbaikan**: pemicu `send_welcome_email` dipindah dari cabang sukses `AuthGate` ke `App.handleAuthSuccess`. Akun yang benar-benar baru (Google/OAuth, atau lewat pemilih peran) dibuat lewat `ensureProfile` lalu langsung masuk ke `handleAuthSuccess` tanpa melewati cabang itu, sehingga email selamat datang baru terkirim pada login *berikutnya*, dan tidak pernah bila sesinya tetap tersimpan. Kini semua jalur masuk memicunya, hanya untuk CUSTOMER dan AGENT.
+- Server tidak berubah: `actions/welcome.ts` tetap memutuskan "sekali per akun" lewat `sp_activity_log` dan `Idempotency-Key` Resend. Tidak perlu deploy edge function.
+
 ## v2.18.1 - 2026-12-11
 
 ### B2B: pil status huruf biasa
