@@ -9,7 +9,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SurePathLogo } from './Navbar';
 import { Language, UserRole } from '../types';
 import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
-import { callGateway } from '../services/db';
 import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
@@ -197,10 +196,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
       const outcome = await buildUserObj(user);
 
       if ('user' in outcome) {
-        // Email selamat datang: sekali per akun, diputuskan server
-        // (actions/welcome.ts memakai sp_activity_log). Sengaja tidak ditunggu —
-        // kegagalan email tidak boleh menahan atau menggagalkan login.
-        void callGateway('send_welcome_email').catch(() => {});
+        // Email selamat datang dipicu di App.handleAuthSuccess (satu titik untuk
+        // semua jalur masuk, termasuk akun baru lewat pemilih peran / OAuth).
         onAuthSuccess(outcome.user);
         return;
       }

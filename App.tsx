@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
-import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
+import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile, callGateway } from './services/supabaseService';
 import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
 import {
@@ -176,6 +176,16 @@ const App = ({ initialRoute }: AppProps = {}) => {
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
     }
     setEntryUser({ name: enrichedUser.name?.split(' ')[0] || 'Pengguna' });
+
+    // Email selamat datang. Dipanggil di sini, bukan di AuthGate, karena akun
+    // yang benar-benar baru tidak pernah lewat cabang sukses AuthGate: profilnya
+    // dibuat lewat ensureProfile (OAuth / pemilih peran) lalu langsung masuk ke
+    // handleAuthSuccess. Server yang memutuskan "sekali per akun"
+    // (actions/welcome.ts, sp_activity_log). Sengaja tidak ditunggu — kegagalan
+    // email tidak boleh menahan login.
+    if (enrichedUser.role === UserRole.CUSTOMER || enrichedUser.role === UserRole.AGENT) {
+      void callGateway('send_welcome_email').catch(() => {});
+    }
 
     try {
       const { setUserId, track } = await import('./services/analytics');
