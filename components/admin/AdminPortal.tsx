@@ -8,6 +8,7 @@ import '../../src/styles/dash-terrace.css';
 import { IconStyleProvider } from '../shared/iconStyle';
 import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
+import InsurerAppShortcut from './InsurerAppShortcut';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
 // AdminPortal chunk was 724 KB (largest in the app). Each admin view is
 // 50-200 KB; loading all 17 eagerly bloated the initial bundle. Now they
@@ -632,6 +633,13 @@ const AdminPortal = ({
           </div>
         ))}
       </nav>
+
+      {/* v2.18.4 — Master Admin bisa membuka dashboard Insurer App. */}
+      {userRole === UserRole.MASTER_ADMIN && (
+        <div className={`pt-2 ${isRail ? 'flex justify-center' : ''}`}>
+          <InsurerAppShortcut compact={isRail} />
+        </div>
+      )}
 
       {/* Akun: satu baris, keluar sebagai ikon. */}
       <div className={`adm4-account ${isRail ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2.5'}`}>

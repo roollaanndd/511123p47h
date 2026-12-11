@@ -58,7 +58,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [regRole, setRegRole]       = useState<UserRole | null>(intendedRole ?? null);
   const [formData, setFormData]     = useState({ name: '', email: '', password: '' });
   const [showAgentOnboarding, setShowAgentOnboarding] = useState(false);
-  const [otpCode, setOtpCode]       = useState('');
+  const [, setOtpCode]              = useState('');
   const [newPassword, setNewPass]   = useState('');
   const [showNewPass, setShowNewPass] = useState(false);
 
@@ -421,35 +421,22 @@ const AuthGate: React.FC<AuthGateProps> = ({
     setMode('FORGOT_SENT'); setLoading(false);
   };
 
-  // ── Email OTP — send (passwordless via Supabase built-in) ───────────────
+  // ── Email login — tautan sekali pakai lewat Resend (v2.18.5) ────────────
+  // Dulu memakai `supabase.auth.signInWithOtp`, yang mengirim lewat SMTP
+  // bawaan Supabase Auth — tidak andal (audit email 11 Des 2026 menemukan
+  // surat tidak sampai). Kini gateway membuat tautan magic-link dan
+  // mengirimnya lewat Resend; tidak ada kode 6 digit untuk dimasukkan.
   const handleSendEmailOtp = async () => {
     if (!formData.email) { setError(t('Enter your email first.', 'Masukkan email dulu.')); return; }
     setLoading(true); setError(null);
-    await supabase.auth.signInWithOtp({
-      email: formData.email,
-      options: { emailRedirectTo: window.location.origin, shouldCreateUser: false },
-    });
-    // Always move to verify screen — avoids email enumeration
+    const { error: e } = await callPublicGateway('request_email_login_link', { email: formData.email.trim() });
+    if (e) { setError(e); setLoading(false); return; }
+    // Respons seragam supaya tidak membocorkan apakah email terdaftar.
     setMode('EMAIL_OTP_VERIFY'); setLoading(false);
   };
 
   // ── Email OTP — verify ───────────────────────────────────────────────────
-  const handleVerifyEmailOtp = async (ev: React.FormEvent) => {
-    ev.preventDefault(); setLoading(true); setError(null);
-    resolvedRef.current = false;
-    const { data, error: e } = await supabase.auth.verifyOtp({
-      email: formData.email,
-      token: otpCode,
-      type: 'email',
-    });
-    if (e || !data.session?.user) {
-      setError(e?.message ?? t('Invalid code. Try again.', 'Kode salah. Coba lagi.'));
-      setLoading(false); return;
-    }
-    await resolveAndLogin(data.session.user);
-  };
-
-  // ── Reset password (after email link) ────────────────────────────────────
+    // ── Reset password (after email link) ────────────────────────────────────
   const handleResetPassword = async (ev: React.FormEvent) => {
     ev.preventDefault(); setLoading(true); setError(null);
     // Bendera must_change_password dibersihkan dalam panggilan yang sama.
@@ -732,41 +719,16 @@ const AuthGate: React.FC<AuthGateProps> = ({
               <div className="text-center">
                 <h3 className="text-xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
                 <p className="text-xs sm:text-sm text-slate-500">
-                  {t('Enter the 6-digit code sent to ', 'Masukkan kode 6 digit yang dikirim ke ')}
+                  {t('We sent a sign-in link to ', 'Kami mengirim tautan masuk ke ')}
                   <span className="text-ds-admin-forest font-bold">{formData.email}</span>.<br />
-                  {t('Or click the link in the email.', 'Atau klik link di email.')}
+                  {t('Click the link in the email to sign in. Expires in 60 minutes.', 'Klik tautan di email untuk masuk. Berlaku 60 menit.')}
                 </p>
               </div>
-              <form onSubmit={handleVerifyEmailOtp} className="space-y-3.5">
-                <input
-                  required
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  aria-label={t('6-digit code', 'Kode 6 digit')}
-                  maxLength={6}
-                  placeholder="· · · · · ·"
-                  value={otpCode}
-                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  className="sp-login-field w-full text-center py-4 rounded-2xl outline-none text-2xl font-black tracking-[0.5em] text-slate-900 placeholder:text-slate-300"
-                />
-                {error && (
-                  <p role="alert" className="adm-shake text-rose-600 text-xs font-bold text-center">
-                    {error}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={loading || otpCode.length < 6}
-                  onClick={(e) => triggerAdminRipple(e)}
-                  className="adm-ripple adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.14em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
-                  style={{ ...LOGIN_CTA_STYLE, ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)' }}
-                >
-                  {loading
-                    ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    : <>{t('Verify & Sign In', 'Verifikasi & Masuk')}<ArrowRight size={14} /></>}
-                </button>
-              </form>
+              {error && (
+                <p role="alert" className="adm-shake text-rose-600 text-xs font-bold text-center">
+                  {error}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={(e) => { triggerAdminRipple(e); void handleSendEmailOtp(); setOtpCode(''); }}
@@ -774,7 +736,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 className="adm-ripple adm-press w-full py-3 bg-emerald-950/5 border border-emerald-950/10 rounded-2xl font-bold text-2xs uppercase tracking-widest text-slate-600 hover:bg-emerald-950/10 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                {t('Resend Code', 'Kirim Ulang Kode')}
+                {t('Resend Link', 'Kirim Ulang Tautan')}
               </button>
               <button
                 type="button"

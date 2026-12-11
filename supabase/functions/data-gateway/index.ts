@@ -49,7 +49,7 @@ import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
 import { handleEmailCrmAction } from './actions/emailCrm.ts';
-import { handlePasswordResetAction } from './actions/passwordReset.ts';
+import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
@@ -87,7 +87,7 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
@@ -335,6 +335,7 @@ Deno.serve(async (req) => {
       await handleR2Action(action, ctx) ??
       await handleWelcomeAction(action, ctx) ??
       await handlePasswordResetAction(action, ctx) ??
+      await handleEmailMagicLinkAction(action, ctx) ??
       await handleEmailCrmAction(action, ctx) ??
       await handleB2BBulkAction(action, ctx) ??
       await handleB2BSettingsAction(action, ctx) ??

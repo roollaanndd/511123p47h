@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.18.4 - 2026-12-11
+
+### Apps Mitra: tampilan Buat Penawaran dikembalikan, teks pilihan terbaca; pintasan Insurer App
+
+- **Buat Penawaran (Apps Mitra)** kembali ke ukuran v2.17.0 atas permintaan pemilik: perubahan v2.17.1 (huruf input/label lebih besar, padding lebih lebar) membuat judul dan pilihan terpotong. Tab dipendekkan jadi "Kalkulator / Penawaran / Beli Polis" agar tidak terpotong.
+- **Tujuan Pembayaran di PDF**: label pilihan boleh dua baris, tidak lagi "Rek. SurePa…".
+- **Teks putih tak terbaca saat memilih**: halaman kini menyetel `color-scheme` sesuai tema, dan `<option>` diberi warna eksplisit. Sebelumnya daftar pilihan bawaan peramban digambar terang sementara teksnya putih dari tema gelap.
+- **Admin CMS**: Master Admin punya tombol "Buka Insurer App" di sidebar. Pilih perusahaan asuransi, dashboard Insurer App terbuka di tab baru (memakai `admin_generate_insurer_token` yang sudah ada, akses 7 hari, tercatat di notifikasi admin).
+
 ## v2.18.3 - 2026-12-11
 
 ### Login & email admin perusahaan asuransi, reset kata sandi lewat Resend

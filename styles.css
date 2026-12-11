@@ -1102,3 +1102,14 @@ html.sp-app-locked body {
   .clay-tile, .clay-tile::before, .clay-detail { transition: none !important; }
   .clay-tile:hover, .clay-tile:focus-visible { transform: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v2.18.4 — kontrol bawaan peramban mengikuti tema aplikasi.
+   Tanpa color-scheme, daftar pilihan <select>, pemilih tanggal, dan isian
+   otomatis tetap digambar terang oleh peramban sementara teksnya ikut putih
+   dari tema gelap — pilihan jadi putih di atas putih dan tak terbaca.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+select option, select optgroup { background-color: #ffffff; color: #0f172a; }
+html.dark select option, html.dark select optgroup { background-color: #161d25; color: #f1f5f9; }
