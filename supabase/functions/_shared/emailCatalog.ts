@@ -188,6 +188,27 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
 
   // ── Keamanan ──────────────────────────────────────────────────────────────
   {
+    key: 'login-magic-link',
+    name: 'Tautan masuk sekali pakai',
+    description: 'Tautan masuk yang dikirim ke pemilik akun saat memilih login lewat email.',
+    audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
+    trigger: 'Pengguna memilih "Masuk dengan email" di halaman login.',
+    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60')],
+    ctaUrlVar: 'login_url',
+    defaults: {
+      subject: 'Tautan masuk SurePath Anda',
+      preheader: 'Tekan tautannya untuk masuk. Berlaku {{menit}} menit dan hanya bisa dipakai sekali.',
+      eyebrow: 'Masuk ke SurePath',
+      heading: 'Tautan masuk sekali pakai',
+      intro: 'Halo {{nama}}, Anda meminta untuk masuk ke SurePath lewat email.',
+      body: ['Tekan tombol di bawah untuk melanjutkan. Tautan ini berlaku {{menit}} menit dan hanya bisa dipakai sekali.'],
+      callout: 'Bila Anda tidak meminta ini, abaikan email ini. Tidak ada tindakan lain yang diperlukan.',
+      ctaLabel: 'Masuk ke SurePath',
+      note: '',
+    },
+  },
+
+  {
     key: 'password-reset',
     name: 'Atur ulang kata sandi',
     description: 'Tautan untuk membuat kata sandi baru, dikirim lewat Resend.',

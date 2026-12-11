@@ -53,6 +53,22 @@ export async function generateRecoveryLink(db: any, email: string): Promise<stri
   }
 }
 
+
+/** Tautan magic-link dari GoTrue untuk masuk tanpa kata sandi. Null bila akun auth tidak ada. */
+export async function generateMagicLink(db: any, email: string): Promise<string | null> {
+  try {
+    const { data, error } = await db.auth.admin.generateLink({
+      type: 'magiclink',
+      email,
+      options: { redirectTo: APP_ORIGIN },
+    });
+    if (error) return null;
+    return (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export type MailOutcome = 'sent' | 'failed' | 'no_auth_user' | 'unavailable';
 
 /**
@@ -113,6 +129,51 @@ export async function handlePasswordResetAction(
     }
   } catch (err) {
     console.error('[password-reset] gagal', (err as { message?: string })?.message?.slice(0, 120));
+  }
+
+  await pad();
+  return json({ data: { sent: true } });
+}
+
+export async function handleEmailMagicLinkAction(
+  action: string,
+  ctx: GatewayContext,
+): Promise<ActionResult | null> {
+  if (action !== 'request_email_login_link') return null;
+
+  const started = Date.now();
+  const pad = async () => {
+    const left = MIN_RESPONSE_MS - (Date.now() - started);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+  };
+
+  const email = String(ctx.params.email ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return json({ error: 'Masukkan alamat email yang valid.' }, 400);
+  }
+  if (ctx.reqIp && !(await ctx.checkRateLimit(`maglink-ip:${ctx.reqIp}`, 10))) {
+    return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+  }
+  const emailKey = await sha256Hex(email);
+  if (!(await ctx.checkRateLimit(`maglink-email:${emailKey}`, 5))) {
+    return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+  }
+
+  try {
+    const { data: profile } = await ctx.db.from('sp_users')
+      .select('name').eq('email', email).maybeSingle();
+    if (!ctx.sendCatalogEmail) throw new Error('mail unavailable');
+    const link = await generateMagicLink(ctx.db, email);
+    if (link) {
+      const res = await ctx.sendCatalogEmail({
+        key: 'login-magic-link',
+        to: email,
+        vars: { nama: firstName(profile?.name), login_url: link, menit: '60' },
+      });
+      if (!res.ok) console.error('[email-login-link] kirim gagal');
+    }
+  } catch (err) {
+    console.error('[email-login-link] gagal', (err as { message?: string })?.message?.slice(0, 120));
   }
 
   await pad();
