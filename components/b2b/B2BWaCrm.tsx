@@ -35,7 +35,7 @@ import {
   type WacrmBroadcast,
 } from '../../services/wacrmService';
 import {
-  B2BGlass, B2BSectionHeader, B2BPill, B2B_ICON_STROKE, useB2BToast,
+  B2BGlass, B2BSectionHeader, B2BPill, B2B_ICON_STROKE, useB2BToast, humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -52,6 +52,20 @@ interface Props {
 
 type WaCrmTab = 'inbox' | 'contacts' | 'compose' | 'broadcast';
 type ConvStatusFilter = 'all' | 'open' | 'pending' | 'closed';
+
+/** Pill labels for wacrm's lowercase status codes (sentence case, ID/EN). */
+const CONV_STATUS_LABEL: Record<string, { en: string; id: string }> = {
+  open:    { en: 'Open',    id: 'Terbuka' },
+  pending: { en: 'Pending', id: 'Menunggu' },
+  closed:  { en: 'Closed',  id: 'Selesai' },
+};
+const BROADCAST_STATUS_LABEL: Record<string, { en: string; id: string }> = {
+  draft:     { en: 'Draft',     id: 'Draf' },
+  scheduled: { en: 'Scheduled', id: 'Terjadwal' },
+  sending:   { en: 'Sending',   id: 'Mengirim' },
+  sent:      { en: 'Sent',      id: 'Terkirim' },
+  failed:    { en: 'Failed',    id: 'Gagal' },
+};
 
 const WACRM_FORK_URL = 'https://github.com/roollaanndd/wacrm';
 
@@ -97,6 +111,10 @@ function getMessageText(m: WacrmMessage): string {
 
 const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
   const t = useCallback((en: string, id: string) => (lang === Language.EN ? en : id), [lang]);
+  const statusText = (labels: Record<string, { en: string; id: string }>, code: string | undefined) => {
+    const l = code ? labels[code] : undefined;
+    return l ? t(l.en, l.id) : humanizeStatus(code);
+  };
   const toast = useB2BToast();
 
   const [tab, setTab] = useState<WaCrmTab>('inbox');
@@ -517,7 +535,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   </B2BPill>
                 ) : (
                   <B2BPill tone="warn">
-                    <AlertTriangle size={11} /> {configured ? t('Offline / Auth Error', 'Offline / Gagal Auth') : t('Setup Required', 'Perlu Konfigurasi')}
+                    <AlertTriangle size={11} /> {configured ? t('Offline / auth error', 'Offline / gagal autentikasi') : t('Setup required', 'Perlu konfigurasi')}
                   </B2BPill>
                 )}
               </div>
@@ -685,13 +703,15 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       setConvStatus(st);
                       if (connected) void loadConversations(st);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                       convStatus === st
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                     }`}
                   >
-                    {st === 'all' ? t('All', 'Semua') : st}
+                    {st === 'all'
+                      ? t('All', 'Semua')
+                      : t(CONV_STATUS_LABEL[st].en, CONV_STATUS_LABEL[st].id)}
                   </button>
                 ))}
               </div>
@@ -757,7 +777,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                             </span>
                           )}
                           <B2BPill tone={conv.status === 'open' ? 'success' : conv.status === 'pending' ? 'warn' : 'neutral'}>
-                            {conv.status}
+                            {statusText(CONV_STATUS_LABEL, conv.status)}
                           </B2BPill>
                         </div>
                       </div>
@@ -783,7 +803,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                     </p>
                   </div>
                   <B2BPill tone={selectedConv.status === 'open' ? 'success' : 'neutral'}>
-                    {selectedConv.status}
+                    {statusText(CONV_STATUS_LABEL, selectedConv.status)}
                   </B2BPill>
                 </div>
 
@@ -1288,7 +1308,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       ID: {activeBroadcast.broadcast_id || activeBroadcast.id}
                     </span>
                     <B2BPill tone={activeBroadcast.status === 'sent' ? 'success' : activeBroadcast.status === 'failed' ? 'danger' : 'info'}>
-                      {activeBroadcast.status}
+                      {statusText(BROADCAST_STATUS_LABEL, activeBroadcast.status)}
                     </B2BPill>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">

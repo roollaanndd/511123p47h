@@ -103,7 +103,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200">
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
                 <ShieldCheck size={12} />
                 {t('Master Admin · Monitor', 'Master Admin · Mode Pantau')}
               </div>

@@ -22,6 +22,7 @@ import {
   B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BTable, B2BButton,
   B2BKpiSkeleton, B2BSkeleton,
   type B2BColumn, type B2BPillTone,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -43,7 +44,7 @@ interface Props {
 const STATUS_PILL: Record<string, { tone: B2BPillTone; id: string; en: string }> = {
   SUBMITTED: { tone: 'warn',    id: 'Menunggu',       en: 'Awaiting' },
   REVIEWING: { tone: 'info',    id: 'Dikaji',         en: 'Reviewing' },
-  QUOTED:    { tone: 'accent',  id: 'Ada Penawaran',  en: 'Quoted' },
+  QUOTED:    { tone: 'accent',  id: 'Ada penawaran',  en: 'Quoted' },
   ACCEPTED:  { tone: 'success', id: 'Diterima',       en: 'Accepted' },
   REJECTED:  { tone: 'danger',  id: 'Ditolak',        en: 'Rejected' },
 };
@@ -165,7 +166,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (s) => {
-        const m = STATUS_PILL[s.status] ?? { tone: 'neutral', id: s.status, en: s.status };
+        const m = STATUS_PILL[s.status] ?? { tone: 'neutral', id: humanizeStatus(s.status), en: humanizeStatus(s.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -202,7 +203,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (b) => {
-        const m = BATCH_STATUS_PILL[b.status] ?? { tone: 'neutral', id: b.status, en: b.status };
+        const m = BATCH_STATUS_PILL[b.status] ?? { tone: 'neutral', id: humanizeStatus(b.status), en: humanizeStatus(b.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },

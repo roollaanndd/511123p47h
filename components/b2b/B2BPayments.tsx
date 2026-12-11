@@ -15,6 +15,7 @@ import { safeExternalUrl } from '../../services/b2bSecurity';
 import {
   B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props { lang: Language }
@@ -180,7 +181,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
         ) : (
           <ol className="space-y-2.5 b2b-stagger">
             {visible.map((p) => {
-              const meta = STATUS_META[p.status] ?? { tone: 'neutral' as B2BPillTone, id: p.status, en: p.status, icon: AlertCircle };
+              const meta = STATUS_META[p.status] ?? { tone: 'neutral' as B2BPillTone, id: humanizeStatus(p.status), en: humanizeStatus(p.status), icon: AlertCircle };
               const Icon = meta.icon;
               const safeUrl = safeExternalUrl(p.invoice_url);
               return (

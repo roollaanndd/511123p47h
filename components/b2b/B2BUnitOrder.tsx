@@ -1530,8 +1530,8 @@ const B2BUnitOrder: React.FC<Props> = ({
                         <span className={`text-2xl font-black ${(surveyAiResult.score ?? 0) >= 80 ? 'text-emerald-700' : (surveyAiResult.score ?? 0) >= 65 ? 'text-amber-600' : 'text-rose-600'}`}>
                           {surveyAiResult.score ?? 0}
                         </span>
-                        <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-2xs font-black uppercase">
-                          {surveyAiResult.auditVerdict === 'CLEAN' ? t('Clean', 'Lolos') : surveyAiResult.auditVerdict === 'REJECTED' ? t('Rejected', 'Ditolak AI') : t('Review', 'Perlu Review')}
+                        <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-2xs font-bold">
+                          {surveyAiResult.auditVerdict === 'CLEAN' ? t('Clean', 'Lolos') : surveyAiResult.auditVerdict === 'REJECTED' ? t('Rejected', 'Ditolak AI') : t('Review', 'Perlu review')}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1 text-[10px] font-bold">

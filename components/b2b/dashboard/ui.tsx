@@ -288,6 +288,9 @@ export const B2BSectionHeader: React.FC<{
 
 /* ──────────────────────────────────────────────────────────────────────────
    Status pill — one vocabulary across every list (11px text-2xs floor).
+   Sentence case, normal tracking (DASHBOARD_VISUAL_REFRESH.md): labels are
+   written as they should read ("Menunggu keputusan"), never upper-cased by
+   CSS. Colour carries the status; the tone map below is the semantics.
 ────────────────────────────────────────────────────────────────────────── */
 export type B2BPillTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'accent' | 'spark';
 const PILL_STYLE: Record<B2BPillTone, string> = {
@@ -299,8 +302,19 @@ const PILL_STYLE: Record<B2BPillTone, string> = {
   accent:  'bg-emerald-50 text-emerald-700',
   spark:   'bg-orange-50 text-orange-700',
 };
+/**
+ * Fallback label for a status code that has no translation in a view's map,
+ * e.g. `AWAITING_PAYMENT` → "Awaiting payment". Keeps an unknown status from
+ * rendering as a shouted enum now that pills no longer upper-case their text.
+ */
+export const humanizeStatus = (code: string | null | undefined): string => {
+  if (!code) return '';
+  const words = code.replace(/[_-]+/g, ' ').trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 export const B2BPill: React.FC<{ tone?: B2BPillTone; children: React.ReactNode; className?: string }> = ({ tone = 'neutral', children, className = '' }) => (
-  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider ${PILL_STYLE[tone]} ${className}`}>
+  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold whitespace-nowrap ${PILL_STYLE[tone]} ${className}`}>
     {children}
   </span>
 );

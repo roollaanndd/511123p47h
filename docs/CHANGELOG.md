@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.18.1 - 2026-12-11
+
+### B2B: pil status huruf biasa
+
+- **Pil status B2B** (`B2BPill`) kini sentence case dengan tracking normal, tidak lagi huruf kapital ber-tracking lebar. Warna per status tidak berubah. Berlaku di Dashboard, Pengajuan, Penawaran, Batch, Pembayaran, Dokumen, Kalender Armada, Riwayat Aktivitas, WA CRM, Profil, dan Pemilih Asuransi.
+- Label yang masih Title Case dirapikan ("Menunggu keputusan", "Ada penawaran", "Polis terbit", dst.). Kode status yang belum punya terjemahan ditampilkan lewat `humanizeStatus` ("AWAITING_PAYMENT" → "Awaiting payment"), bukan enum mentah.
+- WA CRM: status percakapan dan broadcast kini berlabel Indonesia (Terbuka, Menunggu, Selesai; Terkirim, Gagal, ...), termasuk tombol filter.
+- Tiga pil satu-kali di luar `B2BPill` (lencana Master Admin di Profil, "Unggulan" di Pemilih Asuransi, putusan AI survei di Order Unit) ikut diseragamkan.
+
 ## v2.18.0 - 2026-12-10
 
 ### Apps Mitra: ajakan pasang aplikasi di HP (wajib-lunak)
@@ -30,7 +39,6 @@
 - **Tanpa langkah izin notifikasi** dengan sengaja: aplikasi belum punya web push, jadi izin OS tidak akan dipakai.
 - **5 ilustrasi baru** `public/art/agent/onb-*.svg` dari generator yang sama (`scripts/art/build-agent-art.mjs`), digambar untuk pita hutan. Terang dan gelap; tata letak menyesuaikan layar pendek dan teks besar (isi menggulir, tombol tetap terlihat).
 - Kunci selesai tetap `SP_ONBOARDED_AGENT`; pengingat pemasangan pasca-login menunggu kunci ini supaya mitra tidak ditanya dua kali.
-
 ## v2.16.0 - 2026-12-10
 
 ### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar
