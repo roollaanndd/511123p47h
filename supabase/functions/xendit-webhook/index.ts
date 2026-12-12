@@ -266,7 +266,13 @@ Deno.serve(async (req) => {
         if (order.agent_id) {
           const orderDetails = order;
 
-          if (orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
+          // v2.21.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
+          // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
+          // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
+          const { data: sellerRow } = await supabase
+            .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
+          const sellerIsAgent = sellerRow?.role === 'AGENT';
+          if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
             // Fetch selling agent's tier and upline chain (max 2 levels)
             const { data: agentRow } = await supabase
               .from('sp_users')

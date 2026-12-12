@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, RefreshCw, X, Save, Car, Bike, ShieldCheck, ShieldHalf, Coins, Percent, ToggleLeft, ToggleRight } from 'lucide-react';
-import { supabase, callGateway } from '../../services/supabaseService';
+import { callGateway } from '../../services/supabaseService';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,10 +25,7 @@ type NewProductConfig = Omit<SpProductConfig, 'id' | 'created_at' | 'updated_at'
 // ─── Inline Supabase helpers ──────────────────────────────────────────────────
 
 async function getProductConfigs(): Promise<SpProductConfig[]> {
-  const { data, error } = await supabase
-    .from('sp_product_configs')
-    .select('*')
-    .order('product_code', { ascending: true });
+  const { data, error } = await callGateway('admin_list_product_configs', {});
   if (error) {
     console.error('getProductConfigs error:', error);
     return [];

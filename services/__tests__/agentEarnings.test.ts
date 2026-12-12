@@ -85,6 +85,27 @@ describe('sumber koin dan komisi di kode', () => {
     }
   });
 
+  it('webhook hanya membayar komisi ke penjual ber-role AGENT', () => {
+    for (const f of ['supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts']) {
+      expect(read(f)).toMatch(/if \(sellerIsAgent && orderDetails\?\.commission_amount/);
+    }
+  });
+
+  it('award_coins menolak akun bukan agen', () => {
+    expect(read('supabase/functions/data-gateway/actions/wallet.ts')).toContain("recipient?.role !== 'AGENT'");
+  });
+
+  it('tarif komisi dan koin produk tidak dibaca langsung dari tabel oleh aplikasi', () => {
+    const svc = read('services/insurers.ts');
+    expect(svc).not.toMatch(/from\('sp_product_configs'\)\s*\.select/);
+    expect(svc).not.toMatch(/from\('sp_insurer_products'\)\s*\.select\('\*/);
+    expect(read('components/admin/InsurerAdmin.tsx')).not.toMatch(/from\('sp_insurer_products'\)/);
+    expect(read('components/admin/ProductConfigAdmin.tsx')).not.toMatch(/from\('sp_product_configs'\)/);
+    const gw = read('supabase/functions/data-gateway/actions/insurers.ts');
+    expect(gw).toMatch(/PRODUCT_TERM_FIELDS = \['base_commission_rate', 'coin_rate'\]/);
+    expect(gw).toMatch(/canSeeProductTerms\(caller\) \? rows : rows\.map\(stripProductTerms\)/);
+  });
+
   it('tarif pendapatan SurePath hanya bisa diubah admin inti', () => {
     const src = read('supabase/functions/data-gateway/actions/financeRevenue.ts');
     const block = src.slice(src.indexOf("case 'admin_upsert_insurer_finance_terms'"));

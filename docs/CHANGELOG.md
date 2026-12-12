@@ -9,6 +9,8 @@
 - **Hanya role AGENT** yang mendapat komisi dan koin. Upload polis memakai angka yang dikunci saat order, tidak menghitung ulang.
 - **Idempoten**: `award_coins` dan `admin_create_commission` tidak mencatat dua kali untuk order yang sama; webhook Xendit/DOKU memperbarui baris komisi yang ada; `admin_update_commission` hanya mengkredit dompet sekali.
 - **Pendapatan SurePath** (komisi OJK, pendapatan tambahan) diatur di tab baru Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN). Keuangan › Pendapatan Asuransi kini hanya menampilkan tarif dan laporan.
+- **Nasabah yang membeli sendiri** tidak lagi mendapat komisi atau koin: webhook Xendit/DOKU dan `award_coins` kini memeriksa role penjual harus AGENT.
+- **Tarif komisi dan koin produk tidak lagi terbaca publik**: aplikasi membaca produk lewat aksi gateway baru (`list_purchasable_insurer_products`, `get_product_config`, `admin_list_insurer_products`, `admin_list_product_configs`) yang membuang kolom tarif untuk bukan agen/admin. Migrasi `20261215_lock_product_commission_terms.sql` (mencabut akses kolom di database) belum diterapkan; tunggu persetujuan dan terapkan setelah kode ini live.
 - Order lama tidak diubah.
 
 ## v2.21.0 - 2026-12-14

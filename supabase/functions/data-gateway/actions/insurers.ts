@@ -44,6 +44,21 @@ const INSURER_HIDDEN_ORDER_FIELDS = [
   'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
   'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
 ];
+// v2.21.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
+// (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
+// operator dan asuransi tidak menerimanya. max_discount_rate tetap dikirim:
+// itu batas diskon/promo yang memang ditampilkan ke nasabah di wizard.
+const PRODUCT_TERM_FIELDS = ['base_commission_rate', 'coin_rate'] as const;
+function canSeeProductTerms(caller: GatewayContext['caller']): boolean {
+  return caller.spUser?.role === 'AGENT' || caller.isCoreAdmin || caller.isFinanceAdmin;
+}
+function stripProductTerms<T extends Record<string, unknown>>(row: T): T {
+  const out = { ...row } as Record<string, unknown>;
+  for (const k of PRODUCT_TERM_FIELDS) delete out[k];
+  return out as T;
+}
+const PRODUCT_CODE_RE = /^[A-Z0-9_-]{1,40}$/;
+
 function stripAgentFields<T extends Record<string, unknown> | null | undefined>(order: T): T {
   if (!order) return order;
   const out: Record<string, unknown> = { ...order };
@@ -66,6 +81,56 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true });
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        return json({ data: data ?? [] });
+      }
+
+    // v2.21.1 — produk yang bisa dibeli untuk wizard agen, nasabah dan B2B.
+    // Dibaca lewat gateway agar tarif komisi tidak bocor ke peran lain.
+    case 'list_purchasable_insurer_products': {
+        if (!caller.authId) return json({ error: 'Login required' }, 401);
+        const vehicleType = String(params.vehicle_type ?? '').toUpperCase();
+        const coverageType = String(params.coverage_type ?? '').toUpperCase();
+        if (!PRODUCT_CODE_RE.test(vehicleType) || !PRODUCT_CODE_RE.test(coverageType)) {
+          return json({ error: 'Jenis kendaraan atau cakupan tidak valid' }, 400);
+        }
+        const { data, error } = await db.from('sp_insurer_products')
+          .select('*, sp_insurers!inner(name, code, is_active, logo_url, sort_order)')
+          .eq('product_type', vehicleType)
+          .eq('is_active', true)
+          .in('vehicle_coverage', [coverageType, 'ALL']);
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        const rows = (data ?? []) as Record<string, unknown>[];
+        return json({ data: canSeeProductTerms(caller) ? rows : rows.map(stripProductTerms) });
+      }
+
+    // v2.21.1 — konfigurasi komisi per kode produk (dipakai wizard agen/Mitra).
+    case 'get_product_config': {
+        if (!caller.authId) return json({ error: 'Login required' }, 401);
+        const code = String(params.product_code ?? '').toUpperCase();
+        if (!PRODUCT_CODE_RE.test(code)) return json({ error: 'Kode produk tidak valid' }, 400);
+        if (!canSeeProductTerms(caller)) return json({ data: null });
+        const { data, error } = await db.from('sp_product_configs')
+          .select('*').eq('product_code', code).eq('is_active', true).maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        return json({ data: data ?? null });
+      }
+
+    // v2.21.1 — daftar lengkap untuk menu Admin › Asuransi dan Produk.
+    case 'admin_list_insurer_products': {
+        if (!caller.isCoreAdmin && !caller.isFinanceAdmin) return json({ error: 'Forbidden' }, 403);
+        const insurerId = params.insurer_id ? String(params.insurer_id) : '';
+        if (insurerId && !/^[0-9a-f-]{36}$/i.test(insurerId)) return json({ error: 'Asuransi tidak valid' }, 400);
+        let q = db.from('sp_insurer_products').select('*, sp_insurers(name, code)');
+        if (insurerId) q = q.eq('insurer_id', insurerId);
+        const { data, error } = await q.order('product_type').order('vehicle_coverage');
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        return json({ data: data ?? [] });
+      }
+
+    case 'admin_list_product_configs': {
+        if (!caller.isCoreAdmin && !caller.isFinanceAdmin) return json({ error: 'Forbidden' }, 403);
+        const { data, error } = await db.from('sp_product_configs').select('*').order('product_code');
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data: data ?? [] });
       }

@@ -199,6 +199,9 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!params.agent_id || !params.coins || !params.order_id) return json({ error: 'agent_id, coins, order_id required' }, 400);
         const coins = Number(params.coins);
         if (!Number.isFinite(coins) || coins <= 0 || !Number.isInteger(coins)) return json({ error: 'Jumlah koin tidak valid' }, 400);
+        // v2.21.1 — koin SurePath hanya untuk agen.
+        const { data: recipient } = await db.from('sp_users').select('role').eq('id', String(params.agent_id)).maybeSingle();
+        if (recipient?.role !== 'AGENT') return json({ error: 'Koin hanya untuk akun agen' }, 400);
         // v2.21.1 — koin untuk satu order hanya sekali (penerbitan ulang atau
         // klik ganda tidak mencetak koin lagi).
         const { data: already } = await db.from('sp_coin_ledger')

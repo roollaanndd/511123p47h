@@ -882,10 +882,8 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('sp_insurer_products')
-      .select('*, sp_insurers(name, code)')
-      .eq('insurer_id', insurerId);
+    // v2.21.1 — lewat gateway; tarif komisi tidak lagi dibaca langsung dari tabel.
+    const { data } = await callGateway('admin_list_insurer_products', { insurer_id: insurerId });
     setProducts((data ?? []) as ProductWithInsurer[]);
     setLoading(false);
   }, [insurerId]);

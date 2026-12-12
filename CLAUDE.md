@@ -72,6 +72,7 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Koin SurePath = tarif koin tier agen (`sp_agent_tiers.coin_bonus_rate`, Admin › Tier & Promo) × total premi / Rp1.000. Tidak ada tarif koin per produk dan tidak ada bonus koin lain; koin diberikan sekali saat polis terbit (`award_coins` idempoten per order).
 - Komisi dan koin hanya untuk role AGENT. Nasabah, B2B, dan admin mendapat 0.
 - Pendapatan SurePath dari asuransi (komisi OJK, pendapatan tambahan) diatur hanya di Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN) dan dibaca hanya di Admin › Keuangan. Jangan pernah mengirim angka ini ke app agen, mitra, B2B, nasabah, atau portal asuransi.
+- Tarif komisi dan koin produk (`base_commission_rate`, `coin_rate`) dibaca lewat aksi gateway di `actions/insurers.ts`, bukan `supabase.from('sp_insurer_products'|'sp_product_configs').select('*')` di klien. Kolom itu hanya untuk agen pemilik dan admin.
 
 ### server.ts (local dev only)
 
