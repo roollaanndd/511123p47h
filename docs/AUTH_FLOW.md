@@ -94,8 +94,16 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
    baru.
 
 ### 5. OTP Email / Magic Link & Reset Password
-- Ditangani di `AuthGate.tsx`: `signInWithOtp` (shouldCreateUser=false), `verifyOtp`,
-  `resetPasswordForEmail` + mode `RESET_PASSWORD` via event `PASSWORD_RECOVERY`.
+- Email dikirim gateway lewat Resend (`register_with_email`, `resend_signup_verification`,
+  `request_email_login_link`, `request_password_reset`), bukan SMTP Supabase Auth.
+- v2.22.0: setiap email verifikasi, tautan masuk, dan atur ulang kata sandi membawa tautan
+  DAN kode cadangan (token GoTrue yang sama, sekali pakai). Layar "Cek email"
+  (`components/shared/EmailCodeEntry.tsx`) memanggil `supabase.auth.verifyOtp`
+  dengan type `signup` / `magiclink` / `recovery`, plus kirim ulang (jeda 60 detik)
+  dan ganti email. Dipakai di `AuthGate.tsx`, `AgentOnboarding.tsx`, `AdminLogin.tsx`,
+  `B2BLogin.tsx`.
+- Kode `recovery` selalu berakhir di form kata sandi baru: AuthGate lewat mode
+  `RESET_PASSWORD`, Admin dan B2B lewat `/?reset=1`.
 
 ### 6. Login Admin (`components/admin/AdminLogin.tsx`)
 - Supabase Auth dulu, fallback legacy IndexedDB (`db.users`) untuk akun lama.

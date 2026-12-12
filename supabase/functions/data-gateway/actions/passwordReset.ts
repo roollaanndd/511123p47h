@@ -38,35 +38,54 @@ function firstName(full: unknown, fallback = 'Kak'): string {
   return n.slice(0, 40) || fallback;
 }
 
-/** Tautan pemulihan dari GoTrue tanpa mengirim surat apa pun. Null bila akun auth tidak ada. */
-export async function generateRecoveryLink(db: any, email: string): Promise<string | null> {
+/** Tautan dan kode dari satu token GoTrue. */
+export interface EmailLink { link: string; otp: string | null }
+
+/**
+ * Kode yang ikut terbit bersama tautan (`properties.email_otp`). Tautan dan
+ * kode adalah token yang SAMA: memakai salah satunya menghabiskan keduanya,
+ * dan masa berlakunya sama (setelan "Email OTP Expiration" di Supabase Auth).
+ * Hanya angka 6–10 digit yang dianggap kode; selain itu diabaikan.
+ */
+export function otpFrom(data: unknown): string | null {
+  const otp = String((data as { properties?: { email_otp?: unknown } })?.properties?.email_otp ?? '');
+  return /^\d{6,10}$/.test(otp) ? otp : null;
+}
+
+async function generateLinkWithCode(
+  db: any,
+  type: 'recovery' | 'magiclink',
+  email: string,
+  redirectTo: string,
+): Promise<EmailLink | null> {
   try {
-    const { data, error } = await db.auth.admin.generateLink({
-      type: 'recovery',
-      email,
-      options: { redirectTo: RESET_REDIRECT },
-    });
+    const { data, error } = await db.auth.admin.generateLink({ type, email, options: { redirectTo } });
     if (error) return null;
-    return (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null;
+    const link = (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null;
+    return link ? { link, otp: otpFrom(data) } : null;
   } catch {
     return null;
   }
 }
 
+/** Tautan (dan kode) pemulihan dari GoTrue tanpa mengirim surat. Null bila akun auth tidak ada. */
+export function generateRecoveryCode(db: any, email: string): Promise<EmailLink | null> {
+  return generateLinkWithCode(db, 'recovery', email, RESET_REDIRECT);
+}
 
-/** Tautan magic-link dari GoTrue untuk masuk tanpa kata sandi. Null bila akun auth tidak ada. */
+/** Tautan (dan kode) masuk tanpa kata sandi. Null bila akun auth tidak ada. */
+export function generateMagicCode(db: any, email: string): Promise<EmailLink | null> {
+  return generateLinkWithCode(db, 'magiclink', email, APP_ORIGIN);
+}
+
+/** Tautan pemulihan saja. Null bila akun auth tidak ada. */
+export async function generateRecoveryLink(db: any, email: string): Promise<string | null> {
+  return (await generateRecoveryCode(db, email))?.link ?? null;
+}
+
+/** Tautan magic-link saja. Null bila akun auth tidak ada. */
 export async function generateMagicLink(db: any, email: string): Promise<string | null> {
-  try {
-    const { data, error } = await db.auth.admin.generateLink({
-      type: 'magiclink',
-      email,
-      options: { redirectTo: APP_ORIGIN },
-    });
-    if (error) return null;
-    return (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null;
-  } catch {
-    return null;
-  }
+  return (await generateMagicCode(db, email))?.link ?? null;
 }
 
 export type MailOutcome = 'sent' | 'failed' | 'no_auth_user' | 'unavailable';
@@ -80,12 +99,13 @@ export async function sendRecoveryEmail(
   o: { email: string; key: string; linkVar: string; vars: Record<string, string>; idempotencyKey?: string },
 ): Promise<MailOutcome> {
   if (!ctx.sendCatalogEmail) return 'unavailable';
-  const link = await generateRecoveryLink(ctx.db, o.email);
-  if (!link) return 'no_auth_user';
+  const minted = await generateRecoveryCode(ctx.db, o.email);
+  if (!minted) return 'no_auth_user';
   const res = await ctx.sendCatalogEmail({
     key: o.key,
     to: o.email,
-    vars: { ...o.vars, [o.linkVar]: link },
+    // `kode` hanya tampil di template yang memasang `codeVar` (password-reset).
+    vars: { ...o.vars, [o.linkVar]: minted.link, ...(minted.otp ? { kode: minted.otp } : {}) },
     idempotencyKey: o.idempotencyKey,
   });
   return res.ok ? 'sent' : 'failed';
@@ -163,12 +183,12 @@ export async function handleEmailMagicLinkAction(
     const { data: profile } = await ctx.db.from('sp_users')
       .select('name').eq('email', email).maybeSingle();
     if (!ctx.sendCatalogEmail) throw new Error('mail unavailable');
-    const link = await generateMagicLink(ctx.db, email);
-    if (link) {
+    const minted = await generateMagicCode(ctx.db, email);
+    if (minted) {
       const res = await ctx.sendCatalogEmail({
         key: 'login-magic-link',
         to: email,
-        vars: { nama: firstName(profile?.name), login_url: link, menit: '60' },
+        vars: { nama: firstName(profile?.name), login_url: minted.link, menit: '60', ...(minted.otp ? { kode: minted.otp } : {}) },
       });
       if (!res.ok) console.error('[email-login-link] kirim gagal');
     }

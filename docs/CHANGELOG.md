@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.22.0 - 2026-12-14
+
+### Email verifikasi membawa kode 6 digit, layar "Cek email" baru
+
+- **Tautan + kode dalam satu email.** Email verifikasi pendaftaran (`signup-verify`), tautan masuk (`login-magic-link`), dan atur ulang kata sandi (`password-reset`) kini menampilkan kode cadangan di bawah tombol. Kode diambil dari `email_otp` hasil `auth.admin.generateLink` yang sama dengan tautan, jadi keduanya sekali pakai, masa berlakunya sama (setelan Supabase Auth "Email OTP Expiration"), dan memakai salah satu menghabiskan yang lain. Kode tidak pernah dikembalikan ke pemanggil publik.
+- **Layar "Cek email" dengan kolom kode** (`components/shared/EmailCodeEntry.tsx`, `services/emailCode.ts`): kolom kode (keyboard angka, isi otomatis dari SMS/email di perangkat yang mendukung), tombol kirim ulang dengan jeda 60 detik, dan tombol ganti email. Dipakai di pendaftaran Nasabah dan Mitra, tautan masuk email, serta lupa kata sandi di AuthGate, Admin Portal, dan B2B. Kode atur ulang membawa ke form kata sandi baru, tidak langsung masuk.
+- Batas kirim ulang tetap dijaga server per email dan per IP; percobaan kode dibatasi GoTrue per IP. Pesan galat tidak membocorkan apakah email terdaftar.
+- Undangan akun (Mitra, B2B, staf) tetap hanya tautan. Bila dibuka di perangkat lain, penerima memakai "Lupa kata sandi?" yang kini punya kode.
+- Edge function `data-gateway` perlu di-deploy (otomatis saat merge ke main). Tidak ada migration.
+
 ## v2.21.0 - 2026-12-14
 
 ### Panduan desain dan polish di semua apps
