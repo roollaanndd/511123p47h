@@ -282,7 +282,14 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 - Tabel `public.profiles` + trigger `on_auth_user_created` → `handle_new_user()` di
   `auth.users` (mengisi `profiles` setiap signup — milik app lain, JANGAN dihapus
   sembarangan; kalau rusak, semua signup gagal dengan "Database error saving new user").
-- Edge functions `generate-daily-renungan`, `backup-daily`.
+- Edge functions `generate-daily-renungan`, `backup-daily`, `admin-auth`, `push-notify`,
+  `signup-member` (sumber di repo `roollaanndd/yppkbd`).
+- Tabel YPPK: `site_settings`, `yppk_admin_users`, `admin_sessions`, `admin_audit_logs`,
+  `backups`, `prayer_requests`, `donations`, `member_donations`, `member_notifications`,
+  `push_subscriptions`, `dg_src_tmp`; bucket storage `media`; cron job `generate-daily-renungan`
+  dan `backup-daily`; fungsi `yppk_*`.
+- Aplikasi itu adalah **YPPK** (yppkbd.org). Rencananya dipindah ke project Supabase sendiri;
+  sampai itu terjadi, jangan ubah atau hapus objek di atas dari repo SurePath.
 
 ## Linkage auth.users ↔ sp_users
 
