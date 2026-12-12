@@ -11,6 +11,7 @@
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Payload fields safe to expose on the public e-quotation page. The stored
@@ -192,9 +193,10 @@ export async function handleQuotationsAction(action: string, ctx: GatewayContext
 
       ctx.sendTelegram(
         `✅ <b>E-Quotation dikonfirmasi</b>\n` +
-        `No: ${q.quotation_number}\n` +
-        `Nasabah: ${name}${phone ? ` (${phone})` : ''}\n` +
-        `Agen: ${q.agent_name ?? '-'}\n` +
+        `No: ${escapeTelegramHtml(q.quotation_number)}\n` +
+        // Nama/telepon dari endpoint publik — di-escape (parse_mode HTML).
+        `Nasabah: ${escapeTelegramHtml(name)}${phone ? ` (${escapeTelegramHtml(phone)})` : ''}\n` +
+        `Agen: ${escapeTelegramHtml(q.agent_name ?? '-')}\n` +
         `Premi: ${q.total_premium ?? '-'}\n` +
         `https://myinsurepath.com/q/${q.code}`
       );
