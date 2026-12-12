@@ -11,6 +11,14 @@
 - **Wizard agen**: hasil "Ditolak" dari analisa Pathy kini "Perlu Dicek Underwriter", dan agen tetap bisa mengajukan order untuk persetujuan.
 - Foto tetap privat (signed URL 5 menit). Tidak ada tabel atau kolom database baru; hasil disimpan di `vehicle_details.photo_verification`.
 
+## v2.23.2 - 2026-12-14
+
+### Pathy digambar ulang
+
+- **Maskot Pathy baru**: perisai lembut dengan bahu bulat (sebelumnya perisai bersudut tajam), wajah di panel terang dengan mata gelap berkilau, tunas dua daun, tanda centang kecil di perut dan kaki kecil. Wajah kini tetap terbaca di 32px.
+- **Lima pose konsisten** (lambai, berpikir, rayakan, cari, ups): badan, wajah dasar, lengan dan tebal garis sama; hanya tangan, ekspresi dan properti yang berubah. Tangan di pose berpikir dan cari kini menyambung ke badan, kaca pembesar tidak lagi menutupi wajah.
+- Hero Nasabah ikut memakai Pathy baru. Hanya warna brand, karya orisinal (`scripts/art/build-brand-art.mjs`). Tidak ada perubahan kode aplikasi atau database.
+
 ## v2.23.1 - 2026-12-14
 
 ### Agen › Beli polis roda 4: harga dulu, data administrasi belakangan

@@ -42,74 +42,100 @@ const leafShape = (x, y, rot, s, fill, rib = P.forest600) =>
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 0C6-10 18-11 26 0C18 7 6 7 0 0Z" fill="${fill}"/><path d="M3 0H21" stroke="${rib}" stroke-width="1.4" stroke-linecap="round" opacity=".5"/></g>`;
 
 /* ═══ PATHY ═══════════════════════════════════════════════════════════════
-   Badan = perisai hijau hutan (dua belahan untuk kedalaman), tunas daun di
-   kepala, wajah sederhana. Kanvas 160×160, pusat badan (80, 88).          */
+   v2.23.0, digambar ulang. Badan = perisai lembut (bahu bulat, ujung bawah
+   membulat), wajah di panel terang supaya tetap terbaca di 32px, tunas dua
+   daun di kepala, kaki kecil. Semua pose memakai badan, wajah dasar, lengan
+   dan ketebalan garis yang sama; hanya posisi tangan, mata, mulut dan properti
+   yang berubah. Kanvas 160×160.
 
-const BODY = 'M80 34L118 48V82C118 108 101 126 80 134C59 126 42 108 42 82V48Z';
-const BODY_HALF = 'M80 34L118 48V82C118 108 101 126 80 134Z';
+   Konstanta garis: lengan 10, garis wajah 3, garis properti 3.5.           */
+
+const PW = { arm: 10, face: 3, prop: 3.5 };
+const BODY = 'M80 37C102 37 119 42 122 52C125 66 125 86 119 101C112 117 97 128 80 134C63 128 48 117 41 101C35 86 35 66 38 52C41 42 58 37 80 37Z';
+const FACE_PANEL = 'M80 60C97 60 109 68 109 83C109 98 96 108 80 108C64 108 51 98 51 83C51 68 63 60 80 60Z';
+const SHOULDER = { l: [44, 90], r: [116, 90] };
+
+const pathyDefs = () =>
+  `<linearGradient id="pb" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="${P.forest600}"/><stop offset=".55" stop-color="${P.forest700}"/><stop offset="1" stop-color="${P.forest800}"/></linearGradient>` +
+  `<linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4FAEE"/><stop offset=".55" stop-color="#EAF5E0"/><stop offset="1" stop-color="${P.leaf100}"/></linearGradient>`;
 
 const sprout = () =>
-  `<path d="M80 36C80 28 79 22 76 16" stroke="${P.forest700}" stroke-width="3" stroke-linecap="round"/>` +
-  leafShape(77, 20, -150, 0.9, P.leaf400) + leafShape(78, 24, -35, 0.75, P.leaf500);
+  `<path d="M80 39C80 32 81 27 84 22" stroke="${P.forest700}" stroke-width="3.5" stroke-linecap="round"/>` +
+  `<path d="M83 23C78 12 66 7 55 10C59 21 71 26 83 23Z" fill="${P.leaf400}"/><path d="M81 21C74 17 67 14 60 12" stroke="${P.forest600}" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>` +
+  `<path d="M84 23C89 15 98 12 106 14C102 22 93 26 84 23Z" fill="${P.leaf500}"/><path d="M86 21C92 18 97 16 102 15" stroke="${P.forest600}" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>`;
 
-const face = (mood) => {
-  const eyes = {
-    happy: `<path d="M64 80q4-5 8 0M88 80q4-5 8 0" stroke="${P.paper}" stroke-width="3.2" stroke-linecap="round"/>`,
-    open: `<ellipse cx="68" cy="80" rx="4.2" ry="5.2" fill="${P.paper}"/><ellipse cx="92" cy="80" rx="4.2" ry="5.2" fill="${P.paper}"/>` +
-      `<circle cx="69.5" cy="81" r="2.2" fill="${P.ink}"/><circle cx="93.5" cy="81" r="2.2" fill="${P.ink}"/>`,
-    up: `<ellipse cx="68" cy="79" rx="4.2" ry="5.2" fill="${P.paper}"/><ellipse cx="92" cy="79" rx="4.2" ry="5.2" fill="${P.paper}"/>` +
-      `<circle cx="70" cy="76.5" r="2.2" fill="${P.ink}"/><circle cx="94" cy="76.5" r="2.2" fill="${P.ink}"/>`,
-  }[mood === 'think' ? 'up' : mood === 'celebrate' || mood === 'wave' ? 'happy' : 'open'];
-  const mouth = {
-    wave: `<path d="M72 92q8 8 16 0" stroke="${P.paper}" stroke-width="3" stroke-linecap="round"/>`,
-    celebrate: `<path d="M71 90h18q-1 11-9 11t-9-11Z" fill="${P.paper}"/><path d="M75 96q5 3 10 0" stroke="${P.clay}" stroke-width="2.4" stroke-linecap="round"/>`,
-    think: `<path d="M74 95q6-3 12 0" stroke="${P.paper}" stroke-width="3" stroke-linecap="round"/>`,
-    search: `<path d="M74 93q6 5 12 0" stroke="${P.paper}" stroke-width="3" stroke-linecap="round"/>`,
-    oops: `<path d="M73 97q7-7 14 0" stroke="${P.paper}" stroke-width="3" stroke-linecap="round"/>`,
-  }[mood];
-  const cheeks = `<ellipse cx="60" cy="90" rx="4.5" ry="2.6" fill="${P.clayLight}" opacity=".55"/><ellipse cx="100" cy="90" rx="4.5" ry="2.6" fill="${P.clayLight}" opacity=".55"/>`;
-  return eyes + mouth + (mood === 'oops' ? '' : cheeks);
+// Lengan: kurva dari bahu ke tangan, ujung tangan bulat hijau daun.
+const arm = (side, hx, hy, bend = 0) => {
+  const [sx, sy] = SHOULDER[side];
+  const cx = (sx + hx) / 2 + (side === 'l' ? -bend : bend), cy = (sy + hy) / 2 + Math.abs(bend) * 0.4;
+  return `<path d="M${sx} ${sy}Q${cx} ${cy} ${hx} ${hy}" stroke="${P.forest700}" stroke-width="${PW.arm}" stroke-linecap="round"/>` +
+    `<circle cx="${hx}" cy="${hy}" r="7" fill="${P.leaf400}"/><circle cx="${hx - 2}" cy="${hy - 2}" r="2.2" fill="${P.paper}" opacity=".45"/>`;
 };
 
-// Lengan: kapsul daun dari sisi badan. `a` = sudut dalam derajat.
-const arm = (side, a) => {
-  const x = side < 0 ? 46 : 114, y = 92;
-  return `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-5" y="-24" width="10" height="26" rx="5" fill="${P.forest700}"/><circle cx="0" cy="-24" r="6.5" fill="${P.leaf400}"/></g>`;
+const eyes = (kind) => {
+  const L = 69, R = 91, Y = 82;
+  if (kind === 'closed') return `<path d="M${L - 6} ${Y + 1}q6-7 12 0M${R - 6} ${Y + 1}q6-7 12 0" stroke="${P.ink}" stroke-width="${PW.face}" stroke-linecap="round"/>`;
+  const [dx, dy] = { open: [0, 0], up: [1.6, -2], right: [2.2, 0] }[kind];
+  const one = (x) => `<ellipse cx="${x + dx * 0.4}" cy="${Y + dy * 0.4}" rx="5.4" ry="6.8" fill="${P.ink}"/>` +
+    `<circle cx="${x + 1.8 + dx}" cy="${Y - 2.4 + dy}" r="2.1" fill="${P.paper}"/><circle cx="${x - 1.6 + dx * 0.5}" cy="${Y + 2.6}" r="1" fill="${P.paper}" opacity=".7"/>`;
+  return one(L) + one(R);
 };
 
-const pathy = (mood) => {
-  let pre = '', post = '';
-  if (mood === 'wave') { pre += arm(-1, -28); post += arm(1, 40) + `<path d="M132 48q6 4 6 11M138 42q9 6 9 17" stroke="${P.leaf400}" stroke-width="2.4" stroke-linecap="round"/>`; }
-  if (mood === 'celebrate') {
-    pre += arm(-1, -40) + arm(1, 40);
-    post += sparkle(26, 40, 7) + sparkle(136, 34, 6, P.leaf400) + sparkle(140, 92, 4, P.sun) + sparkle(20, 98, 4, P.leaf300) +
-      `<rect x="34" y="20" width="6" height="10" rx="2" fill="${P.clay}" transform="rotate(-24 37 25)"/><rect x="118" y="16" width="6" height="10" rx="2" fill="${P.sun}" transform="rotate(28 121 21)"/><circle cx="112" cy="60" r="3" fill="${P.jade}"/>`;
-  }
-  if (mood === 'think') {
-    pre += arm(-1, 200);
-    post += `<g transform="translate(116 100) rotate(-150)"><rect x="-5" y="-20" width="10" height="22" rx="5" fill="${P.forest700}"/><circle cx="0" cy="-20" r="6.5" fill="${P.leaf400}"/></g>` +
-      `<circle cx="126" cy="58" r="4" fill="${P.leaf100}" stroke="${P.leaf400}" stroke-width="2"/><circle cx="136" cy="44" r="6" fill="${P.leaf100}" stroke="${P.leaf400}" stroke-width="2"/>` +
-      `<rect x="122" y="10" width="34" height="24" rx="12" fill="${P.paper}" stroke="${P.leaf400}" stroke-width="2"/>` +
-      [131, 139, 147].map((cx) => `<circle cx="${cx}" cy="22" r="2.4" fill="${P.forest700}"/>`).join('');
-  }
-  if (mood === 'search') {
-    pre += arm(-1, 200);
-    post += `<g transform="translate(114 96) rotate(-60)"><rect x="-5" y="-22" width="10" height="24" rx="5" fill="${P.forest700}"/></g>` +
-      `<path d="M128 92l14 14" stroke="${P.inkSoft}" stroke-width="6" stroke-linecap="round"/>` +
-      `<circle cx="122" cy="84" r="14" fill="${P.paper}" fill-opacity=".55" stroke="${P.sunDeep}" stroke-width="5"/>` +
-      `<path d="M114 80a9 9 0 0 1 8-6" stroke="${P.paper}" stroke-width="2.4" stroke-linecap="round"/><circle cx="133" cy="91" r="6.5" fill="${P.leaf400}"/>`;
-  }
-  if (mood === 'oops') {
-    pre += arm(-1, 210) + arm(1, 150);
-    post += `<path d="M114 52c-4 6-4 10 0 11 4-1 4-5 0-11Z" fill="${P.jadeLight}"/>` +
-      `<path d="M30 42l8 8M38 42l-8 8" stroke="${P.clay}" stroke-width="3" stroke-linecap="round"/>`;
-  }
-  const body = `<path d="${BODY}" fill="url(#pb)"/><path d="${BODY_HALF}" fill="${P.forest800}" opacity=".45"/>` +
-    `<path d="${BODY}" stroke="${P.paper}" stroke-opacity=".45" stroke-width="2"/>` +
-    `<path d="M50 54 76 44" stroke="${P.paper}" stroke-width="3" stroke-linecap="round" opacity=".35"/>`;
-  return svg(160, 160, ground(80, 146, 40) + pre + sprout() + body + face(mood) + post,
-    lin('pb', P.forest600, P.forest900), `Pathy, maskot SurePath (${mood})`);
+const brows = (kind) => ({
+  worried: `<path d="M63 71q5-3 10 0M87 71q5-3 10 0" stroke="${P.forest800}" stroke-width="2.6" stroke-linecap="round" transform="rotate(0)"/>`.replace('M63 71q5-3 10 0', 'M63 72q5-4 10-1').replace('M87 71q5-3 10 0', 'M87 71q5-3 10 1'),
+  think: `<path d="M63 71q5-3 10-1M87 69q5-2 10 1" stroke="${P.forest800}" stroke-width="2.6" stroke-linecap="round"/>`,
+}[kind] ?? '');
+
+const mouth = (kind) => ({
+  smile: `<path d="M73 94q7 7 14 0" stroke="${P.ink}" stroke-width="${PW.face}" stroke-linecap="round"/>`,
+  grin: `<path d="M71 92h18q-1.5 11-9 11t-9-11Z" fill="${P.ink}"/><path d="M75.5 99.5q4.5-3.5 9 0q-4.5 3-9 0Z" fill="${P.clay}"/>`,
+  hmm: `<path d="M75 96q5-2 10 0" stroke="${P.ink}" stroke-width="${PW.face}" stroke-linecap="round"/>`,
+  o: `<ellipse cx="80" cy="96" rx="3.6" ry="4.2" fill="${P.ink}"/>`,
+  wobble: `<path d="M72 97q2-3 4 0t4 0 4 0 4 0" stroke="${P.ink}" stroke-width="${PW.face}" stroke-linecap="round" stroke-linejoin="round"/>`,
+}[kind]);
+
+const cheeks = `<ellipse cx="59" cy="93" rx="5.2" ry="3.2" fill="${P.clayLight}" opacity=".8"/><ellipse cx="101" cy="93" rx="5.2" ry="3.2" fill="${P.clayLight}" opacity=".8"/>`;
+
+const POSES = {
+  wave: { pre: arm('l', 30, 114, 4), post: '', postBody: arm('r', 134, 56, -10) +
+      `<path d="M142 40q7 5 7 13M149 33q11 8 10 22" stroke="${P.leaf400}" stroke-width="${PW.prop}" stroke-linecap="round"/>`,
+    eyes: 'open', mouth: 'grin', cheeks: true },
+  think: { pre: arm('l', 30, 114, 4), postBody: `<path d="M116 90Q110 110 95 108" stroke="${P.forest700}" stroke-width="${PW.arm}" stroke-linecap="round"/><circle cx="94" cy="107" r="7" fill="${P.leaf400}"/>` +
+      `<circle cx="127" cy="54" r="3.4" fill="${P.paper}" stroke="${P.leaf400}" stroke-width="2.4"/><circle cx="134" cy="42" r="5" fill="${P.paper}" stroke="${P.leaf400}" stroke-width="2.4"/>` +
+      `<rect x="118" y="8" width="36" height="24" rx="12" fill="${P.paper}" stroke="${P.leaf400}" stroke-width="2.4"/>` +
+      [128, 136, 144].map((cx) => `<circle cx="${cx}" cy="20" r="2.4" fill="${P.forest700}"/>`).join(''),
+    eyes: 'up', brows: 'think', mouth: 'hmm', cheeks: true },
+  celebrate: { pre: arm('l', 26, 52, 8) + arm('r', 134, 52, 8),
+    postBody: sparkle(22, 32, 7) + sparkle(140, 28, 6, P.leaf400) + sparkle(146, 96, 4.5) + sparkle(16, 96, 4.5, P.leaf300) +
+      `<rect x="40" y="16" width="6" height="11" rx="2.5" fill="${P.clay}" transform="rotate(-24 43 21)"/><rect x="112" y="10" width="6" height="11" rx="2.5" fill="${P.sun}" transform="rotate(28 115 15)"/>` +
+      `<circle cx="126" cy="74" r="3" fill="${P.jade}"/><circle cx="32" cy="72" r="2.6" fill="${P.sun}"/>`,
+    eyes: 'closed', mouth: 'grin', cheeks: true },
+  search: { pre: arm('l', 30, 114, 4),
+    postBody: `<path d="M116 92Q120 104 128 104" stroke="${P.forest700}" stroke-width="${PW.arm}" stroke-linecap="round"/>` +
+      `<path d="M129 103l7-8" stroke="${P.inkSoft}" stroke-width="7" stroke-linecap="round"/>` +
+      `<circle cx="129" cy="104" r="7" fill="${P.leaf400}"/>` +
+      `<circle cx="143" cy="82" r="13" fill="${P.paper}" fill-opacity=".75" stroke="${P.sunDeep}" stroke-width="5"/>` +
+      `<path d="M136 78a8 8 0 0 1 6-5" stroke="${P.paper}" stroke-width="2.6" stroke-linecap="round"/>`,
+    eyes: 'right', mouth: 'o', cheeks: true },
+  oops: { pre: arm('l', 24, 80, -6) + arm('r', 136, 80, -6),
+    postBody: `<path d="M118 50c-4.5 6.5-4.5 11 0 12 4.5-1 4.5-5.5 0-12Z" fill="${P.jadeLight}"/><path d="M116.6 56.5q-.6 2 .6 3" stroke="${P.paper}" stroke-width="1.4" stroke-linecap="round"/>` +
+      `<path d="M28 40l9 9M37 40l-9 9" stroke="${P.clay}" stroke-width="${PW.prop}" stroke-linecap="round"/>`,
+    eyes: 'open', brows: 'worried', mouth: 'wobble', cheeks: false },
 };
+
+// Isi SVG Pathy tanpa pembungkus, dipakai juga oleh ilustrasi hero.
+const pathyBody = (mood) => {
+  const m = POSES[mood];
+  const feet = `<ellipse cx="67" cy="134" rx="10" ry="5.5" fill="${P.forest800}"/><ellipse cx="93" cy="134" rx="10" ry="5.5" fill="${P.forest800}"/>`;
+  const body = `<path d="${BODY}" fill="url(#pb)"/>` +
+    `<path d="M46 56C50 47 62 43 74 42" stroke="${P.paper}" stroke-width="3.2" stroke-linecap="round" opacity=".3"/>` +
+    `<path d="${FACE_PANEL}" fill="url(#pf)"/>` +
+    `<path d="M72 118l5 5 10-10" stroke="${P.leaf300}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
+  return ground(80, 146, 38) + feet + (m.pre ?? '') + sprout() + body +
+    brows(m.brows) + eyes(m.eyes) + mouth(m.mouth) + (m.cheeks ? cheeks : '') + (m.postBody ?? '');
+};
+
+const pathy = (mood) => svg(160, 160, pathyBody(mood), pathyDefs(), `Pathy, maskot SurePath (${mood})`);
 
 /* ═══ ILUSTRASI HERO PORTAL (320×200) ═════════════════════════════════════ */
 
@@ -123,9 +149,9 @@ const heroCustomer = () => svg(320, 200,
   `<circle cx="210" cy="96" r="84" fill="${P.leaf100}"/>` + ground(170, 178, 120, 0.1) +
   card(118, 44, 132, 120, -6) + lines(138, 70, [60, 86, 70]) + miniShield(224, 66, 1.3) +
   `<rect x="138" y="112" width="92" height="30" rx="10" fill="${P.forest700}"/><rect x="148" y="123" width="40" height="5" rx="2.5" fill="${P.leaf300}"/>` +
-  `<g transform="translate(-4 34) scale(.8)">${pathy('wave').replace(/<\/?svg[^>]*>|<title>.*?<\/title>|<defs>.*?<\/defs>/g, '')}</g>` +
+  `<g transform="translate(-4 34) scale(.8)">${pathyBody('wave')}</g>` +
   sparkle(286, 40, 7) + sparkle(270, 160, 4, P.leaf400),
-  lin('pb', P.forest600, P.forest900), 'Nasabah dengan polis aktif');
+  pathyDefs(), 'Nasabah dengan polis aktif');
 
 const heroOperator = () => svg(320, 200,
   ground(160, 180, 130, 0.1) + card(36, 30, 248, 140, 0, P.mist) +
