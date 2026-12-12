@@ -34,6 +34,8 @@ export async function uploadClaimPhoto(file: File, userId: string, index: number
     .from('claim-photos')
     .upload(path, file, { upsert: true });
   if (error) { console.error('uploadClaimPhoto:', error); return null; }
+  // Bucket privat: URL bergaya publik ini hanya penanda lokasi objek. Tampilkan
+  // lewat resolveDocumentUrl / SecureDocImage (signed URL berumur pendek).
   const { data } = supabase.storage.from('claim-photos').getPublicUrl(path);
   return data.publicUrl;
 }
@@ -100,7 +102,7 @@ export async function uploadAgentAgreementPdfBlob(
 // (admin/owner boleh menandatangani dari browser). order-documents justru
 // TANPA policy SELECT klien — signed URL-nya diterbitkan data-gateway
 // (documents_signed_url) setelah pemeriksaan kepemilikan order server-side.
-const SIGNED_URL_BUCKETS = new Set(['policy-documents', 'agent-docs']);
+const SIGNED_URL_BUCKETS = new Set(['policy-documents', 'agent-docs', 'claim-photos']);
 const GATEWAY_SIGNED_BUCKETS = new Set(['order-documents']);
 
 export async function resolveDocumentUrl(rawUrl: string | null | undefined, expiresIn = 300): Promise<string | null> {

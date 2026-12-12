@@ -227,9 +227,9 @@ const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: (
                   const safeUrl = safeAdminUrl(url);
                   if (!safeUrl) return null;
                   return (
-                    <a key={i} href={safeUrl} target="_blank" rel="noopener noreferrer">
-                      <img src={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
-                    </a>
+                    <SecureDocLink key={i} url={safeUrl} className="block w-full">
+                      <SecureDocImage url={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
+                    </SecureDocLink>
                   );
                 })}
               </div>

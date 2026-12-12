@@ -9,6 +9,7 @@ import { getTncRecord, type TncRecord } from '../services/supabaseService';
 import AccessibilitySettings from './customer/AccessibilitySettings';
 import ChangePasswordModal from './shared/ChangePasswordModal';
 import ModuleIcon from './shared/ModuleIcon';
+import { SecureDocImage } from './shared/SecureDoc';
 import { moduleIcon } from './shared/ModuleIcon';
 
 interface UserProfileProps {
@@ -352,7 +353,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
                   <div className="flex -space-x-2">
                      {c.photos?.slice(0, 3).map((p, i) => (
                         <div key={i} className="w-8 h-8 rounded-lg border-2 border-ds-card bg-ds-card2 overflow-hidden">
-                           <img loading="lazy" src={p} className="w-full h-full object-cover" alt="claim" />
+                           <SecureDocImage url={p} className="w-full h-full object-cover" alt="claim" />
                         </div>
                      ))}
                   </div>
