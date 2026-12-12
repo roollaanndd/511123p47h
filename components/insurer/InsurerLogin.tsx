@@ -138,12 +138,16 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
     : step === 'access' ? 'Minta akses'
     : step === 'access_sent' ? 'Permintaan terkirim'
     : 'Insurer Portal';
+  const subtitle = step === 'access' ? 'Belum terdaftar? Kirim data Anda, tim SurePath yang mendaftarkan.'
+    : step === 'access_sent' ? 'Kami akan mengabari lewat email kantor Anda.'
+    : step === 'code' ? 'Kode sekali pakai sudah kami kirim ke email Anda.'
+    : 'Masuk dengan email kantor yang terdaftar di SurePath.';
 
   return (
     <LoginSplitShell
       eyebrow="Mitra asuransi SurePath"
       portalTitle={title}
-      portalSubtitle="Masuk dengan email kantor yang terdaftar di SurePath."
+      portalSubtitle={subtitle}
       heroHeadline={<>Pintu masuk<br /><span style={{ color: '#8DC63F' }}>mitra asuransi.</span></>}
       heroDescription="Pengajuan polis individual, armada B2B, klaim, dan rekonsiliasi premi dari jaringan SurePath dalam satu layar."
       features={[
