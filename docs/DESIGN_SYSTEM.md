@@ -317,3 +317,19 @@ Aturan:
 4. Target sentuh minimal 44px (`size="md"`). Tombol ikon wajib `aria-label`.
 5. Satu tombol utama per layar atau kartu. Aksi lain memakai `secondary`, `ghost` atau `outline`.
 6. Jangan menambah `transition-*` sendiri pada tombol baru kecuali butuh sesuatu yang lain dari tabel ini.
+
+## 15. Navigasi dan alamat halaman (v2.23.0)
+
+Setiap menu punya alamat halaman sendiri di domain yang sama. Tidak ada subdomain per menu: subdomain memecah sesi login, cookie dan PWA, dan menambah sertifikat serta DNS tanpa manfaat bagi pengguna.
+
+| Aturan | Cara |
+|---|---|
+| Satu menu, satu alamat | Admin: `/admin/<bagian>` dan `/admin/<bagian>/<tab>` dari `components/admin/adminRoutes.ts`. B2B: `/b2bapps/<menu>` dari `components/b2b/b2bRoutes.ts`. Slug bahasa Indonesia, huruf kecil, tanda hubung. |
+| Menu adalah tautan | Item menu samping, tab dan menu bawah memakai `<a href>`; klik kiri biasa ditangani di aplikasi (`isPlainLeftClick`), klik tengah atau Ctrl/Cmd+klik membuka tab baru. |
+| Riwayat browser | Pindah menu memakai `pushState`; `popstate` mengembalikan menu. Kembali dan maju harus selalu berfungsi. |
+| Alamat lama | Dialihkan ke alamat baru dengan `replaceState`, tanpa entri riwayat tambahan. Jangan hapus alias lama tanpa alasan. |
+| Hak akses | Alamat tidak membuka akses. Menu yang tidak diizinkan untuk role dialihkan ke beranda portal. |
+| Login | Tautan dalam bertahan: setelah login pengguna kembali ke alamat yang dibuka, bukan ke beranda. |
+| Hosting | Setiap awalan portal punya rewrite di `vercel.json` dan `server.ts` ke shell HTML-nya sebelum fallback publik. |
+
+Urutan menu samping mengikuti seberapa sering dipakai, grup paling atas untuk pekerjaan harian. Label memakai kata kerja atau benda yang jelas dalam bahasa Indonesia; hindari nama teknis vendor (mis. "Pembayaran Premi", bukan "Pembayaran Xendit"). Menambah menu baru berarti menambah slug di file rute dan test `adminRoutes.test.ts` atau `b2bRoutes.test.ts` ikut memeriksanya.

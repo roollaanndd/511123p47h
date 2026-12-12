@@ -1,5 +1,13 @@
 # SurePath Session Context
-**Updated:** 2026-12-14 (v2.21.0 panduan desain dan polish semua apps)
+**Updated:** 2026-12-14 (v2.23.0 alamat halaman per menu Admin dan B2B)
+
+## 14 Des 2026 — v2.23.0 alamat halaman per menu
+
+- Owner setuju "pakai alamat halaman" (bukan subdomain). Admin: `/admin/<bagian>/<tab>` dari `components/admin/adminRoutes.ts`; B2B: `/b2bapps/<menu>` dari `components/b2b/b2bRoutes.ts`. Aturan di `docs/DESIGN_SYSTEM.md` §15.
+- `admin.html` di-boot dengan `initialRoute='/admin'`, jadi `AdminPortal` membaca `window.location.pathname` sendiri, bukan `currentPath` App.
+- Login menjaga tautan dalam di dua tempat: `src/app/routes/admin.tsx` (AdminLogin) dan `handleAuthSuccess` di `App.tsx`.
+- Menu admin baru: 6 grup, 19 bagian (Komunikasi = WA CRM + Email CRM). Role per menu tidak berubah.
+- Apps HP (agen, nasabah, operator, insurer) memakai tab bawah dan tidak diubah.
 
 ## 14 Des 2026 — v2.21.0 panduan desain dan polish
 

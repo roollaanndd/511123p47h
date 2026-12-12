@@ -57,6 +57,7 @@ import { shouldAutoBackup, performBackup } from '../../services/backupService';
 import { SurePathLogo } from '../Navbar';
 import { PathyNavIcon } from '../shared/PathyNavIcon';
 import { buildVisibleNav, groupForSection, sectionForLeaf, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
+import { pathForLeaf, resolveAdminPath, isAdminPath, isPlainLeftClick, adminDocumentTitle } from './adminRoutes';
 // Workspace dashboards per peran (fitur branch redesign — role workspaces):
 // peran tertentu memperoleh dashboard khusus menggantikan DashboardView umum.
 import { getAdminWorkspace, type AdminWorkspaceKey } from '../../src/admin/roleConfig';
@@ -195,7 +196,11 @@ const AdminPortal = ({
   userRole: UserRole;
   currentUser?: any;
 }) => {
-  const [activeTab, setActiveTab]     = useState('dashboard');
+  // v2.23.0 — view aktif dibaca dari alamat halaman (/admin/keuangan, dst.)
+  // supaya deep link, bookmark dan back/forward membuka layar yang benar.
+  const [activeTab, setActiveTab]     = useState(
+    () => resolveAdminPath(window.location.pathname).leafId ?? 'dashboard',
+  );
   // v2.8.0 — master admin boleh membuka workspace mana pun dari tab dashboard.
   const [wsOverride, setWsOverride]   = useState<AdminWorkspaceKey | null>(null);
   const [isMobile, setIsMobile]       = useState(window.innerWidth < 1024);
@@ -236,10 +241,38 @@ const AdminPortal = ({
   // return it to the top explicitly — otherwise a view opened from halfway down
   // a long table renders already scrolled.
   const contentRef = useRef<HTMLDivElement>(null);
+  // Pindah view = pindah alamat. History API dipakai langsung (bukan
+  // navigate() milik App) supaya ganti menu tidak memicu ulang transisi
+  // halaman level root; App tetap sinkron lewat popstate saat back/forward.
   const goToTab = useCallback((tab: string) => {
     setActiveTab(tab);
     scrollPortalToTop(contentRef.current);
+    const target = pathForLeaf(tab);
+    if (window.location.pathname !== target) {
+      window.history.pushState({ spAdminTab: tab }, '', target);
+    }
   }, []);
+  // Back/forward browser: ikuti alamat, tanpa menambah entri history baru.
+  useEffect(() => {
+    const onPopState = () => {
+      if (!isAdminPath(window.location.pathname)) return;
+      setActiveTab(resolveAdminPath(window.location.pathname).leafId ?? 'dashboard');
+      scrollPortalToTop(contentRef.current);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  // Klik biasa pada menu ditangani di dalam app; Ctrl/Cmd/Shift-klik dan
+  // klik tengah dibiarkan ke browser supaya "buka di tab baru" tetap jalan.
+  const menuLink = (id: string, after?: () => void) => ({
+    href: pathForLeaf(id),
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!isPlainLeftClick(event)) return;
+      event.preventDefault();
+      goToTab(id);
+      after?.();
+    },
+  });
   const [onlineUsers, setOnlineUsers] = useState<OnlineUsersResult | null>(null);
   const [notifications, setNotifications] = useState<SpAdminNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -459,7 +492,7 @@ const AdminPortal = ({
     return MENU_ITEMS.filter(m => m.roles.includes(userRole));
   })();
 
-  // Sidebar hanya menampilkan 17 section; view yang bertetangga menjadi tab.
+  // Sidebar hanya menampilkan 19 section; view yang bertetangga menjadi tab.
   // filteredMenu tetap berisi 29 leaf supaya izin per-role dan command palette
   // tidak berubah perilakunya.
   const visibleNav = buildVisibleNav(
@@ -471,6 +504,40 @@ const AdminPortal = ({
     ? activeSection.childIds.filter(id => allowedLeafIds.has(id))
     : [];
   const activeGroup = activeSection ? groupForSection(activeSection.id) : undefined;
+
+  // Jaga alamat tetap kanonik dan akses tetap sesuai peran:
+  //  • view yang tidak diizinkan untuk peran ini (mis. dari link yang dibagikan
+  //    admin lain) kembali ke Dashboard, alamatnya ikut diganti;
+  //  • alamat lama/varian (/admin/policy_orders, garis miring di akhir, huruf
+  //    besar) diganti ke bentuk kanonik tanpa menambah entri history.
+  const allowedKey = [...allowedLeafIds].sort().join(',');
+  useEffect(() => {
+    if (activeTab !== 'dashboard' && !allowedLeafIds.has(activeTab)) {
+      setActiveTab('dashboard');
+      if (isAdminPath(window.location.pathname)) {
+        window.history.replaceState(window.history.state, '', pathForLeaf('dashboard'));
+      }
+      return;
+    }
+    const here = window.location.pathname;
+    if (!isAdminPath(here)) return;
+    const canonical = pathForLeaf(activeTab);
+    if (here !== canonical) {
+      window.history.replaceState(
+        window.history.state, '', canonical + window.location.search + window.location.hash,
+      );
+    }
+    // allowedLeafIds dibangun ulang tiap render; allowedKey adalah versi stabilnya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, allowedKey]);
+
+  // Judul tab browser per menu. Ditunda satu tick karena App menulis judul
+  // SEO generik di effect induk yang berjalan setelah effect anak ini.
+  useEffect(() => {
+    const leaf = MENU_ITEMS.find(m => !m.isSeparator && m.id === activeTab) as { label?: string } | undefined;
+    const id = window.setTimeout(() => { document.title = adminDocumentTitle(activeTab, leaf?.label); }, 0);
+    return () => window.clearTimeout(id);
+  }, [activeTab]);
 
   // Kesegaran data: baris popover + agregat untuk pil header.
   const healthRows = (Object.keys(ADMIN_SOURCE_LABELS) as AdminSourceKey[])
@@ -626,7 +693,7 @@ const AdminPortal = ({
                   badge={navBadgeForSection(section.children)}
                   active={section.children.includes(activeTab)}
                   isRail={isRail}
-                  onClick={() => { goToTab(section.children[0]); setMobileOpen(false); }}
+                  link={menuLink(section.children[0], () => setMobileOpen(false))}
                 />
               ))}
             </div>
@@ -793,12 +860,12 @@ const AdminPortal = ({
         const badge = navBadgeFor(id);
         const selected = id === activeTab;
         return (
-          <button
+          <a
             key={id}
-            type="button"
+            {...menuLink(id)}
             role="tab"
             aria-selected={selected}
-            onClick={() => goToTab(id)}
+            aria-current={selected ? 'page' : undefined}
             className={`relative flex items-center gap-1.5 pb-2.5 pt-1 text-[13.5px] font-medium whitespace-nowrap transition-colors ${
               selected
                 ? 'text-[#161616]'
@@ -819,7 +886,7 @@ const AdminPortal = ({
                 {badge > 99 ? '99+' : badge}
               </span>
             )}
-          </button>
+          </a>
         );
       })}
     </div>
@@ -1245,9 +1312,9 @@ const AdminPortal = ({
               .map(item => {
                 const active = activeTab === item.id;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    onClick={() => goToTab(item.id)}
+                    {...menuLink(item.id)}
                     aria-current={active ? 'page' : undefined}
                     className={`relative flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-2xs font-black uppercase tracking-wider transition-colors ${
                       active ? 'text-ds-green' : 'text-ds-ink3'
@@ -1263,7 +1330,7 @@ const AdminPortal = ({
                     />
                     <ModuleIcon id={item.id} size={26} />
                     <span>{item.label}</span>
-                  </button>
+                  </a>
                 );
               })}
             <button
@@ -1295,14 +1362,14 @@ const AdminSectionNavButton: React.FC<{
   badge: number;
   active: boolean;
   isRail: boolean;
-  onClick: () => void;
-}> = ({ section, badge, active, isRail, onClick }) => {
+  link: { href: string; onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void };
+}> = ({ section, badge, active, isRail, link }) => {
   const reduce = useReducedMotion();
   const first = section.children[0];
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <a
+      href={link.href}
+      onClick={link.onClick}
       title={isRail ? section.label : undefined}
       aria-current={active ? 'page' : undefined}
       className={`adm4-nav ${active ? 'is-active' : ''} ${isRail ? 'is-rail' : ''}`}
@@ -1325,7 +1392,7 @@ const AdminSectionNavButton: React.FC<{
           {badge > 0 && <span className="adm4-count relative z-10">{badge > 99 ? '99+' : badge}</span>}
         </>
       )}
-    </button>
+    </a>
   );
 };
 

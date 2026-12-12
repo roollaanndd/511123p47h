@@ -17,7 +17,8 @@ export const B2BAuthEntryRoutes: React.FC<AppRouteProps> = ({
   pathname, currentUser, onAuthSuccess, navigate,
 }) => {
   if (currentUser) return null;
-  if (pathname !== '/b2bapps') return null;
+  // v2.23.0 — alamat menu (/b2bapps/quotes, dst.) juga meminta login dulu.
+  if (!(pathname === '/b2bapps' || pathname.startsWith('/b2bapps/'))) return null;
   return (
     <Suspense fallback={<PortalLoader />}>
       <B2BLogin onLoginSuccess={onAuthSuccess} onBack={() => navigate('/')} />

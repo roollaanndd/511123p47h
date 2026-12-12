@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.23.0 - 2026-12-14
+
+### Alamat halaman per menu Admin dan B2B, menu samping dirapikan
+
+- **Setiap menu Admin punya alamat sendiri** di domain yang sama, bukan subdomain: `/admin/<bagian>` untuk tab pertama dan `/admin/<bagian>/<tab>` untuk tab lain, mis. `/admin/keuangan`, `/admin/komisi/kredit-manual`, `/admin/asuransi/rate-ojk`. Dashboard tetap `/admin`. Peta alamat ada di `components/admin/adminRoutes.ts`.
+- **Bisa disimpan dan dibagikan**: menu samping, tab bagian dan menu bawah HP kini tautan `<a href>` sungguhan, jadi Ctrl/Cmd+klik membuka tab baru. Tombol kembali dan maju browser berpindah menu. Judul tab browser mengikuti menu yang dibuka.
+- **Tautan bertahan saat login**: membuka `/admin/keuangan` saat belum masuk menampilkan login Admin, lalu kembali ke halaman itu, tidak ke `/admin`. Hal yang sama untuk `/b2bapps/<menu>`.
+- **Alamat lama dialihkan**: `/admin/<id_lama>` (mis. `/admin/commission_ledger`) diganti ke alamat baru tanpa menambah riwayat. Menu yang tidak boleh dibuka role kembali ke `/admin`.
+- **Menu samping Admin dirapikan**: 6 grup diurutkan menurut seberapa sering dipakai (Hari Ini, Polis & Klaim, Keuangan, Mitra & Pengguna, Katalog & Harga, Platform), 19 bagian. Bagian baru **Komunikasi** menyatukan WA CRM dan Email CRM. Label lebih jelas: Analitik, Pembayaran Premi, Buku Komisi, Pengajuan B2B, Laporan Keuangan, Klien B2B, Bengkel Rekanan, Asisten AI Admin/Keuangan. Hak akses per role tidak berubah.
+- **Portal B2B**: setiap menu punya alamat `/b2bapps/<menu>` (mis. `/b2bapps/fleet`, `/b2bapps/payments`), kembali dan maju berfungsi.
+- `vercel.json` dan `server.ts` kini menyajikan `admin.html` untuk `/admin/*`, sebelumnya jatuh ke shell publik. Isi layar Keuangan dan konfigurasi asuransi tidak diubah. Tidak ada perubahan database.
+
 ## v2.22.2 - 2026-12-12
 
 ### Aturan komisi, diskon, dan koin sama untuk semua asuransi
