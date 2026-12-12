@@ -41,7 +41,7 @@ const PolicyDetailModal = ({ policy, onClose }: { policy: Policy, onClose: () =>
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/95 backdrop-blur-2xl animate-fade-in overflow-hidden">
-       <div className="bg-white dark:bg-[#0f172a] w-full max-w-3xl max-h-[90vh] rounded-[3.5rem] shadow-2xl flex flex-col relative overflow-hidden border border-white/10">
+       <div className="bg-white dark:bg-[#171717] w-full max-w-3xl max-h-[90vh] rounded-[3.5rem] shadow-2xl flex flex-col relative overflow-hidden border border-white/10">
           <div className="p-8 border-b border-black/5 dark:border-white/5 flex justify-between items-center bg-gray-50 dark:bg-white/5">
              <div className="flex items-center gap-5">
                 <div className="w-14 h-14 bg-ds-green rounded-2xl flex items-center justify-center text-ds-on-green shadow-ds-green">

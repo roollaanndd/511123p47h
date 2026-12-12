@@ -184,8 +184,8 @@ export const B2BGlass: React.FC<{
       WebkitBackdropFilter: 'blur(20px) saturate(145%)',
       border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
       boxShadow: strong
-        ? 'var(--b2b-shadow-strong, 0 20px 48px -28px rgba(15,23,42,0.22))'
-        : 'var(--b2b-shadow, 0 8px 28px -20px rgba(15,23,42,0.16))',
+        ? 'var(--b2b-shadow-strong, 0 20px 48px -28px rgba(28, 28, 28,0.22))'
+        : 'var(--b2b-shadow, 0 8px 28px -20px rgba(28, 28, 28,0.16))',
       ...style,
     }}
   >
@@ -400,7 +400,7 @@ export const B2BKpi: React.FC<{
           backdropFilter: 'blur(20px) saturate(145%)',
           WebkitBackdropFilter: 'blur(20px) saturate(145%)',
           border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
-          boxShadow: 'var(--b2b-shadow, 0 8px 28px -20px rgba(15,23,42,0.16))',
+          boxShadow: 'var(--b2b-shadow, 0 8px 28px -20px rgba(28, 28, 28,0.16))',
         }}
       >
         {inner}
@@ -1790,7 +1790,7 @@ export const B2BCommandPalette: React.FC<{
               backdropFilter: 'blur(24px) saturate(145%)',
               WebkitBackdropFilter: 'blur(24px) saturate(145%)',
               border: '1px solid var(--b2b-border-alpha-strong, rgba(67,56,202,0.18))',
-              boxShadow: '0 24px 60px -24px rgba(15,23,42,0.45)',
+              boxShadow: '0 24px 60px -24px rgba(28, 28, 28,0.45)',
             }}
           >
             <div className="flex items-center gap-2 px-4 py-3 border-b b2b-alpha-divider">

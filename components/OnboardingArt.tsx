@@ -44,25 +44,25 @@ export const ArtProtection = () => (
 
     {/* Floating elevated white product tiles */}
     <g style={anim('oa-float', '3s', '0.35s')} filter="url(#oa-card)">
-      <rect x="34" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="34" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <rect x="44" y="201" width="46" height="30" rx="10" fill="#ECFDF5" />
       <path d="M53 221h28M56 215l4-6h14l4 6" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="58" cy="222" r="2.8" fill="#0F172A" />
-      <circle cx="76" cy="222" r="2.8" fill="#0F172A" />
+      <circle cx="58" cy="222" r="2.8" fill="#171717" />
+      <circle cx="76" cy="222" r="2.8" fill="#171717" />
     </g>
 
     <g style={anim('oa-float', '3.3s', '0.8s')} filter="url(#oa-card)">
-      <rect x="200" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
-      <rect x="210" y="201" width="46" height="30" rx="10" fill="#EFF6FF" />
-      <path d="M233 209c-5-5.5-14-2-14 5 0 6.5 8 10.5 14 15 6-4.5 14-8.5 14-15 0-7-9-10.5-14-5z" fill="#0EA5E9" />
+      <rect x="200" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
+      <rect x="210" y="201" width="46" height="30" rx="10" fill="#EEF8F6" />
+      <path d="M233 209c-5-5.5-14-2-14 5 0 6.5 8 10.5 14 15 6-4.5 14-8.5 14-15 0-7-9-10.5-14-5z" fill="#1F8F80" />
     </g>
 
     <g style={anim('oa-float', '2.9s', '1.2s')} filter="url(#oa-card)">
-      <rect x="115" y="224" width="70" height="46" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="115" y="224" width="70" height="46" rx="16" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <circle cx="136" cy="247" r="11" fill="#FEF3C7" />
       <path d="M132 247l3 3 6-6" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="153" y="241" width="22" height="5" rx="2.5" fill="#0F172A" />
-      <rect x="153" y="249" width="16" height="4" rx="2" fill="#94A3B8" />
+      <rect x="153" y="241" width="22" height="5" rx="2.5" fill="#171717" />
+      <rect x="153" y="249" width="16" height="4" rx="2" fill="#A3A3A3" />
     </g>
 
     {/* OJK Verified floating pill */}
@@ -80,7 +80,7 @@ export const ArtProtection = () => (
         <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#059669" floodOpacity="0.24" />
       </filter>
       <filter id="oa-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0F172A" floodOpacity="0.09" />
+        <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#171717" floodOpacity="0.09" />
       </filter>
     </defs>
   </Canvas>
@@ -96,10 +96,10 @@ export const ArtClaim = () => (
     <g style={anim('oa-drift', '4s')} filter="url(#oac-card)">
       <path d="M44 196h136c8 0 13-5 13-12v-15c0-6-4-11-10-12l-24-4-17-17c-3-3-8-6-13-6H80c-5 0-9 3-11 7l-10 19c-6 2-15 6-15 14v14c0 7 4 12 12 12h-12z" fill="url(#oa-g2)" />
       <path d="M88 147l8-13h32l13 13z" fill="#FFFFFF" fillOpacity="0.88" />
-      <circle cx="78" cy="197" r="16" fill="#0F172A" />
-      <circle cx="78" cy="197" r="7" fill="#E2E8F0" />
-      <circle cx="162" cy="197" r="16" fill="#0F172A" />
-      <circle cx="162" cy="197" r="7" fill="#E2E8F0" />
+      <circle cx="78" cy="197" r="16" fill="#171717" />
+      <circle cx="78" cy="197" r="7" fill="#E5E5E5" />
+      <circle cx="162" cy="197" r="16" fill="#171717" />
+      <circle cx="162" cy="197" r="7" fill="#E5E5E5" />
       {/* AI detected dent target */}
       <g style={anim('oa-blink', '2.5s')}>
         <circle cx="174" cy="162" r="14" fill="#FEF3C7" fillOpacity="0.85" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="4 4" />
@@ -109,9 +109,9 @@ export const ArtClaim = () => (
 
     {/* Elevated white smartphone with emerald viewfinder */}
     <g style={anim('oa-float', '3.2s', '0.3s')} filter="url(#oac-card)">
-      <rect x="190" y="54" width="68" height="118" rx="18" fill="#0F172A" />
+      <rect x="190" y="54" width="68" height="118" rx="18" fill="#171717" />
       <rect x="196" y="64" width="56" height="86" rx="11" fill="#ECFDF5" />
-      <circle cx="224" cy="160" r="4.5" fill="#334155" />
+      <circle cx="224" cy="160" r="4.5" fill="#404040" />
       {/* Viewfinder corners */}
       <path d="M204 76h10M204 76v10M244 76h-10M244 76v10M204 138h10M204 138v-10M244 138h-10M244 138v-10"
         stroke="#059669" strokeWidth="3" strokeLinecap="round" />
@@ -124,10 +124,10 @@ export const ArtClaim = () => (
 
     {/* Floating AI instant score pill */}
     <g style={anim('oa-float', '2.8s', '0.6s')} filter="url(#oac-card)">
-      <rect x="46" y="70" width="110" height="36" rx="14" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="46" y="70" width="110" height="36" rx="14" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <circle cx="66" cy="88" r="10" fill="#ECFDF5" />
       <path d="M62 88l3 3 5-5.5" stroke="#00C16A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="112" y="85" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0F172A" fontFamily="Sora, sans-serif">AI Vision Scan</text>
+      <text x="112" y="85" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#171717" fontFamily="Sora, sans-serif">AI Vision Scan</text>
       <text x="112" y="97" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#059669" fontFamily="Sora, sans-serif">Estimasi &lt; 30 dtk</text>
     </g>
 
@@ -136,7 +136,7 @@ export const ArtClaim = () => (
         <stop stopColor="#10B981" /><stop offset="1" stopColor="#047857" />
       </linearGradient>
       <filter id="oac-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.1" />
+        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#171717" floodOpacity="0.1" />
       </filter>
     </defs>
   </Canvas>
@@ -153,10 +153,10 @@ export const ArtSupport = () => (
       <circle cx="150" cy="122" r="32" fill="url(#oa-g3)" />
       <path d="M100 222c6-32 25-48 50-48s44 16 50 48" fill="url(#oa-g3)" />
       {/* Headset */}
-      <path d="M120 118c0-17 13-30 30-30s30 13 30 30" stroke="#0F172A" strokeWidth="6" strokeLinecap="round" />
-      <rect x="112" y="114" width="11" height="22" rx="5.5" fill="#0F172A" />
-      <rect x="177" y="114" width="11" height="22" rx="5.5" fill="#0F172A" />
-      <path d="M182 136c0 11-12 18-22 18" stroke="#0F172A" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M120 118c0-17 13-30 30-30s30 13 30 30" stroke="#171717" strokeWidth="6" strokeLinecap="round" />
+      <rect x="112" y="114" width="11" height="22" rx="5.5" fill="#171717" />
+      <rect x="177" y="114" width="11" height="22" rx="5.5" fill="#171717" />
+      <path d="M182 136c0 11-12 18-22 18" stroke="#171717" strokeWidth="4.5" strokeLinecap="round" />
       <circle cx="158" cy="154" r="4.5" fill="#00C16A" />
       {/* Smile */}
       <circle cx="140" cy="122" r="3.6" fill="#064E3B" />
@@ -166,7 +166,7 @@ export const ArtSupport = () => (
 
     {/* Chat bubble left */}
     <g style={anim('oa-float', '3s', '0.4s')} filter="url(#oas-card)">
-      <rect x="30" y="66" width="84" height="42" rx="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="30" y="66" width="84" height="42" rx="16" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <path d="M54 114l6-8h-12z" fill="#FFFFFF" />
       <circle cx="56" cy="87" r="4" fill="#00C16A" style={anim('oa-blink', '1.8s')} />
       <circle cx="72" cy="87" r="4" fill="#00C16A" style={anim('oa-blink', '1.8s', '0.2s')} />
@@ -186,7 +186,7 @@ export const ArtSupport = () => (
         <stop stopColor="#6EE7B7" /><stop offset="1" stopColor="#10B981" />
       </linearGradient>
       <filter id="oas-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.09" />
+        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#171717" floodOpacity="0.09" />
       </filter>
     </defs>
   </Canvas>

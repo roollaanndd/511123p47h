@@ -307,7 +307,7 @@ const WebsiteEditorAdmin: React.FC = () => {
                   {[
                     { hex: '#22c55e', name: 'Hijau' },
                     { hex: '#10b981', name: 'Emerald' },
-                    { hex: '#3b82f6', name: 'Biru' },
+                    { hex: '#1f8f80', name: 'Biru' },
                     { hex: '#f97316', name: 'Orange' },
                     { hex: '#a855f7', name: 'Ungu' },
                     { hex: '#ef4444', name: 'Merah' },

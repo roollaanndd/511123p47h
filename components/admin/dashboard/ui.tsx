@@ -760,7 +760,7 @@ export const AdminCommandPalette: React.FC<{
       className="fixed inset-0 z-[80] flex items-start justify-center pt-24"
       onClick={() => setOpen(false)}
     >
-      <div aria-hidden className="absolute inset-0" style={{ background: 'rgba(15,23,42,0.42)', backdropFilter: 'blur(3px)' }} />
+      <div aria-hidden className="absolute inset-0" style={{ background: 'rgba(28, 28, 28,0.42)', backdropFilter: 'blur(3px)' }} />
       <div
         role="dialog"
         aria-label="Cari halaman"
@@ -925,7 +925,7 @@ export const AdminSidePanel: React.FC<{
             onClick={onClose}
             aria-hidden
             className="absolute inset-0"
-            style={{ background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(2px)' }}
+            style={{ background: 'rgba(28, 28, 28,0.28)', backdropFilter: 'blur(2px)' }}
           />
           <motion.aside
             role="dialog"
@@ -938,7 +938,7 @@ export const AdminSidePanel: React.FC<{
             className="absolute right-0 top-0 bottom-0 w-full sm:w-[480px] flex flex-col bg-ds-card"
             style={{
               borderLeft: '1px solid var(--ds-border, #dce6df)',
-              boxShadow: '-20px 0 60px -30px rgba(15,23,42,0.4)',
+              boxShadow: '-20px 0 60px -30px rgba(28, 28, 28,0.4)',
             }}
           >
             <header className="flex items-start justify-between gap-3 p-5 border-b border-ds-border">

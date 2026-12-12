@@ -70,7 +70,7 @@ export const AgentOnboardingDashboard: React.FC<Props> = ({ userRole, currentUse
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="Menunggu Review" value={pending.length} sublabel="Pendaftaran baru" iconId="approvals" accent="#F97316" />
-          <KpiCard label="Dengan Perjanjian" value={withAgreement} sublabel="Sudah setuju" iconId="policy" accent="#3B82F6" />
+          <KpiCard label="Dengan Perjanjian" value={withAgreement} sublabel="Sudah setuju" iconId="policy" accent="#1F8F80" />
           <KpiCard label="Dokumen Kurang" value={missingDocs} sublabel="Perlu tindak lanjut" iconId="documents" accent="#F59E0B" />
           <KpiCard label="Siap Aktif" value={Math.max(0, pending.length - missingDocs)} sublabel="Dokumen lengkap" iconId="agents" accent="#22C55E" />
         </div>

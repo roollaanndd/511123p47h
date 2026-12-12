@@ -34,7 +34,7 @@ const initialApplications: Application[] = [
 ];
 
 const products = [
-  { name: 'Motor Vehicle', sub: 'New & used vehicle financing', count: 42, color: '#60a5fa', rate: 'Partner-configured' },
+  { name: 'Motor Vehicle', sub: 'New & used vehicle financing', count: 42, color: '#3fa898', rate: 'Partner-configured' },
   { name: 'Multipurpose', sub: 'Secured or unsecured personal', count: 28, color: '#a78bfa', rate: 'Partner-configured' },
   { name: 'Heavy Equipment', sub: 'Asset-backed business financing', count: 16, color: '#fbbf24', rate: 'Partner-configured' },
   { name: 'Working Capital', sub: 'SME cash-flow financing', count: 31, color: '#34d399', rate: 'Partner-configured' },
@@ -502,7 +502,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
     notify('Demo application created locally. No real customer record was saved.');
   };
 
-  const panel = 'rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_10px_30px_rgba(15,23,42,0.035)] backdrop-blur-xl';
+  const panel = 'rounded-2xl border border-slate-200/80 bg-white/90 shadow-[0_10px_30px_rgba(28, 28, 28,0.035)] backdrop-blur-xl';
   const muted = 'text-slate-500';
   const pageTitle = titleByModule[module];
 
@@ -564,7 +564,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
         <section className={panel + ' p-5 sm:p-6'}>
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold text-slate-900">Application pipeline</h2><p className={'mt-1 text-xs ' + muted}>Distribution by current workflow stage</p></div><button onClick={() => setModule('applications')} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900">View applications <ArrowRight size={14} /></button></div>
           <div className="mt-6 space-y-4">
-            {(liveOverview ? [['New application', liveOverview.byStatus.NEW ?? 0, Math.max(liveOverview.totalApplications, 1), '#64748b'], ['Document verification', (liveOverview.byStatus.SUBMITTED ?? 0) + (liveOverview.byStatus.DOCUMENTS_PENDING ?? 0) + (liveOverview.byStatus.VERIFICATION ?? 0), Math.max(liveOverview.totalApplications, 1), '#0ea5e9'], ['Credit assessment', (liveOverview.byStatus.CREDIT_REVIEW ?? 0) + (liveOverview.byStatus.REFERRED ?? 0), Math.max(liveOverview.totalApplications, 1), '#8b5cf6'], ['Offer & contract', (liveOverview.byStatus.OFFERED ?? 0) + (liveOverview.byStatus.CONTRACTED ?? 0), Math.max(liveOverview.totalApplications, 1), '#f59e0b'], ['Approved / booked', (liveOverview.byStatus.APPROVED ?? 0) + (liveOverview.byStatus.BOOKED ?? 0), Math.max(liveOverview.totalApplications, 1), '#10b981']] : [['New application', 18, 128, '#64748b'], ['Document verification', 26, 128, '#0ea5e9'], ['Credit assessment', 24, 128, '#8b5cf6'], ['Offer & contract', 19, 128, '#f59e0b'], ['Approved / disbursement', 41, 128, '#10b981']]).map(([label, value, total, color]) => <div key={String(label)}><div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-slate-600">{label}</span><span className="font-bold tabular-nums text-slate-800">{value} <span className="font-normal text-slate-400">cases</span></span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full transition-all" style={{ width: (Number(value) / Number(total) * 100 * 2.5) + '%', background: String(color) }} /></div></div>)}
+            {(liveOverview ? [['New application', liveOverview.byStatus.NEW ?? 0, Math.max(liveOverview.totalApplications, 1), '#737373'], ['Document verification', (liveOverview.byStatus.SUBMITTED ?? 0) + (liveOverview.byStatus.DOCUMENTS_PENDING ?? 0) + (liveOverview.byStatus.VERIFICATION ?? 0), Math.max(liveOverview.totalApplications, 1), '#1f8f80'], ['Credit assessment', (liveOverview.byStatus.CREDIT_REVIEW ?? 0) + (liveOverview.byStatus.REFERRED ?? 0), Math.max(liveOverview.totalApplications, 1), '#8b5cf6'], ['Offer & contract', (liveOverview.byStatus.OFFERED ?? 0) + (liveOverview.byStatus.CONTRACTED ?? 0), Math.max(liveOverview.totalApplications, 1), '#f59e0b'], ['Approved / booked', (liveOverview.byStatus.APPROVED ?? 0) + (liveOverview.byStatus.BOOKED ?? 0), Math.max(liveOverview.totalApplications, 1), '#10b981']] : [['New application', 18, 128, '#737373'], ['Document verification', 26, 128, '#1f8f80'], ['Credit assessment', 24, 128, '#8b5cf6'], ['Offer & contract', 19, 128, '#f59e0b'], ['Approved / disbursement', 41, 128, '#10b981']]).map(([label, value, total, color]) => <div key={String(label)}><div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-slate-600">{label}</span><span className="font-bold tabular-nums text-slate-800">{value} <span className="font-normal text-slate-400">cases</span></span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full transition-all" style={{ width: (Number(value) / Number(total) * 100 * 2.5) + '%', background: String(color) }} /></div></div>)}
           </div>
           <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-100 pt-5">
             <div><p className="text-xs text-slate-400">Approval rate</p><p className="mt-1 text-lg font-black text-slate-900">{liveOverview ? "—" : "64.2%"}</p></div>

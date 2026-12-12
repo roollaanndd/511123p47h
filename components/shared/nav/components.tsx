@@ -114,7 +114,7 @@ export const ShortcutMenu: React.FC<{
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 6 }}
             transition={reduce ? { duration: 0.01 } : { type: 'spring', stiffness: 520, damping: 34, mass: 0.7 }}
             style={{ left: pos.left, bottom: pos.bottom, width: WIDTH, transformOrigin: 'center bottom' }}
-            className="fixed z-[91] rounded-2xl p-1.5 border border-slate-900/[0.07] bg-white/95 shadow-[0_24px_56px_-20px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:bg-slate-900/95 dark:border-white/10"
+            className="fixed z-[91] rounded-2xl p-1.5 border border-slate-900/[0.07] bg-white/95 shadow-[0_24px_56px_-20px_rgba(28, 28, 28,0.45)] backdrop-blur-xl dark:bg-slate-900/95 dark:border-white/10"
           >
             <p className="px-3 pt-2 pb-1.5 text-2xs font-semibold text-slate-500 dark:text-slate-400">{title}</p>
             {items.map(item => (

@@ -26,7 +26,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
   // Capabilities that are live and wired in the product today.
   const CAPABILITIES = [
     {
-      Icon: ScanLine, color: '#2563eb',
+      Icon: ScanLine, color: '#14776b',
       title: t('Smart Scan dokumen kendaraan', 'Smart Scan for vehicle documents'),
       desc: t(
         'Foto STNK Anda, dan sistem kami membaca data kendaraan lalu mengisinya ke formulir. Hasilnya tidak langsung dipercaya begitu saja: nomor polisi dicocokkan ke kode wilayah, merek dan model dicocokkan ke daftar kendaraan yang kami punya, dan nomor rangka diperiksa formatnya. Semua kolom tetap bisa Anda koreksi sebelum lanjut.',
@@ -62,7 +62,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },
     {
-      Icon: MessageSquare, color: '#0891b2',
+      Icon: MessageSquare, color: '#14776b',
       title: t('Pathy — asisten digital SurePath', 'Pathy — the SurePath digital assistant'),
       desc: t(
         'Pathy menjawab pertanyaan seputar produk, status polis, dan proses klaim dalam bahasa sehari-hari. Ruang lingkupnya dibatasi: Pathy tidak memberi nasihat medis atau finansial, tidak menjanjikan persetujuan, dan tidak dapat mengubah data apa pun di akun Anda — hanya membacanya untuk menjawab.',
@@ -89,7 +89,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah', 'Customers'),
     },
     {
-      Icon: ShieldAlert, color: '#64748b',
+      Icon: ShieldAlert, color: '#737373',
       title: t('Pemeriksaan internal polis & keuangan', 'Internal policy & finance checks'),
       desc: t(
         'Di sisi operasional, sistem kami menyusun ringkasan risiko untuk setiap pengajuan polis dan menandai anomali pada data transaksi serta komisi. Ini adalah alat bantu tim internal — pendapat kedua untuk penelaah kami, bukan pengambil keputusan.',

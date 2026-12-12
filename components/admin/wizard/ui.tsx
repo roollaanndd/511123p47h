@@ -88,7 +88,7 @@ export const SmoothModal: React.FC<{
 
   return (
     <div className="fixed inset-0 z-[220] flex items-center justify-center p-3 sm:p-5">
-      {/* v2.9.7 — glassmorphism backdrop. Latar lama (rgba(15,23,42,0.42)) tampil
+      {/* v2.9.7 — glassmorphism backdrop. Latar lama (rgba(28, 28, 28,0.42)) tampil
           sebagai "layar hitam" tanpa karakter; gradasi slate→emerald yang teduh,
           blur 16px + saturate 140%, memberi kesan panel melayang di atas isi
           halaman yang masih terbaca — konsisten dengan aksen SurePath. */}
@@ -97,7 +97,7 @@ export const SmoothModal: React.FC<{
         onClick={() => !busy && onClose()}
         className="wiz-backdrop absolute inset-0"
         style={{
-          background: 'linear-gradient(135deg, rgba(15,23,42,0.32) 0%, rgba(16,185,129,0.14) 60%, rgba(79,70,229,0.12) 100%)',
+          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.32) 0%, rgba(16,185,129,0.14) 60%, rgba(79,70,229,0.12) 100%)',
           backdropFilter: 'blur(16px) saturate(140%)',
           WebkitBackdropFilter: 'blur(16px) saturate(140%)',
         }}
@@ -105,7 +105,7 @@ export const SmoothModal: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        className={`wiz-panel-in relative z-10 w-full ${sizeClass} max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(15,23,42,0.45)] border border-white/40 dark:border-white/10 overflow-hidden`}
+        className={`wiz-panel-in relative z-10 w-full ${sizeClass} max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden`}
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-7 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">
@@ -321,7 +321,7 @@ export const FileUploadField: React.FC<{
    PasswordField — animated strength meter + visibility toggle + generate.
 ────────────────────────────────────────────────────────────────────────── */
 export const passwordStrength = (p: string): { score: 0 | 1 | 2 | 3 | 4; label: string; color: string } => {
-  if (!p) return { score: 0, label: 'Belum ada', color: '#CBD5E1' };
+  if (!p) return { score: 0, label: 'Belum ada', color: '#D4D4D4' };
   const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(re => re.test(p)).length;
   const long = p.length >= 10;
   const vlong = p.length >= 14;

@@ -24,44 +24,44 @@
   /* ── Backgrounds ─────────────────────────────────────────────────────── */
   --ds-bg:           #FFFFFF;   /* clean white canvas; brand green carries the visual warmth */
   --ds-surface:      #FFFFFF;   /* cards, sheets — was --ds-card */
-  --ds-surface-2:    #F3FAF6;   /* subtle mint inset surface, not blue-gray */
-  --ds-surface-hero: linear-gradient(135deg, #003B2F 0%, #005240 60%, #003B2F 100%);
+  --ds-surface-2:    #F6F6F6;   /* neutral inset surface: no mint tint, no blue-gray (owner rule 12 Des 2026) */
+  --ds-surface-hero: linear-gradient(135deg, #0F4724 0%, #135A2D 60%, #0F4724 100%);
 
   /* ── Borders ─────────────────────────────────────────────────────────── */
-  --ds-border:        #E0EEE5;   /* soft green-neutral border */
-  --ds-border-strong: #B9D9C5;   /* focused inputs, dividers */
+  --ds-border:        #E8E8E8;   /* neutral border (was green-tinted #E0EEE5) */
+  --ds-border-strong: #CFCFCF;   /* focused inputs, dividers */
 
   /* ── Text ────────────────────────────────────────────────────────────── */
-  --ds-text-primary:   #0F172A;   /* headings, body — was --ds-ink (#111827) */
-  --ds-text-secondary: #4B5563;   /* secondary labels — was --ds-ink2 */
-  --ds-text-muted:     #616875;   /* captions — #9CA3AF → #6B7280 → here; #6B7280 was
+  --ds-text-primary:   #1C1C1C;   /* headings, body — was --ds-ink (#111827) */
+  --ds-text-secondary: #525252;   /* secondary labels — was --ds-ink2 */
+  --ds-text-muted:     #666666;   /* captions — #9CA3AF → #6B7280 → here; #6B7280 was
                                      exactly 4.5 on the page and so failed on tinted cards */
   --ds-text-inverse:   #FFFFFF;   /* text on dark/hero surfaces */
 
   /* ── Brand ───────────────────────────────────────────────────────────── */
-  --ds-primary:        #00C16A;   /* primary action — was --ds-green */
-  --ds-primary-hover:  #009E52;   /* hover state — was --ds-green-dk */
-  --ds-primary-tint:   #E6FAF0;   /* tinted bg — was --ds-green-tint */
-  --ds-primary-hero:   #003B2F;   /* dark emerald for hero cards */
+  --ds-primary:        #187038;   /* primary action = logo forest green (was #00C16A neon, not in the logo) */
+  --ds-primary-hover:  #135A2D;   /* hover state — was --ds-green-dk */
+  --ds-primary-tint:   #F2F8EE;   /* tinted bg — was --ds-green-tint */
+  --ds-primary-hero:   #0F4724;   /* deepest logo green for hero cards */
   /* Green TEXT on a light surface. #00C16A is a fill colour: as text it measures
      2.18:1 against the page and 2.38:1 against a card, well under the 4.5 WCAG
      AA minimum this file already holds --ds-text-muted to. This is the same hue
      darkened to 5.1:1 and is used only by `text-ds-green`; every background,
      border, ring and shadow still uses --ds-primary unchanged. */
-  --ds-primary-text:   #047857;
+  --ds-primary-text:   #187038;   /* 6.4:1 on white */
   /* Green text on a surface that is dark in BOTH themes (the Pathy card, hero
      cards). It does not flip with the theme, so it cannot use the token above:
      putting #047857 on #00512E measured 1.73:1. This is the same value the
      dark theme uses, and gives 5.39:1 on the darkest of those surfaces. */
-  --ds-primary-on-dark: #00E07A;
+  --ds-primary-on-dark: #8DC63F;   /* logo leaf green, 7.9:1 on #0F4724 */
   /* Text ON the primary fill. #00C16A has a relative luminance of 0.392 — it is
      a LIGHT colour, so white on it was always the wrong pairing (2.38:1). The
      brand's own dark emerald gives 5.30:1 here and 7.17:1 against the brighter
      dark-mode fill, and leaves the brand green itself completely untouched. */
-  --ds-on-primary:     #003B2F;
+  --ds-on-primary:     #FFFFFF;   /* white on #187038 = 6.4:1 */
 
   /* ── Semantic ────────────────────────────────────────────────────────── */
-  --ds-success:      #00C16A;  --ds-success-tint: #E6FAF0;
+  --ds-success:      #2B8040;  --ds-success-tint: #EEF6EA;
   --ds-warning:      #F59E0B;  --ds-warning-tint: #FEF3C7;
   /* Amber TEXT on light: #F59E0B measures 2.0:1 on the page and 1.93:1 on
      its own tint. Same hue darkened to 4.67:1; fills keep --ds-warning. */
@@ -73,7 +73,7 @@
      4.64:1 on that same stop. Mirrors --ds-primary-on-dark. */
   --ds-warning-on-dark: #FEF08A;
   --ds-danger:       #EF4444;  --ds-danger-tint:  #FEE2E2;
-  --ds-info:         #3B82F6;  --ds-info-tint:    #DBEAFE;
+  --ds-info:         #14776B;  --ds-info-tint:    #EEF8F6;   /* jade, not blue (owner rule: no blue) */
   /* Warm secondary accent: use sparingly for highlights, selected states and visual rhythm. */
   --ds-orange:       #F97316;
   --ds-orange-hover: #EA580C;
@@ -143,40 +143,43 @@
 
 .dark {
   /* ── Backgrounds — softer, warmer dark (not pitch black) ────────────── */
-  --ds-bg:           #1A1D29;
-  --ds-surface:      #242836;
-  --ds-surface-2:    #2C3142;
+  --ds-bg:           #141414;
+  --ds-surface:      #1C1C1C;
+  --ds-surface-2:    #262626;
 
   /* ── Borders ─────────────────────────────────────────────────────────── */
-  --ds-border:        #3A3F52;
-  --ds-border-strong: #4A5066;
+  --ds-border:        #333333;
+  --ds-border-strong: #474747;
 
   /* ── Text — brighter for readability ─────────────────────────────────── */
   --ds-text-primary:   #FFFFFF;
-  --ds-text-secondary: #B8BFD0;
-  --ds-text-muted:     #99A0B2;   /* #8E95A8 passed on the base dark surfaces but
+  --ds-text-secondary: #C7C7C7;
+  --ds-text-muted:     #A3A3A3;   /* #8E95A8 passed on the base dark surfaces but
                                      measured 4.32 on a tinted card; one step up */
-  --ds-text-inverse:   #0F172A;
+  --ds-text-inverse:   #1C1C1C;
 
   /* ── Brand (brighter in dark for contrast) ──────────────────────────── */
-  --ds-primary:        #00E07A;
-  --ds-primary-hover:  #00C06A;
+  --ds-primary:        #8DC63F;
+  --ds-primary-hover:  #A3D35F;
   /* On dark, the bright value IS the legible one — no darkening here. */
-  --ds-primary-text:   #00E07A;
-  --ds-primary-tint:   #0D3328;
-  --ds-primary-hero:   #003B2F;
+  --ds-primary-text:   #8DC63F;
+  --ds-primary-tint:   #1B2A16;
+  --ds-primary-hero:   #0F4724;
 
   /* ── Semantic tints — softer, less harsh ────────────────────────────── */
-  --ds-success-tint:   #0D3328;
+  --ds-success-tint:   #1B2A16;
   --ds-warning-tint:   #3D2E0A;
   --ds-warning-text:   #FBBF24;
   --ds-danger-tint:    #3D0A1A;
-  --ds-info-tint:      #0A1E3D;
+  --ds-info-tint:      #0F2A27;
   --ds-orange:         #FF9B54;
   --ds-orange-hover:   #FFB47D;
   --ds-orange-tint:    #3B2418;
   --ds-accent:         var(--ds-orange);
   --ds-accent-tint:    var(--ds-orange-tint);
+  /* Leaf green is light: text on it must be dark (12.1:1). */
+  --ds-on-primary:     #0F2A14;
+  --ds-info:           #3FA898;
 
   /* ── Legacy aliases follow the new values automatically ─────────────── */
 }
@@ -201,6 +204,37 @@
 *:focus-visible {
   outline: 2px solid var(--ds-primary);
   outline-offset: 2px;
+}
+
+/* Polish rule #11 (docs/DESIGN_SYSTEM.md §12): keep the focus ring. Tailwind's
+   `outline-none` (±260 uses) beats the rule above by order, which silently removed
+   the keyboard ring. Put it back unless the element draws its own `focus:ring-*`. */
+:is(.outline-none, .focus\:outline-none, .focus-visible\:outline-none):focus-visible:not([class*="focus:ring"]):not([class*="focus-visible:ring"]):not([class*="focus-within:ring"]) {
+  outline: 2px solid var(--ds-primary) !important;
+  outline-offset: 2px;
+}
+
+/* Polish rule #12: nothing scrolls sideways. `clip` (not `hidden`) keeps
+   position:sticky working. Inner scrollers (tables, chip rows) still scroll. */
+html, body { overflow-x: clip; }
+
+/* Polish rule #15: full screens use the small viewport. Tailwind's h-screen /
+   min-h-screen map to 100svh (tailwind.config.cjs); old WebViews without svh
+   fall back to 100vh here. */
+@supports not (height: 100svh) {
+  .h-screen { height: 100vh; }
+  .min-h-screen { min-height: 100vh; }
+  .max-h-screen { max-height: 100vh; }
+}
+
+/* Polish rule #7: slashed zero in codes, policy numbers and plates, so 0 and O
+   never get confused. Inter and JetBrains Mono both carry the `zero` feature. */
+.font-mono, code, kbd, samp, .sp-code { font-feature-settings: "zero" 1, "tnum" 1; }
+
+/* Polish rule #17: hang the quote marks so the text edge stays straight. */
+.sp-quote { hanging-punctuation: first; }
+@supports not (hanging-punctuation: first) {
+  .sp-quote { text-indent: -0.45em; }
 }
 
 /* Remove default outline only when focus-visible is supported (replaced above) */
@@ -246,18 +280,18 @@ body {
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
   .pl-safe { padding-left: env(safe-area-inset-left); }
   .pr-safe { padding-right: env(safe-area-inset-right); }
-  .min-h-safe { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .min-h-safe { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
 
 
 @layer components {
   .bg-animated-gradient {
-    background: linear-gradient(-45deg, #f5f5f4, #e2e8f0, #f1f5f9, #ffffff);
+    background: linear-gradient(-45deg, #f5f5f5, #ededed, #f6f6f6, #ffffff);
     background-size: 400% 400%;
     animation: gradientShift 15s ease infinite;
   }
   .dark .bg-animated-gradient {
-    background: linear-gradient(-45deg, #0a0a0a, #1a1a2e, #111111, #0f172a);
+    background: linear-gradient(-45deg, #0a0a0a, #1a1a1a, #111111, #161616);
     background-size: 400% 400%;
     animation: gradientShift 15s ease infinite;
   }
@@ -349,7 +383,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
 .dark .glass-card {
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(28, 28, 28, 0.82);
   backdrop-filter: blur(12px) saturate(160%);
   -webkit-backdrop-filter: blur(12px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -414,7 +448,7 @@ body {
 .sp-pill-1  { animation: sp-pill-1 4s ease-in-out infinite; }
 .sp-pill-2  { animation: sp-pill-2 5s ease-in-out infinite; }
 .sp-grad-text {
-  background: linear-gradient(90deg, #a78bfa, #93c5fd, #6ee7b7, #a78bfa);
+  background: linear-gradient(90deg, #8DC63F, #3FA898, #B9DD8A, #8DC63F);
   background-size: 200%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -613,15 +647,15 @@ body {
 .dark .text-gray-900,
 .dark .text-slate-900,
 .dark .text-gray-800,
-.dark .text-slate-800 { color: #F1F5F9 !important; }
+.dark .text-slate-800 { color: #F5F5F5 !important; }
 
 .dark .text-gray-700,
-.dark .text-slate-700 { color: #CBD5E1 !important; }
+.dark .text-slate-700 { color: #D4D4D4 !important; }
 
 .dark .text-gray-600,
-.dark .text-slate-600 { color: #94A3B8 !important; }
+.dark .text-slate-600 { color: #A3A3A3 !important; }
 
-.dark .text-black { color: #F1F5F9 !important; }
+.dark .text-black { color: #F5F5F5 !important; }
 
 /* Light-mode neutral utility surfaces: remove the cold gray-card look while
    preserving semantic colors and all dark-mode overrides. */
@@ -648,36 +682,36 @@ body {
 .dark .sp-equote-light,
 .dark .sp-equote-light .bg-white { background-color: #FFFFFF !important; color: #022C22 !important; }
 .dark .sp-equote-light .bg-emerald-50\/60,
-.dark .sp-equote-light .bg-slate-50 { background-color: #F8FAFC !important; }
+.dark .sp-equote-light .bg-slate-50 { background-color: #FAFAFA !important; }
 
 /* Dark mode borders for hardcoded border-black */
 .dark .border-black\/5 { border-color: rgba(255,255,255,0.08) !important; }
 .dark .border-black\/10 { border-color: rgba(255,255,255,0.1) !important; }
-.dark .border-gray-100 { border-color: #1E2D3D !important; }
+.dark .border-gray-100 { border-color: #262626 !important; }
 .dark .border-gray-200 { border-color: #2D3F52 !important; }
 
 /* Dark mode for bg-gray-50, bg-gray-100 */
-.dark .bg-gray-50 { background-color: #080B12 !important; }
+.dark .bg-gray-50 { background-color: #0D0D0D !important; }
 .dark .bg-gray-100 { background-color: #0F1829 !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    v1.24.0 — Additional dark mode overrides for legacy dark cards + contrast
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Global dark-mode slate legibility (WCAG AA on #0F172A/#0F1829) ──────── */
-.dark .text-slate-400 { color: #94A3B8 !important; }
-.dark .text-slate-500 { color: #94A3B8 !important; }
-.dark .text-slate-600 { color: #CBD5E1 !important; }
-.dark .text-slate-800 { color: #E2E8F0 !important; }
-.dark .text-slate-900 { color: #F1F5F9 !important; }
-.dark .text-slate-300 { color: #CBD5E1 !important; }
-.dark .text-slate-200 { color: #E2E8F0 !important; }
+/* ── Global dark-mode slate legibility (WCAG AA on #171717/#0F1829) ──────── */
+.dark .text-slate-400 { color: #A3A3A3 !important; }
+.dark .text-slate-500 { color: #A3A3A3 !important; }
+.dark .text-slate-600 { color: #D4D4D4 !important; }
+.dark .text-slate-800 { color: #E5E5E5 !important; }
+.dark .text-slate-900 { color: #F5F5F5 !important; }
+.dark .text-slate-300 { color: #D4D4D4 !important; }
+.dark .text-slate-200 { color: #E5E5E5 !important; }
 
 /* Dark mode for common admin backgrounds */
-.dark .bg-slate-900 { background-color: #0F172A !important; }
-.dark .bg-slate-800 { background-color: #1E293B !important; }
-.dark .bg-slate-700 { background-color: #334155 !important; }
-.dark .bg-slate-50 { background-color: #080B12 !important; }
+.dark .bg-slate-900 { background-color: #171717 !important; }
+.dark .bg-slate-800 { background-color: #262626 !important; }
+.dark .bg-slate-700 { background-color: #404040 !important; }
+.dark .bg-slate-50 { background-color: #0D0D0D !important; }
 .dark .bg-slate-100 { background-color: #0F1829 !important; }
 
 /* Dark mode for white/[0.03] etc (admin card backgrounds) */
@@ -690,15 +724,15 @@ body {
 .dark .border-white\/10 { border-color: rgba(255,255,255,0.10) !important; }
 
 /* Dark mode for bg-gray-800 */
-.dark .bg-gray-800 { background-color: #1E293B !important; }
-.dark .bg-gray-900 { background-color: #0F172A !important; }
+.dark .bg-gray-800 { background-color: #262626 !important; }
+.dark .bg-gray-900 { background-color: #171717 !important; }
 
 /* Dark mode for common border colors */
-.dark .border-slate-700 { border-color: #334155 !important; }
-.dark .border-slate-800 { border-color: #1E293B !important; }
-.dark .border-gray-300 { border-color: #475569 !important; }
-.dark .border-gray-700 { border-color: #334155 !important; }
-.dark .border-gray-800 { border-color: #1E293B !important; }
+.dark .border-slate-700 { border-color: #404040 !important; }
+.dark .border-slate-800 { border-color: #262626 !important; }
+.dark .border-gray-300 { border-color: #525252 !important; }
+.dark .border-gray-700 { border-color: #404040 !important; }
+.dark .border-gray-800 { border-color: #262626 !important; }
 
 /* ── Touch target enforcement (WCAG 44px minimum) ─────────────────────────── */
 /* Ensures all icon-only buttons meet minimum touch target size */
@@ -810,7 +844,7 @@ html.sp-app-locked body {
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--ds-radius-xl, 1rem);
-  background: var(--ds-surface-2, #f8fafc);
+  background: var(--ds-surface-2, #fafafa);
 }
 .sp-media-frame > img,
 .sp-media-frame > video {
@@ -857,7 +891,7 @@ html.sp-app-locked body {
   --sp-brand-orange: #F97316;
   --sp-brand-orange-soft: #FFF7ED;
   --sp-text-primary: #102A23;
-  --sp-text-secondary: #64748B;
+  --sp-text-secondary: #737373;
   --sp-border: #DDEAE4;
   --sp-radius-card: 28px;
   --sp-radius-control: 14px;
@@ -917,7 +951,7 @@ html.sp-app-locked body {
   gap: 16px;
 }
 .clay-tile {
-  --clay-accent: #64748B;
+  --clay-accent: #737373;
   position: relative;
   isolation: isolate;
   text-align: left;
@@ -1111,5 +1145,5 @@ html.sp-app-locked body {
    ═══════════════════════════════════════════════════════════════════════════ */
 html { color-scheme: light; }
 html.dark { color-scheme: dark; }
-select option, select optgroup { background-color: #ffffff; color: #0f172a; }
-html.dark select option, html.dark select optgroup { background-color: #161d25; color: #f1f5f9; }
+select option, select optgroup { background-color: #ffffff; color: #171717; }
+html.dark select option, html.dark select optgroup { background-color: #161d25; color: #f5f5f5; }

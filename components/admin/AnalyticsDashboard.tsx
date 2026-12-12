@@ -14,7 +14,7 @@ interface PaymentFunnel { paid: number; pending: number; expired: number }
 interface PipelineCounts { SUBMITTED: number; UNDER_REVIEW: number; APPROVED: number; ISSUED: number }
 
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-const PRODUCT_COLORS = ['#3b82f6','#06b6d4','#10b981','#8b5cf6','#f59e0b'];
+const PRODUCT_COLORS = ['#187038','#1f8f80','#8dc63f','#8155ae','#f59e0b'];
 const PRODUCTS = ['CAR','MOTORCYCLE','TRAVEL','PA','MPAR'];
 const PIPE_LABELS: Record<string, string> = {
   SUBMITTED: 'Diajukan', UNDER_REVIEW: 'Ditinjau', APPROVED: 'Disetujui', ISSUED: 'Diterbitkan',

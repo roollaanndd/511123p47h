@@ -55,7 +55,7 @@ const CircularProgress: React.FC<{ value: number; size?: number; color?: string 
 
   return (
     <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E2E8F0"
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E5E5E5"
         strokeWidth={strokeWidth} />
       <circle
         cx={cx} cy={cy} r={r} fill="none"

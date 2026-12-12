@@ -267,7 +267,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
 };
 
 const Row: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex justify-between gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#1E2D3D] bg-white dark:bg-[#0F1829]">
+  <div className="flex justify-between gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#262626] bg-white dark:bg-[#0F1829]">
     <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">{label}</span>
     <span className="text-gray-900 dark:text-white text-xs font-medium text-right break-all max-w-[60%]">{value}</span>
   </div>

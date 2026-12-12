@@ -13,13 +13,13 @@ export const SmartBot = ({ className = "w-24 h-24", mood = "scanning" }: { class
     <defs>
       <linearGradient id="botGradientSmall" x1="0" y1="0" x2="200" y2="200">
         <stop offset="0%" stopColor="#fff" />
-        <stop offset="100%" stopColor="#e2e8f0" />
+        <stop offset="100%" stopColor="#e5e5e5" />
       </linearGradient>
     </defs>
     
     <g className="animate-float">
-      <rect x="40" y="50" width="120" height="100" rx="40" fill="url(#botGradientSmall)" stroke="#cbd5e1" strokeWidth="2" />
-      <rect x="55" y="75" width="90" height="50" rx="15" fill="#0f172a" />
+      <rect x="40" y="50" width="120" height="100" rx="40" fill="url(#botGradientSmall)" stroke="#d4d4d4" strokeWidth="2" />
+      <rect x="55" y="75" width="90" height="50" rx="15" fill="#171717" />
       
       <g className={mood === 'scanning' ? 'animate-pulse' : ''}>
         {mood === 'happy' && (
@@ -31,9 +31,9 @@ export const SmartBot = ({ className = "w-24 h-24", mood = "scanning" }: { class
         )}
         {mood === 'scanning' && (
           <>
-             <rect x="65" y="95" width="20" height="8" rx="2" fill="#3b82f6" />
-             <rect x="115" y="95" width="20" height="8" rx="2" fill="#3b82f6" />
-             <rect x="60" y="90" width="80" height="18" rx="5" fill="#60a5fa" opacity="0.2" className="animate-pulse" />
+             <rect x="65" y="95" width="20" height="8" rx="2" fill="#1f8f80" />
+             <rect x="115" y="95" width="20" height="8" rx="2" fill="#1f8f80" />
+             <rect x="60" y="90" width="80" height="18" rx="5" fill="#3fa898" opacity="0.2" className="animate-pulse" />
           </>
         )}
         {mood === 'thinking' && (
@@ -45,7 +45,7 @@ export const SmartBot = ({ className = "w-24 h-24", mood = "scanning" }: { class
         )}
       </g>
 
-      <line x1="100" y1="50" x2="100" y2="30" stroke="#cbd5e1" strokeWidth="4" />
+      <line x1="100" y1="50" x2="100" y2="30" stroke="#d4d4d4" strokeWidth="4" />
       <circle cx="100" cy="25" r="6" fill="#10b981" className="animate-ping" />
     </g>
     <style dangerouslySetInnerHTML={{ __html: `

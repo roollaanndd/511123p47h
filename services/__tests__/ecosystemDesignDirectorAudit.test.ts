@@ -36,7 +36,7 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     // Trusted Partner card is high-contrast emerald instead of invisible white-on-lavender
     expect(kit).not.toContain('rgba(124,58,237,0.08)');
     expect(kit).toContain('bg-emerald-950 text-white');
-    expect(kit).toContain("textSubtle:  darkMode ? '#94a3b8'");
+    expect(kit).toContain("textSubtle:  darkMode ? '#a3a3a3'");
 
     // Public E-Quotation protected from global .dark .bg-white override
     expect(equote).toContain('sp-equote-light');

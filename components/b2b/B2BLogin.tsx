@@ -252,7 +252,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       <aside
         className="hidden md:flex md:w-[44%] lg:w-[42%] flex-col justify-between relative overflow-hidden p-10 xl:p-14"
         style={{
-          background: 'linear-gradient(155deg, #064e3b 0%, #065f46 48%, #1e3a8a 135%)',
+          background: 'linear-gradient(155deg, #064e3b 0%, #065f46 48%, #0c3d39 135%)',
           color: '#fff',
         }}
       >
@@ -367,7 +367,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
 
         <div className="absolute top-6 right-6 flex items-center gap-2 z-20">
           <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#187038', animation: 'b2b-dot-pulse 2.6s ease-in-out infinite' }} />
-          <span style={{ fontSize: '0.6875rem', letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#64748b', fontWeight: 700 }}>
+          <span style={{ fontSize: '0.6875rem', letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#737373', fontWeight: 700 }}>
             B2B Session
           </span>
         </div>
@@ -397,12 +397,12 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                 </div>
               </div>
 
-              <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', lineHeight: 1.1, marginBottom: '0.4rem' }}>
+              <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717', lineHeight: 1.1, marginBottom: '0.4rem' }}>
                 Sure<span style={{ color: '#059669' }}>Path</span> Korporat
               </h1>
               <div className="flex items-center gap-2.5 mt-1">
                 <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, transparent, rgba(24,112,56,0.4))' }} />
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.12em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.12em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
                   Portal Mitra B2B
                 </span>
                 <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, rgba(24,112,56,0.4), transparent)' }} />
@@ -415,10 +415,10 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               }}>
                 <Building2 size={15} color="#187038" strokeWidth={2} />
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#171717', letterSpacing: '-0.01em' }}>
                 Sure<span style={{ color: '#059669' }}>Path</span> Korporat
               </span>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                 · Portal Mitra B2B
               </span>
             </div>
@@ -430,7 +430,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                 borderRadius: '1rem',
                 // Shadow lives on the host so the clipping that the height
                 // transition needs never cuts the card's elevation.
-                boxShadow: '0 20px 48px -28px rgba(15,23,42,0.25)',
+                boxShadow: '0 20px 48px -28px rgba(28, 28, 28,0.25)',
               }}
             >
               <div
@@ -456,8 +456,8 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                   {mode === 'FORGOT_SENT' ? (
                     <div className="py-2 text-center space-y-3">
                       <CheckCircle2 size={32} color="#059669" className="mx-auto" />
-                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Link terkirim</p>
-                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#171717' }}>Link terkirim</p>
+                      <p style={{ fontSize: '0.78rem', color: '#737373', lineHeight: 1.5 }}>
                         Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
                       </p>
                       <button
@@ -471,11 +471,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                     </div>
                   ) : mode === 'FORGOT' ? (
                     <form onSubmit={handleForgotPassword} className="space-y-4">
-                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+                      <p style={{ fontSize: '0.78rem', color: '#737373', lineHeight: 1.5 }}>
                         Masukkan email akun B2B Anda — kami kirim tautan untuk membuat kata sandi baru.
                       </p>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                           Email Korporat
                         </label>
                         <div className="relative">
@@ -496,14 +496,14 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                         {loading ? 'Mengirim…' : 'Kirim Link Reset'}
                       </button>
                       <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }}
-                        className="b2b-press w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>
+                        className="b2b-press w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#a3a3a3' }}>
                         Batal
                       </button>
                     </form>
                   ) : (
                     <form ref={loginShake.ref} onSubmit={handleLogin} className="space-y-4">
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                           Email Korporat
                         </label>
                         <div className="relative">
@@ -518,7 +518,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                       </div>
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                             Kata Sandi
                           </label>
                           <button type="button" onClick={() => { setMode('FORGOT'); setError(null); }}
@@ -627,11 +627,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             )}
 
             <div className="mt-6 b2b-stagger-4">
-              <p className="text-center flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <p className="text-center flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 Belum punya akun?
                 <a href="mailto:partnership@myinsurepath.com" style={{ color: '#187038' }}>Hubungi tim SurePath</a>
               </p>
-              <p className="text-center mt-5 flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#cbd5e1', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <p className="text-center mt-5 flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#d4d4d4', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="rgba(24,112,56,0.35)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
@@ -649,7 +649,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         <div
           className="b2b-wipe-panel fixed inset-0 z-[400] flex flex-col items-center justify-center overflow-hidden"
           style={{
-            background: 'linear-gradient(150deg, #065f46 0%, #047857 55%, #1e3a8a 140%)',
+            background: 'linear-gradient(150deg, #065f46 0%, #047857 55%, #0c3d39 140%)',
             animation: 'b2b-wipe-in .55s cubic-bezier(.65,0,.35,1) both',
             color: '#fff',
           }}

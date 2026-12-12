@@ -70,7 +70,7 @@ const AppSelector: React.FC<AppSelectorProps> = ({ user, apps, onSelect, onLogou
   const visibleApps = APPS.filter(a => allowedApps.includes(a.id));
 
   return (
-    <div className="min-h-screen bg-ds-bg dark:bg-[#080B12] flex flex-col items-center justify-center p-5 sm:p-8 relative overflow-x-hidden font-sora">
+    <div className="min-h-screen bg-ds-bg dark:bg-[#0D0D0D] flex flex-col items-center justify-center p-5 sm:p-8 relative overflow-x-hidden font-sora">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
 

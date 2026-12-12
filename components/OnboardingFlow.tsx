@@ -20,9 +20,9 @@ type Role = 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'INSURER';
 type FlowRole = Exclude<Role, 'AGENT'>;
 
 const ACCENT: Record<FlowRole, { dot: string; dotDim: string }> = {
-  CUSTOMER: { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
-  OPERATOR: { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
-  INSURER:  { dot: '#00C16A', dotDim: 'rgba(15,23,42,0.14)' },
+  CUSTOMER: { dot: '#00C16A', dotDim: 'rgba(28, 28, 28,0.14)' },
+  OPERATOR: { dot: '#00C16A', dotDim: 'rgba(28, 28, 28,0.14)' },
+  INSURER:  { dot: '#00C16A', dotDim: 'rgba(28, 28, 28,0.14)' },
 };
 
 interface OnboardingFlowProps {
@@ -61,7 +61,7 @@ const TONE: Record<ToneKey, { scene: string; glow: string; halo: string; chipBg:
     glow: 'rgba(14,165,233,0.15)',
     halo: 'rgba(20,184,166,0.12)',
     chipBg: 'rgba(14,165,233,0.10)',
-    chipText: '#0369A1',
+    chipText: '#115F57',
   },
   gold: {
     scene: 'radial-gradient(ellipse at 35% 8%, #FEF7E6 0%, #FFFDF5 56%, #FFFFFF 100%)',
@@ -295,7 +295,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
   return (
     <div
       className={`fixed inset-0 z-[3000] flex flex-col overflow-hidden transition-opacity duration-300 ${leaving ? 'opacity-0' : 'opacity-100'}`}
-      style={{ background: '#F7F9FB', color: '#0F172A' }}
+      style={{ background: '#F7F9FB', color: '#171717' }}
       role="region"
       aria-roledescription="carousel"
       aria-label={isID ? 'Pengenalan SurePath' : 'SurePath onboarding'}
@@ -307,7 +307,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
         @keyframes ob-scene-in-right { from { opacity: 0; transform: translateX(46px) scale(.97); } to { opacity: 1; transform: translateX(0) scale(1); } }
         @keyframes ob-scene-in-left { from { opacity: 0; transform: translateX(-46px) scale(.97); } to { opacity: 1; transform: translateX(0) scale(1); } }
         @keyframes ob-glow { 0%,100% { opacity: .45; transform: scale(.98); } 50% { opacity: .82; transform: scale(1.05); } }
-        .ob-scene-grid { background-image: radial-gradient(rgba(15,23,42,.045) 1px, transparent 1px); background-size: 20px 20px; }
+        .ob-scene-grid { background-image: radial-gradient(rgba(28, 28, 28,.045) 1px, transparent 1px); background-size: 20px 20px; }
         .ob-anim { animation: ob-slide-in .42s cubic-bezier(.22,1,.36,1) both; }
         .ob-anim-copy-fwd { animation: ob-slide-in-right .45s cubic-bezier(.22,1,.36,1) both; }
         .ob-anim-copy-back { animation: ob-slide-in-left .45s cubic-bezier(.22,1,.36,1) both; }
@@ -326,7 +326,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
         <div className="flex items-center gap-2.5">
           <span
             className="inline-flex items-center rounded-full border border-slate-200/80 sp-keep-white px-2.5 py-1 text-[11px] font-bold tracking-wide shadow-2xs"
-            style={{ background: '#ffffff', color: '#475569' }}
+            style={{ background: '#ffffff', color: '#525252' }}
           >
             {step + 1} <span className="mx-0.5 text-slate-300">/</span> {slides.length}
           </span>
@@ -334,7 +334,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
             type="button"
             onClick={finish}
             className="flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200/90 sp-keep-white px-4 py-2 text-[11px] font-bold shadow-2xs transition hover:border-emerald-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-            style={{ background: '#ffffff', color: '#334155' }}
+            style={{ background: '#ffffff', color: '#404040' }}
           >
             {isID ? 'Lewati' : 'Skip'} <X size={13} />
           </button>
@@ -356,7 +356,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
         <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center" style={dragStyle}>
           {/* AVG Polished White Illustration Stage */}
           <section
-            className="relative flex min-h-[245px] w-full flex-1 items-center justify-center overflow-hidden rounded-[32px] border border-slate-200/80 shadow-[0_24px_56px_-30px_rgba(15,23,42,0.16)] sm:rounded-[36px]"
+            className="relative flex min-h-[245px] w-full flex-1 items-center justify-center overflow-hidden rounded-[32px] border border-slate-200/80 shadow-[0_24px_56px_-30px_rgba(28, 28, 28,0.16)] sm:rounded-[36px]"
             style={{ maxHeight: 'min(44vh, 420px)', background: tone.scene, transition: 'background .5s ease' }}
             aria-label={isID ? 'Ilustrasi fitur SurePath' : 'SurePath feature illustration'}
           >
@@ -394,7 +394,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
                 onClick={() => goStep(step - 1)}
                 aria-label={isID ? 'Slide sebelumnya' : 'Previous slide'}
                 className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200/80 shadow-sm backdrop-blur transition hover:border-emerald-300 active:scale-95"
-                style={{ background: 'rgba(255,255,255,0.92)', color: '#334155' }}
+                style={{ background: 'rgba(255,255,255,0.92)', color: '#404040' }}
               >
                 <ChevronLeft size={17} />
               </button>
@@ -405,7 +405,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
                 onClick={() => goStep(step + 1)}
                 aria-label={isID ? 'Slide berikutnya' : 'Next slide'}
                 className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200/80 shadow-sm backdrop-blur transition hover:border-emerald-300 active:scale-95"
-                style={{ background: 'rgba(255,255,255,0.92)', color: '#334155' }}
+                style={{ background: 'rgba(255,255,255,0.92)', color: '#404040' }}
               >
                 <ChevronRight size={17} />
               </button>
@@ -424,7 +424,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
             {/* Bottom swipe hint & sparkle mark */}
             <div
               className="absolute bottom-3.5 left-4 z-20 flex items-center gap-1.5 rounded-full border border-slate-200/70 px-2.5 py-1 text-[10px] font-semibold backdrop-blur sm:left-5"
-              style={{ background: 'rgba(255,255,255,0.90)', color: '#475569' }}
+              style={{ background: 'rgba(255,255,255,0.90)', color: '#525252' }}
             >
               <MoveHorizontal size={12} style={{ color: '#059669' }} />
               <span>{isID ? 'Geser kiri / kanan' : 'Swipe left or right'}</span>
@@ -440,8 +440,8 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
 
           {/* Polished White Copy & Controls Card */}
           <section
-            className={`${direction === 1 ? 'ob-anim-copy-fwd' : 'ob-anim-copy-back'} mt-4 flex w-full flex-col rounded-[30px] border border-slate-200/80 sp-keep-white px-5 pb-5 pt-5 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.14)] sm:mt-5 sm:rounded-[34px] sm:px-8 sm:pb-6 sm:pt-6`}
-            style={{ background: '#ffffff', color: '#0f172a' }}
+            className={`${direction === 1 ? 'ob-anim-copy-fwd' : 'ob-anim-copy-back'} mt-4 flex w-full flex-col rounded-[30px] border border-slate-200/80 sp-keep-white px-5 pb-5 pt-5 shadow-[0_20px_50px_-28px_rgba(28, 28, 28,0.14)] sm:mt-5 sm:rounded-[34px] sm:px-8 sm:pb-6 sm:pt-6`}
+            style={{ background: '#ffffff', color: '#171717' }}
             key={`copy-${step}`}
           >
             {/* Accessible slide dots (min 44px touch target preserved) */}

@@ -233,7 +233,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
               </div>
 
               {/* AVG-Style Polished White Protection Hub (no dark slab in light mode) */}
-              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(15,23,42,0.12)]">
+              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(28, 28, 28,0.12)]">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#00C16A] to-transparent opacity-80" />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_top,rgba(0,193,106,0.10),transparent_70%)]" />
 
@@ -254,7 +254,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <div className="relative h-[116px] w-[116px]">
                     <div aria-hidden="true" className="absolute inset-2 rounded-full bg-emerald-50/75 dark:bg-emerald-500/10" />
                     <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" role="img" aria-label={t('Protection score meter', 'Meter skor proteksi')}>
-                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(15,23,42,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(28, 28, 28,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
                       {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
                         <circle
                           cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
@@ -421,7 +421,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                         key={mod.id}
                         type="button"
                         onClick={mod.onClick}
-                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(15,23,42,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(28, 28, 28,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
                       >
                         <span className={`grid h-11 w-11 place-items-center rounded-2xl ${mod.tint}`}>
                           <Icon size={26} />

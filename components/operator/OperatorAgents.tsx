@@ -31,7 +31,7 @@ const STATUS_TABS = [
 const SHEET_BG = 'bg-white dark:bg-[#0F1829]';
 const SHEET_TEXT = 'text-gray-900 dark:text-white';
 const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
-const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
+const SHEET_BORDER = 'border-gray-200 dark:border-[#262626]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
 
 const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {

@@ -64,7 +64,7 @@ export const MarketingDashboard: React.FC<Props> = ({ userRole, currentUser, onL
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="Handler Marketing" value={team.length} sublabel="Tim aktif" iconId="user_mgmt" accent="#A855F7" />
-          <KpiCard label="Agen Terkelola" value={totalAgents} sublabel="Di bawah tim" iconId="agents" accent="#3B82F6" />
+          <KpiCard label="Agen Terkelola" value={totalAgents} sublabel="Di bawah tim" iconId="agents" accent="#1F8F80" />
           <KpiCard label="Agen Produktif" value={totalProductive} sublabel="Punya order" iconId="tier_promo" accent="#22C55E" />
           <KpiCard label="Pipeline B2B" value={openB2b.length} sublabel="Perlu tindak lanjut" iconId="b2b" accent="#F59E0B" />
         </div>

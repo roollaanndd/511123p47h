@@ -62,7 +62,7 @@ export const TIER_LABEL_EN: Record<RenewalTier, string> = {
 export const TIER_COLOR: Record<RenewalTier, string> = {
   EXPIRED: '#EF4444',
   CRITICAL: '#F59E0B',
-  SOON: '#0EA5E9',
+  SOON: '#1F8F80',
   HEALTHY: '#10B981',
 };
 

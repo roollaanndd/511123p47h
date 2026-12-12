@@ -33,7 +33,7 @@ export interface TierPalette {
 
 const GOLD: TierPalette = {
   key: 'GOLD',
-  card: 'linear-gradient(120deg, #0B1120 0%, #2A2418 52%, #4A3B17 100%)',
+  card: 'linear-gradient(120deg, #141414 0%, #2A2418 52%, #4A3B17 100%)',
   glow: 'rgba(253,224,71,0.18)',
   progress: 'var(--spc-accent)',
   money: 'linear-gradient(160deg, #FFFDF0 10%, #FDE047 55%, #EAB308 100%)',
@@ -44,27 +44,27 @@ const SILVER: TierPalette = {
   key: 'SILVER',
   card: 'linear-gradient(120deg, #0B0F16 0%, #2A3442 52%, #566475 100%)',
   glow: 'rgba(203,213,225,0.20)',
-  progress: '#CBD5E1',
-  money: 'linear-gradient(160deg, #FFFFFF 10%, #E2E8F0 55%, #94A3B8 100%)',
-  chip: '#64748B',
+  progress: '#D4D4D4',
+  money: 'linear-gradient(160deg, #FFFFFF 10%, #E5E5E5 55%, #A3A3A3 100%)',
+  chip: '#737373',
 };
 
 const PLATINUM: TierPalette = {
   key: 'PLATINUM',
   card: 'linear-gradient(120deg, #0A1220 0%, #123A52 52%, #1E6E8E 100%)',
   glow: 'rgba(125,211,252,0.22)',
-  progress: '#7DD3FC',
+  progress: '#73C6B9',
   money: 'linear-gradient(160deg, #F0FDFF 10%, #A5E8FA 55%, #67C3E8 100%)',
   chip: '#1C7FA5',
 };
 
 const DIAMOND: TierPalette = {
   key: 'DIAMOND',
-  card: 'linear-gradient(120deg, #05091E 0%, #101B4A 52%, #155E75 100%)',
+  card: 'linear-gradient(120deg, #05091E 0%, #101B4A 52%, #0F4C46 100%)',
   glow: 'rgba(34,211,238,0.20)',
-  progress: '#22D3EE',
-  money: 'linear-gradient(160deg, #ECFEFF 10%, #7DE3F0 55%, #22D3EE 100%)',
-  chip: '#0891B2',
+  progress: '#3FA898',
+  money: 'linear-gradient(160deg, #EEF8F6 10%, #7DE3F0 55%, #3FA898 100%)',
+  chip: '#14776B',
 };
 
 const BRONZE: TierPalette = {
@@ -81,8 +81,8 @@ const STANDARD: TierPalette = {
   card: 'linear-gradient(120deg, #10131A 0%, #23272E 52%, #3A4150 100%)',
   glow: 'rgba(203,213,225,0.20)',
   progress: '#9CA3AF',
-  money: 'linear-gradient(160deg, #F8FAFC 10%, #CBD5E1 55%, #94A3B8 100%)',
-  chip: '#475569',
+  money: 'linear-gradient(160deg, #FAFAFA 10%, #D4D4D4 55%, #A3A3A3 100%)',
+  chip: '#525252',
 };
 
 /** The default-tier graphite swatch in `sp_agent_tiers.color` (#6b7280) is
@@ -231,7 +231,7 @@ const AgentPartnerCard: React.FC<Props> = ({ stats, activeQuotesCount, monthlyTa
               type="button"
               onClick={() => onNavigate('commission')}
               className="rounded-full px-3.5 py-1.5 text-2xs font-black cursor-pointer"
-              style={{ background: palette.progress, color: '#0B1120' }}
+              style={{ background: palette.progress, color: '#141414' }}
             >
               {t('View wallet', 'Buka dompet')}
             </motion.button>
