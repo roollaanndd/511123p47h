@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, uploadPolicyDocument,
-  addNotification, addCommission, getAgentProfile, getProductConfig, awardCoins,
+  addNotification, addCommission, awardCoins,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
   type SpPolicyOrder, type SpAdminNotification, type SpPayment, type SpCommission,
@@ -129,23 +129,12 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       policy_document_url: docUrl,
     });
 
-    // Fetch product config for commission & coin rates
-    const productConfig = await getProductConfig(order.product_code);
-    const agentProfile = await getAgentProfile(order.agent_id);
-
-    // Commission: use order's stored rate if set, else product config, else agent default
-    const discountRate = order.discount_rate ?? 0;
-    const baseCommRate = productConfig?.base_commission_rate
-      ?? (agentProfile as any)?.commission_rate
-      ?? 0.10;
-    const effectiveCommRate = Math.max(0, baseCommRate - discountRate);
-    const commissionAmount = Math.round(order.total_premium * effectiveCommRate);
-
-    // Coin reward: use order's stored value if set, else calculate from product config
-    const coinRate = productConfig?.coin_rate ?? 0.05;
-    const coinReward = order.coin_reward && order.coin_reward > 0
-      ? order.coin_reward
-      : Math.floor(order.total_premium * coinRate / 1000);
+    // v2.20.1 — komisi & koin memakai angka yang dikunci server saat order
+    // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
+    // Tidak dihitung ulang di sini dan tidak ada tarif koin per produk.
+    const discountRate = Number(order.discount_rate ?? 0);
+    const commissionAmount = Math.max(0, Math.round(Number(order.commission_amount ?? 0)));
+    const coinReward = Math.max(0, Math.floor(Number(order.coin_reward ?? 0)));
 
     // FIX 2026-10-26 (cross-app audit #4): this used to hardcode
     // product_type: 'CAR' regardless of the order's real product, corrupting
@@ -159,7 +148,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       : order.coverage_type === 'LIFE' ? 'LIFE'
       : (order.vehicle_type ?? 'CAR');
 
-    await addCommission({
+    if (commissionAmount > 0) await addCommission({
       agent_id: order.agent_id,
       client_name: order.client_name,
       product_type: commissionProductType,
@@ -192,7 +181,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     });
 
     // Notify agent — commission + coins earned
-    await addNotification({
+    if (commissionAmount > 0 || coinReward > 0) await addNotification({
       agent_id: order.agent_id,
       type: 'COMMISSION_EARNED',
       title: `Komisi & Koin Diperoleh!`,

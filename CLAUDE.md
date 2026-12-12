@@ -66,6 +66,13 @@ Only non-sensitive tables (`sp_page_views`, `sp_quotes`, `sp_website_config`, �
 
 Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`credit_agent_wallet`, `request_withdrawal_deduct`, `reverse_withdrawal`); `sp_wallet_transactions` is append-only. Withdrawal approval is tiered: <10jt L1, ≥10jt +L2, ≥25jt +L3. Payment flow: `create-xendit-invoice` → customer pays → `xendit-webhook` marks PAID, credits commission, notifies. Don't add client-side writes to any of these tables.
 
+### Komisi agen, koin, dan pendapatan SurePath (aturan tetap, v2.20.1)
+
+- Komisi agen = tarif komisi produk asuransi × total premi, dikurangi SEMUA diskon ke nasabah (diskon agen maupun kode promo), minimal 0. Satu sumber: `supabase/functions/_shared/agentEarnings.ts`, dipakai `create_policy_order`. `sp_users.commission_rate` hanya dipakai bila produk tidak ditemukan.
+- Koin SurePath = tarif koin tier agen (`sp_agent_tiers.coin_bonus_rate`, Admin › Tier & Promo) × total premi / Rp1.000. Tidak ada tarif koin per produk dan tidak ada bonus koin lain; koin diberikan sekali saat polis terbit (`award_coins` idempoten per order).
+- Komisi dan koin hanya untuk role AGENT. Nasabah, B2B, dan admin mendapat 0.
+- Pendapatan SurePath dari asuransi (komisi OJK, pendapatan tambahan) diatur hanya di Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN) dan dibaca hanya di Admin › Keuangan. Jangan pernah mengirim angka ini ke app agen, mitra, B2B, nasabah, atau portal asuransi.
+
 ### server.ts (local dev only)
 
 `npm run dev` runs an Express server with Vite middleware plus a local "AI Gateway" (caching, PII-leak/hallucination validation layers) for the AI agents (ClaimSense, etc.). Its `/api/ai-gateway` route exists **only in dev** — `vercel.json` excludes `api/` from the SPA rewrite and there is no `api/` directory, so in production that path is always a 404; `services/aiGateway.ts` therefore only tries it when `import.meta.env.DEV`. In production the equivalent lives in the `ai-proxy` edge function. It is excluded from tsconfig/ESLint.

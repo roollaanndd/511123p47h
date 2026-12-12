@@ -33,6 +33,7 @@ import UnderwritingProfileCard, {
 import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
+import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -363,6 +364,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // Hanya dapat diisi dari konversi quotation; tidak ada kontrol di layar ini
   // (lihat catatan pada panel "Rincian Biaya & Kebijakan Diskon" di step 4).
   const [discountRate] = useState(initialQuote?.discountRate ?? 0); // 0.00 – max_discount_rate
+  // v2.20.1 — koin hanya dari tarif tier agen (estimasi; server yang menentukan).
+  const tierCoinRate = useMyTierCoinRate();
   const [deliveryMethod, setDeliveryMethod] = useState<'DIGITAL' | 'POS_STANDARD' | 'POS_OVERNIGHT'>('DIGITAL');
   const [deliveryRegion, setDeliveryRegion] = useState<'JABODETABEK' | 'OUTSIDE'>('JABODETABEK');
 
@@ -663,8 +666,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
         const commissionAmount = Math.round(breakdown.total * effectiveCommRate);
-        const coinRate = selectedInsurerProduct?.coin_rate ?? productConfig?.coin_rate ?? 0.05;
-        const coinReward = Math.floor(breakdown.total * coinRate / 1000);
+        const coinReward = Math.floor(breakdown.total * tierCoinRate / 1000);
 
         const uwDecision = selectedEvaluation;
         const vehicleDetailsWithAI = {
@@ -1356,6 +1358,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         selectedId={selectedInsurerProduct?.id ?? null}
         onSelect={handleSelectInsurer}
         onRetry={() => setProductsReloadKey(k => k + 1)}
+        tierCoinRate={tierCoinRate}
         contextLabel={`${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim()}
       />
     </SectionCard>
@@ -1623,8 +1626,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const discountAmt = Math.round(breakdown.total * cappedDisc);
     const netPrem = breakdown.total - discountAmt;
     const commAmt = Math.round(breakdown.total * effectiveComm);
-    const coinRate = selectedInsurerProduct?.coin_rate ?? productConfig?.coin_rate ?? 0.05;
-    const coins = Math.floor(breakdown.total * coinRate / 1000);
+    const coins = Math.floor(breakdown.total * tierCoinRate / 1000);
     const grandTotal = breakdown.total + 26000 + deliveryFee;
 
     return (

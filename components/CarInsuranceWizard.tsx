@@ -11,6 +11,7 @@ import {
 } from '../services/supabaseService';
 import { assessInsurerProduct, sortByEligibility } from '../services/purchaseEligibility';
 import { priceCustomerCarProduct, type CustomerCarPricing } from '../services/customerCarPricing';
+import { useMyTierCoinRate } from '../hooks/useMyTierCoinRate';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE,
@@ -60,6 +61,7 @@ const POLICY_DELIVERY_FEE = 20000;
 const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
   const isAgentVerified = currentUser?.verified === true;
+  const tierCoinRate = useMyTierCoinRate(Boolean(currentUser?.id));
   const [loading, setLoading] = useState(false);
   const [loadingType, setLoadingType] = useState<'KTP' | 'STNK' | 'SURVEY' | null>(null);
   const [entryMode, setEntryMode] = useState<'DATABASE' | 'MANUAL'>('DATABASE');
@@ -453,10 +455,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
       );
-      // Match the server/admin formula: coin_rate is a decimal rate and each 1,000 IDR of reward value yields 1 coin.
+      // v2.20.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
       const coinReward = Math.floor(
-        (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
-        (selectedProduct.coin_rate ?? 0) / 1000,
+        (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) * tierCoinRate / 1000,
       );
       const order = await createPolicyOrder({
         agent_id: currentUser?.id ?? '',
@@ -566,10 +567,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
       );
-      // Keep checkout reward aligned with the admin/agent coin formula: Rp 1,000 of reward value = 1 coin.
+      // v2.20.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
       const coinReward = Math.floor(
-        (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
-        (selectedProduct.coin_rate ?? 0) / 1000,
+        (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) * tierCoinRate / 1000,
       );
 
       const order = await createPolicyOrder({
@@ -842,7 +842,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
           )}
           {step === 0 && <StepVehicle vehicle={vehicle} setVehicle={setVehicle} entryMode={entryMode} setEntryMode={setEntryMode} handlePlateChange={handlePlateChange} formatInputCurrency={(val) => new Intl.NumberFormat('id-ID').format(parseInt(val || "0"))} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} setStnkResult={setStnkResult} />}
           {step === 1 && <StepCoverage coverage={coverage} setCoverage={setCoverage} premiumBreakdown={premiumBreakdown} maxDiscountPercent={premiumBreakdown?.maxDiscountPercent ?? 25} />}
-          {step === 2 && <StepProviders sortBy={sortBy} setSortBy={setSortBy} sortedProviders={orderedProducts} assessments={assessments} prices={productPrices} loadError={productsLoadError} selectedProviderId={selectedProductId} setSelectedProviderId={setSelectedProductId} premiumBreakdown={premiumBreakdown} isAgentVerified={isAgentVerified} showProviderBreakdown={showProviderBreakdown} setShowProviderBreakdown={setShowProviderBreakdown} />}
+          {step === 2 && <StepProviders sortBy={sortBy} setSortBy={setSortBy} sortedProviders={orderedProducts} assessments={assessments} prices={productPrices} loadError={productsLoadError} selectedProviderId={selectedProductId} setSelectedProviderId={setSelectedProductId} premiumBreakdown={premiumBreakdown} isAgentVerified={isAgentVerified} tierCoinRate={tierCoinRate} showProviderBreakdown={showProviderBreakdown} setShowProviderBreakdown={setShowProviderBreakdown} />}
           {step === 3 && <StepKYC kycData={kycData} setKycData={setKycData} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} verifiedFields={verifiedFields} setVerifiedFields={setVerifiedFields} />}
           {step === 4 && <StepPreSummary vehicle={vehicle} coverage={coverage} premiumBreakdown={premiumBreakdown} showBreakdown={showBreakdown} setShowBreakdown={setShowBreakdown} stnkResult={stnkResult} kycData={kycData} />}
           {step === 5 && <StepSurvey survey={survey} setSurvey={setSurvey} stnkResult={stnkResult} setStnkResult={setStnkResult} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} photoValidation={photoValidation} setPhotoValidation={setPhotoValidation} vehicle={vehicle} />}

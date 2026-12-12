@@ -1,7 +1,9 @@
 // financeRevenue.ts — v2.20.0: komisi OJK & pendapatan tambahan per asuransi.
 //
-// Aksi (semua FINANCE_ROLES = MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
-// FINANCE_DIRECTOR; OPERATOR dan peran lain ditolak):
+// Aksi baca: FINANCE_ROLES = MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
+// FINANCE_DIRECTOR. Ubah tarif (upsert): hanya MASTER_ADMIN/ADMIN, dari menu
+// Admin › Asuransi › Pendapatan SurePath (v2.20.1). OPERATOR, INSURANCE_ADMIN,
+// agen, mitra, B2B dan nasabah selalu ditolak.
 //   admin_list_insurer_finance_terms   — daftar tarif semua asuransi + riwayat.
 //   admin_upsert_insurer_finance_terms — simpan tarif (insurer, jenis produk,
 //                                        berlaku mulai). Tarif baru = baris
@@ -84,7 +86,8 @@ export async function handleFinanceRevenueAction(action: string, ctx: GatewayCon
     }
 
     case 'admin_upsert_insurer_finance_terms': {
-      if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance only' }, 403);
+      // v2.20.1 — tarif hanya diatur di Admin › Asuransi (MASTER_ADMIN/ADMIN).
+      if (!caller.isCoreAdmin) return json({ error: 'Forbidden: hanya admin inti yang boleh mengubah tarif' }, 403);
       const insurerId = String(p.insurer_id ?? '');
       if (!UUID.test(insurerId)) return json({ error: 'Asuransi tidak valid' }, 400);
       const productType = String(p.product_type ?? 'ALL').toUpperCase();

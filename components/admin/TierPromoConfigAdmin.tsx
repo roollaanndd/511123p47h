@@ -183,7 +183,7 @@ const TierConfigTab: React.FC = () => {
       {/* Info banner */}
       <div className="bg-ds-card2 border border-ds-border rounded-2xl p-4 text-[11px] text-ds-ink3 space-y-1">
         <p className="text-ds-ink font-bold text-xs mb-2">Cara Kerja Tier</p>
-        <p>• <b>Override</b> = % dari <b>komisi</b> downline (bukan dari premi). <b>Bonus Koin</b> = koin tambahan per penjualan.</p>
+        <p>• <b>Override</b> = % dari <b>komisi</b> downline (bukan dari premi). <b>Koin</b> = tarif koin agen di tier ini, % dari premi (1 koin = Rp1.000). Ini satu-satunya sumber koin SurePath.</p>
         <p>• Threshold (jumlah polis / total premi) dipakai untuk evaluasi otomatis tier agen.</p>
         <p>• Tier dengan "Butuh Persetujuan" tidak langsung aktif — masuk antrean di tab Persetujuan Tier.</p>
       </div>
@@ -251,7 +251,7 @@ const TierConfigTab: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'Bonus Koin', value: tier.coin_bonus_rate },
+                { label: 'Koin (% premi)', value: tier.coin_bonus_rate },
                 { label: 'Override L1', value: tier.l1_override_rate },
                 { label: 'Override L2', value: tier.l2_override_rate },
               ].map(({ label, value }) => (
@@ -387,7 +387,7 @@ const TierEditForm: React.FC<{
 
     <div className="grid grid-cols-3 gap-3">
       {[
-        { label: 'Bonus Koin', field: 'coin_bonus_rate' as const, max: 50 },
+        { label: 'Koin (% premi)', field: 'coin_bonus_rate' as const, max: 50 },
         { label: 'Override L1', field: 'l1_override_rate' as const, max: 10 },
         { label: 'Override L2', field: 'l2_override_rate' as const, max: 5 },
       ].map(({ label, field, max }) => (

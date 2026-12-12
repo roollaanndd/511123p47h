@@ -8,7 +8,13 @@
 //    yang belum punya catatan ditandai dan bisa dicatat dengan tarif yang
 //    berlaku pada tanggal order.
 //
-// Hanya untuk role finance (gateway menolak role lain).
+// v2.20.1 — dua tampilan:
+//   mode="config"  → Admin › Asuransi › Pendapatan SurePath: satu-satunya
+//                    tempat MENGATUR tarif (MASTER_ADMIN/ADMIN).
+//   mode="finance" → Keuangan › Pendapatan Asuransi: tarif hanya dibaca +
+//                    laporan nominal per polis (role finance).
+// Angka ini tidak pernah tampil di aplikasi agen, mitra, B2B, nasabah atau
+// portal asuransi (gateway menolak role lain; tabelnya deny-all).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Pencil, RefreshCw } from 'lucide-react';
 import {
@@ -79,7 +85,13 @@ function exportRevenueCsv(rows: PolicyRevenueRow[], from: string, to: string) {
 
 interface EditState { insurer: FinanceInsurer; ojk: string; additional: string; effectiveFrom: string; notes: string }
 
-const InsurerRevenueSection: React.FC = () => {
+interface InsurerRevenueSectionProps {
+  mode?: 'finance' | 'config';
+}
+
+const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'finance' }) => {
+  const canEdit = mode === 'config';
+  const showReport = mode === 'finance';
   const toast = useToast();
   const [insurers, setInsurers] = useState<FinanceInsurer[]>([]);
   const [terms, setTerms] = useState<InsurerFinanceTerms[]>([]);
@@ -116,7 +128,7 @@ const InsurerRevenueSection: React.FC = () => {
   }, [from, to, insurerFilter]);
 
   useEffect(() => { void loadTerms(); }, [loadTerms]);
-  useEffect(() => { void loadReport(); }, [loadReport]);
+  useEffect(() => { if (showReport) void loadReport(); }, [loadReport, showReport]);
 
   const summary = useMemo(() => summarizePolicyRevenue(rows), [rows]);
   const sortedInsurers = useMemo(
@@ -179,6 +191,11 @@ const InsurerRevenueSection: React.FC = () => {
             Persentase dari premi dasar + perluasan (termasuk loading), sebelum diskon nasabah dan tanpa biaya polis atau materai.
             Perubahan berlaku untuk order mulai tanggal yang diisi; angka order lama tidak berubah.
           </p>
+          {!canEdit && (
+            <p className="text-xs text-ds-ink3 mt-2 max-w-2xl">
+              Tarif diatur di menu <span className="font-bold text-ds-ink">Asuransi › Pendapatan SurePath</span>. Di sini hanya ditampilkan.
+            </p>
+          )}
         </div>
         {termsLoading ? (
           <div className="p-6 text-xs text-ds-ink3">Memuat tarif…</div>
@@ -209,14 +226,14 @@ const InsurerRevenueSection: React.FC = () => {
                       <td className="px-6 py-3 text-right tabular-nums">{t ? pct(t.additional_income_rate) : '—'}</td>
                       <td className="px-6 py-3 text-ds-ink3">{t?.effective_from ?? '—'}</td>
                       <td className="px-6 py-3 text-right">
-                        <button
+                        {canEdit && <button
                           type="button"
                           onClick={() => openEdit(ins)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-ds-border text-2xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                           aria-label={`Ubah tarif ${ins.name}`}
                         >
                           <Pencil className="w-3 h-3" /> Ubah
-                        </button>
+                        </button>}
                       </td>
                     </tr>
                   );
@@ -226,7 +243,7 @@ const InsurerRevenueSection: React.FC = () => {
           </div>
         )}
 
-        {edit && (
+        {canEdit && edit && (
           <div className="border-t border-ds-border p-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 bg-ds-card">
             <p className="sm:col-span-2 lg:col-span-4 text-sm font-black text-ds-ink">Tarif {edit.insurer.name}</p>
             <label>
@@ -256,7 +273,7 @@ const InsurerRevenueSection: React.FC = () => {
       </section>
 
       {/* Laporan per order */}
-      <section className="bg-ds-card2 border border-ds-border rounded-[2rem] overflow-hidden">
+      {showReport && <section className="bg-ds-card2 border border-ds-border rounded-[2rem] overflow-hidden">
         <div className="px-6 py-5 border-b border-ds-border flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
             <h3 className="text-sm font-black text-ds-ink">Laporan pendapatan per polis</h3>
@@ -366,7 +383,7 @@ const InsurerRevenueSection: React.FC = () => {
             {rows.length > 200 && <p className="px-6 py-3 text-2xs text-ds-ink3">Menampilkan 200 dari {rows.length} order. Ekspor CSV memuat semuanya.</p>}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 };

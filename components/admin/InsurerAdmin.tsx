@@ -7,6 +7,7 @@ import {
   NON_VEHICLE_RATES,
 } from '../../services/ojkRates';
 import ModuleIcon from '../shared/ModuleIcon';
+import InsurerRevenueSection from './InsurerRevenueSection';
 import InsurerApiConfig from './InsurerApiConfig';
 import UnderwritingRulesEditor from './UnderwritingRulesEditor';
 import type { UwRules } from '../../supabase/functions/_shared/underwriting';
@@ -542,7 +543,7 @@ const defaultProductForm = (): ProductFormData => ({
   max_vehicle_age_years: 0,
   base_commission_rate: 0.15,
   max_discount_rate: 0.05,
-  coin_rate: 0.10,
+  coin_rate: 0, // v2.20.1 — tidak dipakai; koin dari tier agen
   stamp_duty: 10000,
   policy_cost: 50000,
   authorized_garage_rate: 0.002,
@@ -759,20 +760,15 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           label="Maks. Diskon"
           value={form.max_discount_rate}
           minPct={0}
-          maxPct={15}
+          maxPct={25}
           onChange={v => set('max_discount_rate', v)}
           accentClass="accent-amber-500"
         />
 
-        {/* Coin Rate */}
-        <RateSlider
-          label="Rate Koin"
-          value={form.coin_rate}
-          minPct={0}
-          maxPct={25}
-          onChange={v => set('coin_rate', v)}
-          accentClass="accent-yellow-500"
-        />
+        {/* v2.20.1 — koin SurePath tidak diatur per produk lagi. */}
+        <p className="rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs text-ds-ink3">
+          Koin agen mengikuti tarif koin di <span className="font-bold text-ds-ink">Tier & Promo</span>, tidak diatur per produk. Diskon ke nasabah memotong komisi agen.
+        </p>
 
         {/* Authorized Garage Rate — CAR only */}
         {form.product_type === 'CAR' && (
@@ -960,7 +956,6 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
                 <th className="text-left py-2 pr-4">Maks. Usia</th>
                 <th className="text-right py-2 pr-4">Komisi</th>
                 <th className="text-right py-2 pr-4">Diskon Maks</th>
-                <th className="text-right py-2 pr-4">Koin</th>
                 <th className="text-right py-2 pr-4">Biaya Admin</th>
                 <th className="text-center py-2 pr-4">Status</th>
                 <th className="text-right py-2">Aksi</th>
@@ -981,9 +976,6 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
                   </td>
                   <td className="py-2.5 pr-4 text-right text-amber-800 dark:text-amber-400 font-black">
                     {pct(p.max_discount_rate)}
-                  </td>
-                  <td className="py-2.5 pr-4 text-right text-yellow-800 dark:text-yellow-400 font-black">
-                    {pct(p.coin_rate)}
                   </td>
                   <td className="py-2.5 pr-4 text-right text-ds-ink3">
                     {fmtIDR(p.policy_cost)}
@@ -1187,7 +1179,7 @@ const InsurerAdmin: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [editTarget, setEditTarget] = useState<SpInsurer | null>(null);
-  const [activeTab, setActiveTab] = useState<'insurers' | 'tokens' | 'review-links'>('insurers');
+  const [activeTab, setActiveTab] = useState<'insurers' | 'revenue' | 'tokens' | 'review-links'>('insurers');
 
   const fetchInsurers = useCallback(async () => {
     setLoading(true);
@@ -1312,6 +1304,7 @@ const InsurerAdmin: React.FC = () => {
       <div className="adm-mask-x flex items-center gap-1 border-b adm-alpha-divider overflow-x-auto no-scrollbar">
         {([
           { id: 'insurers',      label: 'Perusahaan',    iconId: 'insurers' },
+          { id: 'revenue',       label: 'Pendapatan SurePath', iconId: 'financial' },
           { id: 'tokens',        label: 'Token Akses',   iconId: 'security' },
           { id: 'review-links',  label: 'Link Review',   iconId: 'documents' },
         ] as const).map(tab => {
@@ -1377,6 +1370,7 @@ const InsurerAdmin: React.FC = () => {
       )}
 
       {activeTab === 'tokens' && <InsurerTokenManagement insurers={insurers} />}
+      {activeTab === 'revenue' && <InsurerRevenueSection mode="config" />}
       {activeTab === 'review-links' && <ReviewLinkManagement />}
     </div>
   );

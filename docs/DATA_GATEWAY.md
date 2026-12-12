@@ -182,8 +182,9 @@ dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 
 ### Pendapatan per asuransi untuk finance (v2.20.0 — `actions/financeRevenue.ts`)
 
-Semua aksi hanya untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
-FINANCE_DIRECTOR (`caller.isFinanceAdmin`). Angka ini tidak pernah dikirim ke
+Aksi baca untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
+FINANCE_DIRECTOR (`caller.isFinanceAdmin`); mengubah tarif hanya MASTER_ADMIN
+dan ADMIN (`caller.isCoreAdmin`, v2.20.1), dari Admin › Asuransi. Angka ini tidak pernah dikirim ke
 app agen, nasabah, atau B2B.
 
 | Action | Keterangan |
