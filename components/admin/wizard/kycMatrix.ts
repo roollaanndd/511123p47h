@@ -140,6 +140,15 @@ const FIELD = {
     hint: 'Untuk Operator/Insurance Admin: insurer yang menjadi tanggung jawabnya',
   } as WizardField,
 
+  // v2.18.6 — Admin Perusahaan Asuransi wajib ditautkan ke satu insurer
+  // (dulu teks bebas yang dibuang saat simpan, sehingga akun tidak bisa
+  // masuk Insurer App). Opsi diisi saat wizard dibuka.
+  insurer_id: {
+    key: 'insurer_id', label: 'Perusahaan Asuransi', type: 'select', required: true,
+    width: 'full',
+    hint: 'Akun ini bisa masuk ke Insurer App untuk asuransi yang dipilih, cukup dengan kode dari email.',
+  } as WizardField,
+
   /* ── B2B PIC fields ─────────────────────────────────────────────────── */
   pic_name: {
     key: 'pic_name', label: 'Nama PIC', type: 'text', required: true,
@@ -222,7 +231,7 @@ export const FIELD_MATRIX: Record<WizardRole, WizardField[]> = {
     FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.assigned_insurer,
   ],
   INSURANCE_ADMIN: [
-    FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.assigned_insurer,
+    FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.insurer_id,
   ],
   B2B_CLIENT: [
     FIELD.company_name, FIELD.company_reg_no, FIELD.company_npwp,

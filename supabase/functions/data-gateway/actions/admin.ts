@@ -5,6 +5,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
+import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleAdminAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -164,20 +165,26 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           return json({ error: `Peran tidak valid: ${invRole}` }, 400);
         }
         const invName = params.name ? String(params.name).trim().slice(0, 120) : invEmail.split('@')[0];
-        const { data: inv, error: invErr } = await db.auth.admin.inviteUserByEmail(invEmail, {
-          redirectTo: 'https://myinsurepath.com/admin',
-        });
-        if (invErr) { const _err = safeError(invErr); return json(_err.body, _err.status); }
-        if (inv.user?.id) {
-          await db.from('sp_users').upsert({
-            id: inv.user.id,
-            email: invEmail,
-            name: invName,
-            role: invRole,
-          }, { onConflict: 'id' });
+        // v2.18.6 — bukan inviteUserByEmail: surat undangan Supabase memakai
+        // SMTP bawaan (tanpa SMTP kustom) dan tidak sampai. Akun dibuat
+        // terkonfirmasi, lalu tautan buat-kata-sandi dikirim lewat Resend.
+        const created = await createInvitedAuthUser(db, invEmail, { name: invName, role: invRole });
+        if (created.error || !created.id) {
+          const _err = safeError(created.error ?? new Error('Gagal membuat akun'));
+          return json(_err.body, _err.status);
         }
-        logActivity(null, null, 'admin_invite_user', { target_id: inv.user?.id ?? null, email: invEmail, role: invRole });
-        return json({ data: { id: inv.user?.id, email: inv.user?.email } });
+        await db.from('sp_users').upsert({
+          id: created.id,
+          email: invEmail,
+          name: invName,
+          role: invRole,
+        }, { onConflict: 'id' });
+        const inviteEmail = await sendAccountInvite(ctx, {
+          email: invEmail, name: invName, role: invRole,
+          idempotencyKey: `account-invite:${created.id}`,
+        });
+        logActivity(null, null, 'admin_invite_user', { target_id: created.id, email: invEmail, role: invRole, invite_email: inviteEmail });
+        return json({ data: { id: created.id, email: invEmail, invite_email: inviteEmail } });
       }
 
     case 'admin_update_user': {

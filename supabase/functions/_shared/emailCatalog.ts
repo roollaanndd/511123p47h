@@ -186,6 +186,62 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     },
   },
 
+  {
+    key: 'signup-verify',
+    name: 'Verifikasi email pendaftaran',
+    description: 'Tautan untuk mengaktifkan akun baru (Nasabah atau Mitra) yang mendaftar sendiri. Selalu aktif.',
+    audience: 'Pengguna', category: 'Akun', flow: 'welcome', locked: true,
+    trigger: 'Pengunjung mendaftar dengan email dan kata sandi, atau menekan "Kirim ulang email".',
+    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com')],
+    ctaUrlVar: 'verify_url',
+    defaults: {
+      subject: 'Aktifkan akun SurePath Anda',
+      preheader: 'Satu langkah lagi: tekan tautannya untuk memastikan email ini milik Anda.',
+      eyebrow: 'Verifikasi email',
+      heading: 'Halo {{nama}}, aktifkan akun Anda',
+      intro: 'Terima kasih sudah mendaftar di SurePath dengan {{email}}. Tekan tombol di bawah untuk memastikan email ini milik Anda.',
+      body: ['Setelah tombol ditekan, Anda langsung masuk dan bisa memakai akun SurePath. Tautan hanya bisa dipakai sekali.'],
+      callout: 'Bila Anda tidak mendaftar di SurePath, abaikan email ini. Tidak ada akun yang aktif tanpa tautan ini.',
+      ctaLabel: 'Aktifkan akun',
+      note: '',
+    },
+  },
+  {
+    key: 'account-invite',
+    name: 'Undangan akun dari tim SurePath',
+    description: 'Undangan untuk akun yang dibuat admin (Mitra, Klien B2B, staf internal), berisi tautan membuat kata sandi. Selalu aktif.',
+    audience: 'Pengguna', category: 'Akun', flow: 'welcome', locked: true,
+    trigger: 'Admin SurePath membuat akun dengan mode "Kirim undangan".',
+    vars: [
+      NAME,
+      v('peran', 'Peran akun', 'Mitra Agen'),
+      v('email', 'Email login', 'rina@email.com'),
+      v('setup_url', 'Tautan atur kata sandi', `${APP}?reset=1`),
+      v('login_url', 'Tautan halaman masuk', `${APP}/agapps`),
+    ],
+    ctaUrlVar: 'setup_url',
+    secondaryUrlVar: 'login_url',
+    secondaryLabel: 'Buka halaman masuk',
+    rows: [
+      { label: 'Peran', var: 'peran' },
+      { label: 'Email login', var: 'email', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Undangan akun SurePath untuk Anda',
+      preheader: 'Akun Anda sudah dibuat. Buat kata sandi untuk mulai.',
+      eyebrow: 'Undangan akun',
+      heading: 'Selamat datang, {{nama}}',
+      intro: 'Tim SurePath telah membuatkan akun {{peran}} untuk Anda.',
+      body: [
+        '**1. Buat kata sandi.** Tekan tombol di bawah untuk membuat kata sandi sendiri.',
+        '**2. Masuk.** Gunakan email login di atas di halaman masuk SurePath.',
+      ],
+      callout: 'Tautan hanya berlaku sebentar. Bila sudah kedaluwarsa, pilih "Lupa kata sandi?" di halaman masuk untuk meminta tautan baru.',
+      ctaLabel: 'Buat kata sandi',
+      note: 'Email ini dikirim karena akun Anda didaftarkan oleh tim SurePath. Bila Anda tidak mengenal permintaan ini, abaikan email ini.',
+    },
+  },
+
   // ── Keamanan ──────────────────────────────────────────────────────────────
   {
     key: 'login-magic-link',
