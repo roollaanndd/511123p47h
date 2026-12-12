@@ -183,7 +183,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
         currentY += 8;
       };
 
-      addCostRow("Premi Dasar", premiumBreakdown?.basicPremium || 0);
+      addCostRow(premiumBreakdown?.loadingPct > 0 ? `Premi Dasar (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : "Premi Dasar", premiumBreakdown?.basicPremium || 0);
       
       const addOnVal = (premiumBreakdown?.totalPayable || 0) - (premiumBreakdown?.basicPremium || 0) + (premiumBreakdown?.discountAmount || 0) - (premiumBreakdown?.adminFee || 0) - (premiumBreakdown?.stampDuty || 0);
       if (addOnVal > 0) {
@@ -345,7 +345,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
 
           <div className="space-y-4">
              <div className="flex justify-between items-center text-xs font-bold opacity-70">
-                <span>Harga Dasar Polis</span>
+                <span>Harga Dasar Polis{premiumBreakdown?.loadingPct > 0 ? ` (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : ''}</span>
                 <span className="font-mono">{formatIDR(premiumBreakdown?.basicPremium || 0)}</span>
              </div>
              

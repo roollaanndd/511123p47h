@@ -1,5 +1,13 @@
 # SurePath Session Context
-**Updated:** 2026-12-10 (v2.17.1 Apps Mitra rasa aplikasi HP)
+**Updated:** 2026-12-13 (v2.19.0 underwriting per asuransi + OONA)
+
+## 13 Des 2026 — v2.19.0 underwriting per asuransi + OONA
+
+- Engine tunggal `supabase/functions/_shared/underwriting.ts` (diimpor frontend tanpa `.ts`, Deno dengan `.ts`). Tes: `services/__tests__/underwriting.test.ts` (ada tes paritas preset ↔ migration; ubah preset = ubah migration).
+- `sp_insurer_products.uw_rules` jsonb; migration `20261213_oona_underwriting_rules.sql` menambah OONA. Komisi/diskon/koin OONA masih placeholder menunggu angka dari owner.
+- Wizard: `components/agent/purchase/` (UnderwritingProfileCard, InsurerChoiceList), `services/purchaseEligibility.ts`. Admin: `components/admin/UnderwritingRulesEditor.tsx`.
+- Tafsiran binder: loading 5% per tahun mulai usia 6 (kumulatif). Bisa diubah jadi flat di admin.
+- Logo OONA belum ada: situs resminya tidak terjangkau dari lingkungan kerja; unggah lewat Admin → Asuransi.
 
 ## 10 Des 2026 — v2.17.1 Apps Mitra rasa aplikasi HP
 

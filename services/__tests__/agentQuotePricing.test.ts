@@ -22,7 +22,7 @@ describe('insurer-specific agent quote pricing', () => {
     })).toBe(12);
   });
 
-  it('adds insurer policy cost and stamp duty, then funds discount from tariff premium', () => {
+  it('replaces the OJK admin fee and stamp duty with the insurer fees, then funds the discount from the gross', () => {
     const result = calculateInsurerQuotePricing(breakdown, {
       base_commission_rate: 0.2,
       max_discount_rate: 0.15,
@@ -31,14 +31,14 @@ describe('insurer-specific agent quote pricing', () => {
     }, 15);
 
     expect(result).toEqual({
-      tariffPremium: 5_060_000,
+      tariffPremium: 5_000_000,
       policyCost: 25_000,
       insurerStampDuty: 10_000,
-      grossPremium: 5_095_000,
+      grossPremium: 5_035_000,
       discountCapRate: 0.15,
       discountRate: 0.15,
-      discountAmount: 759_000,
-      totalPremium: 4_336_000,
+      discountAmount: 755_250,
+      totalPremium: 4_279_750,
     });
   });
 
@@ -50,7 +50,8 @@ describe('insurer-specific agent quote pricing', () => {
       stamp_duty: 0,
     }, 10);
     expect(result.discountAmount).toBe(0);
-    expect(result.totalPremium).toBe(5_060_000);
+    // Biaya polis & materai 0 dari produk menggantikan bawaan OJK.
+    expect(result.totalPremium).toBe(5_000_000);
   });
 
   it('allows up to 25% only when insurer configuration and commission permit it', () => {
@@ -60,7 +61,7 @@ describe('insurer-specific agent quote pricing', () => {
     })).toBe(25);
   });
 
-  it('uses the underwriting default stamp duty when none is configured', () => {
+  it('keeps the OJK default stamp duty when none is configured', () => {
     const result = calculateInsurerQuotePricing(breakdown, {
       base_commission_rate: 0.1,
       max_discount_rate: 0,
@@ -68,7 +69,7 @@ describe('insurer-specific agent quote pricing', () => {
       stamp_duty: null,
     }, 0);
     expect(result.insurerStampDuty).toBe(10_000);
-    expect(result.totalPremium).toBe(5_070_000);
+    expect(result.totalPremium).toBe(5_010_000);
   });
 
   it('normalizes invalid or negative insurer fees to zero', () => {
@@ -80,6 +81,19 @@ describe('insurer-specific agent quote pricing', () => {
     }, 5);
     expect(result.policyCost).toBe(0);
     expect(result.insurerStampDuty).toBe(0);
-    expect(result.discountAmount).toBe(253_000);
+    expect(result.discountAmount).toBe(250_000);
+  });
+
+  it('charges OONA Rp 55.000 policy cost + stamp duty, not Rp 60.000 + Rp 55.000', () => {
+    const result = calculateInsurerQuotePricing(breakdown, {
+      base_commission_rate: 0.25,
+      max_discount_rate: 0.25,
+      policy_cost: 45_000,
+      stamp_duty: 10_000,
+    }, 25);
+    expect(result.policyCost + result.insurerStampDuty).toBe(55_000);
+    expect(result.grossPremium).toBe(5_055_000);
+    expect(result.discountAmount).toBe(1_263_750);
+    expect(result.totalPremium).toBe(3_791_250);
   });
 });

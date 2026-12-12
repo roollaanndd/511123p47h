@@ -6,6 +6,8 @@
  * commission-funded discount ceiling and product eligibility. This mirrors the
  * existing VehicleUnderwritingWizard rules; it does not invent a separate rate.
  */
+import { applyInsurerFees } from './insurerFees';
+
 export interface InsurerQuotePricingConfig {
   base_commission_rate?: number | null;
   max_discount_rate?: number | null;
@@ -24,6 +26,7 @@ export interface VehiclePremiumInput {
 }
 
 export interface InsurerQuotePricing {
+  /** Premi dasar + perluasan (tanpa biaya polis & materai). */
   tariffPremium: number;
   policyCost: number;
   insurerStampDuty: number;
@@ -47,28 +50,36 @@ export function getInsurerQuoteDiscountCapPercent(config: InsurerQuotePricingCon
 }
 
 /**
- * Calculates the quote total using the existing OJK engine breakdown plus
- * insurer-configured policy cost and stamp duty. Discount is applied to the
- * tariff premium (the commission-funded component), matching underwriting.
+ * Calculates the quote total with the same rules as the purchase flow
+ * (VehicleUnderwritingWizard + create_policy_order):
+ *  - insurer policy cost / stamp duty REPLACE the OJK default admin fee and
+ *    stamp duty when configured (applyInsurerFees), so the quote never shows
+ *    two stamp duties;
+ *  - the commission-funded discount applies to premium + policy cost + stamp
+ *    duty, exactly like the agent purchase wizard and the server.
  */
 export function calculateInsurerQuotePricing(
   breakdown: VehiclePremiumInput,
   config: InsurerQuotePricingConfig,
   requestedDiscountPercent: number,
 ): InsurerQuotePricing {
-  const tariffPremium = finiteNonNegative(breakdown.total);
-  const policyCost = finiteNonNegative(config.policy_cost);
-  const insurerStampDuty = config.stamp_duty == null ? 10_000 : finiteNonNegative(config.stamp_duty);
+  const safe = {
+    adminFee: finiteNonNegative(breakdown.adminFee),
+    stampDuty: finiteNonNegative(breakdown.stampDuty),
+    total: finiteNonNegative(breakdown.total),
+  };
+  const withFees = applyInsurerFees(safe, config);
+  const tariffPremium = Math.max(0, safe.total - safe.adminFee - safe.stampDuty);
   const discountCapRate = getInsurerQuoteDiscountCapPercent(config) / 100;
   const requestedRate = Math.min(25, Math.max(0, finiteNonNegative(requestedDiscountPercent))) / 100;
   const discountRate = Math.min(requestedRate, discountCapRate);
-  const discountAmount = Math.round(tariffPremium * discountRate);
-  const grossPremium = tariffPremium + policyCost + insurerStampDuty;
+  const grossPremium = withFees.total;
+  const discountAmount = Math.round(grossPremium * discountRate);
 
   return {
     tariffPremium,
-    policyCost,
-    insurerStampDuty,
+    policyCost: withFees.adminFee,
+    insurerStampDuty: withFees.stampDuty,
     grossPremium,
     discountCapRate,
     discountRate,

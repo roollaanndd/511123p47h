@@ -2,6 +2,8 @@
 // Auto-generated from data-gateway/index.ts split
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
 import type { GatewayContext, ActionResult } from './types.ts';
+import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
+import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
@@ -24,6 +26,7 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // disanitasi berarti payload kotor dan DITOLAK (caller membalas 400), bukan
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
+import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -483,6 +486,56 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
         }
 
+        // v2.19.0 — aturan underwriting per produk (uw_rules) diperiksa ulang di
+        // server dengan engine yang sama dengan wizard agen, jadi produk yang
+        // ditolak (merek dikecualikan, penggunaan komersial, usia, dll.) tidak
+        // bisa diajukan dengan memanggil gateway langsung. Kolom dibaca dalam
+        // query terpisah: bila migration 20261213 belum diapply, query ini gagal
+        // dan pemeriksaan dilewati tanpa mengganggu cek usia di atas.
+        let uwServer: Record<string, unknown> | null = null;
+        if (p.insurer_id && p.vehicle_type === 'CAR') {
+          const { data: uwRows, error: uwErr } = await db
+            .from('sp_insurer_products')
+            .select('vehicle_coverage, uw_rules')
+            .eq('insurer_id', p.insurer_id)
+            .eq('product_type', 'CAR')
+            .eq('is_active', true)
+            .or(orCoverage);
+          if (!uwErr) {
+            const row = (uwRows ?? []).find((r: any) => r.vehicle_coverage === coverageType) ?? (uwRows ?? [])[0];
+            const rules = row?.uw_rules ? sanitizeUwRules(row.uw_rules) : null;
+            if (rules) {
+              const vd = (p.vehicle_details ?? {}) as Record<string, any>;
+              const uw = (vd.uw ?? {}) as Record<string, any>;
+              const useCategory = UW_USE_CATEGORIES.some(u => u.value === uw.use_category) ? uw.use_category : 'PRIVATE';
+              const evaluation = evaluateUnderwriting(rules, {
+                make: String(vd.make ?? ''),
+                year: Number(vd.year ?? new Date().getFullYear()),
+                sumInsured: Number(p.sum_insured ?? 0),
+                vehicleClass: uw.vehicle_class === 'COMMERCIAL_VEHICLE' ? 'COMMERCIAL_VEHICLE' : 'PASSENGER',
+                useCategory,
+                isBrandNew: uw.is_brand_new === true,
+                bstkDate: typeof uw.bstk_date === 'string' ? uw.bstk_date : null,
+                isEv: uw.is_ev === true,
+                isSportCar: uw.is_sport_car === true,
+                leasingCompany: typeof uw.leasing_company === 'string' ? uw.leasing_company.slice(0, 120) : null,
+                paPassengerSeats: Number(p.addons?.paPassengerSeats ?? 0),
+              });
+              if (evaluation.decision === 'DECLINE') {
+                const reasons = evaluation.findings.filter(f => f.severity === 'DECLINE').map(f => f.message);
+                return json({ error: `Tidak memenuhi syarat underwriting: ${reasons.join(' ')}`, code: 'UW_DECLINED' }, 400);
+              }
+              uwServer = {
+                decision: evaluation.decision,
+                loading_pct: evaluation.loadingPct,
+                survey: evaluation.survey,
+                findings: evaluation.findings,
+                checked_at: new Date().toISOString(),
+              };
+            }
+          }
+        }
+
         // ── Siapa nasabah order ini ────────────────────────────────────────
         //
         // Sebelumnya client_id hanya terisi kalau nasabah memesan sendiri, jadi
@@ -518,7 +571,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
           vehicle_type:      p.vehicle_type      ? String(p.vehicle_type).slice(0, 30)    : null,
-          vehicle_details:   p.vehicle_details   ? p.vehicle_details                       : null,
+          // uw_server hanya boleh berasal dari pemeriksaan server di atas;
+          // nilai kiriman klien dengan nama yang sama selalu dibuang.
+          vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
+                             ? (({ uw_server: _ignored, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),
           addon_premium:     Number(p.addon_premium ?? 0),
@@ -548,20 +605,31 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // ── Server-side commission computation (fixes C1) ──────────────────
         // Previously: commission_amount was client-controlled → agent could self-award
-        // unlimited IDR. Now: compute from insurer product config × total_premium.
+        // unlimited IDR. Now: compute from insurer product config. v2.20.0: the
+        // amounts are computed further below, after the discount is resolved,
+        // because an agent-funded discount lowers the agent's commission rate.
         let serverCommissionRate = 0.10; // default 10%
         let serverCoinRate = 0;          // default 0 coins per IDR
+        let productMaxDiscount = 0;
+        let productFound = false;
         if (p.insurer_id) {
           const { data: insProd } = await db.from('sp_insurer_products')
-            .select('base_commission_rate, coin_rate')
+            .select('base_commission_rate, coin_rate, max_discount_rate, policy_cost, stamp_duty')
             .eq('insurer_id', String(p.insurer_id))
             .eq('product_type', p.vehicle_type ?? 'CAR')
             .eq('is_active', true)
             .or(orCoverage)
             .maybeSingle();
           if (insProd) {
+            productFound = true;
             serverCommissionRate = Number(insProd.base_commission_rate ?? 0.10);
             serverCoinRate = Number(insProd.coin_rate ?? 0);
+            productMaxDiscount = Number(insProd.max_discount_rate ?? 0);
+            // v2.20.0 — biaya polis & materai mengikuti produk asuransi bila
+            // diisi di Admin (mis. OONA Rp 45.000 + Rp 10.000 = Rp 55.000).
+            // NULL = tetap memakai nilai yang dikirim (tarif OJK bawaan).
+            if (insProd.policy_cost != null) insertRow.admin_fee = Math.max(0, Math.round(Number(insProd.policy_cost)) || 0);
+            if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
         // Also check agent's own commission_rate from sp_users (capped at 30%)
@@ -572,16 +640,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (agentRow?.commission_rate != null) {
           serverCommissionRate = Math.min(Number(agentRow.commission_rate), 0.30); // cap at 30%
         }
-        const computedCommission = Math.round(Number(p.total_premium ?? 0) * serverCommissionRate);
-        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
-        const computedCoinReward = Math.floor(Number(p.total_premium ?? 0) * serverCoinRate / 1000);
-        insertRow.commission_amount = computedCommission;
-        insertRow.commission_rate   = serverCommissionRate;
-        insertRow.coin_reward       = computedCoinReward;
-        // Sanity ceiling: commission cannot exceed total_premium
-        if (computedCommission > Number(p.total_premium ?? 0) * 2) {
-          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
-        }
+        // Tarif komisi agen setelah diskon dari komisinya sendiri (bila ada).
+        let finalCommissionRate = serverCommissionRate;
 
         // ── Server-side promo code validation ───────────────────────────────
         // SECURITY: The client sends discount_rate + discount_amount in the
@@ -658,6 +718,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             insertRow.discount_amount = Math.min(nominalDiscount, orderTotal);
           }
           insertRow.promo_code = promoRow.code;
+        } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
+          // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
+          // sendiri, maks. min(max_discount_rate produk, tarif komisi). Basis
+          // diskon sama dengan wizard agen: premi + perluasan + biaya polis +
+          // materai (belum termasuk biaya aplikasi & ongkos kirim).
+          const discountBasis = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty']
+            .map((k) => Math.max(0, Math.round(Number(insertRow[k] ?? 0)) || 0))
+            .reduce((a, b) => a + b, 0);
+          const agentDiscount = resolveAgentFundedDiscount({
+            requestedRate: clientDiscountRate,
+            commissionRate: serverCommissionRate,
+            maxDiscountRate: productMaxDiscount,
+            discountBasis,
+          });
+          finalCommissionRate = agentDiscount.commissionRateAfter;
+          insertRow.discount_rate = agentDiscount.discountRate;
+          insertRow.discount_amount = agentDiscount.discountAmount;
         } else if (clientDiscountRate > 0) {
           // No promo code but client sent a discount — zero it out
           console.warn(`[data-gateway] create_policy_order: caller ${caller.authId} sent discount_rate=${clientDiscountRate} without a promo code — zeroing out`);
@@ -690,8 +767,31 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
 
+        // Komisi & koin dihitung dari total bruto sebelum diskon yang dihitung
+        // server (sama dengan total yang dulu dikirim klien), dengan tarif
+        // komisi dikurangi diskon dari komisi agen bila ada.
+        const computedCommission = Math.round(grossTotal * finalCommissionRate);
+        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
+        // Bonus tier agen (sp_agent_tiers.coin_bonus_rate) ditambahkan webhook pembayaran.
+        const computedCoinReward = Math.floor(grossTotal * serverCoinRate / 1000);
+        insertRow.commission_amount = computedCommission;
+        insertRow.commission_rate   = finalCommissionRate;
+        insertRow.coin_reward       = computedCoinReward;
+        // Sanity ceiling: commission cannot exceed total_premium
+        if (computedCommission > grossTotal * 2) {
+          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+        }
+
         const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+
+        // v2.20.0 — kunci angka pendapatan (komisi OJK, pendapatan tambahan)
+        // untuk tim finance. Order tetap sah bila pencatatan gagal; laporan
+        // finance menandai order tanpa catatan dan bisa mencatatnya ulang.
+        {
+          const cap = await capturePolicyRevenue(db, [data as Record<string, any>], 'ORDER_CREATED');
+          if (cap.error) console.error(`[data-gateway] create_policy_order: revenue snapshot failed for ${(data as any)?.id}: ${cap.error}`);
+        }
 
         // FIX v1.44.0 (pentest C3): Atomically increment promo code used_count.
         // Previously: used_count was checked but never incremented → unlimited redemptions.

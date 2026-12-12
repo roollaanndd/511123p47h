@@ -64,6 +64,9 @@ import { normalizeAccent, normalizeIcon } from '../../services/clayTheme';
 import { safeExternalUrl } from '../../services/b2bSecurity';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
+import { assessInsurerProduct } from '../../services/purchaseEligibility';
+import { listPurchasableInsurerProducts } from '../../services/supabaseService';
+import type { SpInsurerProduct } from '../../services/dbTypes';
 import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
 import {
   DEFAULT_PAYMENT_SELECTION,
@@ -250,6 +253,10 @@ const B2BUnitOrder: React.FC<Props> = ({
   const [loadingInsurers, setLoadingInsurers] = useState(true);
   const [paymentSelection, setPaymentSelection] = useState<QuotationPaymentSelection>(DEFAULT_PAYMENT_SELECTION);
   const [preferredInsurerId, setPreferredInsurerId] = useState<string>(initialDraft?.preferredInsurerId ?? '');
+  // v2.20.0 — produk mobil asuransi pilihan, untuk menilai unit dengan aturan
+  // underwriting yang sama dengan Agent App. Server menilai ulang saat batch
+  // dibuat; di sini hanya agar klien melihat alasannya sebelum mengirim.
+  const [preferredProduct, setPreferredProduct] = useState<SpInsurerProduct | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -259,6 +266,15 @@ const B2BUnitOrder: React.FC<Props> = ({
       .finally(() => { if (alive) setLoadingInsurers(false); });
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    if (!preferredInsurerId || vehicleClass !== 'CAR') { setPreferredProduct(null); return; }
+    listPurchasableInsurerProducts('CAR', coverage)
+      .then(products => { if (alive) setPreferredProduct(products.find(p => p.insurer_id === preferredInsurerId) ?? null); })
+      .catch(() => { if (alive) setPreferredProduct(null); });
+    return () => { alive = false; };
+  }, [preferredInsurerId, vehicleClass, coverage]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -405,7 +421,29 @@ const B2BUnitOrder: React.FC<Props> = ({
     today,
   });
 
+  const unitUw = useMemo(() => {
+    if (!preferredProduct || !isCar || !make.trim()) return null;
+    const sumInsured = Number(otr) > 0 ? Number(otr) : Number(financingValue) || 0;
+    if (sumInsured <= 0) return null;
+    return assessInsurerProduct(preferredProduct, {
+      make: make.trim(),
+      year: Number(modelYear) || THIS_YEAR,
+      sumInsured,
+      vehicleClass: commercialBody ? 'COMMERCIAL_VEHICLE' : 'PASSENGER',
+      useCategory: commercialBody ? 'COMMERCIAL' : 'CORPORATE',
+      isBrandNew: vehicleCondition === 'BARU',
+      isEv: false,
+      isSportCar: false,
+      paPassengerSeats: addons.paPassengerSeats,
+    });
+  }, [preferredProduct, isCar, make, otr, financingValue, modelYear, commercialBody, vehicleCondition, addons.paPassengerSeats]);
+  const unitDeclined = unitUw?.decision === 'DECLINE';
+
   const handleSubmit = async () => {
+    if (unitDeclined) {
+      setError(t('This unit does not meet the selected insurer\'s underwriting rules. Choose another insurer or leave it empty.', 'Unit ini tidak memenuhi syarat underwriting asuransi pilihan. Pilih asuransi lain atau kosongkan pilihan.'));
+      return;
+    }
     const v = validate();
     if (v) { setError(v); return; }
     setError('');
@@ -1226,6 +1264,28 @@ const B2BUnitOrder: React.FC<Props> = ({
               disabled={submitting}
               compact
             />
+            {unitUw && (unitUw.decision !== 'ACCEPT' || unitUw.loadingPct > 0) && (
+              <div
+                role={unitDeclined ? 'alert' : 'status'}
+                className={`mt-3 rounded-xl border p-3 text-xs ${unitDeclined
+                  ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200'
+                  : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100'}`}
+              >
+                <p className="font-black">
+                  {unitDeclined
+                    ? t(`${preferredInsurer?.name ?? 'This insurer'} cannot cover this unit`, `${preferredInsurer?.name ?? 'Asuransi ini'} tidak dapat menjamin unit ini`)
+                    : unitUw.decision === 'REFER'
+                      ? t('Needs insurer approval', 'Perlu persetujuan asuransi')
+                      : t(`Vehicle age loading +${unitUw.loadingPct}% applies`, `Berlaku loading usia kendaraan +${unitUw.loadingPct}%`)}
+                </p>
+                <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                  {unitUw.findings.filter(f => f.severity !== 'INFO').map(f => <li key={f.code + f.message}>{f.message}</li>)}
+                </ul>
+                <p className="mt-1 opacity-80">
+                  {t('Assumes corporate use (commercial body: commercial vehicle). Final pricing comes from the insurer quote.', 'Diasumsikan pemakaian korporat (bodi komersial: kendaraan niaga). Harga akhir mengikuti penawaran asuransi.')}
+                </p>
+              </div>
+            )}
           </div>
         </StepInfoDrawer>
       )}

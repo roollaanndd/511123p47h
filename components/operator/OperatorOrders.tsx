@@ -148,6 +148,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
     try {
       const updated = await assignB2BBatchInsurer(batch.id, insurerId);
       toast.success(`Batch ${batch.batch_number} ditugaskan ke ${updated.insurer_name ?? 'Insurer'} & notifikasi WA terkirim`);
+      if (updated.uw_declined_count) {
+        toast.warning(`${updated.uw_declined_count} unit tidak memenuhi syarat underwriting ${updated.insurer_name ?? 'asuransi ini'}. ${updated.uw_declined_message ?? ''}`);
+      }
       await load();
     } catch (e: any) {
       toast.error(`Gagal menugaskan insurer: ${e.message}`);

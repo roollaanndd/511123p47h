@@ -29,7 +29,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
     setPrinting(true);
     try {
       const rows: { label: string; amount: number }[] = [
-        { label: 'Premi Dasar', amount: Math.round(premiumBreakdown.basicPremium) },
+        { label: premiumBreakdown.loadingPct > 0 ? `Premi Dasar (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : 'Premi Dasar', amount: Math.round(premiumBreakdown.basicPremium) },
         ...(premiumBreakdown.expansions ?? []).map((e: any) => ({ label: e.name, amount: Math.round(e.val) })),
       ];
       if (premiumBreakdown.tplPremium > 0)         rows.push({ label: 'TPL (Tanggung Jawab Pihak Ketiga)', amount: Math.round(premiumBreakdown.tplPremium) });
@@ -143,7 +143,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
 
            <div className="space-y-4">
               <div className="flex justify-between text-xs font-bold opacity-60 uppercase tracking-widest">
-                 <span>{t('Core Module', 'Modul Dasar')}</span>
+                 <span>{t('Core Module', 'Modul Dasar')}{premiumBreakdown?.loadingPct > 0 ? ` (+${premiumBreakdown.loadingPct}% loading)` : ''}</span>
                  <span className="font-mono text-lg">{formatIDR(premiumBreakdown?.basicPremium || 0)}</span>
               </div>
               <div className="flex justify-between text-xs font-bold opacity-60 uppercase tracking-widest">

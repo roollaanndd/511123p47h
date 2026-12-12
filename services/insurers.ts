@@ -2,6 +2,7 @@
 // vehicle market-value overrides.
 
 import { supabase, callGateway } from './db';
+import { sanitizeUwRules } from '../supabase/functions/_shared/underwriting';
 import type {
   SpInsurer,
   SpInsurerProduct,
@@ -144,6 +145,48 @@ export async function getAvailableInsurerProducts(
       insurer_logo_url: r.sp_insurers?.logo_url,
     })) as SpInsurerProduct[];
   return { products, excludedByAgeCount: activeRows.length - products.length };
+}
+
+/**
+ * v2.19.0 — semua produk aktif dari asuransi aktif untuk satu jenis kendaraan
+ * dan cakupan, TANPA menyaring usia kendaraan. Wizard pembelian menilai sendiri
+ * kelayakan tiap produk (batas usia lama + aturan underwriting uw_rules) dan
+ * menampilkan yang tidak memenuhi syarat beserta alasannya, bukan
+ * menyembunyikannya. Bila satu asuransi punya baris cakupan persis dan baris
+ * 'ALL', baris yang persis dipakai.
+ */
+export async function listPurchasableInsurerProducts(
+  vehicleType: string,
+  coverageType: string,
+): Promise<SpInsurerProduct[]> {
+  const { data, error } = await supabase
+    .from('sp_insurer_products')
+    .select('*, sp_insurers!inner(name, code, is_active, logo_url, sort_order)')
+    .eq('product_type', vehicleType)
+    .eq('is_active', true)
+    .or(`vehicle_coverage.eq.${coverageType},vehicle_coverage.eq.ALL`);
+  if (error) { console.error('listPurchasableInsurerProducts:', error); throw error; }
+  const byInsurer = new Map<string, any>();
+  for (const r of (data ?? []) as any[]) {
+    if (!r.sp_insurers?.is_active) continue;
+    const prev = byInsurer.get(r.insurer_id);
+    if (!prev || (prev.vehicle_coverage === 'ALL' && r.vehicle_coverage === coverageType)) {
+      byInsurer.set(r.insurer_id, r);
+    }
+  }
+  return [...byInsurer.values()]
+    .map((r: any) => ({
+      ...r,
+      insurer_name: r.sp_insurers?.name,
+      insurer_code: r.sp_insurers?.code,
+      insurer_logo_url: r.sp_insurers?.logo_url,
+      insurer_sort_order: Number(r.sp_insurers?.sort_order ?? 0),
+      // Bentuk data dijamin konsisten (array selalu ada) walau JSON di DB
+      // diubah manual; engine yang sama juga dipakai server.
+      uw_rules: r.uw_rules ? sanitizeUwRules(r.uw_rules) : null,
+    }) as SpInsurerProduct)
+    .sort((a, b) => (a.insurer_sort_order ?? 0) - (b.insurer_sort_order ?? 0)
+      || String(a.insurer_name ?? '').localeCompare(String(b.insurer_name ?? ''), 'id'));
 }
 
 export async function createInsurerProduct(payload: Omit<SpInsurerProduct, 'id' | 'created_at' | 'updated_at' | 'insurer_name' | 'insurer_code'>): Promise<boolean> {
