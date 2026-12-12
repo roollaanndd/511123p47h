@@ -132,3 +132,39 @@ describe('AgentEmpty', () => {
     expect(screen.getByText('Belum ada polis')).toBeTruthy();
   });
 });
+
+// v2.21.0: shared branded empty state + Pathy mascot.
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Mascot, MASCOT_POSES } from '../../components/ui/Mascot';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+describe('EmptyState + Mascot', () => {
+  it('AgentEmpty shows the mascot by default, decorative to screen readers', () => {
+    const { container } = render(<AgentEmpty title="Belum ada data" />);
+    const img = container.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/art/mascot/pathy-search.svg');
+    expect(img?.getAttribute('alt')).toBe('');
+  });
+
+  it('EmptyState renders title, description, action and the chosen pose', () => {
+    const { container } = render(
+      <EmptyState title="Gagal memuat" description="Coba lagi" pose="oops" action={<button>Muat ulang</button>} />,
+    );
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Gagal memuat')).toBeTruthy();
+    expect(screen.getByText('Muat ulang')).toBeTruthy();
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/art/mascot/pathy-oops.svg');
+  });
+
+  it('a labelled mascot is exposed to assistive tech', () => {
+    render(<Mascot pose="wave" label="Pathy menyapa" />);
+    expect(screen.getByAltText('Pathy menyapa')).toBeTruthy();
+  });
+
+  it('every pose has its SVG on disk', () => {
+    for (const pose of MASCOT_POSES) {
+      expect(existsSync(join(__dirname, '../../public/art/mascot', `pathy-${pose}.svg`))).toBe(true);
+    }
+  });
+});
