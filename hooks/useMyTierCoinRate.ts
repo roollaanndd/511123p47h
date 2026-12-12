@@ -13,7 +13,8 @@ let inflight: Promise<string | null> | null = null;
 function loadMyTierCode(): Promise<string | null> {
   if (cachedCode !== undefined) return Promise.resolve(cachedCode);
   if (!inflight) {
-    inflight = getMyTierProgress()
+    // Promise.resolve().then: kegagalan sinkron juga jatuh ke .catch (estimasi = 0).
+    inflight = Promise.resolve().then(() => getMyTierProgress())
       .then((p) => { cachedCode = p?.currentTier?.code ?? null; inflight = null; return cachedCode; })
       .catch(() => { inflight = null; return null; });
   }
