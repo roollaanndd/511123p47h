@@ -36,7 +36,7 @@ Origin yang diizinkan:
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
 | `get_leaderboard` | Top 10 agent bulan ini |
 | `redeem_coins` | Tukar koin (cek saldo server-side) |
-| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien |
+| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
@@ -179,6 +179,22 @@ admin tanpa harus menggali log.
 pengguna auth, jadi mitranya tampil di CMS tapi tidak pernah bisa masuk. Ia
 dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 `admin_create_mitra`.
+
+### Pendapatan per asuransi untuk finance (v2.20.0 — `actions/financeRevenue.ts`)
+
+Semua aksi hanya untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
+FINANCE_DIRECTOR (`caller.isFinanceAdmin`). Angka ini tidak pernah dikirim ke
+app agen, nasabah, atau B2B.
+
+| Action | Keterangan |
+|---|---|
+| `admin_list_insurer_finance_terms` | `{ insurers, terms }` dari `sp_insurer_finance_terms`. |
+| `admin_upsert_insurer_finance_terms` | `insurer_id`, `product_type` (bawaan `ALL`), `ojk_commission_pct` dan `additional_income_pct` (0–100), `effective_from` (bawaan hari ini WIB), `notes`. Upsert per (asuransi, jenis produk, tanggal berlaku); tercatat `FINANCE_TERMS_UPDATED`. |
+| `admin_policy_revenue_report` | `from`, `to` (YYYY-MM-DD WIB, maks. 366 hari), `insurer_id` opsional. Order + snapshot `sp_policy_revenue` (null bila belum tercatat), maks. 5.000 baris (`truncated`). |
+| `admin_capture_policy_revenue` | `order_ids` (1–500). Mencatat order yang belum punya snapshot dengan tarif yang berlaku pada tanggal order (`source = BACKFILL`); tidak menimpa catatan yang ada. |
+
+`create_policy_order` mencatat snapshot (`source = ORDER_CREATED`) setelah
+order tersimpan; kegagalan mencatat hanya di-log dan tidak menggagalkan order.
 
 ### Marketing/Sales CRM (v2.6.0 — role `MARKETING`)
 

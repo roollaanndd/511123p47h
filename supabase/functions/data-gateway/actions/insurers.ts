@@ -7,6 +7,7 @@ import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
+import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -386,6 +387,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Kolom notes ada di tabel tetapi tidak pernah ikut ditulis, jadi catatan
         // admin hilang setiap produk disimpan.
         if (params.notes !== undefined) payload.notes = String(params.notes ?? '').slice(0, 1000);
+        // v2.19.0 — aturan underwriting & T&C per produk (kolom uw_rules,
+        // migration 20261213). Hanya ditulis bila dikirim, supaya admin lama yang
+        // belum tahu field ini tidak menghapus aturan yang sudah tersimpan.
+        // Isinya dinormalisasi di server: key asing dibuang, angka di-clamp.
+        if (params.uw_rules !== undefined) payload.uw_rules = sanitizeUwRules(params.uw_rules);
         if (params.id) {
           const { data, error } = await db.from('sp_insurer_products').update(payload).eq('id', params.id).select().maybeSingle();
           if (error) { const _err = safeError(error); return json(_err.body, _err.status); }

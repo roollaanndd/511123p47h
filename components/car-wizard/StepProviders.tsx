@@ -1,8 +1,10 @@
 
 import React, { useState } from 'react';
-import { Filter, Star, Coins, CheckCircle2, MinusCircle, ReceiptText, Check, Scale, X, ArrowRight, ShieldCheck, Zap, Clock } from 'lucide-react';
+import { Filter, Star, Coins, CheckCircle2, MinusCircle, ReceiptText, Check, Scale, X, ArrowRight, ShieldCheck, Zap, Clock, Lock, AlertTriangle } from 'lucide-react';
 import { formatIDR } from './WizardUI';
 import { InsurerLogo, INSURER_BRANDS } from '../shared/InsurerLogos';
+import type { UwEvaluation } from '../../supabase/functions/_shared/underwriting';
+import type { CustomerCarPricing } from '../../services/customerCarPricing';
 
 interface StepProvidersProps {
   sortBy: 'RATING' | 'PRICE';
@@ -11,6 +13,11 @@ interface StepProvidersProps {
   // Each row carries policy_cost (admin fee), stamp_duty, base_commission_rate,
   // max_discount_rate, coin_rate — all sourced from sp_insurer_products.
   sortedProviders: any[];
+  /** v2.19.1 — hasil underwriting tiap produk (layak / perlu review / ditolak). */
+  assessments?: Record<string, UwEvaluation>;
+  /** v2.19.1 — harga lengkap tiap produk, rumus sama dengan total yang ditagih. */
+  prices?: Record<string, CustomerCarPricing>;
+  loadError?: boolean;
   selectedProviderId: string | null;
   setSelectedProviderId: (id: string | null) => void;
   premiumBreakdown: any;
@@ -19,7 +26,7 @@ interface StepProvidersProps {
   setShowProviderBreakdown: (b: boolean) => void;
 }
 
-const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, premiumBreakdown, onSelectProvider }: any) => {
+const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, onSelectProvider }: any) => {
   if (!isOpen) return null;
   
   const comparisonData = providers.filter((p: any) => selectedIds.includes(p.id));
@@ -40,7 +47,7 @@ const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, premiumBreak
           <div className="flex-1 overflow-y-auto p-6 no-scrollbar bg-[#f8fafc] dark:bg-[#050505]">
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {comparisonData.map((p: any) => {
-                   const price = (premiumBreakdown?.netPremium || 0) + p.adminFee + (p.stampDuty ?? premiumBreakdown?.stampDuty ?? 10000);
+                   const price = p.totalPayable;
                    return (
                      <div key={p.id} className="p-6 rounded-[2.5rem] bg-white dark:bg-white/[0.03] border-2 border-black/5 dark:border-white/5 flex flex-col gap-6 shadow-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all text-slate-900 dark:text-white">
                         <div className="text-center space-y-3 relative z-10">
@@ -59,11 +66,17 @@ const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, premiumBreak
                         
                         <div className="space-y-3 bg-gray-50 dark:bg-black/20 p-4 rounded-2xl border border-black/5 dark:border-white/5">
                            <div className="flex justify-between items-center">
-                              <span className="text-[0.55rem] font-black uppercase text-white/70">Biaya Admin</span>
+                              <span className="text-[0.55rem] font-black uppercase text-gray-400">Biaya Admin</span>
                               <span className="text-xs font-black">{formatIDR(p.adminFee)}</span>
                            </div>
+                           {p.loadingPct > 0 && (
+                             <div className="flex justify-between items-center">
+                                <span className="text-[0.55rem] font-black uppercase text-gray-400">Loading Usia +{p.loadingPct}%</span>
+                                <span className="text-xs font-black">{formatIDR(p.loadingAmount)}</span>
+                             </div>
+                           )}
                            <div className="flex justify-between items-center pt-2 border-t border-black/5 dark:border-white/5">
-                              <span className="text-[0.55rem] font-black uppercase text-gray-400">Total Akhir</span>
+                              <span className="text-[0.55rem] font-black uppercase text-gray-400">Total Bayar</span>
                               <span className="text-sm font-black text-emerald-500">{formatIDR(price)}</span>
                            </div>
                         </div>
@@ -72,7 +85,7 @@ const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, premiumBreak
                           onClick={() => onSelectProvider(p.id)}
                           className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-black rounded-2xl font-black uppercase text-[0.65rem] tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all shadow-lg flex items-center justify-center gap-2"
                         >
-                          Pilih Node Ini <ArrowRight size={14}/>
+                          Pilih Asuransi Ini <ArrowRight size={14}/>
                         </button>
                      </div>
                    )
@@ -87,7 +100,7 @@ const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, premiumBreak
 const StepProviders: React.FC<StepProvidersProps> = ({
   sortBy, setSortBy, selectedProviderId, setSelectedProviderId,
   premiumBreakdown, isAgentVerified, showProviderBreakdown, setShowProviderBreakdown,
-  sortedProviders,
+  sortedProviders, assessments = {}, prices = {}, loadError = false,
 }) => {
   const [compareList, setCompareList] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
@@ -97,11 +110,14 @@ const StepProviders: React.FC<StepProvidersProps> = ({
   // working without a full rewrite. `logoId` falls back to insurer_code (e.g.
   // 'intra', 'zurich') so InsurerLogo can render the proper brand mark; if
   // that fails the InsurerLogo fallback shows the first letter.
-  const dynamicProviders = sortedProviders.map(p => ({
+  const dynamicProviders = sortedProviders.map(p => {
+    const price = prices[p.id];
+    const evaluation = assessments[p.id];
+    return {
     id: p.id,
     name: p.insurer_name ?? 'Insurer',
     logoId: p.insurer_code ?? p.id,
-    adminFee: p.policy_cost ?? 0,
+    adminFee: price?.adminFee ?? p.policy_cost ?? 0,
     stampDuty: p.stamp_duty ?? 10000,
     rating: p.rating ?? 0,
     extraCoinsPercent: Math.round((p.coin_rate ?? 0) * 100),
@@ -113,17 +129,36 @@ const StepProviders: React.FC<StepProvidersProps> = ({
     // Only mark a product recommended when the Admin CMS explicitly sets it.
     isRecommended: p.is_recommended === true || p.recommended === true,
     coinRate: Number(p.coin_rate ?? 0),
-  }));
+    // Harga & underwriting per produk (v2.19.1). Fallback ke rincian lama hanya
+    // bila prices belum tersedia.
+    totalPayable: price?.totalPayable ?? ((premiumBreakdown?.totalPayable as number) || 0),
+    basicPremiumBeforeLoading: price?.basicPremiumBeforeLoading ?? 0,
+    loadingPct: price?.loadingPct ?? 0,
+    loadingAmount: price?.loadingAmount ?? 0,
+    expansionTotal: price?.expansionTotal ?? 0,
+    discountAmount: price?.discountAmount ?? 0,
+    discountRateApplied: price?.discountRateApplied ?? 0,
+    stampDutyFinal: price?.stampDuty ?? 0,
+    coinBase: price ? price.basicPremium + price.expansionTotal : 0,
+    decision: evaluation?.decision ?? 'ACCEPT',
+    declineReasons: (evaluation?.findings ?? []).filter(f => f.severity === 'DECLINE').map(f => f.message),
+    referReasons: (evaluation?.findings ?? []).filter(f => f.severity === 'REFER').map(f => f.message),
+    };
+  });
+
+  // Produk yang ditolak underwriting selalu di bawah, apa pun urutannya.
+  const tier = (d: string) => (d === 'DECLINE' ? 2 : d === 'REFER' ? 1 : 0);
 
   const sortedList = [...dynamicProviders].sort((a, b) => {
-    if (sortBy === 'RATING') return (b.rating || 0) - (a.rating || 0);
-    if (sortBy === 'PRICE') {
-        const priceA = (premiumBreakdown?.netPremium || 0) + a.adminFee;
-        const priceB = (premiumBreakdown?.netPremium || 0) + b.adminFee;
-        return priceA - priceB;
+    if (a.decision === 'DECLINE' || b.decision === 'DECLINE') {
+      const t = tier(a.decision) - tier(b.decision);
+      if (t !== 0) return t;
     }
+    if (sortBy === 'RATING') return (b.rating || 0) - (a.rating || 0);
+    if (sortBy === 'PRICE') return a.totalPayable - b.totalPayable;
     return 0;
   });
+  const eligibleCount = sortedList.filter(p => p.decision !== 'DECLINE').length;
 
   const toggleCompare = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
@@ -145,7 +180,6 @@ const StepProviders: React.FC<StepProvidersProps> = ({
           onClose={() => setShowCompareModal(false)}
           providers={sortedList}
           selectedIds={compareList}
-          premiumBreakdown={premiumBreakdown}
           onSelectProvider={handleSelectFromModal}
        />
 
@@ -191,27 +225,45 @@ const StepProviders: React.FC<StepProvidersProps> = ({
              <p className="mt-1 text-xs leading-relaxed">Pilihan produk, estimasi koin, dan proses pembelian baru dapat digunakan setelah akun agen diverifikasi oleh Admin.</p>
            </div>
          )}
+         {loadError && (
+           <div role="alert" className="rounded-2xl border border-rose-300/60 bg-rose-50 p-4 text-sm text-rose-700">
+             Daftar asuransi gagal dimuat. Periksa koneksi lalu buka langkah ini lagi.
+           </div>
+         )}
+         {!loadError && sortedList.length === 0 && (
+           <div className="rounded-2xl border border-black/5 bg-gray-50 p-4 text-sm text-gray-600">
+             Belum ada asuransi aktif untuk jenis pertanggungan ini.
+           </div>
+         )}
+         {!loadError && sortedList.length > 0 && eligibleCount === 0 && (
+           <div role="alert" className="rounded-2xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-800">
+             Tidak ada asuransi yang menerima kendaraan ini dengan data saat ini. Alasan tiap asuransi tertulis di kartunya.
+           </div>
+         )}
          {sortedList.map((p, cardIdx) => {
-           const finalPremi = (premiumBreakdown?.netPremium || 0) + p.adminFee + (p.stampDuty ?? premiumBreakdown?.stampDuty ?? 10000);
+           const finalPremi = p.totalPayable;
            const isSelected = selectedProviderId === p.id;
-           const coinBase = Math.max(0, Number(premiumBreakdown?.basicPremium || 0) + Number(premiumBreakdown?.expansionTotal || 0));
+           const isDeclined = p.decision === 'DECLINE';
+           const canSelect = isAgentVerified && !isDeclined;
+           const coinBase = Math.max(0, p.coinBase);
            const estimatedCoins = Math.floor(coinBase * Number(p.coinRate || 0) / 1000);
            const isComparing = compareList.includes(p.id);
 
            return (
              <div
                key={p.id}
-               onClick={() => { if (isAgentVerified) setSelectedProviderId(p.id); }}
+               onClick={() => { if (canSelect) setSelectedProviderId(p.id); }}
+               aria-disabled={!canSelect}
                style={{ animationDelay: `${cardIdx * 80}ms` }}
-               className={`p-6 rounded-[2.2rem] border cursor-pointer transition-all duration-300 relative overflow-hidden group tap-feedback text-white shadow-xl animate-fade-in ${['bg-gradient-to-br from-indigo-700 via-violet-700 to-fuchsia-800 border-violet-300/50','bg-gradient-to-br from-sky-700 via-blue-700 to-cyan-800 border-sky-300/50','bg-gradient-to-br from-amber-600 via-orange-600 to-rose-700 border-orange-300/50','bg-gradient-to-br from-fuchsia-700 via-pink-700 to-rose-800 border-pink-300/50','bg-gradient-to-br from-slate-700 via-slate-800 to-indigo-900 border-slate-300/40'][cardIdx % 5]} ${isSelected ? 'ring-4 ring-white/50 scale-[1.01] shadow-2xl' : 'hover:brightness-110 hover:scale-[1.005]'} ${!isAgentVerified ? 'opacity-75' : ''}`}
+               className={`p-6 rounded-[2.2rem] border cursor-pointer transition-all duration-300 relative overflow-hidden group tap-feedback text-white shadow-xl animate-fade-in ${['bg-gradient-to-br from-indigo-700 via-violet-700 to-fuchsia-800 border-violet-300/50','bg-gradient-to-br from-sky-700 via-blue-700 to-cyan-800 border-sky-300/50','bg-gradient-to-br from-amber-600 via-orange-600 to-rose-700 border-orange-300/50','bg-gradient-to-br from-fuchsia-700 via-pink-700 to-rose-800 border-pink-300/50','bg-gradient-to-br from-slate-700 via-slate-800 to-indigo-900 border-slate-300/40'][cardIdx % 5]} ${isSelected ? 'ring-4 ring-white/50 scale-[1.01] shadow-2xl' : 'hover:brightness-110 hover:scale-[1.005]'} ${!isAgentVerified ? 'opacity-75' : ''} ${isDeclined ? 'grayscale opacity-60 cursor-not-allowed' : ''}`}
              >
-                <button 
+                {!isDeclined && <button 
                   onClick={(e) => toggleCompare(e, p.id)}
                   className={`absolute top-6 left-6 z-20 px-3 py-1.5 rounded-full flex items-center gap-2 transition-all border ${isComparing ? 'bg-indigo-500 border-indigo-500 text-white shadow-lg shadow-indigo-500/30' : 'bg-gray-100 dark:bg-white/10 border-transparent text-gray-400 hover:bg-gray-200 dark:hover:bg-white/20'}`}
                 >
                    <Scale size={12}/>
                    <span className="text-[0.5rem] font-black uppercase tracking-widest">{isComparing ? 'Membandingkan' : 'Bandingkan'}</span>
-                </button>
+                </button>}
 
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/25 via-white/5 to-transparent" />
                {p.isRecommended && <div className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-[0.55rem] font-black uppercase tracking-wider text-white shadow-lg backdrop-blur-xl"><ShieldCheck size={12}/> SurePath Recommended</div>}
@@ -234,9 +286,39 @@ const StepProviders: React.FC<StepProvidersProps> = ({
 
                   <div className="w-full sm:w-auto text-left sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0 border-black/5 dark:border-white/5 flex flex-col justify-center">
                     <p className={`text-2xl font-black tracking-tighter leading-none transition-colors text-white drop-shadow-md`}>{formatIDR(finalPremi)}</p>
-                    <p className="text-[0.5rem] text-white/75 uppercase font-black mt-2 tracking-[0.2em]">Total Premi Bersih</p>
+                    <p className="text-[0.5rem] text-white/75 uppercase font-black mt-2 tracking-[0.2em]">Total Bayar</p>
+                    <p className="text-[0.5rem] text-white/60 mt-1">Termasuk admin, materai, biaya aplikasi &amp; kirim polis</p>
                   </div>
                </div>
+
+               {/* Status underwriting produk ini untuk kendaraan yang diisi */}
+               {isDeclined && (
+                 <div className="relative z-10 mb-4 rounded-2xl bg-black/30 border border-white/20 p-4">
+                   <p className="flex items-center gap-2 text-xs font-black text-white"><Lock size={14}/> Tidak bisa dipilih untuk kendaraan ini</p>
+                   <ul className="mt-2 space-y-1">
+                     {p.declineReasons.map((r: string, i: number) => (
+                       <li key={i} className="text-xs text-white/85 leading-relaxed">{r}</li>
+                     ))}
+                   </ul>
+                 </div>
+               )}
+               {!isDeclined && (p.decision === 'REFER' || p.loadingPct > 0) && (
+                 <div className="relative z-10 mb-4 flex flex-wrap gap-2">
+                   {p.decision === 'REFER' && (
+                     <span title={p.referReasons.join(' ')} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/25 border border-amber-200/40 px-3 py-1.5 text-[0.6rem] font-black uppercase tracking-wider text-amber-50">
+                       <AlertTriangle size={13}/> Perlu persetujuan asuransi
+                     </span>
+                   )}
+                   {p.loadingPct > 0 && (
+                     <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 border border-white/20 px-3 py-1.5 text-[0.6rem] font-black uppercase tracking-wider text-white">
+                       Loading usia +{p.loadingPct}%
+                     </span>
+                   )}
+                 </div>
+               )}
+               {!isDeclined && p.decision === 'REFER' && p.referReasons.length > 0 && (
+                 <p className="relative z-10 -mt-2 mb-4 text-xs text-white/85 leading-relaxed">{p.referReasons.join(' ')}</p>
+               )}
 
                {/* Details Section */}
                <div className="mt-4 border-t border-white/20 pt-5 space-y-5 mb-2 relative z-10">
@@ -320,15 +402,41 @@ const StepProviders: React.FC<StepProvidersProps> = ({
                       <div className="mt-5 space-y-4 animate-fade-in px-5 py-4 bg-black/15 rounded-3xl border border-white/15 shadow-inner">
                         <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
                           <span className="text-white/70">Premi Dasar</span>
-                          <span className="text-white font-mono">{formatIDR(premiumBreakdown?.basicPremium || 0)}</span>
+                          <span className="text-white font-mono">{formatIDR(p.basicPremiumBeforeLoading)}</span>
+                        </div>
+                        {p.loadingPct > 0 && (
+                          <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
+                            <span className="text-white/70">Loading Usia (+{p.loadingPct}%)</span>
+                            <span className="text-white font-mono">{formatIDR(p.loadingAmount)}</span>
+                          </div>
+                        )}
+                        {p.expansionTotal > 0 && (
+                          <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
+                            <span className="text-white/70">Perluasan Jaminan</span>
+                            <span className="text-white font-mono">{formatIDR(p.expansionTotal)}</span>
+                          </div>
+                        )}
+                        {p.discountAmount > 0 && (
+                          <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
+                            <span className="text-white/70">Diskon ({Math.round(p.discountRateApplied * 1000) / 10}%)</span>
+                            <span className="text-white font-mono">-{formatIDR(p.discountAmount)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
+                          <span className="text-white/70">Biaya Admin ({p.name})</span>
+                          <span className="text-white font-mono">{formatIDR(p.adminFee || 0)}</span>
                         </div>
                         <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
-                          <span className="text-gray-400">Biaya Admin ({p.name})</span>
-                          <span className="text-gray-900 dark:text-white font-mono">{formatIDR(p.adminFee || 0)}</span>
+                          <span className="text-white/70">Biaya Materai</span>
+                          <span className="text-white font-mono">{formatIDR(p.stampDutyFinal)}</span>
                         </div>
                         <div className="flex justify-between text-[0.65rem] font-black uppercase tracking-widest">
-                          <span className="text-white/70">Biaya Materai OJK</span>
-                          <span className="text-gray-900 dark:text-white font-mono">{formatIDR(premiumBreakdown?.stampDuty || 0)}</span>
+                          <span className="text-white/70">Biaya Aplikasi &amp; Kirim Polis</span>
+                          <span className="text-white font-mono">{formatIDR(Number(premiumBreakdown?.applicationFee || 0) + Number(premiumBreakdown?.policyDeliveryFee || 0))}</span>
+                        </div>
+                        <div className="flex justify-between text-[0.7rem] font-black uppercase tracking-widest pt-2 border-t border-white/15">
+                          <span className="text-white">Total Bayar</span>
+                          <span className="text-white font-mono">{formatIDR(p.totalPayable)}</span>
                         </div>
                       </div>
                     )}

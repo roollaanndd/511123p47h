@@ -1,5 +1,30 @@
 # SurePath - Changelog
 
+## v2.20.0 - 2026-12-14
+
+### Angka OONA, pencatatan pendapatan per asuransi, underwriting di semua app
+
+- **OONA**: komisi agen 25% dan maks. diskon 25% (diskon dipotong dari komisi agen: "komisi = diskon"), biaya polis Rp 45.000 + materai Rp 10.000 = Rp 55.000, koin dasar 10 per Rp 1.000 premi (bawaan Admin) ditambah bonus tier agen saat pembayaran. Menggantikan placeholder v2.19.0.
+- **Satu aturan biaya polis & materai** (`services/insurerFees.ts`): biaya yang diisi di produk asuransi MENGGANTIKAN biaya admin & materai tarif OJK, tidak ditambahkan. Sama di wizard agen, Quick Quote, wizard Nasabah, dan `create_policy_order`. Sebelumnya Quick Quote menjumlah keduanya dan wizard agen mengabaikan biaya produk.
+- **Diskon agen tanpa kode promo** kini diterima server untuk role AGENT, dibatasi `min(max_discount_rate produk, komisi agen)`; komisi tersimpan = komisi − diskon. Sebelumnya server membuang diskon ini.
+- **Keuangan › Pendapatan Asuransi** (role finance): tarif komisi OJK dan pendapatan tambahan per asuransi, bisa diubah dengan tanggal berlaku; laporan per polis dengan total, penanda order yang belum tercatat + tombol catat, dan ekspor CSV. Tabel baru `sp_insurer_finance_terms` dan `sp_policy_revenue` (migration `20261214_insurer_finance_revenue.sql`, RLS tanpa akses klien). Nominal dikunci saat order dibuat, jadi perubahan tarif tidak mengubah laporan lama. Dasar perhitungan: premi dasar + perluasan (termasuk loading), sebelum diskon, tanpa biaya. OONA 25% + 25%.
+- **Quick Quote agen**: semua asuransi aktif dinilai dengan aturan underwriting yang sama; yang ditolak menampilkan alasan dan tidak bisa dicetak/disimpan; loading usia masuk premi dan PDF (baris terpisah).
+- **Wizard Nasabah dan perpanjangan polis** memakai aturan underwriting, loading usia, dan biaya produk yang sama.
+- **B2B**: order unit menilai unit mobil terhadap asuransi pilihan (peringatan + blokir bila ditolak); `b2b_bulk_create_batch` menolak batch dengan unit yang ditolak asuransi pilihan (`UW_DECLINED`, per baris); `admin_b2b_bulk_assign_insurer` mengembalikan jumlah dan alasan unit yang ditolak (tidak memblokir) ke Admin dan Operator.
+- Migration `20261213` dan `20261214` sudah diterapkan di produksi (13 Des 2026). Edge function `data-gateway` perlu di-deploy (otomatis saat merge ke main).
+
+## v2.19.0 - 2026-12-13
+
+### Beli asuransi mobil: aturan underwriting per asuransi, OONA, tampilan baru
+
+- **Semua rekanan aktif tampil** di langkah Pilih Asuransi (`listPurchasableInsurerProducts`). Dulu asuransi yang melewati batas usia disembunyikan dan agen hanya melihat "X tidak ditampilkan". Kini tiap kartu menunjukkan status "Memenuhi syarat", "Perlu review underwriter", atau "Tidak memenuhi syarat" beserta alasannya; yang ditolak tidak bisa dipilih.
+- **Aturan underwriting dari data, bukan kode**: kolom baru `sp_insurer_products.uw_rules` (jsonb, migration `20261213_oona_underwriting_rules.sql`). Engine tunggal `supabase/functions/_shared/underwriting.ts` dipakai wizard dan `create_policy_order`, jadi produk yang ditolak tidak bisa diajukan lewat gateway (`UW_DECLINED`). Isi: batas harga pertanggungan, batas usia per kelas kendaraan, loading usia, merek/penggunaan/leasing yang dikecualikan, mobil sport, EV, BSTK mobil baru (tanpa survei), minimal foto, kursi PA, risiko sendiri, klausula, pengecualian, syarat penerimaan.
+- **Admin → Asuransi → Produk**: editor "Aturan Underwriting & T&C" dengan tombol "Isi dari binder OONA".
+- **OONA Insurance** (PT Asuransi Bina Dana Arta Tbk) ditambahkan lewat migration dengan produk Comprehensive (maks. 12 tahun, loading 5% per tahun mulai tahun ke-6) dan TLO (maks. 15 tahun) dari binder. Komisi, maks. diskon, dan rate koin masih placeholder (10% / 5% / 5%) karena tidak ada di binder.
+- **Wizard**: kartu "Profil risiko kendaraan" (kelas, penggunaan, mobil baru + tanggal BSTK, EV, sport, leasing) menggantikan pilihan Penggunaan untuk mobil. Loading usia masuk ke premi dasar di ringkasan, order, dan invoice. Mobil baru dalam batas BSTK boleh lanjut tanpa foto dan masuk review manual; hasil "Perlu review" juga masuk review manual sebelum pembayaran.
+- Kartu asuransi baru (kaca, radius 20px, animasi masuk bertahap, tetap menghormati reduced motion), panel risiko sendiri & pengecualian per asuransi, S&K polis di ringkasan.
+- **Akurasi dijaga**: penggunaan "Sosial & keagamaan" tetap ada (disimpan sebagai `usage: SOCIAL` seperti sebelumnya); rating dan tanda Rekomendasi tetap tampil di kartu; rincian biaya memisahkan premi dasar tarif OJK dan loading usia sehingga setiap baris menjumlah ke Total Premi.
+- Perlu: apply migration, deploy edge function `data-gateway`.
 ## v2.18.7 - 2026-12-13
 
 ### Kesiapan produksi untuk 5.000 pengguna: audit keamanan dan uang

@@ -8,6 +8,8 @@ import {
 } from '../../services/ojkRates';
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerApiConfig from './InsurerApiConfig';
+import UnderwritingRulesEditor from './UnderwritingRulesEditor';
+import type { UwRules } from '../../supabase/functions/_shared/underwriting';
 import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
 import { OFFICIAL_INSURER_LOGOS, type OfficialInsurerLogoPreset } from '../../services/insurerLogoPresets';
 import {
@@ -52,6 +54,8 @@ interface SpInsurerProduct {
   is_active: boolean;
   notes?: string;
   ojk_rate_band?: 'MIN' | 'MID' | 'MAX';
+  /** v2.19.0 — aturan underwriting & T&C (migration 20261213). */
+  uw_rules?: UwRules | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -572,6 +576,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           is_active: initial.is_active,
           notes: initial.notes ?? '',
           ojk_rate_band: (initial.ojk_rate_band ?? 'MID') as 'MIN' | 'MID' | 'MAX',
+          // Hanya dikirim bila produk sudah punya aturan atau admin mengubahnya,
+          // supaya simpan produk tetap jalan di database yang belum dimigrasi.
+          ...(initial.uw_rules ? { uw_rules: initial.uw_rules } : {}),
         }
       : defaultProductForm()
   );
@@ -721,6 +728,15 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
               <p className="text-2xs text-ds-ink3 mt-1">Tidak terbatas</p>
             )}
           </div>
+        )}
+
+        {/* v2.19.0 — aturan underwriting & T&C, dibaca wizard pembelian Agent App */}
+        {form.product_type === 'CAR' && (
+          <UnderwritingRulesEditor
+            value={form.uw_rules}
+            onChange={next => set('uw_rules', next)}
+            coverage={form.vehicle_coverage}
+          />
         )}
 
         {/* Tarif & Komisi header */}
