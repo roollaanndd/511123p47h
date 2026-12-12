@@ -237,6 +237,7 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 | `sp_review_tokens` | `reminder_count` (`int default 0`) | v1.22.0 | Counter email pengingat yang sudah dikirim |
 | `sp_review_tokens` | `last_reminded_at` (`timestamptz`) | v1.22.0 | Timestamp email pengingat terakhir (anti-spam, 24h cooldown) |
 | `sp_insurers` | `pic_email` (`text`) | v1.21.1 | Email PIC insurer — penerima default review-link + reminder |
+| `sp_insurer_products` | `uw_rules` (`jsonb`, check `version = 1`) | v2.19.0 | Aturan underwriting & T&C per produk (lihat `supabase/functions/_shared/underwriting.ts`). **Belum diapply ke prod**: migration `20261213_oona_underwriting_rules.sql` juga menambah OONA + 2 produk mobil |
 
 ## Status RLS live (per 15 Juni 2026)
 

@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.19.0 - 2026-12-13
+
+### Beli asuransi mobil: aturan underwriting per asuransi, OONA, tampilan baru
+
+- **Semua rekanan aktif tampil** di langkah Pilih Asuransi (`listPurchasableInsurerProducts`). Dulu asuransi yang melewati batas usia disembunyikan dan agen hanya melihat "X tidak ditampilkan". Kini tiap kartu menunjukkan status "Memenuhi syarat", "Perlu review underwriter", atau "Tidak memenuhi syarat" beserta alasannya; yang ditolak tidak bisa dipilih.
+- **Aturan underwriting dari data, bukan kode**: kolom baru `sp_insurer_products.uw_rules` (jsonb, migration `20261213_oona_underwriting_rules.sql`). Engine tunggal `supabase/functions/_shared/underwriting.ts` dipakai wizard dan `create_policy_order`, jadi produk yang ditolak tidak bisa diajukan lewat gateway (`UW_DECLINED`). Isi: batas harga pertanggungan, batas usia per kelas kendaraan, loading usia, merek/penggunaan/leasing yang dikecualikan, mobil sport, EV, BSTK mobil baru (tanpa survei), minimal foto, kursi PA, risiko sendiri, klausula, pengecualian, syarat penerimaan.
+- **Admin → Asuransi → Produk**: editor "Aturan Underwriting & T&C" dengan tombol "Isi dari binder OONA".
+- **OONA Insurance** (PT Asuransi Bina Dana Arta Tbk) ditambahkan lewat migration dengan produk Comprehensive (maks. 12 tahun, loading 5% per tahun mulai tahun ke-6) dan TLO (maks. 15 tahun) dari binder. Komisi, maks. diskon, dan rate koin masih placeholder (10% / 5% / 5%) karena tidak ada di binder.
+- **Wizard**: kartu "Profil risiko kendaraan" (kelas, penggunaan, mobil baru + tanggal BSTK, EV, sport, leasing) menggantikan pilihan Penggunaan untuk mobil. Loading usia masuk ke premi dasar di ringkasan, order, dan invoice. Mobil baru dalam batas BSTK boleh lanjut tanpa foto dan masuk review manual; hasil "Perlu review" juga masuk review manual sebelum pembayaran.
+- Kartu asuransi baru (kaca, radius 20px, animasi masuk bertahap, tetap menghormati reduced motion), panel risiko sendiri & pengecualian per asuransi, S&K polis di ringkasan.
+- Perlu: apply migration, deploy edge function `data-gateway`.
+
 ## v2.18.4 - 2026-12-11
 
 ### Apps Mitra: tampilan Buat Penawaran dikembalikan, teks pilihan terbaca; pintasan Insurer App
