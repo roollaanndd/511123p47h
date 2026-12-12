@@ -4,6 +4,7 @@ import { SurePathLogo } from '../../components/Navbar';
 import { Language } from '../../types';
 import { PRODUCT_CONTENT, Loc } from './productInfoContent';
 import { AmbientBgVideo } from './site/siteKit';
+import { Mascot } from '../../components/ui/Mascot';
 
 interface Props {
   productId: string;
@@ -44,9 +45,10 @@ const ProductInfoPage: React.FC<Props> = ({ productId, lang, onBack, onSignIn })
   if (!product || !Icon) {
     return (
       <div className="min-h-screen flex items-center justify-center font-sora" style={{ background: '#06090c' }}>
-        <div className="text-center">
-          <p className="text-white mb-4">{isEN ? 'Product not found.' : 'Produk tidak ditemukan.'}</p>
-          <button onClick={onBack} className="text-sm font-bold" style={{ color: '#22c55e' }}>
+        <div className="text-center flex flex-col items-center">
+          <Mascot pose="search" size={120} className="mb-3" />
+          <p className="text-white mb-4 font-semibold">{isEN ? 'Product not found.' : 'Produk tidak ditemukan.'}</p>
+          <button onClick={onBack} className="text-sm font-bold whitespace-nowrap" style={{ color: '#8DC63F' }}>
             ← {isEN ? 'Back to Home' : 'Kembali ke Beranda'}
           </button>
         </div>

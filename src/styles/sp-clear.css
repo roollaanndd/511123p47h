@@ -51,8 +51,8 @@
   --spc-warning-tint: #fff4e0;
   --spc-danger: #e5484d;
   --spc-danger-tint: #feeceb;
-  --spc-info: #2563eb;
-  --spc-info-tint: #eff4ff;
+  --spc-info: #14776b;      /* jade: info tanpa biru (aturan owner) */
+  --spc-info-tint: #eef8f6;
 
   /* ── Peran semantik (pakai ini di komponen, bukan skala mentah) ──────── */
   --spc-canvas: var(--spc-ink-0);           /* putih bersih */

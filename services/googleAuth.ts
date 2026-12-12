@@ -133,10 +133,10 @@ function buildFallbackOverlay(
 
   const title = document.createElement('p');
   title.textContent = 'Lanjutkan dengan Google';
-  title.style.cssText = 'font-weight:800;color:#0f172a;font-size:1.05rem;margin:0;';
+  title.style.cssText = 'font-weight:800;color:#171717;font-size:1.05rem;margin:0;';
 
   const body = document.createElement('p');
-  body.style.cssText = 'color:#64748b;font-size:0.8rem;line-height:1.5;margin:0;';
+  body.style.cssText = 'color:#737373;font-size:0.8rem;line-height:1.5;margin:0;';
   body.textContent =
     reason === 'user_cancel'
       ? 'Popup Google ditutup sebelum selesai. Klik tombol di bawah untuk mencoba lagi.'
@@ -150,7 +150,7 @@ function buildFallbackOverlay(
   cancel.type = 'button';
   cancel.textContent = 'Batal';
   cancel.style.cssText =
-    'background:none;border:none;color:#64748b;font-size:0.75rem;font-weight:600;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;padding:0.25rem 0.5rem;';
+    'background:none;border:none;color:#737373;font-size:0.75rem;font-weight:600;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;padding:0.25rem 0.5rem;';
 
   const requestDismiss = () => {
     if (dismissed) return;

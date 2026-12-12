@@ -351,7 +351,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
     label: 'Mitra (Agent)',
     description: 'Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.',
     iconId: 'agents',
-    accent: '#059669',
+    accent: '#2B8040',
     portal: '/agapps',
     createAction: 'admin_create_mitra',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
@@ -368,7 +368,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   ADMIN: {
     label: 'Admin',
     description: 'Akses CMS tanpa setting sensitif. Buat master/role lain.',
-    iconId: 'user_mgmt', accent: '#4338CA', portal: '/admin',
+    iconId: 'user_mgmt', accent: '#57357A', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -376,7 +376,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE: {
     label: 'Finance L1',
     description: 'Approve penarikan ≤ batas. Review pembayaran.',
-    iconId: 'withdrawals', accent: '#0891B2', portal: '/admin',
+    iconId: 'withdrawals', accent: '#14776B', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -384,7 +384,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE_MANAGER: {
     label: 'Finance L2',
     description: 'Approve penarikan 10jt-25jt. Eskalasi dari L1.',
-    iconId: 'withdrawals', accent: '#0369A1', portal: '/admin',
+    iconId: 'withdrawals', accent: '#115F57', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -392,7 +392,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE_DIRECTOR: {
     label: 'Finance L3',
     description: 'Approve penarikan ≥25jt. Final authority keuangan.',
-    iconId: 'withdrawals', accent: '#1E40AF', portal: '/admin',
+    iconId: 'withdrawals', accent: '#0F4C46', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,

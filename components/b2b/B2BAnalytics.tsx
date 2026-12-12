@@ -19,17 +19,17 @@ interface Props {
 }
 
 const PRODUCT_LABEL: Record<string, { id: string; en: string; tone: string }> = {
-  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#047857' },
-  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#0ea5e9' },
-  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#10b981' },
+  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#187038' },
+  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#1f8f80' },
+  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#4e9a3a' },
 };
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT:     '#64748b',
-  SUBMITTED: '#0ea5e9',
+  DRAFT:     '#737373',
+  SUBMITTED: '#1f8f80',
   INVOICED:  '#f59e0b',
-  PAID:      '#10b981',
-  ISSUED:    '#059669',
+  PAID:      '#4e9a3a',
+  ISSUED:    '#2B8040',
   CANCELLED: '#ef4444',
 };
 
@@ -309,7 +309,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
           ) : (
             <div className="space-y-3 pt-2">
               {Object.entries(stats.productCounts).sort((a, b) => b[1] - a[1]).map(([code, count]) => {
-                const meta = PRODUCT_LABEL[code] ?? { id: code, en: code, tone: '#64748b' };
+                const meta = PRODUCT_LABEL[code] ?? { id: code, en: code, tone: '#737373' };
                 return (
                   <HBar
                     key={code}
@@ -342,7 +342,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
                   label={name}
                   value={premium}
                   max={insurerMax}
-                  color={['#187038', '#8DC63F', '#149080', '#F5B335', '#64748b'][i] ?? '#64748b'}
+                  color={['#187038', '#8DC63F', '#149080', '#F5B335', '#737373'][i] ?? '#737373'}
                   valueLabel={formatIDR(premium)}
                 />
               ))}
@@ -368,7 +368,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
                   label={status}
                   value={count}
                   max={statusMax}
-                  color={STATUS_TONE[status] ?? '#64748b'}
+                  color={STATUS_TONE[status] ?? '#737373'}
                 />
               ))}
             </div>

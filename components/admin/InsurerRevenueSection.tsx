@@ -8,7 +8,7 @@
 //    yang belum punya catatan ditandai dan bisa dicatat dengan tarif yang
 //    berlaku pada tanggal order.
 //
-// v2.20.1 — dua tampilan:
+// v2.21.1 — dua tampilan:
 //   mode="config"  → Admin › Asuransi › Pendapatan SurePath: satu-satunya
 //                    tempat MENGATUR tarif (MASTER_ADMIN/ADMIN).
 //   mode="finance" → Keuangan › Pendapatan Asuransi: tarif hanya dibaca +

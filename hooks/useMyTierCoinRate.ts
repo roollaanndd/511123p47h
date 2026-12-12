@@ -3,7 +3,7 @@ import { getMyTierProgress } from '../services/supabaseService';
 import { resolveTierCoinRate } from '../supabase/functions/_shared/agentEarnings';
 import { useTierDefinitions } from './useTierDefinitions';
 
-// v2.20.1 — koin SurePath hanya mengikuti tarif koin tier agen (diatur di
+// v2.21.1 — koin SurePath hanya mengikuti tarif koin tier agen (diatur di
 // Admin → Tier & Promo). Hook ini memberi tarif tier si pemanggil untuk
 // estimasi koin di layar beli; angka akhirnya tetap dihitung server saat
 // order dibuat (create_policy_order), jadi estimasi tidak bisa dimanipulasi.

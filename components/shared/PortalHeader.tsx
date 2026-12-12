@@ -79,7 +79,7 @@ const PortalHeader: React.FC<PortalHeaderProps> = ({
           onClick={onAvatarClick}
           aria-label={labels.profile}
           className="w-9 h-9 rounded-full flex items-center justify-center ml-1 text-white text-xs font-black active:scale-90 transition-all motion-reduce:transition-none motion-reduce:active:scale-100 ring-2 ring-ds-green/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2 focus-visible:ring-offset-ds-card"
-          style={{ background: 'linear-gradient(135deg, #047857, #003B2F)' }}
+          style={{ background: 'linear-gradient(135deg, #187038, #003B2F)' }}
         >
           {(avatarInitial ?? userName?.[0] ?? 'S').toUpperCase()}
         </button>

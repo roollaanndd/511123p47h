@@ -416,7 +416,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       return (
         <div className="max-w-md mx-auto mt-8">
           <B2BGlass className="p-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
               <ShieldCheck size={18} className="text-emerald-700" />
             </div>
             <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
@@ -558,7 +558,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
@@ -592,7 +592,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
@@ -614,7 +614,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           return (
             <div className="max-w-md mx-auto mt-8">
               <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #059669) 12%, transparent)' }}>
+                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
                 <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
@@ -677,7 +677,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               data-pressable
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-all duration-150 hover:scale-[1.03] active:scale-95"
               style={{
-                background: 'linear-gradient(115deg, #087a58 0%, #059669 100%)',
+                background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)',
                 boxShadow: '0 6px 16px -6px rgba(5,150,105,0.4)',
               }}
               aria-label={t('Ask Pathy', 'Tanya Pathy')}

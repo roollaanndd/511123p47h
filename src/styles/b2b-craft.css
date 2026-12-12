@@ -45,48 +45,48 @@
   --b2b-topbar: rgba(244, 246, 251, 0.80);
   --b2b-input-bg: rgba(255, 255, 255, 0.86);
   --b2b-border: rgba(4, 120, 87, 0.13);
-  --b2b-border-alpha: rgba(15, 23, 42, 0.09);
+  --b2b-border-alpha: rgba(28, 28, 28, 0.09);
   --b2b-border-alpha-strong: rgba(4, 120, 87, 0.26);
   --b2b-border-strong: rgba(4, 120, 87, 0.26);
   --b2b-inner-highlight: rgba(255, 255, 255, 0.72);
-  --b2b-accent: #047857;
+  --b2b-accent: #187038;
   --b2b-accent-soft: rgba(4, 120, 87, 0.11);
-  --b2b-emerald: #047857;
+  --b2b-emerald: #187038;
   --b2b-emerald-soft: rgba(5, 150, 105, 0.12);
   --b2b-amber: #b45309;
   --b2b-rose: #e11d48;
-  --b2b-cyan: #0e7490;
+  --b2b-cyan: #14776b;
   --b2b-skel-base: rgba(4, 120, 87, 0.065);
   --b2b-skel-peak: rgba(4, 120, 87, 0.155);
-  --b2b-logo-plate: #f8fafc;
+  --b2b-logo-plate: #fafafa;
 }
 
 /* sRGB dark-mode fallback for WebViews/browsers without OKLCH support */
 .dark .sp-b2b-root {
-  --b2b-canvas: #0f172a;
+  --b2b-canvas: #171717;
   --b2b-surface: rgba(30, 41, 59, 0.84);
   --b2b-surface-elevated: rgba(38, 52, 74, 0.94);
   --b2b-glass: rgba(30, 41, 59, 0.80);
   --b2b-glass-strong: rgba(36, 48, 69, 0.92);
   --b2b-panel: rgba(23, 33, 51, 0.97);
   --b2b-sidebar: rgba(20, 30, 46, 0.94);
-  --b2b-topbar: rgba(15, 23, 42, 0.86);
+  --b2b-topbar: rgba(28, 28, 28, 0.86);
   --b2b-input-bg: rgba(38, 52, 74, 0.88);
   --b2b-border: rgba(52, 211, 153, 0.18);
   --b2b-border-alpha: rgba(148, 163, 184, 0.14);
   --b2b-border-alpha-strong: rgba(52, 211, 153, 0.36);
   --b2b-border-strong: rgba(52, 211, 153, 0.36);
   --b2b-inner-highlight: rgba(255, 255, 255, 0.07);
-  --b2b-accent: #34d399;
-  --b2b-accent-soft: rgba(16, 185, 129, 0.18);
-  --b2b-emerald: #34d399;
-  --b2b-emerald-soft: rgba(16, 185, 129, 0.18);
+  --b2b-accent: #7db843;
+  --b2b-accent-soft: rgba(78,154,58, 0.18);
+  --b2b-emerald: #7db843;
+  --b2b-emerald-soft: rgba(78,154,58, 0.18);
   --b2b-amber: #fbbf24;
   --b2b-rose: #fb7185;
-  --b2b-cyan: #38bdf8;
+  --b2b-cyan: #3fa898;
   --b2b-skel-base: rgba(52, 211, 153, 0.09);
   --b2b-skel-peak: rgba(52, 211, 153, 0.20);
-  --b2b-logo-plate: #f8fafc;
+  --b2b-logo-plate: #fafafa;
 }
 
 @supports (color: oklch(0% 0 0)) {
@@ -111,7 +111,7 @@
     --b2b-emerald-soft: oklch(0.58 0.15 162 / 0.12);
     --b2b-amber: oklch(0.64 0.16 74);
     --b2b-rose: oklch(0.56 0.22 14);
-    --b2b-cyan: oklch(0.58 0.13 212);
+    --b2b-cyan: oklch(0.52 0.09 180);
     --b2b-shadow: 0 10px 30px -20px oklch(0.24 0.04 168 / 0.18), inset 0 1px 0 oklch(1 0 0 / 0.7);
     --b2b-shadow-strong: 0 22px 54px -26px oklch(0.24 0.05 168 / 0.24), inset 0 1px 0 oklch(1 0 0 / 0.78);
     --b2b-hero-bg: linear-gradient(135deg, oklch(0.992 0.004 168) 0%, oklch(0.999 0.001 168) 55%, oklch(0.962 0.022 162) 100%);
@@ -142,7 +142,7 @@
     --b2b-emerald-soft: oklch(0.70 0.15 162 / 0.18);
     --b2b-amber: oklch(0.80 0.15 76);
     --b2b-rose: oklch(0.72 0.19 16);
-    --b2b-cyan: oklch(0.76 0.12 212);
+    --b2b-cyan: oklch(0.70 0.10 180);
     --b2b-shadow: 0 14px 36px -18px oklch(0.05 0.02 185 / 0.65), inset 0 1px 0 oklch(0.95 0.02 185 / 0.07);
     --b2b-shadow-strong: 0 26px 60px -24px oklch(0.04 0.02 185 / 0.78), inset 0 1px 0 oklch(0.95 0.02 185 / 0.09);
     --b2b-hero-bg: linear-gradient(135deg, oklch(0.19 0.024 185) 0%, oklch(0.215 0.026 180) 52%, oklch(0.24 0.042 166) 100%);
@@ -389,8 +389,8 @@
   background: var(--b2b-glass-strong, rgba(255, 255, 255, 0.92));
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
-  box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.32), inset 0 1px 0 var(--b2b-inner-highlight, rgba(255, 255, 255, 0.72));
+  border: 1px solid var(--b2b-border-alpha, rgba(28, 28, 28, 0.09));
+  box-shadow: 0 22px 46px -18px rgba(28, 28, 28, 0.32), inset 0 1px 0 var(--b2b-inner-highlight, rgba(255, 255, 255, 0.72));
   touch-action: pan-x pinch-zoom;
   transition: padding 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -404,13 +404,13 @@
   gap: 2px;
   height: 52px;
   border-radius: 20px;
-  color: #64748b;
+  color: #737373;
   font-size: 0.6875rem;
   font-weight: 600;
   transition: color 0.22s ease, height 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.b2b-mtab:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
-.b2b-mtab[data-active="true"] { color: var(--b2b-accent, #047857); font-weight: 800; }
+.b2b-mtab:focus-visible { outline: 2px solid #2B8040; outline-offset: 1px; }
+.b2b-mtab[data-active="true"] { color: var(--b2b-accent, #187038); font-weight: 800; }
 .b2b-mtab__pill {
   position: absolute;
   inset: 1px;
@@ -426,7 +426,7 @@
   margin-top: -20px;
   border-radius: 999px;
   color: #ffffff;
-  background: linear-gradient(140deg, #10b981 0%, #059669 52%, #047857 100%);
+  background: linear-gradient(140deg, #4e9a3a 0%, #2B8040 52%, #187038 100%);
   box-shadow: 0 12px 24px -8px rgba(4, 120, 87, 0.7), 0 0 0 4px var(--b2b-panel, #ffffff), inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
   transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1), height 0.32s cubic-bezier(0.16, 1, 0.3, 1), margin 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s ease;
 }
@@ -477,8 +477,8 @@
   background: var(--b2b-panel, rgba(255, 255, 255, 0.97));
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
-  box-shadow: 0 30px 64px -24px rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--b2b-border-alpha, rgba(28, 28, 28, 0.09));
+  box-shadow: 0 30px 64px -24px rgba(28, 28, 28, 0.45);
 }
 .b2b-mnav__head {
   position: relative;
@@ -496,7 +496,7 @@
   height: 4px;
   margin-left: -18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.14);
+  background: rgba(28, 28, 28, 0.14);
 }
 .dark .b2b-mnav__grabber { background: rgba(255, 255, 255, 0.18); }
 .b2b-mnav__list {
@@ -513,25 +513,25 @@
   gap: 5px;
   padding: 7px 2px;
   border-radius: 16px;
-  color: #475569;
+  color: #525252;
   transition: background-color 0.2s ease;
 }
-.dark .b2b-mnav__item { color: #cbd5e1; }
+.dark .b2b-mnav__item { color: #d4d4d4; }
 .b2b-mnav__item:hover { background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11)); }
-.b2b-mnav__item:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+.b2b-mnav__item:focus-visible { outline: 2px solid #2B8040; outline-offset: 1px; }
 .b2b-mnav__tile {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  color: var(--b2b-accent, #047857);
+  color: var(--b2b-accent, #187038);
   background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11));
 }
-.b2b-mnav__item[aria-current="page"] { color: var(--b2b-accent, #047857); font-weight: 800; }
+.b2b-mnav__item[aria-current="page"] { color: var(--b2b-accent, #187038); font-weight: 800; }
 .b2b-mnav__item[aria-current="page"] .b2b-mnav__tile {
   color: #ffffff;
-  background: linear-gradient(140deg, #10b981 0%, #059669 52%, #047857 100%);
+  background: linear-gradient(140deg, #4e9a3a 0%, #2B8040 52%, #187038 100%);
 }
 .b2b-mnav__item-label {
   max-width: 100%;
@@ -551,7 +551,7 @@
   padding: 0 6px 0 14px;
   border-radius: 999px;
   background: var(--b2b-input-bg, rgba(255, 255, 255, 0.86));
-  border: 1px solid var(--b2b-border-alpha, rgba(15, 23, 42, 0.09));
+  border: 1px solid var(--b2b-border-alpha, rgba(28, 28, 28, 0.09));
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .b2b-mnav__search:focus-within { border-color: rgba(5, 150, 105, 0.55); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18); }
@@ -572,10 +572,10 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  color: #64748b;
+  color: #737373;
 }
-.b2b-mnav__search-btn:hover { background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11)); color: var(--b2b-accent, #047857); }
-.b2b-mnav__search-btn:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+.b2b-mnav__search-btn:hover { background: var(--b2b-accent-soft, rgba(4, 120, 87, 0.11)); color: var(--b2b-accent, #187038); }
+.b2b-mnav__search-btn:focus-visible { outline: 2px solid #2B8040; outline-offset: 1px; }
 
 /* Main column clears the bottom bar below lg. */
 @media (max-width: 1023.98px) {

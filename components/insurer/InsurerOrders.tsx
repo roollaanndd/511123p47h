@@ -64,7 +64,7 @@ const canDecideOrder = (o: { status: string; insurer_decision?: string | null })
 const SHEET_BG = 'bg-white dark:bg-ds-card';
 const SHEET_TEXT = 'text-gray-900 dark:text-white';
 const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
-const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
+const SHEET_BORDER = 'border-gray-200 dark:border-[#262626]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-ds-card2';
 
 const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {

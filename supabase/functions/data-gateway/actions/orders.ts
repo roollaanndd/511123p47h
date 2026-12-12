@@ -11,6 +11,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Audit v2.7.14 (P1-A): FILTER INJECTION GUARD untuk nilai yang diinterpolasi
@@ -57,7 +58,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .order('created_at', { ascending: false })
           .limit(100);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        // Komisi/koin agen hanya untuk agen pemilik order, bukan nasabahnya.
+        return json({ data: stripAgentEarnings(data, caller.ownerIds) });
       }
 
     case 'cancel_my_order': {
@@ -75,7 +77,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Order not found or cannot be cancelled' }, 404);
-        return json({ data });
+        return json({ data: stripAgentEarnings([data], caller.ownerIds)[0] });
       }
 
     case 'admin_send_insurer_review_link': {
@@ -631,7 +633,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
-        // v2.20.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
+        // v2.21.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
         // pribadi agen (sp_users.commission_rate) hanya cadangan bila order
         // tidak punya produk asuransi yang cocok. Sebelumnya tarif pribadi
         // (10% untuk semua agen) MENIMPA tarif produk, jadi agen menerima 10%
@@ -769,7 +771,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
 
-        // v2.20.1 — komisi & koin (lihat _shared/agentEarnings.ts):
+        // v2.21.1 — komisi & koin (lihat _shared/agentEarnings.ts):
         //   komisi = total bruto × tarif produk − diskon rupiah (min. 0),
         //   koin   = total bruto × tarif koin tier agen ÷ 1.000.
         // Tidak ada koin per produk dan tidak ada bonus koin di webhook.

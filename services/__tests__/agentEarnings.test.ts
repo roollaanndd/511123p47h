@@ -6,7 +6,7 @@ import {
   resolveTierCoinRate,
 } from '../../supabase/functions/_shared/agentEarnings';
 
-// v2.20.1 — aturan Roland: diskon memotong komisi agen, koin hanya dari tier,
+// v2.21.1 — aturan Roland: diskon memotong komisi agen, koin hanya dari tier,
 // tidak ada tambahan komisi atau koin lain.
 const TIERS = [
   { code: 'STANDARD', coin_bonus_rate: 0, is_default: true, is_active: true },

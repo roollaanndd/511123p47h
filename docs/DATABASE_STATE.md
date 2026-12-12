@@ -8,7 +8,7 @@
 - `sp_insurer_finance_terms`: tarif komisi OJK dan pendapatan tambahan per asuransi (`product_type` `ALL` atau jenis produk), berlaku mulai `effective_from`. Unik per (insurer_id, product_type, effective_from). RLS aktif tanpa policy klien; dibaca/ditulis hanya lewat data-gateway (role finance). Seed: OONA `ALL` 25% + 25%, berlaku 13 Des 2026.
 - `sp_policy_revenue`: satu snapshot per order (`order_id` unik), dikunci saat order dibuat atau dicatat ulang (`source` ORDER_CREATED / BACKFILL): dasar premi, tarif dan nominal komisi OJK, pendapatan tambahan, diskon agen, komisi agen. Insert-only; RLS tanpa policy klien.
 - `20261213` juga mengisi angka OONA: komisi 25%, maks. diskon 25%, koin 0,10, materai 10.000, biaya polis 45.000.
-## Kesiapan produksi (v2.18.7, migrasi `20261213_production_readiness_rls_money.sql`, **BELUM DITERAPKAN**)
+## Kesiapan produksi (v2.18.7, migrasi `20261213_production_readiness_rls_money.sql`, **SUDAH DITERAPKAN 2026-12-12**)
 
 - Menutup jalur uang palsu lewat REST: policy `wd_agent_insert` (`sp_withdrawals`),
   `b2b_quote_client_upd` (`sp_b2b_quotes`), `b2b_sub_client_ins` (`sp_b2b_submissions`)
@@ -22,8 +22,14 @@
 - Fungsi baru `prune_rate_limits(interval)` (service_role saja, belum dijadwalkan).
 - Diuji pada Postgres 16 lokal dengan skema tiruan (debit/balik sah, balik ganda,
   balik palsu, insert langsung, panggilan RPC dari klien). Rollback ada di kepala file.
-- Diterapkan hanya setelah persetujuan pemilik. Urutan: deploy edge function dulu
-  (`data-gateway`, `doku-disburse`, `xendit-disburse`), baru migrasi.
+- Diterapkan 2026-12-12 sekitar 19:38 UTC atas persetujuan pemilik, setelah edge
+  function versi v2.18.7 ter-deploy otomatis oleh workflow "Deploy Edge Functions"
+  saat merge ke `main`.
+- Verifikasi produksi setelah diterapkan: hanya policy baru yang tersisa di empat
+  tabel; `authenticated` tidak punya `EXECUTE` pada kedua RPC uang; simulasi sebagai
+  `authenticated` (dalam transaksi yang dibatalkan) ditolak saat INSERT ke
+  `sp_withdrawals` dan saat memanggil `reverse_withdrawal` (42501); `reverse_withdrawal`
+  tanpa debit yang cocok ditolak. Tidak ada galat Postgres atau Vercel sesudahnya.
 
 ## Direktori bengkel rekanan (v2.9.19) — **TIDAK ADA MIGRASI DB**
 

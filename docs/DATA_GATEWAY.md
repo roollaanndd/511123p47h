@@ -184,7 +184,7 @@ dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 
 Aksi baca untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
 FINANCE_DIRECTOR (`caller.isFinanceAdmin`); mengubah tarif hanya MASTER_ADMIN
-dan ADMIN (`caller.isCoreAdmin`, v2.20.1), dari Admin › Asuransi. Angka ini tidak pernah dikirim ke
+dan ADMIN (`caller.isCoreAdmin`, v2.21.1), dari Admin › Asuransi. Angka ini tidak pernah dikirim ke
 app agen, nasabah, atau B2B.
 
 | Action | Keterangan |

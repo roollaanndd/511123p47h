@@ -14,8 +14,7 @@ const ACCENT_TONE: Record<string, KpiTone> = {
   '#22C55E': 'green',
   '#F59E0B': 'amber',
   '#F97316': 'amber',
-  '#3B82F6': 'blue',
-  '#06B6D4': 'blue',
+  '#1F8F80': 'blue', // jade (was blue/cyan before the no-blue rule)
   '#EF4444': 'rose',
   '#A855F7': 'violet',
 };

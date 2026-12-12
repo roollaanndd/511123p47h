@@ -778,7 +778,7 @@ const ClaimManager = ({ onComplete, lang, currentUser: currentUserProp }: { onCo
   if (step === 'success') {
     return (
       <div className="text-center space-y-10 py-10 animate-pop-in flex flex-col h-full justify-center items-center">
-        <div className="w-32 h-32 bg-emerald-500 rounded-[3rem] flex items-center justify-center text-white shadow-2xl border-4 border-white dark:border-[#0f172a] animate-pop-in">
+        <div className="w-32 h-32 bg-emerald-500 rounded-[3rem] flex items-center justify-center text-white shadow-2xl border-4 border-white dark:border-[#171717] animate-pop-in">
            <CheckCircle2 size={72} strokeWidth={2.5} />
         </div>
         <div className="space-y-4 px-8">

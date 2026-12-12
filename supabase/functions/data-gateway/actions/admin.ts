@@ -5,6 +5,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
+import { redactBackupRows } from '../../_shared/fieldFilter.ts';
 import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -359,7 +360,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.commission_id || !params.status) return json({ error: 'commission_id and status required' }, 400);
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
-        // v2.20.1 — status lama dibaca dulu supaya menandai PAID dua kali
+        // v2.21.1 — status lama dibaca dulu supaya menandai PAID dua kali
         // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
         // mengkreditkan dompet agen dua kali.
         const { data: before } = await db.from('sp_commissions').select('status').eq('id', params.commission_id).maybeSingle();
@@ -417,7 +418,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           return json({ error: 'Parameter numerik komisi tidak valid' }, 400);
         }
 
-        // v2.20.1 — satu baris komisi per order. Bila webhook pembayaran
+        // v2.21.1 — satu baris komisi per order. Bila webhook pembayaran
         // (atau penerbitan sebelumnya) sudah mencatat komisi order ini,
         // kembalikan baris itu tanpa membuat baris kedua.
         if (params.order_id) {
@@ -587,7 +588,8 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         for (const t of tables) {
           try {
             const { data, error } = await db.from(t).select('*').order('created_at', { ascending: false }).limit(5000);
-            if (!error) result[t] = data ?? [];
+            // Rahasia (hash PIN, kredensial API insurer) tidak ikut arsip.
+            if (!error) result[t] = redactBackupRows(t, data);
             else console.warn(`backup_export: skip ${t}:`, error.message);
           } catch (e) {
             console.warn(`backup_export: error on ${t}:`, e);
