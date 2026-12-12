@@ -16,6 +16,7 @@ export type UwVehicleClass = 'PASSENGER' | 'COMMERCIAL_VEHICLE';
 export type UwUseCategory =
   | 'PRIVATE'
   | 'CORPORATE'
+  | 'SOCIAL'
   | 'RENTAL'
   | 'RIDE_HAILING'
   | 'PUBLIC_TRANSPORT'
@@ -30,6 +31,7 @@ export const UW_VEHICLE_CLASSES: { value: UwVehicleClass; label: string; hint: s
 export const UW_USE_CATEGORIES: { value: UwUseCategory; label: string }[] = [
   { value: 'PRIVATE', label: 'Pribadi / keluarga' },
   { value: 'CORPORATE', label: 'Operasional perusahaan' },
+  { value: 'SOCIAL', label: 'Sosial & keagamaan' },
   { value: 'RENTAL', label: 'Rental / sewa' },
   { value: 'RIDE_HAILING', label: 'Taksi online (ride hailing)' },
   { value: 'PUBLIC_TRANSPORT', label: 'Angkutan umum' },

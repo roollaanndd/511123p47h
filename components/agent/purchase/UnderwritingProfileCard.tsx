@@ -39,7 +39,10 @@ export const DEFAULT_UW_PROFILE: UwProfile = {
 };
 
 /** Peta ke kolom lama vehicle_details.usage (PERSONAL / COMMERCIAL). */
-export function legacyUsageFor(use: UwUseCategory): 'PERSONAL' | 'COMMERCIAL' {
+// Memetakan ke VEHICLE_USAGES lama (ojkRates) supaya order, laporan dan admin
+// tetap membaca nilai `usage` yang sama seperti sebelum v2.19.0.
+export function legacyUsageFor(use: UwUseCategory): 'PERSONAL' | 'COMMERCIAL' | 'SOCIAL' {
+  if (use === 'SOCIAL') return 'SOCIAL';
   return use === 'PRIVATE' || use === 'CORPORATE' ? 'PERSONAL' : 'COMMERCIAL';
 }
 

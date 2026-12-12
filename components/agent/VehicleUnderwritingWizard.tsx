@@ -875,7 +875,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
   const needsManualReview = (aiResult !== null && aiScore < 80 && aiVerdict !== 'REJECTED') || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
-  const canProceedStep3 = aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable || nonSurveySkip);
+  const canProceedStep3 = nonSurveySkip || (aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable));
   const isPendingApprovalAgent = aiResult !== null && aiResult.success && aiScore < 80 && aiVerdict !== 'REJECTED';
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
@@ -1761,7 +1761,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           {breakdown.loadingAmount > 0 && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
               <span className="text-2xs font-bold text-amber-800 dark:text-amber-200">
-                Loading usia kendaraan {breakdown.loadingPct}%
+                Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
               </span>
               <span className="text-xs font-black text-amber-800 dark:text-amber-200 ag-num">+{formatIDR(breakdown.loadingAmount)}</span>
             </div>
@@ -1881,13 +1881,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         {/* Collapsible full fee breakdown & discount policy note */}
         <StepInfoDrawer
           title="Rincian Biaya & Kebijakan Diskon"
-          summary={`Premi dasar ${formatIDR(breakdown.basePremium)} + biaya polis`}
+          summary={`Premi dasar ${formatIDR(breakdown.basePremium - breakdown.loadingAmount)}${breakdown.loadingAmount > 0 ? ` + loading ${breakdown.loadingPct}%` : ''} + biaya polis`}
         >
           <div className="divide-y divide-slate-100 dark:divide-white/10 text-xs">
+            {/* v2.19.0 — premi dasar tarif OJK dan loading usia ditampilkan terpisah
+                supaya setiap baris tetap menjumlah ke Total Premi. */}
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Premi Dasar</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium)}</span>
+              <span className="text-slate-500">Premi Dasar (tarif OJK)</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium - breakdown.loadingAmount)}</span>
             </div>
+            {breakdown.loadingAmount > 0 && (
+              <div className="flex justify-between py-1.5">
+                <span className="text-slate-500">Loading usia kendaraan {breakdown.loadingPct}%</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.loadingAmount)}</span>
+              </div>
+            )}
             {addonRows.map((row) => (
               <div key={row.label} className="flex justify-between py-1.5">
                 <span className="text-slate-500">{row.label}</span>

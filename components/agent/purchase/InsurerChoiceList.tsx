@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Sparkles, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Sparkles, XCircle, Star } from 'lucide-react';
 import type { SpInsurerProduct } from '../../../services/dbTypes';
 import type { UwEvaluation } from '../../../supabase/functions/_shared/underwriting';
 import type { LoadedBreakdown } from '../../../services/purchaseEligibility';
@@ -187,9 +187,18 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                     <p className={`font-sora truncate text-sm font-bold ${declined ? 'text-slate-500' : 'text-slate-900 dark:text-white'}`}>
                       {p.insurer_name ?? p.insurer_code}
                     </p>
-                    <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-bold ring-1 ring-inset ${ui.cls}`}>
-                      {ui.icon} {ui.label}
-                    </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-bold ring-1 ring-inset ${ui.cls}`}>
+                        {ui.icon} {ui.label}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-2xs text-slate-500 dark:text-slate-400">
+                        <Star size={11} className="fill-amber-400 text-amber-400" />
+                        <span className="font-bold">{p.rating ? `${p.rating}/5` : '—'}</span>
+                        {(p as { is_recommended?: boolean }).is_recommended === true && (
+                          <span className="text-brand-700 dark:text-brand-300">· Rekomendasi</span>
+                        )}
+                      </span>
+                    </div>
                   </div>
                   <AnimatePresence>
                     {selected && (

@@ -130,7 +130,7 @@ describe('helpers', () => {
       excluded_use_categories: ['RENTAL', 'DROP TABLE'],
       deductibles: [{ label: 'x', value: '' }, { label: 'Partial', value: 'Rp 300.000' }],
       evil: true,
-    }) as Record<string, unknown>;
+    }) as unknown as Record<string, unknown>;
     expect(r.version).toBe(1);
     expect(r.max_sum_insured).toBe(0);
     expect(r.excluded_use_categories).toEqual(['RENTAL']);

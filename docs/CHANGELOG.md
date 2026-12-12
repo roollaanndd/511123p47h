@@ -10,6 +10,7 @@
 - **OONA Insurance** (PT Asuransi Bina Dana Arta Tbk) ditambahkan lewat migration dengan produk Comprehensive (maks. 12 tahun, loading 5% per tahun mulai tahun ke-6) dan TLO (maks. 15 tahun) dari binder. Komisi, maks. diskon, dan rate koin masih placeholder (10% / 5% / 5%) karena tidak ada di binder.
 - **Wizard**: kartu "Profil risiko kendaraan" (kelas, penggunaan, mobil baru + tanggal BSTK, EV, sport, leasing) menggantikan pilihan Penggunaan untuk mobil. Loading usia masuk ke premi dasar di ringkasan, order, dan invoice. Mobil baru dalam batas BSTK boleh lanjut tanpa foto dan masuk review manual; hasil "Perlu review" juga masuk review manual sebelum pembayaran.
 - Kartu asuransi baru (kaca, radius 20px, animasi masuk bertahap, tetap menghormati reduced motion), panel risiko sendiri & pengecualian per asuransi, S&K polis di ringkasan.
+- **Akurasi dijaga**: penggunaan "Sosial & keagamaan" tetap ada (disimpan sebagai `usage: SOCIAL` seperti sebelumnya); rating dan tanda Rekomendasi tetap tampil di kartu; rincian biaya memisahkan premi dasar tarif OJK dan loading usia sehingga setiap baris menjumlah ke Total Premi.
 - Perlu: apply migration, deploy edge function `data-gateway`.
 
 ## v2.18.4 - 2026-12-11
