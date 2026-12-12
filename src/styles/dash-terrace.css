@@ -173,7 +173,7 @@
 .dt-tone-clay   { --dt-tile: linear-gradient(150deg, #EC8763, #D55E37); --dt-tile-shadow: rgba(213,94,55,.7); --dt-tint: rgba(226,112,74,.13); --dt-ink: #A13D1B; }
 .dt-tone-jade   { --dt-tile: linear-gradient(150deg, #22A592, #11806F); --dt-tile-shadow: rgba(17,128,111,.7); --dt-tint: rgba(20,144,128,.12); --dt-ink: #0C6457; }
 .dt-tone-plum   { --dt-tile: linear-gradient(150deg, #9168B8, #6B4194); --dt-tile-shadow: rgba(107,65,148,.7); --dt-tint: rgba(122,78,163,.12); --dt-ink: #5A3480; }
-.dt-tone-slate  { --dt-tile: linear-gradient(150deg, #7C8796, #5B6676); --dt-tile-shadow: rgba(71,85,105,.6); --dt-tint: rgba(100,116,139,.10); --dt-ink: #334155; }
+.dt-tone-slate  { --dt-tile: linear-gradient(150deg, #7C8796, #5B6676); --dt-tile-shadow: rgba(71,85,105,.6); --dt-tint: rgba(100,116,139,.10); --dt-ink: #404040; }
 .dt-tone-sun.dt-tile { color: #3D2A00; }
 .dark .dt-tone-forest { --dt-ink: #8ED6A4; }
 .dark .dt-tone-leaf   { --dt-ink: #B7DE8A; }
@@ -181,7 +181,7 @@
 .dark .dt-tone-clay   { --dt-ink: #F3A486; }
 .dark .dt-tone-jade   { --dt-ink: #6FD3C3; }
 .dark .dt-tone-plum   { --dt-ink: #C7A8E6; }
-.dark .dt-tone-slate  { --dt-ink: #CBD5E1; }
+.dark .dt-tone-slate  { --dt-ink: #D4D4D4; }
 
 /* Cahaya nada di pojok kartu KPI — memberi variasi latar tanpa garis 2px. */
 .dt-glow { position: relative; isolation: isolate; }

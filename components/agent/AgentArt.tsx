@@ -1,4 +1,6 @@
 import React from 'react';
+import { EmptyState } from '../ui/EmptyState';
+import type { MascotPose } from '../ui/Mascot';
 
 /* ─── Agent App Illustration Kit ─────────────────────────────────────────────
    Custom layered vector art for the Agent app redesign (bank-grade look).
@@ -65,19 +67,19 @@ export const ObWallet = () => (
     ))}
     {/* withdraw to bank */}
     <g style={anim('aga-float', '3s', '0.8s')} filter="url(#agc-shadow)">
-      <rect x="60" y="212" width="74" height="50" rx="14" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
-      <path d="M72 230l25-11 25 11" stroke="#059669" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="78" y="235" width="6" height="16" rx="3" fill="#0F172A" />
-      <rect x="94" y="235" width="6" height="16" rx="3" fill="#0F172A" />
-      <rect x="110" y="235" width="6" height="16" rx="3" fill="#0F172A" />
+      <rect x="60" y="212" width="74" height="50" rx="14" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
+      <path d="M72 230l25-11 25 11" stroke="#2B8040" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="78" y="235" width="6" height="16" rx="3" fill="#171717" />
+      <rect x="94" y="235" width="6" height="16" rx="3" fill="#171717" />
+      <rect x="110" y="235" width="6" height="16" rx="3" fill="#171717" />
     </g>
     <path d="M156 218c22 4 40 14 52 30" stroke="#00C16A" strokeWidth="3.8" strokeLinecap="round" strokeDasharray="7 9" style={{ animation: 'aga-dash 1.8s linear infinite' }} />
-    <path d="M202 236l10 14-17-2z" fill="#059669" />
+    <path d="M202 236l10 14-17-2z" fill="#2B8040" />
     <defs>
-      <linearGradient id="agc-g1" x1="56" y1="90" x2="212" y2="188"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#047857" /></linearGradient>
+      <linearGradient id="agc-g1" x1="56" y1="90" x2="212" y2="188"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#187038" /></linearGradient>
       <linearGradient id="agc-shine" x1="56" y1="90" x2="150" y2="140"><stop stopColor="rgba(255,255,255,0.28)" /><stop offset="1" stopColor="rgba(255,255,255,0)" /></linearGradient>
       <filter id="agc-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -89,16 +91,16 @@ export const ObOpsQueue = () => (
   <OnbCanvas>
     <circle cx="150" cy="150" r="118" fill="rgba(0,193,106,0.06)" stroke="rgba(0,193,106,0.16)" strokeWidth="1.5" />
     <g style={anim('aga-float', '3.6s')} filter="url(#opq-shadow)">
-      <rect x="64" y="68" width="172" height="122" rx="18" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="64" y="68" width="172" height="122" rx="18" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <rect x="64" y="68" width="172" height="30" rx="16" fill="url(#opq-g1)" />
       <circle cx="82" cy="83" r="5" fill="#FFFFFF" />
       <rect x="94" y="79" width="54" height="8" rx="4" fill="rgba(255,255,255,0.85)" />
       {[0, 1, 2].map(i => (
         <g key={i}>
-          <rect x="76" y={108 + i * 25} width="148" height="19" rx="8" fill={i === 0 ? '#ECFDF5' : '#F8FAFC'} stroke={i === 0 ? '#A7F3D0' : '#E2E8F0'} />
-          <circle cx="89" cy={117.5 + i * 25} r="5" fill={['#00C16A', '#F59E0B', '#0EA5E9'][i]} />
-          <rect x="101" y={114 + i * 25} width="68" height="7" rx="3.5" fill="#CBD5E1" />
-          <rect x="182" y={114 + i * 25} width="32" height="7" rx="3.5" fill={i === 0 ? '#059669' : '#CBD5E1'} />
+          <rect x="76" y={108 + i * 25} width="148" height="19" rx="8" fill={i === 0 ? '#F2F8EE' : '#FAFAFA'} stroke={i === 0 ? '#C3E2AC' : '#E5E5E5'} />
+          <circle cx="89" cy={117.5 + i * 25} r="5" fill={['#00C16A', '#F59E0B', '#1F8F80'][i]} />
+          <rect x="101" y={114 + i * 25} width="68" height="7" rx="3.5" fill="#D4D4D4" />
+          <rect x="182" y={114 + i * 25} width="32" height="7" rx="3.5" fill={i === 0 ? '#2B8040' : '#D4D4D4'} />
         </g>
       ))}
     </g>
@@ -108,15 +110,15 @@ export const ObOpsQueue = () => (
       <circle cx="245" cy="45" r="7" fill="#EF4444" />
     </g>
     <g style={anim('aga-drift', '2.6s', '0.5s')} filter="url(#opq-shadow)">
-      <rect x="34" y="206" width="76" height="46" rx="12" fill="#FFFFFF" stroke="#A7F3D0" strokeWidth="1.5" />
-      <rect x="45" y="218" width="38" height="6" rx="3" fill="#059669" />
-      <rect x="45" y="230" width="52" height="5" rx="2.5" fill="#CBD5E1" />
+      <rect x="34" y="206" width="76" height="46" rx="12" fill="#FFFFFF" stroke="#C3E2AC" strokeWidth="1.5" />
+      <rect x="45" y="218" width="38" height="6" rx="3" fill="#2B8040" />
+      <rect x="45" y="230" width="52" height="5" rx="2.5" fill="#D4D4D4" />
     </g>
     <path d="M116 232c30 8 62 6 92-10" stroke="#00C16A" strokeWidth="3.5" strokeLinecap="round" strokeDasharray="7 9" style={{ animation: 'aga-dash 1.9s linear infinite' }} />
     <defs>
-      <linearGradient id="opq-g1" x1="64" y1="68" x2="236" y2="98"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#059669" /></linearGradient>
+      <linearGradient id="opq-g1" x1="64" y1="68" x2="236" y2="98"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#2B8040" /></linearGradient>
       <filter id="opq-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -126,32 +128,32 @@ export const ObOpsReview = () => (
   <OnbCanvas>
     <circle cx="150" cy="150" r="118" fill="rgba(14,165,233,0.06)" stroke="rgba(14,165,233,0.16)" strokeWidth="1.5" />
     <g style={anim('aga-float', '3.4s')} filter="url(#opr-shadow)">
-      <rect x="84" y="46" width="122" height="154" rx="18" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="84" y="46" width="122" height="154" rx="18" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <rect x="98" y="66" width="54" height="10" rx="5" fill="#00C16A" />
-      <rect x="98" y="88" width="94" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="98" y="103" width="94" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="98" y="118" width="64" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="98" y="138" width="44" height="34" rx="9" fill="#ECFDF5" stroke="#A7F3D0" />
-      <circle cx="110" cy="150" r="5" fill="#059669" />
-      <path d="M100 167l12-10 8 6 10-9 10 13z" fill="#6EE7B7" />
-      <rect x="150" y="145" width="42" height="22" rx="11" fill="#0F172A" />
-      <text x="171" y="160" textAnchor="middle" fontSize="11" fontWeight="900" fill="#6EE7B7" fontFamily="Sora, sans-serif">AI 92</text>
+      <rect x="98" y="88" width="94" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="98" y="103" width="94" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="98" y="118" width="64" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="98" y="138" width="44" height="34" rx="9" fill="#F2F8EE" stroke="#C3E2AC" />
+      <circle cx="110" cy="150" r="5" fill="#2B8040" />
+      <path d="M100 167l12-10 8 6 10-9 10 13z" fill="#9FCF78" />
+      <rect x="150" y="145" width="42" height="22" rx="11" fill="#171717" />
+      <text x="171" y="160" textAnchor="middle" fontSize="11" fontWeight="900" fill="#9FCF78" fontFamily="Sora, sans-serif">AI 92</text>
     </g>
     <g style={anim('aga-drift', '3s', '0.4s')} filter="url(#opr-shadow)">
-      <circle cx="208" cy="96" r="29" fill="rgba(236,253,245,0.8)" stroke="#059669" strokeWidth="5.5" />
-      <path d="M229 117l19 19" stroke="#0F172A" strokeWidth="8.5" strokeLinecap="round" />
+      <circle cx="208" cy="96" r="29" fill="rgba(236,253,245,0.8)" stroke="#2B8040" strokeWidth="5.5" />
+      <path d="M229 117l19 19" stroke="#171717" strokeWidth="8.5" strokeLinecap="round" />
     </g>
     <g style={anim('aga-pop', '2.4s', '0.3s')} filter="url(#opr-shadow)">
       <rect x="58" y="216" width="86" height="36" rx="18" fill="#00C16A" />
       <path d="M88 234l8 8 16-17" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </g>
     <g style={anim('aga-pop', '2.8s', '0.8s')} filter="url(#opr-shadow)">
-      <rect x="156" y="216" width="86" height="36" rx="18" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-      <path d="M191 226l16 16M207 226l-16 16" stroke="#64748B" strokeWidth="4.5" strokeLinecap="round" />
+      <rect x="156" y="216" width="86" height="36" rx="18" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.5" />
+      <path d="M191 226l16 16M207 226l-16 16" stroke="#737373" strokeWidth="4.5" strokeLinecap="round" />
     </g>
     <defs>
       <filter id="opr-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -177,20 +179,20 @@ export const ObOpsPayout = () => (
     ))}
     <path d="M170 200c26 14 48 16 70 6" stroke="#00C16A" strokeWidth="3.8" strokeLinecap="round" strokeDasharray="7 9" style={{ animation: 'aga-dash 1.8s linear infinite' }} />
     <g style={anim('aga-float', '3s', '0.6s')} filter="url(#opp-shadow)">
-      <rect x="196" y="152" width="68" height="48" rx="14" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
-      <path d="M207 170l23-11 23 11" stroke="#059669" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="212" y="175" width="6" height="15" rx="3" fill="#0F172A" />
-      <rect x="227" y="175" width="6" height="15" rx="3" fill="#0F172A" />
-      <rect x="242" y="175" width="6" height="15" rx="3" fill="#0F172A" />
+      <rect x="196" y="152" width="68" height="48" rx="14" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
+      <path d="M207 170l23-11 23 11" stroke="#2B8040" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="212" y="175" width="6" height="15" rx="3" fill="#171717" />
+      <rect x="227" y="175" width="6" height="15" rx="3" fill="#171717" />
+      <rect x="242" y="175" width="6" height="15" rx="3" fill="#171717" />
     </g>
     <g style={anim('aga-float', '2.6s', '0.2s')} filter="url(#opp-shadow)">
       <ellipse cx="72" cy="226" rx="17" ry="15" fill="#FDE047" stroke="#F59E0B" strokeWidth="1.5" />
       <text x="72" y="231" textAnchor="middle" fontSize="13" fontWeight="900" fill="#78350F" fontFamily="Sora, sans-serif">Rp</text>
     </g>
     <defs>
-      <linearGradient id="opp-g1" x1="62" y1="74" x2="172" y2="188"><stop stopColor="#059669" /><stop offset="1" stopColor="#0F172A" /></linearGradient>
+      <linearGradient id="opp-g1" x1="62" y1="74" x2="172" y2="188"><stop stopColor="#2B8040" /><stop offset="1" stopColor="#171717" /></linearGradient>
       <filter id="opp-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -200,15 +202,15 @@ export const ObOpsVerify = () => (
   <OnbCanvas>
     <circle cx="150" cy="150" r="118" fill="rgba(0,193,106,0.06)" stroke="rgba(0,193,106,0.16)" strokeWidth="1.5" />
     <g style={anim('aga-float', '3.4s')} filter="url(#opv-shadow)">
-      <rect x="60" y="86" width="156" height="104" rx="18" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="60" y="86" width="156" height="104" rx="18" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <rect x="60" y="86" width="156" height="24" rx="12" fill="url(#opv-g1)" />
-      <circle cx="98" cy="146" r="18" fill="#ECFDF5" />
-      <circle cx="98" cy="140" r="7" fill="#059669" />
-      <path d="M83 158c3-9 9-12 15-12s12 3 15 12" fill="#059669" />
-      <rect x="126" y="130" width="70" height="7" rx="3.5" fill="#CBD5E1" />
-      <rect x="126" y="144" width="52" height="6" rx="3" fill="#E2E8F0" />
-      <rect x="126" y="156" width="60" height="6" rx="3" fill="#E2E8F0" />
-      <rect x="126" y="170" width="38" height="9" rx="4.5" fill="#ECFDF5" stroke="#A7F3D0" />
+      <circle cx="98" cy="146" r="18" fill="#F2F8EE" />
+      <circle cx="98" cy="140" r="7" fill="#2B8040" />
+      <path d="M83 158c3-9 9-12 15-12s12 3 15 12" fill="#2B8040" />
+      <rect x="126" y="130" width="70" height="7" rx="3.5" fill="#D4D4D4" />
+      <rect x="126" y="144" width="52" height="6" rx="3" fill="#E5E5E5" />
+      <rect x="126" y="156" width="60" height="6" rx="3" fill="#E5E5E5" />
+      <rect x="126" y="170" width="38" height="9" rx="4.5" fill="#F2F8EE" stroke="#C3E2AC" />
     </g>
     <g style={anim('aga-pop', '2.6s', '0.3s')} filter="url(#opv-shadow)">
       <circle cx="216" cy="200" r="34" fill="#00C16A" />
@@ -223,9 +225,9 @@ export const ObOpsVerify = () => (
       <path d="M228 56l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1 3-7z" fill="#F59E0B" />
     </g>
     <defs>
-      <linearGradient id="opv-g1" x1="60" y1="86" x2="216" y2="110"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#059669" /></linearGradient>
+      <linearGradient id="opv-g1" x1="60" y1="86" x2="216" y2="110"><stop stopColor="#00C46C" /><stop offset="1" stopColor="#2B8040" /></linearGradient>
       <filter id="opv-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -235,13 +237,13 @@ export const ObInsIssue = () => (
   <OnbCanvas>
     <circle cx="150" cy="150" r="118" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.18)" strokeWidth="1.5" />
     <g style={anim('aga-float', '3.4s')} filter="url(#opi-shadow)">
-      <rect x="76" y="64" width="128" height="162" rx="18" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
+      <rect x="76" y="64" width="128" height="162" rx="18" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
       <rect x="92" y="84" width="58" height="11" rx="5.5" fill="#00C16A" />
-      <rect x="92" y="106" width="96" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="92" y="121" width="96" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="92" y="136" width="66" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="92" y="154" width="96" height="24" rx="9" fill="#ECFDF5" stroke="#A7F3D0" />
-      <text x="140" y="170" textAnchor="middle" fontSize="10" fontWeight="900" fill="#065F46" fontFamily="Sora, sans-serif">POL-2026-001</text>
+      <rect x="92" y="106" width="96" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="92" y="121" width="96" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="92" y="136" width="66" height="8" rx="4" fill="#E5E5E5" />
+      <rect x="92" y="154" width="96" height="24" rx="9" fill="#F2F8EE" stroke="#C3E2AC" />
+      <text x="140" y="170" textAnchor="middle" fontSize="10" fontWeight="900" fill="#135A2D" fontFamily="Sora, sans-serif">POL-2026-001</text>
       <g style={anim('aga-pop', '2.6s', '0.4s')}>
         <circle cx="178" cy="204" r="22" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2.2" />
         <circle cx="178" cy="204" r="16" fill="none" stroke="#D97706" strokeWidth="2" strokeDasharray="3.5 3.5" />
@@ -249,15 +251,15 @@ export const ObInsIssue = () => (
       </g>
     </g>
     <g style={anim('aga-float', '3s', '0.5s')} filter="url(#opi-shadow)">
-      <path d="M210 96c0-14 11-24 24-24 11 0 20 7 23 17 9 1 15 8 15 17 0 10-8 18-18 18h-40c-10 0-18-8-18-18 0-5 2-9 5-12" fill="#FFFFFF" stroke="#A7F3D0" strokeWidth="2.2" />
-      <path d="M236 116V92M236 92l-8 8M236 92l8 8" stroke="#059669" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M210 96c0-14 11-24 24-24 11 0 20 7 23 17 9 1 15 8 15 17 0 10-8 18-18 18h-40c-10 0-18-8-18-18 0-5 2-9 5-12" fill="#FFFFFF" stroke="#C3E2AC" strokeWidth="2.2" />
+      <path d="M236 116V92M236 92l-8 8M236 92l8 8" stroke="#2B8040" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
     </g>
     <g style={anim('aga-blink', '2.2s')}>
       <path d="M56 120l4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10z" fill="#F59E0B" />
     </g>
     <defs>
       <filter id="opi-shadow" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#0F172A" floodOpacity="0.10" />
+        <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#171717" floodOpacity="0.10" />
       </filter>
     </defs>
   </OnbCanvas>
@@ -285,7 +287,7 @@ export const SpotWallet: React.FC<SpotProps> = (p) => (
       <circle cx="90" cy="82" r="17" fill="#FDE047" />
       <text x="90" y="88" textAnchor="middle" fontSize="13" fontWeight="900" fill="#713F12" fontFamily="Sora, sans-serif">Rp</text>
     </g>
-    <defs><linearGradient id="spw-g" x1="14" y1="34" x2="90" y2="84"><stop stopColor="#34D399" /><stop offset="1" stopColor="#059669" /></linearGradient></defs>
+    <defs><linearGradient id="spw-g" x1="14" y1="34" x2="90" y2="84"><stop stopColor="#7DB843" /><stop offset="1" stopColor="#2B8040" /></linearGradient></defs>
   </Spot>
 );
 
@@ -340,7 +342,7 @@ export const SpotClaims: React.FC<SpotProps> = (p) => (
       <path d="M80 76l4-6h12l4 6" stroke="#0B3D2E" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <circle cx="90" cy="90" r="8" fill="none" stroke="#00A45C" strokeWidth="3.5" />
     </g>
-    <defs><linearGradient id="spc-g" x1="22" y1="14" x2="90" y2="101"><stop stopColor="#A7F3D0" /><stop offset="1" stopColor="#34D399" /></linearGradient></defs>
+    <defs><linearGradient id="spc-g" x1="22" y1="14" x2="90" y2="101"><stop stopColor="#C3E2AC" /><stop offset="1" stopColor="#7DB843" /></linearGradient></defs>
   </Spot>
 );
 
@@ -452,7 +454,7 @@ export const SpotMarket: React.FC<SpotProps> = (p) => (
       <rect x="36" y="66" width="20" height="30" rx="4" fill="#0B3D2E" />
       <rect x="62" y="66" width="24" height="18" rx="4" fill="#DCEFE5" />
     </g>
-    <defs><linearGradient id="spm-g" x1="22" y1="30" x2="98" y2="64"><stop stopColor="#34D399" /><stop offset="1" stopColor="#059669" /></linearGradient></defs>
+    <defs><linearGradient id="spm-g" x1="22" y1="30" x2="98" y2="64"><stop stopColor="#7DB843" /><stop offset="1" stopColor="#2B8040" /></linearGradient></defs>
   </Spot>
 );
 
@@ -503,10 +505,8 @@ export const AgentHero: React.FC<{
 };
 
 /* Empty-state block for lists (light surface) */
-export const AgentEmpty: React.FC<{ title: string; desc?: string; art?: React.ReactNode }> = ({ title, desc, art }) => (
-  <div className="flex flex-col items-center text-center gap-2 py-10 px-6">
-    {art ?? <SpotEmpty size={110} />}
-    <p className="text-sm font-black text-ds-ink">{title}</p>
-    {desc && <p className="text-xs text-ds-ink3 max-w-[16rem] leading-relaxed">{desc}</p>}
-  </div>
+// Renders through the shared EmptyState, so the Agent, Operator and Insurer
+// portals show Pathy the mascot by default (docs/DESIGN_SYSTEM.md §13).
+export const AgentEmpty: React.FC<{ title: string; desc?: string; art?: React.ReactNode; pose?: MascotPose }> = ({ title, desc, art, pose }) => (
+  <EmptyState title={title} description={desc} art={art} pose={pose} />
 );

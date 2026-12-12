@@ -53,8 +53,8 @@ const AppUpdateNotification: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-6 right-4 sm:right-6 z-[9999] transition-all duration-300 ease-out ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+      className={`fixed inset-x-4 top-[calc(env(safe-area-inset-top)+0.75rem)] sm:inset-x-auto sm:top-auto sm:bottom-6 sm:left-6 z-[9999] flex justify-center sm:block transition-all duration-300 ease-out ${
+        visible ? 'translate-y-0 opacity-100' : '-translate-y-4 sm:translate-y-4 opacity-0'
       }`}
     >
       <div className="bg-gray-900 border border-emerald-500/40 rounded-2xl shadow-2xl shadow-emerald-500/20 px-4 py-3 flex items-center gap-3 max-w-sm">

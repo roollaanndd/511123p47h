@@ -369,7 +369,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                 <a
                   href={safeInvoiceUrl} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97]"
-                  style={{ background: 'linear-gradient(115deg, #059669 0%, #10b981 100%)' }}
+                  style={{ background: 'linear-gradient(115deg, #2B8040 0%, #4e9a3a 100%)' }}
                 >
                   {t('Pay Now', 'Bayar Sekarang')} <ExternalLink size={13} />
                 </a>

@@ -36,7 +36,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   //   ];
 
   const WHY = [
-    { color: '#2563eb', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum rekomendasiin produk apapun, kita pahami dulu konteks hidupmu. Bukan yang paling menguntungkan komisi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
+    { color: '#14776b', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum rekomendasiin produk apapun, kita pahami dulu konteks hidupmu. Bukan yang paling menguntungkan komisi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
     { color: '#7c3aed', Icon: Users,     title: t('Mitra Berlisensi', 'Licensed Partners'),               desc: t('Semua mitra udah lulus sertifikasi resmi dan terus update ilmunya — jadi kamu dapat saran yang beneran valid.', 'All our partners hold official certifications and continuously update their knowledge.') },
     { color: '#d97706', Icon: BarChart2, title: t('Pilihan Terlengkap', 'Widest Selection'),               desc: t('Berbagai produk dari insurer terpercaya dalam satu platform. Apapun kebutuhan perlindunganmu, ada di sini.', 'A wide range of products from trusted insurers in one platform.') },
     { color: accent,    Icon: Zap,       title: 'Digital-First, Human Touch',                              desc: t('Teknologi bikin semuanya gampang, tapi di baliknya ada manusia nyata yang peduli dan siap bantu.', 'Technology makes everything easy, but behind it are real humans who care and are ready to help.') },
@@ -317,7 +317,7 @@ const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode
 
   const STATS = [
     { target: 5,    suffix: '',     label: 'Produk Asuransi',   color: '#00C16A' },
-    { target: 24,   suffix: '/7',   label: 'Support Online',     color: '#3B82F6' },
+    { target: 24,   suffix: '/7',   label: 'Support Online',     color: '#1F8F80' },
     { target: 60,   suffix: ' detik', label: 'Pendaftaran Cepat', color: '#F59E0B' },
     { target: 100,  suffix: '%',    label: 'Tarif Transparan',   color: '#7C3AED' },
   ];
@@ -344,7 +344,7 @@ const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode
                 <span style={{ fontSize: '0.6em' }}>{stat.suffix}</span>
               </div>
               <p className="text-xs md:text-sm font-bold uppercase tracking-widest mt-2" style={{
-                color: darkMode ? '#94A3B8' : '#6B7280',
+                color: darkMode ? '#A3A3A3' : '#6B7280',
               }}>
                 {stat.label}
               </p>

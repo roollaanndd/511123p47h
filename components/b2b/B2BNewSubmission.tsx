@@ -461,7 +461,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
           <div
             className="flex items-start gap-3 rounded-2xl p-3.5"
             style={{
-              background: 'var(--sp-brand-mint, #ECFDF5)',
+              background: 'var(--sp-brand-mint, #F2F8EE)',
               border: '1px solid rgba(5,150,105,0.2)',
             }}
           >

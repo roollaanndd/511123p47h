@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.21.0 - 2026-12-14
+
+### Panduan desain dan polish di semua apps
+
+- **Panduan desain** di `docs/DESIGN_SYSTEM.md` §12 (22 aturan polish, pemetaan warna, daftar cek sebelum PR) dan §13 (maskot Pathy, ilustrasi, aset, lisensi). `CLAUDE.md`, `AGENTS.md` dan `design.md` menunjuk ke sana.
+- **Penjaga `scripts/check-design-polish.mjs`** masuk `npm run lint`: biru di hex nol, kelas lama (biru, abu, teks di bawah 11px, `vh`, `toLocaleString` tanpa format, bayangan berat, emoji) tidak boleh bertambah dari `scripts/design-polish-baseline.json`, meta HTML wajib lengkap.
+- **Warna**: tanpa biru (biru/sky/cyan jadi jade, indigo/violet jadi plum), abu jadi netral tanpa rona, hijau emerald jadi hijau logo (skala `forest`). Bayangan lebih lembut, tinggi layar pakai `svh`, cincin fokus seragam. Logo asuransi tetap warna aslinya.
+- **Maskot Pathy** 5 pose (`public/art/mascot/`), ilustrasi portal (`public/art/brand/`), komponen `Mascot` dan `EmptyState` bermaskot. Semua SVG buatan sendiri; asal aset tercatat di `public/art/LICENSE.md`.
+- **Perbaikan**: daftar order agen tidak lagi crash saat status order belum dikenal; notifikasi versi baru tidak lagi menutupi tombol WhatsApp (di HP tampil di atas, di desktop di kiri bawah); `AgentPartnerCard` yang tidak terpakai dihapus.
+- **Mikro interaksi tombol** (`DESIGN_SYSTEM.md` §14): semua tombol di semua apps kini punya transisi 180ms, efek tekan 0.97 yang tidak dobel dengan skala lama, kursor nonaktif/memuat, `aria-busy` pada `<Button loading>`, dan mati saat pengguna memilih gerak dikurangi.
+- **Keamanan API** (aturan tetap baru di `docs/SECURITY_POLICY.md` §0): hash/salt PIN dan kredensial API insurer tidak lagi ikut detail agen dan ekspor backup; komisi dan koin agen tidak lagi terlihat nasabah di daftar ordernya; `save_quotation` hanya memakai email yang sudah dikonfirmasi; pesan error DB tidak lagi dikirim mentah; nama dan telepon dari form publik di-escape sebelum masuk Telegram admin. `.gitignore` kini menutup `.env.*`, kunci, keystore dan file kredensial.
+- **Repo**: hasil build Android lama (termasuk 3 PDF internal) dan favicon tak terpakai dikeluarkan dari repo. Masih ada di riwayat git.
+
 ## v2.20.0 - 2026-12-14
 
 ### Angka OONA, pencatatan pendapatan per asuransi, underwriting di semua app

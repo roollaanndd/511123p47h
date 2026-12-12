@@ -15,14 +15,14 @@ interface SuccessBurstProps {
 }
 
 const CONFETTI = [
-  { x: '14%', y: '26%', d: 0,    c: '#34d399', s: 10, r: '50%' },
+  { x: '14%', y: '26%', d: 0,    c: '#7db843', s: 10, r: '50%' },
   { x: '82%', y: '20%', d: 0.10, c: '#fbbf24', s: 8,  r: '2px' },
-  { x: '26%', y: '64%', d: 0.18, c: '#059669', s: 9,  r: '50%' },
-  { x: '74%', y: '60%', d: 0.26, c: '#6ee7b7', s: 11, r: '2px' },
-  { x: '50%', y: '14%', d: 0.34, c: '#a7f3d0', s: 7,  r: '50%' },
+  { x: '26%', y: '64%', d: 0.18, c: '#2B8040', s: 9,  r: '50%' },
+  { x: '74%', y: '60%', d: 0.26, c: '#9fcf78', s: 11, r: '2px' },
+  { x: '50%', y: '14%', d: 0.34, c: '#c3e2ac', s: 7,  r: '50%' },
   { x: '8%',  y: '48%', d: 0.42, c: '#fbbf24', s: 7,  r: '50%' },
-  { x: '92%', y: '42%', d: 0.30, c: '#34d399', s: 8,  r: '2px' },
-  { x: '38%', y: '80%', d: 0.22, c: '#10b981', s: 8,  r: '50%' },
+  { x: '92%', y: '42%', d: 0.30, c: '#7db843', s: 8,  r: '2px' },
+  { x: '38%', y: '80%', d: 0.22, c: '#4e9a3a', s: 8,  r: '50%' },
   { x: '64%', y: '82%', d: 0.38, c: '#fde047', s: 6,  r: '50%' },
 ];
 
@@ -73,7 +73,7 @@ const SuccessBurst: React.FC<SuccessBurstProps> = ({ title, subtitle, onDone, du
             }} />
           ))}
           <div className="w-full h-full rounded-full flex items-center justify-center"
-            style={{ background: 'linear-gradient(145deg, #10b981, #047857)', boxShadow: '0 22px 50px -14px rgba(16,185,129,0.75), inset 0 2px 0 rgba(255,255,255,0.25)' }}>
+            style={{ background: 'linear-gradient(145deg, #4e9a3a, #187038)', boxShadow: '0 22px 50px -14px rgba(78,154,58,0.75), inset 0 2px 0 rgba(255,255,255,0.25)' }}>
             <svg width="52" height="52" viewBox="0 0 24 24" fill="none">
               <path d="M4.5 12.5L9.8 17.8L19.5 6.8" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"
                 style={{ strokeDasharray: 30, strokeDashoffset: visible ? 0 : 30, transition: 'stroke-dashoffset 0.6s cubic-bezier(0.4,0,0.2,1) 0.35s' }} />

@@ -609,7 +609,7 @@
   -webkit-backdrop-filter: var(--spc-blur);
   backdrop-filter: var(--spc-blur);
   border: 1px solid var(--spc-glass-edge);
-  box-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 44px -16px rgba(28, 28, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 .dark .ag-dock-more {
   background: var(--spc-glass-strong);
@@ -632,8 +632,8 @@
   background: var(--spc-glass-strong);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 30px 64px -24px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(28, 28, 28, 0.08);
+  box-shadow: 0 30px 64px -24px rgba(28, 28, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   touch-action: pan-y;
 }
 .dark .ag-dock-sheet {
@@ -658,7 +658,7 @@
   height: 4px;
   margin-left: -18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.14);
+  background: rgba(28, 28, 28, 0.14);
 }
 .dark .ag-dock-sheet__grabber { background: rgba(255, 255, 255, 0.18); }
 .ag-dock-sheet__title { font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ag-ink); }
@@ -720,8 +720,8 @@
   padding: 0 6px 0 16px;
   border-radius: 999px;
   color: var(--ag-ink3);
-  background: rgba(15, 23, 42, 0.05);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(28, 28, 28, 0.05);
+  border: 1px solid rgba(28, 28, 28, 0.08);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .ag-dock-search:focus-within {
@@ -744,7 +744,7 @@
 .ag-dock-search__input::placeholder { color: var(--ag-ink3); }
 .ag-dock-search__input::-webkit-search-cancel-button { display: none; }
 .ag-dock-search__clear { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--ag-ink3); }
-.ag-dock-search__clear:hover { background: rgba(15, 23, 42, 0.06); }
+.ag-dock-search__clear:hover { background: rgba(28, 28, 28, 0.06); }
 
 /* #1 Rel menu atas melipat saat scroll turun, kembali saat scroll naik. */
 .ag-menu { max-height: 64px; transition: max-height 0.32s var(--ag-ease), opacity 0.2s ease, padding 0.32s var(--ag-ease); }
@@ -754,8 +754,8 @@
 .ag-account-drawer {
   color: var(--ag-ink);
   background: var(--spc-glass-strong);
-  border-right: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 24px 0 60px -30px rgba(15, 23, 42, 0.5);
+  border-right: 1px solid rgba(28, 28, 28, 0.08);
+  box-shadow: 24px 0 60px -30px rgba(28, 28, 28, 0.5);
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

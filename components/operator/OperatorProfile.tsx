@@ -86,7 +86,7 @@ const OperatorProfile: React.FC<Props> = ({ operator, lang, onLogout, darkMode, 
         <div aria-hidden className="absolute -right-24 top-10 h-56 w-56 rounded-full border border-emerald-500/10 dark:border-white/5 pointer-events-none" />
         <div className="relative z-10 flex items-center gap-4">
           <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black text-white sp-keep-white-text ring-4 ring-emerald-500/20 shrink-0"
-            style={{ background: 'linear-gradient(135deg, #00C46C, #047857)' }}>
+            style={{ background: 'linear-gradient(135deg, #00C46C, #187038)' }}>
             {operator?.name?.charAt(0)?.toUpperCase() ?? 'O'}
           </div>
           <div className="flex-1 min-w-0">

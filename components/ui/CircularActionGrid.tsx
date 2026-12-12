@@ -8,7 +8,7 @@
 //   <CircularActionGrid
 //     actions={[
 //       { id: 'buy', label: 'Beli Polis', icon: ShieldPlus, color: '#00C16A', onClick: ... },
-//       { id: 'claim', label: 'Klaim', icon: FileText, color: '#3B82F6', onClick: ... },
+//       { id: 'claim', label: 'Klaim', icon: FileText, color: '#1F8F80', onClick: ... },
 //       { id: 'renew', label: 'Perpanjang', icon: RefreshCw, color: '#F59E0B', onClick: ... },
 //       { id: 'help', label: 'Bantuan', icon: MessageCircle, color: '#7C3AED', onClick: ... },
 //     ]}

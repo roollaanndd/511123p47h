@@ -253,7 +253,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       {/* FIX v1.42.0: in-app modal for rejection reason (replaces native prompt) */}
       {rejectModal && (
         <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="w-full sm:max-w-md bg-white dark:bg-[#0F1829] text-gray-900 dark:text-white rounded-2xl border border-gray-200 dark:border-[#1E2D3D] shadow-2xl">
+          <div className="w-full sm:max-w-md bg-white dark:bg-[#0F1829] text-gray-900 dark:text-white rounded-2xl border border-gray-200 dark:border-[#262626] shadow-2xl">
             <div className="p-5">
               <h3 className="text-base font-bold mb-1">{t('Reject Withdrawal?', 'Tolak Penarikan?')}</h3>
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
@@ -265,13 +265,13 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                 onChange={(e) => setRejectReason(e.target.value)}
                 rows={3}
                 placeholder={t('Rejection reason...', 'Alasan penolakan...')}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-[#1E2D3D] bg-white dark:bg-[#162035] text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none"
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-[#262626] bg-white dark:bg-[#162035] text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none"
               />
               <div className="flex gap-2 mt-4">
                 <button
                   type="button"
                   onClick={() => setRejectModal(null)}
-                  className="adm-press flex-1 py-2.5 rounded-xl text-sm font-bold border border-gray-200 dark:border-[#1E2D3D] text-gray-500 dark:text-gray-400"
+                  className="adm-press flex-1 py-2.5 rounded-xl text-sm font-bold border border-gray-200 dark:border-[#262626] text-gray-500 dark:text-gray-400"
                 >
                   {t('Cancel', 'Batal')}
                 </button>
@@ -293,7 +293,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
 };
 
 const Row: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex justify-between gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#1E2D3D] bg-white dark:bg-[#0F1829]">
+  <div className="flex justify-between gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#262626] bg-white dark:bg-[#0F1829]">
     <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">{label}</span>
     <span className="text-gray-900 dark:text-white text-xs font-medium text-right break-all max-w-[60%]">{value}</span>
   </div>

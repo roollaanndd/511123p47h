@@ -1,0 +1,30 @@
+# Lisensi aset visual SurePath
+
+Terakhir diperbarui: 12 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
+
+## Karya asli SurePath
+
+Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, foto, atau karya pihak ketiga. Semua dihasilkan oleh kode di repo ini.
+
+| Aset | Generator |
+|---|---|
+| `mascot/pathy-{wave,think,celebrate,search,oops}.svg` | `scripts/art/build-brand-art.mjs` |
+| `brand/{customer,operator,admin}-hero.svg` | `scripts/art/build-brand-art.mjs` |
+| `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
+
+## Aset lama yang asalnya belum tercatat
+
+Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. Jangan menambah aset baru dengan cara yang sama.
+
+| Aset | Catatan |
+|---|---|
+| `agent-hero.svg`, `b2b-hero.svg`, `insurer-hero.svg` dan versi `@2x.png` | Gaya sama dengan generator, kemungkinan karya internal |
+| `/bg1.mp4` sampai `/bg4.mp4`, `/hero.mp4`, `/promo.mp4`, `/promo-poster.jpg` (di luar folder ini) | Video latar dan promo, sumber belum tercatat |
+
+## Logo pihak ketiga
+
+`/insurer-logos/*.png` adalah logo milik masing-masing perusahaan asuransi, dipakai hanya untuk menunjukkan kemitraan. Bukan bagian dari lisensi ini dan tidak boleh diubah.
+
+## Menambah aset dari luar
+
+Hanya aset dengan lisensi gratis untuk penggunaan komersial. Tambahkan baris: nama file, sumber (URL), lisensi, tanggal, siapa yang menambahkan.

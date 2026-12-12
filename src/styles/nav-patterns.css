@@ -43,10 +43,10 @@
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  color: #047857;
+  color: #187038;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(4, 120, 87, 0.18);
-  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 10px 24px -10px rgba(28, 28, 28, 0.35);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   transform: scale(calc(0.7 + var(--swipe-progress) * 0.3));
@@ -54,17 +54,17 @@
 }
 .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble {
   color: #ffffff;
-  background: #059669;
-  border-color: #047857;
+  background: #2B8040;
+  border-color: #187038;
 }
 .dark .nav-swipe-indicator__bubble {
-  color: #6ee7b7;
-  background: rgba(15, 23, 42, 0.88);
+  color: #9fcf78;
+  background: rgba(28, 28, 28, 0.88);
   border-color: rgba(110, 231, 183, 0.25);
 }
 .dark .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble {
   color: #04120c;
-  background: #34d399;
+  background: #7db843;
 }
 
 /* ── #8 Hold for shortcuts ────────────────────────────────────────────────

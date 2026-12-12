@@ -17,7 +17,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { clientIpFromHeaders } from '../_shared/identity.ts';
+import { clientIpFromHeaders, canUseEmailIdentity } from '../_shared/identity.ts';
+import { safeError } from '../_shared/errorMap.ts';
+import { escapeTelegramHtml } from '../_shared/fieldFilter.ts';
 
 const ALLOWED_ORIGINS = ['https://myinsurepath.com', 'https://www.myinsurepath.com'];
 const PREVIEW_RE = /^https:\/\/[a-z0-9-]+-roollaanndds-projects\.vercel\.app$/i;
@@ -77,6 +79,8 @@ Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  // Pesan DB mentah tidak pernah dikirim ke klien (nama tabel/constraint).
+  const dbError = (err: unknown) => { const e = safeError(err, 500); return json(e.body, e.status); };
 
   if (req.method === 'GET') return json({ status: 'ok', service: 'quotations-gateway' });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -116,7 +120,10 @@ Deno.serve(async (req) => {
         // where `ilike`'s `*` wildcard let a crafted signup address resolve to
         // another user's id — the id this gateway then treats as the owner.
         let { data: spUser } = await db.from('sp_users').select('id').eq('id', userData.user.id).maybeSingle();
-        if (!spUser && email) {
+        // Sama dengan data-gateway (v2.18.6): fallback email hanya untuk alamat
+        // yang SUDAH dikonfirmasi — akun belum terkonfirmasi tidak boleh
+        // mewarisi profil (dan kuotasi, termasuk rekening bayar) orang lain.
+        if (!spUser && email && canUseEmailIdentity(userData.user.email_confirmed_at ?? null)) {
           ({ data: spUser } = await db.from('sp_users').select('id').eq('email', email).maybeSingle());
         }
         if (!spUser) return json({ error: 'No profile' }, 403);
@@ -125,7 +132,14 @@ Deno.serve(async (req) => {
         if (!allowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
 
         const code = String(params.code ?? '').trim();
-        const payload = (params.payload ?? {}) as Record<string, unknown>;
+        const rawPayload = params.payload ?? {};
+        if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
+          return json({ error: 'Invalid quotation payload' }, 400);
+        }
+        const payload = rawPayload as Record<string, unknown>;
+        if (new TextEncoder().encode(JSON.stringify(payload)).length > 65_536) {
+          return json({ error: 'Quotation payload terlalu besar (maks 64 KB)' }, 413);
+        }
         const quotationNumber = String(params.quotation_number ?? payload.quotationNumber ?? '').trim();
         if (!/^[A-Za-z0-9_-]{8,40}$/.test(code)) return json({ error: 'Invalid quotation code' }, 400);
         if (!quotationNumber) return json({ error: 'Missing quotation number' }, 400);
@@ -164,7 +178,7 @@ Deno.serve(async (req) => {
         };
 
         const { data, error } = await db.from('sp_quotations').upsert(row, { onConflict: 'code' }).select('id, code').single();
-        if (error) return json({ error: error.message }, 500);
+        if (error) return dbError(error);
         return json({ data });
       }
 
@@ -182,7 +196,7 @@ Deno.serve(async (req) => {
           .select('code, quotation_number, product_type, product_name, status, payload, customer_name, insurer_name, agent_name, agent_phone, total_premium, valid_until, link_expires_at, confirmed_at, created_at')
           .eq('code', code)
           .maybeSingle();
-        if (error) return json({ error: error.message }, 500);
+        if (error) return dbError(error);
         if (!q) return json({ error: 'Quotation not found' }, 404);
 
         if (q.status === 'SENT') {
@@ -233,7 +247,7 @@ Deno.serve(async (req) => {
           .select('id, code, quotation_number, status, customer_name, agent_name, total_premium, valid_until, link_expires_at')
           .eq('code', code)
           .maybeSingle();
-        if (error) return json({ error: error.message }, 500);
+        if (error) return dbError(error);
         if (!q) return json({ error: 'Quotation not found' }, 404);
         if (q.status === 'PAID') return json({ error: 'Quotation sudah dibayar' }, 409);
         if (
@@ -253,13 +267,14 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('code', code);
-        if (updErr) return json({ error: updErr.message }, 500);
+        if (updErr) return dbError(updErr);
 
         sendTelegram(
           `✅ <b>E-Quotation dikonfirmasi</b>\n` +
-          `No: ${q.quotation_number}\n` +
-          `Nasabah: ${name}${phone ? ` (${phone})` : ''}\n` +
-          `Agen: ${q.agent_name ?? '-'}\n` +
+          `No: ${escapeTelegramHtml(q.quotation_number)}\n` +
+          // Nama/telepon dari endpoint publik — di-escape (parse_mode HTML).
+          `Nasabah: ${escapeTelegramHtml(name)}${phone ? ` (${escapeTelegramHtml(phone)})` : ''}\n` +
+          `Agen: ${escapeTelegramHtml(q.agent_name ?? '-')}\n` +
           `Premi: ${q.total_premium ?? '-'}\n` +
           `https://myinsurepath.com/q/${q.code}`
         );
@@ -271,6 +286,8 @@ Deno.serve(async (req) => {
         return json({ error: `Unknown action: ${action}` }, 400);
     }
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    // Detail hanya di log server; klien menerima pesan generik.
+    console.error('quotations-gateway unhandled error', e);
+    return json({ error: 'Internal error', code: 'INTERNAL_ERROR' }, 500);
   }
 });

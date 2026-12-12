@@ -50,7 +50,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
   travel: {
     name: ['Asuransi Perjalanan', 'Travel Insurance'],
     tagline: ['Dalam & Luar Negeri', 'Domestic & International'],
-    color: '#3b82f6',
+    color: '#1f8f80',
     description: [
       'Nikmati setiap perjalanan dengan tenang — dari perjalanan bisnis internasional hingga wisata keluarga dalam negeri. SurePath Travel Safe melindungi dari keterlambatan pesawat hingga darurat medis di mana saja.',
       'Enjoy every trip with peace of mind — from international business travel to domestic family holidays. SurePath Travel Safe protects you from flight delays to medical emergencies anywhere.',
@@ -150,7 +150,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
   climate: {
     name: ['Proteksi Iklim', 'Climate Shield'],
     tagline: ['Climate Shield — Segera Hadir', 'Climate Shield — Coming Soon'],
-    color: '#0891b2',
+    color: '#14776b',
     comingSoon: true,
     description: [
       'Banjir, angin kencang, dan cuaca ekstrem makin sering terjadi di Indonesia — dan proses klaim konvensional sering kali paling lambat justru saat Anda paling butuh. Climate Shield adalah produk proteksi iklim yang sedang kami siapkan bersama mitra asuransi berizin OJK, dengan pendekatan parametrik: santunan dihitung dari data cuaca terukur, bukan dari penilaian kerugian di lokasi.',

@@ -22,7 +22,7 @@
 // All buttons:
 //   - Min 44px touch target (mobile accessibility)
 //   - Haptic feedback on tap (respects sp_haptics_off)
-//   - Active scale animation (0.97) for tactile feel
+//   - Press scale 0.97 comes from the global micro-interaction layer in styles.css (§14)
 //   - Loading state with spinner
 //   - Disabled state with reduced opacity + no pointer events
 //   - aria-label support for icon-only buttons
@@ -81,6 +81,7 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       {...rest}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       onClick={(e) => {
         haptic.tap();
         onClick?.(e);
@@ -89,7 +90,6 @@ export const Button: React.FC<ButtonProps> = ({
         'inline-flex items-center justify-center gap-2',
         'font-bold rounded-xl tracking-tight',
         'transition-all duration-150',
-        'active:scale-[0.98]',
         'hover:shadow-ds-sm',
         'disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none',
         VARIANT_CLASSES[variant],

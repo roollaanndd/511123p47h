@@ -26,6 +26,11 @@ export { Skeleton, SkeletonCard, SkeletonList, SkeletonText } from './Skeleton';
 // choosing between them at every call site, so the unused generic one is gone.
 // Follow-up: move AgentEmpty and the illustration set into this layer, which
 // is a file move rather than a design decision.
+//
+// v2.21.0: EmptyState is back as the shared, branded version — Pathy the
+// mascot instead of a grey icon box. AgentEmpty now renders through it.
+export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { Mascot, MASCOT_POSES, type MascotPose, type MascotProps } from './Mascot';
 export { useHaptic, type HapticPattern } from './useHaptic';
 export * from './motion';
 

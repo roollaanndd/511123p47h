@@ -241,7 +241,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
                 onClick={handleInstall}
                 disabled={busy}
                 className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform disabled:opacity-60"
-                style={{ background: 'linear-gradient(135deg, #059669, #047857)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
+                style={{ background: 'linear-gradient(135deg, #2B8040, #187038)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
               >
                 <Download size={16} />
                 {busy ? t('Memasang…', 'Installing…') : t('Pasang Sekarang', 'Install Now')}
@@ -344,7 +344,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
                 <button
                   onClick={copyLink}
                   className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform"
-                  style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
+                  style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}
                 >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
                   {copied ? t('Tersalin', 'Copied') : t('Salin Tautan', 'Copy Link')}
