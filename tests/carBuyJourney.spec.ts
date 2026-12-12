@@ -108,6 +108,8 @@ async function installMocks(page: Page) {
     localStorage.setItem('sp_dark_mode', 'false');
     localStorage.setItem('sp_tc_accepted_ids', JSON.stringify(['e2e-agent-0001']));
     localStorage.setItem('SP_ONBOARDED_AGENT', '1');
+    // Tawaran pasang aplikasi menutupi layar di lebar ponsel; anggap sudah terpasang.
+    localStorage.setItem('sp_pwa_installed', '1');
     localStorage.setItem('sp_pin_unlocked:e2e-agent-0001', '1');
     localStorage.setItem('sp_pin_last_activity:e2e-agent-0001', String(Date.now()));
     const far = Math.floor(Date.now() / 1000) + 86_400;
@@ -165,6 +167,8 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
 
+  const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
+  if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
