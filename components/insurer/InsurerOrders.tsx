@@ -61,11 +61,11 @@ const canDecideOrder = (o: { status: string; insurer_decision?: string | null })
 
 
 // Explicit dark mode (matches operator app pattern)
-const SHEET_BG = 'bg-white dark:bg-[#0F1829]';
+const SHEET_BG = 'bg-white dark:bg-ds-card';
 const SHEET_TEXT = 'text-gray-900 dark:text-white';
 const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
 const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
-const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
+const SHEET_INSET = 'bg-gray-50 dark:bg-ds-card2';
 
 const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
@@ -595,8 +595,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                               onClick={() => safeSignedUrl && setLightboxUrl(safeSignedUrl)}
                               className={`adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
                             >
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-cyan-100 dark:bg-cyan-950/40' : 'bg-slate-100 dark:bg-slate-900/60'}`}>
-                                <FileText size={16} className={isReport ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-400'} />
+                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-slate-100 dark:bg-slate-900/60'}`}>
+                                <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-slate-500 dark:text-slate-400'} />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>
@@ -628,8 +628,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     disabled={downloadingSlip}
                     className={`w-full flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform disabled:opacity-50`}
                   >
-                    <div className="w-9 h-9 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center">
-                      <Download size={16} className="text-sky-600 dark:text-sky-400" />
+                    <div className="w-9 h-9 rounded-lg bg-ds-admin-lime-tint dark:bg-lime-950/40 flex items-center justify-center">
+                      <Download size={16} className="text-ds-admin-forest dark:text-lime-300" />
                     </div>
                     <div className="flex-1 min-w-0 text-left">
                       <p className={`text-sm font-bold ${SHEET_TEXT}`}>{downloadingSlip ? 'Menyiapkan PDF…' : 'Unduh Quotation Slip (PDF)'}</p>
@@ -786,7 +786,7 @@ const DetailRow: React.FC<{
   sheetText: string;
   sheetMuted: string;
 }> = ({ label, value, icon, sheetText, sheetMuted }) => (
-  <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-[#0F1829]">
+  <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-ds-card">
     <span className={`text-2xs font-bold uppercase tracking-wider ${sheetMuted} flex items-center gap-1.5`}>
       {icon}{label}
     </span>

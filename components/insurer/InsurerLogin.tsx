@@ -7,8 +7,14 @@
 //
 // Sesi yang diterbitkan sama dengan token undangan (7 hari, diperpanjang tiap
 // login) dan disimpan di sessionStorage seperti sebelumnya.
+//
+// v2.18.6: akun Admin Perusahaan Asuransi yang dibuat di Admin CMS dan
+// ditautkan ke insurer juga bisa memakai email-nya di sini. Ada juga jalan
+// "Minta akses" untuk tim asuransi yang emailnya belum terdaftar, supaya
+// mereka tidak berhenti di layar "cek email" tanpa pernah menerima kode.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, AlertCircle, ShieldCheck, Clock, Mail, FileCheck2, KeyRound, ChevronLeft } from 'lucide-react';
+import { ArrowRight, AlertCircle, ShieldCheck, Clock, Mail, FileCheck2, KeyRound, ChevronLeft, Building2, User, CheckCircle2 } from 'lucide-react';
+import { submitContactLead } from '../../services/website';
 import { getInsurerDashboard, requestInsurerLoginCode, verifyInsurerLoginCode } from '../../services/insurerService';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
 import { SurePathLogo } from '../Navbar';
@@ -19,7 +25,7 @@ interface InsurerLoginProps {
   onBack?: () => void;
 }
 
-type Step = 'email' | 'code' | 'token';
+type Step = 'email' | 'code' | 'token' | 'access' | 'access_sent';
 const RESEND_COOLDOWN_S = 45;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
@@ -39,6 +45,8 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+  // Formulir "Minta akses" (v2.18.6).
+  const [access, setAccess] = useState({ company: '', name: '', phone: '' });
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -105,13 +113,41 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
     }
   };
 
-  const title = step === 'code' ? 'Cek email Anda' : step === 'token' ? 'Masuk dengan link' : 'Insurer Portal';
+  const requestAccess = async () => {
+    const e = email.trim().toLowerCase();
+    if (!access.company.trim()) { setError('Isi nama perusahaan asuransi.'); return; }
+    if (!access.name.trim()) { setError('Isi nama Anda.'); return; }
+    if (!EMAIL_RE.test(e)) { setError('Masukkan email kantor yang valid.'); return; }
+    setLoading(true); setError(null);
+    const err = await submitContactLead({
+      name: access.name.trim(),
+      email: e,
+      phone: access.phone.trim(),
+      message: `Permintaan akses Insurer App untuk ${access.company.trim()}. Mohon daftarkan email ${e} sebagai email login perusahaan ini.`,
+      source_path: '/insurerapp',
+    });
+    setLoading(false);
+    if (err) { setError(err); return; }
+    setStep('access_sent');
+  };
+
+  const goEmail = () => { setStep('email'); setError(null); };
+
+  const title = step === 'code' ? 'Cek email Anda'
+    : step === 'token' ? 'Masuk dengan link'
+    : step === 'access' ? 'Minta akses'
+    : step === 'access_sent' ? 'Permintaan terkirim'
+    : 'Insurer Portal';
+  const subtitle = step === 'access' ? 'Belum terdaftar? Kirim data Anda, tim SurePath yang mendaftarkan.'
+    : step === 'access_sent' ? 'Kami akan mengabari lewat email kantor Anda.'
+    : step === 'code' ? 'Kode sekali pakai sudah kami kirim ke email Anda.'
+    : 'Masuk dengan email kantor yang terdaftar di SurePath.';
 
   return (
     <LoginSplitShell
       eyebrow="Mitra asuransi SurePath"
       portalTitle={title}
-      portalSubtitle="Masuk dengan email kantor yang terdaftar di SurePath."
+      portalSubtitle={subtitle}
       heroHeadline={<>Pintu masuk<br /><span style={{ color: '#8DC63F' }}>mitra asuransi.</span></>}
       heroDescription="Pengajuan polis individual, armada B2B, klaim, dan rekonsiliasi premi dari jaringan SurePath dalam satu layar."
       features={[
@@ -120,7 +156,7 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
         { icon: <Clock size={17} />, title: 'Tanpa password', desc: 'Masuk dengan kode sekali pakai yang dikirim ke email terdaftar.' },
       ]}
       brandMark={<SurePathLogo className="w-7 h-7 object-contain" />}
-      onBack={step === 'email' ? onBack : () => { setStep('email'); setError(null); }}
+      onBack={step === 'email' ? onBack : goEmail}
     >
       <div className="space-y-4">
         {error && (
@@ -160,13 +196,25 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
             >
               {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Kirim kode <ArrowRight size={16} /></>}
             </button>
-            <button
-              type="button"
-              onClick={() => { setStep('token'); setError(null); }}
-              className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900"
-            >
-              Punya link undangan?
-            </button>
+            <p className="text-[13px] leading-relaxed text-neutral-500">
+              Pakai email PIC atau admin yang terdaftar untuk perusahaan Anda, atau email akun Admin Perusahaan Asuransi dari tim SurePath.
+            </p>
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <button
+                type="button"
+                onClick={() => { setStep('token'); setError(null); }}
+                className="rounded-lg py-2 font-medium text-neutral-500 hover:text-neutral-900"
+              >
+                Punya link undangan?
+              </button>
+              <button
+                type="button"
+                onClick={() => { setStep('access'); setError(null); }}
+                className="rounded-lg py-2 font-semibold text-[#187038] hover:text-[#0B5E2E]"
+              >
+                Belum punya akses?
+              </button>
+            </div>
           </form>
         )}
 
@@ -174,6 +222,12 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
           <form onSubmit={e => { e.preventDefault(); void verifyCode(); }} className="space-y-4" noValidate>
             <p className="text-[15px] leading-relaxed text-neutral-600">
               Kode 6 digit dikirim ke <span className="font-semibold text-neutral-900 break-all">{email}</span> bila email ini terdaftar.
+            </p>
+            <p className="text-[13px] leading-relaxed text-neutral-500">
+              Belum masuk dalam 2 menit? Cek folder Spam. Kalau tetap tidak ada, email ini mungkin belum terdaftar.{' '}
+              <button type="button" onClick={() => { setStep('access'); setError(null); }} className="font-semibold text-[#187038] underline-offset-2 hover:underline">
+                Minta akses
+              </button>
             </p>
             <input
               ref={codeRef}
@@ -243,10 +297,101 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
             >
               {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Masuk <ArrowRight size={16} /></>}
             </button>
-            <button type="button" onClick={() => { setStep('email'); setError(null); }} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
+            <button type="button" onClick={goEmail} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
               Masuk dengan email
             </button>
           </form>
+        )}
+
+        {step === 'access' && (
+          <form onSubmit={e => { e.preventDefault(); void requestAccess(); }} className="space-y-3.5" noValidate>
+            <p className="text-[15px] leading-relaxed text-neutral-600">
+              Tim SurePath akan mendaftarkan email Anda untuk perusahaan asuransi Anda, lalu mengabari lewat email.
+            </p>
+            <div className="relative">
+              <Building2 size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input
+                aria-label="Nama perusahaan asuransi"
+                value={access.company}
+                onChange={e => setAccess(a => ({ ...a, company: e.target.value }))}
+                placeholder="Nama perusahaan asuransi"
+                maxLength={120}
+                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
+                disabled={loading}
+              />
+            </div>
+            <div className="relative">
+              <User size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input
+                aria-label="Nama Anda"
+                autoComplete="name"
+                value={access.name}
+                onChange={e => setAccess(a => ({ ...a, name: e.target.value }))}
+                placeholder="Nama Anda"
+                maxLength={120}
+                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
+                disabled={loading}
+              />
+            </div>
+            <div className="relative">
+              <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <input
+                aria-label="Email kantor untuk akses"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="nama@asuransi.co.id"
+                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
+                disabled={loading}
+              />
+            </div>
+            <input
+              aria-label="Nomor telepon (opsional)"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={access.phone}
+              onChange={e => setAccess(a => ({ ...a, phone: e.target.value }))}
+              placeholder="Nomor telepon (opsional)"
+              maxLength={32}
+              className={`${LOGIN_INPUT_CLS} px-4`}
+              disabled={loading}
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
+              style={LOGIN_CTA_STYLE}
+            >
+              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Kirim permintaan <ArrowRight size={16} /></>}
+            </button>
+            <button type="button" onClick={goEmail} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
+              Kembali ke masuk
+            </button>
+          </form>
+        )}
+
+        {step === 'access_sent' && (
+          <div className="space-y-4 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8CC63F]/15 text-[#187038]">
+              <CheckCircle2 size={28} />
+            </div>
+            <p className="text-[15px] leading-relaxed text-neutral-600">
+              Terima kasih. Tim SurePath akan memeriksa dan mengabari <span className="font-semibold text-neutral-900 break-all">{email}</span> setelah akses aktif.
+            </p>
+            <button
+              type="button"
+              onClick={goEmail}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold"
+              style={LOGIN_CTA_STYLE}
+            >
+              Kembali ke masuk
+            </button>
+          </div>
         )}
       </div>
     </LoginSplitShell>

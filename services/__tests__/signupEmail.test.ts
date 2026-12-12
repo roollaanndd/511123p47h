@@ -1,0 +1,139 @@
+// register_with_email / resend_signup_verification (v2.18.6) — email
+// verifikasi pendaftar lewat Resend, bukan SMTP bawaan Supabase Auth.
+// Yang dijaga: surat benar-benar dikirim lewat katalog, respons tidak
+// membocorkan apakah email terdaftar, tautan tidak dikembalikan ke pemanggil,
+// metadata dari pengunjung anonim dibatasi, dan kirim ulang tidak membuat akun.
+import { describe, it, expect, vi } from 'vitest';
+import {
+  handleSignupEmailAction,
+  sanitizeSignupData,
+  signupRedirectFor,
+} from '../../supabase/functions/data-gateway/actions/signupEmail.ts';
+
+type GenArg = { type: string; email: string; password?: string; options?: { data?: Record<string, string>; redirectTo?: string } };
+
+function makeCtx(opts: {
+  params: Record<string, unknown>;
+  signup?: 'ok' | 'exists' | 'weak' | 'none';
+  profile?: Record<string, unknown> | null;
+  rateOk?: boolean;
+}) {
+  const send = vi.fn(async () => ({ ok: true }));
+  const generateLink = vi.fn(async (arg: GenArg) => {
+    if (arg.type === 'magiclink') {
+      return { data: { properties: { action_link: 'https://auth.example/magic#t' } }, error: null };
+    }
+    switch (opts.signup ?? 'ok') {
+      case 'exists': return { data: null, error: { code: 'email_exists', message: 'already registered' } };
+      case 'weak': return { data: null, error: { code: 'weak_password', message: 'Password should be stronger' } };
+      case 'none': return { data: null, error: { code: 'validation_failed', message: 'Signup requires a valid password' } };
+      default: return { data: { properties: { action_link: 'https://auth.example/verify#t' } }, error: null };
+    }
+  });
+  const ctx = {
+    params: opts.params,
+    reqIp: '1.2.3.4',
+    checkRateLimit: vi.fn(async () => opts.rateOk ?? true),
+    sendCatalogEmail: send,
+    db: {
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: opts.profile ?? null }) }) }) }),
+      auth: { admin: { generateLink } },
+    },
+  };
+  return { ctx: ctx as never, send, generateLink };
+}
+
+describe('register_with_email', () => {
+  it('membuat tautan signup dan mengirim signup-verify lewat katalog', async () => {
+    const { ctx, send, generateLink } = makeCtx({
+      params: { email: ' Budi@Contoh.co.id ', password: 'rahasia1', data: { name: 'Budi Santoso', role: 'AGENT', phone: '0811' } },
+    });
+    const res = await handleSignupEmailAction('register_with_email', ctx);
+    expect(res?.body).toEqual({ data: { sent: true } });
+    const arg = generateLink.mock.calls[0][0] as GenArg;
+    expect(arg.type).toBe('signup');
+    expect(arg.email).toBe('budi@contoh.co.id');
+    expect(arg.password).toBe('rahasia1');
+    expect(arg.options?.data?.role).toBe('AGENT');
+    expect(arg.options?.redirectTo).toBe(signupRedirectFor('AGENT'));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'signup-verify', to: 'budi@contoh.co.id',
+      vars: expect.objectContaining({ nama: 'Budi', verify_url: 'https://auth.example/verify#t' }),
+    }));
+  });
+
+  it('email sudah terdaftar: respons sama, pemilik menerima tautan masuk', async () => {
+    const { ctx, send } = makeCtx({
+      params: { email: 'ada@contoh.co.id', password: 'rahasia1', data: { name: 'Ada' } },
+      signup: 'exists',
+    });
+    const res = await handleSignupEmailAction('register_with_email', ctx);
+    expect(res?.status).toBe(200);
+    expect(res?.body).toEqual({ data: { sent: true } });
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ key: 'login-magic-link', to: 'ada@contoh.co.id' }));
+  });
+
+  it('tidak pernah mengembalikan tautan ke pemanggil', async () => {
+    const { ctx } = makeCtx({ params: { email: 'a@contoh.co.id', password: 'rahasia1' } });
+    const res = await handleSignupEmailAction('register_with_email', ctx);
+    expect(JSON.stringify(res?.body)).not.toContain('auth.example');
+  });
+
+  it('kata sandi lemah ditolak dengan pesan yang jelas', async () => {
+    expect((await handleSignupEmailAction('register_with_email',
+      makeCtx({ params: { email: 'a@contoh.co.id', password: '123' } }).ctx))?.status).toBe(400);
+    const weak = await handleSignupEmailAction('register_with_email',
+      makeCtx({ params: { email: 'a@contoh.co.id', password: 'abcdef' }, signup: 'weak' }).ctx);
+    expect(weak?.status).toBe(400);
+  });
+
+  it('menolak email tidak valid atau domain uji, dan menghormati batas laju', async () => {
+    expect((await handleSignupEmailAction('register_with_email',
+      makeCtx({ params: { email: 'bukan-email', password: 'rahasia1' } }).ctx))?.status).toBe(400);
+    expect((await handleSignupEmailAction('register_with_email',
+      makeCtx({ params: { email: 'x@example.com', password: 'rahasia1' } }).ctx))?.status).toBe(400);
+    expect((await handleSignupEmailAction('register_with_email',
+      makeCtx({ params: { email: 'a@contoh.co.id', password: 'rahasia1' }, rateOk: false }).ctx))?.status).toBe(429);
+  });
+});
+
+describe('sanitizeSignupData', () => {
+  it('peran hanya CUSTOMER atau AGENT', () => {
+    expect(sanitizeSignupData({ role: 'MASTER_ADMIN' }).role).toBe('CUSTOMER');
+    expect(sanitizeSignupData({ role: 'insurance_admin' }).role).toBe('CUSTOMER');
+    expect(sanitizeSignupData({ role: 'agent' }).role).toBe('AGENT');
+  });
+
+  it('membuang kolom asing dan memotong panjang', () => {
+    const out = sanitizeSignupData({ name: 'x'.repeat(500), is_admin: true, ktp: '1'.repeat(40) });
+    expect(out.name).toHaveLength(120);
+    expect(out.ktp).toHaveLength(16);
+    expect(out).not.toHaveProperty('is_admin');
+  });
+});
+
+describe('resend_signup_verification', () => {
+  it('kirim ulang tanpa kata sandi, sehingga tidak membuat akun baru', async () => {
+    const { ctx, send, generateLink } = makeCtx({
+      params: { email: 'budi@contoh.co.id' },
+      profile: { name: 'Budi', role: 'AGENT' },
+    });
+    const res = await handleSignupEmailAction('resend_signup_verification', ctx);
+    expect(res?.body).toEqual({ data: { sent: true } });
+    const arg = generateLink.mock.calls[0][0] as GenArg;
+    expect(arg.type).toBe('signup');
+    expect(arg.password).toBeUndefined();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ key: 'signup-verify' }));
+  });
+
+  it('email tanpa akun menunggu verifikasi: respons sama, tidak ada surat', async () => {
+    const { ctx, send } = makeCtx({ params: { email: 'nobody@contoh.co.id' }, signup: 'none' });
+    const res = await handleSignupEmailAction('resend_signup_verification', ctx);
+    expect(res?.body).toEqual({ data: { sent: true } });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('aksi lain diteruskan', async () => {
+    expect(await handleSignupEmailAction('get_my_profile', makeCtx({ params: {} }).ctx)).toBeNull();
+  });
+});

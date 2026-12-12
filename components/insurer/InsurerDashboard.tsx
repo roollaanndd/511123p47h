@@ -139,7 +139,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
   const kpis: Array<{ label: string; value: number; dot: string; sub: string; tab: string }> = [
     { label: 'PENDING',    value: data.kpi.pending,      dot: 'bg-amber-500',   sub: 'butuh keputusan',  tab: 'orders:SUBMITTED' },
     { label: 'APPROVED',   value: data.kpi.approved,     dot: 'bg-emerald-500', sub: 'siap terbit polis', tab: 'orders:APPROVED' },
-    { label: 'PERLU INFO', value: data.kpi.request_info, dot: 'bg-blue-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
+    { label: 'PERLU INFO', value: data.kpi.request_info, dot: 'bg-lime-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
     { label: 'DECLINED',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
   ];
 

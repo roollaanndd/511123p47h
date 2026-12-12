@@ -26,6 +26,7 @@ const CATALOG_SENDERS = [
   'data-gateway/actions/agentPin.ts',
   'data-gateway/actions/insurerLogin.ts',
   'data-gateway/actions/orders.ts',
+  'data-gateway/actions/signupEmail.ts',
   'data-gateway/actions/welcome.ts',
   'insurer-reminder-cron/index.ts',
 ];
@@ -129,5 +130,33 @@ describe('reset kata sandi lewat Resend (v2.18.3)', () => {
     const admin = readFileSync(join(process.cwd(), 'components/admin/AdminLogin.tsx'), 'utf8');
     expect(admin).toContain("callPublicGateway('request_password_reset'");
     expect(admin).toContain('must_change_password');
+  });
+});
+
+describe('email daftar dan undangan lewat Resend (v2.18.6)', () => {
+  // Surat konfirmasi dan undangan bawaan Supabase memakai SMTP bawaan (tanpa
+  // SMTP kustom) dan tidak sampai. Semua jalur kini lewat gateway + Resend.
+  it('halaman daftar tidak memanggil signUp / resend Supabase', () => {
+    for (const f of ['components/AuthGate.tsx', 'components/agent/AgentOnboarding.tsx']) {
+      const src = readFileSync(join(process.cwd(), f), 'utf8');
+      expect(src, f).not.toMatch(/auth\s*\.signUp\(/);
+      expect(src, f).not.toMatch(/auth\s*\.resend\(/);
+      expect(src, f).toContain("callPublicGateway('register_with_email'");
+      expect(src, f).toContain("callPublicGateway('resend_signup_verification'");
+    }
+  });
+
+  it('tidak ada aksi gateway yang memakai inviteUserByEmail', () => {
+    for (const f of ['data-gateway/actions/admin.ts', 'data-gateway/actions/mitraAccounts.ts']) {
+      expect(readFn(f), f).not.toMatch(/inviteUserByEmail\(/);
+      expect(readFn(f), f).toContain('sendAccountInvite(');
+    }
+  });
+
+  it('aksi daftar publik terdaftar di gateway', () => {
+    const index = readFn('data-gateway/index.ts');
+    expect(index).toContain("'register_with_email'");
+    expect(index).toContain("'resend_signup_verification'");
+    expect(index).toContain('await handleSignupEmailAction(action, ctx) ??');
   });
 });
