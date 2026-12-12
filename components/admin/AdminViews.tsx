@@ -164,7 +164,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
                     <Field label="Kode Mitra" value={user.agent_code} mono />
                     <Field label="Kode Referral" value={user.referral_code} mono />
                     <Field label="Tier" value={user.tier ?? 'Standard'} />
-                    <Field label="Komisi Rate" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
+                    <Field label="Komisi cadangan (produk tanpa tarif)" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
                     <Field label="Target Bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
                     <Field label="Trust Score" value={user.trust_score != null ? String(user.trust_score) : null} />
                     {user.upline_id && <Field label="Upline ID" value={user.upline_id} mono />}
@@ -1652,9 +1652,11 @@ export const AgentManagementView = () => {
             ) : (
               <button
                 onClick={() => setEditRate(prev => ({ ...prev, [a.id]: String(rate) }))}
+                title="Komisi agen diambil dari tarif produk di menu Asuransi dan Konfigurasi Produk. Tarif cadangan ini hanya dipakai untuk produk yang belum punya tarif di sana (mis. PA, perjalanan)."
+                aria-label={`Tarif komisi cadangan ${(rate * 100).toFixed(0)}%. Dipakai hanya untuk produk tanpa tarif di menu Asuransi.`}
                 className="px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
               >
-                Rate: {(rate * 100).toFixed(0)}%
+                Cadangan: {(rate * 100).toFixed(0)}%
               </button>
             )}
           </div>
