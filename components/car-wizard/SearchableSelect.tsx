@@ -53,14 +53,14 @@ const SearchableSelect: React.FC<Props> = ({
         type="button"
         disabled={disabled}
         onClick={() => { if (!disabled) setOpen(prev => !prev); }}
-        className="w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm transition text-left flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full min-w-0 gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-3 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition text-left flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <span className={value ? 'text-slate-800 dark:text-white' : 'text-slate-400 dark:text-slate-500'}>
+        <span className={`truncate ${value ? 'text-neutral-900 dark:text-white' : 'text-neutral-400 dark:text-neutral-500'}`}>
           {value || placeholder}
         </span>
         <ChevronDown
           size={16}
-          className={`text-slate-400 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
+          className={`text-neutral-400 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
