@@ -143,13 +143,3 @@ jobs:
           path: screenshots/car-buy/
           if-no-files-found: ignore
           retention-days: 14
-      # TEMP (PR #475): cetak foto layar ke log agar bisa diambil tanpa unduhan artefak. Dihapus sebelum merge.
-      - name: Print journey screenshots (temp)
-        if: always()
-        run: |
-          for f in screenshots/car-buy/*.png; do
-            [ -f "$f" ] || continue
-            n=$(basename "$f" .png)
-            base64 -w 0 "$f" | fold -w 6000 | sed "s/^/SHOT:$n:/"
-            echo
-          done
