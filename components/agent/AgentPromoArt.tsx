@@ -63,9 +63,9 @@ export const PromoArtCar: React.FC = () => (
     <g style={float('4.2s')}>
       <path d="M186 98h108a9 9 0 0 0 9-9V74c0-9-7-14-16-16l-18-18c-4-4-8-6-13-6h-36c-6 0-11 3-14 7l-15 17c-9 2-15 8-15 16v14a9 9 0 0 0 9 9h1Z" fill="#FAFBFC" />
       <path d="M217 42h29l12 15h-54l13-15Z" fill="#8FE3BC" />
-      <circle cx="209" cy="98" r="12" fill="#0B1120" />
+      <circle cx="209" cy="98" r="12" fill="#141414" />
       <circle cx="209" cy="98" r="5" fill="#CBF3DF" />
-      <circle cx="275" cy="98" r="12" fill="#0B1120" />
+      <circle cx="275" cy="98" r="12" fill="#141414" />
       <circle cx="275" cy="98" r="5" fill="#CBF3DF" />
       <rect x="186" y="74" width="20" height="7" rx="3.5" fill="#FDE047" />
     </g>
@@ -88,7 +88,7 @@ export const PromoArtCommission: React.FC = () => (
     <g style={float('3.8s')}>
       <rect x="150" y="56" width="134" height="64" rx="16" fill="#FFFFFF" />
       <rect x="150" y="56" width="134" height="20" rx="16" fill="#FFE8C2" />
-      <rect x="166" y="88" width="58" height="12" rx="6" fill="#0B1120" />
+      <rect x="166" y="88" width="58" height="12" rx="6" fill="#141414" />
       <rect x="166" y="106" width="36" height="6" rx="3" fill="#C7A179" />
       <circle cx="258" cy="100" r="14" fill="#FDE047" />
       <text x="258" y="105" textAnchor="middle" fontSize="13" fontWeight="700" fill="#7A2E05">Rp</text>
@@ -108,7 +108,7 @@ export const PromoArtAi: React.FC = () => (
   <Canvas>
     <Backdrop id="ppa" from="#4B5262" to="#1F242D" />
     <g style={float('4s')}>
-      <rect x="168" y="22" width="80" height="100" rx="16" fill="#0B1120" />
+      <rect x="168" y="22" width="80" height="100" rx="16" fill="#141414" />
       <rect x="174" y="29" width="68" height="86" rx="11" fill="#FAFBFC" />
       <rect x="184" y="41" width="48" height="28" rx="7" fill="#ECEEF2" />
       <path d="M189 63l11-12 8 8 7-6 12 10H189Z" fill="#12161C" />
@@ -143,7 +143,7 @@ export const PromoArtSignup: React.FC = () => (
       <circle cx="176" cy="80" r="16" fill="#ECEEF2" />
       <circle cx="176" cy="74" r="6" fill="#0B6844" />
       <path d="M164 90c2-7 6-10 12-10s10 3 12 10h-24Z" fill="#0B6844" />
-      <rect x="200" y="66" width="52" height="7" rx="3.5" fill="#0B1120" />
+      <rect x="200" y="66" width="52" height="7" rx="3.5" fill="#141414" />
       <rect x="200" y="80" width="38" height="5" rx="2.5" fill="#C6CBD4" />
       <rect x="200" y="92" width="26" height="5" rx="2.5" fill="#DFE2E8" />
     </g>

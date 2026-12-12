@@ -93,7 +93,7 @@ const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
         {/* Header — the portal's dark hero gradient */}
         <div
           className="relative overflow-hidden px-5 pt-12 pb-4 flex items-center justify-between text-white"
-          style={{ background: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 60%, #0B5E3B 100%)' }}
+          style={{ background: 'linear-gradient(120deg, #141414 0%, #0E3B2E 60%, #0B5E3B 100%)' }}
         >
           <div aria-hidden className="absolute -top-10 -right-8 w-40 h-40 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(0,193,106,0.25), transparent 70%)' }} />
           <div className="relative z-10">

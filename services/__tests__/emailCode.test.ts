@@ -1,4 +1,4 @@
-// emailCode.test.ts — kode cadangan dari email (v2.21.0).
+// emailCode.test.ts — kode cadangan dari email (v2.22.0).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { verifyOtp } = vi.hoisted(() => ({ verifyOtp: vi.fn() }));

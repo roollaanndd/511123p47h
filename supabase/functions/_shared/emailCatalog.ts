@@ -61,7 +61,7 @@ export interface EmailTemplateDef {
   /** Variabel berisi URL tombol. Tanpa ini tidak ada tombol. */
   ctaUrlVar?: string;
   /**
-   * Kode cadangan untuk tautan (v2.21.0): dirender SETELAH tombol, untuk
+   * Kode cadangan untuk tautan (v2.22.0): dirender SETELAH tombol, untuk
    * email yang dibuka di perangkat lain. Kosong atau bukan angka → tidak tampil.
    */
   codeVar?: string;

@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-13 (v2.19.0 underwriting per asuransi + OONA)
+**Updated:** 2026-12-14 (v2.21.0 panduan desain dan polish semua apps)
+
+## 14 Des 2026 — v2.21.0 panduan desain dan polish
+
+- Acuan UI: `docs/DESIGN_SYSTEM.md` §12–§13. Penjaga `npm run check:design`; baseline di `scripts/design-polish-baseline.json` hanya boleh turun (`--update` setelah membersihkan).
+- Tailwind: blue/sky/cyan → jade, indigo/violet → plum, slate/gray/zinc → neutral, emerald → forest (hijau logo). Kode baru pakai token ds atau neutral/forest/jade langsung.
+- Maskot: `components/ui/Mascot.tsx`, `EmptyState` (prop `mascot`), SVG di `public/art/mascot/`, generator `scripts/art/build-brand-art.mjs`.
+- Sisa: teks di bawah 11px, emoji di UI, kelas abu lama (baseline 3.173 setelah v2.20.0), kunci GCP lama di riwayat git perlu dibatasi pemilik.
 
 ## 13 Des 2026 — v2.19.0 underwriting per asuransi + OONA
 

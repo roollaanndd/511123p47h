@@ -96,7 +96,7 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
 ### 5. OTP Email / Magic Link & Reset Password
 - Email dikirim gateway lewat Resend (`register_with_email`, `resend_signup_verification`,
   `request_email_login_link`, `request_password_reset`), bukan SMTP Supabase Auth.
-- v2.21.0: setiap email verifikasi, tautan masuk, dan atur ulang kata sandi membawa tautan
+- v2.22.0: setiap email verifikasi, tautan masuk, dan atur ulang kata sandi membawa tautan
   DAN kode cadangan (token GoTrue yang sama, sekali pakai). Layar "Cek email"
   (`components/shared/EmailCodeEntry.tsx`) memanggil `supabase.auth.verifyOtp`
   dengan type `signup` / `magiclink` / `recovery`, plus kirim ulang (jeda 60 detik)

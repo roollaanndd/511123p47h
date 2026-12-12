@@ -569,7 +569,7 @@ export const SecurityView = () => {
                           style={{
                             height: `${Math.max(pct, 2)}%`,
                             opacity: 0.15 + (i / 24) * 0.85,
-                            boxShadow: pct > 70 ? '0 0 15px rgba(16,185,129,0.3)' : 'none',
+                            boxShadow: pct > 70 ? '0 0 15px rgba(78,154,58,0.3)' : 'none',
                           }}
                           title={`${s.hour}:00 — ${s.count} sesi`}
                         />
@@ -1178,7 +1178,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5">
       <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={importing ? undefined : onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(15,23,42,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
+      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-3">
@@ -2431,7 +2431,7 @@ export const UserManagementView = () => {
                             <div
                               onClick={(e) => e.stopPropagation()}
                               role="menu"
-                              className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-ds-border bg-ds-card shadow-[0_20px_50px_-20px_rgba(15,23,42,0.5)] backdrop-blur-xl py-1 animate-fade-in"
+                              className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-ds-border bg-ds-card shadow-[0_20px_50px_-20px_rgba(28, 28, 28,0.5)] backdrop-blur-xl py-1 animate-fade-in"
                             >
                               <button
                                 role="menuitem"
@@ -2603,7 +2603,7 @@ const DialogShell: React.FC<{
         onClick={() => !busy && onClose()}
         className="absolute inset-0 animate-fade-in"
         style={{
-          background: 'linear-gradient(135deg, rgba(15,23,42,0.28) 0%, rgba(16,185,129,0.12) 100%)',
+          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(78,154,58,0.12) 100%)',
           backdropFilter: 'blur(14px) saturate(140%)',
           WebkitBackdropFilter: 'blur(14px) saturate(140%)',
         }}
@@ -2611,7 +2611,7 @@ const DialogShell: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(15,23,42,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
+        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">

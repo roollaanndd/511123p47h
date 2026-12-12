@@ -46,8 +46,8 @@ export const useWebsiteConfig = (sectionKey: string): SpWebsiteConfig | null => 
 // Setiap "Lihat Semua / Pelajari / Pelajari Teknologinya" dan tiap kata
 // beraksen di judul halaman marketing kena. #166534 memberi 6,73:1 pada hue
 // hijau yang sama.
-export const ACCENT = '#059669';            // SurePath emerald (dark mode)
-export const DAY_ACCENT = '#047857';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
+export const ACCENT = '#2B8040';            // SurePath emerald (dark mode)
+export const DAY_ACCENT = '#187038';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
 export const LP_GREEN = '#8DC63F'; // logo leaf green — hero accents on dark video
 
 // Mode-aware accent — use this everywhere a highlight/CTA must adapt to the mode.
@@ -58,9 +58,9 @@ export const useSiteTheme = (darkMode: boolean) => ({
   lpGreen:     LP_GREEN,
 
   // Text — warm stone tones in day, cool slate in night (all WCAG AA ≥ 4.5:1)
-  textMain:    darkMode ? '#f8fafc'                  : '#1c1917',
-  textMuted:   darkMode ? '#cbd5e1'                  : '#57534e',
-  textSubtle:  darkMode ? '#94a3b8'                  : '#57534e',
+  textMain:    darkMode ? '#fafafa'                  : '#1c1917',
+  textMuted:   darkMode ? '#d4d4d4'                  : '#57534e',
+  textSubtle:  darkMode ? '#a3a3a3'                  : '#57534e',
 
   // Cards — warm pearl surfaces with a soft warm shadow in day
   cardBg:      darkMode ? 'hsl(215 28% 17%)'         : '#ffffff',
@@ -76,20 +76,20 @@ export const useSiteTheme = (darkMode: boolean) => ({
 
   // Semi-transparent section backgrounds for pages with a fixed video background
   // (allow ~12–18% of the underlying video to show through)
-  videoBg1:    darkMode ? 'rgba(15,23,42,0.84)'       : 'rgba(250,248,245,0.90)',
+  videoBg1:    darkMode ? 'rgba(28, 28, 28,0.84)'       : 'rgba(250,248,245,0.90)',
   videoBg2:    darkMode ? 'rgba(18,26,44,0.82)'       : 'rgba(255,255,255,0.88)',
   videoBg3:    darkMode ? 'rgba(22,30,50,0.84)'       : 'rgba(245,242,237,0.90)',
 
   // Nav — warm translucent white in day
-  navBg:          darkMode ? 'rgba(15,23,42,0.92)'   : 'rgba(250,248,245,0.92)',
+  navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(250,248,245,0.92)',
   navBorder:      darkMode ? 'rgba(255,255,255,0.06)': 'rgba(28,25,23,0.07)',
   navBtnBg:       darkMode ? 'hsl(215 28% 20%)'      : '#f0ece4',
-  navBtnColor:    darkMode ? '#f8fafc'                : '#44403c',
+  navBtnColor:    darkMode ? '#fafafa'                : '#44403c',
   mobilMenuBg:    darkMode ? 'hsl(222 47% 11%)'      : '#faf8f5',
   mobileMenuBorder: darkMode ? 'hsl(215 28% 24%)'    : '#ece9e3',
 
   // Footer always dark navy
-  footerBg:    '#0f172a',
+  footerBg:    '#171717',
 });
 
 export type SiteTheme = ReturnType<typeof useSiteTheme>;
@@ -394,7 +394,7 @@ const IconVehicle: React.FC<{ color?: string; size?: number; className?: string 
     <path d="M33.5 14.5 L34 16 L35.5 16 L34.3 17 L34.8 18.5 L33.5 17.5 L32.2 18.5 L32.7 17 L31.5 16 L33 16 Z" fill={color}/>
   </svg>
 );
-const IconTravel: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#3b82f6', size = 28, className }) => (
+const IconTravel: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#1f8f80', size = 28, className }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="20" cy="21" r="13" stroke={color} strokeWidth="1.6" fill={`${color}10`}/>
     <path d="M14 21 Q20 13 26 21 Q20 29 14 21" stroke={color} strokeWidth="1.2" fill="none" opacity="0.6"/>
@@ -432,7 +432,7 @@ const IconHealth: React.FC<{ color?: string; size?: number; className?: string }
   </svg>
 );
 
-const IconClimate: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#0891b2', size = 28, className }) => (
+const IconClimate: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#14776b', size = 28, className }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M11 20 Q6 20 6 15.5 Q6 11 10.5 11 Q11.5 6 16.5 6 Q21.5 6 22.5 10.5 Q27 9.5 29.5 12.5 Q34 13 34 17 Q34 20 30 20 Z" stroke={color} strokeWidth="1.5" fill={`${color}15`} strokeLinejoin="round"/>
     <path d="M13 24 L11 29 M20 24 L18 29 M27 24 L25 29" stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity="0.75"/>
@@ -453,17 +453,17 @@ export interface SiteProduct {
 
 export const PRODUCTS: SiteProduct[] = [
   { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#16a34a', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#2563eb', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu' },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#14776b', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu' },
   { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#7c3aed', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup' },
   { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#d97706', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan' },
   { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#dc2626', desc: 'Akses layanan kesehatan terbaik tanpa khawatir biaya' },
-  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#0891b2', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
+  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#14776b', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
 // ─── Promo banners ────────────────────────────────────────────────────────────
 const BANNERS = [
-  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #064e3b 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
-  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', accent: '#818cf8', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#a5b4fc' },
+  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #0f4724 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
+  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #36224c 100%)', accent: '#9a70c4', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#b898d8' },
   { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)', accent: '#c084fc', badgeBg: 'rgba(192,132,252,0.15)', badgeColor: '#e879f9' },
 ];
 
@@ -525,7 +525,7 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
 export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }> = ({ onDismiss, onInstall }) => (
   <div className="fixed bottom-0 left-0 right-0 z-[200] p-4 animate-banner">
     <div className="max-w-md mx-auto rounded-3xl border border-white/10 backdrop-blur-xl overflow-hidden"
-      style={{ background: 'rgba(15,23,42,0.97)', boxShadow: '0 -8px 60px rgba(22,163,74,0.15)' }}>
+      style={{ background: 'rgba(28, 28, 28,0.97)', boxShadow: '0 -8px 60px rgba(22,163,74,0.15)' }}>
       <div className="relative p-5 flex items-center gap-4">
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 animate-glow"
           style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)' }}>

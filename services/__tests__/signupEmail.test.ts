@@ -139,7 +139,7 @@ describe('resend_signup_verification', () => {
   });
 });
 
-// v2.21.0 — kode cadangan di email yang sama dengan tautan.
+// v2.22.0 — kode cadangan di email yang sama dengan tautan.
 describe('kode cadangan', () => {
   it('kode dari GoTrue ikut di email verifikasi, tidak pernah di respons', async () => {
     const { ctx, send } = makeCtx({ params: { email: 'k@contoh.co.id', password: 'rahasia1' }, otp: '482915' });

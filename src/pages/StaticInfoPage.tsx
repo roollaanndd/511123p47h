@@ -4,6 +4,7 @@ import {
   Lock, ScrollText, Shield, ArrowRight, Sparkles,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
+import { Mascot } from '../../components/ui/Mascot';
 import { SitePageProps, useSiteTheme, Reveal3D, use3DTilt, SectionLabel } from './site/siteKit';
 import { Language } from '../../types';
 import { STATIC_CONTENT, Loc } from './staticPagesContent';
@@ -15,13 +16,13 @@ interface Props extends SitePageProps {
 type Meta = { Icon: React.FC<{ size?: number; style?: React.CSSProperties }>; color: string; color2: string; label: Loc };
 
 const META: Record<string, Meta> = {
-  careers:     { Icon: Briefcase,  color: '#2563eb', color2: '#7c3aed', label: ['Karir', 'Careers'] },
+  careers:     { Icon: Briefcase,  color: '#14776b', color2: '#7c3aed', label: ['Karir', 'Careers'] },
   agents:      { Icon: Award,      color: '#d97706', color2: '#dc2626', label: ['Program Mitra', 'Partner Program'] },
-  partnership: { Icon: Handshake,  color: '#0891b2', color2: '#2563eb', label: ['Kemitraan', 'Partnership'] },
-  privacy:     { Icon: Lock,       color: '#64748b', color2: '#0891b2', label: ['Legal', 'Legal'] },
-  terms:       { Icon: ScrollText, color: '#64748b', color2: '#7c3aed', label: ['Legal', 'Legal'] },
-  security:    { Icon: Shield,     color: '#16a34a', color2: '#0891b2', label: ['Keamanan', 'Security'] },
-  cookie:      { Icon: Shield,     color: '#64748b', color2: '#d97706', label: ['Legal', 'Legal'] },
+  partnership: { Icon: Handshake,  color: '#14776b', color2: '#3fa898', label: ['Kemitraan', 'Partnership'] },
+  privacy:     { Icon: Lock,       color: '#737373', color2: '#14776b', label: ['Legal', 'Legal'] },
+  terms:       { Icon: ScrollText, color: '#737373', color2: '#7c3aed', label: ['Legal', 'Legal'] },
+  security:    { Icon: Shield,     color: '#16a34a', color2: '#14776b', label: ['Keamanan', 'Security'] },
+  cookie:      { Icon: Shield,     color: '#737373', color2: '#d97706', label: ['Legal', 'Legal'] },
 };
 
 // ── Scroll progress bar — thin accent line that fills as you read ─────────────
@@ -66,9 +67,10 @@ const StaticInfoPage: React.FC<Props> = (props) => {
     return (
       <SiteLayout {...props} bgVideo="/bg1.mp4">
         <div className="min-h-[60vh] flex items-center justify-center">
-          <div className="text-center">
-            <p className="mb-4" style={{ color: th.textMain }}>{isEN ? 'Page not found.' : 'Halaman tidak ditemukan.'}</p>
-            <button onClick={() => navigate('/')} className="text-sm font-bold" style={{ color: th.accent }}>
+          <div className="text-center flex flex-col items-center">
+            <Mascot pose="search" size={120} className="mb-3" />
+            <p className="mb-4 font-semibold" style={{ color: th.textMain }}>{isEN ? 'Page not found.' : 'Halaman tidak ditemukan.'}</p>
+            <button onClick={() => navigate('/')} className="text-sm font-bold whitespace-nowrap" style={{ color: th.accent }}>
               ← {isEN ? 'Back to Home' : 'Kembali ke Beranda'}
             </button>
           </div>

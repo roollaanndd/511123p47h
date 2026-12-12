@@ -183,7 +183,7 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
     setForgot('sent');
   };
 
-  /** Kirim ulang tautan + kode atur ulang (v2.21.0); batas per email tetap dijaga server. */
+  /** Kirim ulang tautan + kode atur ulang (v2.22.0); batas per email tetap dijaga server. */
   const resendForgot = async (): Promise<string | null> => {
     const { error: e3 } = await callPublicGateway('request_password_reset', { email: email.trim().toLowerCase() });
     return e3 ?? null;
@@ -255,7 +255,7 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
                 kata sandi baru sudah kami kirim dari security@myinsurepath.com. Cek juga folder Spam atau Promosi.
               </p>
             </div>
-            {/* v2.21.0 — kode cadangan: email dibuka di perangkat lain */}
+            {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
             <EmailCodeEntry
               email={email.trim().toLowerCase()}
               type="recovery"

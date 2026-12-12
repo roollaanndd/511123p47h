@@ -73,7 +73,7 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="Premi Dibayar" value={stats ? formatIDRCompact(stats.totalPremiumPaid) : '—'} sublabel="Akumulasi terbayar" iconId="payments" accent="#22C55E" />
-          <KpiCard label="Premi Diterbitkan" value={stats ? formatIDRCompact(stats.totalPremiumIssued) : '—'} sublabel="Nilai polis terbit" iconId="policy_orders" accent="#3B82F6" />
+          <KpiCard label="Premi Diterbitkan" value={stats ? formatIDRCompact(stats.totalPremiumIssued) : '—'} sublabel="Nilai polis terbit" iconId="policy_orders" accent="#1F8F80" />
           <KpiCard label="Komisi Tertunda" value={stats ? formatIDRCompact(stats.pendingCommissions) : '—'} sublabel="Menunggu cairkan" iconId="commission" accent="#F59E0B" />
           <KpiCard label="Penarikan Pending" value={withdrawals.length} sublabel="Butuh persetujuan" iconId="withdrawals" accent="#EF4444" />
         </div>

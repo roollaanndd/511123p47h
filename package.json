@@ -10,7 +10,7 @@
     "build": "npm run seo:sitemap && vite build && npm run seo:prerender && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=build-server/server.cjs && npm run check:dist",
     "start": "node build-server/server.cjs",
     "preview": "vite preview",
-    "lint": "node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && tsc --noEmit && eslint . && vitest run",
+    "lint": "node scripts/check-design-polish.mjs && node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && tsc --noEmit && eslint . && vitest run",
     "lint:fix": "eslint . --fix",
     "lint:ts": "tsc --noEmit",
     "lint:es": "eslint .",
@@ -23,7 +23,8 @@
     "check:dist": "node scripts/check-dist-clean.mjs",
     "check:android": "node scripts/sync-android-version.mjs --check",
     "sync:android": "node scripts/sync-android-version.mjs",
-    "build:android": "node scripts/sync-android-version.mjs && npm run build && npx cap sync android"
+    "build:android": "node scripts/sync-android-version.mjs && npm run build && npx cap sync android",
+    "check:design": "node scripts/check-design-polish.mjs --verbose"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.3",

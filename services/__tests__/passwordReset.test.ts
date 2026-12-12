@@ -56,7 +56,7 @@ describe('request_password_reset', () => {
   });
 });
 
-// v2.21.0 — kode cadangan ikut di email yang sama dengan tautan.
+// v2.22.0 — kode cadangan ikut di email yang sama dengan tautan.
 describe('kode cadangan', () => {
   it('atur ulang kata sandi membawa kode, respons tidak', async () => {
     const { ctx, send } = makeCtx({ email: 'a@b.co', otp: '112233' });

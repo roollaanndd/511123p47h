@@ -1,4 +1,4 @@
-// emailCode.ts — verifikasi kode cadangan dari email (v2.21.0).
+// emailCode.ts — verifikasi kode cadangan dari email (v2.22.0).
 //
 // Email verifikasi, tautan masuk dan atur ulang kata sandi membawa tautan
 // DAN kode. Keduanya token GoTrue yang sama (generateLink → email_otp), jadi:

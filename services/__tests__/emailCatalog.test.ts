@@ -94,7 +94,7 @@ describe('keamanan render', () => {
   });
 });
 
-describe('kode cadangan (v2.21.0)', () => {
+describe('kode cadangan (v2.22.0)', () => {
   it('kode tampil sesudah tombol, di HTML dan teks', () => {
     const def = get('signup-verify');
     const r = renderCatalogEmail(def, undefined, { nama: 'Rina', email: 'r@contoh.co.id', verify_url: 'https://auth.example/v', kode: '482915' });

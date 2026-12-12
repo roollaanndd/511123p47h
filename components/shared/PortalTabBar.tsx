@@ -40,7 +40,7 @@ export interface PortalTabBarProps {
   variant?: 'raised' | 'flat';
 }
 
-const GREEN_GRADIENT = 'linear-gradient(135deg, #00C16A, #047857)';
+const GREEN_GRADIENT = 'linear-gradient(135deg, #00C16A, #187038)';
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2 focus-visible:ring-offset-ds-card';
 
 const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, modernIcons = false, lockedIds, lockedHint, variant = 'raised' }) => (

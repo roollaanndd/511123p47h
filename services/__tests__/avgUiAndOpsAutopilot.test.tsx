@@ -80,7 +80,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     expect(customerPortal).not.toContain('bg-[#092E2A]');
 
     const stepShell = readRepo('components/shared/StepFlowShell.tsx');
-    expect(stepShell).toContain('from-[#00C46C] to-[#059669]');
+    expect(stepShell).toContain('from-[#00C46C] to-[#2B8040]');
   });
 });
 

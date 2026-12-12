@@ -33,7 +33,7 @@ const EMPTY: EditState = {
   code: '', name: '', description: '', loading_rate: '0',
   benefits: '', pros: '', cons: '',
   is_active: true, sort_order: '0',
-  accent_color: '#475569', icon: 'sparkles', featured: false,
+  accent_color: '#525252', icon: 'sparkles', featured: false,
 };
 
 function toEditState(p: SpB2BPlan): EditState {
@@ -45,7 +45,7 @@ function toEditState(p: SpB2BPlan): EditState {
     cons: (p.cons ?? []).join('\n'),
     is_active: p.is_active,
     sort_order: String(p.sort_order ?? 0),
-    accent_color: p.accent_color ?? '#475569',
+    accent_color: p.accent_color ?? '#525252',
     icon: p.icon ?? 'sparkles',
     featured: p.featured ?? false,
   };
@@ -231,7 +231,7 @@ const B2BPlansAdmin: React.FC = () => {
                   <input
                     type="color"
                     aria-label="Warna aksen kartu"
-                    value={/^#[0-9a-fA-F]{6}$/.test(edit.accent_color) ? edit.accent_color : '#475569'}
+                    value={/^#[0-9a-fA-F]{6}$/.test(edit.accent_color) ? edit.accent_color : '#525252'}
                     onChange={e => setEdit({ ...edit, accent_color: e.target.value.toUpperCase() })}
                     className="h-9 w-12 flex-shrink-0 rounded-lg border border-ds-border bg-white dark:bg-ds-card p-0.5 cursor-pointer"
                   />
@@ -239,7 +239,7 @@ const B2BPlansAdmin: React.FC = () => {
                     className="w-full bg-white dark:bg-ds-card border border-ds-border rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-emerald-500/50 uppercase"
                     value={edit.accent_color}
                     onChange={e => setEdit({ ...edit, accent_color: e.target.value.toUpperCase().slice(0, 7) })}
-                    placeholder="#475569"
+                    placeholder="#525252"
                     maxLength={7}
                   />
                 </div>

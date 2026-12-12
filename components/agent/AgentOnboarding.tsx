@@ -60,7 +60,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
   // Without a resend path, an agent whose confirmation mail lands in spam
   // is stuck: they cannot sign in and cannot re-register the same address.
   // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
-  // v2.21.0 — jeda 60 detik ada di EmailCodeEntry; batas per email/IP di server.
+  // v2.22.0 — jeda 60 detik ada di EmailCodeEntry; batas per email/IP di server.
   const handleResend = async (): Promise<string | null> => {
     if (!email) return null;
     const { error: resendErr } = await callPublicGateway('resend_signup_verification', { email: email.trim(), role: 'AGENT' })
@@ -212,12 +212,12 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
               <p className="text-xl font-black text-slate-900">
                 {t('Check Your Email', 'Cek Email Kamu')}
               </p>
-              <p className="mx-auto mb-2 max-w-xs text-sm leading-relaxed text-slate-600">
+              <p className="mx-auto mb-2 max-w-xs text-sm leading-relaxed text-neutral-600">
                 {t('We sent a confirmation link and code to ', 'Kami kirim tautan dan kode konfirmasi ke ')}
                 <span className="font-bold text-slate-900">{email}</span>
                 {t('. Click the link, or enter the code below to activate your partner account.', '. Klik tautannya, atau masukkan kodenya di bawah untuk mengaktifkan akun mitra Anda.')}
               </p>
-              {/* v2.21.0 — kode cadangan: email dibuka di perangkat lain.
+              {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain.
                   Sesi baru ditangani onAuthStateChange di AuthGate (SIGNED_IN). */}
               <div className="text-left">
                 <EmailCodeEntry
@@ -231,7 +231,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
               <button
                 type="button"
                 onClick={onBack}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition hover:bg-slate-50 motion-reduce:transition-none"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 text-xs font-bold text-neutral-600 transition hover:bg-neutral-50 motion-reduce:transition-none"
               >
                 {t('Back to Login', 'Kembali ke Login')}
               </button>

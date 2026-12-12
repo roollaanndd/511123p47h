@@ -752,7 +752,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 <a
                   href={safeInvoiceHref} target="_blank" rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-black uppercase tracking-widest text-white transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97]"
-                  style={{ background: 'linear-gradient(115deg, #059669 0%, #10b981 100%)' }}
+                  style={{ background: 'linear-gradient(115deg, #2B8040 0%, #4e9a3a 100%)' }}
                 >
                   {t('Pay Now', 'Bayar Sekarang')} <ExternalLink size={14} />
                 </a>

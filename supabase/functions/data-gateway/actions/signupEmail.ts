@@ -21,7 +21,7 @@
 //    Email yang sudah terkonfirmasi menerima tautan MASUK (ke pemiliknya
 //    sendiri), bukan pesan "sudah terdaftar" di layar.
 //  - Tautan tidak pernah dikembalikan ke pemanggil publik.
-//  - v2.21.0: email juga membawa kode cadangan (`kode`, dari `email_otp` hasil
+//  - v2.22.0: email juga membawa kode cadangan (`kode`, dari `email_otp` hasil
 //    generateLink yang sama) untuk dibuka di perangkat lain. Kode = token yang
 //    sama dengan tautan: sekali pakai, masa berlaku sama, dan tidak pernah
 //    dikembalikan ke pemanggil. Undangan akun tidak membawa kode.
@@ -129,7 +129,7 @@ async function sendVerify(ctx: GatewayContext, email: string, name: string, link
   if (!ctx.sendCatalogEmail) { console.error('[signup] email belum dikonfigurasi'); return; }
   const res = await ctx.sendCatalogEmail({
     key: 'signup-verify', to: email,
-    // v2.21.0: kode cadangan untuk email yang dibuka di perangkat lain.
+    // v2.22.0: kode cadangan untuk email yang dibuka di perangkat lain.
     vars: { nama: firstName(name), verify_url: link, email, ...(otp ? { kode: otp } : {}) },
   });
   if (!res.ok) console.error('[signup] kirim verifikasi gagal');

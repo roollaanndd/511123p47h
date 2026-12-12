@@ -80,7 +80,7 @@ const TASK_META: Record<DashboardTask['kind'], { iconId: string; className: stri
 
 // Palet produk: lime sebagai aksen pertama (sesuai brief, dipakai hemat),
 // sisanya dari token semantik yang sudah ada — bukan palet baru.
-const PRODUCT_COLORS = ['#076653', '#3B82F6', '#F59E0B', '#8B5CF6', '#94A3B8'];
+const PRODUCT_COLORS = ['#076653', '#1F8F80', '#F59E0B', '#8B5CF6', '#A3A3A3'];
 
 const DAY_MS = 86_400_000;
 
@@ -115,7 +115,7 @@ const AdmChartTooltip: React.FC<{
 
   return (
     <div
-      className="pointer-events-none rounded-xl bg-ds-card border border-ds-border shadow-[0_8px_24px_-12px_rgba(15,23,42,0.25)] px-3 py-2"
+      className="pointer-events-none rounded-xl bg-ds-card border border-ds-border shadow-[0_8px_24px_-12px_rgba(28, 28, 28,0.25)] px-3 py-2"
       style={{
         animation: 'adm-fade-up .18s cubic-bezier(.2,.8,.2,1) both',
         borderLeft: `3px solid ${accent}`,

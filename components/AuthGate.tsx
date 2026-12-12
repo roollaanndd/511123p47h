@@ -63,7 +63,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   // Prevents double-resolution when both direct call and onAuthStateChange fire
   const resolvedRef = useRef(false);
-  // v2.21.0 — mode terkini untuk listener auth (closure-nya dibuat sekali).
+  // v2.22.0 — mode terkini untuk listener auth (closure-nya dibuat sekali).
   // Kode atur-ulang di layar FORGOT_SENT harus berakhir di formulir kata
   // sandi baru, tidak pernah langsung masuk aplikasi.
   const modeRef = useRef<AuthMode>(initialMode as AuthMode);
@@ -379,7 +379,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   // ── Resend confirmation email ─────────────────────────────────────────────
   // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
-  // v2.21.0 — jeda 60 detik di EmailCodeEntry; galat (mis. batas per jam)
+  // v2.22.0 — jeda 60 detik di EmailCodeEntry; galat (mis. batas per jam)
   // dikembalikan supaya tampil di layar, bukan ditelan.
   const handleResend = async (): Promise<string | null> => {
     if (!formData.email) return t('Enter your email first.', 'Masukkan email dulu.');

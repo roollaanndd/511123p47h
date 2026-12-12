@@ -1,5 +1,5 @@
 // EmailCodeEntry — kolom kode cadangan dari email + kirim ulang + ganti email
-// (v2.21.0). Dipakai di layar "Cek email" Nasabah, Mitra, tautan masuk, dan
+// (v2.22.0). Dipakai di layar "Cek email" Nasabah, Mitra, tautan masuk, dan
 // lupa kata sandi (AuthGate, AgentOnboarding, AdminLogin), supaya akun tetap
 // bisa aktif walau email dibuka di perangkat lain.
 //
@@ -86,7 +86,7 @@ const EmailCodeEntry: React.FC<Props> = ({
   return (
     <div className="space-y-3 text-left">
       <form onSubmit={submit} className="space-y-3" noValidate>
-        <label htmlFor={inputId} className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500">
+        <label htmlFor={inputId} className="block text-2xs font-black uppercase tracking-[0.16em] text-neutral-500">
           {t('Code from the email', 'Kode dari email')}
         </label>
         <div className="relative">
@@ -105,7 +105,7 @@ const EmailCodeEntry: React.FC<Props> = ({
             className={`${LOGIN_INPUT_CLS} pl-11 pr-4 font-mono tracking-[0.4em]`}
           />
         </div>
-        <p id={hintId} className="text-xs text-slate-500 leading-relaxed">
+        <p id={hintId} className="text-xs text-neutral-500 leading-relaxed">
           {t(
             'Opened the email on another device? Type the code here. The button in the email works too.',
             'Email dibuka di perangkat lain? Ketik kodenya di sini. Tombol di email juga tetap bisa dipakai.',
@@ -128,7 +128,7 @@ const EmailCodeEntry: React.FC<Props> = ({
         type="button"
         onClick={() => void resend()}
         disabled={sending || cooldown > 0}
-        className="adm-press w-full h-11 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 hover:border-ds-admin-forest hover:text-ds-admin-forest disabled:opacity-50 disabled:hover:border-slate-200 disabled:hover:text-slate-600"
+        className="adm-press w-full h-11 rounded-2xl border border-neutral-200 text-xs font-bold text-neutral-600 flex items-center justify-center gap-2 hover:border-ds-admin-forest hover:text-ds-admin-forest disabled:opacity-50 disabled:hover:border-neutral-200 disabled:hover:text-neutral-600"
       >
         <RefreshCw size={13} className={sending ? 'animate-spin' : ''} aria-hidden />
         {cooldown > 0
@@ -139,7 +139,7 @@ const EmailCodeEntry: React.FC<Props> = ({
         <button
           type="button"
           onClick={onChangeEmail}
-          className="w-full text-xs font-bold text-slate-500 hover:text-ds-admin-forest"
+          className="w-full text-xs font-bold text-neutral-500 hover:text-ds-admin-forest"
         >
           {t('Wrong email? Change it', 'Salah email? Ganti email')}
         </button>
