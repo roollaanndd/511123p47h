@@ -63,7 +63,7 @@ export const TIER_COLOR: Record<RenewalTier, string> = {
   EXPIRED: '#EF4444',
   CRITICAL: '#F59E0B',
   SOON: '#1F8F80',
-  HEALTHY: '#10B981',
+  HEALTHY: '#4E9A3A',
 };
 
 /** Build the renewal queue: active (ISSUED) policies that actually end, most

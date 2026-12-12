@@ -45,8 +45,8 @@ export const ArtProtection = () => (
     {/* Floating elevated white product tiles */}
     <g style={anim('oa-float', '3s', '0.35s')} filter="url(#oa-card)">
       <rect x="34" y="192" width="66" height="48" rx="16" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
-      <rect x="44" y="201" width="46" height="30" rx="10" fill="#ECFDF5" />
-      <path d="M53 221h28M56 215l4-6h14l4 6" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="44" y="201" width="46" height="30" rx="10" fill="#F2F8EE" />
+      <path d="M53 221h28M56 215l4-6h14l4 6" stroke="#2B8040" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="58" cy="222" r="2.8" fill="#171717" />
       <circle cx="76" cy="222" r="2.8" fill="#171717" />
     </g>
@@ -67,17 +67,17 @@ export const ArtProtection = () => (
 
     {/* OJK Verified floating pill */}
     <g style={anim('oa-pop', '2.8s', '0.5s')} filter="url(#oa-card)">
-      <rect x="184" y="48" width="78" height="28" rx="14" fill="#FFFFFF" stroke="#A7F3D0" strokeWidth="1.2" />
+      <rect x="184" y="48" width="78" height="28" rx="14" fill="#FFFFFF" stroke="#C3E2AC" strokeWidth="1.2" />
       <circle cx="198" cy="62" r="5" fill="#00C16A" />
-      <text x="229" y="66" textAnchor="middle" fontSize="10" fontWeight="800" fill="#065F46" fontFamily="Sora, sans-serif">TARIF OJK</text>
+      <text x="229" y="66" textAnchor="middle" fontSize="10" fontWeight="800" fill="#135A2D" fontFamily="Sora, sans-serif">TARIF OJK</text>
     </g>
 
     <defs>
       <linearGradient id="oa-g1" x1="98" y1="58" x2="202" y2="187">
-        <stop stopColor="#00C46C" /><stop offset="1" stopColor="#059669" />
+        <stop stopColor="#00C46C" /><stop offset="1" stopColor="#2B8040" />
       </linearGradient>
       <filter id="oa-shadow" x="60" y="38" width="180" height="190" filterUnits="userSpaceOnUse">
-        <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#059669" floodOpacity="0.24" />
+        <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#2B8040" floodOpacity="0.24" />
       </filter>
       <filter id="oa-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
         <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#171717" floodOpacity="0.09" />
@@ -110,13 +110,13 @@ export const ArtClaim = () => (
     {/* Elevated white smartphone with emerald viewfinder */}
     <g style={anim('oa-float', '3.2s', '0.3s')} filter="url(#oac-card)">
       <rect x="190" y="54" width="68" height="118" rx="18" fill="#171717" />
-      <rect x="196" y="64" width="56" height="86" rx="11" fill="#ECFDF5" />
+      <rect x="196" y="64" width="56" height="86" rx="11" fill="#F2F8EE" />
       <circle cx="224" cy="160" r="4.5" fill="#404040" />
       {/* Viewfinder corners */}
       <path d="M204 76h10M204 76v10M244 76h-10M244 76v10M204 138h10M204 138v-10M244 138h-10M244 138v-10"
-        stroke="#059669" strokeWidth="3" strokeLinecap="round" />
+        stroke="#2B8040" strokeWidth="3" strokeLinecap="round" />
       <circle cx="224" cy="107" r="13" fill="#FFFFFF" stroke="#00C16A" strokeWidth="3" style={anim('oa-pop', '2.1s')} />
-      <path d="M219 107l3.5 3.5 6.5-7" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M219 107l3.5 3.5 6.5-7" stroke="#2B8040" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
     </g>
 
     {/* AI Scan beam */}
@@ -125,15 +125,15 @@ export const ArtClaim = () => (
     {/* Floating AI instant score pill */}
     <g style={anim('oa-float', '2.8s', '0.6s')} filter="url(#oac-card)">
       <rect x="46" y="70" width="110" height="36" rx="14" fill="#FFFFFF" stroke="#E5E5E5" strokeWidth="1.2" />
-      <circle cx="66" cy="88" r="10" fill="#ECFDF5" />
+      <circle cx="66" cy="88" r="10" fill="#F2F8EE" />
       <path d="M62 88l3 3 5-5.5" stroke="#00C16A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       <text x="112" y="85" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#171717" fontFamily="Sora, sans-serif">AI Vision Scan</text>
-      <text x="112" y="97" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#059669" fontFamily="Sora, sans-serif">Estimasi &lt; 30 dtk</text>
+      <text x="112" y="97" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#2B8040" fontFamily="Sora, sans-serif">Estimasi &lt; 30 dtk</text>
     </g>
 
     <defs>
       <linearGradient id="oa-g2" x1="44" y1="130" x2="196" y2="198">
-        <stop stopColor="#10B981" /><stop offset="1" stopColor="#047857" />
+        <stop stopColor="#4E9A3A" /><stop offset="1" stopColor="#187038" />
       </linearGradient>
       <filter id="oac-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
         <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#171717" floodOpacity="0.1" />
@@ -159,9 +159,9 @@ export const ArtSupport = () => (
       <path d="M182 136c0 11-12 18-22 18" stroke="#171717" strokeWidth="4.5" strokeLinecap="round" />
       <circle cx="158" cy="154" r="4.5" fill="#00C16A" />
       {/* Smile */}
-      <circle cx="140" cy="122" r="3.6" fill="#064E3B" />
-      <circle cx="160" cy="122" r="3.6" fill="#064E3B" />
-      <path d="M141 134q9 7 18 0" stroke="#064E3B" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="140" cy="122" r="3.6" fill="#0F4724" />
+      <circle cx="160" cy="122" r="3.6" fill="#0F4724" />
+      <path d="M141 134q9 7 18 0" stroke="#0F4724" strokeWidth="3.4" strokeLinecap="round" />
     </g>
 
     {/* Chat bubble left */}
@@ -175,15 +175,15 @@ export const ArtSupport = () => (
 
     {/* 24/7 Live Care badge right */}
     <g style={anim('oa-float', '3.3s', '0.85s')} filter="url(#oas-card)">
-      <rect x="188" y="54" width="82" height="44" rx="16" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="1.2" />
+      <rect x="188" y="54" width="82" height="44" rx="16" fill="#F2F8EE" stroke="#C3E2AC" strokeWidth="1.2" />
       <path d="M210 72c-3.5-4.5-10-1.8-10 3.5 0 4.5 6 8 10 11 4-3 10-6.5 10-11 0-5.3-6.5-8-10-3.5z" fill="#00C16A" style={anim('oa-pop', '2.2s')} />
-      <text x="244" y="75" textAnchor="middle" fontSize="11" fontWeight="900" fill="#065F46" fontFamily="Sora, sans-serif">24/7</text>
-      <text x="244" y="88" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#059669" fontFamily="Sora, sans-serif">Pathy AI</text>
+      <text x="244" y="75" textAnchor="middle" fontSize="11" fontWeight="900" fill="#135A2D" fontFamily="Sora, sans-serif">24/7</text>
+      <text x="244" y="88" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#2B8040" fontFamily="Sora, sans-serif">Pathy AI</text>
     </g>
 
     <defs>
       <linearGradient id="oa-g3" x1="100" y1="90" x2="200" y2="222">
-        <stop stopColor="#6EE7B7" /><stop offset="1" stopColor="#10B981" />
+        <stop stopColor="#9FCF78" /><stop offset="1" stopColor="#4E9A3A" />
       </linearGradient>
       <filter id="oas-card" x="0" y="0" width="300" height="300" filterUnits="userSpaceOnUse">
         <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#171717" floodOpacity="0.09" />

@@ -388,7 +388,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                           <div className="relative w-24 h-24 flex items-center justify-center">
                              <svg className="w-full h-full transform -rotate-90">
                                 <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-gray-100 dark:text-gray-800"/>
-                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-rose-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#10b981]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
+                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-rose-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#4e9a3a]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
                              </svg>
                              <span className={`absolute text-3xl font-black ${survey.verdict === 'REJECTED' ? 'text-rose-500' : ''}`}>{survey.score}</span>
                           </div>

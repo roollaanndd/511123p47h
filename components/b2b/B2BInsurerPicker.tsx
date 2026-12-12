@@ -358,7 +358,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   aria-hidden
                   className="absolute inset-x-0 top-0 h-[2.5px] transition-opacity duration-200"
                   style={{
-                    background: `linear-gradient(90deg, ${accent}, color-mix(in oklch, ${accent} 45%, #10b981))`,
+                    background: `linear-gradient(90deg, ${accent}, color-mix(in oklch, ${accent} 45%, #4e9a3a))`,
                     opacity: selected ? 1 : 0.42,
                   }}
                 />

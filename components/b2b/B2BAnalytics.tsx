@@ -19,17 +19,17 @@ interface Props {
 }
 
 const PRODUCT_LABEL: Record<string, { id: string; en: string; tone: string }> = {
-  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#047857' },
+  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#187038' },
   BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#1f8f80' },
-  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#10b981' },
+  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#4e9a3a' },
 };
 
 const STATUS_TONE: Record<string, string> = {
   DRAFT:     '#737373',
   SUBMITTED: '#1f8f80',
   INVOICED:  '#f59e0b',
-  PAID:      '#10b981',
-  ISSUED:    '#059669',
+  PAID:      '#4e9a3a',
+  ISSUED:    '#2B8040',
   CANCELLED: '#ef4444',
 };
 

@@ -213,7 +213,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                       {currentUser?.name?.split(' ')[0]}
                     </h3>
 {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && (
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#047857' }}>
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#187038' }}>
                       {Math.max(0, Math.min(100, currentUser.trustScore))}
                     </span>
                     )}
@@ -314,7 +314,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <button
                     type="button"
                     onClick={() => navigate(latestPolicy ? 'history' : 'products')}
-                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
+                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
                   >
                     <span>{latestPolicy ? t('View My Policies', 'Lihat Riwayat Polis') : t('Explore Protection Plans', 'Mulai Proteksi Sekarang')}</span>
                     <ArrowRight size={15} />
@@ -362,7 +362,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                             parkRenewalPrefill({ order_number: src.order_number, product_name: src.product_name, vehicle: src.vehicle_details });
                             navigate('buy-car');
                           }}
-                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#059669] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
+                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#2B8040] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
                         >
                           {t('Renew', 'Perpanjang')}
                         </button>
@@ -548,7 +548,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     </div>
                     {/* hover glow */}
                     <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="absolute top-0 right-8 w-36 h-36 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)' }} />
+                      <div className="absolute top-0 right-8 w-36 h-36 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(78,154,58,0.10) 0%, transparent 70%)' }} />
                     </div>
                     {/* icon tile — gradient ring, lifts on hover */}
                     <div className={`relative z-10 w-14 h-14 rounded-[1.15rem] flex items-center justify-center flex-shrink-0 ${p.bg ?? 'bg-ds-card2'} ${p.color ?? 'text-ds-ink3'} shadow-ds-sm ring-1 ring-black/5 group-hover:scale-110 group-hover:-rotate-6 group-hover:shadow-lg transition-all duration-300`}>

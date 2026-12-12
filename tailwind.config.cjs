@@ -20,6 +20,13 @@ const plum = {
   500: '#8155AE', 600: '#6B4296', 700: '#57357A', 800: '#452B61', 900: '#36224C', 950: '#21142F',
 };
 const neutral = twColors.neutral;
+// Logo greens as a static scale (same stops as --spc-brand-*, plus 950) so
+// the many existing `emerald-*` classes render in the logo's own hue instead
+// of Tailwind's minty #10b981. Owner rule 12 Dec 2026: colours from the logo.
+const forest = {
+  50: '#F2F8EE', 100: '#E1F0D6', 200: '#C3E2AC', 300: '#9FCF78', 400: '#7DB843',
+  500: '#4E9A3A', 600: '#2B8040', 700: '#187038', 800: '#135A2D', 900: '#0F4724', 950: '#0A2E18',
+};
 // Bayangan lembut & menyebar (aturan polish #1): satu lapisan dekat yang sangat
 // tipis + satu lapisan jauh yang lebar. Warna netral (bukan hitam pekat, bukan
 // hijau) — warna `shadow-<warna>` tetap menimpa warnanya (aturan #19).
@@ -85,6 +92,7 @@ module.exports = {
       },
       colors: {
         jade, plum,
+        forest, emerald: forest,
         blue: jade, sky: jade, cyan: jade,
         indigo: plum, violet: plum,
         gray: neutral, zinc: neutral,
@@ -112,16 +120,6 @@ module.exports = {
           500: '#f97316',
           600: '#ea580c',
           700: '#c2410c',
-        },
-        'sp-emerald': {
-          50:  '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          900: '#064e3b',
         },
         // Dulu biru; kini jade (lihat catatan di atas).
         'sp-blue': { 400: jade[400], 500: jade[500], 600: jade[600], 900: jade[900] },

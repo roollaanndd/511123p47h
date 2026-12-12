@@ -97,7 +97,7 @@ export const SmoothModal: React.FC<{
         onClick={() => !busy && onClose()}
         className="wiz-backdrop absolute inset-0"
         style={{
-          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.32) 0%, rgba(16,185,129,0.14) 60%, rgba(79,70,229,0.12) 100%)',
+          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.32) 0%, rgba(78,154,58,0.14) 60%, rgba(79,70,229,0.12) 100%)',
           backdropFilter: 'blur(16px) saturate(140%)',
           WebkitBackdropFilter: 'blur(16px) saturate(140%)',
         }}
@@ -327,8 +327,8 @@ export const passwordStrength = (p: string): { score: 0 | 1 | 2 | 3 | 4; label: 
   const vlong = p.length >= 14;
   if (!long) return { score: 1, label: 'Terlalu pendek', color: '#E11D48' };
   if (classes < 3) return { score: 2, label: 'Masih lemah', color: '#F59E0B' };
-  if (!vlong) return { score: 3, label: 'Cukup', color: '#059669' };
-  return { score: 4, label: 'Kuat', color: '#047857' };
+  if (!vlong) return { score: 3, label: 'Cukup', color: '#2B8040' };
+  return { score: 4, label: 'Kuat', color: '#187038' };
 };
 
 export const generateStrongPassword = (length = 14): string => {

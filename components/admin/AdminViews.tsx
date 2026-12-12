@@ -569,7 +569,7 @@ export const SecurityView = () => {
                           style={{
                             height: `${Math.max(pct, 2)}%`,
                             opacity: 0.15 + (i / 24) * 0.85,
-                            boxShadow: pct > 70 ? '0 0 15px rgba(16,185,129,0.3)' : 'none',
+                            boxShadow: pct > 70 ? '0 0 15px rgba(78,154,58,0.3)' : 'none',
                           }}
                           title={`${s.hour}:00 — ${s.count} sesi`}
                         />
@@ -2603,7 +2603,7 @@ const DialogShell: React.FC<{
         onClick={() => !busy && onClose()}
         className="absolute inset-0 animate-fade-in"
         style={{
-          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(16,185,129,0.12) 100%)',
+          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(78,154,58,0.12) 100%)',
           backdropFilter: 'blur(14px) saturate(140%)',
           WebkitBackdropFilter: 'blur(14px) saturate(140%)',
         }}

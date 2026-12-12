@@ -46,8 +46,8 @@ export const useWebsiteConfig = (sectionKey: string): SpWebsiteConfig | null => 
 // Setiap "Lihat Semua / Pelajari / Pelajari Teknologinya" dan tiap kata
 // beraksen di judul halaman marketing kena. #166534 memberi 6,73:1 pada hue
 // hijau yang sama.
-export const ACCENT = '#059669';            // SurePath emerald (dark mode)
-export const DAY_ACCENT = '#047857';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
+export const ACCENT = '#2B8040';            // SurePath emerald (dark mode)
+export const DAY_ACCENT = '#187038';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
 export const LP_GREEN = '#8DC63F'; // logo leaf green — hero accents on dark video
 
 // Mode-aware accent — use this everywhere a highlight/CTA must adapt to the mode.
@@ -462,7 +462,7 @@ export const PRODUCTS: SiteProduct[] = [
 
 // ─── Promo banners ────────────────────────────────────────────────────────────
 const BANNERS = [
-  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #064e3b 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
+  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #0f4724 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
   { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #36224c 100%)', accent: '#9a70c4', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#b898d8' },
   { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)', accent: '#c084fc', badgeBg: 'rgba(192,132,252,0.15)', badgeColor: '#e879f9' },
 ];

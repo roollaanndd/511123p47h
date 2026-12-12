@@ -252,7 +252,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       <aside
         className="hidden md:flex md:w-[44%] lg:w-[42%] flex-col justify-between relative overflow-hidden p-10 xl:p-14"
         style={{
-          background: 'linear-gradient(155deg, #064e3b 0%, #065f46 48%, #0c3d39 135%)',
+          background: 'linear-gradient(155deg, #0f4724 0%, #135a2d 48%, #0c3d39 135%)',
           color: '#fff',
         }}
       >
@@ -280,7 +280,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
             <div>
               <p className="font-extrabold text-lg leading-tight" style={{ letterSpacing: '-0.02em' }}>
-                Sure<span style={{ color: '#6ee7b7' }}>Path</span> Korporat
+                Sure<span style={{ color: '#9fcf78' }}>Path</span> Korporat
               </p>
               <p className="text-2xs font-bold uppercase tracking-[0.18em] text-white/55 mt-0.5">
                 Portal Mitra B2B
@@ -293,14 +293,14 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             <br />
             seluruh kebutuhan
             <br />
-            <span style={{ color: '#6ee7b7' }}>asuransi korporat.</span>
+            <span style={{ color: '#9fcf78' }}>asuransi korporat.</span>
           </h2>
         </div>
 
         <div className="relative space-y-5 my-10">
           <div className="flex items-start gap-4 b2b-brand-stagger-2">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <Files size={16} color="#6ee7b7" />
+              <Files size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Pengajuan satuan &amp; impor armada massal</p>
@@ -309,7 +309,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <FileCheck size={16} color="#6ee7b7" />
+              <FileCheck size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Penawaran &amp; PDF siap kirim</p>
@@ -318,7 +318,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-4">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <Activity size={16} color="#6ee7b7" />
+              <Activity size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Status transaksi transparan</p>
@@ -398,7 +398,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               </div>
 
               <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717', lineHeight: 1.1, marginBottom: '0.4rem' }}>
-                Sure<span style={{ color: '#059669' }}>Path</span> Korporat
+                Sure<span style={{ color: '#2B8040' }}>Path</span> Korporat
               </h1>
               <div className="flex items-center gap-2.5 mt-1">
                 <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, transparent, rgba(24,112,56,0.4))' }} />
@@ -416,7 +416,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                 <Building2 size={15} color="#187038" strokeWidth={2} />
               </div>
               <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#171717', letterSpacing: '-0.01em' }}>
-                Sure<span style={{ color: '#059669' }}>Path</span> Korporat
+                Sure<span style={{ color: '#2B8040' }}>Path</span> Korporat
               </span>
               <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                 · Portal Mitra B2B
@@ -455,7 +455,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
 
                   {mode === 'FORGOT_SENT' ? (
                     <div className="py-2 text-center space-y-3">
-                      <CheckCircle2 size={32} color="#059669" className="mx-auto" />
+                      <CheckCircle2 size={32} color="#2B8040" className="mx-auto" />
                       <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#171717' }}>Link terkirim</p>
                       <p style={{ fontSize: '0.78rem', color: '#737373', lineHeight: 1.5 }}>
                         Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
@@ -576,7 +576,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                           transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
                         }} />
                         <span aria-hidden className="absolute inset-0" style={{
-                          background: 'linear-gradient(115deg, #059669 0%, #047857 100%)',
+                          background: 'linear-gradient(115deg, #2B8040 0%, #187038 100%)',
                           opacity: success ? 1 : 0,
                           transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
                         }} />
@@ -649,7 +649,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         <div
           className="b2b-wipe-panel fixed inset-0 z-[400] flex flex-col items-center justify-center overflow-hidden"
           style={{
-            background: 'linear-gradient(150deg, #065f46 0%, #047857 55%, #0c3d39 140%)',
+            background: 'linear-gradient(150deg, #135a2d 0%, #187038 55%, #0c3d39 140%)',
             animation: 'b2b-wipe-in .55s cubic-bezier(.65,0,.35,1) both',
             color: '#fff',
           }}
@@ -677,7 +677,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               <div
                 className="absolute inset-0 origin-left rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #6ee7b7, rgba(255,255,255,0.9))',
+                  background: 'linear-gradient(90deg, #9fcf78, rgba(255,255,255,0.9))',
                   animation: 'b2b-wipe-bar .7s cubic-bezier(.65,0,.35,1) both',
                 }}
               />

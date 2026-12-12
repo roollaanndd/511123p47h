@@ -156,7 +156,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
             <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
             <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white shadow-sm"
-              style={{ background: '#047857', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
+              style={{ background: '#187038', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
           </div>
           <button onClick={() => { setLang(lang === Language.EN ? Language.ID : Language.EN); localStorage.setItem('SUREPATH_LANG', lang === Language.EN ? 'ID' : 'EN'); }}
             className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold border transition-all"

@@ -513,9 +513,9 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
               style={{
                 background: connected
-                  ? 'linear-gradient(135deg, rgba(16,185,129,0.16), rgba(5,150,105,0.24))'
-                  : 'linear-gradient(135deg, rgba(24,112,56,0.14), rgba(16,185,129,0.14))',
-                border: connected ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(24,112,56,0.25)',
+                  ? 'linear-gradient(135deg, rgba(78,154,58,0.16), rgba(5,150,105,0.24))'
+                  : 'linear-gradient(135deg, rgba(24,112,56,0.14), rgba(78,154,58,0.14))',
+                border: connected ? '1px solid rgba(78,154,58,0.35)' : '1px solid rgba(24,112,56,0.25)',
               }}
             >
               <MessageSquare size={20} strokeWidth={B2B_ICON_STROKE} className={connected ? 'text-emerald-600' : 'text-emerald-600'} />
@@ -575,7 +575,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               onClick={() => { void checkConnection(); }}
               disabled={checking}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-white transition-all active:scale-95 disabled:opacity-60"
-              style={{ background: 'linear-gradient(115deg, #087a58 0%, #059669 100%)' }}
+              style={{ background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)' }}
             >
               <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
               {t('Test Connection', 'Uji Koneksi')}

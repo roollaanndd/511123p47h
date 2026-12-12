@@ -52,9 +52,9 @@ const TONE: Record<ToneKey, { scene: string; glow: string; halo: string; chipBg:
   dawn: {
     scene: 'radial-gradient(ellipse at 50% 0%, #E7FBF1 0%, #F5FCF8 56%, #FFFFFF 100%)',
     glow: 'rgba(0,193,106,0.16)',
-    halo: 'rgba(16,185,129,0.12)',
+    halo: 'rgba(78,154,58,0.12)',
     chipBg: 'rgba(0,193,106,0.10)',
-    chipText: '#047857',
+    chipText: '#187038',
   },
   teal: {
     scene: 'radial-gradient(ellipse at 65% 8%, #E6F7FB 0%, #F4FBFC 56%, #FFFFFF 100%)',
@@ -75,7 +75,7 @@ const TONE: Record<ToneKey, { scene: string; glow: string; halo: string; chipBg:
     glow: 'rgba(34,197,94,0.15)',
     halo: 'rgba(5,150,105,0.12)',
     chipBg: 'rgba(5,150,105,0.10)',
-    chipText: '#065F46',
+    chipText: '#135A2D',
   },
 };
 
@@ -363,7 +363,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
             {/* Signature 3px emerald top sheen */}
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-              style={{ background: 'linear-gradient(90deg, #00C46C 0%, #10B981 50%, #34D399 100%)' }}
+              style={{ background: 'linear-gradient(90deg, #00C46C 0%, #4E9A3A 50%, #7DB843 100%)' }}
               aria-hidden="true"
             />
             <div className="ob-scene-grid pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -426,12 +426,12 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
               className="absolute bottom-3.5 left-4 z-20 flex items-center gap-1.5 rounded-full border border-slate-200/70 px-2.5 py-1 text-[10px] font-semibold backdrop-blur sm:left-5"
               style={{ background: 'rgba(255,255,255,0.90)', color: '#525252' }}
             >
-              <MoveHorizontal size={12} style={{ color: '#059669' }} />
+              <MoveHorizontal size={12} style={{ color: '#2B8040' }} />
               <span>{isID ? 'Geser kiri / kanan' : 'Swipe left or right'}</span>
             </div>
             <div
               className="absolute bottom-3.5 right-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200/70"
-              style={{ background: '#ECFDF5', color: '#059669' }}
+              style={{ background: '#F2F8EE', color: '#2B8040' }}
               aria-hidden="true"
             >
               <Sparkles size={14} />
@@ -486,7 +486,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ role, onComplete, lang 
               <button
                 type="button"
                 onClick={() => (last ? finish() : goStep(step + 1))}
-                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-6 py-3.5 text-[13px] font-extrabold tracking-[.03em] text-white shadow-[0_14px_28px_-12px_rgba(0,193,106,0.58)] transition hover:brightness-105 active:scale-[.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 py-3.5 text-[13px] font-extrabold tracking-[.03em] text-white shadow-[0_14px_28px_-12px_rgba(0,193,106,0.58)] transition hover:brightness-105 active:scale-[.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
               >
                 <span>{last ? (isID ? 'Mulai Sekarang' : 'Get Started') : (isID ? 'Lanjut' : 'Continue')}</span>
                 <ChevronRight size={17} />

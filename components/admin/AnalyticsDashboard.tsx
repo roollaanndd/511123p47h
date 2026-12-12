@@ -290,7 +290,7 @@ const AnalyticsDashboard = () => {
                     <YAxis tick={{ fill: '#6b7280', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} />
                     <Bar dataKey="count" name="Jumlah" radius={[4, 4, 0, 0]}>
-                      <Cell fill="#10b981" />
+                      <Cell fill="#4e9a3a" />
                       <Cell fill="#f59e0b" />
                       <Cell fill="#ef4444" />
                     </Bar>

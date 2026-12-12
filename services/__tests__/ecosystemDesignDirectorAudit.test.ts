@@ -29,7 +29,7 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
 
     // Mobile CTA uses AA emerald instead of text-white on th.textMain (#f8fafc in dark mode)
     expect(layout).not.toContain('style={{ background: th.textMain }}>{t(\'Masuk\'');
-    expect(layout).toContain("background: '#047857', color: '#ffffff'");
+    expect(layout).toContain("background: '#187038', color: '#ffffff'");
     // Redundant fixed watermark no longer covers FloatingWhatsApp FAB
     expect(layout).not.toContain('bottom: 12, right: 12, zIndex: 49');
 
@@ -94,10 +94,10 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(opPortal).not.toContain('<main className="relative z-10');
     expect(opPortal).not.toContain("filter: 'blur(4px)'");
 
-    // Avatar white text protected under Polished White hero CSS; hero CTA upgraded to AA #047857
+    // Avatar white text protected under Polished White hero CSS; hero CTA upgraded to AA #187038 (hijau logo)
     expect(portalCss).toContain('.text-white:not(.sp-keep-white-text)');
     expect(opProfile).toContain('sp-keep-white-text');
-    expect(portalCss).toContain('background-color: #047857 !important;');
+    expect(portalCss).toContain('background-color: #187038 !important;');
 
     // Dark-mode icon plates & Lihat semua readable in dark mode
     expect(opDash).not.toContain('dark:bg-ds-admin-lime-tint text-emerald-700 dark:text-ds-admin-forest');
@@ -158,14 +158,14 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(portalCss).toContain(':not(tr):not(g)');
 
     // Emerald unified accent + sRGB dark fallback + colocated b2b-shimmer keyframes
-    expect(b2bCraft).toContain('--b2b-accent: #047857;');
+    expect(b2bCraft).toContain('--b2b-accent: #187038;');
     expect(b2bCraft).toContain('@keyframes b2b-shimmer');
 
     // Mobile accordion opens parent group without auto-navigating & closing drawer
     expect(b2bUi).not.toContain('if (!open && item.children[0]) onSelect(item.children[0].id);');
     expect(b2bUi).toContain('md:pr-6');
     expect(b2bUi).toContain('aria-modal="true"');
-    expect(b2bUi).toContain('#047857 0%, #059669 100%');
+    expect(b2bUi).toContain('#187038 0%, #2B8040 100%');
 
     // PageTransition no longer uses blur layer hazard; B2BAnalytics receives loading prop
     expect(b2bPortal).not.toContain("filter: 'blur(3px)'");

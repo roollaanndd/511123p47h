@@ -89,7 +89,7 @@ function ensurePathyChatKeyframes() {
     @keyframes pathy-mic    { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,0.55); } 70% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } }
     /* v2.7.49 mood animations — class-scoped so reduced-motion can switch
        them off without touching the mascot's base idle motion. */
-    @keyframes pathy-listen { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.45); } 70% { box-shadow: 0 0 0 9px rgba(16,185,129,0); } }
+    @keyframes pathy-listen { 0%,100% { box-shadow: 0 0 0 0 rgba(78,154,58,0.45); } 70% { box-shadow: 0 0 0 9px rgba(78,154,58,0); } }
     @keyframes pathy-talk   { 0%,100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-50%) scaleY(1.55); } }
     .pathy-listen-ring { animation: pathy-listen 1.5s ease-in-out infinite; }
     .pathy-speak-mouth { animation: pathy-talk 0.8s ease-in-out infinite; }
@@ -470,7 +470,7 @@ const FollowupCard: React.FC<{ data: any; en: boolean }> = ({ data, en }) => {
       <div className="flex gap-2">
         <button onClick={shareOs}
           className="flex-1 py-2 rounded-xl text-2xs font-semiboldr text-white text-center active:scale-[0.98] transition-transform"
-          style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
+          style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}
           aria-label={t('Bagikan pesan', 'Share message')}>
           {shared ? t('Terbagikan', 'Shared') : t('Bagikan', 'Share')}
         </button>
@@ -1007,7 +1007,7 @@ const PathyCardView: React.FC<{
           <button
             onClick={() => requestClaimStart(d.prefill)}
             className="w-full mt-1 py-2.5 rounded-xl text-xs font-semiboldst text-white active:scale-[0.98] transition-transform"
-            style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}
+            style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}
           >
             {t('Buka formulir klaim', 'Open claim form')}
           </button>
@@ -1133,7 +1133,7 @@ const PathyCardView: React.FC<{
               {o.invoice_url ? (
                 <a href={o.invoice_url} target="_blank" rel="noopener noreferrer"
                   className="block w-full mt-1.5 py-2 rounded-xl text-center text-xs font-semiboldr text-white active:scale-[0.98] transition-transform"
-                  style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}>
+                  style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}>
                   {t('Bayar sekarang', 'Pay now')}
                 </a>
               ) : (
@@ -1245,7 +1245,7 @@ interface PathyChatProps {
 // Ikon pratinjau generik untuk lampiran spreadsheet (dirender sebagai <img>).
 // Level modul: konstanta murni — tidak perlu masuk dep array useCallback.
 const SHEET_PREVIEW = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#059669"/><path d="M8 10h16v3H8zM8 15h7v3H8zM17 15h7v3h-7zM8 20h7v3H8zM17 20h7v3h-7z" fill="#fff"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#2B8040"/><path d="M8 10h16v3H8zM8 15h7v3H8zM17 15h7v3h-7zM8 20h7v3H8zM17 20h7v3h-7z" fill="#fff"/></svg>',
 );
 
 const RESUME_TEXT_MAX = 400;

@@ -92,7 +92,7 @@ const ARTICLES: Article[] = [
   {
     slug: 'cara-klaim-asuransi-mobil',
     title: 'Cara Klaim Asuransi Mobil yang Cepat dan Mudah',
-    category: 'Panduan', readTime: '4 menit', date: '20 Mei 2025', illo: 'claim', tint: 'rgba(16,185,129,0.32)',
+    category: 'Panduan', readTime: '4 menit', date: '20 Mei 2025', illo: 'claim', tint: 'rgba(78,154,58,0.32)',
     excerpt: 'Klaim asuransi tidak harus ribet. Ikuti 7 langkah ini dan klaim kamu bisa selesai lebih cepat dari yang kamu kira.',
     sections: [
       { h: '7 Langkah Klaim', p: '1) Foto kejadian dari berbagai sudut. 2) Buat laporan polisi jika ada pihak ketiga atau pencurian. 3) Hubungi insurer dalam 3×24 jam. 4) Isi formulir klaim digital. 5) Survei kendaraan dijadwalkan. 6) Perbaikan di bengkel rekanan resmi. 7) Kendaraan selesai diperbaiki & diserahkan.' },

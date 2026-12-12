@@ -438,7 +438,7 @@
   box-shadow: 0 8px 24px -20px rgba(0, 59, 47, .22);
 }
 .sp-modern-app :where(button, a, input, select, textarea):focus-visible {
-  outline-color: var(--ds-primary-text, #047857);
+  outline-color: var(--ds-primary-text, #187038);
 }
 .sp-modern-app :where(button, a, input, select, textarea):disabled {
   cursor: not-allowed;
@@ -552,7 +552,7 @@
   color: #087a58;
 }
 .dark .sp-agent-premium .sp-agent-home__primary-cta button {
-  color: #ecfdf5;
+  color: #f2f8ee;
   background: linear-gradient(110deg, rgba(0, 59, 47, .72), rgba(17, 34, 29, .94));
   border-color: rgba(184, 233, 134, .18);
 }
@@ -756,8 +756,8 @@
 /* — Token admin-a (identitas nilai = JSON :root mockup; ink3 & label grup
    digelapkan dari nilai mockup karena gagal AA 4.5:1 di latar terang) — */
 :root:not(.dark) .sp-admin-root {
-  --sp-admin-forest:#064E3B; --sp-admin-emerald:#059669; --sp-admin-bright:#10B981;
-  --sp-admin-mint:#ECFDF5; --sp-admin-orange:#F97316; --sp-admin-pale-orange:#FFF7ED;
+  --sp-admin-forest:#0F4724; --sp-admin-emerald:#2B8040; --sp-admin-bright:#4E9A3A;
+  --sp-admin-mint:#F2F8EE; --sp-admin-orange:#F97316; --sp-admin-pale-orange:#FFF7ED;
   /* Alias warisan: wordmark AdminPortal memakai var(--sp-admin-green,#08784E). */
   --sp-admin-green:#08784E;
   --sp-admin-ink:#102A23; --sp-admin-ink-2:#496255;
@@ -825,10 +825,10 @@
   box-shadow: none;
 }
 .sp-admin-root .sp-admin-sidebar nav button[aria-current="page"] {
-  background: rgba(16,185,129,0.16);
+  background: rgba(78,154,58,0.16);
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(16,185,129,0.35);
+  box-shadow: inset 0 0 0 1px rgba(78,154,58,0.35);
 }
 /* label grup mockup .gl (10.5px mockup dinaikkan ke floor 11px; color AA-adjusted) */
 .sp-admin-root .sp-admin-sidebar .sp-nav-group > div > p,
@@ -880,13 +880,13 @@
 :root:not(.dark) .sp-admin-root main :where(td) {
   border-color: var(--sp-admin-line-2);
 }
-/* AA: teks putih di atas emerald-600 (#059669) hanya 3.3:1 — tombol primer admin
+/* AA: teks putih di atas emerald-600 (#2B8040) hanya 3.3:1 — tombol primer admin
    memakai setengah gelapnya emerald-700 yang lolos (dipertahankan dari pass lama). */
 :root:not(.dark) .sp-admin-root main :where(button.bg-ds-green) {
-  background-color: #047857;
+  background-color: #187038;
 }
 .sp-admin-root :where(.bg-emerald-500, .bg-emerald-600) {
-  background-color: #047857 !important;
+  background-color: #187038 !important;
 }
 .sp-admin-root :where(.hover\:bg-emerald-500:hover, .hover\:bg-emerald-600:hover) {
   background-color: #036249 !important;
@@ -993,22 +993,22 @@
   border-color: rgba(148, 163, 184, 0.16) !important;
 }
 .dark .sp-b2b-root :where(.hover\:bg-white:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-50\/80:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover, .hover\:bg-slate-200\/80:hover, .hover\:bg-indigo-50:hover, .hover\:bg-indigo-50\/40:hover, .hover\:bg-indigo-50\/60:hover, .hover\:bg-indigo-50\/70:hover, .hover\:bg-indigo-100:hover, .hover\:bg-emerald-50:hover, .hover\:bg-emerald-100:hover, .hover\:bg-amber-100:hover) {
-  background-color: rgba(16, 185, 129, 0.18) !important;
+  background-color: rgba(78,154,58, 0.18) !important;
 }
 .dark .sp-b2b-root :where(.bg-indigo-50, .bg-indigo-50\/40, .bg-indigo-50\/90, .bg-indigo-100) {
-  background-color: rgba(16, 185, 129, 0.16) !important;
+  background-color: rgba(78,154,58, 0.16) !important;
 }
 .dark .sp-b2b-root :where(.text-indigo-700, .text-indigo-600, .text-indigo-900) {
-  color: #6ee7b7 !important;
+  color: #9fcf78 !important;
 }
 .dark .sp-b2b-root .fill-indigo-600 {
-  fill: #6ee7b7 !important;
+  fill: #9fcf78 !important;
 }
 .dark .sp-b2b-root :where(.text-emerald-600, .text-emerald-700, .text-emerald-800) {
-  color: #6ee7b7 !important;
+  color: #9fcf78 !important;
 }
 .dark .sp-b2b-root :where(.bg-emerald-50, .bg-emerald-50\/40, .bg-emerald-50\/70, .bg-emerald-100) {
-  background-color: rgba(16, 185, 129, 0.18) !important;
+  background-color: rgba(78,154,58, 0.18) !important;
 }
 .dark .sp-b2b-root :where(.bg-amber-50, .bg-amber-50\/70, .bg-amber-100) {
   background-color: rgba(245, 158, 11, 0.18) !important;
@@ -1121,15 +1121,15 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 
 
 /* ── Admin primary fill contrast ─────────────────────────────────────────────
-   White text on emerald-500 (#10B981) measures 2.54:1 and on emerald-600
-   (#059669) 3.3:1 — both below the 4.5:1 floor for the button, chip and badge
+   White text on emerald-500 (#4E9A3A) measures 2.54:1 and on emerald-600
+   (#2B8040) 3.3:1 — both below the 4.5:1 floor for the button, chip and badge
    labels the admin CMS puts on them. The light-theme passes above already
    darkened these fills; this does the same for BOTH themes so dark mode is not
    left with the failing value. The tinted variants (`bg-emerald-500/10` and
    friends) are a different class and are untouched.
 */
 .sp-modern-app:has(aside) :where(.bg-emerald-500, .bg-emerald-600) {
-  background-color: #047857 !important;
+  background-color: #187038 !important;
 }
 .sp-modern-app:has(aside) :where(.hover\:bg-emerald-500:hover, .hover\:bg-emerald-600:hover) {
   background-color: #036249 !important;
@@ -1352,7 +1352,7 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 .sp-modern-app.sp-operator-premium {
   background:
     radial-gradient(ellipse at 8% 0%, rgba(249,115,22,.14), transparent 30%),
-    radial-gradient(ellipse at 92% 12%, rgba(16,185,129,.2), transparent 35%),
+    radial-gradient(ellipse at 92% 12%, rgba(78,154,58,.2), transparent 35%),
     linear-gradient(160deg, #F0FAF5, #FFFFFF 48%, #EAF8F1);
   background-attachment: fixed;
 }
@@ -1387,7 +1387,7 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
   background: #F7F9FB !important;
   background-image:
     radial-gradient(ellipse at 100% 0%, rgba(0, 196, 108, 0.06), transparent 34rem),
-    radial-gradient(ellipse at 0% 100%, rgba(16, 185, 129, 0.04), transparent 28rem),
+    radial-gradient(ellipse at 0% 100%, rgba(78,154,58, 0.04), transparent 28rem),
     linear-gradient(180deg, #F7F9FB 0%, #F4F7F6 100%) !important;
   color: #171717;
 }
@@ -1406,7 +1406,7 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: linear-gradient(90deg, #00C46C 0%, #10B981 55%, #34D399 100%);
+  background: linear-gradient(90deg, #00C46C 0%, #4E9A3A 55%, #7DB843 100%);
   pointer-events: none;
   z-index: 20;
 }
@@ -1420,11 +1420,11 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .text-ds-admin-lime,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .text-ds-admin-lime {
-  color: #047857 !important;
+  color: #187038 !important;
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .bg-ds-admin-lime {
-  background-color: #047857 !important;
+  background-color: #187038 !important;
   color: #FFFFFF !important;
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] :where(.bg-white\/10, .bg-white\/15),
@@ -1437,17 +1437,17 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] :where(.border-white\/15, .border-white\/20, .border-white\/10) {
   border-color: #E2EAE5 !important;
 }
-/* Primary emerald pill CTA: WCAG AA 5.48:1 (#FFFFFF on #047857) in light mode */
+/* Primary emerald pill CTA: WCAG AA 5.48:1 (#FFFFFF on #187038) in light mode */
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta {
-  background-color: #047857 !important;
+  background-color: #187038 !important;
   color: #FFFFFF !important;
-  border-color: #065F46 !important;
+  border-color: #135A2D !important;
   box-shadow: 0 8px 20px -10px rgba(4, 120, 87, 0.45);
 }
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover {
-  background-color: #065F46 !important;
+  background-color: #135A2D !important;
 }
 
 /* Dark-mode twins for Operator & Insurer heroes */

@@ -482,7 +482,7 @@ export const AdminLiveDot: React.FC<{
   }, []);
   const ageSec = updatedAt ? Math.floor((now - updatedAt.getTime()) / 1000) : null;
   const stale = ageSec === null || ageSec > staleAfter;
-  const color = stale ? '#d97706' : '#34d399'; // amber-600 / emerald-400
+  const color = stale ? '#d97706' : '#7db843'; // amber-600 / emerald-400
   // Kata utuh, bukan "8d"/"5m": label ini sering dikapitalkan ("8D LALU"
   // terbaca 8 hari, "5M" terbaca 5 bulan).
   const label = ageSec === null ? 'belum sinkron'

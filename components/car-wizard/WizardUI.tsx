@@ -24,9 +24,9 @@ export const SmartBot = ({ className = "w-24 h-24", mood = "scanning" }: { class
       <g className={mood === 'scanning' ? 'animate-pulse' : ''}>
         {mood === 'happy' && (
           <>
-            <circle cx="80" cy="100" r="8" fill="#10b981" className="animate-blink" />
-            <circle cx="120" cy="100" r="8" fill="#10b981" className="animate-blink" />
-            <path d="M 85 115 Q 100 123 115 115" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="80" cy="100" r="8" fill="#4e9a3a" className="animate-blink" />
+            <circle cx="120" cy="100" r="8" fill="#4e9a3a" className="animate-blink" />
+            <path d="M 85 115 Q 100 123 115 115" stroke="#4e9a3a" strokeWidth="3" strokeLinecap="round" />
           </>
         )}
         {mood === 'scanning' && (
@@ -46,7 +46,7 @@ export const SmartBot = ({ className = "w-24 h-24", mood = "scanning" }: { class
       </g>
 
       <line x1="100" y1="50" x2="100" y2="30" stroke="#d4d4d4" strokeWidth="4" />
-      <circle cx="100" cy="25" r="6" fill="#10b981" className="animate-ping" />
+      <circle cx="100" cy="25" r="6" fill="#4e9a3a" className="animate-ping" />
     </g>
     <style dangerouslySetInnerHTML={{ __html: `
       @keyframes blink {
@@ -107,7 +107,7 @@ export const ScannerOverlay = ({ label }: { label: string }) => (
   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in overflow-hidden">
     <div className="absolute inset-0 opacity-20" 
          style={{ 
-             backgroundImage: 'linear-gradient(rgba(16, 185, 129, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.3) 1px, transparent 1px)', 
+             backgroundImage: 'linear-gradient(rgba(78,154,58, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(78,154,58, 0.3) 1px, transparent 1px)', 
              backgroundSize: '40px 40px',
              transform: 'perspective(500px) rotateX(20deg) scale(1.5)'
          }}>

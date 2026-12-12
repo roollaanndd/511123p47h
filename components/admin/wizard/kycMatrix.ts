@@ -351,7 +351,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
     label: 'Mitra (Agent)',
     description: 'Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.',
     iconId: 'agents',
-    accent: '#059669',
+    accent: '#2B8040',
     portal: '/agapps',
     createAction: 'admin_create_mitra',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],

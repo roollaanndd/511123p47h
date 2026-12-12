@@ -119,7 +119,7 @@ export const B2BAmbient: React.FC = () => (
       .b2b-table tbody tr > td:first-child::before {
         content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
         width: 3px; border-radius: 0 3px 3px 0;
-        background: linear-gradient(180deg, var(--sp-brand-emerald, #059669), var(--sp-brand-forest, #064E3B));
+        background: linear-gradient(180deg, var(--sp-brand-emerald, #2B8040), var(--sp-brand-forest, #0F4724));
         transform: translateX(-4px); opacity: 0;
         transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
       }
@@ -160,7 +160,7 @@ export const B2BAmbient: React.FC = () => (
     }} />
     <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
       bottom: '-25%', right: '-15%', width: '60%', height: '60%',
-      background: 'radial-gradient(ellipse, var(--b2b-emerald-soft, rgba(16,185,129,0.07)) 0%, transparent 72%)',
+      background: 'radial-gradient(ellipse, var(--b2b-emerald-soft, rgba(78,154,58,0.07)) 0%, transparent 72%)',
       animation: 'b2b-drift-b 22s ease-in-out infinite',
     }} />
   </>
@@ -785,7 +785,7 @@ const B2BNavButton: React.FC<{
             className="absolute inset-0 rounded-xl"
             style={{ background: featured
               ? 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))'
-              : 'linear-gradient(115deg, rgba(4,120,87,0.13), rgba(16,185,129,0.07))' }}
+              : 'linear-gradient(115deg, rgba(4,120,87,0.13), rgba(78,154,58,0.07))' }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
             aria-hidden
           />
@@ -795,7 +795,7 @@ const B2BNavButton: React.FC<{
           <motion.span
             layoutId="b2b-nav-bar"
             className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
-            style={{ background: featured ? '#ea580c' : 'var(--b2b-accent, #047857)' }}
+            style={{ background: featured ? '#ea580c' : 'var(--b2b-accent, #187038)' }}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 36 }}
             aria-hidden
           />
@@ -1117,7 +1117,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
           style={{
-            background: 'linear-gradient(115deg, #047857 0%, #059669 100%)',
+            background: 'linear-gradient(115deg, #187038 0%, #2B8040 100%)',
             boxShadow: '0 8px 20px -8px rgba(4,120,87,0.5)',
           }}
         >
@@ -1125,7 +1125,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
         </div>
         <div className="min-w-0">
           <div className="text-sm font-black text-slate-900" style={{ letterSpacing: '-0.015em' }}>
-            Sure<span style={{ color: 'var(--b2b-emerald, #059669)' }}>Path</span>
+            Sure<span style={{ color: 'var(--b2b-emerald, #2B8040)' }}>Path</span>
           </div>
           <div className="text-2xs font-bold text-slate-400 uppercase tracking-widest">Korporat</div>
         </div>
@@ -1317,11 +1317,11 @@ export const B2BButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> &
   }[variant];
   const style: React.CSSProperties & { '--b2b-ripple-color'?: string } = {
     ...(variant === 'primary'
-      ? { background: 'linear-gradient(115deg, #047857 0%, #059669 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
+      ? { background: 'linear-gradient(115deg, #187038 0%, #2B8040 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
       : variant === 'danger'
         ? { background: 'linear-gradient(115deg, #be123c 0%, #e11d48 100%)', boxShadow: '0 8px 20px -8px rgba(225,29,72,0.48)' }
         : variant === 'success'
-          ? { background: 'linear-gradient(115deg, #047857 0%, #059669 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
+          ? { background: 'linear-gradient(115deg, #187038 0%, #2B8040 100%)', boxShadow: '0 8px 20px -8px rgba(4,120,87,0.48)' }
           : { background: 'var(--b2b-surface-elevated)' }),
     '--b2b-ripple-color': variant === 'ghost' ? 'rgba(4,120,87,0.20)' : 'rgba(255,255,255,0.55)',
     ...userStyle,

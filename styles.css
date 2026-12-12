@@ -51,7 +51,7 @@
   --ds-primary-text:   #187038;   /* 6.4:1 on white */
   /* Green text on a surface that is dark in BOTH themes (the Pathy card, hero
      cards). It does not flip with the theme, so it cannot use the token above:
-     putting #047857 on #00512E measured 1.73:1. This is the same value the
+     putting #187038 on #00512E measured 1.73:1. This is the same value the
      dark theme uses, and gives 5.39:1 on the darkest of those surfaces. */
   --ds-primary-on-dark: #8DC63F;   /* logo leaf green, 7.9:1 on #0F4724 */
   /* Text ON the primary fill. #00C16A has a relative luminance of 0.392 — it is
@@ -313,8 +313,8 @@ body {
     position: absolute;
     height: 4px;
     width: 100%;
-    background: linear-gradient(to bottom, transparent, #10b981, transparent);
-    box-shadow: 0 0 15px #10b981;
+    background: linear-gradient(to bottom, transparent, #4e9a3a, transparent);
+    box-shadow: 0 0 15px #4e9a3a;
     z-index: 10;
     animation: scan 3s linear infinite;
   }
@@ -359,9 +359,9 @@ body {
   }
 
   @keyframes logo-pulse {
-    0% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4)); }
-    50% { transform: scale(1.05); filter: drop-shadow(0 0 30px rgba(16, 185, 129, 0.9)); }
-    100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4)); }
+    0% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(78,154,58, 0.4)); }
+    50% { transform: scale(1.05); filter: drop-shadow(0 0 30px rgba(78,154,58, 0.9)); }
+    100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(78,154,58, 0.4)); }
   }
   .animate-logo-pulse {
     animation: logo-pulse 2.5s ease-in-out infinite;
@@ -404,7 +404,7 @@ body {
 /* Titan frame styles */
 .titan-finish {
   background: linear-gradient(135deg, #023129 0%, #01241d 100%);
-  box-shadow: inset 0 0 20px rgba(16, 185, 129, 0.2);
+  box-shadow: inset 0 0 20px rgba(78,154,58, 0.2);
 }
 
 /* ── LANDING PAGE ANIMATIONS ── */
@@ -587,7 +587,7 @@ body {
     linear-gradient(145deg, rgba(255,255,255,0.86), rgba(236,253,245,0.62));
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(16,185,129,0.16);
+  border: 1px solid rgba(78,154,58,0.16);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.95),
     inset 0 0 0 0.5px rgba(255,255,255,0.40),
@@ -595,7 +595,7 @@ body {
     0 14px 34px -16px rgba(6,78,59,0.22);
 }
 .sp-glass:hover {
-  border-color: rgba(16,185,129,0.30);
+  border-color: rgba(78,154,58,0.30);
 }
 .dark .sp-glass {
   background: linear-gradient(145deg, rgba(20,36,33,0.72), rgba(13,24,22,0.58));
@@ -614,7 +614,7 @@ body {
   background: linear-gradient(160deg, rgba(255,255,255,0.88), rgba(236,253,245,0.72));
   backdrop-filter: blur(28px) saturate(170%);
   -webkit-backdrop-filter: blur(28px) saturate(170%);
-  border: 1px solid rgba(16,185,129,0.18);
+  border: 1px solid rgba(78,154,58,0.18);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.85),
     0 12px 32px -16px rgba(6,78,59,0.25);
@@ -680,7 +680,7 @@ body {
 /* Public printable E-Quotation document must stay crisp paper-white even when
    global .dark mode is active in shared localStorage. */
 .dark .sp-equote-light,
-.dark .sp-equote-light .bg-white { background-color: #FFFFFF !important; color: #022C22 !important; }
+.dark .sp-equote-light .bg-white { background-color: #FFFFFF !important; color: #0A2E18 !important; }
 .dark .sp-equote-light .bg-emerald-50\/60,
 .dark .sp-equote-light .bg-slate-50 { background-color: #FAFAFA !important; }
 
@@ -817,7 +817,7 @@ html.sp-app-locked body {
 }
 .sp-glass-panel {
   background: linear-gradient(145deg, rgba(255,255,255,0.78), rgba(236,253,245,0.58));
-  border: 1px solid rgba(16,185,129,0.16);
+  border: 1px solid rgba(78,154,58,0.16);
   border-radius: var(--ds-radius-xl);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 18px 42px -30px rgba(6,78,59,0.38);
   backdrop-filter: blur(22px) saturate(155%);
@@ -884,10 +884,10 @@ html.sp-app-locked body {
    See docs/SUREPATH_MASTER_UI_SYSTEM.md.
 */
 :root {
-  --sp-brand-forest: #064E3B;
-  --sp-brand-emerald: #059669;
-  --sp-brand-bright: #10B981;
-  --sp-brand-mint: #ECFDF5;
+  --sp-brand-forest: #0F4724;
+  --sp-brand-emerald: #2B8040;
+  --sp-brand-bright: #4E9A3A;
+  --sp-brand-mint: #F2F8EE;
   --sp-brand-orange: #F97316;
   --sp-brand-orange-soft: #FFF7ED;
   --sp-text-primary: #102A23;

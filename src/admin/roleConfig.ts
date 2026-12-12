@@ -44,5 +44,5 @@ export const WORKSPACE_META: Record<AdminWorkspaceKey, { title: string; subtitle
   marketing: { title: 'Marketing Workspace', subtitle: 'Leads, kampanye & pertumbuhan', accent: '#A855F7' },
   support: { title: 'Business Support Workspace', subtitle: 'Tiket, lookup & eskalasi', accent: '#1F8F80' },
   onboarding: { title: 'Agent Onboarding Workspace', subtitle: 'Registrasi, KYC & aktivasi agen', accent: '#F97316' },
-  insurer: { title: 'Insurer Liaison Workspace', subtitle: 'Review polis & koordinasi insurer', accent: '#10B981' },
+  insurer: { title: 'Insurer Liaison Workspace', subtitle: 'Review polis & koordinasi insurer', accent: '#4E9A3A' },
 };

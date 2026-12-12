@@ -196,7 +196,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                           done
                             ? 'bg-emerald-600 group-hover:bg-emerald-500'
                             : active
-                              ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                              ? 'bg-emerald-500 shadow-[0_0_8px_rgba(78,154,58,0.45)]'
                               : 'bg-slate-200 dark:bg-white/10'
                         }`}
                       />
@@ -276,7 +276,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.96 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-5 sm:px-6 h-11 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_22px_-10px_rgba(0,168,89,0.65)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-5 sm:px-6 h-11 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_22px_-10px_rgba(0,168,89,0.65)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
