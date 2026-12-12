@@ -12,6 +12,14 @@
 - **Portal B2B**: setiap menu punya alamat `/b2bapps/<menu>` (mis. `/b2bapps/fleet`, `/b2bapps/payments`), kembali dan maju berfungsi.
 - `vercel.json` dan `server.ts` kini menyajikan `admin.html` untuk `/admin/*`, sebelumnya jatuh ke shell publik. Isi layar Keuangan dan konfigurasi asuransi tidak diubah. Tidak ada perubahan database.
 
+## v2.22.2 - 2026-12-12
+
+### Aturan komisi, diskon, dan koin sama untuk semua asuransi
+
+- **Admin › Asuransi**: batas diskon produk tidak bisa melebihi komisinya (slider dan gateway `admin_save_insurer_product`), dengan tombol untuk menyamakan diskon dengan komisi. Tarif koin per produk selalu disimpan 0.
+- **Order tanpa produk per asuransi** (mis. motor) memakai tarif Admin › Konfigurasi Produk, bukan tarif 10% di profil agen. Tarif profil agen kini berlabel "Cadangan" dan hanya dipakai untuk produk yang belum punya tarif (mis. PA, perjalanan).
+- Data tarif lama belum diubah: migrasi `20261216_discount_cap_equals_commission.sql` menyamakan batas diskon semua produk dengan komisinya (maks. 25%) dan menunggu persetujuan.
+
 ## v2.22.1 - 2026-12-14
 
 ### Komisi dipotong diskon, koin hanya dari tier, pendapatan SurePath hanya untuk admin

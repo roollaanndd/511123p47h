@@ -633,11 +633,30 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
+        // v2.22.2 — tanpa produk asuransi yang cocok (mis. motor, yang belum
+        // punya produk per asuransi), pakai Admin › Konfigurasi Produk
+        // (sp_product_configs) untuk jenis kendaraan + jaminan yang sama.
+        // Aturannya sama untuk semua asuransi: komisi dari konfigurasi,
+        // diskon maks. ≤ komisi.
+        if (!productFound && p.vehicle_type) {
+          const { data: cfg } = await db.from('sp_product_configs')
+            .select('base_commission_rate, max_discount_rate')
+            .eq('vehicle_type', String(p.vehicle_type))
+            .eq('coverage_type', coverageType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+          if (cfg) {
+            productFound = true;
+            serverCommissionRate = Number(cfg.base_commission_rate ?? 0);
+            productMaxDiscount = Number(cfg.max_discount_rate ?? 0);
+          }
+        }
         // v2.22.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
         // pribadi agen (sp_users.commission_rate) hanya cadangan bila order
-        // tidak punya produk asuransi yang cocok. Sebelumnya tarif pribadi
-        // (10% untuk semua agen) MENIMPA tarif produk, jadi agen menerima 10%
-        // walau produk ZAI/TUGU/OONA diatur 25%.
+        // tidak punya produk ATAU konfigurasi produk (mis. PA, perjalanan).
+        // Sebelumnya tarif pribadi (10% untuk semua agen) MENIMPA tarif
+        // produk, jadi agen menerima 10% walau ZAI/TUGU/OONA diatur 25%.
         if (!productFound) {
           const { data: agentRow } = await db.from('sp_users')
             .select('commission_rate')
@@ -695,7 +714,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // SECURITY: fetch the insurer's max_discount_rate and clamp the
           // promo discount to it — prevents a malicious client from bypassing
           // the UI cap by sending a higher discount_rate directly.
-          let insurerMaxDiscount = 1; // default: no cap (100%)
+          let insurerMaxDiscount = productFound ? productMaxDiscount : 1; // tanpa produk: tanpa batas
           if (p.insurer_id) {
             const { data: insurerProduct } = await db
               .from('sp_insurer_products')
