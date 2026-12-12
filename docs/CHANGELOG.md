@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.21.0 - 2026-12-14
+
+### Panduan desain dan polish di semua apps
+
+- **Panduan desain** di `docs/DESIGN_SYSTEM.md` §12 (22 aturan polish, pemetaan warna, daftar cek sebelum PR) dan §13 (maskot Pathy, ilustrasi, aset, lisensi). `CLAUDE.md`, `AGENTS.md` dan `design.md` menunjuk ke sana.
+- **Penjaga `scripts/check-design-polish.mjs`** masuk `npm run lint`: biru di hex nol, kelas lama (biru, abu, teks di bawah 11px, `vh`, `toLocaleString` tanpa format, bayangan berat, emoji) tidak boleh bertambah dari `scripts/design-polish-baseline.json`, meta HTML wajib lengkap.
+- **Warna**: tanpa biru (biru/sky/cyan jadi jade, indigo/violet jadi plum), abu jadi netral tanpa rona, hijau emerald jadi hijau logo (skala `forest`). Bayangan lebih lembut, tinggi layar pakai `svh`, cincin fokus seragam. Logo asuransi tetap warna aslinya.
+- **Maskot Pathy** 5 pose (`public/art/mascot/`), ilustrasi portal (`public/art/brand/`), komponen `Mascot` dan `EmptyState` bermaskot. Semua SVG buatan sendiri; asal aset tercatat di `public/art/LICENSE.md`.
+- **Perbaikan**: daftar order agen tidak lagi crash saat status order belum dikenal; notifikasi versi baru tidak lagi menutupi tombol WhatsApp (di HP tampil di atas, di desktop di kiri bawah); `AgentPartnerCard` yang tidak terpakai dihapus.
+- **Repo**: hasil build Android lama (termasuk 3 PDF internal) dan favicon tak terpakai dikeluarkan dari repo. Masih ada di riwayat git.
+
 ## v2.20.0 - 2026-12-14
 
 ### Angka OONA, pencatatan pendapatan per asuransi, underwriting di semua app
