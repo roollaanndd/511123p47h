@@ -284,6 +284,10 @@
     "https://esm.sh/@supabase/supabase-js@2.118.0": "56fce2ec273698af8a739c03a005c4b2160e163e5d2c0ede05de7e9bd47e28b8"
   },
   "workspace": {
+    "dependencies": [
+      "npm:@supabase/supabase-js@2",
+      "npm:zod@3.23.8"
+    ],
     "packageJson": {
       "dependencies": [
         "npm:@supabase/supabase-js@^2.45.0",

@@ -9,6 +9,7 @@ import { generateUniqueUserCode } from '../../_shared/referral.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripUserSecrets, canUseEmailIdentity, normaliseIdentityEmail } from '../../_shared/identity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleUsersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -131,7 +132,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
               `stored=${caller.spUser.role} requested=${reqRoleRaw} email=${caller.email}`
             );
           }
-          return json({ data: caller.spUser, existed: true });
+          return json({ data: stripUserSecrets(caller.spUser), existed: true });
         }
 
         // Pertahanan berlapis — HANYA untuk profil baru.
@@ -151,11 +152,32 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
           }, 403);
         }
 
-        // Explicit email lookup — case insensitive
-        const { data: existingByEmail } = await db.from('sp_users')
-          .select('*')
-          .ilike('email', caller.email)
-          .maybeSingle();
+        // Legacy profile whose id is an old auth id (email/password account
+        // now signing in with Google). v2.18.6 (audit, CRITICAL): this used
+        // .ilike(), where `_` and `%` are wildcards, so signing up as
+        // `john_doe@x.com` matched `john.doe@x.com` and re-keyed THAT profile
+        // (role included) to the newcomer. Now: exact address only, and only
+        // when the auth provider has confirmed the caller owns it.
+        const identityEmail = normaliseIdentityEmail(caller.email);
+        let existingByEmail: Record<string, any> | null = null;
+        if (identityEmail && canUseEmailIdentity(caller.emailConfirmedAt)) {
+          const { data: byEmail } = await db.from('sp_users')
+            .select('*')
+            .eq('email', identityEmail)
+            .maybeSingle();
+          existingByEmail = byEmail ?? null;
+        } else if (identityEmail) {
+          // Unconfirmed address that already belongs to a profile: do not
+          // create a duplicate and do not merge — ask for confirmation.
+          const { data: taken } = await db.from('sp_users')
+            .select('id').eq('email', identityEmail).maybeSingle();
+          if (taken) {
+            return json({
+              error: 'Konfirmasi email Anda terlebih dahulu sebelum masuk.',
+              code: 'EMAIL_NOT_CONFIRMED',
+            }, 409);
+          }
+        }
 
         if (existingByEmail) {
           if (reqRoleRaw && reqRoleRaw !== String(existingByEmail.role ?? '').toUpperCase()) {
@@ -181,10 +203,10 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
             // If update fails (e.g. FK constraint), return the existing profile
             // with the old ID — the app will still work for this session
             console.warn('ensure_profile: failed to update auth ID:', updErr.message);
-            return json({ data: existingByEmail, existed: true });
+            return json({ data: stripUserSecrets(existingByEmail), existed: true });
           }
-          if (updated) return json({ data: updated, existed: true });
-          return json({ data: existingByEmail, existed: true });
+          if (updated) return json({ data: stripUserSecrets(updated), existed: true });
+          return json({ data: stripUserSecrets(existingByEmail), existed: true });
         }
 
         // No existing user — create new profile.
@@ -265,7 +287,8 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         // dan hanya order yang belum bertuan yang disentuh — aturan lengkapnya
         // di clientLink.ts.
         let linkedOrders = 0;
-        if (role === 'CUSTOMER') {
+        // v2.18.6: adopt orphan orders only for a confirmed address.
+        if (role === 'CUSTOMER' && canUseEmailIdentity(caller.emailConfirmedAt)) {
           linkedOrders = await linkOrdersToNewCustomer(db, String((data as any).id), caller.email);
           if (linkedOrders > 0) {
             console.log(`[ensure_profile] ${linkedOrders} order ditautkan ke nasabah baru ${(data as any).id}`);
@@ -291,7 +314,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
           `Waktu: ${tgTime} WIB\n\n` +
           `Buka Admin Panel: https://myinsurepath.com/admin`
         );
-        return json({ data, existed: false, linked_orders: linkedOrders });
+        return json({ data: stripUserSecrets(data), existed: false, linked_orders: linkedOrders });
       }
 
     case 'apply_referral': {
@@ -359,7 +382,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         }
         const { data, error } = await db.from('sp_users').update(updates).eq('id', caller.spUser.id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: stripUserSecrets(data) });
       }
 
     case 'get_user_profile': {

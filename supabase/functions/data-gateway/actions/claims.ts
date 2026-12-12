@@ -254,6 +254,11 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
         if (!params.claim_id || !params.status) return json({ error: 'claim_id and status required' }, 400);
         const VALID = ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'PAID'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
+        // v2.18.6 (audit): PAID records money as paid out — finance roles only
+        // (FINANCE_ROLES already excludes OPERATOR and INSURANCE_ADMIN).
+        if (String(params.status) === 'PAID' && !caller.isFinanceAdmin) {
+          return json({ error: 'Hanya tim keuangan yang dapat menandai klaim sebagai Dibayarkan.' }, 403);
+        }
         const updates: Record<string, unknown> = { status: params.status, updated_at: new Date().toISOString() };
         if (params.adjuster_notes) updates.adjuster_notes = String(params.adjuster_notes).slice(0, 5000);
 

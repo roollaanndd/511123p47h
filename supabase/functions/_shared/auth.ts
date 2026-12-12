@@ -70,7 +70,8 @@ export async function verifyAuth(
     }
 
     let spUser = userById;
-    if (!spUser && email) {
+    // v2.18.6: email fallback only for a confirmed address (see _shared/identity.ts).
+    if (!spUser && email && userData.user.email_confirmed_at) {
       const { data: userByEmail, error: emailLookupError } = await db
         .from('sp_users')
         .select('role')

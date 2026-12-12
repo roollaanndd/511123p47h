@@ -11,7 +11,7 @@
 - **Quick Quote agen**: semua asuransi aktif dinilai dengan aturan underwriting yang sama; yang ditolak menampilkan alasan dan tidak bisa dicetak/disimpan; loading usia masuk premi dan PDF (baris terpisah).
 - **Wizard Nasabah dan perpanjangan polis** memakai aturan underwriting, loading usia, dan biaya produk yang sama.
 - **B2B**: order unit menilai unit mobil terhadap asuransi pilihan (peringatan + blokir bila ditolak); `b2b_bulk_create_batch` menolak batch dengan unit yang ditolak asuransi pilihan (`UW_DECLINED`, per baris); `admin_b2b_bulk_assign_insurer` mengembalikan jumlah dan alasan unit yang ditolak (tidak memblokir) ke Admin dan Operator.
-- Perlu: apply migration `20261213` dan `20261214`, deploy edge function `data-gateway`.
+- Migration `20261213` dan `20261214` sudah diterapkan di produksi (13 Des 2026). Edge function `data-gateway` perlu di-deploy (otomatis saat merge ke main).
 
 ## v2.19.0 - 2026-12-13
 
@@ -25,6 +25,19 @@
 - Kartu asuransi baru (kaca, radius 20px, animasi masuk bertahap, tetap menghormati reduced motion), panel risiko sendiri & pengecualian per asuransi, S&K polis di ringkasan.
 - **Akurasi dijaga**: penggunaan "Sosial & keagamaan" tetap ada (disimpan sebagai `usage: SOCIAL` seperti sebelumnya); rating dan tanda Rekomendasi tetap tampil di kartu; rincian biaya memisahkan premi dasar tarif OJK dan loading usia sehingga setiap baris menjumlah ke Total Premi.
 - Perlu: apply migration, deploy edge function `data-gateway`.
+## v2.18.7 - 2026-12-13
+
+### Kesiapan produksi untuk 5.000 pengguna: audit keamanan dan uang
+
+- **Pengambilalihan akun lewat email ditutup.** `ensure_profile` mencari profil lama dengan `ilike`, sehingga `_` dan `%` di email bertindak sebagai wildcard (contoh `john_doe@…` cocok dengan `john.doe@…`) dan akun baru bisa mewarisi profil serta peran orang lain. Kini pencarian tepat, dan hanya untuk email yang sudah dikonfirmasi. Fallback email di gateway dan `_shared/auth.ts` juga mensyaratkan email terkonfirmasi.
+- **PIN tidak lagi bocor.** `pin_hash`/`pin_salt` dibuang dari jawaban `ensure_profile`, `update_profile`, `admin_get_user`, `admin_update_user`.
+- **Hak admin dipertegas.** ADMIN tidak bisa lagi menurunkan atau mengubah MASTER_ADMIN; hanya MASTER_ADMIN yang memberi peran ADMIN/MASTER_ADMIN; tidak ada yang mengubah perannya sendiri. Klaim `PAID` khusus peran keuangan. Persetujuan tier tanpa `requires_approval` khusus admin inti.
+- **Penarikan dana palsu tidak bisa dicairkan.** Sebelum dicairkan (DOKU/Xendit) dan sebelum saldo dikembalikan saat ditolak, penarikan harus punya tepat satu debit dompet yang cocok. Kegagalan pengembalian saldo kini terlihat, tidak diam.
+- **Batas laju per-IP tidak bisa diakali** dengan header `X-Forwarded-For` palsu (`_shared/identity.ts#clientIpFromHeaders`).
+- Migrasi `20261213_production_readiness_rls_money.sql` (RLS penarikan & B2B, `reverse_withdrawal` lebih ketat, RPC uang khusus service_role, `prune_rate_limits`) **belum diterapkan**; menunggu persetujuan.
+- Edge function `data-gateway`, `doku-disburse`, `xendit-disburse`, `quotations-gateway`, `send-otp` perlu di-deploy.
+- Tes baru: `services/__tests__/productionReadiness5000.test.ts` (19).
+
 ## v2.18.6 - 2026-12-13
 
 ### Email verifikasi & undangan lewat Resend; login Admin Perusahaan Asuransi; rapikan Insurer App
