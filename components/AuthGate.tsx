@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Eye, EyeOff, Mail, KeyRound, User,
   AlertCircle, Smartphone, Briefcase,
-  ArrowRight, Shield, CheckCircle2, RefreshCw, Building2,
+  ArrowRight, Shield, CheckCircle2, Building2,
   FileText, Wallet, ShieldCheck, Sparkles, ShieldAlert,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -16,6 +16,7 @@ import AgentOnboarding from './agent/AgentOnboarding';
 import { OjkBadge, EncryptionBadge } from './ui';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from './shared/LoginSplitShell';
 import { triggerAdminRipple } from './admin/dashboard/ui';
+import EmailCodeEntry from './shared/EmailCodeEntry';
 
 interface AuthGateProps {
   onAuthSuccess: (user: any) => void;
@@ -52,18 +53,21 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [showPass, setShowPass]     = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [loading, setLoading]       = useState(false);
-  const [resending, setResending]   = useState(false);
   const [error, setError]           = useState<string | null>(null);
   const [lang]                      = useState<Language>(initialLang);
   const [regRole, setRegRole]       = useState<UserRole | null>(intendedRole ?? null);
   const [formData, setFormData]     = useState({ name: '', email: '', password: '' });
   const [showAgentOnboarding, setShowAgentOnboarding] = useState(false);
-  const [, setOtpCode]              = useState('');
   const [newPassword, setNewPass]   = useState('');
   const [showNewPass, setShowNewPass] = useState(false);
 
   // Prevents double-resolution when both direct call and onAuthStateChange fire
   const resolvedRef = useRef(false);
+  // v2.21.0 — mode terkini untuk listener auth (closure-nya dibuat sekali).
+  // Kode atur-ulang di layar FORGOT_SENT harus berakhir di formulir kata
+  // sandi baru, tidak pernah langsung masuk aplikasi.
+  const modeRef = useRef<AuthMode>(initialMode as AuthMode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
 
   // v2.9.28 — host untuk tombol Google resmi (GIS renderButton). Dipakai
   // hanya pada mode LOGIN/REGISTER — mode CHECK_EMAIL / RESET / dsb. tidak
@@ -262,6 +266,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
         setMode('RESET_PASSWORD');
         return;
       }
+      if (event === 'SIGNED_IN' && modeRef.current === 'FORGOT_SENT') {
+        setMode('RESET_PASSWORD');
+        return;
+      }
       if (event === 'SIGNED_IN' && session?.user && !isPasswordRecovery) {
         resolveAndLogin(session.user);
       }
@@ -370,12 +378,23 @@ const AuthGate: React.FC<AuthGateProps> = ({
   };
 
   // ── Resend confirmation email ─────────────────────────────────────────────
-  const handleResend = async () => {
-    if (!formData.email || resending) return;
-    setResending(true);
-    // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
-    await callPublicGateway('resend_signup_verification', { email: formData.email.trim(), role: regRole }).catch(() => {});
-    setTimeout(() => setResending(false), 5000);
+  // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
+  // v2.21.0 — jeda 60 detik di EmailCodeEntry; galat (mis. batas per jam)
+  // dikembalikan supaya tampil di layar, bukan ditelan.
+  const handleResend = async (): Promise<string | null> => {
+    if (!formData.email) return t('Enter your email first.', 'Masukkan email dulu.');
+    const { error: e } = await callPublicGateway('resend_signup_verification', { email: formData.email.trim(), role: regRole });
+    return e ?? null;
+  };
+
+  const resendLoginLink = async (): Promise<string | null> => {
+    const { error: e } = await callPublicGateway('request_email_login_link', { email: formData.email.trim() });
+    return e ?? null;
+  };
+
+  const resendResetLink = async (): Promise<string | null> => {
+    const { error: e } = await callPublicGateway('request_password_reset', { email: formData.email.trim() });
+    return e ?? null;
   };
 
   // ── Google Identity Services ─────────────────────────────────────────────
@@ -592,7 +611,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 <p className="text-sm text-slate-500">
                   {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
                   <span className="text-ds-admin-forest font-bold">{formData.email}</span>.
-                  {t(' Click it to activate your account.', ' Klik untuk mengaktifkan akunmu.')}
+                  {t(' Click it to activate your account, or enter the code below.', ' Klik tautannya untuk mengaktifkan akun, atau masukkan kodenya di bawah.')}
                 </p>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
                   {t(
@@ -601,15 +620,13 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   )}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={(e) => { triggerAdminRipple(e); void handleResend(); }}
-                disabled={resending}
-                className="adm-ripple adm-press w-full py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-ds-admin-forest bg-ds-admin-lime-tint/70 border border-ds-admin-forest/20 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <RefreshCw size={13} className={resending ? 'animate-spin' : ''} />
-                {resending ? t('Sent!', 'Terkirim!') : t('Resend Email', 'Kirim Ulang Email')}
-              </button>
+              <EmailCodeEntry
+                email={formData.email}
+                type="signup"
+                lang={lang}
+                onResend={handleResend}
+                onChangeEmail={() => { setError(null); setMode('REGISTER'); }}
+              />
               <button
                 type="button"
                 onClick={() => setMode('LOGIN')}
@@ -675,10 +692,19 @@ const AuthGate: React.FC<AuthGateProps> = ({
               <div>
                 <h3 className="text-xl font-black text-slate-900 mb-1">{t('Check Your Email', 'Cek Email Kamu')}</h3>
                 <p className="text-sm text-slate-500">
-                  {t('Password reset link sent to ', 'Link reset dikirim ke ')}
+                  {t('If this email is registered, we sent a reset link to ', 'Jika email ini terdaftar, link reset dikirim ke ')}
                   <span className="text-ds-admin-forest font-bold">{formData.email}</span>.
+                  {t(' Open the link, or enter the code below.', ' Buka tautannya, atau masukkan kodenya di bawah.')}
                 </p>
               </div>
+              <EmailCodeEntry
+                email={formData.email}
+                type="recovery"
+                lang={lang}
+                onResend={resendResetLink}
+                onChangeEmail={() => { setError(null); setMode('FORGOT_PASSWORD'); }}
+                onVerified={() => { setError(null); setMode('RESET_PASSWORD'); }}
+              />
               <button
                 type="button"
                 onClick={() => { setMode('LOGIN'); setError(null); }}
@@ -700,26 +726,19 @@ const AuthGate: React.FC<AuthGateProps> = ({
                 <p className="text-xs sm:text-sm text-slate-500">
                   {t('We sent a sign-in link to ', 'Kami mengirim tautan masuk ke ')}
                   <span className="text-ds-admin-forest font-bold">{formData.email}</span>.<br />
-                  {t('Click the link in the email to sign in. Expires in 60 minutes.', 'Klik tautan di email untuk masuk. Berlaku 60 menit.')}
+                  {t('Click the link in the email, or enter its code below. Valid for 60 minutes.', 'Klik tautan di email, atau masukkan kodenya di bawah. Berlaku 60 menit.')}
                 </p>
               </div>
-              {error && (
-                <p role="alert" className="adm-shake text-rose-600 text-xs font-bold text-center">
-                  {error}
-                </p>
-              )}
+              <EmailCodeEntry
+                email={formData.email}
+                type="magiclink"
+                lang={lang}
+                onResend={resendLoginLink}
+                onChangeEmail={() => { setError(null); setMode('LOGIN'); }}
+              />
               <button
                 type="button"
-                onClick={(e) => { triggerAdminRipple(e); void handleSendEmailOtp(); setOtpCode(''); }}
-                disabled={loading}
-                className="adm-ripple adm-press w-full py-3 bg-emerald-950/5 border border-emerald-950/10 rounded-2xl font-bold text-2xs uppercase tracking-widest text-slate-600 hover:bg-emerald-950/10 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                {t('Resend Link', 'Kirim Ulang Tautan')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMode('LOGIN'); setError(null); setOtpCode(''); }}
+                onClick={() => { setMode('LOGIN'); setError(null); }}
                 className="adm-press w-full h-10 rounded-xl text-slate-500 font-semibold text-sm hover:text-ds-admin-forest transition-colors"
               >
                 {t('Back to Login', 'Kembali ke Login')}

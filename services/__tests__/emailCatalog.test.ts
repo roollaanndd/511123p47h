@@ -94,6 +94,31 @@ describe('keamanan render', () => {
   });
 });
 
+describe('kode cadangan (v2.21.0)', () => {
+  it('kode tampil sesudah tombol, di HTML dan teks', () => {
+    const def = get('signup-verify');
+    const r = renderCatalogEmail(def, undefined, { nama: 'Rina', email: 'r@contoh.co.id', verify_url: 'https://auth.example/v', kode: '482915' });
+    expect(r.html).toContain('482915');
+    expect(r.html.indexOf('482915')).toBeGreaterThan(r.html.indexOf('Aktifkan akun</'));
+    expect(r.text).toContain('Kode: 482915');
+  });
+
+  it('tanpa kode, kode bukan angka, atau tanpa tombol: blok kode tidak tampil', () => {
+    const def = get('password-reset');
+    const none = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r' });
+    expect(none.text).not.toContain('Kode:');
+    const bad = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '<script>' });
+    expect(bad.html).not.toContain('&lt;script&gt;');
+    expect(bad.text).not.toContain('Kode:');
+    const noCta = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'javascript:x', kode: '482915' });
+    expect(noCta.html).not.toContain('482915');
+  });
+
+  it('dipasang di email verifikasi, tautan masuk dan atur ulang kata sandi', () => {
+    for (const k of ['signup-verify', 'login-magic-link', 'password-reset']) expect(get(k).codeVar).toBe('kode');
+  });
+});
+
 describe('override', () => {
   it('sanitizeOverride membuang kunci asing, memotong, dan menjaga tipe', () => {
     const o = sanitizeOverride({

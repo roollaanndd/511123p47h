@@ -60,6 +60,11 @@ export interface EmailTemplateDef {
   tokenVar?: string;
   /** Variabel berisi URL tombol. Tanpa ini tidak ada tombol. */
   ctaUrlVar?: string;
+  /**
+   * Kode cadangan untuk tautan (v2.21.0): dirender SETELAH tombol, untuk
+   * email yang dibuka di perangkat lain. Kosong atau bukan angka → tidak tampil.
+   */
+  codeVar?: string;
   /** Tabel data: label tetap, nilai dari variabel. */
   rows?: Array<{ label: string; var: string; emphasis?: boolean }>;
   /** Email singkat berisi kode tidak memakai salam penutup. */
@@ -192,15 +197,16 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk mengaktifkan akun baru (Nasabah atau Mitra) yang mendaftar sendiri. Selalu aktif.',
     audience: 'Pengguna', category: 'Akun', flow: 'welcome', locked: true,
     trigger: 'Pengunjung mendaftar dengan email dan kata sandi, atau menekan "Kirim ulang email".',
-    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com')],
+    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com'), v('kode', 'Kode cadangan (6 digit)', '482915')],
     ctaUrlVar: 'verify_url',
+    codeVar: 'kode',
     defaults: {
       subject: 'Aktifkan akun SurePath Anda',
       preheader: 'Satu langkah lagi: tekan tautannya untuk memastikan email ini milik Anda.',
       eyebrow: 'Verifikasi email',
       heading: 'Halo {{nama}}, aktifkan akun Anda',
       intro: 'Terima kasih sudah mendaftar di SurePath dengan {{email}}. Tekan tombol di bawah untuk memastikan email ini milik Anda.',
-      body: ['Setelah tombol ditekan, Anda langsung masuk dan bisa memakai akun SurePath. Tautan hanya bisa dipakai sekali.'],
+      body: ['Setelah tombol ditekan, Anda langsung masuk dan bisa memakai akun SurePath. Tautan dan kode di bawah hanya bisa dipakai sekali.'],
       callout: 'Bila Anda tidak mendaftar di SurePath, abaikan email ini. Tidak ada akun yang aktif tanpa tautan ini.',
       ctaLabel: 'Aktifkan akun',
       note: '',
@@ -249,8 +255,9 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan masuk yang dikirim ke pemilik akun saat memilih login lewat email.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna memilih "Masuk dengan email" di halaman login.',
-    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60')],
+    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60'), v('kode', 'Kode cadangan (6 digit)', '482915')],
     ctaUrlVar: 'login_url',
+    codeVar: 'kode',
     defaults: {
       subject: 'Tautan masuk SurePath Anda',
       preheader: 'Tekan tautannya untuk masuk. Berlaku {{menit}} menit dan hanya bisa dipakai sekali.',
@@ -270,8 +277,9 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk membuat kata sandi baru, dikirim lewat Resend.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna menekan "Lupa kata sandi?" atau admin mengirim tautan setel ulang.',
-    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`)],
+    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`), v('kode', 'Kode cadangan (6 digit)', '482915')],
     ctaUrlVar: 'reset_url',
+    codeVar: 'kode',
     defaults: {
       subject: 'Atur ulang kata sandi SurePath Anda',
       preheader: 'Tautan ini hanya berlaku sebentar dan hanya bisa dipakai sekali.',
@@ -665,6 +673,9 @@ function rich(text: string, vars: Record<string, string>): string {
   return withVars.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 }
 
+/** Kalimat pengantar kode cadangan (HTML aman, tanpa variabel). */
+export const CODE_LEAD = 'Membuka email ini di perangkat lain? Masukkan kode berikut di layar SurePath yang sedang terbuka:';
+
 const isHttps = (u: string) => /^https:\/\/[^\s"'<>]+$/i.test(u);
 
 export interface RenderedEmail { subject: string; html: string; text: string }
@@ -693,6 +704,13 @@ export function renderCatalogEmail(
   const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
   const hasCta = Boolean(t.ctaLabel && ctaUrl && isHttps(ctaUrl));
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
+  // Kode cadangan hanya menyertai tombol: tanpa tautan, kode juga tidak ada.
+  const code = def.codeVar ? val(def.codeVar) : '';
+  const hasCode = hasCta && /^\d{6,10}$/.test(code);
+  if (hasCode) {
+    blocks.push(paragraphBlock(CODE_LEAD));
+    blocks.push(tokenBlock(code));
+  }
   const secUrl = def.secondaryUrlVar ? val(def.secondaryUrlVar) : '';
   const hasSecondary = Boolean(def.secondaryLabel && secUrl && isHttps(secUrl));
   if (hasSecondary) {
@@ -720,6 +738,7 @@ export function renderCatalogEmail(
     ...t.body.map((p) => plain(p, vars).replace(/\*\*/g, '')).filter(Boolean).flatMap((p) => [p, '']),
     ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(hasCta ? [`${plain(t.ctaLabel, vars)}: ${ctaUrl}`, ''] : []),
+    ...(hasCode ? [CODE_LEAD, `Kode: ${code}`, ''] : []),
     ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',

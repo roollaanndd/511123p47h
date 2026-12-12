@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, User, Globe, Phone, Lock, MapPin, CreditCard, ShieldCheck, MailCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, User, Globe, Phone, Lock, MapPin, CreditCard, ShieldCheck } from 'lucide-react';
 import { Language } from '../../types';
 import { callPublicGateway } from '../../services/db';
 import { isUntrustedEmail } from '../../supabase/functions/_shared/trust';
 import ModuleIcon from '../shared/ModuleIcon';
+import EmailCodeEntry from '../shared/EmailCodeEntry';
 import { PromoArtKeyframes, PromoArtSignup } from './AgentPromoArt';
 
 interface Props {
@@ -17,9 +18,6 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
 
   const [step, setStep] = useState(1);
   const [checkEmail, setCheckEmail] = useState(false);
-  // Without a resend path, an agent whose confirmation mail lands in spam
-  // is stuck: they cannot sign in and cannot re-register the same address.
-  const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPass, setShowPass] = useState(false);
@@ -59,12 +57,15 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
     setStep(2);
   };
 
-  const handleResend = async () => {
-    if (!email || resending) return;
-    setResending(true);
-    // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
-    await callPublicGateway('resend_signup_verification', { email: email.trim(), role: 'AGENT' }).catch(() => {});
-    setTimeout(() => setResending(false), 5000);
+  // Without a resend path, an agent whose confirmation mail lands in spam
+  // is stuck: they cannot sign in and cannot re-register the same address.
+  // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
+  // v2.21.0 — jeda 60 detik ada di EmailCodeEntry; batas per email/IP di server.
+  const handleResend = async (): Promise<string | null> => {
+    if (!email) return null;
+    const { error: resendErr } = await callPublicGateway('resend_signup_verification', { email: email.trim(), role: 'AGENT' })
+      .catch(() => ({ error: t('Could not resend. Check your connection.', 'Gagal mengirim ulang. Cek koneksi Anda.') }));
+    return resendErr ?? null;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -211,28 +212,28 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
               <p className="text-xl font-black text-slate-900">
                 {t('Check Your Email', 'Cek Email Kamu')}
               </p>
-              <p className="mx-auto mb-6 max-w-xs text-sm leading-relaxed text-slate-600">
-                {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
+              <p className="mx-auto mb-2 max-w-xs text-sm leading-relaxed text-slate-600">
+                {t('We sent a confirmation link and code to ', 'Kami kirim tautan dan kode konfirmasi ke ')}
                 <span className="font-bold text-slate-900">{email}</span>
-                {t('. Click it, then sign in to activate your partner account.', '. Klik link tersebut, lalu masuk untuk mengaktifkan akun mitra Anda.')}
+                {t('. Click the link, or enter the code below to activate your partner account.', '. Klik tautannya, atau masukkan kodenya di bawah untuk mengaktifkan akun mitra Anda.')}
               </p>
+              {/* v2.21.0 — kode cadangan: email dibuka di perangkat lain.
+                  Sesi baru ditangani onAuthStateChange di AuthGate (SIGNED_IN). */}
+              <div className="text-left">
+                <EmailCodeEntry
+                  email={email.trim().toLowerCase()}
+                  type="signup"
+                  lang={lang}
+                  onResend={handleResend}
+                  onChangeEmail={() => { setCheckEmail(false); setStep(1); setError(null); }}
+                />
+              </div>
               <button
                 type="button"
                 onClick={onBack}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-[.99] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition hover:bg-slate-50 motion-reduce:transition-none"
               >
                 {t('Back to Login', 'Kembali ke Login')}
-              </button>
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={resending}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 motion-reduce:transition-none"
-              >
-                <MailCheck size={14} />
-                {resending
-                  ? t('Link sent — check your inbox and spam folder', 'Link terkirim — cek inbox dan folder spam')
-                  : t('Resend confirmation link', 'Kirim ulang link konfirmasi')}
               </button>
             </div>
           )}

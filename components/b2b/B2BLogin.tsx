@@ -20,6 +20,7 @@ import { supabase, callPublicGateway } from '../../services/db';
 import { fetchMyProfileForLogin } from '../../services/users';
 import { B2B_LOGIN_MAX_ATTEMPTS, getLoginCooldownRemaining } from '../../services/b2bSecurity';
 import { UserRole } from '../../types';
+import EmailCodeEntry from '../shared/EmailCodeEntry';
 
 interface B2BLoginProps {
   onLoginSuccess: (user: any) => void;
@@ -181,6 +182,12 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
     setLoading(false);
     if (e2) { setError(e2); return; }
     setMode('FORGOT_SENT');
+  };
+
+  /** Kirim ulang tautan + kode atur ulang (v2.21.0); batas per email tetap dijaga server. */
+  const resendForgot = async (): Promise<string | null> => {
+    const { error: e3 } = await callPublicGateway('request_password_reset', { email: email.trim() });
+    return e3 ?? null;
   };
 
   return (
@@ -456,10 +463,20 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                   {mode === 'FORGOT_SENT' ? (
                     <div className="py-2 text-center space-y-3">
                       <CheckCircle2 size={32} color="#059669" className="mx-auto" />
-                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Link terkirim</p>
+                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Cek email Anda</p>
                       <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
-                        Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
+                        Jika <strong>{email.trim()}</strong> terdaftar, kami kirim tautan dan kode untuk membuat kata sandi baru. Cek juga folder Spam atau Promosi.
                       </p>
+                      {/* v2.21.0 — kode cadangan: email dibuka di perangkat lain */}
+                      <div className="text-left">
+                        <EmailCodeEntry
+                          email={email.trim().toLowerCase()}
+                          type="recovery"
+                          onResend={resendForgot}
+                          onChangeEmail={() => { setMode('FORGOT'); setError(null); }}
+                          onVerified={() => { window.location.assign('/?reset=1'); }}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => { setMode('LOGIN'); setError(null); }}
