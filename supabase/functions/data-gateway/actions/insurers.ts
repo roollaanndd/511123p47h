@@ -44,7 +44,7 @@ const INSURER_HIDDEN_ORDER_FIELDS = [
   'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
   'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
 ];
-// v2.21.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
+// v2.22.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
 // (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
 // operator dan asuransi tidak menerimanya. max_discount_rate tetap dikirim:
 // itu batas diskon/promo yang memang ditampilkan ke nasabah di wizard.
@@ -85,7 +85,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         return json({ data: data ?? [] });
       }
 
-    // v2.21.1 — produk yang bisa dibeli untuk wizard agen, nasabah dan B2B.
+    // v2.22.1 — produk yang bisa dibeli untuk wizard agen, nasabah dan B2B.
     // Dibaca lewat gateway agar tarif komisi tidak bocor ke peran lain.
     case 'list_purchasable_insurer_products': {
         if (!caller.authId) return json({ error: 'Login required' }, 401);
@@ -104,7 +104,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         return json({ data: canSeeProductTerms(caller) ? rows : rows.map(stripProductTerms) });
       }
 
-    // v2.21.1 — konfigurasi komisi per kode produk (dipakai wizard agen/Mitra).
+    // v2.22.1 — konfigurasi komisi per kode produk (dipakai wizard agen/Mitra).
     case 'get_product_config': {
         if (!caller.authId) return json({ error: 'Login required' }, 401);
         const code = String(params.product_code ?? '').toUpperCase();
@@ -116,7 +116,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         return json({ data: data ?? null });
       }
 
-    // v2.21.1 — daftar lengkap untuk menu Admin › Asuransi dan Produk.
+    // v2.22.1 — daftar lengkap untuk menu Admin › Asuransi dan Produk.
     case 'admin_list_insurer_products': {
         if (!caller.isCoreAdmin && !caller.isFinanceAdmin) return json({ error: 'Forbidden' }, 403);
         const insurerId = params.insurer_id ? String(params.insurer_id) : '';

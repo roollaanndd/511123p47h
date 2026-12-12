@@ -1,4 +1,4 @@
--- v2.21.1 — tarif komisi agen dan tarif koin produk tidak lagi
+-- v2.22.1 — tarif komisi agen dan tarif koin produk tidak lagi
 -- bisa dibaca langsung dari tabel oleh akun mana pun (nasabah, B2B, mitra,
 -- asuransi, operator). Aplikasi membacanya lewat data-gateway (service role):
 --   list_purchasable_insurer_products — tarif hanya untuk AGENT, admin inti, finance
@@ -11,7 +11,7 @@
 -- bisa dibaca akun yang login seperti sebelumnya; RLS baris tidak berubah.
 -- Tidak menyentuh data. Kembalikan dengan GRANT SELECT ON ... TO authenticated.
 --
--- Terapkan HANYA setelah kode v2.21.1 live (kode lama membaca select('*')).
+-- Terapkan HANYA setelah kode v2.22.1 live (kode lama membaca select('*')).
 
 BEGIN;
 

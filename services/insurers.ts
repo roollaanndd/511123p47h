@@ -14,7 +14,7 @@ import type {
 
 // ─── Product Commission & Coin Configs ───────────────────────────────────────
 
-// v2.21.1 — tarif komisi/diskon/koin dibaca lewat gateway: hanya agen, admin
+// v2.22.1 — tarif komisi/diskon/koin dibaca lewat gateway: hanya agen, admin
 // inti dan finance yang menerimanya. Peran lain mendapat null / tanpa tarif.
 export async function getProductConfigs(): Promise<SpProductConfig[]> {
   const { data, error } = await callGateway('admin_list_product_configs', {});

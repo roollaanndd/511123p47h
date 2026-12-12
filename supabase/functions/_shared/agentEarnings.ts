@@ -1,4 +1,4 @@
-// agentEarnings.ts — satu sumber hitungan komisi & koin agen (v2.21.1).
+// agentEarnings.ts — satu sumber hitungan komisi & koin agen (v2.22.1).
 //
 // Aturan bisnis (Roland, 13 Des 2026):
 //   1. Diskon yang diberikan ke nasabah MEMOTONG komisi agen, rupiah per

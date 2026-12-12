@@ -24,7 +24,7 @@ interface StepProvidersProps {
   isAgentVerified: boolean;
   showProviderBreakdown: boolean;
   setShowProviderBreakdown: (b: boolean) => void;
-  /** v2.21.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
+  /** v2.22.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
   tierCoinRate?: number;
 }
 

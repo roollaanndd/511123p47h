@@ -17,17 +17,18 @@ function makeCtx(opts: {
   signup?: 'ok' | 'exists' | 'weak' | 'none';
   profile?: Record<string, unknown> | null;
   rateOk?: boolean;
+  otp?: string;
 }) {
   const send = vi.fn(async () => ({ ok: true }));
   const generateLink = vi.fn(async (arg: GenArg) => {
     if (arg.type === 'magiclink') {
-      return { data: { properties: { action_link: 'https://auth.example/magic#t' } }, error: null };
+      return { data: { properties: { action_link: 'https://auth.example/magic#t', email_otp: opts.otp } }, error: null };
     }
     switch (opts.signup ?? 'ok') {
       case 'exists': return { data: null, error: { code: 'email_exists', message: 'already registered' } };
       case 'weak': return { data: null, error: { code: 'weak_password', message: 'Password should be stronger' } };
       case 'none': return { data: null, error: { code: 'validation_failed', message: 'Signup requires a valid password' } };
-      default: return { data: { properties: { action_link: 'https://auth.example/verify#t' } }, error: null };
+      default: return { data: { properties: { action_link: 'https://auth.example/verify#t', email_otp: opts.otp } }, error: null };
     }
   });
   const ctx = {
@@ -135,5 +136,38 @@ describe('resend_signup_verification', () => {
 
   it('aksi lain diteruskan', async () => {
     expect(await handleSignupEmailAction('get_my_profile', makeCtx({ params: {} }).ctx)).toBeNull();
+  });
+});
+
+// v2.22.0 — kode cadangan di email yang sama dengan tautan.
+describe('kode cadangan', () => {
+  it('kode dari GoTrue ikut di email verifikasi, tidak pernah di respons', async () => {
+    const { ctx, send } = makeCtx({ params: { email: 'k@contoh.co.id', password: 'rahasia1' }, otp: '482915' });
+    const res = await handleSignupEmailAction('register_with_email', ctx);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'signup-verify', vars: expect.objectContaining({ kode: '482915' }),
+    }));
+    expect(JSON.stringify(res?.body)).not.toContain('482915');
+  });
+
+  it('kirim ulang juga membawa kode baru', async () => {
+    const { ctx, send } = makeCtx({ params: { email: 'k@contoh.co.id' }, otp: '135790' });
+    await handleSignupEmailAction('resend_signup_verification', ctx);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ vars: expect.objectContaining({ kode: '135790' }) }));
+  });
+
+  it('email terdaftar menerima tautan masuk beserta kodenya', async () => {
+    const { ctx, send } = makeCtx({ params: { email: 'ada@contoh.co.id', password: 'rahasia1' }, signup: 'exists', otp: '246810' });
+    await handleSignupEmailAction('register_with_email', ctx);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'login-magic-link', vars: expect.objectContaining({ kode: '246810' }),
+    }));
+  });
+
+  it('nilai yang bukan angka tidak dikirim sebagai kode', async () => {
+    const { ctx, send } = makeCtx({ params: { email: 'k@contoh.co.id', password: 'rahasia1' }, otp: '<b>12</b>' });
+    await handleSignupEmailAction('register_with_email', ctx);
+    const vars = (send.mock.calls[0] as unknown as [{ vars: Record<string, string> }])[0].vars;
+    expect(vars.kode).toBeUndefined();
   });
 });

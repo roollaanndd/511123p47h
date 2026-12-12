@@ -455,7 +455,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
       );
-      // v2.21.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
+      // v2.22.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
       const coinReward = Math.floor(
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) * tierCoinRate / 1000,
       );
@@ -567,7 +567,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
       );
-      // v2.21.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
+      // v2.22.1 — koin dihitung server dari tarif tier agen; angka klien diabaikan.
       const coinReward = Math.floor(
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) * tierCoinRate / 1000,
       );

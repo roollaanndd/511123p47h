@@ -633,7 +633,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
-        // v2.21.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
+        // v2.22.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
         // pribadi agen (sp_users.commission_rate) hanya cadangan bila order
         // tidak punya produk asuransi yang cocok. Sebelumnya tarif pribadi
         // (10% untuk semua agen) MENIMPA tarif produk, jadi agen menerima 10%
@@ -771,7 +771,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
 
-        // v2.21.1 — komisi & koin (lihat _shared/agentEarnings.ts):
+        // v2.22.1 — komisi & koin (lihat _shared/agentEarnings.ts):
         //   komisi = total bruto × tarif produk − diskon rupiah (min. 0),
         //   koin   = total bruto × tarif koin tier agen ÷ 1.000.
         // Tidak ada koin per produk dan tidak ada bonus koin di webhook.

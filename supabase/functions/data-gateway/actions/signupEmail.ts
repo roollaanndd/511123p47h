@@ -21,6 +21,10 @@
 //    Email yang sudah terkonfirmasi menerima tautan MASUK (ke pemiliknya
 //    sendiri), bukan pesan "sudah terdaftar" di layar.
 //  - Tautan tidak pernah dikembalikan ke pemanggil publik.
+//  - v2.22.0: email juga membawa kode cadangan (`kode`, dari `email_otp` hasil
+//    generateLink yang sama) untuk dibuka di perangkat lain. Kode = token yang
+//    sama dengan tautan: sekali pakai, masa berlaku sama, dan tidak pernah
+//    dikembalikan ke pemanggil. Undangan akun tidak membawa kode.
 //  - Metadata dibatasi: peran hanya CUSTOMER atau AGENT, panjang tiap kolom
 //    dibatasi. Peran tetap ditentukan gateway (`ensure_profile`) saat login.
 //  - Kirim ulang memakai generateLink `signup` TANPA kata sandi: GoTrue menolak
@@ -33,7 +37,7 @@
 // Modul ini sengaja bebas impor `npm:` supaya bisa diuji di vitest.
 
 import type { GatewayContext, ActionResult } from './types.ts';
-import { APP_ORIGIN, generateMagicLink, generateRecoveryLink, type MailOutcome } from './passwordReset.ts';
+import { APP_ORIGIN, generateMagicCode, generateRecoveryLink, otpFrom, type MailOutcome } from './passwordReset.ts';
 import { isUntrustedEmail } from '../../_shared/trust.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -85,7 +89,7 @@ function padFrom(started: number) {
   };
 }
 
-type LinkResult = { link: string | null; code: string | null };
+type LinkResult = { link: string | null; otp: string | null; code: string | null };
 
 async function generateSignupLink(
   db: any,
@@ -99,11 +103,11 @@ async function generateSignupLink(
       options: { ...(o.data ? { data: o.data } : {}), redirectTo: o.redirectTo },
     });
     if (error) {
-      return { link: null, code: String((error as { code?: string; message?: string }).code ?? (error as { message?: string }).message ?? 'error') };
+      return { link: null, otp: null, code: String((error as { code?: string; message?: string }).code ?? (error as { message?: string }).message ?? 'error') };
     }
-    return { link: (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null, code: null };
+    return { link: (data as { properties?: { action_link?: string } })?.properties?.action_link ?? null, otp: otpFrom(data), code: null };
   } catch (err) {
-    return { link: null, code: String((err as { message?: string })?.message ?? 'error') };
+    return { link: null, otp: null, code: String((err as { message?: string })?.message ?? 'error') };
   }
 }
 
@@ -112,20 +116,21 @@ const alreadyExists = (code: string | null) => !!code && /email_exists|already.*
 /** Email sudah terkonfirmasi → kirim tautan masuk ke pemiliknya. */
 async function sendLoginLinkInstead(ctx: GatewayContext, email: string, name: string): Promise<void> {
   if (!ctx.sendCatalogEmail) return;
-  const link = await generateMagicLink(ctx.db, email);
-  if (!link) return;
+  const minted = await generateMagicCode(ctx.db, email);
+  if (!minted) return;
   const res = await ctx.sendCatalogEmail({
     key: 'login-magic-link', to: email,
-    vars: { nama: firstName(name), login_url: link, menit: '60' },
+    vars: { nama: firstName(name), login_url: minted.link, menit: '60', ...(minted.otp ? { kode: minted.otp } : {}) },
   });
   if (!res.ok) console.error('[signup] kirim tautan masuk gagal');
 }
 
-async function sendVerify(ctx: GatewayContext, email: string, name: string, link: string): Promise<void> {
+async function sendVerify(ctx: GatewayContext, email: string, name: string, link: string, otp: string | null): Promise<void> {
   if (!ctx.sendCatalogEmail) { console.error('[signup] email belum dikonfigurasi'); return; }
   const res = await ctx.sendCatalogEmail({
     key: 'signup-verify', to: email,
-    vars: { nama: firstName(name), verify_url: link, email },
+    // v2.22.0: kode cadangan untuk email yang dibuka di perangkat lain.
+    vars: { nama: firstName(name), verify_url: link, email, ...(otp ? { kode: otp } : {}) },
   });
   if (!res.ok) console.error('[signup] kirim verifikasi gagal');
 }
@@ -165,7 +170,7 @@ export async function handleSignupEmailAction(
         email, password, data, redirectTo: signupRedirectFor(data.role),
       });
       if (res.link) {
-        await sendVerify(ctx, email, data.name ?? '', res.link);
+        await sendVerify(ctx, email, data.name ?? '', res.link, res.otp);
       } else if (alreadyExists(res.code)) {
         await sendLoginLinkInstead(ctx, email, data.name ?? '');
       } else {
@@ -194,7 +199,7 @@ export async function handleSignupEmailAction(
       .select('name, role').eq('email', email).maybeSingle();
     const role = String(profile?.role ?? ctx.params.role ?? 'CUSTOMER').toUpperCase();
     const res = await generateSignupLink(ctx.db, { email, redirectTo: signupRedirectFor(role) });
-    if (res.link) await sendVerify(ctx, email, String(profile?.name ?? ''), res.link);
+    if (res.link) await sendVerify(ctx, email, String(profile?.name ?? ''), res.link, res.otp);
     // Tidak ada akun atau sudah terkonfirmasi: tidak mengirim apa pun.
   } catch (err) {
     console.error('[signup-resend] gagal', (err as { message?: string })?.message?.slice(0, 120));

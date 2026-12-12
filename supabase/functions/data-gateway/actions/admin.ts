@@ -360,7 +360,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.commission_id || !params.status) return json({ error: 'commission_id and status required' }, 400);
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
-        // v2.21.1 — status lama dibaca dulu supaya menandai PAID dua kali
+        // v2.22.1 — status lama dibaca dulu supaya menandai PAID dua kali
         // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
         // mengkreditkan dompet agen dua kali.
         const { data: before } = await db.from('sp_commissions').select('status').eq('id', params.commission_id).maybeSingle();
@@ -418,7 +418,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           return json({ error: 'Parameter numerik komisi tidak valid' }, 400);
         }
 
-        // v2.21.1 — satu baris komisi per order. Bila webhook pembayaran
+        // v2.22.1 — satu baris komisi per order. Bila webhook pembayaran
         // (atau penerbitan sebelumnya) sudah mencatat komisi order ini,
         // kembalikan baris itu tanpa membuat baris kedua.
         if (params.order_id) {

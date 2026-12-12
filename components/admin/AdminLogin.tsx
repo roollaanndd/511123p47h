@@ -9,6 +9,7 @@ import { googleAuthErrorMessage, initializeGoogleButton, isGoogleSignInConfigure
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '../../services/authService';
 import { UserRole } from '../../types';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
+import EmailCodeEntry from '../shared/EmailCodeEntry';
 import { triggerAdminRipple } from './dashboard/ui';
 
 const ADMIN_ROLES = [
@@ -182,6 +183,12 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
     setForgot('sent');
   };
 
+  /** Kirim ulang tautan + kode atur ulang (v2.22.0); batas per email tetap dijaga server. */
+  const resendForgot = async (): Promise<string | null> => {
+    const { error: e3 } = await callPublicGateway('request_password_reset', { email: email.trim().toLowerCase() });
+    return e3 ?? null;
+  };
+
   const handleCapsCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
     setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')));
   };
@@ -244,10 +251,18 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
             <div className="p-4 rounded-2xl flex items-start gap-2.5 bg-emerald-50 border border-emerald-200/80">
               <MailCheck className="shrink-0 mt-0.5 text-emerald-600" size={16} />
               <p className="text-xs font-semibold text-emerald-800 leading-relaxed">
-                Jika <span className="font-mono">{email.trim().toLowerCase()}</span> terdaftar, tautan untuk membuat
+                Jika <span className="font-mono">{email.trim().toLowerCase()}</span> terdaftar, tautan dan kode untuk membuat
                 kata sandi baru sudah kami kirim dari security@myinsurepath.com. Cek juga folder Spam atau Promosi.
               </p>
             </div>
+            {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
+            <EmailCodeEntry
+              email={email.trim().toLowerCase()}
+              type="recovery"
+              onResend={resendForgot}
+              onChangeEmail={() => { setForgot('form'); setError(null); }}
+              onVerified={() => { window.location.assign('/?reset=1'); }}
+            />
             <button
               type="button"
               onClick={() => { setForgot('off'); setError(null); }}

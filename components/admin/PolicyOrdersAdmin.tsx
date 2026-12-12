@@ -129,7 +129,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       policy_document_url: docUrl,
     });
 
-    // v2.21.1 — komisi & koin memakai angka yang dikunci server saat order
+    // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
     // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
     // Tidak dihitung ulang di sini dan tidak ada tarif koin per produk.
     const discountRate = Number(order.discount_rate ?? 0);

@@ -543,7 +543,7 @@ const defaultProductForm = (): ProductFormData => ({
   max_vehicle_age_years: 0,
   base_commission_rate: 0.15,
   max_discount_rate: 0.05,
-  coin_rate: 0, // v2.21.1 — tidak dipakai; koin dari tier agen
+  coin_rate: 0, // v2.22.1 — tidak dipakai; koin dari tier agen
   stamp_duty: 10000,
   policy_cost: 50000,
   authorized_garage_rate: 0.002,
@@ -765,7 +765,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           accentClass="accent-amber-500"
         />
 
-        {/* v2.21.1 — koin SurePath tidak diatur per produk lagi. */}
+        {/* v2.22.1 — koin SurePath tidak diatur per produk lagi. */}
         <p className="rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs text-ds-ink3">
           Koin agen mengikuti tarif koin di <span className="font-bold text-ds-ink">Tier & Promo</span>, tidak diatur per produk. Diskon ke nasabah memotong komisi agen.
         </p>
@@ -882,7 +882,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    // v2.21.1 — lewat gateway; tarif komisi tidak lagi dibaca langsung dari tabel.
+    // v2.22.1 — lewat gateway; tarif komisi tidak lagi dibaca langsung dari tabel.
     const { data } = await callGateway('admin_list_insurer_products', { insurer_id: insurerId });
     setProducts((data ?? []) as ProductWithInsurer[]);
     setLoading(false);

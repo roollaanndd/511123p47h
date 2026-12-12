@@ -60,7 +60,7 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 const PREVIEW_PREMIUM = 5_000_000;
 
-// v2.21.1 — koin agen tidak lagi per produk; mengikuti tarif tier (Tier & Promo).
+// v2.22.1 — koin agen tidak lagi per produk; mengikuti tarif tier (Tier & Promo).
 function calcPreview(cfg: Pick<SpProductConfig, 'base_commission_rate'>) {
   const commission = Math.round(PREVIEW_PREMIUM * cfg.base_commission_rate);
   return { commission };

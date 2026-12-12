@@ -328,7 +328,7 @@ Deno.serve(async (req) => {
         if (order.agent_id) {
           const orderDetails = order;
 
-          // v2.21.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
+          // v2.22.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
           // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
           // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
           const { data: sellerRow } = await supabase
@@ -360,7 +360,7 @@ Deno.serve(async (req) => {
               p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
             });
 
-            // v2.21.1 — idempoten: bila penerbitan polis sudah membuat baris
+            // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
             // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
             const commRow = {
               agent_id:          order.agent_id,
@@ -383,7 +383,7 @@ Deno.serve(async (req) => {
               : await supabase.from('sp_commissions').insert(commRow);
             if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
 
-            // 2. v2.21.1 — tidak ada lagi bonus koin tier di sini. Koin agen
+            // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
             //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
             //    dan diberikan sekali saat polis diterbitkan.
 

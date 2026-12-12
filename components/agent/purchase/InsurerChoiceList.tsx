@@ -22,7 +22,7 @@ interface Props {
   onSelect: (product: SpInsurerProduct) => void;
   onRetry: () => void;
   contextLabel: string;
-  /** v2.21.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
+  /** v2.22.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
   tierCoinRate?: number;
 }
 
