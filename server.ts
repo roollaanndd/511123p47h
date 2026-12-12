@@ -364,6 +364,23 @@ function checkRateLimit(ip: string, limit: number = 30): boolean {
   return entry.count <= limit;
 }
 
+// Separate budget for HTML shell routes so page loads never eat into the AI
+// gateway's per-IP allowance. Pruned when it grows, so it cannot leak memory.
+const shellRateMap = new Map<string, { count: number; resetAt: number }>();
+function checkShellRateLimit(ip: string, limit: number = 300): boolean {
+  const now = Date.now();
+  if (shellRateMap.size > 10000) {
+    for (const [k, v] of shellRateMap) if (v.resetAt < now) shellRateMap.delete(k);
+  }
+  const entry = shellRateMap.get(ip);
+  if (!entry || entry.resetAt < now) {
+    shellRateMap.set(ip, { count: 1, resetAt: now + 60000 });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= limit;
+}
+
 // ─── Hash helper ─────────────────────────────────────────────────────────────
 function hashText(text: string): string {
   return crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
@@ -759,7 +776,13 @@ async function startServer() {
     app.get(['/custapp', '/custapp/'], (_req, res) => res.sendFile(path.join(distPath, 'customer.html')));
     app.get(['/agapps', '/agapps/', '/agentapp', '/agentapp/'], (_req, res) => res.sendFile(path.join(distPath, 'agent.html')));
     app.get(['/operatorapp', '/operatorapp/'], (_req, res) => res.sendFile(path.join(distPath, 'operator.html')));
-    app.get(['/admin', '/admin/', '/admin/*rest'], (_req, res) => res.sendFile(path.join(distPath, 'admin.html')));
+    // /admin/* deep links (v2.23.0) serve the admin shell. The path is fixed,
+    // never taken from the request; the per-IP limit keeps a wildcard
+    // file-serving route from being used to hammer the disk.
+    app.get(['/admin', '/admin/', '/admin/*rest'], (req, res) => {
+      if (!checkShellRateLimit(req.ip || 'unknown')) return res.status(429).send('Too many requests');
+      res.sendFile(path.join(distPath, 'admin.html'));
+    });
     app.get('*all', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
