@@ -6,6 +6,7 @@ import { Language } from '../../types';
 
 vi.mock('../supabaseService', () => ({
   saveQuote: vi.fn().mockResolvedValue({ id: 'q-1' }),
+  getMyTierProgress: vi.fn().mockResolvedValue({ currentTier: { code: 'ELITE' } }),
   addClient: vi.fn().mockResolvedValue({ id: 'c-new', name: 'Sari', phone: '081299998888' }),
   listActiveInsurers: vi.fn().mockResolvedValue([
     { id: 'ins-1', code: 'ACX', name: 'Asuransi Prima', logo_url: 'https://example.com/prima.png' },

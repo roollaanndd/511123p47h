@@ -360,13 +360,18 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.commission_id || !params.status) return json({ error: 'commission_id and status required' }, 400);
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
+        // v2.22.1 — status lama dibaca dulu supaya menandai PAID dua kali
+        // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
+        // mengkreditkan dompet agen dua kali.
+        const { data: before } = await db.from('sp_commissions').select('status').eq('id', params.commission_id).maybeSingle();
+        const wasPaid = String((before as any)?.status ?? '') === 'PAID';
         const updates: Record<string, unknown> = { status: params.status, updated_at: new Date().toISOString() };
-        if (params.status === 'PAID') updates.paid_at = new Date().toISOString();
+        if (params.status === 'PAID' && !wasPaid) updates.paid_at = new Date().toISOString();
         const { data, error } = await db.from('sp_commissions').update(updates).eq('id', params.commission_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
 
         // FIX: when admin marks commission as PAID, also credit the agent wallet (previously skipped)
-        if (params.status === 'PAID' && data) {
+        if (params.status === 'PAID' && !wasPaid && data) {
           const c = data as any;
           if (c.agent_id && c.commission_amount) {
             db.rpc('credit_agent_wallet', {
@@ -411,6 +416,16 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           !Number.isFinite(coinReward) || coinReward < 0
         ) {
           return json({ error: 'Parameter numerik komisi tidak valid' }, 400);
+        }
+
+        // v2.22.1 — satu baris komisi per order. Bila webhook pembayaran
+        // (atau penerbitan sebelumnya) sudah mencatat komisi order ini,
+        // kembalikan baris itu tanpa membuat baris kedua.
+        if (params.order_id) {
+          const { data: existing } = await db.from('sp_commissions')
+            .select('*').eq('order_id', String(params.order_id)).neq('status', 'CANCELLED')
+            .limit(1).maybeSingle();
+          if (existing) return json({ data: existing, already_recorded: true });
         }
 
         const insertRow: Record<string, unknown> = {

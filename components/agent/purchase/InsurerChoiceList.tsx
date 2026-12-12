@@ -22,6 +22,8 @@ interface Props {
   onSelect: (product: SpInsurerProduct) => void;
   onRetry: () => void;
   contextLabel: string;
+  /** v2.22.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
+  tierCoinRate?: number;
 }
 
 const DECISION_UI: Record<UwEvaluation['decision'], { label: string; cls: string; icon: React.ReactNode }> = {
@@ -93,7 +95,7 @@ const TermsPanel: React.FC<{ p: SpInsurerProduct }> = ({ p }) => {
   );
 };
 
-const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, onSelect, onRetry, contextLabel }) => {
+const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, onSelect, onRetry, contextLabel, tierCoinRate = 0 }) => {
   const reduceMotion = useReducedMotion();
   const [openTerms, setOpenTerms] = useState<string | null>(null);
   const eligible = rows.filter(r => r.evaluation.decision !== 'DECLINE').length;
@@ -153,7 +155,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
           const declined = ev.decision === 'DECLINE';
           const ui = DECISION_UI[ev.decision];
           const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
-          const estCoins = breakdown ? Math.floor(breakdown.total * (p.coin_rate ?? 0.05) / 1000) : null;
+          const estCoins = breakdown ? Math.floor(breakdown.total * tierCoinRate / 1000) : null;
           const estComm = breakdown ? Math.round(breakdown.total * p.base_commission_rate) : null;
           const blocking = ev.findings.filter(f => f.severity !== 'INFO');
           const notes = ev.findings.filter(f => f.severity === 'INFO');

@@ -11,7 +11,7 @@ interface StepProvidersProps {
   setSortBy: (s: 'RATING' | 'PRICE') => void;
   // CMS-backed: array of SpInsurerProduct (joined with sp_insurers for name/logo).
   // Each row carries policy_cost (admin fee), stamp_duty, base_commission_rate,
-  // max_discount_rate, coin_rate — all sourced from sp_insurer_products.
+  // max_discount_rate — all sourced from sp_insurer_products (koin: tier agen).
   sortedProviders: any[];
   /** v2.19.1 — hasil underwriting tiap produk (layak / perlu review / ditolak). */
   assessments?: Record<string, UwEvaluation>;
@@ -24,6 +24,8 @@ interface StepProvidersProps {
   isAgentVerified: boolean;
   showProviderBreakdown: boolean;
   setShowProviderBreakdown: (b: boolean) => void;
+  /** v2.22.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
+  tierCoinRate?: number;
 }
 
 const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, onSelectProvider }: any) => {
@@ -99,7 +101,7 @@ const ComparisonModal = ({ isOpen, onClose, providers, selectedIds, onSelectProv
 
 const StepProviders: React.FC<StepProvidersProps> = ({
   sortBy, setSortBy, selectedProviderId, setSelectedProviderId,
-  premiumBreakdown, isAgentVerified, showProviderBreakdown, setShowProviderBreakdown,
+  premiumBreakdown, isAgentVerified, showProviderBreakdown, setShowProviderBreakdown, tierCoinRate = 0,
   sortedProviders, assessments = {}, prices = {}, loadError = false,
 }) => {
   const [compareList, setCompareList] = useState<string[]>([]);
@@ -120,7 +122,6 @@ const StepProviders: React.FC<StepProvidersProps> = ({
     adminFee: price?.adminFee ?? p.policy_cost ?? 0,
     stampDuty: p.stamp_duty ?? 10000,
     rating: p.rating ?? 0,
-    extraCoinsPercent: Math.round((p.coin_rate ?? 0) * 100),
     advantages: p.advantages ?? [],
     disadvantages: p.disadvantages ?? [],
     benefits: p.benefits ?? [],
@@ -128,7 +129,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
     claimSpeed: p.claimSpeed ?? '',
     // Only mark a product recommended when the Admin CMS explicitly sets it.
     isRecommended: p.is_recommended === true || p.recommended === true,
-    coinRate: Number(p.coin_rate ?? 0),
+    coinRate: tierCoinRate,
     // Harga & underwriting per produk (v2.19.1). Fallback ke rincian lama hanya
     // bila prices belum tersedia.
     totalPayable: price?.totalPayable ?? ((premiumBreakdown?.totalPayable as number) || 0),

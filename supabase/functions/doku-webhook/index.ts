@@ -328,7 +328,13 @@ Deno.serve(async (req) => {
         if (order.agent_id) {
           const orderDetails = order;
 
-          if (orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
+          // v2.22.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
+          // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
+          // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
+          const { data: sellerRow } = await supabase
+            .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
+          const sellerIsAgent = sellerRow?.role === 'AGENT';
+          if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
             const { data: agentRow } = await supabase
               .from('sp_users')
               .select('upline_id, tier')
@@ -354,7 +360,9 @@ Deno.serve(async (req) => {
               p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
             });
 
-            const { error: commErr } = await supabase.from('sp_commissions').insert({
+            // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
+            // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
+            const commRow = {
               agent_id:          order.agent_id,
               order_id:          payment.order_id,
               order_number:      orderDetails.order_number ?? null,
@@ -366,24 +374,18 @@ Deno.serve(async (req) => {
               status:            'PAID',
               paid_at:           new Date().toISOString(),
               coin_reward:       orderDetails.coin_reward ?? 0,
-            });
+            };
+            const { data: existingComm } = await supabase.from('sp_commissions')
+              .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
+              .limit(1).maybeSingle();
+            const { error: commErr } = existingComm
+              ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
+              : await supabase.from('sp_commissions').insert(commRow);
             if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
 
-            const agentTierCfg = agentRow?.tier ? (TIER_CFG[agentRow.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-            if (orderDetails.coin_reward && orderDetails.coin_reward > 0 && agentTierCfg.coinBonusRate > 0) {
-              const bonusCoins = Math.round(orderDetails.coin_reward * agentTierCfg.coinBonusRate);
-              if (bonusCoins > 0) {
-                const { error: coinErr } = await supabase.from('sp_coin_ledger').insert({
-                  agent_id:    order.agent_id,
-                  coins:       bonusCoins,
-                  rp_value:    bonusCoins * 1000,
-                  type:        'EARNED',
-                  order_id:    payment.order_id,
-                  description: `Bonus koin tier ${agentRow?.tier} – order ${orderDetails.order_number ?? ''}`,
-                });
-                if (coinErr) console.error('Tier coin bonus credit failed:', coinErr.code ?? 'unknown');
-              }
-            }
+            // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
+            //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
+            //    dan diberikan sekali saat polis diterbitkan.
 
             if (agentRow?.upline_id) {
               const { data: l1Row } = await supabase

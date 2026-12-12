@@ -184,7 +184,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: t('Coin Bonus', 'Bonus Koin'), value: `+${(tierCfg.coin_bonus_rate * 100).toFixed(0)}%` },
+              { label: t('Coins', 'Koin'), value: `${(tierCfg.coin_bonus_rate * 100).toFixed(0)}% premi` },
               { label: t('L1 Override', 'Override L1'), value: `${(tierCfg.l1_override_rate * 100).toFixed(0)}%` },
               { label: t('L2 Override', 'Override L2'), value: tierCfg.l2_override_rate > 0 ? `${(tierCfg.l2_override_rate * 100).toFixed(0)}%` : '—' },
             ].map(({ label, value }) => (
@@ -200,8 +200,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           </div>
           <p className="text-2xs mt-3 opacity-40 text-center">
             {t(
-              'Override is % of downline\'s commission. Coin bonus applied per sale.',
-              'Override adalah % dari komisi downline. Bonus koin dihitung per penjualan.',
+              'Override is % of downline\'s commission. Coins are a % of premium set by your tier.',
+              'Override adalah % dari komisi downline. Koin = % dari premi sesuai tier Anda.',
             )}
           </p>
         </div>
@@ -447,7 +447,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                 <thead>
                   <tr>
                     <th className="text-left text-ds-ink3 font-bold pb-2 pr-3">{t('Tier', 'Tier')}</th>
-                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Coin Bonus', 'Bonus Koin')}</th>
+                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Coins', 'Koin')}</th>
                     <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L1 Override', 'Override L1')}</th>
                     <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L2 Override', 'Override L2')}</th>
                   </tr>
@@ -461,7 +461,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       <td className="py-2 pr-3 font-black" style={{ color: row.color }}>
                         {row.emoji} {row.name}
                       </td>
-                      <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.coin_bonus_rate > 0 ? `+${(row.coin_bonus_rate * 100).toFixed(0)}%` : '—'}</td>
+                      <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.coin_bonus_rate > 0 ? `${(row.coin_bonus_rate * 100).toFixed(0)}%` : '—'}</td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.l1_override_rate > 0 ? `${(row.l1_override_rate * 100).toFixed(0)}%` : '—'}</td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.l2_override_rate > 0 ? `${(row.l2_override_rate * 100).toFixed(0)}%` : '—'}</td>
                     </tr>
@@ -473,7 +473,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             <div className="text-xs text-ds-ink3 space-y-1.5 pt-1">
               <p>• {t('Override is calculated from downline\'s commission amount (not from premium).', 'Override dihitung dari jumlah komisi downline (bukan dari premi).')}</p>
               <p>• {t('Max 2 downline layers. L3 and beyond receive no override.', 'Maksimal 2 lapisan downline. L3 ke bawah tidak mendapat override.')}</p>
-              <p>• {t('Coin bonus is extra coins on top of the base reward per sale.', 'Bonus koin adalah koin tambahan di atas reward dasar per penjualan.')}</p>
+              <p>• {t('Coins per sale are a % of premium set by your tier (1 coin = Rp1,000).', 'Koin per penjualan = % dari premi sesuai tier Anda (1 koin = Rp1.000).')}</p>
               <p>• {t('Tiers are assigned by SurePath business managers.', 'Tier ditetapkan oleh manajer bisnis SurePath.')}</p>
             </div>
           </div>

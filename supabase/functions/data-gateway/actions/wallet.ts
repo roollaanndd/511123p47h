@@ -198,6 +198,16 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance only' }, 403);
         if (!params.agent_id || !params.coins || !params.order_id) return json({ error: 'agent_id, coins, order_id required' }, 400);
         const coins = Number(params.coins);
+        if (!Number.isFinite(coins) || coins <= 0 || !Number.isInteger(coins)) return json({ error: 'Jumlah koin tidak valid' }, 400);
+        // v2.22.1 — koin SurePath hanya untuk agen.
+        const { data: recipient } = await db.from('sp_users').select('role').eq('id', String(params.agent_id)).maybeSingle();
+        if (recipient?.role !== 'AGENT') return json({ error: 'Koin hanya untuk akun agen' }, 400);
+        // v2.22.1 — koin untuk satu order hanya sekali (penerbitan ulang atau
+        // klik ganda tidak mencetak koin lagi).
+        const { data: already } = await db.from('sp_coin_ledger')
+          .select('id').eq('agent_id', String(params.agent_id)).eq('order_id', String(params.order_id)).eq('type', 'EARNED')
+          .limit(1).maybeSingle();
+        if (already) return json({ data: { success: true, already_awarded: true } });
         const { error } = await db.from('sp_coin_ledger').insert({
           agent_id: params.agent_id,
           type: 'EARNED',

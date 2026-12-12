@@ -182,8 +182,9 @@ dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 
 ### Pendapatan per asuransi untuk finance (v2.20.0 — `actions/financeRevenue.ts`)
 
-Semua aksi hanya untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
-FINANCE_DIRECTOR (`caller.isFinanceAdmin`). Angka ini tidak pernah dikirim ke
+Aksi baca untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
+FINANCE_DIRECTOR (`caller.isFinanceAdmin`); mengubah tarif hanya MASTER_ADMIN
+dan ADMIN (`caller.isCoreAdmin`, v2.22.1), dari Admin › Asuransi. Angka ini tidak pernah dikirim ke
 app agen, nasabah, atau B2B.
 
 | Action | Keterangan |
@@ -195,6 +196,24 @@ app agen, nasabah, atau B2B.
 
 `create_policy_order` mencatat snapshot (`source = ORDER_CREATED`) setelah
 order tersimpan; kegagalan mencatat hanya di-log dan tidak menggagalkan order.
+
+### Produk asuransi dan tarif komisi (v2.22.1 — `actions/insurers.ts`)
+
+Tarif komisi dasar dan tarif koin per produk (`base_commission_rate`,
+`coin_rate` di `sp_insurer_products` dan `sp_product_configs`) tidak dibaca
+langsung dari tabel oleh aplikasi. Kolom itu dibuang dari jawaban kecuali
+pemanggil ber-role AGENT (butuh tarif komisinya sendiri) atau admin inti/finance.
+`max_discount_rate` tetap terbaca karena dipakai sebagai batas diskon di wizard.
+
+| Action | Keterangan |
+|---|---|
+| `list_purchasable_insurer_products` | Login wajib. `vehicle_type`, `coverage_type`. Produk aktif dari asuransi aktif; tarif komisi/koin dibuang untuk bukan agen. |
+| `get_product_config` | `product_code`. `null` untuk bukan agen/admin. |
+| `admin_list_insurer_products` | `insurer_id` opsional. Admin inti atau finance. |
+| `admin_list_product_configs` | Admin inti atau finance. |
+
+Migrasi `20261215_lock_product_commission_terms.sql` mencabut SELECT kolom tarif
+dari `anon`/`authenticated`. Terapkan hanya setelah kode v2.22.1 live.
 
 ### Marketing/Sales CRM (v2.6.0 — role `MARKETING`)
 

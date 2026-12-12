@@ -533,7 +533,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 {[
-                  { label: t('Coin bonus', 'Bonus koin'), value: tierDef.coin_bonus_rate },
+                  { label: t('Coins', 'Koin'), value: tierDef.coin_bonus_rate },
                   { label: 'Override L1', value: tierDef.l1_override_rate },
                   { label: 'Override L2', value: tierDef.l2_override_rate },
                 ].map(cell => (
