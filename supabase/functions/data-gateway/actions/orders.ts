@@ -24,6 +24,7 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // disanitasi berarti payload kotor dan DITOLAK (caller membalas 400), bukan
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
+import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -483,6 +484,56 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
         }
 
+        // v2.19.0 — aturan underwriting per produk (uw_rules) diperiksa ulang di
+        // server dengan engine yang sama dengan wizard agen, jadi produk yang
+        // ditolak (merek dikecualikan, penggunaan komersial, usia, dll.) tidak
+        // bisa diajukan dengan memanggil gateway langsung. Kolom dibaca dalam
+        // query terpisah: bila migration 20261213 belum diapply, query ini gagal
+        // dan pemeriksaan dilewati tanpa mengganggu cek usia di atas.
+        let uwServer: Record<string, unknown> | null = null;
+        if (p.insurer_id && p.vehicle_type === 'CAR') {
+          const { data: uwRows, error: uwErr } = await db
+            .from('sp_insurer_products')
+            .select('vehicle_coverage, uw_rules')
+            .eq('insurer_id', p.insurer_id)
+            .eq('product_type', 'CAR')
+            .eq('is_active', true)
+            .or(orCoverage);
+          if (!uwErr) {
+            const row = (uwRows ?? []).find((r: any) => r.vehicle_coverage === coverageType) ?? (uwRows ?? [])[0];
+            const rules = row?.uw_rules ? sanitizeUwRules(row.uw_rules) : null;
+            if (rules) {
+              const vd = (p.vehicle_details ?? {}) as Record<string, any>;
+              const uw = (vd.uw ?? {}) as Record<string, any>;
+              const useCategory = UW_USE_CATEGORIES.some(u => u.value === uw.use_category) ? uw.use_category : 'PRIVATE';
+              const evaluation = evaluateUnderwriting(rules, {
+                make: String(vd.make ?? ''),
+                year: Number(vd.year ?? new Date().getFullYear()),
+                sumInsured: Number(p.sum_insured ?? 0),
+                vehicleClass: uw.vehicle_class === 'COMMERCIAL_VEHICLE' ? 'COMMERCIAL_VEHICLE' : 'PASSENGER',
+                useCategory,
+                isBrandNew: uw.is_brand_new === true,
+                bstkDate: typeof uw.bstk_date === 'string' ? uw.bstk_date : null,
+                isEv: uw.is_ev === true,
+                isSportCar: uw.is_sport_car === true,
+                leasingCompany: typeof uw.leasing_company === 'string' ? uw.leasing_company.slice(0, 120) : null,
+                paPassengerSeats: Number(p.addons?.paPassengerSeats ?? 0),
+              });
+              if (evaluation.decision === 'DECLINE') {
+                const reasons = evaluation.findings.filter(f => f.severity === 'DECLINE').map(f => f.message);
+                return json({ error: `Tidak memenuhi syarat underwriting: ${reasons.join(' ')}`, code: 'UW_DECLINED' }, 400);
+              }
+              uwServer = {
+                decision: evaluation.decision,
+                loading_pct: evaluation.loadingPct,
+                survey: evaluation.survey,
+                findings: evaluation.findings,
+                checked_at: new Date().toISOString(),
+              };
+            }
+          }
+        }
+
         // ── Siapa nasabah order ini ────────────────────────────────────────
         //
         // Sebelumnya client_id hanya terisi kalau nasabah memesan sendiri, jadi
@@ -518,7 +569,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
           vehicle_type:      p.vehicle_type      ? String(p.vehicle_type).slice(0, 30)    : null,
-          vehicle_details:   p.vehicle_details   ? p.vehicle_details                       : null,
+          // uw_server hanya boleh berasal dari pemeriksaan server di atas;
+          // nilai kiriman klien dengan nama yang sama selalu dibuang.
+          vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
+                             ? (({ uw_server: _ignored, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),
           addon_premium:     Number(p.addon_premium ?? 0),

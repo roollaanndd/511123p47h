@@ -11,6 +11,20 @@ vi.mock('../supabaseService', () => ({
     { id: 'ins-1', code: 'ACX', name: 'Asuransi Prima', logo_url: 'https://example.com/prima.png' },
   ]),
   getActiveInsurerIdsForProduct: vi.fn().mockResolvedValue(['ins-1']),
+  listPurchasableInsurerProducts: vi.fn().mockResolvedValue([{
+    id: 'prod-1',
+    insurer_id: 'ins-1',
+    insurer_code: 'ACX',
+    insurer_name: 'Asuransi Prima',
+    product_type: 'CAR',
+    vehicle_coverage: 'COMPREHENSIVE',
+    base_commission_rate: 0.15,
+    max_discount_rate: 0.1,
+    coin_rate: 0.05,
+    policy_cost: 50000,
+    stamp_duty: 10000,
+    uw_rules: null,
+  }]),
   getAvailableInsurerProducts: vi.fn().mockResolvedValue({
     products: [{
       id: 'prod-1',

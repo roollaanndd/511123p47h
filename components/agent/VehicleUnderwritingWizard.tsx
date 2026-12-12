@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, Coins, ShieldCheck, Star, Send, Sparkles, Car, Bike } from 'lucide-react';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Sparkles, Car, Bike, Info } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
@@ -11,7 +11,7 @@ import { lookupPlate } from '../../services/plateCodes';
 import {
   calcPremium, getZone, getVehicleCategory, PROVINCES,
   VEHICLE_USAGES, TPL_OPTIONS, ZONE_LABELS,
-  type VehicleType, type CoverageType, type Zone, type PremiumBreakdown, type AddOns,
+  type VehicleType, type CoverageType, type Zone, type AddOns,
 } from '../../services/ojkRates';
 import {
   CAR_BRANDS, getModelsForBrand, getMarketValue,
@@ -19,15 +19,19 @@ import {
 } from '../../services/vehicleDatabase';
 import {
   createPolicyOrder, addNotification, getProductConfig,
-  getAvailableInsurerProducts, addClient,
+  listPurchasableInsurerProducts, addClient,
   type SpClient, type SpProductConfig, type SpInsurerProduct,
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { InsurerLogo, INSURER_BRANDS } from '../shared/InsurerLogos';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import UnderwritingProfileCard, {
+  DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
+} from './purchase/UnderwritingProfileCard';
+import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -205,7 +209,7 @@ const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => {
 };
 
 const SectionCard: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`bg-white dark:bg-white/5 rounded-2xl border border-slate-200/80 dark:border-white/10 p-4 sm:p-5 shadow-xs ${className}`}>
+  <div className={`bg-white/85 dark:bg-white/[0.04] backdrop-blur-xl rounded-[20px] border border-white/70 dark:border-white/10 p-4 sm:p-5 shadow-[0_10px_30px_-20px_rgb(var(--spc-brand-900)/0.35)] ${className}`}>
     {children}
   </div>
 );
@@ -336,9 +340,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   });
 
   // ── Step 2: Insurer Selection ──
+  // v2.19.0 — semua produk aktif dimuat; kelayakan dihitung per produk dari
+  // aturan underwriting (uw_rules) supaya agen melihat seluruh rekanan beserta
+  // alasan bila satu asuransi tidak bisa dipilih.
   const [availableProducts, setAvailableProducts] = useState<SpInsurerProduct[]>([]);
-  const [excludedByAgeCount, setExcludedByAgeCount] = useState(0);
+  const [productsError, setProductsError] = useState(false);
+  const [productsReloadKey, setProductsReloadKey] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(false);
+  const [uwProfile, setUwProfile] = useState<UwProfile>(DEFAULT_UW_PROFILE);
   const [selectedInsurerProduct, setSelectedInsurerProduct] = useState<SpInsurerProduct | null>(null);
 
   // ── Step 3: Photo + AI ──
@@ -584,21 +593,27 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   useEffect(() => {
     if (!province || !sumInsured || !coverageType) return;
-    setSelectedInsurerProduct(null);
+    let cancelled = false;
     setLoadingProducts(true);
-    const vehicleAge = currentYear - vehicleDetails.year;
-    getAvailableInsurerProducts(vehicleType, coverageType, vehicleAge)
-      .then(({ products, excludedByAgeCount }) => {
+    setProductsError(false);
+    listPurchasableInsurerProducts(vehicleType, coverageType)
+      .then(products => {
+        if (cancelled) return;
         setAvailableProducts(products);
-        setExcludedByAgeCount(excludedByAgeCount);
+        // Pilihan lama tetap dipertahankan bila produknya masih ada; kelayakan
+        // dicek ulang di bawah (eligibilityRows) setiap data kendaraan berubah.
+        setSelectedInsurerProduct(prev => (prev && products.some(p => p.id === prev.id) ? prev : null));
       })
       .catch(error => {
+        if (cancelled) return;
         console.error('Unable to load insurer products:', error);
         setAvailableProducts([]);
-        setExcludedByAgeCount(0);
+        setSelectedInsurerProduct(null);
+        setProductsError(true);
       })
-      .finally(() => setLoadingProducts(false));
-  }, [province, sumInsured, coverageType, vehicleDetails.year, vehicleType]);
+      .finally(() => { if (!cancelled) setLoadingProducts(false); });
+    return () => { cancelled = true; };
+  }, [province, sumInsured, coverageType, vehicleType, productsReloadKey]);
 
   // ─── Step 5: Submit on mount ───────────────────────────────────────────────
 
@@ -631,7 +646,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           }
         }
 
-        const breakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+        const breakdown = pricedBreakdown();
         const { code: productCode, name: productName } = productInfo(vehicleType, coverageType);
 
         // Commission & coin calculations — insurer product rates take priority
@@ -650,8 +665,26 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         const coinRate = selectedInsurerProduct?.coin_rate ?? productConfig?.coin_rate ?? 0.05;
         const coinReward = Math.floor(breakdown.total * coinRate / 1000);
 
+        const uwDecision = selectedEvaluation;
         const vehicleDetailsWithAI = {
           ...vehicleDetails,
+          ...(vehicleType === 'CAR' ? {
+            usage: legacyUsageFor(uwProfile.useCategory),
+            uw: {
+              vehicle_class: uwProfile.vehicleClass,
+              use_category: uwProfile.useCategory,
+              is_brand_new: uwProfile.isBrandNew,
+              bstk_date: uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+              is_ev: uwProfile.isEv,
+              is_sport_car: uwProfile.isSportCar,
+              leasing_company: uwProfile.onLeasing ? uwProfile.leasingCompany.trim() : null,
+              decision: uwDecision?.decision ?? null,
+              loading_pct: uwDecision?.loadingPct ?? 0,
+              survey: uwDecision?.survey ?? 'PHOTOS',
+              findings: uwDecision?.findings ?? [],
+            },
+            ...(uwDecision?.decision === 'REFER' ? { uw_manual_review: 'UNDERWRITING_REFER' } : {}),
+          } : {}),
           ...(aiResult ? {
             ai_report: aiResult.underwritingReport,
             ai_fraud_analysis: aiResult.fraudAnalysis,
@@ -659,7 +692,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           } : {
             // v2.7.50 — penanda untuk admin: foto tidak dapat dianalisa AI,
             // order masuk antrean persetujuan manual (PolicyOrdersAdmin).
-            ai_manual_review: 'PHOTO_ANALYSIS_UNAVAILABLE',
+            // v2.19.0 — mobil baru non-survei (BSTK) juga lewat jalur ini.
+            ai_manual_review: nonSurvey && photoCount === 0 ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
           }),
         };
 
@@ -734,7 +768,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah foto dan data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -762,14 +796,69 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     vehicleDetails.color &&
     province &&
     sumInsured > 0 &&
-    coverageType,
+    coverageType &&
+    (vehicleType !== 'CAR' || isUwProfileComplete(uwProfile)),
+  );
+
+  // ── v2.19.0 — kelayakan underwriting per asuransi ──
+  const uwInput = useMemo(() => ({
+    make: vehicleDetails.make,
+    year: Number(vehicleDetails.year) || currentYear,
+    sumInsured,
+    vehicleClass: vehicleType === 'CAR' ? uwProfile.vehicleClass : 'PASSENGER' as const,
+    useCategory: vehicleType === 'CAR'
+      ? uwProfile.useCategory
+      : (vehicleDetails.usage === 'COMMERCIAL' ? 'COMMERCIAL' as const : 'PRIVATE' as const),
+    isBrandNew: vehicleType === 'CAR' && uwProfile.isBrandNew,
+    bstkDate: vehicleType === 'CAR' && uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+    isEv: vehicleType === 'CAR' && uwProfile.isEv,
+    isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
+    leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
+    paPassengerSeats: addons.paPassengerSeats,
+  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats, currentYear]);
+
+  const baseBreakdown = useMemo(
+    () => (province && sumInsured > 0 ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
+    [province, sumInsured, vehicleType, coverageType, zone, addons],
+  );
+
+  const eligibilityRows: InsurerChoiceRow[] = useMemo(() => sortByEligibility(
+    availableProducts.map(product => {
+      const evaluation = assessInsurerProduct(product, uwInput);
+      return {
+        product,
+        evaluation,
+        breakdown: baseBreakdown ? applyUwLoading(baseBreakdown, evaluation.loadingPct) : null,
+      };
+    }),
+  ), [availableProducts, uwInput, baseBreakdown]);
+
+  const selectedRow = eligibilityRows.find(r => r.product.id === selectedInsurerProduct?.id) ?? null;
+  const selectedEvaluation = selectedRow?.evaluation ?? null;
+  const selectedLoadingPct = selectedEvaluation?.loadingPct ?? 0;
+  const uwRefer = selectedEvaluation?.decision === 'REFER';
+  const nonSurvey = selectedEvaluation?.survey === 'NON_SURVEY';
+  const selectedDeductibles = selectedInsurerProduct?.uw_rules?.deductibles ?? [];
+  const selectedClauses = selectedInsurerProduct?.uw_rules?.clauses ?? [];
+  const selectedSubjectivities = selectedInsurerProduct?.uw_rules?.subjectivities ?? [];
+
+  // Data kendaraan berubah sehingga asuransi yang dipilih tidak lagi memenuhi
+  // syarat: lepaskan pilihannya supaya agen memilih ulang.
+  useEffect(() => {
+    if (selectedEvaluation?.decision === 'DECLINE') setSelectedInsurerProduct(null);
+  }, [selectedEvaluation?.decision]);
+
+  /** Rincian premi final: tarif OJK + loading usia dari asuransi terpilih. */
+  const pricedBreakdown = () => applyUwLoading(
+    calcPremium(vehicleType, coverageType, sumInsured, zone, addons),
+    selectedLoadingPct,
   );
 
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
   const canProceedStep2 = Boolean(
     !loadingProducts &&
-    availableProducts.length > 0 &&
-    selectedInsurerProduct,
+    selectedRow &&
+    selectedRow.evaluation.decision !== 'DECLINE',
   );
 
   const aiScore = aiResult?.score ?? 0;
@@ -782,16 +871,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // proses persetujuan manual admin sebelum pembayaran dibuka.
   const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1;
   const aiFailed = Boolean(aiResult && !aiResult.success);
-  const needsManualReview = (aiResult !== null && aiScore < 80 && aiVerdict !== 'REJECTED') || aiUnavailable || aiFailed;
-  const canProceedStep3 = aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable);
+  // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
+  // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
+  const nonSurveySkip = nonSurvey && photoCount === 0;
+  const needsManualReview = (aiResult !== null && aiScore < 80 && aiVerdict !== 'REJECTED') || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
+  const canProceedStep3 = nonSurveySkip || (aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable));
   const isPendingApprovalAgent = aiResult !== null && aiResult.success && aiScore < 80 && aiVerdict !== 'REJECTED';
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
 
   const liveBreakdown = useMemo(
-    () => (province && sumInsured > 0 ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
-    [province, sumInsured, vehicleType, coverageType, zone, addons],
+    () => (baseBreakdown ? applyUwLoading(baseBreakdown, selectedLoadingPct) : null),
+    [baseBreakdown, selectedLoadingPct],
   );
 
   // ─── Helpers for Step 1..5 ─────────────────────────────────────────────────
@@ -1050,7 +1142,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   placeholder="..."
                 />
               </div>
-              <div>
+              {!isCar && (<div>
                 <Label>Penggunaan *</Label>
                 <select
                   value={vehicleDetails.usage}
@@ -1063,7 +1155,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     <option key={u.value} value={u.value}>{u.label}</option>
                   ))}
                 </select>
-              </div>
+              </div>)}
               <div>
                 <Label>Varian (opsional)</Label>
                 <input
@@ -1079,6 +1171,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </SectionCard>
         </div>
+
+        {isCar && (
+          <SectionCard>
+            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} />
+          </SectionCard>
+        )}
 
         {/* Wilayah, Uang Pertanggungan & Jenis Jaminan — live OJK premium calculation */}
         <SectionCard className="space-y-3">
@@ -1234,118 +1332,26 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     );
   };
 
-  // Step 2: Pilih Asuransi — 1-Tap Auto-Advance + Shimmer Loading Skeleton
+  // Step 2: Pilih Asuransi — semua rekanan aktif + kelayakan underwriting per produk
   const renderStep2 = () => (
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Ketuk kartu asuransi untuk langsung lanjut ke survei foto —{' '}
-          <strong className="text-slate-800 dark:text-white">
-            {coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}
-          </strong>{' '}
-          ({vehicleDetails.make} {vehicleDetails.model} {vehicleDetails.year}).
+          Ketuk asuransi yang memenuhi syarat untuk lanjut ke survei foto.
         </p>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
-          <ShieldCheck size={12} /> 1-Tap Lanjut
+          <ShieldCheck size={12} /> Cek syarat otomatis
         </span>
       </div>
-
-      {!loadingProducts && excludedByAgeCount > 0 && (
-        <p className="text-2xs text-ds-amber dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2">
-          {excludedByAgeCount} mitra asuransi tidak ditampilkan karena melebihi batas usia kendaraan.
-        </p>
-      )}
-
-      {loadingProducts ? (
-        <div className="space-y-2">
-          <p className="text-2xs font-semibold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
-            <Sparkles size={13} className="animate-pulse" />
-            Mencari mitra asuransi terbaik sesuai profil kendaraan…
-          </p>
-          <FlowCardSkeleton count={4} columns={2} />
-        </div>
-      ) : availableProducts.length === 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 px-4 py-4 space-y-1">
-          <p className="text-sm font-bold text-amber-800 dark:text-amber-300">Belum ada pilihan yang cocok</p>
-          <p className="text-2xs leading-relaxed text-amber-700 dark:text-amber-200">
-            Daftar menyaring perusahaan aktif, coverage, jenis kendaraan, dan batas usia. Kembali ke langkah Kendaraan untuk mengubah jaminan atau periksa pemetaan produk di Admin.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {availableProducts.map(p => {
-            const selected = selectedInsurerProduct?.id === p.id;
-            const breakdown = liveBreakdown;
-            const estCoins = breakdown ? Math.floor(breakdown.total * (p.coin_rate ?? 0.05) / 1000) : null;
-            const estComm = breakdown ? Math.round(breakdown.total * p.base_commission_rate) : null;
-            const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
-            return (
-              <motion.button
-                key={p.id}
-                type="button"
-                aria-pressed={selected}
-                whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => handleSelectInsurer(p)}
-                className={`group relative text-left rounded-xl border p-3.5 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                  selected
-                    ? 'border-brand-500 bg-brand-50/70 shadow-sm ring-2 ring-brand-500/20 dark:bg-brand-500/15'
-                    : 'border-slate-200 bg-white hover:border-brand-300 hover:shadow-xs dark:border-white/10 dark:bg-white/[0.03]'
-                }`}
-              >
-                {selected && (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                    <CheckCircle size={11} /> Dipilih
-                  </span>
-                )}
-                <div className="flex items-center gap-2.5 mb-2.5 pr-16">
-                  <span
-                    className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center p-1 flex-shrink-0 shadow-xs"
-                    style={{ background: INSURER_BRANDS[p.insurer_code ?? '']?.bg ?? '#ffffff' }}
-                  >
-                    {p.insurer_logo_url ? (
-                      <img loading="lazy" src={p.insurer_logo_url} alt={p.insurer_name ?? p.insurer_code} className="w-full h-full object-contain" />
-                    ) : (
-                      <InsurerLogo id={p.insurer_code ?? p.id} size={24} />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p className={`font-black text-xs sm:text-sm truncate ${selected ? 'text-brand-700 dark:text-brand-300' : 'text-slate-800 dark:text-slate-100'}`}>
-                      {p.insurer_name ?? p.insurer_code}
-                    </p>
-                    <div className="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">
-                      <Star size={11} className="fill-amber-400 text-amber-400" />
-                      <span className="font-bold">{p.rating ? `${p.rating}/5` : '—'}</span>
-                      {(p as any).is_recommended === true && (
-                        <span className="text-brand-700 dark:text-brand-300">· Rekomendasi</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 mb-2">
-                  <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-2.5 py-1.5">
-                    <p className="text-[11px] text-slate-500">Est. premi</p>
-                    <p className="text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
-                      {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1.5">
-                    <p className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1">
-                      <Coins size={10} /> Koin
-                    </p>
-                    <p className="text-xs font-black text-amber-800 dark:text-amber-200 tabular-nums">
-                      {estCoins !== null ? estCoins.toLocaleString('id-ID') : '—'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  {estComm !== null && <span>Komisi {(p.base_commission_rate * 100).toFixed(1)}% · {formatIDR(estComm)}</span>}
-                  <span>Maks diskon {(Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0))) * 100).toFixed(1)}%</span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
+      <InsurerChoiceList
+        rows={eligibilityRows}
+        loading={loadingProducts}
+        error={productsError}
+        selectedId={selectedInsurerProduct?.id ?? null}
+        onSelect={handleSelectInsurer}
+        onRetry={() => setProductsReloadKey(k => k + 1)}
+        contextLabel={`${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim()}
+      />
     </SectionCard>
   );
 
@@ -1362,6 +1368,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
     return (
       <div className="space-y-3">
+        {selectedEvaluation && (nonSurvey || uwRefer) && (
+          <div className={`rounded-[20px] border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
+            <p className={`flex items-center gap-1.5 text-xs font-bold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
+              <Info className="w-4 h-4 shrink-0" />
+              {nonSurvey ? 'Mobil baru: survei foto boleh dilewati' : 'Order ini akan direview underwriter'}
+            </p>
+            <p className={`text-2xs leading-relaxed ${nonSurvey ? 'text-brand-800/80 dark:text-brand-200/80' : 'text-amber-700 dark:text-amber-300'}`}>
+              {nonSurvey
+                ? `BSTK masih dalam batas ${selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days ?? 7} hari kerja. Anda bisa langsung lanjut; order diperiksa admin bersama salinan BSTK sebelum pembayaran dibuka.`
+                : 'Pembayaran dibuka setelah underwriter menyetujui. Unggah foto selengkapnya supaya proses lebih cepat.'}
+            </p>
+          </div>
+        )}
         <StepInfoDrawer
           title="Panduan Pengambilan Foto (7 poin)"
           summary="Bersih, terang, plat terlihat, langsung dari kamera"
@@ -1575,7 +1594,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 4: Nasabah (Unified Input, No Old/New Split) + Ringkasan & Pengiriman
   const renderStep4 = () => {
-    const breakdown: PremiumBreakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+    const breakdown = pricedBreakdown();
     const { code, name } = productInfo(vehicleType, coverageType);
     const cat = vehicleType === 'CAR' ? getVehicleCategory(sumInsured) : null;
 
@@ -1739,6 +1758,64 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </div>
 
+          {breakdown.loadingAmount > 0 && (
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
+              <span className="text-2xs font-bold text-amber-800 dark:text-amber-200">
+                Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
+              </span>
+              <span className="text-xs font-black text-amber-800 dark:text-amber-200 ag-num">+{formatIDR(breakdown.loadingAmount)}</span>
+            </div>
+          )}
+
+          {selectedEvaluation && selectedEvaluation.findings.length > 0 && (
+            <ul className="space-y-1">
+              {selectedEvaluation.findings.map(f => (
+                <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-slate-600 dark:text-slate-300">
+                  {f.severity === 'REFER'
+                    ? <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-500" />
+                    : <Info size={12} className="mt-0.5 shrink-0 text-brand-500" />}
+                  {f.message}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {(selectedDeductibles.length > 0 || selectedClauses.length > 0) && (
+            <StepInfoDrawer
+              title="Syarat & ketentuan polis"
+              summary={`${selectedDeductibles.length} risiko sendiri · ${selectedClauses.length} klausula`}
+            >
+              <div className="space-y-3 pt-1">
+                {selectedDeductibles.length > 0 && (
+                  <dl className="divide-y divide-slate-100 dark:divide-white/5">
+                    {selectedDeductibles.map(d => (
+                      <div key={d.label} className="flex items-start justify-between gap-3 py-1.5">
+                        <dt className="text-2xs text-slate-600 dark:text-slate-300">{d.label}</dt>
+                        <dd className="text-right text-2xs font-semibold text-slate-800 dark:text-slate-100">{d.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {selectedClauses.length > 0 && (
+                  <div>
+                    <p className="text-2xs font-bold text-slate-500 mb-1">Klausula</p>
+                    <p className="text-2xs leading-relaxed text-slate-600 dark:text-slate-300">{selectedClauses.join(' · ')}</p>
+                  </div>
+                )}
+                {selectedSubjectivities.length > 0 && (
+                  <div>
+                    <p className="text-2xs font-bold text-slate-500 mb-1">Syarat penerimaan</p>
+                    <ul className="space-y-1">
+                      {selectedSubjectivities.map(x => (
+                        <li key={x} className="text-2xs leading-snug text-slate-600 dark:text-slate-300">• {x}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </StepInfoDrawer>
+          )}
+
           <div className="grid grid-cols-2 gap-2.5">
             <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between">
               <span className="text-2xs font-black text-green-600 dark:text-green-400">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
@@ -1804,13 +1881,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         {/* Collapsible full fee breakdown & discount policy note */}
         <StepInfoDrawer
           title="Rincian Biaya & Kebijakan Diskon"
-          summary={`Premi dasar ${formatIDR(breakdown.basePremium)} + biaya polis`}
+          summary={`Premi dasar ${formatIDR(breakdown.basePremium - breakdown.loadingAmount)}${breakdown.loadingAmount > 0 ? ` + loading ${breakdown.loadingPct}%` : ''} + biaya polis`}
         >
           <div className="divide-y divide-slate-100 dark:divide-white/10 text-xs">
+            {/* v2.19.0 — premi dasar tarif OJK dan loading usia ditampilkan terpisah
+                supaya setiap baris tetap menjumlah ke Total Premi. */}
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Premi Dasar</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium)}</span>
+              <span className="text-slate-500">Premi Dasar (tarif OJK)</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium - breakdown.loadingAmount)}</span>
             </div>
+            {breakdown.loadingAmount > 0 && (
+              <div className="flex justify-between py-1.5">
+                <span className="text-slate-500">Loading usia kendaraan {breakdown.loadingPct}%</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.loadingAmount)}</span>
+              </div>
+            )}
             {addonRows.map((row) => (
               <div key={row.label} className="flex justify-between py-1.5">
                 <span className="text-slate-500">{row.label}</span>
@@ -1849,7 +1934,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const clientPhone = customerInput.phone.trim();
     const clientEmail = selectedClient?.email ?? undefined;
     const { name: productName } = productInfo(vehicleType, coverageType);
-    const breakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+    const breakdown = pricedBreakdown();
     const result = await createXenditInvoice({
       order_id: orderId,
       order_number: orderNumber,
@@ -1988,13 +2073,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     },
     2: {
       title: 'Pilih Perusahaan Asuransi',
-      subtitle: 'Ketuk salah satu mitra asuransi untuk langsung lanjut ke Survei Foto.',
+      subtitle: 'Semua rekanan aktif tampil; syarat underwriting tiap asuransi dicek otomatis.',
       nextLabel: 'Lanjut ke Foto & AI',
       canNext: canProceedStep2,
     },
     3: {
       title: 'Foto & Survei AI',
-      subtitle: 'Unggah 5 sudut kendaraan untuk penilaian otomatis Pathy AI.',
+      subtitle: nonSurveySkip ? 'Mobil baru dengan BSTK: survei foto opsional.' : 'Unggah 5 sudut kendaraan untuk penilaian otomatis Pathy AI.',
       nextLabel: needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
