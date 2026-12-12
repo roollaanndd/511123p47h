@@ -197,6 +197,12 @@ export async function handleTiersAction(action: string, ctx: GatewayContext): Pr
         const { data: targetAgent } = await db.from('sp_users').select('id, role').eq('id', reqRow.agent_id).maybeSingle();
         if (!targetAgent) return json({ error: 'Akun target tidak ditemukan' }, 404);
         if (targetAgent.role !== 'AGENT') return json({ error: 'Permintaan ditolak: tier hanya berlaku untuk akun mitra (AGENT).', code: 'TARGET_NOT_AGENT' }, 400);
+        // v2.18.6 (audit): a tier changes commission. When the tier names no
+        // approver roles, only a core admin may approve — not every
+        // admin-panel role (OPERATOR, INSURANCE_ADMIN, ...).
+        if (!targetTier.requires_approval && !caller.isCoreAdmin) {
+          return json({ error: 'Forbidden: core admin only' }, 403);
+        }
         if (targetTier.requires_approval && !(targetTier.approval_roles ?? []).includes(caller.role ?? '')) {
           return json({ error: 'Role Anda tidak berwenang menyetujui tier ini' }, 403);
         }

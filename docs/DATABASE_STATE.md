@@ -3,6 +3,23 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Kesiapan produksi (v2.18.7, migrasi `20261213_production_readiness_rls_money.sql`, **BELUM DITERAPKAN**)
+
+- Menutup jalur uang palsu lewat REST: policy `wd_agent_insert` (`sp_withdrawals`),
+  `b2b_quote_client_upd` (`sp_b2b_quotes`), `b2b_sub_client_ins` (`sp_b2b_submissions`)
+  dihapus. `b2b_doc_client_all` (`sp_b2b_documents`) diganti `b2b_doc_client_sel`
+  + `b2b_doc_client_ins` (klien tetap bisa unggah dan lihat dokumennya, tidak bisa
+  ubah/hapus). Semua penulisan lain sudah lewat gateway (service_role).
+- `reverse_withdrawal` mengunci baris dompet dan menolak bila tidak ada tepat satu
+  debit `WITHDRAWAL_DEBIT` yang cocok (agen + nominal) atau sudah pernah dibalik.
+- `request_withdrawal_deduct` / `reverse_withdrawal`: `EXECUTE` dicabut dari
+  `PUBLIC`, `anon`, `authenticated`; hanya `service_role`. Klien tidak memanggil `.rpc(`.
+- Fungsi baru `prune_rate_limits(interval)` (service_role saja, belum dijadwalkan).
+- Diuji pada Postgres 16 lokal dengan skema tiruan (debit/balik sah, balik ganda,
+  balik palsu, insert langsung, panggilan RPC dari klien). Rollback ada di kepala file.
+- Diterapkan hanya setelah persetujuan pemilik. Urutan: deploy edge function dulu
+  (`data-gateway`, `doku-disburse`, `xendit-disburse`), baru migrasi.
+
 ## Direktori bengkel rekanan (v2.9.19) — **TIDAK ADA MIGRASI DB**
 
 - Fitur ini **tidak menambah tabel, kolom, fungsi, atau kebijakan RLS baru**.

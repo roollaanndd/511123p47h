@@ -20,6 +20,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { GatewayContext, ActionResult } from './actions/types.ts';
 import { evaluateTrust } from '../_shared/trust.ts';
+import { clientIpFromHeaders, canUseEmailIdentity } from '../_shared/identity.ts';
 import { handleUsersAction } from './actions/users.ts';
 import { handleOrdersAction } from './actions/orders.ts';
 import { handleClaimsAction } from './actions/claims.ts';
@@ -153,7 +154,7 @@ Deno.serve(async (req) => {
 
     // Activity log helper
     const logActivity = (insurerId: string | null, orderId: string | null, logAction: string, details: Record<string, unknown> = {}): void => {
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? null;
+      const ip = clientIpFromHeaders((h) => req.headers.get(h));
       const userAgent = req.headers.get('user-agent')?.slice(0, 255) ?? null;
       db.from('sp_insurer_activity_log').insert({ insurer_id: insurerId, order_id: orderId, action: logAction, details: { ...details, ip, user_agent: userAgent }, ip_address: ip, user_agent: userAgent }).then(() => {}, () => {});
     };
@@ -175,8 +176,7 @@ Deno.serve(async (req) => {
     // tiap 30–60 detik dari setiap portal terbuka) tidak ditulis sama sekali —
     // ratusan baris per jam menenggelamkan jejak yang bermakna di CMS.
     const reqStartedAt = Date.now();
-    const reqIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      ?? req.headers.get('x-real-ip') ?? null;
+    const reqIp = clientIpFromHeaders((h) => req.headers.get(h));
     const reqUserAgent = req.headers.get('user-agent')?.slice(0, 255) ?? null;
 
     const recordActivity = (
@@ -222,7 +222,9 @@ Deno.serve(async (req) => {
       caller = { authId: 'service_role', email: 'service@internal', spUser: null, role: 'SERVICE_ROLE', isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else if (PUBLIC_ACTIONS.has(action)) {
       if (action.startsWith('get_insurer_') || action.startsWith('insurer_') || action.startsWith('submit_insurer_') || action.endsWith('_public_quotation')) {
-        const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'unknown';
+        // v2.18.6: platform-set client IP — the first x-forwarded-for hop is
+        // client-controlled and let one caller rotate past the IP limit.
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
         const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
       }
@@ -251,7 +253,10 @@ Deno.serve(async (req) => {
       // database is stored lower-case, so .eq() is equivalent to the previous
       // case-insensitive match without the pattern-matching semantics.
       let { data: spUser } = await db.from('sp_users').select('*').eq('id', authId).maybeSingle();
-      if (!spUser && email) {
+      // v2.18.6: the email fallback (legacy rows keyed by an old auth id)
+      // only applies to a CONFIRMED address — an unconfirmed sign-up must
+      // never resolve to someone else's profile and inherit its role.
+      if (!spUser && email && canUseEmailIdentity(emailConfirmedAt)) {
         ({ data: spUser } = await db.from('sp_users').select('*').eq('email', email).maybeSingle());
       }
       // FIX v1.50.0: canonical owner id. Orders/quotes/notifications are written

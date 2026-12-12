@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleAdminAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -116,7 +117,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.user_id) return json({ error: 'user_id required' }, 400);
         const { data, error } = await db.from('sp_users').select('*').eq('id', String(params.user_id)).maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: stripUserSecrets(data) });
       }
 
     case 'admin_register_agent': {
@@ -195,26 +196,26 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           'OPERATOR', 'ADMIN', 'MASTER_ADMIN',
         ]);
 
-        if ('role' in params) {
-          const newRole = String(params.role);
-          if (!VALID_ROLES.has(newRole)) {
-            return json({ error: `Invalid role: ${newRole}` }, 400);
-          }
-          // Self-escalation check
-          if (params.user_id === caller.authId) {
-            return json({ error: 'Cannot change your own role' }, 403);
-          }
-          // Role hierarchy check
-          const callerRole = caller.role ?? '';
-          const PROTECTED_ROLES = ['MASTER_ADMIN', 'ADMIN'];
-          if (PROTECTED_ROLES.includes(newRole) && callerRole !== 'MASTER_ADMIN') {
-            return json({ error: 'Only MASTER_ADMIN can assign ADMIN or MASTER_ADMIN roles' }, 403);
-          }
-          // FINANCE* and INSURANCE_ADMIN cannot change roles at all
-          const ROLE_CHANGE_ALLOWED = ['MASTER_ADMIN', 'ADMIN'];
-          if (!ROLE_CHANGE_ALLOWED.includes(callerRole)) {
-            return json({ error: 'Your role is not permitted to change user roles' }, 403);
-          }
+        if ('role' in params && !VALID_ROLES.has(String(params.role))) {
+          return json({ error: `Invalid role: ${String(params.role)}` }, 400);
+        }
+        // v2.18.6 (audit): the checks used to look only at the NEW role, so an
+        // ADMIN could demote the MASTER_ADMIN (or another ADMIN) to CUSTOMER,
+        // and the self-check compared only the auth id (legacy rows have a
+        // different sp_users id). Rules now in _shared/identity.ts.
+        {
+          const { data: target, error: targetErr } = await db.from('sp_users')
+            .select('id, role').eq('id', String(params.user_id)).maybeSingle();
+          if (targetErr) { const _err = safeError(targetErr); return json(_err.body, _err.status); }
+          if (!target) return json({ error: 'User not found' }, 404);
+          const verdict = checkUserUpdateAuthority({
+            callerRole: caller.role,
+            callerIds: [caller.authId, ...(caller.ownerIds ?? [])],
+            targetId: String(params.user_id),
+            targetRole: target.role,
+            newRole: 'role' in params ? String(params.role) : undefined,
+          });
+          if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
         }
 
         // Tier changes go through the dedicated 'admin_assign_agent_tier' action
@@ -239,7 +240,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (Object.keys(updates).length === 1) return json({ error: 'No valid fields to update' }, 400);
         const { data, error } = await db.from('sp_users').update(updates).eq('id', params.user_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: stripUserSecrets(data) });
       }
 
     // Hapus pengguna — MASTER_ADMIN & ADMIN saja. Menghapus baris sp_users

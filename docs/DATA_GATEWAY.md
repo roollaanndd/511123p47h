@@ -202,6 +202,16 @@ Kolom **angka produksi** (premi, komisi, status bayar) sengaja belum disajikan:
 `sp_payments` 0 baris, `sp_commissions` 0 dari 13 tertaut order, `policy_number`
 0 dari 5 terisi (21 Okt 2026). Lihat `docs/MARKETING_CRM_PLAN.md` Fase 0.
 
+## Kode galat kesiapan produksi (v2.18.7)
+
+| Kode | Dari | Arti |
+|---|---|---|
+| `EMAIL_NOT_CONFIRMED` (409) | `ensure_profile` | Profil lama dengan email ini ada, tetapi email login belum dikonfirmasi. Profil tidak diambil alih. Pencarian email kini tepat (`eq`), bukan `ilike`. |
+| `LEDGER_MISMATCH` (409) | `doku-disburse`, `xendit-disburse` | Penarikan tidak punya tepat satu debit dompet yang cocok, atau sudah dibalik. Tidak dicairkan. |
+| `REVERSAL_FAILED` (500) | `admin_reject_withdrawal` | Status REJECTED tercatat tetapi pengembalian saldo gagal; cek manual. |
+
+Perubahan perilaku lain: `admin_update_user` hanya MASTER_ADMIN yang boleh mengubah akun ADMIN/MASTER_ADMIN atau memberi peran itu, dan tak seorang pun mengubah perannya sendiri. `admin_update_claim` status `PAID` khusus peran keuangan. `admin_approve_tier_request` untuk tier tanpa `requires_approval` khusus admin inti. `admin_reject_withdrawal` mengembalikan saldo hanya bila buku besar cocok (`reversed:false, ledger_issue` bila tidak). `pin_hash`/`pin_salt` tidak pernah dikirim ke klien. Batas laju per-IP memakai `cf-connecting-ip` / `x-real-ip`, bukan hop pertama `x-forwarded-for` yang bisa dipalsukan.
+
 ## Cara Deploy (PENTING — tidak otomatis!)
 
 Edge function TIDAK ikut auto-deploy Vercel. Setelah mengubah `supabase/functions/data-gateway/index.ts`:

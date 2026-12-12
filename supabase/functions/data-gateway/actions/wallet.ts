@@ -6,6 +6,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -170,11 +171,25 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           .maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
         if (!claimed) return json({ error: 'Withdrawal state changed, please retry' }, 409);
-        await db.rpc('reverse_withdrawal', {
+        // v2.18.6 (audit): credit back only what was actually debited. A row
+        // with no matching WITHDRAWAL_DEBIT (inserted outside the gateway)
+        // stays REJECTED with no wallet credit.
+        const ledger = await checkWithdrawalLedger(db, String(params.withdrawal_id), wd.amount);
+        if (!ledger.ok) {
+          console.error('admin_reject_withdrawal: ledger check failed, no reversal', { id: params.withdrawal_id, reason: ledger.reason });
+          return json({ data: { success: true, reversed: false, ledger_issue: ledger.reason } });
+        }
+        const { error: revErr } = await db.rpc('reverse_withdrawal', {
           p_withdrawal_id: params.withdrawal_id, p_agent_id: wd.agent_id,
           p_amount: wd.amount, p_reason: 'Penarikan ditolak: ' + String(params.reason),
         });
-        return json({ data: { success: true } });
+        if (revErr) {
+          // The row is already REJECTED; surface the failure so finance can
+          // reconcile instead of reporting success with the money still held.
+          console.error('admin_reject_withdrawal: reverse_withdrawal failed', revErr.code ?? 'unknown');
+          return json({ error: 'Penarikan ditolak, tetapi pengembalian dana ke dompet gagal. Perlu rekonsiliasi.', code: 'REVERSAL_FAILED' }, 500);
+        }
+        return json({ data: { success: true, reversed: true } });
       }
 
     case 'award_coins': {

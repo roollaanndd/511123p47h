@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.18.7 - 2026-12-13
+
+### Kesiapan produksi untuk 5.000 pengguna: audit keamanan dan uang
+
+- **Pengambilalihan akun lewat email ditutup.** `ensure_profile` mencari profil lama dengan `ilike`, sehingga `_` dan `%` di email bertindak sebagai wildcard (contoh `john_doe@…` cocok dengan `john.doe@…`) dan akun baru bisa mewarisi profil serta peran orang lain. Kini pencarian tepat, dan hanya untuk email yang sudah dikonfirmasi. Fallback email di gateway dan `_shared/auth.ts` juga mensyaratkan email terkonfirmasi.
+- **PIN tidak lagi bocor.** `pin_hash`/`pin_salt` dibuang dari jawaban `ensure_profile`, `update_profile`, `admin_get_user`, `admin_update_user`.
+- **Hak admin dipertegas.** ADMIN tidak bisa lagi menurunkan atau mengubah MASTER_ADMIN; hanya MASTER_ADMIN yang memberi peran ADMIN/MASTER_ADMIN; tidak ada yang mengubah perannya sendiri. Klaim `PAID` khusus peran keuangan. Persetujuan tier tanpa `requires_approval` khusus admin inti.
+- **Penarikan dana palsu tidak bisa dicairkan.** Sebelum dicairkan (DOKU/Xendit) dan sebelum saldo dikembalikan saat ditolak, penarikan harus punya tepat satu debit dompet yang cocok. Kegagalan pengembalian saldo kini terlihat, tidak diam.
+- **Batas laju per-IP tidak bisa diakali** dengan header `X-Forwarded-For` palsu (`_shared/identity.ts#clientIpFromHeaders`).
+- Migrasi `20261213_production_readiness_rls_money.sql` (RLS penarikan & B2B, `reverse_withdrawal` lebih ketat, RPC uang khusus service_role, `prune_rate_limits`) **belum diterapkan**; menunggu persetujuan.
+- Edge function `data-gateway`, `doku-disburse`, `xendit-disburse`, `quotations-gateway`, `send-otp` perlu di-deploy.
+- Tes baru: `services/__tests__/productionReadiness5000.test.ts` (19).
+
 ## v2.18.4 - 2026-12-11
 
 ### Apps Mitra: tampilan Buat Penawaran dikembalikan, teks pilihan terbaca; pintasan Insurer App
