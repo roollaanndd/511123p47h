@@ -752,6 +752,10 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    // /admin/* deep links (v2.23.0): hand them to the static server as
+    // /admin.html, so every menu address opens the admin shell. Only the URL
+    // is rewritten here; express.static does the file access.
+    app.get('/admin/*rest', (req, _res, next) => { req.url = '/admin.html'; next(); });
     app.use(express.static(distPath));
     // Keep each installable role entry paired with its own manifest. The
     // manifest identity is what lets Customer and Mitra coexist as separate

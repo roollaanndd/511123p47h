@@ -616,7 +616,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ─── Auto-run AI when all 5 photos are uploaded ───────────────────────────
 
   const photoCount = Object.keys(photoFiles).length;
-  // v2.22.3 — identitas kendaraan (plat, rangka, mesin, warna) kini diisi di
+  // v2.23.1 — identitas kendaraan (plat, rangka, mesin, warna) kini diisi di
   // langkah 3 bersama foto. Pathy AI mencocokkan foto dengan warna dan plat,
   // jadi analisa otomatis menunggu identitas lengkap.
   const identityComplete = Boolean(

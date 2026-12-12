@@ -43,6 +43,7 @@ import type { B2BMobileTab, B2BMobileNavLabels } from './dashboard/mobileNav';
 // typed work away, so swipe navigation is off on these sections.
 const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile', 'wacrm'];
 import B2BDashboard from './B2BDashboard';
+import { b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
 
@@ -94,7 +95,34 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const isMaster = client?.role === UserRole.MASTER_ADMIN;
 
-  const [activeId, setActiveId] = useState<Section>('dashboard');
+  // v2.23.0 — menu aktif dibaca dari alamat (/b2bapps/quotes, dst.).
+  const [activeId, setActiveId] = useState<Section>(
+    () => (b2bSectionFromPath(window.location.pathname) ?? 'dashboard') as Section,
+  );
+  // Setiap menu punya alamat sendiri: pindah menu menulis alamat (push),
+  // pembukaan pertama merapikan alamat (replace), back/forward mengikuti
+  // alamat. Hanya berlaku di wilayah /b2bapps — portal ini juga dipasang
+  // sebagai catch-all untuk akun B2B, dan alamat di luar wilayahnya tidak
+  // diubah di sini.
+  const b2bUrlMounted = useRef(false);
+  useEffect(() => {
+    const here = window.location.pathname;
+    const firstRun = !b2bUrlMounted.current;
+    b2bUrlMounted.current = true;
+    if (!isB2BPath(here)) return;
+    const target = b2bPathForSection(activeId);
+    if (here === target) return;
+    if (firstRun) window.history.replaceState(window.history.state, '', target + window.location.search);
+    else window.history.pushState({ spB2BSection: activeId }, '', target);
+  }, [activeId]);
+  useEffect(() => {
+    const onPopState = () => {
+      const section = b2bSectionFromPath(window.location.pathname);
+      if (section) setActiveId(section as Section);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [unitOrderDraft, setUnitOrderDraft] = useState<Partial<B2BUnitDraft> | null>(null);
   const [batchInitialFilter, setBatchInitialFilter] = useState<string>('ALL');
   const [darkMode, setDarkMode] = useDarkMode();

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.22.3 - 2026-12-12
+## v2.23.1 - 2026-12-14
 
 ### Agen › Beli polis roda 4: harga dulu, data administrasi belakangan
 
@@ -9,6 +9,18 @@
 - **Hirarki dan jarak**: seksi bernomor (Kendaraan, Wilayah dan nilai, Jaminan) dengan judul 17/24, label 13/18, kolom setinggi 48 px, jarak antar-seksi 24 px, warna `neutral-*`.
 - **Langkah 3 wajib identitas lengkap** sebelum lanjut; analisa Pathy AI (yang mencocokkan warna dan plat) menunggu identitas lengkap. Pindai STNK di langkah 3 hanya mengisi plat, rangka, mesin dan warna, tidak mengubah harga; bila merek di STNK atau zona plat berbeda dari langkah 1, agen diberi peringatan.
 - Tes Playwright `tests/carBuyJourney.spec.ts` memotret alur di lebar ponsel (390 px); CI mengunggahnya sebagai artefak `car-buy-journey-screens`.
+
+## v2.23.0 - 2026-12-14
+
+### Alamat halaman per menu Admin dan B2B, menu samping dirapikan
+
+- **Setiap menu Admin punya alamat sendiri** di domain yang sama, bukan subdomain: `/admin/<bagian>` untuk tab pertama dan `/admin/<bagian>/<tab>` untuk tab lain, mis. `/admin/keuangan`, `/admin/komisi/kredit-manual`, `/admin/asuransi/rate-ojk`. Dashboard tetap `/admin`. Peta alamat ada di `components/admin/adminRoutes.ts`.
+- **Bisa disimpan dan dibagikan**: menu samping, tab bagian dan menu bawah HP kini tautan `<a href>` sungguhan, jadi Ctrl/Cmd+klik membuka tab baru. Tombol kembali dan maju browser berpindah menu. Judul tab browser mengikuti menu yang dibuka.
+- **Tautan bertahan saat login**: membuka `/admin/keuangan` saat belum masuk menampilkan login Admin, lalu kembali ke halaman itu, tidak ke `/admin`. Hal yang sama untuk `/b2bapps/<menu>`.
+- **Alamat lama dialihkan**: `/admin/<id_lama>` (mis. `/admin/commission_ledger`) diganti ke alamat baru tanpa menambah riwayat. Menu yang tidak boleh dibuka role kembali ke `/admin`.
+- **Menu samping Admin dirapikan**: 6 grup diurutkan menurut seberapa sering dipakai (Hari Ini, Polis & Klaim, Keuangan, Mitra & Pengguna, Katalog & Harga, Platform), 19 bagian. Bagian baru **Komunikasi** menyatukan WA CRM dan Email CRM. Label lebih jelas: Analitik, Pembayaran Premi, Buku Komisi, Pengajuan B2B, Laporan Keuangan, Klien B2B, Bengkel Rekanan, Asisten AI Admin/Keuangan. Hak akses per role tidak berubah.
+- **Portal B2B**: setiap menu punya alamat `/b2bapps/<menu>` (mis. `/b2bapps/fleet`, `/b2bapps/payments`), kembali dan maju berfungsi.
+- `vercel.json` dan `server.ts` kini menyajikan `admin.html` untuk `/admin/*`, sebelumnya jatuh ke shell publik. Isi layar Keuangan dan konfigurasi asuransi tidak diubah. Tidak ada perubahan database.
 
 ## v2.22.2 - 2026-12-12
 
