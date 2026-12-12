@@ -25,6 +25,8 @@ For every non-trivial change:
 
 ## Security rules (non-negotiable)
 
+- The owner's standing rule set is `docs/SECURITY_POLICY.md` §0: ownership check on every id from the client, response and input field allowlists, rate limiting and lockout, token storage and XSS defence, no debug or raw errors in production, secrets never in code and always covered by `.gitignore`. Apply it to every fix and review.
+
 - Treat all user input, uploaded documents, OCR output, model output, webhooks, and third-party responses as untrusted.
 - Enforce authorization server-side. Never rely on UI hiding or client-supplied role/owner IDs. Check Supabase RLS policies and Edge Function authorization for sensitive operations.
 - Never commit secrets, service-role keys, tokens, production data, or private customer/insurance documents. Use environment variables and approved secret storage.

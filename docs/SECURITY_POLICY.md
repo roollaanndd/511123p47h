@@ -6,12 +6,34 @@
 
 ---
 
+## 0. Aturan tetap untuk setiap perubahan (sejak v2.21.0, 14 Des 2026)
+
+Berlaku untuk setiap fitur, perbaikan dan review, di semua apps (Nasabah, Agen, Operator, Insurer, Admin, B2B, situs). Ini aturan pemilik produk. Bila ragu, pilih yang lebih ketat.
+
+1. **Cek kepemilikan data di server (IDOR/BOLA).** Setiap action yang membaca, mengubah atau menghapus baris berdasarkan id dari klien wajib memastikan baris itu milik pemanggil (`caller.ownerIds`) atau pemanggil punya peran yang tepat. Login saja tidak cukup. Mengganti order 123 jadi 124 tidak boleh membuka data orang lain. Gateway memakai service role, jadi RLS tidak melindungi di sini.
+2. **Saring kolom, keluar dan masuk.** Respons hanya berisi kolom yang dibutuhkan peran itu: jangan kembalikan `select('*')` mentah ke non-admin, jangan pernah kirim hash/salt PIN, token, kunci API atau NIK orang lain (pakai `stripUserSecrets`, `stripAgentEarnings`, `redactBackupRows` di `_shared/`). Penulisan ke DB memakai daftar kolom yang diizinkan (allowlist); klien tidak boleh bisa menyetel `role`, `is_admin`, `verified`, komisi, koin, saldo dompet atau status dengan menambah kunci di params.
+3. **Batasi laju dan kunci sementara.** Action publik dan yang mirip login (OTP, PIN, reset sandi, login insurer, penawaran publik, email daftar) wajib lewat `checkRateLimit`; percobaan PIN/OTP yang gagal berulang mengunci sementara (PIN: 5 kali, 15 menit). Action baru yang bisa disalahgunakan berulang ikut dibatasi.
+4. **Token sesi.** Target jangka panjang: token di cookie `HttpOnly; Secure; SameSite`. Hari ini aplikasi adalah SPA tanpa server sendiri, jadi sesi Supabase ada di localStorage (bawaan `services/db.ts`) dan token portal insurer di sessionStorage. Karena itu pertahanan terhadap XSS wajib dijaga: CSP ketat di `vercel.json` tanpa skrip inline baru, tidak ada `dangerouslySetInnerHTML` tanpa sanitasi, tidak ada token di URL yang tersimpan, aksi uang tetap butuh PIN. Jangan menambah token atau rahasia lain ke localStorage.
+5. **Tidak ada salah konfigurasi.** Build produksi membuang `console.log/debug/info` (`vite.config`), tanpa sourcemap (`check-dist-clean`). Error ke klien selalu lewat `safeError` (kode + pesan umum), bukan pesan DB atau stack trace. CORS memakai allowlist, tidak pernah `*` untuk fungsi berhak istimewa. Mode debug, akun demo dan bypass hanya lewat env dan mati di produksi.
+6. **Rahasia tidak pernah masuk kode atau repo.** Semua kunci hanya di env Vercel atau secrets Supabase. File rahasia wajib tercakup `.gitignore` (`.env*` kecuali contoh, keystore, `*.pem`, `*.p12`, service account JSON). Sebelum push: `gitleaks` atau grep kunci di diff. Kunci yang pernah ter-commit, walau sudah dihapus, dianggap bocor: cabut dan ganti di penyedia lalu catat di sini; menghapus file saja tidak cukup.
+7. **Bukti, bukan klaim.** Setiap perbaikan keamanan disertai tes (jalur tanpa login, peran salah, milik orang lain, input rusak) dan dicatat di `docs/CHANGELOG.md`.
+
+### Kunci yang perlu dicabut pemilik
+
+| Kunci | Lokasi di riwayat git | Tindakan |
+|---|---|---|
+| Google API key proyek GCP `gen-lang-client-0798657387` | `firebase-applet-config.json` (commit 40ec308e, Apr 2026) dan bundle Android lama (commit c13b4e36) | Batasi atau ganti di Google Cloud Console, APIs & Services, Credentials. Repo publik, jadi anggap sudah diketahui orang. |
+
+Kunci anon Supabase di riwayat memang publik dan dilindungi RLS, tidak perlu diganti.
+
+---
+
 ## 1. Authentication & Authorization
 
 ### 1.1 Customer / Agent Login
 - Google Identity Services issues the credential directly; Supabase verifies it with `signInWithIdToken` using a per-attempt nonce before creating the Supabase session
 - Email OTP (passwordless) as fallback — `shouldCreateUser: false` (no enumeration)
-- Session persisted in `sessionStorage` only (cleared on tab close); wallet-sensitive operations re-validate JWT
+- Session persisted by supabase-js in `localStorage` (default client in `services/db.ts`); wallet-sensitive operations re-validate JWT and require the agent PIN. See §0 rule 4.
 
 ### 1.2 Admin Login
 - Separate `AdminLogin` route — blocked from viewing main app login even when an agent is already authenticated
