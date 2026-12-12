@@ -134,3 +134,12 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: placeholder-key
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+
+      - name: Upload journey screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-buy-journey-screens
+          path: screenshots/car-buy/
+          if-no-files-found: ignore
+          retention-days: 14
