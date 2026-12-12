@@ -1493,7 +1493,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               )}
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-              <div>
+              {/* Nomor rangka 17 karakter: satu baris penuh agar terbaca utuh di ponsel. */}
+              <div className="col-span-2">
                 <Label>Nomor rangka</Label>
                 <input
                   type="text"
@@ -1518,7 +1519,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   placeholder="..."
                 />
               </div>
-              <div className="col-span-2">
+              <div>
                 <Label>Warna</Label>
                 <input
                   type="text"
