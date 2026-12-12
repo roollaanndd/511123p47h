@@ -21,7 +21,9 @@ function makeDb(opts: { existingByEmail?: Row | null; upline?: Row | null } = {}
     from(table: string) {
       return {
         select: () => ({
-          ilike: () => ({ maybeSingle: async () => ({ data: opts.existingByEmail ?? null }) }),
+          // v2.18.6 — profil lama dicari dengan .eq() (bukan .ilike(), yang
+          // menganggap `_`/`%` sebagai wildcard) dan hanya untuk email terkonfirmasi.
+          eq: () => ({ maybeSingle: async () => ({ data: opts.existingByEmail ?? null }) }),
           // v2.8.9 — lookup upline kini mengambil kandidat (array), bukan
           // maybeSingle: or → neq → order → limit.
           or: () => ({ neq: () => ({ order: () => ({ limit: async () => ({ data: opts.upline ? [opts.upline] : [], error: null }) }) }) }),
@@ -58,6 +60,7 @@ function makeCtx(over: { spUser?: Row | null; params?: Row; meta?: Row; email?: 
         userMetadata: over.meta ?? {},
         ownerId: '11111111-1111-4111-8111-111111111111',
         ownerIds: ['11111111-1111-4111-8111-111111111111'],
+        emailConfirmedAt: '2026-12-01T00:00:00Z',
       },
       sendTelegram: vi.fn(),
       logActivity: vi.fn(),

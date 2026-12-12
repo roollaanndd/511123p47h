@@ -17,6 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { clientIpFromHeaders } from '../_shared/identity.ts';
 
 const ALLOWED_ORIGINS = ['https://myinsurepath.com', 'https://www.myinsurepath.com'];
 const PREVIEW_RE = /^https:\/\/[a-z0-9-]+-roollaanndds-projects\.vercel\.app$/i;
@@ -169,7 +170,7 @@ Deno.serve(async (req) => {
 
       // ── get_public_quotation (public) ───────────────────────────────────
       case 'get_public_quotation': {
-        const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'unknown';
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
         const ipAllowed = await checkRateLimit(db, `ip:${clientIp}`, action, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
 
@@ -217,7 +218,7 @@ Deno.serve(async (req) => {
 
       // ── confirm_public_quotation (public) ───────────────────────────────
       case 'confirm_public_quotation': {
-        const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'unknown';
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
         const ipAllowed = await checkRateLimit(db, `ip:${clientIp}`, action, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
 
