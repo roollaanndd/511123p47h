@@ -1147,3 +1147,36 @@ html { color-scheme: light; }
 html.dark { color-scheme: dark; }
 select option, select optgroup { background-color: #ffffff; color: #171717; }
 html.dark select option, html.dark select optgroup { background-color: #161d25; color: #f5f5f5; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Mikro interaksi tombol — semua apps (DESIGN_SYSTEM.md §14, v2.21.0)
+   Spesifisitas nol lewat :where(), jadi kelas Tailwind di tombol mana pun tetap
+   menang. Efek tekan memakai properti `scale` (bukan `transform`) supaya tidak
+   menimpa translate/rotate yang sudah dipakai tombol.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:where(button, [role="button"], [role="tab"], a.sp-btn, input[type="submit"], input[type="button"]) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale, filter;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(.2, .8, .2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, [role="button"], [role="tab"], a.sp-btn, input[type="submit"], input[type="button"]):not(:disabled):not([aria-disabled="true"]):not([class*="active:scale"]):not([class*="active:translate"]):active {
+  scale: 0.97;
+  transition-duration: 90ms;
+}
+:where(button, [role="button"], input[type="submit"], input[type="button"]):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+:where(button, [role="button"])[aria-busy="true"] {
+  cursor: progress;
+}
+@media (hover: hover) {
+  :where(button.sp-btn-lift, a.sp-btn-lift):not(:disabled):hover {
+    box-shadow: 0 10px 24px -12px rgba(24, 112, 56, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], [role="tab"], a.sp-btn, input[type="submit"], input[type="button"]):active {
+    scale: none;
+  }
+}

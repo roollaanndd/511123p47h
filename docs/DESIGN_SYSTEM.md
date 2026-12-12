@@ -235,6 +235,8 @@ Kode **baru** memakai nama aslinya (`jade-600`, `neutral-500`), bukan nama lama 
 4. Angka uang pakai `formatIDR`, kode pakai `font-mono`.
 5. Empty state memakai `EmptyState` + maskot (lihat §13), bukan teks polos.
 6. Tidak ada emoji, tidak ada biru, tidak ada hex baru di komponen.
+7. Tombol: tekan, fokus, memuat dan nonaktif terasa sesuai §14 (coba dengan mouse dan keyboard).
+8. Data yang ditampilkan menu itu lolos aturan keamanan `docs/SECURITY_POLICY.md` §0 (hanya kolom yang perlu, milik pemanggil).
 
 
 ---
@@ -292,3 +294,26 @@ SVG hasil generator di-commit. Ubah generator, bukan file SVG-nya, supaya semua 
 ### 13.4 Lisensi
 
 Setiap aset di `public/art/` tercatat di `public/art/LICENSE.md`. Aset baru dari luar hanya boleh masuk kalau lisensinya gratis untuk penggunaan komersial dan dicatat di file itu (nama, sumber, lisensi, tanggal). Tanpa catatan lisensi, aset tidak di-merge.
+
+## 14. Mikro interaksi tombol (v2.21.0)
+
+Setiap tombol di semua apps memberi umpan balik yang tenang dan konsisten. Lapisan global ada di akhir `styles.css` (selector `:where(...)`, spesifisitas nol), jadi tombol polos langsung ikut tanpa kelas tambahan, dan kelas Tailwind di tombol tertentu tetap menang.
+
+| Keadaan | Perilaku | Cara |
+|---|---|---|
+| Diam | Warna sesuai varian, radius dan bayangan lembut (§12) | `Button` dari `components/ui` atau kelas ds |
+| Hover (perangkat ber-mouse) | Warna sedikit lebih gelap atau tint, 180ms | `hover:bg-ds-green-dk` dan sejenisnya; tombol utama boleh `sp-btn-lift` untuk bayangan hijau lembut |
+| Tekan | Skala 0.97, 90ms, tanpa ripple berwarna | Global lewat properti `scale`; tombol yang sudah punya `active:scale-*` memakai nilainya sendiri, tidak dobel |
+| Fokus keyboard | Cincin fokus hijau, tidak pernah dihapus | Aturan `:focus-visible` global; jangan `outline-none` tanpa `focus-visible:ring-*` |
+| Memuat | Spinner di dalam tombol, label tetap, tombol nonaktif, `aria-busy="true"`, kursor progress | `<Button loading>` |
+| Berhasil | Ikon centang singkat atau label berubah sekitar 1,5 detik, lalu kembali; untuk hal penting pakai toast | Ikon dari lucide (§7), tanpa emoji |
+| Nonaktif | Opacity 40%, kursor not-allowed, tidak menyusut saat ditekan | atribut `disabled` atau `aria-disabled="true"` |
+
+Aturan:
+
+1. Durasi 150 sampai 250ms dengan easing `cubic-bezier(.2,.8,.2,1)`; tekan boleh 90ms supaya terasa sigap.
+2. Hanya warna, bayangan, opacity dan skala kecil yang bergerak. Tidak ada goyang, pantul besar atau perubahan ukuran tata letak.
+3. `prefers-reduced-motion`: skala tekan mati, transisi warna tetap.
+4. Target sentuh minimal 44px (`size="md"`). Tombol ikon wajib `aria-label`.
+5. Satu tombol utama per layar atau kartu. Aksi lain memakai `secondary`, `ghost` atau `outline`.
+6. Jangan menambah `transition-*` sendiri pada tombol baru kecuali butuh sesuatu yang lain dari tabel ini.

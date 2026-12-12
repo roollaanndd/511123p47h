@@ -9,6 +9,8 @@
 - **Warna**: tanpa biru (biru/sky/cyan jadi jade, indigo/violet jadi plum), abu jadi netral tanpa rona, hijau emerald jadi hijau logo (skala `forest`). Bayangan lebih lembut, tinggi layar pakai `svh`, cincin fokus seragam. Logo asuransi tetap warna aslinya.
 - **Maskot Pathy** 5 pose (`public/art/mascot/`), ilustrasi portal (`public/art/brand/`), komponen `Mascot` dan `EmptyState` bermaskot. Semua SVG buatan sendiri; asal aset tercatat di `public/art/LICENSE.md`.
 - **Perbaikan**: daftar order agen tidak lagi crash saat status order belum dikenal; notifikasi versi baru tidak lagi menutupi tombol WhatsApp (di HP tampil di atas, di desktop di kiri bawah); `AgentPartnerCard` yang tidak terpakai dihapus.
+- **Mikro interaksi tombol** (`DESIGN_SYSTEM.md` §14): semua tombol di semua apps kini punya transisi 180ms, efek tekan 0.97 yang tidak dobel dengan skala lama, kursor nonaktif/memuat, `aria-busy` pada `<Button loading>`, dan mati saat pengguna memilih gerak dikurangi.
+- **Keamanan API** (aturan tetap baru di `docs/SECURITY_POLICY.md` §0): hash/salt PIN dan kredensial API insurer tidak lagi ikut detail agen dan ekspor backup; komisi dan koin agen tidak lagi terlihat nasabah di daftar ordernya; `save_quotation` hanya memakai email yang sudah dikonfirmasi; pesan error DB tidak lagi dikirim mentah; nama dan telepon dari form publik di-escape sebelum masuk Telegram admin. `.gitignore` kini menutup `.env.*`, kunci, keystore dan file kredensial.
 - **Repo**: hasil build Android lama (termasuk 3 PDF internal) dan favicon tak terpakai dikeluarkan dari repo. Masih ada di riwayat git.
 
 ## v2.20.0 - 2026-12-14
