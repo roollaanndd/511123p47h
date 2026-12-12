@@ -1,7 +1,8 @@
 import React from 'react';
 
 /**
- * Pathy, maskot SurePath: perisai hijau hutan dengan tunas daun.
+ * Pathy, maskot SurePath: perisai hijau lembut dengan tunas daun dan wajah
+ * di panel terang (digambar ulang v2.23.2).
  * Aset SVG statis di public/art/mascot (dibuat oleh
  * scripts/art/build-brand-art.mjs, karya orisinal; lisensi di
  * public/art/LICENSE.md). Lihat docs/DESIGN_SYSTEM.md §13 untuk kapan
