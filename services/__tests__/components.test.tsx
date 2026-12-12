@@ -168,3 +168,19 @@ describe('EmptyState + Mascot', () => {
     }
   });
 });
+
+describe('AgentOrderStatus status fallback', () => {
+  it('known status keeps its label and icon', async () => {
+    const { orderStatusView } = await import('../../components/agent/AgentOrderStatus');
+    const v = orderStatusView('ISSUED');
+    expect(v.id).not.toBe('ISSUED');
+    expect(v.Icon).toBeTruthy();
+  });
+  it('unknown status does not crash and shows the raw status', async () => {
+    const { orderStatusView } = await import('../../components/agent/AgentOrderStatus');
+    const v = orderStatusView('SOME_NEW_STATUS');
+    expect(v.id).toBe('SOME_NEW_STATUS');
+    expect(v.color).toContain('bg-');
+    expect(v.Icon).toBeTruthy();
+  });
+});

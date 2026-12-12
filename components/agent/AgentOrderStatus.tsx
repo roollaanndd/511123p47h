@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { CheckCircle, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check } from 'lucide-react';
-import { ORDER_STATUS_META } from '../../lib/statusMeta';
+import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check } from 'lucide-react';
+import { getStatusMeta } from '../../lib/statusMeta';
 import { Language } from '../../types';
 import {
   getAgentOrders, getPaymentsByOrderIds,
@@ -24,9 +24,14 @@ interface Props {
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — sebelumnya
 // "Polis Terbit" warna ds-green berbeda dari "Polis Aktif" di admin/operator
 // untuk status ISSUED yang sama.
-const STATUS_META = Object.fromEntries(
-  Object.entries(ORDER_STATUS_META).map(([k, m]) => [k, { en: m.labelEn, id: m.label, color: m.badgeClass, Icon: m.Icon }]),
-) as Record<SpPolicyOrder['status'], { en: string; id: string; color: string; Icon: any }>;
+type OrderStatusView = { en: string; id: string; color: string; Icon: React.ComponentType<{ size?: number }> };
+
+/** Status yang belum dikenal (mis. status baru dari server) tetap tampil
+ *  dengan label mentah dan ikon netral, bukan membuat layar crash. */
+export function orderStatusView(status: string): OrderStatusView {
+  const m = getStatusMeta(status);
+  return { en: m.labelEn, id: m.label, color: m.badgeClass, Icon: m.Icon ?? CircleHelp };
+}
 
 const LIFECYCLE_STEPS = [
   { key: 'SUBMITTED',    en: 'Submitted', id: 'Diajukan' },
@@ -73,7 +78,7 @@ const OrderSheet: React.FC<{
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
-  const meta = order ? STATUS_META[order.status] : null;
+  const meta = order ? orderStatusView(order.status) : null;
   const v    = order?.vehicle_details ?? {};
   const stepIdx = order ? lifecycleStepIndex(order.status) : -1;
   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
@@ -396,7 +401,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
       ) : (
         <div className="space-y-3">
           {visible.map(order => {
-            const meta = STATUS_META[order.status];
+            const meta = orderStatusView(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
               <button
