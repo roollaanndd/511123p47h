@@ -193,6 +193,12 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
           }
         }
 
+        // Foto survei berubah → hasil verifikasi AI lama tidak berlaku lagi.
+        // verify-survey-photos dijalankan ulang oleh klien/admin setelahnya.
+        if (rows.some((r) => r.doc_type === 'SURVEY_PHOTO' || r.doc_type === 'VEHICLE_PHOTO')) {
+          delete vd.photo_verification;
+        }
+
         const update: Record<string, unknown> = {
           vehicle_details: vd,
           updated_at: new Date().toISOString(),

@@ -107,6 +107,7 @@ export function assessRenewal(order: SpPolicyOrder, product: SpInsurerProduct, a
 
   const vd = { ...((order.vehicle_details ?? {}) as Vd) };
   delete vd.uw_server; // diisi ulang oleh server
+  delete vd.photo_verification; // foto order lama tidak berlaku untuk perpanjangan
   vd.uw = {
     ...(vd.uw ?? {}),
     vehicle_class: input.vehicleClass,

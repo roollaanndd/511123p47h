@@ -17,6 +17,8 @@ import {
   UploadedOrderDoc,
 } from './storage';
 import { buildSurveyAuditReportPdf, SurveyReportInput } from './surveyReportPdf';
+import { readPhotoExif, PhotoExifMeta } from './photoExif';
+import { requestSurveyPhotoVerification } from './surveyPhotoVerification';
 
 // Label slot foto — konsisten dengan StepSurvey (car wizard) dan wizard agen.
 export const SURVEY_SLOT_LABELS: Record<string, string> = {
@@ -68,7 +70,7 @@ const extOf = (dataUrl: string): string =>
 
 // ─── Pure: susun payload gateway dari hasil unggahan ────────────────────────
 export function buildOrderDocPayload(
-  uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string }>,
+  uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; exif?: PhotoExifMeta | null }>,
   orderNumber: string,
 ): OrderDocGatewayPayload[] {
   return uploads
@@ -80,7 +82,13 @@ export function buildOrderDocPayload(
       url: orderDocCanonicalUrl(u.uploaded!.path),
       mime_type: u.uploaded!.mime,
       size_bytes: u.uploaded!.size,
-      meta: { slot: u.slot ?? null, file: u.fileName, order_number: orderNumber },
+      meta: {
+        slot: u.slot ?? null,
+        file: u.fileName,
+        order_number: orderNumber,
+        // Data perangkat dari berkas asli (sebelum kompresi membuangnya).
+        ...(u.exif && (u.exif.taken_at || u.exif.software || u.exif.device) ? { exif: u.exif } : {}),
+      },
     }));
 }
 
@@ -137,7 +145,7 @@ export async function attachOrderDocuments(
   const { orderNumber } = input;
   if (!orderNumber) return { ...result, skipped: 'order_number kosong' };
 
-  const uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; label: string }> = [];
+  const uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; label: string; exif?: PhotoExifMeta | null }> = [];
 
   // 1) STNK
   if (input.stnkDataUrl) {
@@ -165,17 +173,20 @@ export async function attachOrderDocuments(
     const fileName = `survey-${slot}.jpg`;
     try {
       let uploaded: UploadedOrderDoc | null = null;
+      let exif: PhotoExifMeta | null = null;
       if (dataUrlPhotos?.[slot]) {
+        exif = await readPhotoExif(dataUrlPhotos[slot]);
         const compressed = await compressImageBase64(dataUrlPhotos[slot], 1600);
         uploaded = await uploadOrderDocumentObject(
           dataUrlToBlob(compressed), orderNumber, fileName);
       } else if (filePhotos?.[slot]) {
+        exif = await readPhotoExif(filePhotos[slot]);
         const raw = await fileToDataUrl(filePhotos[slot]);
         const compressed = await compressImageBase64(raw, 1600);
         uploaded = await uploadOrderDocumentObject(
           dataUrlToBlob(compressed), orderNumber, fileName);
       }
-      uploads.push({ docType: 'SURVEY_PHOTO', fileName, uploaded, slot, label });
+      uploads.push({ docType: 'SURVEY_PHOTO', fileName, uploaded, slot, label, exif });
       if (!uploaded) result.failed.push(`Foto ${label}`);
     } catch (e) {
       console.warn(`[orderDocuments] foto ${slot}:`, e);
@@ -227,5 +238,11 @@ export async function attachOrderDocuments(
     return result;
   }
   result.attached = docs.length;
+
+  // 5) Verifikasi AI foto survei di server. Tidak ditunggu: hasilnya
+  //    disimpan di order dan tampil di antrean review admin/underwriter.
+  if (docs.some((d) => d.doc_type === 'SURVEY_PHOTO')) {
+    void requestSurveyPhotoVerification(orderNumber);
+  }
   return result;
 }

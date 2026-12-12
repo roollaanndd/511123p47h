@@ -77,6 +77,9 @@ verify_jwt = true
 [functions.analyze-claim-photos]
 verify_jwt = true
 
+[functions.verify-survey-photos]
+verify_jwt = true
+
 [functions.stnk-ocr]
 verify_jwt = true
 
