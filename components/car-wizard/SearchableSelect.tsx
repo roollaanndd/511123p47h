@@ -55,7 +55,7 @@ const SearchableSelect: React.FC<Props> = ({
         onClick={() => { if (!disabled) setOpen(prev => !prev); }}
         className="w-full min-w-0 gap-2 rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-3 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition text-left flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <span className={`truncate ${value ? 'text-neutral-900 dark:text-white' : 'text-neutral-400 dark:text-neutral-500'}`}>
+        <span className={`line-clamp-2 min-w-0 text-left leading-6 ${value ? 'text-neutral-900 dark:text-white' : 'text-neutral-400 dark:text-neutral-500'}`}>
           {value || placeholder}
         </span>
         <ChevronDown

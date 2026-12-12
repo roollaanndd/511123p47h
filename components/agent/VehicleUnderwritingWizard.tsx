@@ -1452,8 +1452,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="space-y-4">
             <div>
               <Label>Nomor polisi</Label>
-              <div className="flex items-center gap-2">
-                <div className="w-24 shrink-0">
+              {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
+                <div className="min-w-0">
                   <SearchableSelect
                     value={vehicleDetails.plateCode}
                     options={PLATE_CODES.map(p => p.code)}
@@ -1469,7 +1470,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
                   }
-                  className={`${inputCls} min-w-0 flex-1 text-center font-mono font-semibold tracking-widest`}
+                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
                   placeholder="1234"
                   aria-label="Nomor plat"
                 />
@@ -1480,7 +1481,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
                   }
-                  className={`${inputCls} w-20 shrink-0 text-center font-mono font-semibold tracking-widest`}
+                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
                   placeholder="XYZ"
                   aria-label="Huruf akhir plat"
                 />
@@ -1973,13 +1974,16 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black text-green-600 dark:text-green-400">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
-              <span className="text-sm font-black text-green-600 dark:text-green-400 tabular-nums">{formatIDR(commAmt)}</span>
+            {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
+            <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
+              <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
+                Komisi {(Math.round(effectiveComm * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+              </p>
+              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
             </div>
-            <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black text-ds-amber">Reward Koin</span>
-              <span className="text-sm font-black text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</span>
+            <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-500/10">
+              <p className="text-[13px] leading-[18px] font-medium text-ds-amber">Reward koin</p>
+              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</p>
             </div>
           </div>
         </SectionCard>
