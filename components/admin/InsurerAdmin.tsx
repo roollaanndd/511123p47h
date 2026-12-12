@@ -751,19 +751,33 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           value={form.base_commission_rate}
           minPct={0}
           maxPct={25}
-          onChange={v => set('base_commission_rate', v)}
+          onChange={v => setForm(f => ({
+            ...f,
+            base_commission_rate: v,
+            // Diskon dibiayai dari komisi: tidak boleh melebihi komisi.
+            max_discount_rate: Math.min(f.max_discount_rate, v),
+          }))}
           accentClass="accent-emerald-500"
         />
 
-        {/* Max Discount */}
+        {/* Max Discount — v2.22.2: maks. sama dengan komisi, untuk semua asuransi */}
         <RateSlider
-          label="Maks. Diskon"
+          label="Maks. Diskon (≤ Komisi)"
           value={form.max_discount_rate}
           minPct={0}
-          maxPct={25}
-          onChange={v => set('max_discount_rate', v)}
+          maxPct={form.base_commission_rate * 100}
+          onChange={v => set('max_discount_rate', Math.min(v, form.base_commission_rate))}
           accentClass="accent-amber-500"
         />
+        {form.max_discount_rate < form.base_commission_rate && (
+          <button
+            type="button"
+            onClick={() => set('max_discount_rate', form.base_commission_rate)}
+            className="text-xs font-bold text-ds-green hover:underline"
+          >
+            Samakan maks. diskon dengan komisi ({Math.round(form.base_commission_rate * 100)}%)
+          </button>
+        )}
 
         {/* v2.22.1 — koin SurePath tidak diatur per produk lagi. */}
         <p className="rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs text-ds-ink3">

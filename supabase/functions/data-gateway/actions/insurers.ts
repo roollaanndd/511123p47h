@@ -48,6 +48,14 @@ const INSURER_HIDDEN_ORDER_FIELDS = [
 // (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
 // operator dan asuransi tidak menerimanya. max_discount_rate tetap dikirim:
 // itu batas diskon/promo yang memang ditampilkan ke nasabah di wizard.
+// v2.22.2 — aturan sama untuk semua asuransi: komisi 0–25%, diskon maks.
+// tidak boleh melebihi komisi (diskon dibiayai dari komisi agen).
+function clampRate(value: unknown, fallback: number, max: number): number {
+  const n = Number(value ?? fallback);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(0, n));
+}
+
 const PRODUCT_TERM_FIELDS = ['base_commission_rate', 'coin_rate'] as const;
 function canSeeProductTerms(caller: GatewayContext['caller']): boolean {
   return caller.spUser?.role === 'AGENT' || caller.isCoreAdmin || caller.isFinanceAdmin;
@@ -435,9 +443,12 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           insurer_id: insurerId,
           product_type: String(params.product_type ?? 'CAR'),
           vehicle_coverage: String(params.vehicle_coverage ?? 'COMPREHENSIVE'),
-          base_commission_rate: Number(params.base_commission_rate ?? 0.1),
-          max_discount_rate: Number(params.max_discount_rate ?? 0.25),
-          coin_rate: Number(params.coin_rate ?? 0),
+          base_commission_rate: clampRate(params.base_commission_rate, 0.1, 0.25),
+          max_discount_rate: Math.min(
+            clampRate(params.max_discount_rate, 0.25, 0.25),
+            clampRate(params.base_commission_rate, 0.1, 0.25),
+          ),
+          coin_rate: 0, // koin hanya dari tier (v2.22.1)
           stamp_duty: Number(params.stamp_duty ?? 10000),
           policy_cost: Number(params.policy_cost ?? 50000),
           authorized_garage_rate: Number(params.authorized_garage_rate ?? 0.0025),

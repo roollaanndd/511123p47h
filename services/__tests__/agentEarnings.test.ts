@@ -85,6 +85,23 @@ describe('sumber koin dan komisi di kode', () => {
     }
   });
 
+  it('aturan diskon ≤ komisi berlaku untuk semua asuransi (admin & server)', () => {
+    const gw = read('supabase/functions/data-gateway/actions/insurers.ts');
+    expect(gw).toMatch(/max_discount_rate: Math\.min\(\s*clampRate\(params\.max_discount_rate, 0\.25, 0\.25\),\s*clampRate\(params\.base_commission_rate, 0\.1, 0\.25\),/);
+    expect(gw).toMatch(/coin_rate: 0,/);
+    const admin = read('components/admin/InsurerAdmin.tsx');
+    expect(admin).toContain('maxPct={form.base_commission_rate * 100}');
+    expect(admin).toContain('max_discount_rate: Math.min(f.max_discount_rate, v)');
+  });
+
+  it('order tanpa produk asuransi memakai Konfigurasi Produk sebelum tarif cadangan agen', () => {
+    const orders = read('supabase/functions/data-gateway/actions/orders.ts');
+    const cfgIdx = orders.indexOf(".from('sp_product_configs')");
+    const agentIdx = orders.indexOf(".select('commission_rate')");
+    expect(cfgIdx).toBeGreaterThan(0);
+    expect(agentIdx).toBeGreaterThan(cfgIdx);
+  });
+
   it('webhook hanya membayar komisi ke penjual ber-role AGENT', () => {
     for (const f of ['supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts']) {
       expect(read(f)).toMatch(/if \(sellerIsAgent && orderDetails\?\.commission_amount/);
