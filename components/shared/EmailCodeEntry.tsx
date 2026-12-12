@@ -61,7 +61,7 @@ const EmailCodeEntry: React.FC<Props> = ({
     const res = await verifyEmailCode(email, code, type, en);
     if (!mounted.current) return;
     setVerifying(false);
-    if (!res.ok) { setError(res.error); return; }
+    if ('error' in res) { setError(res.error); return; }
     setNotice(t('Verified. Signing you in…', 'Berhasil. Sedang masuk…'));
     onVerified?.();
   };
