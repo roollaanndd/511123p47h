@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.18.6 - 2026-12-13
+
+### Email verifikasi & undangan lewat Resend; login Admin Perusahaan Asuransi; rapikan Insurer App
+
+- **Email verifikasi pendaftar kini terkirim.** Pendaftaran Nasabah (AuthGate) dan Mitra (AgentOnboarding) tidak lagi memakai `supabase.auth.signUp` / `auth.resend`, yang mengirim lewat SMTP bawaan Supabase Auth tanpa SMTP kustom (surat tidak sampai). Aksi publik baru `register_with_email` dan `resend_signup_verification` membuat tautan dengan `auth.admin.generateLink` lalu mengirim template katalog baru `signup-verify` lewat Resend (`welcome@myinsurepath.com`). Respons selalu `{sent:true}`; email yang sudah terdaftar menerima tautan masuk, bukan pesan "sudah terdaftar" di layar.
+- **Email undangan akun dari Admin CMS kini terkirim** (Mitra, Klien B2B, staf internal, `admin_invite_user`). `inviteUserByEmail` diganti `auth.admin.createUser` terkonfirmasi + template baru `account-invite` (tautan buat kata sandi) lewat Resend. Respons memuat `invite_email`.
+- **Admin Perusahaan Asuransi bisa masuk Insurer App.** Wizard Tambah Pengguna kini meminta "Perusahaan Asuransi" (pilihan, bukan teks bebas yang dulu dibuang) dan menautkan akun lewat `app_metadata.insurer_id`. Aksi baru `admin_link_insurance_admin` + menu "Tautkan ke asuransi" di Manajemen Pengguna untuk akun yang sudah ada. `insurer_request_login_code` / `insurer_verify_login_code` menerima akun INSURANCE_ADMIN aktif yang tertaut, selain email PIC/admin insurer.
+- **Login Insurer App**: petunjuk yang jelas bila kode tidak datang, dan formulir "Belum punya akses?" yang masuk ke antrean prospek operator (`submit_contact_lead`, sumber `/insurerapp`).
+- **Insurer App**: sisa warna biru/cyan/sky diganti token merek (lime/forest), latar gelap navy diganti token `ds-card`, latar hero putih tanpa rona hijau.
+- Edge function `data-gateway` perlu di-deploy.
+
 ## v2.18.4 - 2026-12-11
 
 ### Apps Mitra: tampilan Buat Penawaran dikembalikan, teks pilihan terbaca; pintasan Insurer App

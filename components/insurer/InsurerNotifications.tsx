@@ -26,7 +26,7 @@ const ICON_MAP: Record<string, any> = {
 };
 
 const COLOR_MAP: Record<string, string> = {
-  SUBMITTED:    'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  SUBMITTED:    'bg-ds-admin-lime-tint text-ds-admin-forest dark:bg-lime-950/30 dark:text-lime-300',
   UNDER_REVIEW: 'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400',
   APPROVED:     'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
   ISSUED:       'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',

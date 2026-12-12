@@ -36,6 +36,29 @@ async function padTo(started: number) {
   if (left > 0) await new Promise(r => setTimeout(r, left));
 }
 
+/**
+ * Insurer tertaut untuk akun INSURANCE_ADMIN aktif dengan email ini, atau
+ * undefined. Tautan dibaca dari app_metadata auth (bukan user_metadata, yang
+ * bisa diubah pemilik akun sendiri).
+ */
+export async function findLinkedInsurer(
+  db: any,
+  email: string,
+  activeInsurers: Array<Record<string, unknown>>,
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    const { data: u } = await db.from('sp_users')
+      .select('id, role, is_suspended').eq('email', email).maybeSingle();
+    if (!u || u.role !== 'INSURANCE_ADMIN' || u.is_suspended) return undefined;
+    const { data: au } = await db.auth.admin.getUserById(String(u.id));
+    const insurerId = au?.user?.app_metadata?.insurer_id;
+    if (!insurerId) return undefined;
+    return activeInsurers.find((i) => String(i.id) === String(insurerId));
+  } catch {
+    return undefined;
+  }
+}
+
 export async function handleInsurerLoginAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, checkRateLimit, logActivity, RESEND_KEY, reqIp } = ctx;
 
@@ -55,8 +78,15 @@ export async function handleInsurerLoginAction(action: string, ctx: GatewayConte
           .select('id, name, is_active, pic_email, admin_email')
           .eq('is_active', true);
         if (error) throw error;
-        const match = (insurers ?? []).find((i: Record<string, unknown>) =>
+        let match = (insurers ?? []).find((i: Record<string, unknown>) =>
           [i.pic_email, i.admin_email].some(e => typeof e === 'string' && e.trim().toLowerCase() === email));
+
+        // v2.18.6 — akun Admin Perusahaan Asuransi yang dibuat lewat wizard
+        // admin juga boleh masuk, asal tertaut ke insurer aktif lewat
+        // app_metadata.insurer_id (hanya bisa ditulis service role). Dulu
+        // akun seperti itu tidak bisa masuk sama sekali: email mereka tidak
+        // pernah ada di kolom pic_email/admin_email insurer.
+        if (!match) match = await findLinkedInsurer(db, email, insurers ?? []);
 
         if (match) {
           const cfg = emailConfigFor(RESEND_KEY);
@@ -168,8 +198,13 @@ export async function handleInsurerLoginAction(action: string, ctx: GatewayConte
         .select('id, name, is_active, pic_email, admin_email')
         .eq('id', row!.insurer_id)
         .maybeSingle();
-      const stillRegistered = !!ins?.is_active && [ins.pic_email, ins.admin_email]
+      let stillRegistered = !!ins?.is_active && [ins.pic_email, ins.admin_email]
         .some((e: unknown) => typeof e === 'string' && e.trim().toLowerCase() === email);
+      if (!stillRegistered && ins?.is_active) {
+        // Akun Admin Perusahaan Asuransi yang tertaut (v2.18.6) tetap harus
+        // aktif dan masih tertaut ke insurer yang sama saat kode dipakai.
+        stillRegistered = !!(await findLinkedInsurer(db, email, [ins]));
+      }
       if (!stillRegistered) { await padTo(started); return json({ error: wrong }, 401); }
 
       const token = crypto.randomUUID();
