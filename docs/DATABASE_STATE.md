@@ -3,6 +3,12 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Pendapatan per asuransi untuk finance (v2.20.0, migrasi `20261213_oona_underwriting_rules.sql` + `20261214_insurer_finance_revenue.sql`, **MENUNGGU APPLY**)
+
+- `sp_insurer_finance_terms`: tarif komisi OJK dan pendapatan tambahan per asuransi (`product_type` `ALL` atau jenis produk), berlaku mulai `effective_from`. Unik per (insurer_id, product_type, effective_from). RLS aktif tanpa policy klien; dibaca/ditulis hanya lewat data-gateway (role finance). Seed: OONA `ALL` 25% + 25%, berlaku 13 Des 2026.
+- `sp_policy_revenue`: satu snapshot per order (`order_id` unik), dikunci saat order dibuat atau dicatat ulang (`source` ORDER_CREATED / BACKFILL): dasar premi, tarif dan nominal komisi OJK, pendapatan tambahan, diskon agen, komisi agen. Insert-only; RLS tanpa policy klien.
+- `20261213` juga mengisi angka OONA: komisi 25%, maks. diskon 25%, koin 0,10, materai 10.000, biaya polis 45.000.
+
 ## Direktori bengkel rekanan (v2.9.19) — **TIDAK ADA MIGRASI DB**
 
 - Fitur ini **tidak menambah tabel, kolom, fungsi, atau kebijakan RLS baru**.

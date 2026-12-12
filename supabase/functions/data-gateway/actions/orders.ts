@@ -2,6 +2,8 @@
 // Auto-generated from data-gateway/index.ts split
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
 import type { GatewayContext, ActionResult } from './types.ts';
+import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
+import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
@@ -603,20 +605,31 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // ── Server-side commission computation (fixes C1) ──────────────────
         // Previously: commission_amount was client-controlled → agent could self-award
-        // unlimited IDR. Now: compute from insurer product config × total_premium.
+        // unlimited IDR. Now: compute from insurer product config. v2.20.0: the
+        // amounts are computed further below, after the discount is resolved,
+        // because an agent-funded discount lowers the agent's commission rate.
         let serverCommissionRate = 0.10; // default 10%
         let serverCoinRate = 0;          // default 0 coins per IDR
+        let productMaxDiscount = 0;
+        let productFound = false;
         if (p.insurer_id) {
           const { data: insProd } = await db.from('sp_insurer_products')
-            .select('base_commission_rate, coin_rate')
+            .select('base_commission_rate, coin_rate, max_discount_rate, policy_cost, stamp_duty')
             .eq('insurer_id', String(p.insurer_id))
             .eq('product_type', p.vehicle_type ?? 'CAR')
             .eq('is_active', true)
             .or(orCoverage)
             .maybeSingle();
           if (insProd) {
+            productFound = true;
             serverCommissionRate = Number(insProd.base_commission_rate ?? 0.10);
             serverCoinRate = Number(insProd.coin_rate ?? 0);
+            productMaxDiscount = Number(insProd.max_discount_rate ?? 0);
+            // v2.20.0 — biaya polis & materai mengikuti produk asuransi bila
+            // diisi di Admin (mis. OONA Rp 45.000 + Rp 10.000 = Rp 55.000).
+            // NULL = tetap memakai nilai yang dikirim (tarif OJK bawaan).
+            if (insProd.policy_cost != null) insertRow.admin_fee = Math.max(0, Math.round(Number(insProd.policy_cost)) || 0);
+            if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
         // Also check agent's own commission_rate from sp_users (capped at 30%)
@@ -627,16 +640,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (agentRow?.commission_rate != null) {
           serverCommissionRate = Math.min(Number(agentRow.commission_rate), 0.30); // cap at 30%
         }
-        const computedCommission = Math.round(Number(p.total_premium ?? 0) * serverCommissionRate);
-        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
-        const computedCoinReward = Math.floor(Number(p.total_premium ?? 0) * serverCoinRate / 1000);
-        insertRow.commission_amount = computedCommission;
-        insertRow.commission_rate   = serverCommissionRate;
-        insertRow.coin_reward       = computedCoinReward;
-        // Sanity ceiling: commission cannot exceed total_premium
-        if (computedCommission > Number(p.total_premium ?? 0) * 2) {
-          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
-        }
+        // Tarif komisi agen setelah diskon dari komisinya sendiri (bila ada).
+        let finalCommissionRate = serverCommissionRate;
 
         // ── Server-side promo code validation ───────────────────────────────
         // SECURITY: The client sends discount_rate + discount_amount in the
@@ -713,6 +718,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             insertRow.discount_amount = Math.min(nominalDiscount, orderTotal);
           }
           insertRow.promo_code = promoRow.code;
+        } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
+          // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
+          // sendiri, maks. min(max_discount_rate produk, tarif komisi). Basis
+          // diskon sama dengan wizard agen: premi + perluasan + biaya polis +
+          // materai (belum termasuk biaya aplikasi & ongkos kirim).
+          const discountBasis = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty']
+            .map((k) => Math.max(0, Math.round(Number(insertRow[k] ?? 0)) || 0))
+            .reduce((a, b) => a + b, 0);
+          const agentDiscount = resolveAgentFundedDiscount({
+            requestedRate: clientDiscountRate,
+            commissionRate: serverCommissionRate,
+            maxDiscountRate: productMaxDiscount,
+            discountBasis,
+          });
+          finalCommissionRate = agentDiscount.commissionRateAfter;
+          insertRow.discount_rate = agentDiscount.discountRate;
+          insertRow.discount_amount = agentDiscount.discountAmount;
         } else if (clientDiscountRate > 0) {
           // No promo code but client sent a discount — zero it out
           console.warn(`[data-gateway] create_policy_order: caller ${caller.authId} sent discount_rate=${clientDiscountRate} without a promo code — zeroing out`);
@@ -745,8 +767,31 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
 
+        // Komisi & koin dihitung dari total bruto sebelum diskon yang dihitung
+        // server (sama dengan total yang dulu dikirim klien), dengan tarif
+        // komisi dikurangi diskon dari komisi agen bila ada.
+        const computedCommission = Math.round(grossTotal * finalCommissionRate);
+        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
+        // Bonus tier agen (sp_agent_tiers.coin_bonus_rate) ditambahkan webhook pembayaran.
+        const computedCoinReward = Math.floor(grossTotal * serverCoinRate / 1000);
+        insertRow.commission_amount = computedCommission;
+        insertRow.commission_rate   = finalCommissionRate;
+        insertRow.coin_reward       = computedCoinReward;
+        // Sanity ceiling: commission cannot exceed total_premium
+        if (computedCommission > grossTotal * 2) {
+          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+        }
+
         const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+
+        // v2.20.0 — kunci angka pendapatan (komisi OJK, pendapatan tambahan)
+        // untuk tim finance. Order tetap sah bila pencatatan gagal; laporan
+        // finance menandai order tanpa catatan dan bisa mencatatnya ulang.
+        {
+          const cap = await capturePolicyRevenue(db, [data as Record<string, any>], 'ORDER_CREATED');
+          if (cap.error) console.error(`[data-gateway] create_policy_order: revenue snapshot failed for ${(data as any)?.id}: ${cap.error}`);
+        }
 
         // FIX v1.44.0 (pentest C3): Atomically increment promo code used_count.
         // Previously: used_count was checked but never incremented → unlimited redemptions.

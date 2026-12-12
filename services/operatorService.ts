@@ -311,6 +311,9 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 export interface OperatorB2BBatch {
   id: string;
+  /** v2.20.0 — hanya di respons penugasan asuransi. */
+  uw_declined_count?: number;
+  uw_declined_message?: string;
   batch_number: string;
   company_name: string | null;
   product_type: string | null;

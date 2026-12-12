@@ -6,8 +6,16 @@
 --    NULL = no rules (the product behaves exactly as before).
 -- 2. Seeds OONA Insurance (PT Asuransi Bina Dana Arta Tbk) with CAR
 --    COMPREHENSIVE and CAR TLO products from "Binder MV OONA - SurePath"
---    (7 Des 2026). Commission / max discount / coin are NOT in the binder:
---    the values below are placeholders and must be confirmed before applying.
+--    (7 Des 2026). Commercial terms from Roland (13 Des 2026):
+--      * komisi agen = diskon maks. 25%  → base_commission_rate 0.25,
+--        max_discount_rate 0.25 (diskon nasabah dipotong dari komisi agen);
+--      * biaya polis + materai Rp 55.000 → policy_cost 45.000 + stamp_duty
+--        10.000 (materai Rp 10.000 sesuai bea meterai yang berlaku);
+--      * koin mengikuti tier agen: coin_rate 0.10 (default produk baru di
+--        Admin) lalu bonus tier sp_agent_tiers.coin_bonus_rate saat dibayar.
+--    Komisi OJK & pendapatan tambahan SurePath (25% / 25%) dicatat terpisah
+--    di sp_insurer_finance_terms (migration 20261214), bukan di tabel ini,
+--    karena tabel ini terbaca oleh aplikasi agen.
 --    logo_url stays NULL until the official logo is uploaded in Admin.
 --
 -- Idempotent: safe to re-run. Additive only (no drops, no data rewrites).
@@ -43,7 +51,7 @@ insert into public.sp_insurer_products (
   authorized_garage_rate, authorized_garage_max_age_years, is_active, notes, uw_rules
 )
 select i.id, 'CAR', v.coverage, v.max_age,
-       0.10, 0.05, 0.05, 10000, 50000,
+       0.25, 0.25, 0.10, 10000, 45000,
        0.001, 10, true,
        v.notes, v.rules
 from public.sp_insurers i

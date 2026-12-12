@@ -4,10 +4,12 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import {
-  saveQuote, addClient, listActiveInsurers, getActiveInsurerIdsForProduct, getAvailableInsurerProducts, getActiveOjkRateSet,
+  saveQuote, addClient, listActiveInsurers, getActiveInsurerIdsForProduct, getActiveOjkRateSet,
   type SpClient, type SpQuote, type SpInsurer, type SpInsurerProduct
 } from '../../services/supabaseService';
 import { calculateInsurerQuotePricing, getInsurerQuoteDiscountCapPercent } from '../../services/agentQuotePricing';
+import { assessInsurerProduct, applyUwLoading } from '../../services/purchaseEligibility';
+import { listPurchasableInsurerProducts } from '../../services/supabaseService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromAgentQuote } from '../../services/quotationSlipAdapter';
 import {
@@ -290,15 +292,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     let cancelled = false;
     setLoadingInsurerProduct(true);
     setSelectedInsurerProduct(null);
-    const vehicleAge = Math.max(0, new Date().getFullYear() - carInputs.year);
-    getAvailableInsurerProducts(product, carInputs.coverage, vehicleAge)
-      .then(({ products }) => {
+    // v2.20.0 — produk diambil tanpa saring usia; kelayakan (batas usia lama +
+    // aturan underwriting binder) dinilai di quoteUw di bawah, sama seperti
+    // wizard pembelian, supaya agen melihat alasan bila tidak memenuhi syarat.
+    listPurchasableInsurerProducts(product, carInputs.coverage)
+      .then(products => {
         if (cancelled) return;
-        const matches = (products ?? []).filter(row => row.insurer_id === selectedInsurerId);
-        const chosen = matches.find(row => String(row.vehicle_coverage).toUpperCase() === carInputs.coverage)
-          ?? matches.find(row => String(row.vehicle_coverage).toUpperCase() === 'ALL')
-          ?? null;
-        setSelectedInsurerProduct(chosen);
+        setSelectedInsurerProduct(products.find(row => row.insurer_id === selectedInsurerId) ?? null);
       })
       .catch(error => {
         console.error('Unable to verify selected insurer product:', error);
@@ -306,7 +306,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       })
       .finally(() => { if (!cancelled) setLoadingInsurerProduct(false); });
     return () => { cancelled = true; };
-  }, [step, quoteMode, product, selectedInsurerId, carInputs.coverage, carInputs.year]);
+  }, [step, quoteMode, product, selectedInsurerId, carInputs.coverage]);
 
 
   // Rentang harga pasar ±5% — rumus yang sama dengan StepVehicle Nasabah,
@@ -544,13 +544,31 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   };
 
   const isVehicleQuickQuote = quoteMode === 'penawaran' && (product === 'CAR' || product === 'MOTORCYCLE');
-  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.price > 0
-    ? calcOjkPremium(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, carInputs.price, getZone(carInputs.province), {
-        flood: addons.flood, earthquake: addons.earthquake, riot: addons.riot,
-        tplLimit: addons.tplLimit, paDriver: addons.paDriver, paPassengerSeats: addons.paPassengerSeats,
+  // v2.20.0 — penawaran cepat memakai aturan underwriting yang sama dengan
+  // pembelian. Data yang belum ditanyakan di penawaran diasumsikan: mobil
+  // penumpang, pemakaian pribadi, bukan mobil baru/listrik/sport. Asumsi ini
+  // ditulis di layar; pembelian tetap menilai ulang dengan data lengkap.
+  const quoteUw = isVehicleQuickQuote && selectedInsurerProduct && carInputs.brand && carInputs.price > 0
+    ? assessInsurerProduct(selectedInsurerProduct, {
+        make: carInputs.brand,
+        year: carInputs.year,
+        sumInsured: carInputs.price,
+        vehicleClass: 'PASSENGER',
+        useCategory: 'PRIVATE',
+        isBrandNew: false,
+        isEv: false,
+        isSportCar: false,
+        paPassengerSeats: addons.paPassengerSeats,
       })
     : null;
-  const insurerQuotePricing = vehiclePremiumBreakdown && selectedInsurerProduct
+  const quoteDeclined = quoteUw?.decision === 'DECLINE';
+  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.price > 0
+    ? applyUwLoading(calcOjkPremium(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, carInputs.price, getZone(carInputs.province), {
+        flood: addons.flood, earthquake: addons.earthquake, riot: addons.riot,
+        tplLimit: addons.tplLimit, paDriver: addons.paDriver, paPassengerSeats: addons.paPassengerSeats,
+      }), quoteUw?.loadingPct ?? 0)
+    : null;
+  const insurerQuotePricing = vehiclePremiumBreakdown && selectedInsurerProduct && !quoteDeclined
     ? calculateInsurerQuotePricing(vehiclePremiumBreakdown, selectedInsurerProduct, discountRate)
     : null;
   const discountCapPercent = selectedInsurerProduct ? getInsurerQuoteDiscountCapPercent(selectedInsurerProduct) : 0;
@@ -743,17 +761,20 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           tplLimit: addons.tplLimit, paDriver: addons.paDriver, paPassengerSeats: addons.paPassengerSeats,
         });
         quoteRows = [
-          { label: 'Premi Dasar', amount: breakdown.basePremium },
+          { label: 'Premi Dasar', amount: breakdown.basePremium - (vehiclePremiumBreakdown?.loadingAmount ?? 0) },
+          ...((vehiclePremiumBreakdown?.loadingAmount ?? 0) > 0
+            ? [{ label: `Loading Usia Kendaraan +${vehiclePremiumBreakdown?.loadingPct}%`, amount: vehiclePremiumBreakdown?.loadingAmount ?? 0 }]
+            : []),
           ...(breakdown.addonsDetail.flood > 0      ? [{ label: 'Perluasan Banjir',     amount: breakdown.addonsDetail.flood }]      : []),
           ...(breakdown.addonsDetail.earthquake > 0 ? [{ label: 'Perluasan Gempa Bumi', amount: breakdown.addonsDetail.earthquake }] : []),
           ...(breakdown.addonsDetail.riot > 0       ? [{ label: 'Perluasan Huru-Hara',  amount: breakdown.addonsDetail.riot }]       : []),
           ...(breakdown.addonsDetail.tpl > 0        ? [{ label: 'TPL',                  amount: breakdown.addonsDetail.tpl }]        : []),
           ...(breakdown.addonsDetail.paDriver > 0   ? [{ label: 'PA Pengemudi',         amount: breakdown.addonsDetail.paDriver }]   : []),
           ...(breakdown.addonsDetail.paPassenger > 0? [{ label: 'PA Penumpang',         amount: breakdown.addonsDetail.paPassenger }]: []),
-          { label: 'Biaya Administrasi', amount: breakdown.adminFee },
-          { label: 'Materai Tarif Dasar', amount: breakdown.stampDuty },
-          ...(insurerQuotePricing && insurerQuotePricing.policyCost > 0 ? [{ label: 'Biaya Polis Penanggung', amount: insurerQuotePricing.policyCost }] : []),
-          ...(insurerQuotePricing && insurerQuotePricing.insurerStampDuty > 0 ? [{ label: 'Materai Penanggung', amount: insurerQuotePricing.insurerStampDuty }] : []),
+          // v2.20.0 — biaya polis & materai produk asuransi menggantikan
+          // bawaan OJK (sama dengan saat polis dibeli), jadi hanya satu baris.
+          { label: 'Biaya Polis', amount: insurerQuotePricing ? insurerQuotePricing.policyCost : breakdown.adminFee },
+          { label: 'Materai', amount: insurerQuotePricing ? insurerQuotePricing.insurerStampDuty : breakdown.stampDuty },
         ];
         vehicleBrand = carInputs.brand;
         vehicleModel = carInputs.model;
@@ -1490,9 +1511,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     <p className="text-[11px] text-slate-500 truncate">
                       {loadingInsurerProduct
                         ? t('Verifying…', 'Memeriksa…')
-                        : selectedInsurerProduct
-                          ? t('Eligible product verified', 'Produk terverifikasi')
-                          : t('Not eligible for this coverage/age', 'Tidak cocok dengan jaminan/usia')}
+                        : !selectedInsurerProduct
+                          ? t('No active product for this coverage', 'Tidak ada produk aktif untuk jaminan ini')
+                          : quoteDeclined
+                            ? t('Not eligible — see reasons below', 'Tidak memenuhi syarat — lihat alasan di bawah')
+                            : quoteUw?.decision === 'REFER'
+                              ? t('Needs insurer approval', 'Perlu persetujuan asuransi')
+                              : t('Eligible product verified', 'Produk terverifikasi')}
                     </p>
                   </div>
                 </div>
@@ -1507,6 +1532,31 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               </div>
 
               {loadingInsurerProduct && <FlowCardSkeleton count={1} columns={1} />}
+
+              {!loadingInsurerProduct && quoteUw && (quoteUw.decision !== 'ACCEPT' || quoteUw.loadingPct > 0) && (
+                <div
+                  role={quoteDeclined ? 'alert' : 'status'}
+                  className={`rounded-xl border p-3 text-xs ${quoteDeclined
+                    ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200'
+                    : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100'}`}
+                >
+                  <p className="font-black">
+                    {quoteDeclined
+                      ? t(`${selectedInsurer?.name ?? 'This insurer'} cannot cover this vehicle`, `${selectedInsurer?.name ?? 'Asuransi ini'} tidak dapat menjamin kendaraan ini`)
+                      : quoteUw.decision === 'REFER'
+                        ? t('Needs insurer approval at purchase', 'Perlu persetujuan asuransi saat pembelian')
+                        : t(`Vehicle age loading +${quoteUw.loadingPct}% included`, `Termasuk loading usia kendaraan +${quoteUw.loadingPct}%`)}
+                  </p>
+                  {quoteUw.findings.filter(f => f.severity !== 'INFO').length > 0 && (
+                    <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                      {quoteUw.findings.filter(f => f.severity !== 'INFO').map(f => <li key={f.code + f.message}>{f.message}</li>)}
+                    </ul>
+                  )}
+                  <p className="mt-1 opacity-80">
+                    {t('Assumes a private passenger car. The purchase re-checks with the full vehicle data.', 'Diasumsikan mobil penumpang pemakaian pribadi. Saat pembelian dicek ulang dengan data kendaraan lengkap.')}
+                  </p>
+                </div>
+              )}
 
               {/* Collapsible Extensions so Quote Summary stays in 1 screen */}
               <StepInfoDrawer
@@ -1608,8 +1658,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between"><span>{t('Base tariff premium', 'Premi dasar')}</span><b>{formatIDR(vehiclePremiumBreakdown.basePremium)}</b></div>
                     {vehiclePremiumBreakdown.addonPremium > 0 && <div className="flex justify-between"><span>{t('Coverage extensions', 'Perluasan jaminan')}</span><b>{formatIDR(vehiclePremiumBreakdown.addonPremium)}</b></div>}
-                    <div className="flex justify-between"><span>{t('Admin + stamp duty', 'Biaya admin & materai')}</span><b>{formatIDR(vehiclePremiumBreakdown.adminFee + vehiclePremiumBreakdown.stampDuty)}</b></div>
-                    <div className="flex justify-between"><span>{t('Insurer policy + stamp', 'Biaya polis & materai penanggung')}</span><b>{formatIDR(insurerQuotePricing.policyCost + insurerQuotePricing.insurerStampDuty)}</b></div>
+                    <div className="flex justify-between"><span>{t('Policy cost + stamp duty', 'Biaya polis & materai')}</span><b>{formatIDR(insurerQuotePricing.policyCost + insurerQuotePricing.insurerStampDuty)}</b></div>
                     <div className="flex justify-between text-brand-700 dark:text-brand-300"><span>{t('Discount', 'Diskon')} ({(insurerQuotePricing.discountRate * 100).toFixed(2)}%)</span><b>−{formatIDR(insurerQuotePricing.discountAmount)}</b></div>
                   </div>
                 </StepInfoDrawer>

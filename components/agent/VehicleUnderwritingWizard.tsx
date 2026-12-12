@@ -32,6 +32,7 @@ import UnderwritingProfileCard, {
 } from './purchase/UnderwritingProfileCard';
 import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
+import { applyInsurerFees } from '../../services/insurerFees';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -848,10 +849,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     if (selectedEvaluation?.decision === 'DECLINE') setSelectedInsurerProduct(null);
   }, [selectedEvaluation?.decision]);
 
-  /** Rincian premi final: tarif OJK + loading usia dari asuransi terpilih. */
-  const pricedBreakdown = () => applyUwLoading(
-    calcPremium(vehicleType, coverageType, sumInsured, zone, addons),
-    selectedLoadingPct,
+  /**
+   * Rincian premi final: tarif OJK + loading usia dari asuransi terpilih, lalu
+   * biaya polis & materai produk asuransi menggantikan bawaan OJK (v2.20.0) —
+   * aturan yang sama dipakai server saat order dibuat, jadi nominal yang dilihat
+   * agen sama dengan yang ditagihkan (OONA: Rp 45.000 + Rp 10.000).
+   */
+  const pricedBreakdown = () => applyInsurerFees(
+    applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
+    selectedInsurerProduct,
   );
 
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.

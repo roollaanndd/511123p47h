@@ -13,6 +13,9 @@ export type B2BBatchItemStatus = 'PENDING' | 'READY' | 'ISSUED';
 
 export interface SpB2BBatch {
   id: string;
+  /** v2.20.0 — hanya di respons penugasan asuransi: unit mobil yang ditolak aturan underwriting asuransi itu. */
+  uw_declined_count?: number;
+  uw_declined_message?: string;
   batch_number: string;
   client_id: string;
   company_name: string;
