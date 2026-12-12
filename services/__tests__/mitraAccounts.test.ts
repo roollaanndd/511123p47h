@@ -124,7 +124,12 @@ describe('admin_create_mitra — siapa yang boleh', () => {
     const { db, ctx } = makeCtx('ADMIN', { name: 'Budi', email: 'Budi@Email.com', phone: '0811' });
     const res = await handleMitraAccountsAction('admin_create_mitra', ctx);
     expect(res?.status).toBe(200);
-    expect(db.authCalls.find(c => c.fn === 'inviteUserByEmail')).toBeTruthy();
+    // v2.18.6 — undangan tidak lagi lewat inviteUserByEmail (SMTP bawaan
+    // Supabase). Akun dibuat terkonfirmasi; tautan dikirim lewat Resend.
+    expect(db.authCalls.find(c => c.fn === 'inviteUserByEmail')).toBeFalsy();
+    const created = db.authCalls.find(c => c.fn === 'createUser');
+    expect((created?.arg as Row)?.email_confirm).toBe(true);
+    expect(((created?.arg as Row)?.user_metadata as Row)?.invited).toBe(true);
     const profile = db.inserted.find(i => i.table === 'sp_users');
     expect(profile?.row.id).toBe('auth-1');
     // Email dinormalkan ke huruf kecil: pencarian identitas di index.ts

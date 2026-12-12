@@ -21,6 +21,7 @@ import { AdminEmptyState, AdminErrorBanner, AdminPageHeader, AdminStatusBadge } 
 import { FilterBar } from './shared/FilterBar';
 import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
+import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
@@ -2133,6 +2134,8 @@ export const UserManagementView = () => {
     UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR,
   ];
   const [pwBusyId, setPwBusyId] = useState<string | null>(null);
+  // v2.18.6 — tautkan Admin Perusahaan Asuransi ke insurer (akses Insurer App).
+  const [linkingUser, setLinkingUser] = useState<UserWithActive | null>(null);
 
   const handleSendResetInternal = async (u: UserWithActive) => {
     setOpenMenuId(null);
@@ -2454,6 +2457,15 @@ export const UserManagementView = () => {
                                   <MailCheck size={12} /> Kirim reset kata sandi
                                 </button>
                               )}
+                              {canDeleteUsers && String(u.role) === UserRole.INSURANCE_ADMIN && (
+                                <button
+                                  role="menuitem"
+                                  onClick={() => { setLinkingUser(u); setOpenMenuId(null); }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left"
+                                >
+                                  <Globe size={12} /> Tautkan ke asuransi
+                                </button>
+                              )}
                               {callerIsMasterAdmin && RESETTABLE_ROLES.includes(String(u.role)) && (
                                 <button
                                   role="menuitem"
@@ -2519,6 +2531,25 @@ export const UserManagementView = () => {
         }}
       />
       {credential && <CredentialModal {...credential} onClose={() => setCredential(null)} />}
+
+      {linkingUser && (
+        <LinkInsurerModal
+          user={{
+            id: linkingUser.id,
+            name: linkingUser.name,
+            email: linkingUser.email,
+            company_name: (linkingUser as { company_name?: string | null }).company_name ?? null,
+          }}
+          onClose={() => setLinkingUser(null)}
+          onLinked={(ins) => {
+            toast.success(ins
+              ? `${linkingUser.name} kini bisa masuk Insurer App untuk ${ins.name}.`
+              : `Tautan asuransi ${linkingUser.name} dilepas.`);
+            setLinkingUser(null);
+            load();
+          }}
+        />
+      )}
 
       {editingUser && (
         <EditUserProfileModal

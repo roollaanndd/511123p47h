@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, User, Globe, Phone, Lock, MapPin, CreditCard, ShieldCheck, MailCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { supabase, ensureProfile } from '../../services/supabaseService';
+import { callPublicGateway } from '../../services/db';
 import { isUntrustedEmail } from '../../supabase/functions/_shared/trust';
 import ModuleIcon from '../shared/ModuleIcon';
 import { PromoArtKeyframes, PromoArtSignup } from './AgentPromoArt';
@@ -12,7 +12,7 @@ interface Props {
   lang: Language;
 }
 
-const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
+const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [step, setStep] = useState(1);
@@ -62,9 +62,8 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
   const handleResend = async () => {
     if (!email || resending) return;
     setResending(true);
-    await supabase.auth
-      .resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } })
-      .catch(() => {});
+    // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
+    await callPublicGateway('resend_signup_verification', { email: email.trim(), role: 'AGENT' }).catch(() => {});
     setTimeout(() => setResending(false), 5000);
   };
 
@@ -82,64 +81,33 @@ const AgentOnboarding: React.FC<Props> = ({ onSuccess, onBack, lang }) => {
     setLoading(true);
     setError(null);
 
-    // 1) Create the Supabase Auth account. Role/profile data travels in the
-    // user metadata so the gateway can build the profile even when the user
-    // only returns after clicking the email-confirmation link.
+    // v2.18.6 — akun dibuat lewat gateway, dan tautan aktivasi dikirim lewat
+    // Resend (email `signup-verify`). Dulu `supabase.auth.signUp` mengirim
+    // surat konfirmasi lewat SMTP bawaan Supabase yang tidak sampai. Data
+    // profil ikut di metadata akun, jadi gateway (`ensure_profile`)
+    // membangun profil Mitra saat pertama kali masuk dari tautan email.
     // Referral code from a shared ?ref= link — travels in the signup metadata
     // so the gateway links the upline even after email confirmation.
     const refCode = localStorage.getItem('SUREPATH_REF') || undefined;
-    const { data, error: authErr } = await supabase.auth.signUp({
-      email,
+    const { error: regErr } = await callPublicGateway('register_with_email', {
+      email: email.trim(),
       password,
-      options: {
-        data: {
-          name,
-          phone,
-          role: 'AGENT',
-          ktp: ktp || null,
-          address: address || null,
-          referral_code: refCode,
-        },
-        // Return target for the confirmation link (see AuthGate for why).
-        emailRedirectTo: window.location.origin,
+      data: {
+        name,
+        phone,
+        role: 'AGENT',
+        ktp: ktp || null,
+        address: address || null,
+        referral_code: refCode,
       },
     });
-
-    if (authErr || !data.user) {
-      const msg = authErr?.message ?? '';
-      setError(
-        msg.includes('already registered') || msg.includes('already been registered')
-          ? t('This email is already registered. Try signing in.', 'Email ini sudah terdaftar. Coba masuk.')
-          : msg || t('Registration failed. Please try again.', 'Pendaftaran gagal. Silakan coba lagi.'),
-      );
+    if (regErr) {
+      setError(regErr);
       setLoading(false);
       return;
     }
-
-    // 2) Email confirmation required — profile will be created by
-    // ensure_profile (from the metadata above) on their first login.
-    if (!data.session) {
-      setCheckEmail(true);
-      setLoading(false);
-      return;
-    }
-
-    // 3) Immediate session — create the agent profile via the gateway.
-    const profile = await ensureProfile({ name, phone, role: 'AGENT', ktp: ktp || null, address: address || null, referral_code: refCode ?? null });
-    if (profile) localStorage.removeItem('SUREPATH_REF');
-    if (!profile) {
-      setError(t('Registration failed. Please try again.', 'Pendaftaran gagal. Silakan coba lagi.'));
-      setLoading(false);
-      return;
-    }
-
-    const session = {
-      ...profile,
-      role: 'AGENT',
-      supabaseId: profile.id,
-    };
-    localStorage.setItem('SUREPATH_SESSION', JSON.stringify(session));
-    onSuccess(session);
+    setCheckEmail(true);
+    setLoading(false);
   };
 
   return (

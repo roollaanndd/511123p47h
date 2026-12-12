@@ -84,7 +84,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       {/* Profile card — AVG Polished White hero with dark-mode twin */}
       <div
         className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 dark:border-emerald-900/60 p-6 text-slate-900 dark:text-white shadow-ds-sm"
-        style={{ background: 'var(--ds-admin-hero, linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%))' }}
+        style={{ background: 'var(--ds-admin-hero, #ffffff)' }}
       >
         <div
           aria-hidden

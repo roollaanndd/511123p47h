@@ -29,7 +29,7 @@ const InsurerWorkflowBoard: React.FC<Props> = ({ orders, hideAmounts, onNavigate
 
   const steps = [
     { id: 'decision', label: 'Menunggu keputusan', value: wf.counts.DECISION, Icon: Clock, tab: 'orders:SUBMITTED', tone: 'text-amber-600' },
-    { id: 'info', label: 'Menunggu info nasabah', value: wf.counts.INFO, Icon: MessageCircleQuestion, tab: 'orders:UNDER_REVIEW', tone: 'text-sky-600' },
+    { id: 'info', label: 'Menunggu info nasabah', value: wf.counts.INFO, Icon: MessageCircleQuestion, tab: 'orders:UNDER_REVIEW', tone: 'text-lime-700' },
     { id: 'epolicy', label: 'Perlu unggah e-polis', value: wf.counts.EPOLICY, Icon: FileUp, tab: 'orders:APPROVED', tone: 'text-emerald-700' },
     { id: 'issued', label: 'Polis terbit', value: wf.counts.ISSUED, Icon: ShieldCheck, tab: 'orders:ISSUED', tone: 'text-emerald-700' },
   ];

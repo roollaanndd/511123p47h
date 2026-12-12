@@ -345,52 +345,24 @@ const AuthGate: React.FC<AuthGateProps> = ({
       // so the gateway links the upline even after email confirmation.
       const refCode = localStorage.getItem('SUREPATH_REF') || undefined;
 
-      // FIX: Add timeout to prevent infinite loading
-      const signupPromise = supabase.auth.signUp({
-        email:    formData.email,
+      // v2.18.6 — lewat gateway (Resend), bukan supabase.auth.signUp: surat
+      // konfirmasi bawaan Supabase dikirim lewat SMTP bawaan tanpa SMTP
+      // kustom dan tidak sampai ke pendaftar. Gateway membuat akun dan
+      // tautan aktivasi, lalu mengirim email `signup-verify` lewat Resend.
+      // Jawaban selalu generik (email terdaftar → tautan masuk dikirim),
+      // supaya formulir ini tidak bisa dipakai menebak email terdaftar.
+      const { error: regErr } = await callPublicGateway('register_with_email', {
+        email: formData.email.trim(),
         password: formData.password,
-        // FIX: this hardcoded CUSTOMER regardless of the Nasabah/Mitra toggle.
-        // The AGENT branch above diverts to AgentOnboarding today, so it was
-        // latent — but it meant the chosen role was not what actually travelled
-        // with the signup, which is the one thing that must survive the
-        // email-confirmation round trip.
-        options:  {
-          data: { name: formData.name, role: regRole, referral_code: refCode },
-          // Where Supabase's confirmation link sends them back to. Without it
-          // the link uses the dashboard Site URL, which silently breaks the
-          // round trip if that is ever wrong. App.tsx already consumes the
-          // returning `#access_token=` / `?code=` and resolves the profile.
-          emailRedirectTo: window.location.origin,
-        },
+        data: { name: formData.name, role: regRole, referral_code: refCode },
       });
-
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout: server tidak merespons dalam 15 detik. Coba lagi.')), 15000)
-      );
-
-      const { data, error: authErr } = await Promise.race([signupPromise, timeoutPromise]);
-
-      if (authErr || !data.user) {
-        const msg = authErr?.message ?? '';
-        const friendlyError = msg.includes('already registered') || msg.includes('already been registered')
-          ? t('This email is already registered. Try signing in.', 'Email ini sudah terdaftar. Coba masuk.')
-          : msg.includes('Password should be')
-          ? t('Password must be at least 6 characters.', 'Password minimal 6 karakter.')
-          : msg || t('Registration failed. Please try again.', 'Registrasi gagal. Coba lagi.');
-        setError(friendlyError);
+      if (regErr) {
+        setError(regErr);
         setLoading(false);
         return;
       }
-
-      if (!data.session) {
-        // Email confirmation required
-        setMode('CHECK_EMAIL');
-        setLoading(false);
-        return;
-      }
-
-      // Immediate session (email confirmation disabled) — resolve directly
-      await resolveAndLogin(data.user);
+      setMode('CHECK_EMAIL');
+      setLoading(false);
     } catch (e: any) {
       setError(e?.message || t('Registration failed. Please try again.', 'Registrasi gagal. Coba lagi.'));
       setLoading(false);
@@ -401,7 +373,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const handleResend = async () => {
     if (!formData.email || resending) return;
     setResending(true);
-    await supabase.auth.resend({ type: 'signup', email: formData.email }).catch(() => {});
+    // v2.18.6 — kirim ulang lewat gateway (Resend), bukan supabase.auth.resend.
+    await callPublicGateway('resend_signup_verification', { email: formData.email.trim(), role: regRole }).catch(() => {});
     setTimeout(() => setResending(false), 5000);
   };
 
@@ -620,6 +593,12 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   {t('We sent a confirmation link to ', 'Kami kirim link konfirmasi ke ')}
                   <span className="text-ds-admin-forest font-bold">{formData.email}</span>.
                   {t(' Click it to activate your account.', ' Klik untuk mengaktifkan akunmu.')}
+                </p>
+                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                  {t(
+                    'Not there after a few minutes? Check Spam or Promotions. If this email already has an account, we sent a sign-in link instead.',
+                    'Belum masuk dalam beberapa menit? Cek folder Spam atau Promosi. Kalau email ini sudah punya akun, kami kirim tautan masuk.',
+                  )}
                 </p>
               </div>
               <button
