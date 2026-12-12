@@ -129,18 +129,26 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: true });
 }
 
-/** SearchableSelect: buka pemicu, cari, lalu pilih opsi yang persis sama. */
-async function pick(page: Page, trigger: string, option: string) {
+/**
+ * SearchableSelect: buka pemicu, cari, lalu pilih. `exact` memilih opsi yang
+ * namanya persis sama (kode plat); tanpa itu dipilih hasil pertama (model
+ * kendaraan punya nama panjang seperti "ALL NEW AVANZA 1.3 E CVT").
+ */
+async function pick(page: Page, trigger: string, option: string, exact = false) {
   await page.getByRole('button', { name: trigger, exact: true }).first().click();
   await page.getByPlaceholder('Cari...').fill(option);
-  await page.getByRole('button', { name: option, exact: true }).first().click();
+  const list = page.locator('div.max-h-56');
+  const target = exact
+    ? list.getByRole('button', { name: option, exact: true }).first()
+    : list.getByRole('button').first();
+  await target.click();
 }
 
 /** Data STNK; boleh ada di langkah mana pun — isi kalau kolomnya tampil. */
 async function fillIdentityIfShown(page: Page) {
   const chassis = page.getByPlaceholder('MHF...');
   if (!(await chassis.isVisible().catch(() => false))) return false;
-  await pick(page, 'Kode', 'B');
+  await pick(page, 'Kode', 'B', true);
   await page.getByPlaceholder('1234').fill('1234');
   await page.getByPlaceholder('XYZ').fill('SPT');
   await chassis.fill('MHFAB8GS0M0123456');
@@ -158,12 +166,12 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
 
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
-  await page.getByRole('button', { name: /Beli Polis/ }).first().click();
+  await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
   await expect(page.getByText('Merek', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, '01-langkah1-kosong');
 
-  await pick(page, 'Pilih merek...', 'Toyota');
+  await pick(page, 'Pilih merek...', 'Toyota', true);
   await pick(page, 'Cari model...', 'Avanza');
   await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
   const up = page.getByPlaceholder('0').first();
