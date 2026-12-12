@@ -75,6 +75,14 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Pendapatan SurePath dari asuransi (komisi OJK, pendapatan tambahan) diatur hanya di Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN) dan dibaca hanya di Admin › Keuangan. Jangan pernah mengirim angka ini ke app agen, mitra, B2B, nasabah, atau portal asuransi.
 - Tarif komisi dan koin produk (`base_commission_rate`, `coin_rate`) dibaca lewat aksi gateway di `actions/insurers.ts`, bukan `supabase.from('sp_insurer_products'|'sp_product_configs').select('*')` di klien. Kolom itu hanya untuk agen pemilik dan admin.
 
+### Verifikasi AI foto survei (aturan tetap, v2.24.0)
+
+- Edge function `verify-survey-photos` memeriksa foto survei order mobil: sudut wajib ada dan layak (blur, gelap, terpotong), plat dan nomor rangka dicocokkan dengan data STNK, kerusakan terlihat dicatat, tanda kecurangan (foto sama dipakai di order lain lewat `sp_photo_hashes`, foto layar/tangkapan layar, tanggal EXIF jauh dari tanggal order, software edit). Logika murni ada di `supabase/functions/verify-survey-photos/logic.ts`.
+- Hasil hanya **Lolos** atau **Perlu dicek underwriter**. AI tidak pernah menolak nasabah: temuan menambah finding `PHOTO_AI_REVIEW` (severity REFER) di `uw_server`, jadi keputusan paling berat dari foto adalah rujukan ke underwriter. Verdict Pathy `REJECTED` di wizard agen juga hanya rujukan ("Ajukan untuk Persetujuan"), bukan jalan buntu.
+- Hasil disimpan server di `vehicle_details.photo_verification` (jsonb, tanpa tabel atau kolom baru). Klien tidak boleh menulisnya: `create_policy_order` membuangnya dari input, lampiran foto survei baru menghapusnya, perpanjangan polis membuangnya.
+- Foto tetap privat: AI membaca lewat signed URL 5 menit, admin melihat lewat `SecureDocImage`. Non-admin hanya menerima status dan hitungan, bukan rincian temuan.
+- Pakai provider AI yang sudah ada (`resolveAiProvider` + `inspectWithPrompt`), tidak ada layanan berbayar baru. Batas 20 panggilan per jam per pengguna.
+
 ### server.ts (local dev only)
 
 `npm run dev` runs an Express server with Vite middleware plus a local "AI Gateway" (caching, PII-leak/hallucination validation layers) for the AI agents (ClaimSense, etc.). Its `/api/ai-gateway` route exists **only in dev** — `vercel.json` excludes `api/` from the SPA rewrite and there is no `api/` directory, so in production that path is always a 404; `services/aiGateway.ts` therefore only tries it when `import.meta.env.DEV`. In production the equivalent lives in the `ai-proxy` edge function. It is excluded from tsconfig/ESLint.

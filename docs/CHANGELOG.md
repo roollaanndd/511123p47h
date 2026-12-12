@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.24.0 - 2026-12-14
+
+### Verifikasi AI untuk foto survei mobil
+
+- **Cek otomatis setiap foto survei** setelah agen mengunggahnya: sudut wajib ada, foto cukup tajam, terang, dan tidak terpotong; plat dan nomor rangka di foto dicocokkan dengan data STNK; kerusakan yang terlihat dicatat.
+- **Tanda kecurangan**: foto yang sama sudah dipakai di order lain, foto dari layar atau tangkapan layar, tanggal pengambilan (EXIF) jauh dari tanggal order, dan jejak software edit. EXIF dibaca di HP sebelum foto dikompres.
+- **Hasil per foto dan keseluruhan**: "Lolos" atau "Perlu dicek underwriter", lengkap dengan alasannya. AI tidak pernah menolak nasabah; temuan menjadi rujukan underwriting (`PHOTO_AI_REVIEW`, REFER) dan notifikasi admin.
+- **Admin › Order Polis**: panel "Verifikasi AI Foto Survei" di detail order (foto, alasan, plat dan rangka STNK vs foto, kerusakan, duplikat, tanggal dan perangkat), tombol ulangi verifikasi, lencana di daftar, dan filter "Foto Perlu Dicek".
+- **Wizard agen**: hasil "Ditolak" dari analisa Pathy kini "Perlu Dicek Underwriter", dan agen tetap bisa mengajukan order untuk persetujuan.
+- Foto tetap privat (signed URL 5 menit). Tidak ada tabel atau kolom database baru; hasil disimpan di `vehicle_details.photo_verification`.
+
 ## v2.23.2 - 2026-12-14
 
 ### Pathy digambar ulang

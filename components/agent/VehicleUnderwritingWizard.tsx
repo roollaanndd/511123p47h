@@ -817,7 +817,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : aiFlaggedReject ? ' karena AI menemukan masalah pada foto' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -923,9 +923,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
-  const needsManualReview = (aiResult !== null && aiScore < 80 && aiVerdict !== 'REJECTED') || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
-  const canProceedStep3 = identityComplete && (nonSurveySkip || (aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable)));
-  const isPendingApprovalAgent = aiResult !== null && aiResult.success && aiScore < 80 && aiVerdict !== 'REJECTED';
+  // v2.24.0 — AI tidak pernah menolak sendiri. Verdict REJECTED dari AI
+  // menjadi rujukan ke underwriter (review manual), bukan jalan buntu.
+  const aiFlaggedReject = aiVerdict === 'REJECTED';
+  const needsManualReview = (aiResult !== null && (aiScore < 80 || aiFlaggedReject)) || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
+  const canProceedStep3 = identityComplete && (nonSurveySkip || aiResult !== null || aiUnavailable);
+  const isPendingApprovalAgent = aiResult !== null && aiResult.success && (aiScore < 80 || aiFlaggedReject);
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
@@ -1712,22 +1715,25 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               </StepInfoDrawer>
             )}
 
-            {aiVerdict === 'REJECTED' && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-500/30 p-3 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-black text-xs">
-                  <XCircle className="w-4 h-4" />
-                  Kendaraan Tidak Memenuhi Syarat — Ditolak
+            {aiFlaggedReject && (
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
+                  <AlertTriangle className="w-4 h-4" />
+                  Perlu Dicek Underwriter
                 </div>
                 {aiResult.rejectionReason && (
-                  <p className="text-xs text-rose-700 dark:text-rose-300">{aiResult.rejectionReason}</p>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">{aiResult.rejectionReason}</p>
                 )}
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  AI menemukan masalah pada foto, tetapi AI tidak menolak. Order tetap bisa diajukan dan diperiksa underwriter sebelum pembayaran dibuka. Bila fotonya keliru, ganti foto lalu analisa ulang.
+                </p>
                 <SecondaryBtn onClick={() => setAiResult(null)}>
                   Ganti Foto & Analisa Ulang
                 </SecondaryBtn>
               </div>
             )}
 
-            {(isPendingApprovalAgent || aiUnavailable || aiFailed) && (
+            {((isPendingApprovalAgent && !aiFlaggedReject) || aiUnavailable || aiFailed) && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
                   <AlertTriangle className="w-4 h-4" />

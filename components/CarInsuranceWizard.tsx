@@ -883,8 +883,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
                      disabled={
                        (step === 0 && !isUwProfileComplete(uwProfile)) ||
                        (step === 2 && (!isAgentVerified || !selectedProduct || selectedEvaluation?.decision === 'DECLINE')) ||
-                       (step === 5 && (survey.verdict === '' || survey.verdict === 'REJECTED' || (loading && loadingType === 'SURVEY'))) ||
-                       (step === 6 && survey.verdict === 'REJECTED')
+                       // v2.24.0 — verdict REJECTED dari AI tidak lagi memblokir:
+                       // pengajuan lewat jalur persetujuan underwriter.
+                       (step === 5 && (survey.verdict === '' || (loading && loadingType === 'SURVEY')))
                      }
                      className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 flex items-center justify-center gap-2 px-6"
                   >

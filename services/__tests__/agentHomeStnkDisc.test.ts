@@ -106,7 +106,13 @@ describe('photo analysis failure → manual admin approval', () => {
   it('lets the agent proceed when AI cannot analyze the photos', () => {
     expect(wizard).toMatch(/const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1/);
     expect(wizard).toMatch(/const needsManualReview = /);
-    expect(wizard).toMatch(/aiVerdict !== 'REJECTED' && \(aiResult !== null \|\| aiUnavailable\)/);
+    expect(wizard).toMatch(/canProceedStep3 = identityComplete && \(nonSurveySkip \|\| aiResult !== null \|\| aiUnavailable\)/);
+  });
+
+  it('v2.24.0: AI REJECTED is a referral to the underwriter, never a dead end', () => {
+    expect(wizard).toMatch(/const aiFlaggedReject = aiVerdict === 'REJECTED'/);
+    expect(wizard).toMatch(/needsManualReview = \(aiResult !== null && \(aiScore < 80 \|\| aiFlaggedReject\)\)/);
+    expect(wizard).not.toMatch(/Kendaraan Tidak Memenuhi Syarat/);
   });
 
   it('marks the order and notifies the agent about manual approval', () => {

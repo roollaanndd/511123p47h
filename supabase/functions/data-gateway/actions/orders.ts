@@ -574,10 +574,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
           vehicle_type:      p.vehicle_type      ? String(p.vehicle_type).slice(0, 30)    : null,
-          // uw_server hanya boleh berasal dari pemeriksaan server di atas;
-          // nilai kiriman klien dengan nama yang sama selalu dibuang.
+          // uw_server dan photo_verification hanya boleh berasal dari server
+          // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
+          // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
-                             ? (({ uw_server: _ignored, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
                              : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),

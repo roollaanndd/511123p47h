@@ -253,7 +253,8 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     'CLEAN': { icon: ShieldCheck, color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'LOLOS CEK AI', desc: 'Kondisi mobil baik sesuai standar. Polis bisa langsung aktif.' },
     'REVIEW_REQUIRED': { icon: Activity, color: 'text-amber-500', bg: 'bg-amber-500/10', label: 'BUTUH TINJAUAN', desc: 'Ada sedikit catatan. Tim kami akan mengecek secara manual.' },
     'MANUAL_REQUIRED': { icon: ManualAuditIcon, color: 'text-amber-600', bg: 'bg-amber-600/10', label: 'SURVEI MANUAL', desc: 'Skor di bawah 80. Perlu survei fisik atau lewat video call.' },
-    'REJECTED': { icon: ShieldX, color: 'text-rose-500', bg: 'bg-rose-500/10', label: 'DITOLAK', desc: 'Data mobil tidak cocok atau ada kerusakan yang cukup berat.' },
+    // v2.24.0 — AI tidak pernah menolak sendiri: temuan berat dirujuk ke underwriter.
+    'REJECTED': { icon: ShieldX, color: 'text-amber-600', bg: 'bg-amber-500/10', label: 'PERLU DICEK UNDERWRITER', desc: 'AI menemukan masalah pada foto atau data mobil. Pengajuan tetap bisa dikirim dan diperiksa underwriter.' },
   };
 
   return (
@@ -382,22 +383,22 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
               </div>
             ) : (survey.score > 0 || survey.verdict === 'REJECTED' || (survey.verdict !== '' && survey.verdict === 'MANUAL_REQUIRED') || survey.verdict === 'REVIEW_REQUIRED') ? (
               <div className="space-y-6 animate-pop-in">
-                 <div className={`p-8 rounded-[3rem] border-2 shadow-2xl relative overflow-hidden bg-white dark:bg-[#0a0a0a] ${survey.verdict === 'REJECTED' ? 'border-rose-500/30 shadow-rose-500/5' : survey.verdict === 'MANUAL_REQUIRED' ? 'border-amber-500/30 shadow-amber-500/5' : 'border-emerald-500/30 shadow-emerald-500/5'}`}>
+                 <div className={`p-8 rounded-[3rem] border-2 shadow-2xl relative overflow-hidden bg-white dark:bg-[#0a0a0a] ${survey.verdict === 'REJECTED' || survey.verdict === 'MANUAL_REQUIRED' ? 'border-amber-500/30 shadow-amber-500/5' : 'border-emerald-500/30 shadow-emerald-500/5'}`}>
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8 mb-8 relative z-10">
                        <div className="flex items-center gap-6">
                           <div className="relative w-24 h-24 flex items-center justify-center">
                              <svg className="w-full h-full transform -rotate-90">
                                 <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-gray-100 dark:text-gray-800"/>
-                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-rose-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#4e9a3a]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
+                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-amber-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#4e9a3a]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
                              </svg>
-                             <span className={`absolute text-3xl font-black ${survey.verdict === 'REJECTED' ? 'text-rose-500' : ''}`}>{survey.score}</span>
+                             <span className={`absolute text-3xl font-black ${survey.verdict === 'REJECTED' ? 'text-amber-600' : ''}`}>{survey.score}</span>
                           </div>
                           <div className="space-y-1">
                              <p className="text-[0.55rem] font-black uppercase text-gray-400 tracking-[0.2em]">Skor Kondisi Mobil</p>
                              <h4 className={`text-2xl font-black uppercase tracking-tighter ${verdictData[survey.verdict]?.color}`}>{verdictData[survey.verdict]?.label}</h4>
                              <div className="flex items-center gap-2">
-                                <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${survey.verdict === 'CLEAN' ? 'bg-emerald-500' : survey.verdict === 'REJECTED' ? 'bg-rose-500' : 'bg-amber-500'}`}></div>
-                                <span className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest">{survey.verdict === 'CLEAN' ? 'Lolos Otomatis' : survey.verdict === 'REJECTED' ? 'Data Tidak Cocok' : 'Perlu Tindakan'}</span>
+                                <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${survey.verdict === 'CLEAN' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                                <span className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest">{survey.verdict === 'CLEAN' ? 'Lolos Otomatis' : survey.verdict === 'REJECTED' ? 'Dirujuk ke Underwriter' : 'Perlu Tindakan'}</span>
                               </div>
                           </div>
                        </div>
@@ -457,9 +458,9 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                        </p>
 
                        {survey.rejectionReason && survey.verdict === 'REJECTED' && (
-                          <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl">
-                             <p className="text-[0.5rem] font-black uppercase text-rose-500 tracking-widest mb-1">Penyebab Ditolak</p>
-                             <p className="text-[0.65rem] font-bold text-rose-600 dark:text-rose-400">{survey.rejectionReason}</p>
+                          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                             <p className="text-[0.5rem] font-black uppercase text-amber-700 dark:text-amber-400 tracking-widest mb-1">Catatan AI untuk underwriter</p>
+                             <p className="text-[0.65rem] font-bold text-amber-800 dark:text-amber-300">{survey.rejectionReason}</p>
                           </div>
                        )}
 
@@ -578,7 +579,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                       </button>
                       
                       {survey.verdict === 'REJECTED' && (
-                         <p className="text-[0.55rem] font-bold text-rose-500 uppercase tracking-widest text-center px-6">Mohon perbaiki data mobil atau ganti foto jika ada kesalahan sebelum cek ulang.</p>
+                         <p className="text-[0.6rem] font-bold text-amber-700 dark:text-amber-400 text-center px-6 leading-relaxed">Bila ada data atau foto yang keliru, perbaiki lalu cek ulang. Bila sudah benar, lanjutkan saja: pengajuan akan diperiksa underwriter.</p>
                       )}
                     </div>
                  )}
