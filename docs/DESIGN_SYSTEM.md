@@ -247,7 +247,7 @@ Kode **baru** memakai nama aslinya (`jade-600`, `neutral-500`), bukan nama lama 
 
 Pathy adalah perisai hijau yang lembut (bahu bulat, ujung bawah membulat) dengan tunas dua daun, wajah di panel terang, tanda centang kecil di perut dan kaki kecil. Warnanya diambil dari logo (forest `#2B8040` ke `#135A2D`, daun `#8DC63F`). Ramah, tenang, tidak kekanak-kanakan. Logo SurePath tidak pernah diubah atau diganti dengan Pathy.
 
-Aturan gambar (digambar ulang v2.23.1): semua pose memakai badan, panel wajah, tunas dan kaki yang sama persis; yang berubah hanya tangan, mata, mulut dan properti. Tebal garis tetap: lengan 10, garis wajah 3, properti 3,5 (kanvas 160). Mata gelap di panel terang supaya wajah tetap terbaca di 32px. Ubah lewat `scripts/art/build-brand-art.mjs`, lalu cek lembar kontak di ukuran besar, 64px dan 32px sebelum commit.
+Aturan gambar (digambar ulang v2.23.2): semua pose memakai badan, panel wajah, tunas dan kaki yang sama persis; yang berubah hanya tangan, mata, mulut dan properti. Tebal garis tetap: lengan 10, garis wajah 3, properti 3,5 (kanvas 160). Mata gelap di panel terang supaya wajah tetap terbaca di 32px. Ubah lewat `scripts/art/build-brand-art.mjs`, lalu cek lembar kontak di ukuran besar, 64px dan 32px sebelum commit.
 
 | Pose | File | Pakai untuk |
 |---|---|---|

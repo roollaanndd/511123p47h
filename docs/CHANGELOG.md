@@ -1,12 +1,22 @@
 # SurePath - Changelog
 
-## v2.23.1 - 2026-12-14
+## v2.23.2 - 2026-12-14
 
 ### Pathy digambar ulang
 
 - **Maskot Pathy baru**: perisai lembut dengan bahu bulat (sebelumnya perisai bersudut tajam), wajah di panel terang dengan mata gelap berkilau, tunas dua daun, tanda centang kecil di perut dan kaki kecil. Wajah kini tetap terbaca di 32px.
 - **Lima pose konsisten** (lambai, berpikir, rayakan, cari, ups): badan, wajah dasar, lengan dan tebal garis sama; hanya tangan, ekspresi dan properti yang berubah. Tangan di pose berpikir dan cari kini menyambung ke badan, kaca pembesar tidak lagi menutupi wajah.
 - Hero Nasabah ikut memakai Pathy baru. Hanya warna brand, karya orisinal (`scripts/art/build-brand-art.mjs`). Tidak ada perubahan kode aplikasi atau database.
+
+## v2.23.1 - 2026-12-14
+
+### Agen › Beli polis roda 4: harga dulu, data administrasi belakangan
+
+- **Langkah 1 hanya berisi data yang menentukan harga**: merek, model, tahun, profil underwriting, provinsi, uang pertanggungan, jaminan dan perluasan. Plat, nomor rangka, nomor mesin dan warna pindah ke langkah 3 ("STNK & Foto"), jadi agen bisa melihat premi dan memilih asuransi tanpa mengisi data STNK lebih dulu.
+- **Kartu estimasi premi** di akhir langkah 1: angka besar, jenis jaminan, tarif OJK dan zona, dan petunjuk data yang masih kurang. Angkanya sama dengan bilah bawah; rumus premi, komisi, diskon, koin dan underwriting tidak berubah.
+- **Hirarki dan jarak**: seksi bernomor (Kendaraan, Wilayah dan nilai, Jaminan) dengan judul 17/24, label 13/18, kolom setinggi 48 px, jarak antar-seksi 24 px, warna `neutral-*`.
+- **Langkah 3 wajib identitas lengkap** sebelum lanjut; analisa Pathy AI (yang mencocokkan warna dan plat) menunggu identitas lengkap. Pindai STNK di langkah 3 hanya mengisi plat, rangka, mesin dan warna, tidak mengubah harga; bila merek di STNK atau zona plat berbeda dari langkah 1, agen diberi peringatan.
+- Tes Playwright `tests/carBuyJourney.spec.ts` memotret alur di lebar ponsel (390 px); CI mengunggahnya sebagai artefak `car-buy-journey-screens`.
 
 ## v2.23.0 - 2026-12-14
 

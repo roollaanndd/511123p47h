@@ -8,6 +8,10 @@ import { InsurerLogo, INSURER_BRANDS } from '../../shared/InsurerLogos';
 import { FlowCardSkeleton } from '../../shared/StepFlowShell';
 import { formatIDR } from '../../car-wizard/WizardUI';
 
+/** 0.25 → "25%", 0.125 → "12,5%" (desimal koma, tanpa nol berlebih). */
+const fmtPct = (rate: number) =>
+  `${(Math.round(rate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+
 export interface InsurerChoiceRow {
   product: SpInsurerProduct;
   evaluation: UwEvaluation;
@@ -193,13 +197,20 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-bold ring-1 ring-inset ${ui.cls}`}>
                         {ui.icon} {ui.label}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-2xs text-slate-500 dark:text-slate-400">
-                        <Star size={11} className="fill-amber-400 text-amber-400" />
-                        <span className="font-bold">{p.rating ? `${p.rating}/5` : '—'}</span>
-                        {(p as { is_recommended?: boolean }).is_recommended === true && (
-                          <span className="text-brand-700 dark:text-brand-300">· Rekomendasi</span>
-                        )}
-                      </span>
+                      {/* Tanpa rating, bintang dan tanda pisah hanya menambah gangguan. */}
+                      {(p.rating || (p as { is_recommended?: boolean }).is_recommended === true) && (
+                        <span className="inline-flex items-center gap-1 text-2xs text-slate-500 dark:text-slate-400">
+                          {p.rating ? (
+                            <>
+                              <Star size={11} className="fill-amber-400 text-amber-400" />
+                              <span className="font-bold">{`${p.rating}/5`}</span>
+                            </>
+                          ) : null}
+                          {(p as { is_recommended?: boolean }).is_recommended === true && (
+                            <span className="text-brand-700 dark:text-brand-300">{p.rating ? '· ' : ''}Rekomendasi</span>
+                          )}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <AnimatePresence>
@@ -246,8 +257,8 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-2xs text-slate-500 dark:text-slate-400">
-                      {estComm !== null && <span>Komisi {(p.base_commission_rate * 100).toFixed(1)}% · <span className="ag-num">{formatIDR(estComm)}</span></span>}
-                      <span>Maks. diskon {(Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0))) * 100).toFixed(1)}%</span>
+                      {estComm !== null && <span>Komisi {fmtPct(p.base_commission_rate)} · <span className="ag-num">{formatIDR(estComm)}</span></span>}
+                      <span>Maks. diskon {fmtPct(Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0))))}</span>
                     </div>
                     {(blocking.length > 0 || notes.length > 0) && (
                       <ul className="mt-2.5 space-y-1">
