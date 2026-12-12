@@ -180,3 +180,115 @@ Selama migrasi, portal lain tetap memakai `--sp-brand-*` lama.
 - Warna diambil dari logo.
 - Latar putih tanpa nuansa hijau.
 - Pathy harus informatif tanpa harus mengetik.
+
+**Keputusan owner (12 Des 2026):** semua apps memakai aturan polish di §12. Abu-abu harus netral (tidak kebiruan), dan nama warna biru Tailwind dialihkan ke jade di tingkat config.
+
+## 12. Aturan polish (wajib sebelum rilis)
+
+Sumber: tips UI yang owner kirim 12 Des 2026, diadaptasi ke SurePath. Bila tips bertentangan dengan aturan brand (§11), **aturan brand menang**. Kolom "Dijaga oleh" menunjukkan di mana aturan ditegakkan otomatis; sisanya dicek manual memakai daftar di §12.3.
+
+### 12.1 Aturan
+
+| # | Aturan | Di SurePath | Dijaga oleh |
+|---|---|---|---|
+| 1 | Bayangan lembut dan menyebar | Dua lapis: dekat sangat tipis + jauh lebar dengan spread negatif. Warna `rgb(28 28 28 / ≤0.22)`, bukan hitam pekat. Skala `shadow-sm…2xl` sudah dilunakkan di config. | `tailwind.config.cjs`, guard `heavy-shadow` |
+| 2 | Radius dalam = radius luar − padding | Kartu 20 dengan padding 8 → elemen di dalamnya 12. Kartu 20 dengan padding 16 → 4 (atau tanpa radius). Jangan radius sama di dalam dan di luar. | review |
+| 3 | Tidak ada warna murni; abu-abu ditint | Abu-abu ditint ke **charcoal logo** (netral, `#404040` = `neutral-700`), **bukan** ke biru. Tidak ada `#000`, `#00F`, `#0F0`. `slate/gray/zinc` dialihkan ke `neutral`. | config, guard `blue` |
+| 4 | Satu set ikon | Lucide saja, garis 1.75, ukuran 16/20/22 (lihat §7). **Tidak ada emoji di UI.** Emoji hanya boleh di isi pesan WhatsApp/teks yang dikirim pengguna. | guard `emoji` (ratchet) |
+| 5 | Format angka | Rupiah lewat `formatIDR()` / `formatIDRCompact()` dari `src/i18n.ts`: `Rp 1.234.567`, tanpa desimal. Persen dan desimal pakai koma Indonesia (`2,5%`). Angka dalam tabel dan KPI pakai `tabular-nums`. Jangan `toLocaleString()` tanpa locale. | guard `bare-toLocaleString` |
+| 6 | Sedikit garis rata (alignment lines) | Dalam satu kartu, teks rata kiri pada satu garis. Angka rata kanan pada satu garis. Hindari campuran tengah/kiri/kanan. | review |
+| 7 | Meta tag dan gambar pratinjau | Setiap `*.html` punya `title`, `description`, `og:title`, `og:description`, `og:image` 1200×630 (`/og-banner.png`), `twitter:card`, `theme-color`. | guard `html-meta` |
+| 8 | Animasi ≥ 24fps | Hanya `transform` dan `opacity` yang dianimasikan. Durasi pakai token §6. | review |
+| 9 | Semua shade satu hue | Gradien dan state hover memakai skala yang sama (`brand-*`, `jade-*`), tidak mencampur hue. | review |
+| 10 | Tombol dalam satu baris | Label tombol tidak boleh patah: `whitespace-nowrap`, label pendek (≤ 3 kata). Dua tombol bersebelahan sama tinggi. | review |
+| 11 | Gradien dengan easing | Gradien memakai ≥ 3 stop (atau `in oklab`) agar tidak ada pita abu-abu di tengah. | review |
+| 12 | Nol bergaris di kode | Nomor polis, plat nomor, kode referral, ID order pakai `font-mono` atau `.sp-code`: fitur `zero` aktif otomatis. | `styles.css` |
+| 13 | Elemen yang tumpang tindih di-fade sebagai grup | Fade pembungkusnya, bukan anak satu per satu, agar tidak muncul tumpukan transparan. | review |
+| 14 | Sorotan benar-benar menonjol | Satu sorotan per layar/daftar (badge "Terbaik", kartu terpilih). Kalau semua disorot, tidak ada yang tersorot. | review |
+| 15 | Pakai design system | Warna dari token (`brand-*`, `jade-*`, `neutral-*`, `--spc-*`, `--ds-*`), bukan hex di komponen. | guard `blue`, debt register `design.md` §15 |
+| 16 | Cincin fokus tetap ada | `outline-none` tanpa `focus:ring-*` otomatis mendapat outline hijau dari `styles.css`. Jangan matikan fokus keyboard. | `styles.css` |
+| 17 | Tidak ada scroll ke samping | `html, body { overflow-x: clip }`. Tabel lebar dibungkus `overflow-x-auto` di dalam kartu. Cek di 360px. | `styles.css`, cek layar |
+| 18 | Tidak ada teks kecil yang tipis | Minimum 11px (`text-2xs`), dan teks ≤ 12px berat ≥ 500. `text-[6–10px]` dilarang di kode baru. | guard `tiny-text` (ratchet) |
+| 19 | Urgensi dalam kata-kata | "Jatuh tempo besok" lebih jelas daripada titik merah saja. Warna merah selalu disertai teks. | review |
+| 20 | Layar penuh pakai `svh` | `h-screen`/`min-h-screen` sudah = `100svh` lewat config. Jangan tulis `100vh` mentah. | config, guard `raw-vh` |
+| 21 | Bayangan di atas warna ikut ditint | Elemen berwarna (tombol hijau, kartu hero) memakai bayangan hijau tua (`shadow-ds-green`, `rgba(24,112,56,…)`), bukan abu-abu. Elemen putih tetap netral. | review |
+| 22 | Tanda kutip menggantung | Testimoni dan kutipan pakai `.sp-quote`. | `styles.css` |
+
+### 12.2 Pemetaan warna lama
+
+| Kelas/Hex lama | Sekarang | Alasan |
+|---|---|---|
+| `blue-*`, `sky-*`, `cyan-*`, `sp-blue-*` | `jade-*` (hijau-toska) | Owner: tanpa biru. Info/status netral memakai jade. |
+| `indigo-*`, `violet-*` | `plum-*` | Kategori grafik tetap terbedakan tanpa biru. |
+| `slate-*`, `gray-*`, `zinc-*` | `neutral-*` | Abu-abu kebiruan → abu netral sesuai charcoal logo. |
+| `--ds-primary` `#00C16A` | `#187038` (hijau hutan logo) | `#00C16A` tidak ada di logo; teks putih kini kontras 6.4:1. |
+| `--ds-surface-2` `#F3FAF6`, border `#E0EEE5` | `#F6F6F6`, `#E8E8E8` | Owner: latar putih tanpa nuansa hijau. |
+| Dark mode `#1A1D29` dkk. | `#141414 / #1C1C1C / #262626` | Gelap netral, tidak kebiruan. |
+
+Kode **baru** memakai nama aslinya (`jade-600`, `neutral-500`), bukan nama lama yang dialihkan. Guard `blue` menolak bertambahnya pemakaian nama lama.
+
+### 12.3 Daftar cek sebelum PR UI
+
+1. `npm run lint` lolos (termasuk `check-design-polish`).
+2. Buka layar yang diubah di 360px dan 1280px: tidak ada scroll samping, tombol satu baris, teks ≥ 11px.
+3. Tab dari atas ke bawah: cincin fokus terlihat di setiap elemen.
+4. Angka uang pakai `formatIDR`, kode pakai `font-mono`.
+5. Empty state memakai `EmptyState` + maskot (lihat §13), bukan teks polos.
+6. Tidak ada emoji, tidak ada biru, tidak ada hex baru di komponen.
+
+
+---
+
+## 13. Maskot, ilustrasi dan aset
+
+### 13.1 Pathy, maskot SurePath
+
+Pathy adalah perisai hijau dengan tunas daun, warnanya diambil dari logo (forest `#187038` ke `#0F4724`, daun `#8DC63F`). Ramah, tenang, tidak kekanak-kanakan. Logo SurePath tidak pernah diubah atau diganti dengan Pathy.
+
+| Pose | File | Pakai untuk |
+|---|---|---|
+| `wave` | `/art/mascot/pathy-wave.svg` | Sambutan, onboarding, layar pertama |
+| `think` | `/art/mascot/pathy-think.svg` | Memproses, menunggu hasil, Pathy AI berpikir |
+| `celebrate` | `/art/mascot/pathy-celebrate.svg` | Polis terbit, klaim disetujui, target tercapai |
+| `search` | `/art/mascot/pathy-search.svg` | Daftar kosong, hasil pencarian kosong, halaman tidak ditemukan |
+| `oops` | `/art/mascot/pathy-oops.svg` | Error yang bisa dipulihkan, koneksi gagal |
+
+Komponen:
+
+```tsx
+import { EmptyState, Mascot } from '../ui';
+
+<EmptyState title="Belum ada klaim" description="Klaim yang Anda ajukan muncul di sini." pose="search" action={<Button>Ajukan klaim</Button>} />
+<Mascot pose="celebrate" size={96} />                     // dekoratif: alt kosong
+<Mascot pose="wave" size={64} label="Pathy menyapa" />     // bermakna: alt diisi
+```
+
+Aturan:
+
+1. Satu maskot per layar, paling besar 160px. Jangan di dalam tabel atau baris daftar.
+2. Maskot menemani teks, tidak menggantikannya. Judul dan aksi tetap ada.
+3. `AgentEmpty` (portal Agen, Operator, Insurer) sudah memakai `EmptyState`, jadi semua empty state di sana otomatis bermaskot.
+4. Jangan menambah pose dengan menggambar manual di komponen. Tambah pose di generator (13.3), lalu daftarkan di `MASCOT_POSES`.
+
+### 13.2 Ilustrasi portal
+
+| Set | Lokasi | Generator |
+|---|---|---|
+| Hero Customer, Operator, Admin | `/art/brand/*-hero.svg` (320×200) | `scripts/art/build-brand-art.mjs` |
+| Hero dan onboarding Agen, produk, pola terasering | `/art/agent/*.svg`, `/art/terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
+| Hero Agen, B2B, Insurer (SVG + PNG @2x) | `/art/{agent,b2b,insurer}-hero.*` | sebelum generator; asal PNG belum tercatat (lihat lisensi) |
+
+Gaya: bentuk datar dengan gradien lembut 3 stop, warna hanya dari logo (forest, leaf, charcoal) ditambah jade dan amber sebagai aksen. Tanpa biru, tanpa outline hitam tebal, tanpa teks di dalam gambar (teks harus bisa diterjemahkan dan dibaca screen reader).
+
+### 13.3 Membuat atau mengubah aset
+
+```bash
+node scripts/art/build-brand-art.mjs   # maskot Pathy + hero portal
+node scripts/art/build-agent-art.mjs   # aset portal Agen
+```
+
+SVG hasil generator di-commit. Ubah generator, bukan file SVG-nya, supaya semua pose tetap konsisten. Logo insurer di `public/insurer-logos/` diambil dari situs resmi masing-masing insurer dan hanya untuk menunjukkan kemitraan; jangan buat logo tiruan.
+
+### 13.4 Lisensi
+
+Setiap aset di `public/art/` tercatat di `public/art/LICENSE.md`. Aset baru dari luar hanya boleh masuk kalau lisensinya gratis untuk penggunaan komersial dan dicatat di file itu (nama, sumber, lisensi, tanggal). Tanpa catatan lisensi, aset tidak di-merge.
