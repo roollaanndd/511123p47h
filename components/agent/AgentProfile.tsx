@@ -457,7 +457,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             icon="camera"
             tone="leaf"
             title={docs[1].label}
-            subtitle={docs[1].done ? t('Tap to change', 'Ketuk untuk mengganti') : t('Tap to upload', 'Ketuk untuk mengunggah')}
+            subtitle={docs[1].done ? t('Tap to change', 'Pilih untuk mengganti') : t('Tap to upload', 'Pilih untuk mengunggah')}
             trailing={statusChip(docs[1].done)}
             onClick={() => avatarInputRef.current?.click()}
           />

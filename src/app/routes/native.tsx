@@ -6,7 +6,7 @@ import Button from '../../../components/ui/Button';
 
 const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser'));
 
-// ─── Store app (Capacitor build) entry rules — v2.26.0 ──────────────────────
+// ─── Store app (Capacitor build) entry rules — v2.28.0 ──────────────────────
 // The Android/iOS app carries only the two consumer apps, Nasabah and Mitra.
 // Admin, Operator, Marketing, B2B, Insurer and the marketing website stay on
 // the web: store review rejects an app that opens on a marketing site or

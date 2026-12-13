@@ -63,7 +63,7 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
   const standalone = StandaloneRoutes(props);
   if (standalone) return standalone;
 
-  // v2.26.0 — inside the Android/iOS app only: Nasabah and Mitra, legal pages
+  // v2.28.0 — inside the Android/iOS app only: Nasabah and Mitra, legal pages
   // and the payment/QR flows above. Everything else is web-only (native.tsx).
   const native = NativeAppRoutes(props);
   if (native) return native;

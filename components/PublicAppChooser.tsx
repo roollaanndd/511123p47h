@@ -17,7 +17,7 @@ const CHOICES: AppChoice[] = [
   { href: '/admin', title: 'Admin', tag: 'Command Center', description: 'Kelola produk, pengguna, dan operasional platform.', Icon: Building2 },
 ];
 
-// v2.26.0 — the store app (Capacitor build) only carries the two consumer
+// v2.28.0 — the store app (Capacitor build) only carries the two consumer
 // apps. Operator, Admin, B2B and Insurer stay on the web, so the native
 // chooser shows Nasabah and Mitra only and drops the links to the website
 // and the other portals (store review rejects an app whose entry screen

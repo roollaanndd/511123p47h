@@ -1,4 +1,4 @@
-// Hapus akun mandiri (v2.26.0) — klien untuk actions/accountDeletion.ts.
+// Hapus akun mandiri (v2.28.0) — klien untuk actions/accountDeletion.ts.
 // Semua aturan (peran yang boleh, kata konfirmasi, blokir login, anonimisasi)
 // ditegakkan di gateway; file ini hanya membungkus panggilannya.
 

@@ -6,7 +6,7 @@ import {
   DELETION_CONFIRM_WORD, requestAccountDeletion, type DeletionSource,
 } from '../../services/accountDeletion';
 
-// Hapus akun mandiri (v2.26.0). Dipakai di profil Nasabah, profil Mitra dan
+// Hapus akun mandiri (v2.28.0). Dipakai di profil Nasabah, profil Mitra dan
 // halaman web /hapus-akun. Apple 5.1.1(v) dan Google Play meminta jalan hapus
 // akun dari dalam app; untuk layanan keuangan, pemrosesan boleh manual asal
 // waktunya disebutkan dan data yang disimpan karena kewajiban hukum diungkapkan.

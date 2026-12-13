@@ -249,7 +249,7 @@ export interface GoogleButtonHandlers {
  * build AND we are not inside the Android/iOS app. Google blocks its sign-in
  * inside embedded WebViews ("disallowed_useragent"), so the store app offers
  * email + password and the email code instead until a native Google plugin
- * is added (v2.26.0).
+ * is added (v2.28.0).
  */
 export function isGoogleSignInConfigured(): boolean {
   if (isNativeShell()) return false;

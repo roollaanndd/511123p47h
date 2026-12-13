@@ -1,4 +1,4 @@
-// Hapus akun mandiri (v2.26.0) — kontrak yang menentukan apakah fitur ini aman
+// Hapus akun mandiri (v2.28.0) — kontrak yang menentukan apakah fitur ini aman
 // dan memenuhi kebijakan toko:
 //
 //   1. Hanya CUSTOMER dan AGENT yang bisa meminta untuk dirinya sendiri, dan

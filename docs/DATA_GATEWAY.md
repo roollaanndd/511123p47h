@@ -41,7 +41,7 @@ Origin yang diizinkan:
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
 
-### Hapus akun mandiri (v2.26.0 — `actions/accountDeletion.ts`)
+### Hapus akun mandiri (v2.28.0 — `actions/accountDeletion.ts`)
 
 Syarat toko aplikasi: nasabah dan mitra bisa menghapus akun dari dalam app, dan dari halaman web `/hapus-akun`.
 

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.26.0 - 2026-12-14
+## v2.28.0 - 2026-12-14
 
 ### Siap toko aplikasi, Fase A: hapus akun dan isi app toko
 
@@ -9,6 +9,27 @@
 - **App Android/iOS hanya berisi Nasabah dan Mitra**: dibuka langsung ke pilihan Nasabah atau Mitra (bukan website marketing). Admin, Operator, Marketing, B2B, Insurer dan Financing tetap di web; akun tim yang masuk lewat app diminta memakai versi web. Pembayaran, tautan penawaran QR dan halaman legal tetap terbuka.
 - **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
 - Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
+
+## v2.27.0 - 2026-12-14
+
+### Rincian premi transparan dan total bayar sama dengan tagihan
+
+- **Rincian premi per baris** di wizard agen, wizard nasabah (layar dan PDF penawaran), detail pesanan nasabah, Admin › Order Polis dan Penawaran Agen. Premi dasar, tambahan usia mobil, bengkel resmi, banjir, gempa, huru-hara, terorisme, TPL, kecelakaan diri, biaya polis, materai, biaya aplikasi, ongkos kirim dan diskon tampil terpisah dengan dasar hitungnya. Order lama dipecah ulang dari data tersimpan; bila hasilnya tidak cocok, ditampilkan baris "Penyesuaian hitungan sistem" agar total tetap sama.
+- **Total di layar sama dengan tagihan.** Wizard agen sebelumnya menampilkan Rp26.000 biaya tambahan dan tidak memotong diskon, sementara tagihan tidak memuat biaya aplikasi. Wizard nasabah menampilkan biaya aplikasi dan ongkos kirim tetapi tidak mengirimnya. Kini biaya yang tampil ikut dikirim ke `create_policy_order`, dan diskon memotong total di layar.
+- **Diskon dan komisi**: drawer agen menjelaskan "Diskon maksimal X%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda." Rumus server tidak berubah.
+- **Bahasa lebih manusiawi**: "ketuk" dan "klik" diganti "pilih", "buka" atau "lihat" di aplikasi agen, nasabah, B2B, Pathy, panduan pasang aplikasi, admin dan operator. Layar verifikasi email dan portal asuransi tidak diubah.
+- Tidak ada tabel atau kolom database baru.
+
+## v2.26.0 - 2026-12-14
+
+### Skor foto survei yang ketat dan tidak berubah-ubah
+
+- **Skor 0 sampai 100 dari tabel poin tetap**, dihitung kode di server. Pathy hanya melaporkan temuan per foto (temperature 0, prompt berversi `pathy-photo-v1`); kode yang memotong poin (`skor-foto-v1`). Foto yang sama selalu mendapat skor yang sama.
+- **Di bawah 80 ditolak otomatis**, dan beberapa temuan langsung ditolak: foto sudah dipakai di order atau klaim lain, plat atau nomor rangka beda dengan STNK, kendaraan jelas beda, penanda gambar AI di metadata. Setiap potongan ditampilkan dengan alasan dan poinnya.
+- **Yang diperiksa**: foto diedit (software edit, tanda olahan), gambar buatan AI, foto dari layar atau tangkapan layar, foto unduhan, beda lokasi (GPS antar-foto lebih dari 1 km), beda mobil (plat, rangka, warna, merek), kerusakan dan baret, tidak ada tanggal, dan **umur foto**: lebih dari 5 hari sebelum diunggah (dari EXIF, kode tanggal di nama berkas seperti `IMG_20261201`, atau cap tanggal di foto) dipotong 25 poin.
+- **Wizard agen, nasabah dan B2B**: order dengan foto yang ditolak tidak bisa diajukan sampai fotonya diganti dan dinilai ulang. Ini membalik aturan v2.24.0 ("AI tidak pernah menolak"), sesuai permintaan pemilik. Celah lama ditutup: lanjut tanpa penilaian, mengganti foto setelah lolos, dan mengajukan order B2B dengan foto ditolak.
+- **Admin › Order Polis**: panel "Penilaian Foto Survei" dengan rincian skor, potongan dan bacaan per foto; lencana "Foto lolos · 92" / "Foto ditolak · 70"; filter "Foto Ditolak / Belum Dinilai".
+- Dokumen aturan: `docs/SURVEY_PHOTO_SCORING.md`. Tidak ada tabel atau kolom database baru.
 
 ## v2.25.1 - 2026-12-14
 

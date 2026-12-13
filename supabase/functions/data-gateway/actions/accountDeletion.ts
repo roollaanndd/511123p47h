@@ -1,4 +1,4 @@
-// accountDeletion.ts — hapus akun mandiri untuk Nasabah dan Mitra (v2.26.0).
+// accountDeletion.ts — hapus akun mandiri untuk Nasabah dan Mitra (v2.28.0).
 //
 // Kebijakan toko: Apple 5.1.1(v) dan Google Play mewajibkan app yang punya
 // pendaftaran akun menyediakan jalan untuk menghapus akun dari dalam app, dan

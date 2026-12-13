@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
-    // ── v2.26.0: akun yang meminta dihapus ─────────────────────────────────
+    // ── v2.28.0: akun yang meminta dihapus ─────────────────────────────────
     // Begitu pengguna meminta hapus akun (actions/accountDeletion.ts), akun
     // langsung nonaktif sampai admin memproses. Akun auth juga diblokir, tapi
     // sesi yang sudah terbuka masih membawa token valid; gerbang ini yang

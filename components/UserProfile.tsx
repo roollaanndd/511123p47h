@@ -199,7 +199,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  // v2.26.0 — hapus akun mandiri (syarat Play Store & App Store).
+  // v2.28.0 — hapus akun mandiri (syarat Play Store & App Store).
   const showDelete = currentUser?.role == null || canSelfDelete(currentUser?.role);
   const [tncRecord, setTncRecord] = useState<TncRecord | null>(null);
 

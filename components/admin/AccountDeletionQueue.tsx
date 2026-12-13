@@ -1,4 +1,4 @@
-// Antrean hapus akun (v2.26.0) — Admin inti (MASTER_ADMIN, ADMIN).
+// Antrean hapus akun (v2.28.0) — Admin inti (MASTER_ADMIN, ADMIN).
 //
 // Nasabah dan mitra meminta hapus akun dari profil app atau /hapus-akun.
 // Saat diminta, akun langsung nonaktif (login diblokir di gateway). Di sini

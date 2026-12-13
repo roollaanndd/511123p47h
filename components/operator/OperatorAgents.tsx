@@ -386,7 +386,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                       <img loading="lazy" src={safeDetailPhoto} alt="Foto profil" className="w-10 h-10 rounded-full object-cover" />
                       <div className="flex-1 text-left">
                         <p className={`text-xs font-bold ${SHEET_TEXT}`}>Foto Profil</p>
-                        <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Klik untuk perbesar</p>
+                        <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Pilih untuk memperbesar</p>
                       </div>
                       <Eye size={12} className={SHEET_TEXT_MUTED} />
                     </button>

@@ -177,7 +177,7 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //  - 'reports' merged into 'financial' as its "Laporan Periode" tab.
   { id: '_sep2', isSeparator: true, groupLabel: 'Nasabah & Transaksi', roles: ALL_ROLES },
   { id: 'user_mgmt',        label: 'Pengguna & Akses',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  // v2.26.0 — antrean hapus akun nasabah/mitra. Peran sama dengan gate
+  // v2.28.0 — antrean hapus akun nasabah/mitra. Peran sama dengan gate
   // isCoreAdmin di data-gateway/actions/accountDeletion.ts.
   { id: 'account_deletions', label: 'Hapus Akun',              roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'payments',         label: 'Pembayaran Premi',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },

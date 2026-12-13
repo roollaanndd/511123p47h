@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button';
 import DeleteAccountSheet, { DELETION_PROCESSING_DAYS } from '../../components/shared/DeleteAccountSheet';
 import { canSelfDelete } from '../../services/accountDeletion';
 
-// Public account-deletion page (v2.26.0). Google Play asks for a web address
+// Public account-deletion page (v2.28.0). Google Play asks for a web address
 // where people can request deletion without reinstalling the app, and both
 // stores want the steps, what is deleted, what is kept and for how long. The
 // wording below is that disclosure: keep it in line with DeleteAccountSheet

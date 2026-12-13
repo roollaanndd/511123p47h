@@ -1,34 +1,27 @@
-// SurveyPhotoVerificationPanel — hasil verifikasi AI foto survei di detail
-// order (Antrean Review admin/underwriter).
+// SurveyPhotoVerificationPanel — hasil penilaian foto survei di detail order
+// (Antrean Review admin/underwriter).
 //
-// Prinsip yang ditampilkan ke reviewer: AI tidak pernah menolak. Hasilnya
-// hanya "Lolos" atau "Perlu dicek underwriter" beserta alasannya; keputusan
-// setuju/tolak tetap tombol manusia di bawah panel ini. Foto dimuat lewat
-// signed URL pendek (SecureDocImage → documents_signed_url), tidak pernah URL
-// publik.
+// Skor dihitung server dari tabel aturan tetap (docs/SURVEY_PHOTO_SCORING.md):
+// mulai 100, setiap temuan memotong poin yang sudah ditentukan, temuan berat
+// langsung menolak. Di bawah 80 = ditolak otomatis. Panel ini hanya
+// menampilkan hasil tersimpan beserta dasar tiap potongan, dan bisa meminta
+// penilaian ulang. Foto dimuat lewat signed URL pendek (SecureDocImage).
 
 import React, { useState } from 'react';
-import { RefreshCw, ShieldCheck, AlertTriangle, Copy, Clock, PenTool, ScanLine } from 'lucide-react';
+import { RefreshCw, Copy, Clock, PenTool, ScanLine, MapPin, FileText } from 'lucide-react';
 import { SecureDocImage } from '../shared/SecureDoc';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import { orderDocCanonicalUrl } from '../../services/storage';
 import {
   requestSurveyPhotoVerification,
   readSurveyPhotoVerification,
-  ID_MATCH_LABEL,
-  type IdMatch,
   type SurveyPhotoVerification,
-  type SurveyPhotoResult,
+  type SurveyPhotoDetail,
+  type SurveyLevel,
 } from '../../services/surveyPhotoVerification';
 
-const MATCH_TONE: Record<IdMatch, string> = {
-  COCOK: 'text-emerald-700 dark:text-emerald-400',
-  MIRIP: 'text-amber-800 dark:text-amber-400',
-  BEDA: 'text-rose-700 dark:text-rose-300',
-  TIDAK_TERBACA: 'text-ds-ink3',
-  TIDAK_ADA_DATA: 'text-ds-ink3',
-};
-
 const SEVERITY_LABEL = { RINGAN: 'Ringan', SEDANG: 'Sedang', BERAT: 'Berat' } as const;
+const LEVEL_LABEL: Record<SurveyLevel, string> = { TIDAK: 'Tidak', MUNGKIN: 'Mungkin', JELAS: 'Jelas' };
 
 function formatDateTime(iso?: string | null): string {
   if (!iso) return '-';
@@ -37,61 +30,47 @@ function formatDateTime(iso?: string | null): string {
   return d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-const StatusPill: React.FC<{ ok: boolean; label: string }> = ({ ok, label }) => (
-  <span
-    className={`inline-flex items-center gap-1 text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${
-      ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-800 dark:text-amber-400'
-    }`}
-  >
-    {ok ? <ShieldCheck size={10} /> : <AlertTriangle size={10} />}
-    {label}
-  </span>
-);
-
-const IdRow: React.FC<{ label: string; expected?: string | null; read?: string | null; match?: IdMatch }> = ({ label, expected, read, match }) => (
-  <div className="bg-ds-card2 rounded-2xl p-3">
-    <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{label}</p>
-    <p className="text-xs mt-1 text-ds-ink">
-      STNK: <span className="font-bold break-all">{expected || '-'}</span>
+const ReadRow: React.FC<{ label: string; value?: string | null }> = ({ label, value }) =>
+  value ? (
+    <p className="text-2xs text-ds-ink3 leading-snug">
+      {label}: <span className="font-bold text-ds-ink break-all">{value}</span>
     </p>
-    <p className="text-xs text-ds-ink">
-      Foto: <span className="font-bold break-all">{read || '-'}</span>
-    </p>
-    {match && <p className={`text-2xs font-black uppercase tracking-widest mt-1 ${MATCH_TONE[match]}`}>{ID_MATCH_LABEL[match]}</p>}
-  </div>
-);
+  ) : null;
 
-const PhotoCard: React.FC<{ photo: SurveyPhotoResult }> = ({ photo }) => {
-  const ok = photo.status === 'LOLOS';
-  const damages = photo.ai?.damages ?? [];
+const PhotoCard: React.FC<{ photo: SurveyPhotoDetail; flagged: boolean }> = ({ photo, flagged }) => {
+  const read = photo.read;
+  const meta = photo.meta;
+  const damages = read?.damages ?? [];
+  const signals: Array<[string, SurveyLevel | undefined]> = [
+    ['Diedit', read?.edited],
+    ['Buatan AI', read?.aiGenerated],
+    ['Foto layar', read?.screenPhoto],
+    ['Unduhan', read?.downloaded],
+  ];
   return (
-    <div className={`rounded-2xl border p-3 space-y-2 ${ok ? 'border-ds-border bg-ds-card2' : 'border-amber-500/30 bg-amber-500/5'}`}>
+    <div className={`rounded-2xl border p-3 space-y-2 ${flagged ? 'border-rose-500/30 bg-rose-500/5' : 'border-ds-border bg-ds-card2'}`}>
       <div className="aspect-[4/3] rounded-xl overflow-hidden bg-ds-border/40">
         {photo.path ? (
-          <SecureDocImage
-            url={orderDocCanonicalUrl(photo.path)}
-            alt={`Foto survei ${photo.label}`}
-            className="w-full h-full object-cover"
-          />
+          <SecureDocImage url={orderDocCanonicalUrl(photo.path)} alt={`Foto survei ${photo.label}`} className="w-full h-full object-cover" />
         ) : null}
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-black text-ds-ink">{photo.label}</p>
-        <StatusPill ok={ok} label={ok ? 'Lolos' : 'Perlu dicek'} />
-      </div>
-      {photo.reasons.length > 0 && (
-        <ul className="space-y-1">
-          {photo.reasons.slice(0, 4).map((r, i) => (
-            <li key={i} className="text-2xs text-amber-800 dark:text-amber-300 leading-snug">• {r}</li>
-          ))}
-        </ul>
-      )}
-      {photo.notes.length > 0 && (
-        <ul className="space-y-1">
-          {photo.notes.slice(0, 3).map((n, i) => (
-            <li key={i} className="text-2xs text-ds-ink3 leading-snug">• {n}</li>
-          ))}
-        </ul>
+      <p className="text-xs font-black text-ds-ink">{photo.label}</p>
+      {read ? (
+        <div className="space-y-0.5">
+          <ReadRow label="Plat terbaca" value={read.plateText} />
+          <ReadRow label="Rangka terbaca" value={read.chassisText} />
+          <ReadRow label="Warna" value={read.bodyColor} />
+          <ReadRow label="Merek" value={read.make} />
+          <ReadRow label="Tanggal di foto" value={read.stampDate} />
+          <p className="text-2xs text-ds-ink3 leading-snug">
+            {signals
+              .filter(([, v]) => v && v !== 'TIDAK')
+              .map(([k, v]) => `${k}: ${LEVEL_LABEL[v as SurveyLevel]}`)
+              .join(' · ') || 'Tidak ada tanda edit, AI, foto layar atau unduhan.'}
+          </p>
+        </div>
+      ) : (
+        <p className="text-2xs text-amber-800 dark:text-amber-300">Foto ini belum terbaca oleh Pathy.</p>
       )}
       {damages.length > 0 && (
         <div className="space-y-1">
@@ -105,20 +84,30 @@ const PhotoCard: React.FC<{ photo: SurveyPhotoResult }> = ({ photo }) => {
         </div>
       )}
       <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 border-t border-ds-border">
-        {photo.duplicate?.isDuplicate && (
+        {photo.duplicate && (
           <span className="inline-flex items-center gap-1 text-2xs font-bold text-rose-700 dark:text-rose-300">
-            <Copy size={10} /> Mirip {photo.duplicate.similarity ?? ''}% dengan {photo.duplicate.matchedSourceType === 'CLAIM' ? 'foto klaim' : 'order lain'}
+            <Copy size={10} /> Mirip {photo.duplicate.similarity ?? ''}% ({photo.duplicate.kind})
           </span>
         )}
         <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
-          <Clock size={10} /> {photo.exif?.takenAt ? `Diambil ${formatDateTime(photo.exif.takenAt)}` : 'Tanggal ambil tidak tercatat'}
+          <Clock size={10} /> {meta?.takenAt ? `Diambil ${formatDateTime(meta.takenAt)}` : 'Tanggal ambil tidak tercatat'}
         </span>
-        {photo.exif?.software && (
-          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
-            <PenTool size={10} /> {photo.exif.software}
+        {meta?.fileName && (
+          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3 break-all">
+            <FileText size={10} /> {meta.fileName}
           </span>
         )}
-        {photo.exif?.device && <span className="text-2xs text-ds-ink3">{photo.exif.device}</span>}
+        {meta?.software && (
+          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
+            <PenTool size={10} /> {meta.software}
+          </span>
+        )}
+        {meta?.gps && (
+          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
+            <MapPin size={10} /> {meta.gps.lat.toFixed(4)}, {meta.gps.lng.toFixed(4)}
+          </span>
+        )}
+        {meta?.device && <span className="text-2xs text-ds-ink3">{meta.device}</span>}
       </div>
     </div>
   );
@@ -127,7 +116,7 @@ const PhotoCard: React.FC<{ photo: SurveyPhotoResult }> = ({ photo }) => {
 export interface SurveyPhotoVerificationPanelProps {
   orderNumber: string;
   vehicleDetails: unknown;
-  /** Dipanggil setelah verifikasi ulang berhasil, agar daftar ikut diperbarui. */
+  /** Dipanggil setelah penilaian ulang berhasil, agar daftar ikut diperbarui. */
   onUpdated?: (result: SurveyPhotoVerification) => void;
 }
 
@@ -145,8 +134,8 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
     setInfo(null);
     const res = await requestSurveyPhotoVerification(orderNumber);
     setRunning(false);
-    if (!res.success) { setError(res.error ?? 'Verifikasi gagal dijalankan.'); return; }
-    if (res.skipped) { setInfo('Mobil baru tanpa survei foto, verifikasi tidak diperlukan.'); return; }
+    if (!res.success) { setError(res.error ?? 'Penilaian foto belum berhasil.'); return; }
+    if (res.skipped) { setInfo('Mobil baru tanpa survei foto, penilaian tidak diperlukan.'); return; }
     const next = readSurveyPhotoVerification({ photo_verification: res.data });
     if (next) {
       setResult(next);
@@ -154,14 +143,14 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
     }
   };
 
-  const ok = result?.status === 'LOLOS';
+  const flaggedSlots = new Set((result?.deductions ?? []).filter((d) => d.slot && (d.hard || (d.points ?? 0) < 0)).map((d) => d.slot));
 
   return (
     <section aria-labelledby="pv-title" className="space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <ScanLine size={14} className="text-ds-ink3" />
-          <p id="pv-title" className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Verifikasi AI Foto Survei</p>
+          <p id="pv-title" className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Penilaian Foto Survei</p>
         </div>
         <button
           type="button"
@@ -170,7 +159,7 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
           className="inline-flex items-center gap-1.5 text-2xs font-black uppercase tracking-widest px-3 py-1.5 rounded-full border border-ds-border text-ds-ink hover:bg-ds-border/40 disabled:opacity-50"
         >
           <RefreshCw size={11} className={running ? 'animate-spin' : ''} />
-          {running ? 'Memeriksa foto…' : result ? 'Ulangi verifikasi' : 'Jalankan verifikasi AI'}
+          {running ? 'Menilai foto…' : result ? 'Nilai ulang' : 'Nilai foto sekarang'}
         </button>
       </div>
 
@@ -180,41 +169,19 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
       {!result ? (
         <div className="bg-ds-card2 rounded-2xl p-4">
           <p className="text-xs text-ds-ink">
-            {hasSurveyPhotos ? 'Foto survei belum diverifikasi AI.' : 'Order ini belum punya foto survei yang terarsip.'}
+            {hasSurveyPhotos ? 'Foto survei belum dinilai.' : 'Order ini belum punya foto survei yang tersimpan.'}
           </p>
-          <p className="text-2xs text-ds-ink3 mt-1">AI hanya membantu memilah. Keputusan setuju atau tolak tetap di tangan underwriter.</p>
         </div>
       ) : (
         <>
-          <div className={`rounded-2xl p-4 border ${ok ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-amber-500/30 bg-amber-500/5'}`}>
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <StatusPill ok={ok} label={ok ? 'Lolos' : 'Perlu dicek underwriter'} />
-              <p className="text-2xs text-ds-ink3">
-                Diperiksa {formatDateTime(result.checked_at)}
-                {result.counts ? ` · ${result.counts.lolos}/${result.counts.total} foto lolos` : ''}
-              </p>
-            </div>
-            {result.reasons.length > 0 && (
-              <ul className="mt-3 space-y-1">
-                {result.reasons.slice(0, 8).map((r, i) => (
-                  <li key={i} className="text-xs text-ds-ink leading-snug">• {r}</li>
-                ))}
-              </ul>
-            )}
-            {result.ai_available === false && (
-              <p className="text-2xs text-ds-ink3 mt-2">Layanan AI tidak tersedia saat pemeriksaan, jadi semua foto dirujuk ke underwriter.</p>
-            )}
-            <p className="text-2xs text-ds-ink3 mt-2">AI tidak menolak nasabah. Hasil ini hanya rujukan untuk underwriter.</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <IdRow label="Plat nomor" expected={result.plate?.expected} read={result.plate?.read} match={result.plate?.result} />
-            <IdRow label="Nomor rangka" expected={result.chassis?.expected} read={result.chassis?.read} match={result.chassis?.result} />
-          </div>
-
+          <SurveyScoreBreakdown score={result} />
+          <p className="text-2xs text-ds-ink3">
+            Dinilai {formatDateTime(result.checked_at)}
+            {result.reference_time ? ` · acuan waktu unggah ${formatDateTime(result.reference_time)}` : ''}
+          </p>
           {result.photos.length > 0 && (
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              {result.photos.map((p) => <PhotoCard key={p.slot} photo={p} />)}
+              {result.photos.map((p) => <PhotoCard key={p.slot} photo={p} flagged={flaggedSlots.has(p.slot)} />)}
             </div>
           )}
         </>

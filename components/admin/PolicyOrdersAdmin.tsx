@@ -21,7 +21,8 @@ import ModuleIcon from '../shared/ModuleIcon';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
-import { readSurveyPhotoVerification, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { buildStoredOrderLines } from '../../services/premiumLines';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -55,7 +56,7 @@ interface DetailProps {
 /** Order yang foto survei-nya ditandai AI dan masih menunggu keputusan. */
 const needsPhotoReview = (o: SpPolicyOrder): boolean =>
   (o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW')
-  && readSurveyPhotoVerification(o.vehicle_details)?.status === 'PERLU_CEK_UNDERWRITER';
+  && needsPhotoAttention(o.vehicle_details);
 
 const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment, onPhotoVerification }) => {
   const [notes, setNotes] = useState('');
@@ -384,16 +385,26 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 ['Jenis Pertanggungan', order.coverage_type],
                 ['Harga Pertanggungan', formatIDR(order.sum_insured)],
                 ['OJK Rate', order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-                ['Premi Dasar', formatIDR(order.base_premium)],
-                ['Premi Add-on', formatIDR(order.addon_premium)],
-                ['Biaya Admin', formatIDR(order.admin_fee)],
-                ['Bea Materai', formatIDR(order.stamp_duty)],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between text-xs">
                   <span className="text-ds-ink3 font-medium">{k}</span>
                   <span className="font-bold">{val}</span>
                 </div>
               ))}
+              {/* v2.27.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
+              <div className="border-t border-ds-border pt-2 space-y-2">
+                {buildStoredOrderLines(order).lines.map((line) => (
+                  <div key={line.key} className="flex justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-ds-ink3 font-medium">{line.label}</span>
+                      {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                    </div>
+                    <span className={`shrink-0 font-bold ${line.amount < 0 ? 'text-ds-green' : ''}`}>
+                      {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="border-t border-ds-border pt-2 flex justify-between">
                 <span className="text-xs font-black uppercase tracking-widest text-ds-ink2">Total Premi</span>
                 <span className="font-black text-ds-green">{formatIDR(order.total_premium)}</span>
@@ -698,9 +709,9 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                       {(() => {
                         const pv = readSurveyPhotoVerification(order.vehicle_details);
                         if (!pv) return null;
-                        return pv.status === 'LOLOS'
-                          ? <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos AI</span>
-                          : <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto perlu dicek</span>;
+                        if (pv.status === 'LOLOS') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos · {pv.score}</span>;
+                        if (pv.status === 'DITOLAK') return <span className="text-2xs font-black text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">Foto ditolak · {pv.score}</span>;
+                        return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto belum dapat dinilai</span>;
                       })()}
                       {(() => {
                         const pmt = payments[order.id];

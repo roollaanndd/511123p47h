@@ -204,7 +204,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       case 'install': {
         const native = method === 'native';
         const hint =
-          method === 'ios-safari' ? t('On iPhone: tap Share, then "Add to Home Screen".', 'Di iPhone: ketuk Bagikan, lalu "Tambah ke Layar Utama".')
+          method === 'ios-safari' ? t('On iPhone: tap Share, then "Add to Home Screen".', 'Di iPhone: pilih Bagikan, lalu "Tambah ke Layar Utama".')
           : method === 'ios-in-app' ? t('You opened this inside another app. Open it in Chrome or Safari to install.', 'Anda membukanya dari aplikasi lain. Buka di Chrome atau Safari untuk memasang.')
           : method === 'browser-menu' ? t('Use the browser menu (⋮), then "Install app".', 'Lewat menu browser (⋮), lalu "Instal aplikasi".')
           : null;
@@ -219,7 +219,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           extra: (
             <>
               <ul className="agw-list agw-list--compact" role="list">
-                <li className="agw-tick"><Smartphone size={18} aria-hidden /> {t('One tap from the home screen', 'Sekali ketuk dari layar utama')}</li>
+                <li className="agw-tick"><Smartphone size={18} aria-hidden /> {t('One tap from the home screen', 'Langsung buka dari layar utama')}</li>
                 <li className="agw-tick"><Maximize2 size={18} aria-hidden /> {t('Full screen, no browser bar', 'Layar penuh, tanpa bilah browser')}</li>
               </ul>
               {installNote === 'accepted' && (

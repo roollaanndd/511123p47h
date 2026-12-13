@@ -1124,7 +1124,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   </button>
                 )}
 
-                {/* v2.26.0 — the store app carries no B2B portal (web only). */}
+                {/* v2.28.0 — the store app carries no B2B portal (web only). */}
                 {mode === 'LOGIN' && !isNativeShell() && (
                   <a
                     href="/b2bapps"

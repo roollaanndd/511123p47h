@@ -26,7 +26,10 @@ import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { buildPremiumLines } from '../../services/premiumLines';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
@@ -162,22 +165,12 @@ const YEARS: number[] = [];
 for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
 const todayISO = new Date().toISOString().slice(0, 10);
+/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
+const AGENT_APPLICATION_FEE = 6000;
 const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1))
   .toISOString()
   .slice(0, 10);
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      // strip data:image/...;base64, prefix
-      resolve(result.split(',')[1] ?? result);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
   const typeLabel = vehicleType === 'CAR' ? 'Roda 4' : 'Roda 2';
@@ -378,7 +371,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ── Step 4: Discount & Delivery ──
   const [productConfig, setProductConfig] = useState<SpProductConfig | null>(null);
   // Hanya dapat diisi dari konversi quotation; tidak ada kontrol di layar ini
-  // (lihat catatan pada panel "Rincian Biaya & Kebijakan Diskon" di step 4).
+  // (lihat catatan pada panel "Rincian premi & diskon" di step 4).
   const [discountRate] = useState(initialQuote?.discountRate ?? 0); // 0.00 – max_discount_rate
   // v2.22.1 — koin hanya dari tarif tier agen (estimasi; server yang menentukan).
   const tierCoinRate = useMyTierCoinRate();
@@ -593,25 +586,26 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   }, []);
 
   const handleRunAI = useCallback(async () => {
-    const entries = Object.entries(photoFiles);
+    const entries = Object.entries(photoFiles) as Array<[string, File]>;
     if (entries.length < 3) return;
     setAiScoring(true);
     setAiResult(null);
     try {
-      const images = await Promise.all(
-        entries.map(async ([id, file]: [string, File]) => ({ id, data: await fileToBase64(file) }))
-      );
+      // v2.26.0 — berkas asli dikirim apa adanya: nama berkas, tanggal ambil,
+      // GPS dan penanda AI dibaca dari berkas itu sebelum dikompres.
+      const images = entries.map(([id, file]) => ({ id, file }));
       const result = await pathyAnalyzeVehiclePhotos(images, {
         brand: vehicleDetails.make,
         model: vehicleDetails.model,
         color: vehicleDetails.color,
         plate: vehicleDetails.plate,
+        chassis: vehicleDetails.chassis,
       });
       setAiResult(result);
     } finally {
       setAiScoring(false);
     }
-  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate]);
+  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate, vehicleDetails.chassis]);
 
   // ─── Auto-run AI when all 5 photos are uploaded ───────────────────────────
 
@@ -700,14 +694,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         const { code: productCode, name: productName } = productInfo(vehicleType, coverageType);
 
         // Commission & coin calculations — insurer product rates take priority
-        const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-          ?? productConfig?.base_commission_rate ?? 0.10);
-        const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
-          ?? productConfig?.max_discount_rate ?? 0;
-        const safeMaxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
-        const cappedDiscountRate = Math.min(discountRate, safeMaxDiscount);
-        const effectiveCommRate = Math.max(0, baseCommRate - cappedDiscountRate);
-        const discountAmount = Math.round(breakdown.total * cappedDiscountRate);
+        const priced = agentPricing(breakdown);
+        const cappedDiscountRate = priced.discountRateApplied;
+        const effectiveCommRate = priced.effectiveCommRate;
+        const discountAmount = priced.discountAmount;
         // The client discount is funded from commission; keep the premium breakdown intact
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
@@ -768,7 +758,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           addon_premium: breakdown.addonPremium,
           admin_fee: breakdown.adminFee,
           stamp_duty: breakdown.stampDuty,
-          total_premium: breakdown.total + 26000 + deliveryFee,
+          // v2.27.0 — sama dengan total di layar; server menghitung ulang
+          // dari komponen yang sama, termasuk biaya aplikasi.
+          total_premium: priced.payable,
+          application_fee: AGENT_APPLICATION_FEE,
           delivery_method: deliveryMethod,
           delivery_region: deliveryMethod !== 'DIGITAL' ? deliveryRegion : undefined,
           delivery_fee: deliveryFee,
@@ -817,7 +810,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : aiFlaggedReject ? ' karena AI menemukan masalah pada foto' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -903,6 +896,31 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     selectedInsurerProduct,
   );
 
+  /**
+   * v2.27.0 — diskon, komisi dan total bayar dihitung di satu tempat dengan
+   * rumus yang sama seperti server (data-gateway create_policy_order):
+   * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
+   * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
+   * mengurangi komisi agen.
+   */
+  const agentPricing = (breakdown: { total: number }) => {
+    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
+      ?? productConfig?.base_commission_rate ?? 0.10);
+    const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
+      ?? productConfig?.max_discount_rate ?? 0;
+    const maxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
+    const discountRateApplied = Math.min(discountRate, maxDiscount);
+    const discountAmount = Math.round(breakdown.total * discountRateApplied);
+    return {
+      baseCommRate,
+      maxDiscount,
+      discountRateApplied,
+      discountAmount,
+      effectiveCommRate: Math.max(0, baseCommRate - discountRateApplied),
+      payable: breakdown.total - discountAmount + AGENT_APPLICATION_FEE + deliveryFee,
+    };
+  };
+
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
   const canProceedStep2 = Boolean(
     !loadingProducts &&
@@ -910,25 +928,23 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     selectedRow.evaluation.decision !== 'DECLINE',
   );
 
-  const aiScore = aiResult?.score ?? 0;
   const aiVerdict = aiResult?.auditVerdict ?? '';
-  // Allow proceeding if AI ran (verdict set) and not REJECTED
-  // CLEAN (>=80): normal flow → payment in step 5
-  // REVIEW_REQUIRED (score<80): proceed → order created with SUBMITTED, payment gated pending approval
-  // v2.7.50 — AI TIDAK dapat menganalisa (analisa gagal / foto < 5 slot terisi)
-  // bukan lagi jalan buntu: order tetap bisa diajukan dan otomatis masuk
-  // proses persetujuan manual admin sebelum pembayaran dibuka.
-  const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1;
+  // v2.26.0 — foto survei WAJIB dinilai sebelum lanjut. Sebelumnya order
+  // boleh diajukan tanpa penilaian sama sekali (mis. foto dihapus setelah
+  // ditolak), yang membuka celah melewati penolakan. Kini hanya kegagalan
+  // teknis penilaian (layanan AI tidak bisa dihubungi) yang dirujuk ke admin.
   const aiFailed = Boolean(aiResult && !aiResult.success);
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
-  // v2.24.0 — AI tidak pernah menolak sendiri. Verdict REJECTED dari AI
-  // menjadi rujukan ke underwriter (review manual), bukan jalan buntu.
-  const aiFlaggedReject = aiVerdict === 'REJECTED';
-  const needsManualReview = (aiResult !== null && (aiScore < 80 || aiFlaggedReject)) || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
-  const canProceedStep3 = identityComplete && (nonSurveySkip || aiResult !== null || aiUnavailable);
-  const isPendingApprovalAgent = aiResult !== null && aiResult.success && (aiScore < 80 || aiFlaggedReject);
+  // v2.26.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
+  // (atau temuan tolak langsung) = DITOLAK: order tidak bisa diajukan sampai
+  // foto diganti dan dinilai ulang. "Belum dapat dinilai" (AI tidak bisa
+  // membaca sebagian foto) tetap dirujuk ke review manual seperti sebelumnya.
+  const aiRejected = Boolean(aiResult?.success && aiVerdict === 'REJECTED');
+  const aiNeedsReview = Boolean(aiResult?.success && aiVerdict === 'REVIEW_REQUIRED');
+  const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
+  const canProceedStep3 = identityComplete && !aiScoring && (nonSurveySkip || (aiResult !== null && !aiRejected));
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
@@ -1370,7 +1386,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Ketuk asuransi yang memenuhi syarat untuk lanjut ke survei foto.
+          Pilih asuransi yang memenuhi syarat untuk lanjut ke survei foto.
         </p>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
           <ShieldCheck size={12} /> Cek syarat otomatis
@@ -1391,14 +1407,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 3: Foto & Survei AI (Guidelines collapsed into StepInfoDrawer + Shimmer AI Loader)
   const renderStep3 = () => {
-    const score = aiResult?.score ?? 0;
-    const scoreBadge =
-      score >= 80
-        ? { label: 'LAYAK', cls: 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' }
-        : score >= 60
-        ? { label: 'PERLU REVIEW', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
-        : { label: 'TIDAK MEMENUHI SYARAT', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-    const scoreColor = score >= 80 ? 'text-green-600 dark:text-green-400' : score >= 60 ? 'text-ds-amber' : 'text-rose-500';
     const plateEntry = PLATE_CODES.find(p => p.code === vehicleDetails.plateCode);
     const plateZone = plateEntry ? getZone(plateEntry.province) : null;
     const plateZoneMismatch = plateZone !== null && Boolean(province) && plateZone !== zone;
@@ -1659,97 +1667,55 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
           {photoCount < 3 && (
             <p className="mt-2.5 text-center text-2xs text-slate-400">
-              Unggah min. 3 foto untuk analisa AI (5 foto memicu analisa otomatis).
+              Unggah kelima foto. Pathy menilai otomatis begitu semua foto dan identitas kendaraan lengkap.
             </p>
           )}
         </SectionCard>
 
         {aiResult && (
           <SectionCard className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className={`text-3xl font-black tabular-nums ${scoreColor}`}>{score}</span>
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-black ${scoreBadge.cls}`}>
-                    {scoreBadge.label}
-                  </span>
-                  <p className="text-2xs text-slate-400 mt-0.5">Skor Kelayakan Kendaraan</p>
-                </div>
-              </div>
-              {photoCount >= 3 && (
-                <SecondaryBtn onClick={handleRunAI}>
-                  Coba Analisa Ulang ({photoCount} foto)
-                </SecondaryBtn>
-              )}
-            </div>
+            {aiResult.success && aiResult.scoreDetail ? (
+              <SurveyScoreBreakdown score={aiResult.scoreDetail} />
+            ) : null}
 
-            {aiResult.summary && (
-              <p className="text-xs text-slate-600 dark:text-slate-300">{aiResult.summary}</p>
-            )}
-
-            {aiResult.underwritingReport && (
-              <StepInfoDrawer title="Laporan Lengkap Surveyor AI" summary="Ketuk untuk melihat temuan detail">
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                  {aiResult.underwritingReport}
+            {aiRejected && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/30 dark:bg-rose-900/20 flex flex-col gap-2">
+                <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                  Order belum bisa diajukan dengan foto ini.
+                  {aiResult.rejectionReason ? ` ${aiResult.rejectionReason}` : ''}
                 </p>
-                {aiResult.detailedIssues && aiResult.detailedIssues.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    {aiResult.detailedIssues.map((issue, i) => (
-                      <div
-                        key={i}
-                        className={`flex items-start gap-2 rounded-xl p-2 text-xs ${
-                          issue.severity === 'Severe' ? 'bg-rose-50 dark:bg-rose-900/20' :
-                          issue.severity === 'Moderate' ? 'bg-amber-50 dark:bg-amber-900/20' :
-                          'bg-slate-50 dark:bg-white/5'
-                        }`}
-                      >
-                        <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-0.5 ${issue.severity === 'Severe' ? 'text-rose-500' : issue.severity === 'Moderate' ? 'text-ds-amber' : 'text-slate-400'}`} />
-                        <div>
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">{issue.part}</span>
-                          <span className="text-slate-500 dark:text-slate-400 ml-1">— {issue.description}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </StepInfoDrawer>
-            )}
-
-            {aiFlaggedReject && (
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
-                  <AlertTriangle className="w-4 h-4" />
-                  Perlu Dicek Underwriter
-                </div>
-                {aiResult.rejectionReason && (
-                  <p className="text-xs text-amber-800 dark:text-amber-300">{aiResult.rejectionReason}</p>
-                )}
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  AI menemukan masalah pada foto, tetapi AI tidak menolak. Order tetap bisa diajukan dan diperiksa underwriter sebelum pembayaran dibuka. Bila fotonya keliru, ganti foto lalu analisa ulang.
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  Ganti foto yang bermasalah dengan foto baru dari kamera, lalu nilai ulang.
                 </p>
                 <SecondaryBtn onClick={() => setAiResult(null)}>
-                  Ganti Foto & Analisa Ulang
+                  Ganti foto dan nilai ulang
                 </SecondaryBtn>
               </div>
             )}
 
-            {((isPendingApprovalAgent && !aiFlaggedReject) || aiUnavailable || aiFailed) && (
+            {(aiNeedsReview || aiFailed) && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
                   <AlertTriangle className="w-4 h-4" />
-                  {(aiUnavailable || aiFailed) ? 'Analisa AI Tidak Tersedia — Verifikasi Manual' : 'Perlu Persetujuan Manual Admin'}
+                  {aiFailed ? 'Penilaian foto belum berhasil' : 'Sebagian foto belum terbaca'}
                 </div>
                 <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {isPendingApprovalAgent
-                    ? 'Skor AI di bawah 80. Order akan dibuat dengan status SUBMITTED untuk tinjauan admin sebelum pembayaran dibuka.'
-                    : 'Analisa foto AI belum berhasil diproses. Anda dapat mencoba analisa ulang atau lanjut dengan verifikasi manual.'}
+                  {aiNeedsReview
+                    ? 'Pathy belum bisa membaca semua foto. Coba nilai ulang. Bila tetap belum terbaca, order diperiksa admin sebelum pembayaran dibuka.'
+                    : 'Coba nilai ulang. Bila tetap gagal, order bisa diajukan dan diperiksa admin sebelum pembayaran dibuka.'}
                 </p>
-                {(aiUnavailable || aiFailed) && aiResult.error && (
+                {aiFailed && aiResult.error && (
                   <p role="alert" className="rounded-xl bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
                     {aiResult.error}
                   </p>
                 )}
               </div>
+            )}
+
+            {photoCount >= 3 && !aiRejected && (
+              <SecondaryBtn onClick={handleRunAI}>
+                Nilai ulang ({photoCount} foto)
+              </SecondaryBtn>
             )}
           </SectionCard>
         )}
@@ -1763,27 +1729,29 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const { code, name } = productInfo(vehicleType, coverageType);
     const cat = vehicleType === 'CAR' ? getVehicleCategory(sumInsured) : null;
 
-    const addonRows: { label: string; amount: number }[] = [
-      { label: 'Banjir / Bencana Alam', amount: breakdown.addonsDetail.flood },
-      { label: 'Gempa Bumi / Tsunami', amount: breakdown.addonsDetail.earthquake },
-      { label: 'Kerusuhan (SRCC)', amount: breakdown.addonsDetail.riot },
-      { label: 'TPL', amount: breakdown.addonsDetail.tpl },
-      { label: 'PA Pengemudi', amount: breakdown.addonsDetail.paDriver },
-      { label: `PA Penumpang (${addons.paPassengerSeats} kursi)`, amount: breakdown.addonsDetail.paPassenger },
-    ].filter((r) => r.amount > 0);
-
-    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-      ?? productConfig?.base_commission_rate ?? 0.10);
-    const configuredMaxDisc = selectedInsurerProduct?.max_discount_rate
-      ?? productConfig?.max_discount_rate ?? 0;
-    const maxDisc = Math.max(0, Math.min(configuredMaxDisc, baseCommRate));
-    const cappedDisc = Math.min(discountRate, maxDisc);
-    const effectiveComm = Math.max(0, baseCommRate - cappedDisc);
-    const discountAmt = Math.round(breakdown.total * cappedDisc);
-    const netPrem = breakdown.total - discountAmt;
-    const commAmt = Math.round(breakdown.total * effectiveComm);
+    const priced = agentPricing(breakdown);
+    const maxDisc = priced.maxDiscount;
+    const discountAmt = priced.discountAmount;
+    const commAmt = Math.round(breakdown.total * priced.effectiveCommRate);
     const coins = Math.floor(breakdown.total * tierCoinRate / 1000);
-    const grandTotal = breakdown.total + 26000 + deliveryFee;
+    const grandTotal = priced.payable;
+    const premiumLines = buildPremiumLines({
+      sumInsured,
+      coverage: coverageType,
+      baseRate: breakdown.rate,
+      basePremium: breakdown.basePremium - breakdown.loadingAmount,
+      loadingPct: breakdown.loadingPct,
+      loadingAmount: breakdown.loadingAmount,
+      addonsDetail: breakdown.addonsDetail,
+      tplLimit: addons.tplLimit,
+      paPassengerSeats: addons.paPassengerSeats,
+      adminFee: breakdown.adminFee,
+      stampDuty: breakdown.stampDuty,
+      applicationFee: AGENT_APPLICATION_FEE,
+      deliveryFee,
+      discountAmount: discountAmt,
+      discountRate: priced.discountRateApplied,
+    }).lines;
 
     return (
       <div className="space-y-4">
@@ -1905,14 +1873,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-2xs font-bold text-slate-400">
-                Total Premi ({todayISO} s/d {oneYearLater})
+                Total bayar ({todayISO} s/d {oneYearLater})
               </p>
               <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
               </p>
-              {discountRate > 0 && (
+              {discountAmt > 0 && (
                 <p className="text-2xs text-brand-700 dark:text-brand-300 font-bold">
-                  Net Premi Klien: {formatIDR(netPrem)} (Diskon {(discountRate * 100).toFixed(1)}%)
+                  Sudah dipotong diskon {(priced.discountRateApplied * 100).toFixed(1)}% ({formatIDR(discountAmt)})
                 </p>
               )}
             </div>
@@ -1984,7 +1952,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
             <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
               <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                Komisi {(Math.round(effectiveComm * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+                Komisi {(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
               </p>
               <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
             </div>
@@ -2047,46 +2015,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* Collapsible full fee breakdown & discount policy note */}
         <StepInfoDrawer
-          title="Rincian Biaya & Kebijakan Diskon"
-          summary={`Premi dasar ${formatIDR(breakdown.basePremium - breakdown.loadingAmount)}${breakdown.loadingAmount > 0 ? ` + loading ${breakdown.loadingPct}%` : ''} + biaya polis`}
+          title="Rincian premi & diskon"
+          summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
         >
-          <div className="divide-y divide-slate-100 dark:divide-white/10 text-xs">
-            {/* v2.19.0 — premi dasar tarif OJK dan loading usia ditampilkan terpisah
-                supaya setiap baris tetap menjumlah ke Total Premi. */}
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Premi Dasar (tarif OJK)</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium - breakdown.loadingAmount)}</span>
-            </div>
-            {breakdown.loadingAmount > 0 && (
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Loading usia kendaraan {breakdown.loadingPct}%</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.loadingAmount)}</span>
-              </div>
-            )}
-            {addonRows.map((row) => (
-              <div key={row.label} className="flex justify-between py-1.5">
-                <span className="text-slate-500">{row.label}</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(row.amount)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Biaya Admin + Materai + Aplikasi</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {formatIDR(breakdown.adminFee + breakdown.stampDuty + 6000)}
-              </span>
-            </div>
-            {deliveryFee > 0 && (
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Biaya Kirim Polis</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(deliveryFee)}</span>
-              </div>
-            )}
-          </div>
-          {/* Diskon klien: gateway menolak discount_rate tanpa kode promo tervalidasi */}
+          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
+              dan jumlahnya sama dengan Total Premi di atas. */}
+          <PremiumLinesList lines={premiumLines} total={grandTotal} />
+          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
           <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-500">
             {maxDisc > 0
-              ? `Plafon diskon hingga ${(maxDisc * 100).toFixed(0)}% berlaku lewat kode promo resmi SurePath.`
-              : 'Produk ini tidak mendukung diskon.'}
+              ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
+              : 'Produk ini belum bisa diberi diskon.'}
           </p>
         </StepInfoDrawer>
       </div>
@@ -2109,7 +2048,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       client_email: clientEmail,
       client_phone: clientPhone || undefined,
       product_name: productName,
-      total_premium: breakdown.total + 26000 + deliveryFee,
+      total_premium: agentPricing(breakdown).payable,
     });
     setPayLoading(false);
     const safeInvoice = safeAgentUrl(result?.invoice_url);
@@ -2124,7 +2063,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const buildPaymentShareWaUrl = () => {
     const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
     const breakdown = liveBreakdown;
-    const totalStr = breakdown ? formatIDR(breakdown.total + 26000 + deliveryFee) : '';
+    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
     const msg = encodeURIComponent(
       `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${invoiceUrl}\n\nTerima kasih.`
     );
@@ -2254,7 +2193,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     },
     4: {
       title: 'Nasabah & Ringkasan',
-      subtitle: 'Ketik data pemegang polis atau ketuk kontak CRM — nasabah baru tersimpan otomatis.',
+      subtitle: 'Ketik data pemegang polis atau pilih kontak CRM — nasabah baru tersimpan otomatis.',
       nextLabel: 'Ajukan & Lanjut Bayar',
       canNext: canProceedStep4 && identityComplete,
     },
@@ -2309,7 +2248,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? liveBreakdown.total + 26000 + deliveryFee : liveBreakdown.total)
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : liveBreakdown.total)
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
