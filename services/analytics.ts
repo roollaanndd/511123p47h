@@ -208,7 +208,7 @@ export function clearUserId(): void {
  * Server-side tracking via GA4 Measurement Protocol.
  * Used by edge functions (xendit-webhook, data-gateway) to fire events that
  * originate server-side (e.g., payment_success when the webhook receives PAID
- * status from Xendit).
+ * status from the payment gateway).
  *
  * Requires GA4_MEASUREMENT_ID + GA4_API_SECRET in the edge function env.
  *

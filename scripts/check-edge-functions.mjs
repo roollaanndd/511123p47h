@@ -85,7 +85,7 @@ const verifyJwtFalseAllowlist = new Map([
   ['daily-report', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['insurer-reminder-cron', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['renewal-reminder-cron', 'Scheduled job; authenticates via constant-time x-cron-secret check (fail-closed).'],
-  ['doku-webhook', 'Authenticates server callbacks with the Doku X-SIGNATURE (HMAC-SHA512).'],
+  ['doku-webhook', 'Authenticates DOKU notifications: Client-Id + HMACSHA256 Signature over the raw body (fail-closed).'],
   ['insurer-partner-api', 'Authenticates partner insurer API calls via SHA-256 hashed per-insurer Bearer API keys (sp_ins_live_*) + OpenAPI spec.'],
 ]);
 

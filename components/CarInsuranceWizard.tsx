@@ -26,7 +26,7 @@ import {
   type Zone,
 } from '../services/ojkRates';
 import { lookupPlate } from '../services/plateCodes';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentInvoice } from '../services/paymentService';
 import { attachOrderDocuments } from '../services/orderDocuments';
 import { consumeRenewalPrefill } from '../services/renewalHandoff';
 
@@ -467,7 +467,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       : 'Gagal memproses pesanan. Silakan coba lagi.';
   };
 
-  // Pending-approval checkout: create order with SUBMITTED status, skip Xendit invoice
+  // Pending-approval checkout: create order with SUBMITTED status, skip the payment link
   const handlePendingApprovalCheckout = async () => {
     if (!premiumBreakdown || !selectedProduct) return;
     setLoading(true);
@@ -512,7 +512,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
         // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
-        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        // hitungan server (dan tagihan DOKU) sama dengan total di layar.
         application_fee: premiumBreakdown.applicationFee,
         delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
@@ -635,7 +635,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
         // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
-        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        // hitungan server (dan tagihan DOKU) sama dengan total di layar.
         application_fee: premiumBreakdown.applicationFee,
         delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
@@ -661,11 +661,11 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
       setOrderNumber(order.order_number ?? order.id);
 
-      // Create Xendit invoice for immediate payment
+      // Create the DOKU payment link for immediate payment
       let link: string | null = null;
       let failed = false;
       if (!payLaterMode) {
-        const invoice = await createXenditInvoice({
+        const invoice = await createPaymentInvoice({
           order_id: order.id,
           order_number: order.order_number ?? order.id,
           client_name: kycData.name,

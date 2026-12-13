@@ -182,11 +182,29 @@ export async function rejectWithdrawal(
   return { success: true, ...data };
 }
 
-export async function triggerDisbursement(withdrawal_id: string): Promise<{ success: boolean; error?: string }> {
-  const { data, error } = await supabase.functions.invoke('xendit-disburse', {
+/** Edge function that pays out an approved withdrawal (Kirim DOKU since v2.29.0). */
+export const DISBURSE_FUNCTION = 'doku-disburse';
+
+export async function triggerDisbursement(
+  withdrawal_id: string,
+): Promise<{ success: boolean; pending?: boolean; error?: string; message?: string }> {
+  const { data, error } = await supabase.functions.invoke(DISBURSE_FUNCTION, {
     body: { withdrawal_id },
   });
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    // functions.invoke hides the body of a non-2xx reply behind a generic
+    // message; read it so finance sees why (e.g. keys not set, name mismatch).
+    let detail = error.message;
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const body = await ctx.json();
+        if (body?.error) detail = String(body.error);
+      } catch { /* keep the generic message */ }
+    }
+    return { success: false, error: detail };
+  }
+  if (data?.pending) return { success: true, pending: true, message: data.message };
   return { success: true, ...data };
 }
 

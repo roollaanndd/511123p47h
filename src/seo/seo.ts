@@ -101,7 +101,7 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Metode pembayaran apa saja yang tersedia?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "SurePath menerima pembayaran via GoPay, DANA, OVO, ShopeePay, LinkAja, QRIS, Virtual Account (BCA, Mandiri, BNI), dan kartu kredit (Visa, Mastercard). Semua pembayaran diproses aman oleh Xendit dengan enkripsi PCI-DSS."
+          "text": "SurePath menerima pembayaran via GoPay, DANA, OVO, ShopeePay, LinkAja, QRIS, Virtual Account (BCA, Mandiri, BNI), dan kartu kredit (Visa, Mastercard). Semua pembayaran diproses aman oleh DOKU dengan standar keamanan PCI-DSS."
         }
       },
       {
@@ -375,7 +375,7 @@ const PAGES: Record<string, SeoDescriptor> = {
   '/security': {
     path: '/security',
     title: 'Keamanan Data & Sistem | SurePath',
-    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda — enkripsi, pembayaran PCI-DSS via Xendit, dan perlindungan berlapis di setiap lapisan.',
+    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda — enkripsi, pembayaran PCI-DSS via DOKU, dan perlindungan berlapis di setiap lapisan.',
   },
   '/cookie': {
     path: '/cookie',

@@ -5,7 +5,7 @@ import { MPAR_PRICING } from '../constants';
 import { MPARState, Language } from '../types';
 import { analyzeVehicleSurvey } from '../services/geminiService';
 import { createPolicyOrder } from '../services/supabaseService';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
@@ -96,7 +96,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
-      const invoice = await createXenditInvoice({
+      const invoice = await createPaymentInvoice({
         order_id: order.id,
         order_number: order.order_number ?? order.id,
         client_name: currentUser?.name ?? 'Nasabah',

@@ -97,8 +97,9 @@ verify_jwt = true
 
 # ── Doku webhook: verify_jwt = false karena mengautentikasi sendiri ─────────
 #
-# Doku webhook mengautentikasi dengan X-SIGNATURE (HMAC-SHA512) milik
-# DOKU_WEBHOOK_TOKEN dan sudah fail-closed: tanda tangan tidak cocok → 401.
+# Doku webhook mengautentikasi notifikasi dengan header Client-Id + Signature
+# (HMACSHA256, kunci DOKU_SECRET_KEY) sesuai kontrak notifikasi DOKU, dan
+# fail-closed: Client-Id atau tanda tangan tidak cocok → 401.
 # Ia tidak pernah mengharapkan JWT pengguna. Dengan verify_jwt = true, platform
 # Supabase menolak request dengan 401 SEBELUM fungsinya sempat jalan.
 #

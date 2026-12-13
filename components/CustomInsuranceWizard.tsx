@@ -5,7 +5,7 @@ import { User } from '../db';
 import { db, CustomProduct } from '../db';
 import { Badge, formatIDR } from './car-wizard/WizardUI';
 import { createPolicyOrder } from '../services/supabaseService';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
 
 const Card = ({ children, className = "" }: { children: React.ReactNode, className?: string }) => (
@@ -92,7 +92,7 @@ export default function CustomInsuranceWizard({
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
-      const invoice = await createXenditInvoice({
+      const invoice = await createPaymentInvoice({
         order_id: order.id,
         order_number: order.order_number ?? order.id,
         client_name: currentUser?.name ?? 'Nasabah',

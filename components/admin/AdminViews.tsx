@@ -2900,8 +2900,8 @@ export const PaymentsAdminView = () => {
         <div className="space-y-8 animate-fade-in">
             {/* Header */}
             <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran <span className="text-ds-green">Xendit</span></h2>
-                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Semua transaksi invoice dari gateway Xendit</p>
+                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran <span className="text-ds-green">Online</span></h2>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Semua tagihan dari DOKU, termasuk riwayat Xendit</p>
             </div>
 
             {loadError && (
@@ -3037,6 +3037,8 @@ export const WithdrawalsAdminView: React.FC = () => {
         const disb = await triggerDisbursement(wd.id);
         if (!disb.success) {
           toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
+        } else if (disb.pending) {
+          toast.info(disb.message ?? 'Disetujui. Transfer sedang diproses bank.');
         } else if (nextStatus === 'APPROVED') {
           toast.success('Penarikan disetujui.');
         }
@@ -3076,7 +3078,8 @@ export const WithdrawalsAdminView: React.FC = () => {
       // FIX audit 13 Des 2026: hasil pencairan dulu diabaikan (gagal = diam).
       const res = await triggerDisbursement(id);
       if (!res.success) toast.error(`Pencairan gagal: ${res.error ?? 'coba lagi.'}`);
-      else toast.success('Pencairan diproses.');
+      else if (res.pending) toast.info(res.message ?? 'Transfer sedang diproses bank.');
+      else toast.success('Pencairan berhasil dikirim lewat DOKU.');
       await load();
     } catch (e: any) {
       toast.error(`Pencairan gagal: ${e?.message ?? e}`);
@@ -3219,7 +3222,7 @@ export const WithdrawalsAdminView: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-blue-500/20 transition-all active:scale-95 disabled:opacity-40"
                   >
                     {busy ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-                    Cairkan via Xendit
+                    Cairkan via DOKU
                   </button>
                 )}
                 {(wd.status.startsWith('PENDING') || wd.status === 'APPROVED') && (

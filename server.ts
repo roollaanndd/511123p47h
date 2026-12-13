@@ -753,13 +753,13 @@ async function startServer() {
     }
   });
 
-  // Create a real payment webhook sink so misconfigured Xendit accounts can't
-  // silently "succeed" against a dead endpoint. The real Xendit callback URL is
-  // the Supabase edge function (/functions/v1/xendit-webhook); this stub only
+  // Payment webhook sink so a misconfigured gateway dashboard can't silently
+  // "succeed" against a dead endpoint. The real DOKU notification URL is the
+  // Supabase edge function (/functions/v1/doku-webhook); this stub only
   // answers 404 with a corrective message.
   app.post("/api/payments/webhook", (req, res) => {
     res.status(404).json({
-      error: 'Not the Xendit callback. Point the Xendit dashboard at the xendit-webhook edge function.',
+      error: 'Not the payment callback. Point the DOKU notification URL at the doku-webhook edge function.',
     });
   });
 

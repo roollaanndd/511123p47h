@@ -1,362 +1,307 @@
-
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 import { checkWithdrawalLedger } from '../_shared/withdrawalIntegrity.ts';
+import {
+  KD_INQUIRY_PATH,
+  KD_TRANSFER_PATH,
+  KIRIMDOKU_BANK_CODES,
+  KIRIMDOKU_BANK_NAMES,
+  accountNameMatches,
+  classifySnap,
+  dokuPhone,
+  getSnapToken,
+  loadKirimDokuConfig,
+  secretReader,
+  snapPost,
+} from '../_shared/doku.ts';
 
-// ─── Doku Disburse ────────────────────────────────────────────────────────────
+// ─── Pay an approved agent withdrawal through Kirim DOKU ─────────────────────
 //
-// Replaces xendit-disburse. Uses Doku Kirim Doku (Transfer Bank) via SNAP API.
+// v2.29.0 replaces xendit-disburse. Kirim DOKU (SNAP) flow, per DOKU's docs:
+//   1. B2B access token (RSA-signed with KIRIMDOKU_PRIVATE_KEY)
+//   2. Account inquiry: checks the account exists and returns the name the
+//      bank holds, plus a sessionId the transfer must carry
+//   3. Transfer to bank
 //
-// Endpoint: POST https://api-sandbox.doku.com/snap/v1.1/emoney/transfer-bank
-//           POST https://api.doku.com/snap/v1.1/emoney/transfer-bank
+// Money safety, same rules as before:
+// - Only an APPROVED withdrawal the wallet was debited for is paid.
+// - The row is claimed APPROVED → PROCESSING before any money call.
+// - Anything that fails before the transfer is sent puts it back to APPROVED
+//   (nothing left SurePath), so finance can simply try again.
+// - A firm rejection by DOKU, or an account whose bank name does not match,
+//   reverses the wallet debit and marks it FAILED.
+// - An unclear transfer outcome (5xx, timeout, unreadable reply) stays in
+//   PROCESSING for reconciliation and is never retried automatically.
 //
-// Auth headers:
-//   X-PARTNER-ID: merchant partner ID
-//   X-SIGNATURE: HMAC-SHA512 signature
-//   X-TIMESTAMP: client timestamp (YYYY-MM-DDTHH:mm:ssZD)
-//   CHANNEL-ID: channel identifier
-//   X-EXTERNAL-ID: unique reference number
-//
-// Signature: HMAC_SHA512(clientSecret, stringToSign)
-//   stringToSign = HTTPMethod + ":" + EndpointUrl + ":" + AccessToken + ":" +
-//                  Lowercase(HexEncode(SHA-256(minify(RequestBody)))) + ":" + TimeStamp
+// The sender is PT Ruang Proteksi Indonesia (KIRIMDOKU_SENDER_* secrets),
+// not the agent.
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function sha256Hex(data: string): Promise<string> {
-  const buf = new TextEncoder().encode(data);
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-async function hmacSha512Hex(key: string, data: string): Promise<string> {
-  const keyBuf = new TextEncoder().encode(key);
-  const dataBuf = new TextEncoder().encode(data);
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw',
-    keyBuf,
-    { name: 'HMAC', hash: 'SHA-512' },
-    false,
-    ['sign']
-  );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, dataBuf);
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-async function getDokuToken(
-  partnerId: string,
-  secretKey: string,
-  baseUrl: string
-): Promise<string> {
-  const timestamp = new Date().toISOString();
-  const endpointUrl = '/snap/v1.0/access-token';
-  const method = 'POST';
-  const body = JSON.stringify({ partnerId, secretKey, timestamp });
-
-  const bodyHash = await sha256Hex(body);
-  const stringToSign = `${method}:${endpointUrl}:${partnerId}:${secretKey}:${timestamp}:${bodyHash}`;
-  const signature = await hmacSha512Hex(secretKey, stringToSign);
-
-  const res = await fetchWithTimeout(`${baseUrl}${endpointUrl}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-PARTNER-ID': partnerId,
-      'X-TIMESTAMP': timestamp,
-      'X-SIGNATURE': signature,
-    },
-    body,
-  }, 15_000);
-
-  if (!res.ok) {
-    throw new Error(`Doku token request failed (HTTP ${res.status})`);
-  }
-
-  const data = await res.json();
-  return data.accessToken ?? data.access_token ?? '';
-}
-
-async function makeDokuSignature(
-  partnerId: string,
-  accessToken: string,
-  secretKey: string,
-  timestamp: string,
-  endpointUrl: string,
-  body: string
-): Promise<string> {
-  const method = 'POST';
-  const bodyHash = await sha256Hex(body);
-  const stringToSign = `${method}:${endpointUrl}:${partnerId}:${accessToken}:${timestamp}:${bodyHash}`;
-  return await hmacSha512Hex(secretKey, stringToSign);
-}
-
 Deno.serve(async (req) => {
-  const CORS = corsHeaders(req.headers.get('origin'));
+  const CORS = { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' };
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: CORS });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: CORS });
+  if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
+
+  const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')             ?? '';
+  const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const ANON_KEY             = Deno.env.get('SUPABASE_ANON_KEY')         ?? '';
+
+  let claimedId: string | null = null;
+  let transferSent = false;
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+  /** Undo the claim when no money call reached the bank. */
+  const release = async (reason: string) => {
+    if (!claimedId) return;
+    await supabase.from('sp_withdrawals').update({
+      status: 'APPROVED',
+      failure_reason: reason,
+      updated_at: new Date().toISOString(),
+    }).eq('id', claimedId).eq('status', 'PROCESSING');
+  };
 
   try {
-    const SUPABASE_URL         = Deno.env.get('SUPABASE_URL')             ?? '';
-    const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const ANON_KEY             = Deno.env.get('SUPABASE_ANON_KEY')         ?? '';
-
     const DISBURSE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
     const { caller, errorResponse } = await verifyAuth(req, SUPABASE_URL, ANON_KEY, SUPABASE_SERVICE_KEY, CORS);
     if (errorResponse) return errorResponse;
-    if (!DISBURSE_ROLES.includes(caller!.role ?? '')) {
-      return new Response(JSON.stringify({ error: 'Forbidden: pencairan memerlukan peran finance' }), {
-        status: 403, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+    if (!caller || !DISBURSE_ROLES.includes(caller.role ?? '')) {
+      return reply({ error: 'Forbidden: pencairan memerlukan peran finance' }, 403);
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-
-    let DOKU_SECRET_KEY = Deno.env.get('DOKU_SECRET_KEY') ?? '';
-    if (!DOKU_SECRET_KEY) {
-      const { data } = await supabase.rpc('get_app_secret', { secret_name: 'DOKU_SECRET_KEY' });
-      DOKU_SECRET_KEY = data ?? '';
-    }
-    if (!DOKU_SECRET_KEY) {
-      return new Response(JSON.stringify({ error: 'DOKU_SECRET_KEY not configured' }), {
-        status: 500, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+    const { withdrawal_id } = (await req.json().catch(() => ({}))) as { withdrawal_id?: string };
+    if (!withdrawal_id || typeof withdrawal_id !== 'string') {
+      return reply({ error: 'withdrawal_id required' }, 400);
     }
 
-    let DOKU_PARTNER_ID = Deno.env.get('DOKU_PARTNER_ID') ?? '';
-    if (!DOKU_PARTNER_ID) {
-      const { data } = await supabase.rpc('get_app_secret', { secret_name: 'DOKU_PARTNER_ID' });
-      DOKU_PARTNER_ID = data ?? '';
-    }
-    if (!DOKU_PARTNER_ID) {
-      return new Response(JSON.stringify({ error: 'DOKU_PARTNER_ID not configured' }), {
-        status: 500, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
-    }
-
-    const { withdrawal_id } = await req.json();
-    if (!withdrawal_id) {
-      return new Response(JSON.stringify({ error: 'withdrawal_id required' }), {
-        status: 400, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+    const { cfg, missing } = await loadKirimDokuConfig(secretReader(supabase));
+    if (!cfg) {
+      console.error('doku-disburse: Kirim DOKU not configured', { missing });
+      return reply({
+        error: 'Pencairan DOKU belum disiapkan. Lengkapi kunci Kirim DOKU di Vault.',
+        code: 'NOT_CONFIGURED',
+        missing,
+      }, 503);
     }
 
     const { data: wd, error: wdErr } = await supabase
       .from('sp_withdrawals')
-      .select('*, sp_users!agent_id(name, email, phone)')
+      .select('id, agent_id, amount, net_amount, bank_code, account_number, account_holder_name, status, scheduled_disburse_at, sp_users!agent_id(phone)')
       .eq('id', withdrawal_id)
-      .single();
+      .maybeSingle();
+    if (wdErr || !wd) return reply({ error: 'Withdrawal not found' }, 404);
+    if (wd.status !== 'APPROVED') return reply({ error: 'Withdrawal not in APPROVED state' }, 400);
 
-    if (wdErr || !wd) {
-      return new Response(JSON.stringify({ error: 'Withdrawal not found' }), {
-        status: 404, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+    const ledger = await checkWithdrawalLedger(supabase, withdrawal_id, wd.amount);
+    if (!ledger.ok) {
+      console.error('doku-disburse: ledger check failed', { withdrawal_id, reason: ledger.reason });
+      return reply({ error: 'Penarikan tidak cocok dengan catatan dompet; perlu rekonsiliasi', code: 'LEDGER_MISMATCH', reason: ledger.reason }, 409);
     }
-
-    if (wd.status !== 'APPROVED') {
-      return new Response(JSON.stringify({ error: 'Withdrawal not in APPROVED state' }), {
-        status: 400, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
-    }
-
-    // v2.18.6 (audit): pay only a withdrawal the wallet was actually debited
-    // for. A row inserted straight through the REST API has no debit, and its
-    // later "reversal" would credit money that was never taken.
-    {
-      const ledger = await checkWithdrawalLedger(supabase, withdrawal_id, wd.amount);
-      if (!ledger.ok) {
-        console.error('doku-disburse: ledger check failed', { withdrawal_id, reason: ledger.reason });
-        return new Response(JSON.stringify({ error: 'Penarikan tidak cocok dengan catatan dompet; perlu rekonsiliasi', code: 'LEDGER_MISMATCH', reason: ledger.reason }), {
-          status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
-        });
-      }
-    }
-
     if (wd.scheduled_disburse_at && new Date(wd.scheduled_disburse_at).getTime() > Date.now()) {
-      return new Response(JSON.stringify({ error: 'Pencairan dijadwalkan lebih lambat (delay 24 jam untuk >= Rp 25 juta)' }), {
-        status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+      return reply({ error: 'Pencairan dijadwalkan lebih lambat (delay 24 jam untuk >= Rp 25 juta)' }, 409);
     }
 
-    const { data: claimedWithdrawal, error: claimError } = await supabase
+    const bankKey = String(wd.bank_code ?? '').toUpperCase();
+    const biCode = KIRIMDOKU_BANK_CODES[bankKey];
+    const accountNumber = String(wd.account_number ?? '').replace(/\D/g, '');
+    const net = Math.round(Number(wd.net_amount));
+    if (!biCode) return reply({ error: `Bank ${bankKey || '(kosong)'} belum didukung Kirim DOKU` }, 400);
+    if (!accountNumber) return reply({ error: 'Nomor rekening kosong' }, 400);
+    if (!Number.isFinite(net) || net <= 0) return reply({ error: 'Jumlah bersih penarikan tidak valid' }, 400);
+
+    const { data: claimed, error: claimError } = await supabase
       .from('sp_withdrawals')
-      .update({ status: 'PROCESSING', updated_at: new Date().toISOString() })
+      .update({ status: 'PROCESSING', failure_reason: null, updated_at: new Date().toISOString() })
       .eq('id', withdrawal_id)
       .eq('status', 'APPROVED')
       .select('id')
       .maybeSingle();
-
     if (claimError) {
-      console.error('Withdrawal claim failed:', claimError.code ?? 'unknown');
-      return new Response(JSON.stringify({ error: 'Could not claim withdrawal for processing' }), {
-        status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+      console.error('doku-disburse: claim failed', claimError.code ?? 'unknown');
+      return reply({ error: 'Could not claim withdrawal for processing' }, 409);
     }
-    if (!claimedWithdrawal) {
-      return new Response(JSON.stringify({ error: 'Withdrawal is already being processed or is no longer approved' }), {
-        status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
-    }
+    if (!claimed) return reply({ error: 'Withdrawal is already being processed or is no longer approved' }, 409);
+    claimedId = withdrawal_id;
 
-    const external_id = `WD-${withdrawal_id.replace(/-/g, '').slice(0, 16)}-${Date.now()}`;
+    const holder = String(wd.account_holder_name ?? '').trim();
+    const holderParts = holder.split(/\s+/);
+    const userRow = Array.isArray(wd.sp_users) ? wd.sp_users[0] : wd.sp_users;
+    const beneficiaryPhone = dokuPhone((userRow as { phone?: string } | null)?.phone);
+    const refBase = withdrawal_id.replace(/-/g, '').slice(0, 16).toUpperCase();
+    const amount = { value: `${net}.00`, currency: 'IDR' };
 
-    const isSandbox = DOKU_SECRET_KEY.includes('sandbox') || DOKU_PARTNER_ID.includes('sandbox');
-    const DOkuBaseUrl = isSandbox ? 'https://api-sandbox.doku.com' : 'https://api.doku.com';
-
-    let accessToken: string;
+    // 1. Token
+    let token: string;
     try {
-      accessToken = await getDokuToken(DOKU_PARTNER_ID, DOKU_SECRET_KEY, DOkuBaseUrl);
+      token = await getSnapToken(cfg, fetchWithTimeout);
     } catch (err) {
-      console.error('doku-disburse: Doku token error:', err);
-      await supabase.from('sp_withdrawals').update({
-        failure_reason: 'Doku authentication failed',
-        updated_at: new Date().toISOString(),
-      }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
-      return new Response(JSON.stringify({ error: 'Payment provider authentication failed' }), {
-        status: 502, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+      console.error('doku-disburse: token error', err instanceof Error ? err.message : err);
+      await release('Autentikasi Kirim DOKU gagal; belum ada dana terkirim');
+      return reply({ error: 'Autentikasi Kirim DOKU gagal. Belum ada dana terkirim, coba lagi.' }, 502);
     }
 
-    const timestamp = new Date().toISOString();
-    const endpointUrl = '/snap/v1.1/emoney/transfer-bank';
-    const channelId = DOKU_PARTNER_ID;
+    // 2. Account inquiry
+    let inquiry;
+    try {
+      inquiry = await snapPost(cfg, token, KD_INQUIRY_PATH, {
+        partnerReferenceNo: `WI${refBase}${Date.now()}`,
+        customerNumber: cfg.customerNumber,
+        amount,
+        beneficiaryAccountNumber: accountNumber,
+        additionalInfo: {
+          channelCode: '11',
+          beneficiaryBankCode: biCode,
+          beneficiaryAccountName: holder,
+          senderCountryCode: 'ID',
+        },
+      }, fetchWithTimeout);
+    } catch (err) {
+      console.error('doku-disburse: inquiry network error', err instanceof Error ? err.message : err);
+      await release('Cek rekening Kirim DOKU tidak terjawab; belum ada dana terkirim');
+      return reply({ error: 'Cek rekening tidak terjawab. Belum ada dana terkirim, coba lagi.' }, 502);
+    }
 
-    const dokuBody = {
-      partnerReferenceNo: external_id,
-      customerNumber: wd.account_holder_phone || '',
-      beneficiaryAccountNumber: wd.account_number,
-      beneficiaryBankCode: wd.bank_code,
-      amount: {
-        value: String(Math.round(wd.net_amount)),
-        currency: 'IDR',
-      },
-      sessionId: external_id,
-      additionalInfo: {
-        channelCode: '11',
-        beneficiaryFirstName: wd.account_holder_name?.split(' ')[0] || '',
-        beneficiaryLastName: wd.account_holder_name?.split(' ').slice(1).join(' ') || '',
-        beneficiaryPhoneNumber: wd.account_holder_phone || '',
-        beneficiaryBankName: wd.bank_name || '',
-        beneficiaryAccountName: wd.account_holder_name,
-        senderCountryCode: 'ID',
-        senderFirstName: wd.account_holder_name?.split(' ')[0] || '',
-        senderLastName: wd.account_holder_name?.split(' ').slice(1).join(' ') || '',
-        senderPersonalId: wd.ktp_number || '',
-        senderPersonalIdType: 'KTP',
-        remark: `SurePath Agent Commission Withdrawal – ${withdrawal_id}`,
-      },
-    };
-
-    const bodyStr = JSON.stringify(dokuBody);
-    const signature = await makeDokuSignature(DOKU_PARTNER_ID, accessToken, DOKU_SECRET_KEY, timestamp, endpointUrl, bodyStr);
-
-    const dokuRes = await fetchWithTimeout(`${DOkuBaseUrl}${endpointUrl}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-PARTNER-ID': DOKU_PARTNER_ID,
-        'X-SIGNATURE': signature,
-        'X-TIMESTAMP': timestamp,
-        'CHANNEL-ID': channelId,
-        'X-EXTERNAL-ID': external_id,
-        'Authorization': `Bearer ${accessToken}`,
-      },
-      body: bodyStr,
-    }, 15_000);
-
-    if (!dokuRes.ok) {
-      const providerStatus = dokuRes.status;
-      console.error('Doku disbursement response was not successful:', { status: providerStatus });
-
-      if (providerStatus >= 500) {
-        await supabase.from('sp_withdrawals').update({
-          failure_reason: `Provider outcome uncertain (HTTP ${providerStatus}); reconciliation required`,
-          updated_at: new Date().toISOString(),
-        }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
-
-        return new Response(JSON.stringify({ error: 'Provider outcome uncertain; withdrawal requires reconciliation' }), {
-          status: 502, headers: { ...CORS, 'Content-Type': 'application/json' }
-        });
-      }
-
+    const inquiryVerdict = classifySnap(inquiry);
+    const bankName = String(inquiry.data?.beneficiaryAccountName ?? '');
+    const sessionId = inquiry.data?.sessionId;
+    const rejectAndRefund = async (reason: string, agentMessage: string) => {
       const { error: reverseErr } = await supabase.rpc('reverse_withdrawal', {
         p_withdrawal_id: withdrawal_id,
         p_agent_id:      wd.agent_id,
         p_amount:        wd.amount,
-        p_reason:        `Disbursement rejected by provider (HTTP ${providerStatus})`,
+        p_reason:        reason,
       });
       if (reverseErr) {
-        // v2.18.6 (audit): never tell the agent the money is back when the
-        // credit failed — leave the row in PROCESSING for reconciliation.
         console.error('doku-disburse: reverse_withdrawal failed', reverseErr.code ?? 'unknown');
         await supabase.from('sp_withdrawals').update({
-          failure_reason: `Provider rejected (HTTP ${providerStatus}); wallet reversal failed, reconciliation required`,
+          failure_reason: `${reason}; pengembalian ke dompet gagal, perlu rekonsiliasi`,
           updated_at: new Date().toISOString(),
         }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
-        return new Response(JSON.stringify({ error: 'Disbursement rejected and wallet reversal failed; reconciliation required' }), {
-          status: 502, headers: { ...CORS, 'Content-Type': 'application/json' }
-        });
+        return reply({ error: 'Pencairan ditolak dan pengembalian ke dompet gagal; perlu rekonsiliasi' }, 502);
       }
-
       await supabase.from('sp_withdrawals').update({
-        status:         'FAILED',
-        failure_reason: `Provider rejected disbursement (HTTP ${providerStatus})`,
-        updated_at:     new Date().toISOString(),
+        status: 'FAILED',
+        failure_reason: reason,
+        updated_at: new Date().toISOString(),
       }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
-
       await supabase.from('sp_notifications').insert({
         agent_id: wd.agent_id,
         type:     'SYSTEM',
         title:    'Penarikan Dana Gagal',
-        body:     `Penarikan IDR ${wd.net_amount.toLocaleString('id-ID')} gagal diproses. Dana dikembalikan ke dompet Anda.`,
+        body:     agentMessage,
         metadata: { withdrawal_id },
         read:     false,
       });
+      return reply({ error: reason, code: 'REJECTED' }, 422);
+    };
 
-      return new Response(JSON.stringify({ error: 'Doku disbursement failed; contact an administrator if the issue persists' }), {
-        status: 502, headers: { ...CORS, 'Content-Type': 'application/json' }
-      });
+    if (inquiryVerdict === 'REJECTED') {
+      return await rejectAndRefund(
+        `Rekening ditolak saat dicek Kirim DOKU (${inquiry.responseCode || `HTTP ${inquiry.httpStatus}`})`,
+        `Penarikan IDR ${net.toLocaleString('id-ID')} gagal karena rekening tujuan tidak valid. Dana dikembalikan ke dompet Anda; periksa data rekening lalu ajukan lagi.`,
+      );
+    }
+    if (inquiryVerdict !== 'SUCCESS' || typeof sessionId !== 'string' || !sessionId) {
+      await release(`Cek rekening Kirim DOKU belum berhasil (${inquiry.responseCode || `HTTP ${inquiry.httpStatus}`}); belum ada dana terkirim`);
+      return reply({ error: 'Cek rekening belum berhasil. Belum ada dana terkirim, coba lagi nanti.' }, 502);
+    }
+    if (!accountNameMatches(holder, bankName)) {
+      return await rejectAndRefund(
+        'Nama pemilik rekening di bank tidak cocok dengan nama yang diisi',
+        `Penarikan IDR ${net.toLocaleString('id-ID')} dibatalkan karena nama pemilik rekening di bank berbeda dengan yang Anda isi. Dana dikembalikan ke dompet Anda.`,
+      );
     }
 
-    const dokuData = await dokuRes.json();
+    // 3. Transfer. From here on, an unclear outcome is never undone.
+    const partnerReferenceNo = `WD${refBase}${Date.now()}`;
+    let transfer;
+    try {
+      transferSent = true;
+      transfer = await snapPost(cfg, token, KD_TRANSFER_PATH, {
+        partnerReferenceNo,
+        customerNumber: cfg.customerNumber,
+        beneficiaryAccountNumber: accountNumber,
+        beneficiaryBankCode: biCode,
+        amount,
+        sessionId,
+        additionalInfo: {
+          channelCode: '11',
+          beneficiaryFirstName: holderParts[0]?.slice(0, 64) ?? '',
+          beneficiaryLastName: (holderParts.slice(1).join(' ') || holderParts[0] || '').slice(0, 64),
+          ...(beneficiaryPhone ? { beneficiaryPhoneNumber: beneficiaryPhone } : {}),
+          beneficiaryAccountName: bankName || holder,
+          beneficiaryBankName: KIRIMDOKU_BANK_NAMES[bankKey] ?? bankKey,
+          senderCountryCode: 'ID',
+          senderFirstName: cfg.senderFirstName,
+          senderLastName: cfg.senderLastName,
+          senderPersonalId: cfg.senderIdNumber,
+          senderPersonalIdType: cfg.senderIdType,
+          remark: 'Komisi SurePath',
+        },
+      }, fetchWithTimeout);
+    } catch (err) {
+      console.error('doku-disburse: transfer network error', err instanceof Error ? err.message : err);
+      await supabase.from('sp_withdrawals').update({
+        xendit_reference: partnerReferenceNo,
+        failure_reason: 'Hasil transfer Kirim DOKU tidak terjawab; perlu rekonsiliasi',
+        updated_at: new Date().toISOString(),
+      }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
+      return reply({ error: 'Hasil transfer belum pasti; perlu rekonsiliasi. Jangan ulangi pencairan.' }, 502);
+    }
 
+    const verdict = classifySnap(transfer);
+    const providerRef = transfer.data?.referenceNo ?? null;
+
+    if (verdict === 'SUCCESS') {
+      await supabase.from('sp_withdrawals').update({
+        status:                 'DISBURSED',
+        xendit_disbursement_id: providerRef ?? partnerReferenceNo,
+        xendit_reference:       partnerReferenceNo,
+        failure_reason:         null,
+        disbursed_at:           new Date().toISOString(),
+        updated_at:             new Date().toISOString(),
+      }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
+      await supabase.from('sp_notifications').insert({
+        agent_id: wd.agent_id,
+        type:     'SYSTEM',
+        title:    'Penarikan Dana Berhasil',
+        body:     `IDR ${net.toLocaleString('id-ID')} telah ditransfer ke rekening ${bankKey} ${accountNumber}.`,
+        metadata: { withdrawal_id, provider: 'DOKU', provider_reference: providerRef },
+        read:     false,
+      });
+      return reply({ success: true, provider: 'DOKU', provider_reference: providerRef }, 200);
+    }
+
+    if (verdict === 'REJECTED') {
+      return await rejectAndRefund(
+        `Transfer ditolak Kirim DOKU (${transfer.responseCode || `HTTP ${transfer.httpStatus}`})`,
+        `Penarikan IDR ${net.toLocaleString('id-ID')} gagal diproses. Dana dikembalikan ke dompet Anda.`,
+      );
+    }
+
+    // PENDING or UNKNOWN: money may be on its way. Keep PROCESSING.
     await supabase.from('sp_withdrawals').update({
-      status:                 'DISBURSED',
-      xendit_disbursement_id: dokuData?.referenceNo ?? dokuData?.partnerReferenceNo ?? external_id,
-      xendit_reference:       external_id,
-      disbursed_at:           new Date().toISOString(),
-      updated_at:             new Date().toISOString(),
-    }).eq('id', withdrawal_id);
-
-    await supabase.from('sp_notifications').insert({
-      agent_id: wd.agent_id,
-      type:     'SYSTEM',
-      title:    'Penarikan Dana Berhasil',
-      body:     `IDR ${wd.net_amount.toLocaleString('id-ID')} telah ditransfer ke rekening ${wd.bank_code} ${wd.account_number}.`,
-      metadata: { withdrawal_id, doku_disbursement_id: dokuData?.referenceNo ?? dokuData?.partnerReferenceNo },
-      read:     false,
-    });
-
-    return new Response(
-      JSON.stringify({ success: true, xendit_disbursement_id: dokuData?.referenceNo ?? dokuData?.partnerReferenceNo }),
-      { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } }
-    );
-
+      xendit_disbursement_id: providerRef,
+      xendit_reference:       partnerReferenceNo,
+      failure_reason: verdict === 'PENDING'
+        ? 'Transfer diterima Kirim DOKU dan masih diproses bank'
+        : `Hasil transfer belum pasti (${transfer.responseCode || `HTTP ${transfer.httpStatus}`}); perlu rekonsiliasi`,
+      updated_at: new Date().toISOString(),
+    }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
+    return reply({
+      success: false,
+      pending: true,
+      message: verdict === 'PENDING'
+        ? 'Transfer sedang diproses bank. Cek status di dashboard DOKU.'
+        : 'Hasil transfer belum pasti; perlu rekonsiliasi. Jangan ulangi pencairan.',
+    }, 202);
   } catch (err) {
-    console.error('doku-disburse unexpected failure:', err instanceof Error ? err.name : 'unknown');
-    return new Response(JSON.stringify({ error: 'Internal error; withdrawal requires reconciliation' }), {
-      status: 500, headers: { ...CORS, 'Content-Type': 'application/json' }
-    });
+    console.error('doku-disburse unexpected failure:', err instanceof Error ? err.message : 'unknown');
+    if (claimedId && !transferSent) {
+      await release('Galat sistem sebelum transfer; belum ada dana terkirim').catch(() => {});
+    }
+    return reply({ error: 'Internal error; withdrawal requires reconciliation' }, 500);
   }
 });
-
-function json(CORS: Record<string, string>, body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  });
-}
