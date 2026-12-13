@@ -143,3 +143,12 @@ jobs:
           path: screenshots/car-buy/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload agent screen screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-screens
+          path: screenshots/agent-screens/
+          if-no-files-found: ignore
+          retention-days: 14
