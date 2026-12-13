@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.27.1 - 2026-12-13
+## v2.27.2 - 2026-12-13
 
 ### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
 
