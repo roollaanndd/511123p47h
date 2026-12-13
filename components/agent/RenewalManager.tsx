@@ -259,7 +259,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
                     ) : (
                       <button
                         onClick={() => setModal(order)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] active:scale-95 motion-reduce:active:scale-100 transition-all"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] active:scale-95 motion-reduce:active:scale-100 transition"
                       >
                         <RefreshCw size={11} />
                         {t('Proses Renewal','Proses Renewal')}

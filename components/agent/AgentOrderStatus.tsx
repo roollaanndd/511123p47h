@@ -227,7 +227,7 @@ const OrderSheet: React.FC<{
                   type="button"
                   onClick={onPay}
                   disabled={paying}
-                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-50 rounded-xl font-bold text-xs transition-all"
+                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-50 rounded-xl font-bold text-xs transition"
                 >
                   {paying ? <Loader2 size={12} className="animate-spin" /> : <CreditCard size={12} />}
                   {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium', 'Bayar Premi')}

@@ -36,7 +36,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
   const [agreed, setAgreed] = useState(false);
 
   const inputClass =
-    'w-full h-12 pl-12 pr-4 rounded-full border border-slate-200 bg-white text-slate-900 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60 transition-all';
+    'w-full h-12 pl-12 pr-4 rounded-full border border-slate-200 bg-white text-slate-900 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60 transition';
 
   const canProceedStep1 =
     name.trim() && email.trim() && phone.trim() && password.length >= 6 && password === confirmPassword;
@@ -380,7 +380,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
                   placeholder={t('Address (optional)', 'Alamat (opsional)')}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full resize-none rounded-3xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  className="w-full resize-none rounded-3xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
               </div>
 

@@ -235,9 +235,9 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
             {accName && profileName && accName.toUpperCase() !== profileName.toUpperCase() && (
               <p className="text-2xs text-ds-amber flex items-center gap-1"><AlertCircle size={11} />Nama tidak cocok dengan nama terdaftar: {profileName}</p>
             )}
@@ -260,7 +260,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         <div className="space-y-2">
           <label className="text-2xs font-bold text-ds-ink3">Jumlah Penarikan</label>
           <input
-            className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num"
+            className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition ag-num"
             inputMode="numeric"
             placeholder="0"
             value={amount ? parseInt(amount.replace(/\D/g, '') || '0').toLocaleString('id-ID') : ''}
@@ -277,7 +277,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
                   key={p.label}
                   type="button"
                   onClick={() => applyPreset(p.ratio)}
-                  className="ag-press py-2 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 dark:text-brand-300 dark:bg-brand-500/15 hover:brightness-95 transition-all"
+                  className="ag-press py-2 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 dark:text-brand-300 dark:bg-brand-500/15 hover:brightness-95 transition"
                 >
                   {p.label}
                 </button>
@@ -708,8 +708,8 @@ const AgentWalletView: React.FC = () => {
               <option value="">Pilih Bank</option>
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition-all" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
             {newBankCode && newAccNum.trim().length >= 6 && newAccName.trim().length >= 2 && (
               <AgButton
                 variant="primary"

@@ -2,8 +2,8 @@ import React from 'react';
 import { DuotoneSvg, DuotoneIconProps, TINT, GOLD, GOLD_DK, GOLD_INK } from './duotone';
 
 /* ─── SurePath Customer — Custom Icon Set ────────────────────────────────────
-   Same hand-drawn duotone recipe as the Agent app (`agent/AgentIcons.tsx`), so
-   both portals read as one product: 48×48 grid, 3px rounded strokes, soft
+   Hand-drawn duotone recipe from `shared/duotone.tsx` (the Agent app moved to
+   the line icons in `agent/ui/AgIcon.tsx` in v2.24.1): 48×48 grid, 3px rounded strokes, soft
    emerald tint layer, one small gold accent per icon.
 
    Shapes shared with the agent set (Beranda, Profil, Klaim) are drawn

@@ -2,7 +2,7 @@ import React from 'react';
 
 /* ─── SurePath Duotone Icon Base ─────────────────────────────────────────────
    The shared drawing recipe behind every custom SurePath icon set
-   (`agent/AgentIcons.tsx`, `shared/CustomerIcons.tsx`):
+   (`shared/CustomerIcons.tsx`; the Agent app uses `agent/ui/AgIcon.tsx`):
 
    - 48×48 grid, 3px rounded strokes (friendly), stroke = currentColor
    - soft duotone tint layer behind the stroke (emerald 14% by default,

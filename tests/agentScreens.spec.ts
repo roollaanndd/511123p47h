@@ -85,7 +85,12 @@ async function installMocks(page: Page) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
   });
   await page.route('**/rest/v1/**', route => {
-    const body = route.request().url().includes('sp_users') ? JSON.stringify({ tc_accepted: true }) : '[]';
+    // PostgREST hanya mengembalikan objek tunggal untuk .single()/.maybeSingle()
+    // (header Accept vnd.pgrst.object); daftar selalu larik.
+    const single = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    const body = single
+      ? JSON.stringify(route.request().url().includes('sp_users') ? { tc_accepted: true } : null)
+      : '[]';
     return route.fulfill({ status: 200, contentType: 'application/json', body });
   });
   await page.addInitScript(([key, user]) => {
@@ -138,7 +143,8 @@ for (const vp of [
     test(`semua layar tampil (${vp.name})`, async ({ page }) => {
       test.setTimeout(150_000);
       const errors: string[] = [];
-      page.on('pageerror', e => errors.push(e.message));
+      let screen = 'start';
+      page.on('pageerror', e => errors.push(`[${screen}] ${e.message}\n${(e.stack ?? '').split('\n').slice(0, 4).join('\n')}`));
       await installMocks(page);
       await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
       await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
@@ -147,6 +153,7 @@ for (const vp of [
       mkdirSync(SHOT_DIR, { recursive: true });
       const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
       for (const [id, label] of DOCK_SCREENS) {
+        screen = id;
         await dock.getByText(label, { exact: true }).click();
         await page.waitForTimeout(900);
         await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });
@@ -155,6 +162,7 @@ for (const vp of [
       await page.waitForTimeout(600);
       const menu = page.getByRole('navigation', { name: 'Menu fitur' });
       for (const [id, label] of MENU_SCREENS) {
+        screen = id;
         const item = menu.getByText(label, { exact: true }).first();
         if (!(await item.isVisible().catch(() => false))) { await dock.getByText('Beranda', { exact: true }).click(); await page.waitForTimeout(500); }
         await menu.getByText(label, { exact: true }).first().click();

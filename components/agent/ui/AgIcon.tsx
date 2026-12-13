@@ -44,6 +44,8 @@ const GLYPHS = {
   network: <><circle cx="12" cy="5.800" r="2.3" /><circle cx="5.500" cy="17.5" r="2.3" /><circle cx="18.5" cy="17.5" r="2.3" fill={A} stroke={A} /><path d="M10.900 7.800 6.600 15.500M13.100 7.800l4.300 7.700M7.800 17.500h8.400" /></>,
   rank: <><path d="M9 20.5V9.500h6v11" /><path d="M3.500 20.500V14H9M15 13h5.500v7.500" /><path d="M2.500 20.500h19" /><Dot cx={12} cy={5.2} r={1.7} /></>,
   endorsements: <><path d={DOC} /><path d="M14 3.500V8h4.500" /><Mark d="m10.500 17.200.4-2.200 4.900-4.900 1.800 1.800-4.900 4.900-2.200.4Z" /></>,
+  coin: <><ellipse cx="10" cy="15.5" rx="6" ry="2.6" /><path d="M4 15.5v2.4c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6v-2.4" /><circle cx="15.5" cy="8.5" r="5" /><Mark d="M15.5 6.4v4.2" /></>,
+  medal: <><path d="M8 3.5h3l1.6 5.4M16 3.5h-3l-1.1 3.6" /><circle cx="12" cy="14.8" r="5.7" /><Dot cx={12} cy={14.8} r={1.9} /></>,
   commission: <><circle cx="12" cy="12" r="8" /><Mark d="M9.700 15.800v-7.600h2.500a2.200 2.200 0 0 1 0 4.400H9.700m2.300 0 2.500 3.200" /></>,
   calculator: <><rect x="5" y="3.5" width="14" height="17" rx="3" /><rect x="8" y="6.5" width="8" height="3.2" rx="1" /><Dot cx={9} cy={13.5} r={1.1} /><Dot cx={12} cy={13.5} r={1.1} /><Dot cx={15} cy={13.5} r={1.1} /><circle cx="9" cy="17" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" /><Mark d="M14.5 17h1.5" /></>,
   bag: <><path d="M6.2 8.5h11.6l1 10a2 2 0 0 1-2 2H7.2a2 2 0 0 1-2-2l1-10Z" /><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" /><Mark d="m9.8 14.3 1.7 1.7 3.2-3.4" /></>,
@@ -147,7 +149,7 @@ export function useAdminIcon(id: string | undefined): string | undefined {
   return id ? src : undefined;
 }
 
-export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.8, managedId }) => {
+export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.75, managedId }) => {
   const effectiveManagedId = managedId === false ? undefined : (managedId ?? AG_ICON_MANAGED_ID[name]);
   const adminSrc = useAdminIcon(effectiveManagedId);
   const [failed, setFailed] = useState(false);

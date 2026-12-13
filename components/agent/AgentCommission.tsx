@@ -5,10 +5,9 @@ import { getAgentCommissions, getAgentCoinBalance, getAgentCoinLedger, getMyWith
 import { sanitizeCsvCell } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
-import { IcCoin } from './AgentIcons';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, type AgTabOption } from './ui/kit';
 import { AgArt } from './ui/art';
 
 interface Props {
@@ -228,9 +227,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       <div className="mx-4 mt-5 ag-glass rounded-[20px] p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white rounded-xl flex items-center justify-center" style={{ ['--ic-tint' as string]: 'rgba(245,158,11,0.15)' }}>
-              <IcCoin size={22} />
-            </div>
+            <AgTile icon="coin" size={36} iconSize={20} tone="sun" />
             <p className="text-[0.9375rem] font-bold text-ds-ink">{t('SurePath Coins', 'Koin SurePath')}</p>
           </div>
           <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 transition-colors">

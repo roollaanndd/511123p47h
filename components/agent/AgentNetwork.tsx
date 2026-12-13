@@ -241,7 +241,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
               </p>
               <p className="text-2xs opacity-60 m-0 break-all leading-snug">{referralLink}</p>
               <a href={qrDataUrl} download={`SurePath-QR-${referralCode}.png`}
-                className="inline-flex items-center gap-1.5 mt-2 py-1.5 px-3 bg-white/20 hover:bg-white/30 rounded-xl font-bold text-xs transition-all">
+                className="inline-flex items-center gap-1.5 mt-2 py-1.5 px-3 bg-white/20 hover:bg-white/30 rounded-xl font-bold text-xs transition">
                 {t('Save QR', 'Simpan QR')}
               </a>
             </div>
@@ -251,14 +251,14 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         <div className="flex gap-2 mt-3">
           <button
             onClick={copyCode}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
             {copied ? t('Copied!', 'Tersalin!') : t('Copy Code', 'Salin Kode')}
           </button>
           <button
             onClick={shareWhatsApp}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition"
           >
             <Share2 size={14} />
             {t('Share via WA', 'Bagikan WA')}

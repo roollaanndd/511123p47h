@@ -266,7 +266,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                 tabIndex={0}
                 onClick={() => { setSelectedClient(client); onSelectClient?.(client); }}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedClient(client); onSelectClient?.(client); } }}
-                className="ag-press sp-glass rounded-2xl p-4 flex items-center gap-3 transition-all cursor-pointer"
+                className="ag-press sp-glass rounded-2xl p-4 flex items-center gap-3 transition cursor-pointer"
               >
                 <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
                   {initials(client.name)}
@@ -492,7 +492,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                     key={s}
                     type="button"
                     onClick={() => setForm(f => ({ ...f, status: s }))}
-                    className={`ag-press py-2.5 rounded-2xl text-xs font-bold transition-all ${
+                    className={`ag-press py-2.5 rounded-2xl text-xs font-bold transition ${
                       form.status === s
                         ? 'bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 shadow-ds-sm'
                         : 'bg-ds-card2 border border-ds-border text-ds-ink3'

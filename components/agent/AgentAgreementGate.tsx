@@ -237,7 +237,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
           )}
 
           <button onClick={handleAccept} disabled={!canSubmit}
-            className="w-full h-13 py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed bg-brand-700 hover:bg-brand-800">
+            className="w-full h-13 py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed bg-brand-700 hover:bg-brand-800">
             {submitting ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
             {t('I AGREE', 'SAYA SETUJU')}
           </button>

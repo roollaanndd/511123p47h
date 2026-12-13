@@ -237,7 +237,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           <button
             type="submit"
             disabled={loading || isLocked}
-            className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 text-sm font-bold tracking-wide disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 text-sm font-bold tracking-wide disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
             {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> :
               mode === 'setup' ? 'Simpan PIN' :

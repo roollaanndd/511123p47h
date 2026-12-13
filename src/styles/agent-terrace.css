@@ -283,3 +283,10 @@ html:not(.dark) .ag-app {
 .ag-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([class*="rounded"]) {
   border-radius: 12px;
 }
+
+/* ── v2.24.1 Medali peringkat: ikon Jalur, bukan emoji (§12 #4) ──────────── */
+.ag-medal { display: inline-flex; line-height: 0; }
+.ag-medal--1 { color: var(--agt-sun-acc); --ag-icon-accent: var(--agt-sun); }
+.ag-medal--2 { color: #8C9198; --ag-icon-accent: #B9BEC4; }
+.ag-medal--3 { color: var(--agt-clay-ink); --ag-icon-accent: var(--agt-clay); }
+.dark .ag-medal--2 { color: #C9CDD2; --ag-icon-accent: #E3E6E9; }
