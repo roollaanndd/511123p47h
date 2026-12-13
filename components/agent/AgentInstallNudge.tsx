@@ -85,7 +85,7 @@ export const AgentInstallCard: React.FC<{ userId: string | undefined; lang: Lang
             <p className="mt-1 text-[0.8125rem] leading-snug" style={{ color: 'var(--spc-text-2)' }}>
               {hasAppElsewhere
                 ? t('You already installed it — the app is faster than this browser tab.', 'Aplikasinya sudah terpasang — lebih cepat daripada tab browser ini.')
-                : t('One-tap access, full screen, and commission notifications.', 'Sekali ketuk, layar penuh, dan notifikasi komisi.')}
+                : t('One-tap access, full screen, and commission notifications.', 'Buka langsung, layar penuh, dan notifikasi komisi.')}
             </p>
           </div>
         </div>

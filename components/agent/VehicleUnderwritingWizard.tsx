@@ -26,6 +26,8 @@ import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { buildPremiumLines } from '../../services/premiumLines';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import UnderwritingProfileCard, {
@@ -163,6 +165,8 @@ const YEARS: number[] = [];
 for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
 const todayISO = new Date().toISOString().slice(0, 10);
+/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
+const AGENT_APPLICATION_FEE = 6000;
 const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1))
   .toISOString()
   .slice(0, 10);
@@ -367,7 +371,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ── Step 4: Discount & Delivery ──
   const [productConfig, setProductConfig] = useState<SpProductConfig | null>(null);
   // Hanya dapat diisi dari konversi quotation; tidak ada kontrol di layar ini
-  // (lihat catatan pada panel "Rincian Biaya & Kebijakan Diskon" di step 4).
+  // (lihat catatan pada panel "Rincian premi & diskon" di step 4).
   const [discountRate] = useState(initialQuote?.discountRate ?? 0); // 0.00 – max_discount_rate
   // v2.22.1 — koin hanya dari tarif tier agen (estimasi; server yang menentukan).
   const tierCoinRate = useMyTierCoinRate();
@@ -690,14 +694,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         const { code: productCode, name: productName } = productInfo(vehicleType, coverageType);
 
         // Commission & coin calculations — insurer product rates take priority
-        const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-          ?? productConfig?.base_commission_rate ?? 0.10);
-        const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
-          ?? productConfig?.max_discount_rate ?? 0;
-        const safeMaxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
-        const cappedDiscountRate = Math.min(discountRate, safeMaxDiscount);
-        const effectiveCommRate = Math.max(0, baseCommRate - cappedDiscountRate);
-        const discountAmount = Math.round(breakdown.total * cappedDiscountRate);
+        const priced = agentPricing(breakdown);
+        const cappedDiscountRate = priced.discountRateApplied;
+        const effectiveCommRate = priced.effectiveCommRate;
+        const discountAmount = priced.discountAmount;
         // The client discount is funded from commission; keep the premium breakdown intact
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
@@ -758,7 +758,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           addon_premium: breakdown.addonPremium,
           admin_fee: breakdown.adminFee,
           stamp_duty: breakdown.stampDuty,
-          total_premium: breakdown.total + 26000 + deliveryFee,
+          // v2.27.0 — sama dengan total di layar; server menghitung ulang
+          // dari komponen yang sama, termasuk biaya aplikasi.
+          total_premium: priced.payable,
+          application_fee: AGENT_APPLICATION_FEE,
           delivery_method: deliveryMethod,
           delivery_region: deliveryMethod !== 'DIGITAL' ? deliveryRegion : undefined,
           delivery_fee: deliveryFee,
@@ -892,6 +895,31 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
     selectedInsurerProduct,
   );
+
+  /**
+   * v2.27.0 — diskon, komisi dan total bayar dihitung di satu tempat dengan
+   * rumus yang sama seperti server (data-gateway create_policy_order):
+   * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
+   * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
+   * mengurangi komisi agen.
+   */
+  const agentPricing = (breakdown: { total: number }) => {
+    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
+      ?? productConfig?.base_commission_rate ?? 0.10);
+    const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
+      ?? productConfig?.max_discount_rate ?? 0;
+    const maxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
+    const discountRateApplied = Math.min(discountRate, maxDiscount);
+    const discountAmount = Math.round(breakdown.total * discountRateApplied);
+    return {
+      baseCommRate,
+      maxDiscount,
+      discountRateApplied,
+      discountAmount,
+      effectiveCommRate: Math.max(0, baseCommRate - discountRateApplied),
+      payable: breakdown.total - discountAmount + AGENT_APPLICATION_FEE + deliveryFee,
+    };
+  };
 
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
   const canProceedStep2 = Boolean(
@@ -1358,7 +1386,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Ketuk asuransi yang memenuhi syarat untuk lanjut ke survei foto.
+          Pilih asuransi yang memenuhi syarat untuk lanjut ke survei foto.
         </p>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
           <ShieldCheck size={12} /> Cek syarat otomatis
@@ -1701,27 +1729,29 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const { code, name } = productInfo(vehicleType, coverageType);
     const cat = vehicleType === 'CAR' ? getVehicleCategory(sumInsured) : null;
 
-    const addonRows: { label: string; amount: number }[] = [
-      { label: 'Banjir / Bencana Alam', amount: breakdown.addonsDetail.flood },
-      { label: 'Gempa Bumi / Tsunami', amount: breakdown.addonsDetail.earthquake },
-      { label: 'Kerusuhan (SRCC)', amount: breakdown.addonsDetail.riot },
-      { label: 'TPL', amount: breakdown.addonsDetail.tpl },
-      { label: 'PA Pengemudi', amount: breakdown.addonsDetail.paDriver },
-      { label: `PA Penumpang (${addons.paPassengerSeats} kursi)`, amount: breakdown.addonsDetail.paPassenger },
-    ].filter((r) => r.amount > 0);
-
-    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-      ?? productConfig?.base_commission_rate ?? 0.10);
-    const configuredMaxDisc = selectedInsurerProduct?.max_discount_rate
-      ?? productConfig?.max_discount_rate ?? 0;
-    const maxDisc = Math.max(0, Math.min(configuredMaxDisc, baseCommRate));
-    const cappedDisc = Math.min(discountRate, maxDisc);
-    const effectiveComm = Math.max(0, baseCommRate - cappedDisc);
-    const discountAmt = Math.round(breakdown.total * cappedDisc);
-    const netPrem = breakdown.total - discountAmt;
-    const commAmt = Math.round(breakdown.total * effectiveComm);
+    const priced = agentPricing(breakdown);
+    const maxDisc = priced.maxDiscount;
+    const discountAmt = priced.discountAmount;
+    const commAmt = Math.round(breakdown.total * priced.effectiveCommRate);
     const coins = Math.floor(breakdown.total * tierCoinRate / 1000);
-    const grandTotal = breakdown.total + 26000 + deliveryFee;
+    const grandTotal = priced.payable;
+    const premiumLines = buildPremiumLines({
+      sumInsured,
+      coverage: coverageType,
+      baseRate: breakdown.rate,
+      basePremium: breakdown.basePremium - breakdown.loadingAmount,
+      loadingPct: breakdown.loadingPct,
+      loadingAmount: breakdown.loadingAmount,
+      addonsDetail: breakdown.addonsDetail,
+      tplLimit: addons.tplLimit,
+      paPassengerSeats: addons.paPassengerSeats,
+      adminFee: breakdown.adminFee,
+      stampDuty: breakdown.stampDuty,
+      applicationFee: AGENT_APPLICATION_FEE,
+      deliveryFee,
+      discountAmount: discountAmt,
+      discountRate: priced.discountRateApplied,
+    }).lines;
 
     return (
       <div className="space-y-4">
@@ -1843,14 +1873,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-2xs font-bold text-slate-400">
-                Total Premi ({todayISO} s/d {oneYearLater})
+                Total bayar ({todayISO} s/d {oneYearLater})
               </p>
               <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
               </p>
-              {discountRate > 0 && (
+              {discountAmt > 0 && (
                 <p className="text-2xs text-brand-700 dark:text-brand-300 font-bold">
-                  Net Premi Klien: {formatIDR(netPrem)} (Diskon {(discountRate * 100).toFixed(1)}%)
+                  Sudah dipotong diskon {(priced.discountRateApplied * 100).toFixed(1)}% ({formatIDR(discountAmt)})
                 </p>
               )}
             </div>
@@ -1922,7 +1952,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
             <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
               <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                Komisi {(Math.round(effectiveComm * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+                Komisi {(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
               </p>
               <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
             </div>
@@ -1985,46 +2015,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* Collapsible full fee breakdown & discount policy note */}
         <StepInfoDrawer
-          title="Rincian Biaya & Kebijakan Diskon"
-          summary={`Premi dasar ${formatIDR(breakdown.basePremium - breakdown.loadingAmount)}${breakdown.loadingAmount > 0 ? ` + loading ${breakdown.loadingPct}%` : ''} + biaya polis`}
+          title="Rincian premi & diskon"
+          summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
         >
-          <div className="divide-y divide-slate-100 dark:divide-white/10 text-xs">
-            {/* v2.19.0 — premi dasar tarif OJK dan loading usia ditampilkan terpisah
-                supaya setiap baris tetap menjumlah ke Total Premi. */}
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Premi Dasar (tarif OJK)</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium - breakdown.loadingAmount)}</span>
-            </div>
-            {breakdown.loadingAmount > 0 && (
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Loading usia kendaraan {breakdown.loadingPct}%</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.loadingAmount)}</span>
-              </div>
-            )}
-            {addonRows.map((row) => (
-              <div key={row.label} className="flex justify-between py-1.5">
-                <span className="text-slate-500">{row.label}</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(row.amount)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Biaya Admin + Materai + Aplikasi</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {formatIDR(breakdown.adminFee + breakdown.stampDuty + 6000)}
-              </span>
-            </div>
-            {deliveryFee > 0 && (
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Biaya Kirim Polis</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(deliveryFee)}</span>
-              </div>
-            )}
-          </div>
-          {/* Diskon klien: gateway menolak discount_rate tanpa kode promo tervalidasi */}
+          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
+              dan jumlahnya sama dengan Total Premi di atas. */}
+          <PremiumLinesList lines={premiumLines} total={grandTotal} />
+          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
           <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-500">
             {maxDisc > 0
-              ? `Plafon diskon hingga ${(maxDisc * 100).toFixed(0)}% berlaku lewat kode promo resmi SurePath.`
-              : 'Produk ini tidak mendukung diskon.'}
+              ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
+              : 'Produk ini belum bisa diberi diskon.'}
           </p>
         </StepInfoDrawer>
       </div>
@@ -2047,7 +2048,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       client_email: clientEmail,
       client_phone: clientPhone || undefined,
       product_name: productName,
-      total_premium: breakdown.total + 26000 + deliveryFee,
+      total_premium: agentPricing(breakdown).payable,
     });
     setPayLoading(false);
     const safeInvoice = safeAgentUrl(result?.invoice_url);
@@ -2062,7 +2063,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const buildPaymentShareWaUrl = () => {
     const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
     const breakdown = liveBreakdown;
-    const totalStr = breakdown ? formatIDR(breakdown.total + 26000 + deliveryFee) : '';
+    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
     const msg = encodeURIComponent(
       `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${invoiceUrl}\n\nTerima kasih.`
     );
@@ -2192,7 +2193,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     },
     4: {
       title: 'Nasabah & Ringkasan',
-      subtitle: 'Ketik data pemegang polis atau ketuk kontak CRM — nasabah baru tersimpan otomatis.',
+      subtitle: 'Ketik data pemegang polis atau pilih kontak CRM — nasabah baru tersimpan otomatis.',
       nextLabel: 'Ajukan & Lanjut Bayar',
       canNext: canProceedStep4 && identityComplete,
     },
@@ -2247,7 +2248,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? liveBreakdown.total + 26000 + deliveryFee : liveBreakdown.total)
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : liveBreakdown.total)
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
