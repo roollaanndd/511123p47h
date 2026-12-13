@@ -55,8 +55,9 @@ export function getInsurerQuoteDiscountCapPercent(config: InsurerQuotePricingCon
  *  - insurer policy cost / stamp duty REPLACE the OJK default admin fee and
  *    stamp duty when configured (applyInsurerFees), so the quote never shows
  *    two stamp duties;
- *  - the commission-funded discount applies to premium + policy cost + stamp
- *    duty, exactly like the agent purchase wizard and the server.
+ *  - v2.29.0: the commission-funded discount applies to the premium only
+ *    (base + extensions), the same base the server uses for commission and
+ *    coins; policy cost and stamp duty are never discounted.
  */
 export function calculateInsurerQuotePricing(
   breakdown: VehiclePremiumInput,
@@ -74,7 +75,7 @@ export function calculateInsurerQuotePricing(
   const requestedRate = Math.min(25, Math.max(0, finiteNonNegative(requestedDiscountPercent))) / 100;
   const discountRate = Math.min(requestedRate, discountCapRate);
   const grossPremium = withFees.total;
-  const discountAmount = Math.round(grossPremium * discountRate);
+  const discountAmount = Math.round(tariffPremium * discountRate);
 
   return {
     tariffPremium,
