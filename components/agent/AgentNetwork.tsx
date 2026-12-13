@@ -301,7 +301,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             </p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="ag-stagger space-y-2">
             {downlines.map(dl => {
               const l1Orders  = agentOrders(dl.id);
               const l1GWP     = agentGWPMonth(dl.id);
@@ -408,7 +408,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             <p className="text-xs text-ds-ink3">{t('No override commissions yet', 'Belum ada komisi override')}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="ag-stagger space-y-2">
             {overrideTxns.slice(0, 15).map(tx => (
               <div
                 key={tx.id}

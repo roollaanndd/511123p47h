@@ -7,7 +7,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, AgCountUp, type AgTabOption } from './ui/kit';
 import { AgArt } from './ui/art';
 
 interface Props {
@@ -154,7 +154,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         <div className="relative z-10 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-            <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">{formatIDR(totalEarned)}</p>
+            <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1"><AgCountUp value={totalEarned} format={formatIDR} /></p>
           </div>
           <AgArt name="hero-wallet" width={104} className="shrink-0 -mb-2 -mr-1" />
         </div>
@@ -165,11 +165,11 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
               <Clock size={12} className="text-amber-600 dark:text-amber-300" />
               <p className="text-amber-700 dark:text-amber-200 text-2xs font-bold">{t('Pending', 'Menunggu')}</p>
             </div>
-            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white">{formatIDR(totalPending)}</p>
+            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white"><AgCountUp value={totalPending} format={formatIDR} /></p>
           </div>
           <div className="ag-hero__glass rounded-2xl px-4 py-3">
             <p className="text-slate-500 dark:text-slate-400 text-2xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
-            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white">{formatIDR(totalWithdrawn)}</p>
+            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white"><AgCountUp value={totalWithdrawn} format={formatIDR} /></p>
           </div>
         </div>
 
@@ -184,7 +184,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       </div>
 
       {/* Commission Simulator — motivation that is measurable */}
-      <div className="mx-4 mt-5 ag-glass rounded-[20px] p-4">
+      <div className="ag-rise mx-4 mt-5 ag-glass rounded-[20px] p-4" style={{ ['--i' as string]: 1 }}>
         <p className="text-[0.9375rem] font-bold text-ds-ink">{t('Commission Simulator', 'Simulator Komisi')}</p>
         <p className="text-ds-ink3 text-2xs mt-1 mb-3">
           {histRate !== null
@@ -224,7 +224,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       </div>
 
       {/* Coins Balance Card */}
-      <div className="mx-4 mt-5 ag-glass rounded-[20px] p-4">
+      <div className="ag-rise mx-4 mt-5 ag-glass rounded-[20px] p-4" style={{ ['--i' as string]: 2 }}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <AgTile icon="coin" size={36} iconSize={20} tone="sun" />
@@ -243,7 +243,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       </div>
 
       {/* Month Stats */}
-      <div className="grid grid-cols-2 gap-3 mx-4 mt-5">
+      <div className="ag-rise grid grid-cols-2 gap-3 mx-4 mt-5" style={{ ['--i' as string]: 3 }}>
         <div className="ag-glass rounded-[20px] p-4">
           <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('This Month', 'Bulan Ini')}</p>
           <p className="ag-num font-bold text-lg tracking-tight text-ds-ink">{formatIDR(thisMonth)}</p>
@@ -290,7 +290,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
       {/* By Product View */}
       {activeTab === 'byproduct' && (
-        <div className="space-y-2 px-4 mt-2">
+        <div className="ag-stagger space-y-2 px-4 mt-2">
           {byProduct.map(({ type, count, total, pending: pend }) => {
             const Icon = productIcons[type] ?? moduleIcon('product');
             const colorClass = productColors[type] ?? 'bg-ds-card2 text-ds-ink3';
@@ -315,7 +315,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
       {/* Coin Ledger View */}
       {activeTab === 'coins' && (
-        <div className="space-y-2 px-4 mt-2">
+        <div className="ag-stagger space-y-2 px-4 mt-2">
           {coinLedger.length === 0 ? (
             <AgEmpty icon="spark" title={t('No coin history yet', 'Belum ada riwayat koin')} body={t('Earn coins when policies are issued.', 'Dapatkan koin saat polis diterbitkan.')} />
           ) : (
@@ -343,7 +343,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
       {/* List View */}
       {activeTab !== 'byproduct' && activeTab !== 'coins' && (
-        <div className="space-y-2 px-4 mt-2">
+        <div className="ag-stagger space-y-2 px-4 mt-2">
           {loading ? (
             Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="ag-glass rounded-2xl p-4 h-16 ag-skel" />

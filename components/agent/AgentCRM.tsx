@@ -242,7 +242,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
       </div>
 
       {/* Client List */}
-      <div className="px-4 pt-4 pb-3 space-y-3">
+      <div className="ag-stagger px-4 pt-4 pb-3 space-y-3">
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="sp-glass rounded-2xl p-4 animate-pulse h-20" />

@@ -429,9 +429,31 @@
   outline-offset: 2px;
 }
 
+/* v2.24.1 Daftar muncul berurutan: anak langsung naik 8px + fade (token §6),
+ * jeda 40ms per baris dan berhenti di baris ke-8 supaya daftar panjang tidak
+ * terasa lambat. Hanya transform + opacity (§12 #8). */
+.ag-stagger > :not(.animate-pulse):not(.ag-skel) { animation: ag-rise var(--spc-dur-slow) var(--spc-ease) both; }
+.ag-stagger > :nth-child(2) { animation-delay: 40ms; }
+.ag-stagger > :nth-child(3) { animation-delay: 80ms; }
+.ag-stagger > :nth-child(4) { animation-delay: 120ms; }
+.ag-stagger > :nth-child(5) { animation-delay: 160ms; }
+.ag-stagger > :nth-child(6) { animation-delay: 200ms; }
+.ag-stagger > :nth-child(7) { animation-delay: 240ms; }
+.ag-stagger > :nth-child(n+8) { animation-delay: 280ms; }
+@keyframes ag-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Cincin target: terisi dari nol saat layar dibuka, lalu bergeser halus. */
+.ag-ring-progress {
+  animation: ag-ring-fill 900ms var(--spc-ease) backwards;
+  transition: stroke-dashoffset var(--spc-dur-slow) var(--spc-ease);
+}
+@keyframes ag-ring-fill { from { stroke-dashoffset: var(--ring-circ); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .ag-screen, .ag-rise, .ag-badge, .ag-skel, .ag-shake,
+  /* §6: dengan reduced-motion hanya opacity yang berubah. */
+  .ag-screen, .ag-rise, .ag-stagger > :not(.animate-pulse):not(.ag-skel) { animation: ag-fade var(--spc-dur) linear both !important; animation-delay: 0ms !important; }
+  .ag-badge, .ag-skel, .ag-shake, .ag-ring-progress,
   .ag-ripple.is-rippling::after { animation: none !important; }
+  .ag-ring-progress { transition: none !important; }
   .ag-press, .ag-glass--press, .ag-dock__create, .ag-tile { transition: none !important; }
   .ag-press:active, .ag-glass--press:active { transform: none !important; }
 }

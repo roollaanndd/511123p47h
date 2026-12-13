@@ -152,7 +152,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
           />
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="ag-stagger space-y-3">
           {endorsements.map((e) => (
             <div
               key={e.id}
