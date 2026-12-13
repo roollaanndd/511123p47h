@@ -302,7 +302,7 @@ export const FileUploadField: React.FC<{
               <Upload size={16} className="text-slate-400" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-slate-900 dark:text-white">Klik atau tarik file ke sini</p>
+              <p className="text-xs font-bold text-slate-900 dark:text-white">Pilih atau tarik file ke sini</p>
               {hint && <p className="text-2xs text-slate-500 dark:text-ds-ink3">{hint}</p>}
             </div>
           </>

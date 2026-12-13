@@ -196,7 +196,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
       <p className="text-2xs text-slate-500 leading-relaxed text-center">
         {t(
           'Download links are encrypted, signed URLs valid for 5 minutes. Click "Refresh Signed Links" to renew them.',
-          'Tautan unduh adalah URL terenkripsi bertanda tangan yang berlaku 5 menit. Klik "Perbarui Tautan" untuk memperbarui.',
+          'Tautan unduh adalah URL terenkripsi bertanda tangan yang berlaku 5 menit. Pilih "Perbarui Tautan" untuk memperbaruinya.',
         )}
       </p>
     </div>

@@ -1,5 +1,5 @@
 /**
- * Alamat layar Apps Mitra (v2.25.2).
+ * Alamat layar Apps Mitra (v2.27.1).
  *
  * Apps Mitra dilayani dari satu shell (`/agapps` → agent.html), dan alur login
  * di App.tsx membandingkan alamat itu persis. Supaya setiap layar tetap punya

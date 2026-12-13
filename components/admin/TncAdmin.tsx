@@ -153,7 +153,7 @@ const TncAdmin: React.FC = () => {
       </div>
 
       {!form ? (
-        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada dokumen. Klik "+ Versi Baru".</div>
+        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada dokumen. Pilih "+ Versi Baru" untuk mulai.</div>
       ) : (
         <>
           <div className="flex items-center gap-2 flex-wrap">
