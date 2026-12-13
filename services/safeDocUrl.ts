@@ -3,7 +3,7 @@
 // URL storage yang dikenal, jadi nilai dari database atau gateway tidak boleh
 // langsung masuk ke DOM tanpa dicek skemanya (CodeQL js/xss-through-dom).
 
-const SAFE_RASTER_DATA_URI = /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+const SAFE_RASTER_DATA_URI = /^data:image\/(png|jpe?g|webp|gif);base64,([a-z0-9+/=\s]+)$/i;
 
 function isLocalHost(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1';
@@ -23,15 +23,21 @@ export function safeDocumentHref(raw: string | null | undefined, origin = curren
   } catch {
     return null;
   }
-  if (parsed.protocol === 'https:') return parsed.href;
-  if (parsed.protocol === 'http:' && (isLocalHost(parsed.hostname) || parsed.origin === origin)) return parsed.href;
-  if (parsed.protocol === 'blob:' && trimmed.startsWith(`blob:${origin}/`)) return trimmed;
+  // Hasil selalu disusun ulang dengan awalan skema yang tetap, jadi nilai
+  // masukan tidak pernah menentukan skema URL yang dipakai browser.
+  const rest = parsed.href.slice(parsed.protocol.length);
+  if (parsed.protocol === 'https:') return 'https:' + rest;
+  if (parsed.protocol === 'http:' && (isLocalHost(parsed.hostname) || parsed.origin === origin)) return 'http:' + rest;
+  if (parsed.protocol === 'blob:' && trimmed.startsWith(`blob:${origin}/`)) {
+    return 'blob:' + trimmed.slice('blob:'.length);
+  }
   return null;
 }
 
 /** Seperti safeDocumentHref, ditambah data URI gambar raster untuk <img src>. */
 export function safeDocumentImageSrc(raw: string | null | undefined, origin = currentOrigin()): string | null {
-  if (typeof raw === 'string' && SAFE_RASTER_DATA_URI.test(raw.trim())) return raw.trim();
+  const data = typeof raw === 'string' ? SAFE_RASTER_DATA_URI.exec(raw.trim()) : null;
+  if (data) return 'data:image/' + data[1].toLowerCase() + ';base64,' + data[2].replace(/\s+/g, '');
   return safeDocumentHref(raw, origin);
 }
 
