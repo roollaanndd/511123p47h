@@ -5,11 +5,13 @@ const { verifyOtp } = vi.hoisted(() => ({ verifyOtp: vi.fn() }));
 vi.mock('../db', () => ({ supabase: { auth: { verifyOtp } } }));
 
 import {
-  emailCodeErrorMessage, isEmailCodeShape, normalizeEmailCode, verifyEmailCode,
+  EMAIL_CODE_LENGTH, MAX_WRONG_EMAIL_CODES, emailCodeErrorMessage, emailCodeFailureKind,
+  isEmailCodeShape, normalizeEmailCode, verifyEmailCode,
 } from '../emailCode';
 
 describe('emailCode', () => {
-  beforeEach(() => verifyOtp.mockReset());
+  // Blok kurung kurawal: nilai kembalian beforeEach dipanggil vitest sebagai teardown.
+  beforeEach(() => { verifyOtp.mockReset(); });
 
   it('hanya menyimpan angka, maksimal 10', () => {
     expect(normalizeEmailCode(' 48 29-15 ')).toBe('482915');
@@ -43,6 +45,21 @@ describe('emailCode', () => {
   it('gagal bila server tidak mengembalikan sesi', async () => {
     verifyOtp.mockResolvedValue({ data: { session: null }, error: { message: 'Token has expired or is invalid' } });
     const res = await verifyEmailCode('a@b.co', '482915', 'signup');
-    expect(res).toEqual({ ok: false, error: expect.stringMatching(/kedaluwarsa/) });
+    expect(res).toEqual({ ok: false, kind: 'wrong', error: expect.stringMatching(/kedaluwarsa/) });
+  });
+
+  it('v2.25.0: hanya kode salah yang dihitung ke batas, bukan koneksi atau batas server', () => {
+    expect(EMAIL_CODE_LENGTH).toBe(6);
+    expect(MAX_WRONG_EMAIL_CODES).toBe(5);
+    expect(emailCodeFailureKind({ message: 'Token has expired or is invalid', status: 403 })).toBe('wrong');
+    expect(emailCodeFailureKind({ status: 429 })).toBe('rate');
+    expect(emailCodeFailureKind(new TypeError('Failed to fetch'))).toBe('network');
+    expect(emailCodeErrorMessage(new TypeError('Failed to fetch'))).toMatch(/Koneksi bermasalah/);
+  });
+
+  it('v2.25.0: galat jaringan dari verifyOtp diberi jenis network', async () => {
+    verifyOtp.mockRejectedValue(new TypeError('Failed to fetch'));
+    const res = await verifyEmailCode('a@b.co', '482915', 'signup');
+    expect(res).toEqual({ ok: false, kind: 'network', error: expect.stringMatching(/Koneksi/) });
   });
 });

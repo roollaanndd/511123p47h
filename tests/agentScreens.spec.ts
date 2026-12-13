@@ -172,7 +172,7 @@ for (const vp of [
       expect(errors, errors.join('\n')).toEqual([]);
     });
 
-    // v2.24.1 — setiap layar punya alamat; kembali di browser berpindah layar.
+    // v2.25.1 — setiap layar punya alamat; kembali di browser berpindah layar.
     test(`alamat layar dan tombol kembali (${vp.name})`, async ({ page }) => {
       test.setTimeout(90_000);
       await installMocks(page);

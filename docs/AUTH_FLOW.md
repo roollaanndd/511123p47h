@@ -104,6 +104,17 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
   `B2BLogin.tsx`.
 - Kode `recovery` selalu berakhir di form kata sandi baru: AuthGate lewat mode
   `RESET_PASSWORD`, Admin dan B2B lewat `/?reset=1`.
+- v2.25.0: kode 6 digit diisi di `components/shared/CodeDigits.tsx` dan langsung
+  diverifikasi saat lengkap. Maksimal 5 kode salah per email (`MAX_WRONG_EMAIL_CODES`),
+  lalu pengguna harus kirim ulang. GoTrue sendiri juga membatasi verifikasi OTP.
+- v2.25.0 reset kata sandi (`services/passwordRecovery.ts`): `readRecoveryUrl` membaca
+  `?reset=1`, `#type=recovery`, dan `#error_code=otp_expired`. Tautan kedaluwarsa atau
+  sudah dipakai membuka form "Lupa kata sandi" dengan pesan, bukan layar kosong.
+  Form kata sandi baru menampilkan email akun, kolom ulangi, dan syarat minimal 8
+  karakter berisi huruf dan angka. Setelah `updateUser` berhasil: `signOut({scope:'others'})`,
+  hapus `?reset=1`, lalu `resolveAndLogin` mengarahkan ke aplikasi sesuai role.
+- Pengaturan Supabase yang diandalkan (tidak diubah dari kode): Email OTP Length = 6,
+  dan Redirect URLs berisi `https://myinsurepath.com?reset=1`.
 
 ### 6. Login Admin (`components/admin/AdminLogin.tsx`)
 - Supabase Auth dulu, fallback legacy IndexedDB (`db.users`) untuk akun lama.

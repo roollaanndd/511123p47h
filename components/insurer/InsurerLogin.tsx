@@ -17,6 +17,7 @@ import { ArrowRight, AlertCircle, ShieldCheck, Clock, Mail, FileCheck2, KeyRound
 import { submitContactLead } from '../../services/website';
 import { getInsurerDashboard, requestInsurerLoginCode, verifyInsurerLoginCode } from '../../services/insurerService';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
+import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
 import { SurePathLogo } from '../Navbar';
 
 interface InsurerLoginProps {
@@ -44,7 +45,8 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<CodeDigitsHandle>(null);
+  const [codeErrorKey, setCodeErrorKey] = useState(0);
   // Formulir "Minta akses" (v2.18.6).
   const [access, setAccess] = useState({ company: '', name: '', phone: '' });
 
@@ -106,8 +108,8 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
       await finish(sessionToken);
     } catch (err) {
       setError((err as Error)?.message || 'Kode salah atau sudah kedaluwarsa.');
-      setCode('');
-      codeRef.current?.focus();
+      setCodeErrorKey(k => k + 1);
+      window.setTimeout(() => { setCode(''); codeRef.current?.focus(); }, 380);
     } finally {
       setLoading(false);
     }
@@ -229,23 +231,22 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
                 Minta akses
               </button>
             </p>
-            <input
+            <CodeDigits
               ref={codeRef}
               id="insurer-code"
-              aria-label="Kode 6 digit"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
+              label="Kode 6 digit"
               value={code}
-              onChange={e => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+              onChange={v => {
                 setCode(v);
+                if (error && v.length > 0) setError(null);
                 if (v.length === 6 && !loading) void verifyCode(v);
               }}
-              placeholder="••••••"
-              className={`${LOGIN_INPUT_CLS} h-14 text-center text-2xl font-semibold tracking-[0.5em] tabular-nums`}
+              length={6}
+              invalid={!!error}
+              errorKey={codeErrorKey}
               disabled={loading}
+              oneTimeCode
+              tone="login"
             />
             <button
               type="submit"

@@ -75,3 +75,17 @@ Saat logout, seluruh state PIN akun tersebut dihapus.
   fitur lupa PIN. Tanpa itu, `request_pin_reset` menolak dengan 503.
 - Token Supabase/GitHub hanya lewat GitHub Secrets — tidak pernah ditulis ke
   berkas repo.
+
+## Tampilan (v2.25.0)
+
+- `components/agent/AgentPinGate.tsx` memakai `CodeDigits` (6 kotak) dan `PinKeypad`.
+  Begitu digit ke-6 diisi, PIN langsung dikirim ke `verify_pin` / `set_pin` /
+  `reset_pin` tanpa tombol.
+- PIN salah: pesan dari gateway ("PIN salah. Sisa N percobaan."), kotak bergetar,
+  lalu kosong. Status 423 atau `locked_until` menampilkan hitung mundur dan
+  menonaktifkan keypad; jalan keluarnya "Reset PIN lewat email".
+- Setup menolak PIN lemah (`isWeakPin`) sebelum dikirim.
+- `services/db.ts` meneruskan field tambahan dari body error (`remaining`,
+  `locked_until`) dan hanya mengulang 401 yang berarti sesi ditolak
+  (`isSessionRejection`), jadi satu PIN salah tidak lagi terhitung dua kali.
+
