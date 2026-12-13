@@ -171,5 +171,28 @@ for (const vp of [
       }
       expect(errors, errors.join('\n')).toEqual([]);
     });
+
+    // v2.24.1 — setiap layar punya alamat; kembali di browser berpindah layar.
+    test(`alamat layar dan tombol kembali (${vp.name})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await installMocks(page);
+      await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+      const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+      await expect(dock.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+      const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
+      if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
+      await dock.getByText('Polis', { exact: true }).click();
+      await expect(page).toHaveURL(/\/agapps#polis$/);
+      await dock.getByText('Profil', { exact: true }).click();
+      await expect(page).toHaveURL(/\/agapps#profil$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/agapps#polis$/);
+      await expect(page.locator('[data-screen="policy"]').first()).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/agapps$/);
+      await expect(page.locator('[data-screen="home"]').first()).toBeVisible();
+      await page.goto('/agapps#komisi', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-screen="commission"]').first()).toBeVisible({ timeout: 25_000 });
+    });
   });
 }

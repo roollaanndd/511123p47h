@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.24.1 - 2026-12-14
+
+### Apps Mitra: ikon, gerak dan alamat layar
+
+- **Ikon Jalur baru**: koin (Komisi) dan medali (Peringkat, tingkat di Profil). Set ikon emas lama `AgentIcons.tsx` dihapus; semua ikon mitra kini satu keluarga `AgIcon` dengan garis 1.75 sesuai panduan.
+- **Emoji diganti ikon**: medali peringkat 1 sampai 3 (emas, perak, perunggu) dan lencana tingkat di Peringkat dan Profil.
+- **Gerak**: daftar Komisi, Klien, Klaim, Jaringan, Endorsemen dan Peringkat muncul berurutan; angka utama Komisi dan Peringkat menghitung naik; cincin target Peringkat terisi saat dibuka. `transition-all` diganti `transition` di 22 tempat. Dengan reduced-motion, layar dan daftar hanya memudar.
+- **Mode gelap**: jalur cincin target Peringkat tidak lagi abu terang di latar gelap.
+- **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
+- **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
+
 ## v2.24.0 - 2026-12-14
 
 ### Verifikasi AI untuk foto survei mobil
