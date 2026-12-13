@@ -103,7 +103,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           return;
         }
         if (!result.data?.user) {
-          setError(t('Google login failed. Please try again.', 'Login Google gagal. Coba lagi.'));
+          setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
           return;
         }
         setLoading(true);
@@ -112,7 +112,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         await resolveAndLogin(result.data.user);
       },
       onError: (err) => {
-        setError(err.message || t('Google login failed. Please try again.', 'Login Google gagal. Coba lagi.'));
+        setError(err.message || t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
       },
     }, {
       text: mode === 'REGISTER' ? 'signup' : 'continue_with',

@@ -11,6 +11,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { canUseEmailIdentity } from '../_shared/identity.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
 import { turnDisclaimer } from '../pathy-agent/disclaimers.ts';
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
     .select('id,name,role,phone,agent_code')
     .eq('id', authId)
     .maybeSingle();
-  if (!spUser && email) {
+  if (!spUser && email && canUseEmailIdentity(userData.user.email_confirmed_at)) {
     ({ data: spUser } = await db
       .from('sp_users')
       .select('id,name,role,phone,agent_code')

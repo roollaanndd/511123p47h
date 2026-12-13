@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.28.1 - 2026-12-13
+## v2.28.2 - 2026-12-13
 
 ### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
 
@@ -9,6 +9,22 @@
 - **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
 - **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
 - **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.28.1 - 2026-12-13
+
+### Audit keamanan dan fungsi menyeluruh
+
+- **Celah identitas Pathy ditutup**: akun dengan email yang belum dikonfirmasi tidak bisa lagi dipetakan ke profil SurePath orang lain lewat email yang sama (`pathy-agent`, `pathy-agent-proxy`).
+- **Rekening pembayaran di penawaran**: nomor rekening pada quotation kini selalu rekening resmi PT. Ruang Proteksi Indonesia, apa pun yang dikirim klien (cegah penawaran dengan rekening palsu).
+- **Komisi**: admin tidak bisa lagi membuat komisi berstatus "Lunas" yang langsung masuk dompet tanpa pembayaran nasabah; komisi baru wajib terkait order milik agen tersebut.
+- **Kode promo**: kuota pemakaian kini benar-benar dihitung (dulu tak terbatas) dan diklaim atomik.
+- **Tukar koin**: hanya agen, dan saldo dicek serta dikurangi atomik sehingga koin tidak bisa ditukar dua kali.
+- **Webhook pembayaran DOKU**: jumlah bayar kosong atau tidak valid tidak lagi dianggap lunas.
+- **API mitra asuransi**: keputusan dan penerbitan polis hanya dari status yang sah (tidak bisa membalik polis yang sudah terbit).
+- **Lainnya**: perbandingan secret cron waktu-konstan; escape HTML di notifikasi Telegram; subjek dan tautan email ke insurer dibersihkan; AI review keuangan hanya untuk peran keuangan; pesan error database tidak lagi bocor ke klien; Google Analytics tidak lagi menerima email pengguna atau token di URL.
+- **Perbaikan fungsi**: admin Mitra B2B (blokir/aktifkan/hapus) selalu 404 kini jalan; tolak dan cairkan penarikan menampilkan error bila gagal (dulu tampil sukses) dan persetujuan meminta konfirmasi; tombol "Bayar Nanti" tidak bisa diklik dua kali; notifikasi renewal agen membuka layar polis (dulu kosong); teks error login Google tertukar bahasa.
+- **Database**: migrasi `20261217_audit_atomic_promo_coins.sql` (RPC `claim_promo_code`, `release_promo_code`, `redeem_agent_coins`; hapus policy insert klaim langsung dari klien).
+- **Perlu deploy edge function**: `data-gateway`, `pathy-agent`, `pathy-agent-proxy`, `quotations-gateway`, `doku-webhook`, `insurer-partner-api`, `daily-report`, `insurer-reminder-cron`, `notify-admin`, `ai-finance-review`, `send-insurer-email`.
 
 ## v2.28.0 - 2026-12-14
 

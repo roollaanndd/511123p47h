@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { sendCatalogEmail } from '../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
   // Fail closed if CRON_SECRET is missing or does not match the caller's secret.
   const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
   const providedSecret = req.headers.get('x-cron-secret') ?? '';
-  if (!cronSecret || providedSecret !== cronSecret) {
+  if (!cronSecret || !(await timingSafeEqualStr(providedSecret, cronSecret))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { ...CORS, 'Content-Type': 'application/json' },

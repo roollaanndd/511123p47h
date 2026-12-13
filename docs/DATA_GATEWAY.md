@@ -34,8 +34,8 @@ Origin yang diizinkan:
 | `update_my_profile` | Update field aman (name, phone, address, foto, KTP doc) |
 | `list_my_clients` | Klien milik agent sendiri |
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
-| `get_leaderboard` | Top 10 agent bulan ini |
-| `redeem_coins` | Tukar koin (cek saldo server-side) |
+| `get_leaderboard` | Top 10 agent bulan ini. v2.28.1: hanya AGENT dan admin (403 untuk peran lain) |
+| `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
 | `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
@@ -73,7 +73,7 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 ### E-Quotation (v1.51.0 — runtime kanonik: edge function `quotations-gateway`)
 | Action | Fungsi |
 |---|---|
-| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate) |
+| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate). v2.28.1: rekening pembayaran di payload dipaksa ke rekening resmi SurePath (atau placeholder DOKU) untuk semua peran selain admin keuangan |
 | `get_public_quotation` (public) | Muat halaman `/q/{code}`; status jadi `EXPIRED` bila `valid_until` ATAU `link_expires_at` lewat |
 | `confirm_public_quotation` (public) | Konfirmasi intent nasabah; 410 bila link kedaluwarsa |
 
@@ -259,6 +259,8 @@ Kolom **angka produksi** (premi, komisi, status bayar) sengaja belum disajikan:
 | `EMAIL_NOT_CONFIRMED` (409) | `ensure_profile` | Profil lama dengan email ini ada, tetapi email login belum dikonfirmasi. Profil tidak diambil alih. Pencarian email kini tepat (`eq`), bukan `ilike`. |
 | `LEDGER_MISMATCH` (409) | `doku-disburse`, `xendit-disburse` | Penarikan tidak punya tepat satu debit dompet yang cocok, atau sudah dibalik. Tidak dicairkan. |
 | `REVERSAL_FAILED` (500) | `admin_reject_withdrawal` | Status REJECTED tercatat tetapi pengembalian saldo gagal; cek manual. |
+
+v2.28.1 (audit 13 Des 2026): `create_policy_order` mengklaim kuota kode promo secara atomik lewat RPC `claim_promo_code` sebelum insert (400 "Kuota kode promo sudah habis"), dan melepasnya lagi (`release_promo_code`) bila insert gagal; dulu `used_count` tidak pernah bertambah. `admin_create_commission` tidak lagi menerima status `PAID` (komisi langsung lunas lewat Komisi Manual dengan persetujuan Master Admin), wajib `order_id` milik agen tersebut, dan agen harus ber-peran AGENT. `admin_*_b2b_user` kini membaca kolom `role` (dulu selalu 404).
 
 Perubahan perilaku lain: `admin_update_user` hanya MASTER_ADMIN yang boleh mengubah akun ADMIN/MASTER_ADMIN atau memberi peran itu, dan tak seorang pun mengubah perannya sendiri. `admin_update_claim` status `PAID` khusus peran keuangan. `admin_approve_tier_request` untuk tier tanpa `requires_approval` khusus admin inti. `admin_reject_withdrawal` mengembalikan saldo hanya bila buku besar cocok (`reversed:false, ledger_issue` bila tidak). `pin_hash`/`pin_salt` tidak pernah dikirim ke klien. Batas laju per-IP memakai `cf-connecting-ip` / `x-real-ip`, bukan hop pertama `x-forwarded-for` yang bisa dipalsukan.
 

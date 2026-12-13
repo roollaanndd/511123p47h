@@ -88,7 +88,7 @@ const B2B_EDITABLE_FIELDS = [
 type B2BEditableField = (typeof B2B_EDITABLE_FIELDS)[number];
 
 const B2B_PROFILE_SELECT = [
-  'id', 'email', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
+  'id', 'email', 'role', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
   'company_npwp', 'company_address', 'pic_ktp', 'verified', 'b2b_deactivated_at',
   'b2b_deactivated_by', 'b2b_profile_version', 'created_at',
 ].join(', ');
@@ -473,7 +473,8 @@ export async function handleMitraAccountsAction(
         // Pengguna auth tanpa profil akan di-addBack ensure_profile sebagai
         // CUSTOMER — hapus agar tidak ada akun setengah jadi.
         await db.auth.admin.deleteUser(authUserId).catch(() => {});
-        return json({ error: profileErr?.message ?? 'Gagal membuat profil' }, 400);
+        if (profileErr) console.error('[data-gateway] mitra profile insert failed:', profileErr.message);
+        return json({ error: 'Gagal membuat profil' }, 400);
       }
 
       db.from('sp_admin_notifications').insert({
@@ -1215,7 +1216,7 @@ export async function handleMitraAccountsAction(
       const { error: uploadErr } = await db.storage
         .from('kyc-documents')
         .upload(path, bytes, { contentType: mime, upsert: false });
-      if (uploadErr) return json({ error: `Upload gagal: ${uploadErr.message}` }, 500);
+      if (uploadErr) { console.error('[data-gateway] kyc upload failed:', uploadErr.message); return json({ error: 'Upload gagal. Coba lagi.' }, 500); }
 
       // Merge entry baru ke kyc_docs jsonb. Dokumen lama dengan doc_type
       // yang sama di-overwrite — path lama tetap di bucket (bisa dibersihkan
@@ -1237,7 +1238,8 @@ export async function handleMitraAccountsAction(
       if (updErr) {
         // Rollback upload: hapus file yang baru saja tersimpan.
         await db.storage.from('kyc-documents').remove([path]).catch(() => {});
-        return json({ error: `Gagal menyimpan referensi: ${updErr.message}` }, 500);
+        console.error('[data-gateway] kyc reference update failed:', updErr.message);
+        return json({ error: 'Gagal menyimpan referensi dokumen.' }, 500);
       }
 
       return json({

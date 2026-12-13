@@ -110,6 +110,15 @@ Deno.serve(async (req) => {
     const external_id   = payload?.referenceNo ?? payload?.partnerReferenceNo ?? payload?.externalId;
     const status        = typeof payload?.status === 'string' ? payload.status.toUpperCase() : 'PENDING';
     const paidAmount    = payload?.paidAmount ?? payload?.amount ?? null;
+    // Audit 2026-12-13: DOKU SNAP sends amounts as { value: "10000.00", currency }.
+    // Number(object) is NaN and NaN never exceeded the mismatch tolerance, so an
+    // unreadable amount used to count as fully paid. Parse every shape, and
+    // treat anything unreadable as a mismatch for manual review.
+    const parsePaid = (v: unknown): number => {
+      const raw = v && typeof v === 'object' ? (v as Record<string, unknown>).value : v;
+      if (raw == null || raw === '') return NaN;
+      return Number(String(raw).replace(/,/g, ''));
+    };
     const paymentMethod = payload?.paymentMethod ?? payload?.paymentChannel ?? null;
     const paidAt        = payload?.paidAt ?? payload?.transactionDate ?? null;
 
@@ -164,8 +173,8 @@ Deno.serve(async (req) => {
         .single();
 
       const expectedAmount = Number(order?.total_premium ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
-      const amountMismatch = order && Math.abs(actualPaid - expectedAmount) > 100;
+      const actualPaid = parsePaid(paidAmount);
+      const amountMismatch = order && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for order ${payment.order_id}: expected ${expectedAmount}, paid ${actualPaid}`);
@@ -507,7 +516,7 @@ Deno.serve(async (req) => {
         .single();
 
       const expectedAmount = Number(batch?.total_amount ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
+      const actualPaid = parsePaid(paidAmount);
 
       if (batch?.status === 'CANCELLED') {
         await supabase.from('sp_admin_notifications').insert({
@@ -519,7 +528,7 @@ Deno.serve(async (req) => {
         });
         return new Response('ok', { status: 200, headers: CORS });
       }
-      const amountMismatch = batch && Math.abs(actualPaid - expectedAmount) > 100;
+      const amountMismatch = batch && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for batch ${payment.batch_id}: expected ${expectedAmount}, paid ${actualPaid}`);
