@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.30.2 - 2026-12-14
+
+### Hapus akun: foto dan dokumen pribadi ikut terhapus
+
+- **Berkasnya kini benar-benar dihapus**: sejak v2.28.0 persetujuan hapus akun baru mengosongkan tautan foto; berkasnya masih tersimpan, padahal halaman `/hapus-akun` menjanjikan foto dan dokumen ikut dihapus. Sekarang saat admin menyetujui, server menghapus foto profil, foto KTP mitra dan dokumen KYC milik akun itu dari penyimpanan (Supabase Storage dan Cloudflare R2), lalu baru menganonimkan profilnya.
+- **Aman diulang**: bila penghapusan berkas gagal, akun belum diproses, admin melihat pesan "Foto dan dokumen pengguna belum bisa dihapus" dan bisa mencoba lagi.
+- Hanya folder milik akun itu yang disentuh. Dokumen order, polis dan klaim tetap disimpan sebagai catatan transaksi.
+- Tidak ada tabel atau kolom database baru.
+
 ## v2.30.1 - 2026-12-13
 
 ### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
