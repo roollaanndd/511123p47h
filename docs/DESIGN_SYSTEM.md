@@ -137,6 +137,8 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 
 Pola navigasi seluler v2.9.32 (mengecil saat scroll, swipe, tahan untuk pintasan, push drawer) tetap berlaku.
 
+Sejak v2.30.0 setiap navigasi bawah memakai `useAutoHideNav` (`components/shared/nav/hooks.ts`) dan kelas `.nav-autohide` + `data-nav-hidden`: di bawah 1024 px menyingkir setelah gulir turun ±28 px, kembali saat gulir naik ±10 px, di puncak, di ujung halaman, saat pindah menu, dan saat tab mendapat fokus keyboard. Tidak menyingkir saat kolom isian fokus atau lembar menu terbuka. Indikator menu aktif adalah satu elemen bersama (`layoutId`) yang bergeser antar tab. Navigasi bawah baru wajib memakai keduanya, bukan logika scroll sendiri.
+
 ## 9. Pathy
 
 **Identitas:** orb **"Leaf"**, gradien conic dari hijau-hijau logo. Orb berputar pelan saat Pathy berpikir. Ini satu-satunya gradien di sistem, dan hanya boleh dipakai di permukaan Pathy.
