@@ -4,7 +4,6 @@
 // penilaian tampil sama di mana pun: status, skor dari 100, batas lulus, dan
 // setiap potongan poin dengan alasannya. Skornya dihitung server dari tabel
 // poin tetap (docs/SURVEY_PHOTO_SCORING.md); komponen ini hanya menampilkan.
-import React from 'react';
 import { AlertTriangle, CheckCircle2, CircleSlash, HelpCircle } from 'lucide-react';
 import {
   formatPoints,

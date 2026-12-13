@@ -51,7 +51,7 @@ function json(body: unknown, status: number, cors: Record<string, string>): Resp
 // ── Bytes ────────────────────────────────────────────────────────────────────
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -552,7 +552,8 @@ Deno.serve(async (req) => {
   }
 
   const stored = {
-    version: VERSION,
+    // `version` datang dari publicResult (versi tabel skor); ini versi format rekaman.
+    record_version: VERSION,
     checked_at: new Date().toISOString(),
     checked_by_role: caller.isAdmin ? 'ADMIN' : 'OWNER',
     ai_available: Boolean(providerCfg),
