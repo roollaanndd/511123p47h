@@ -1477,7 +1477,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
       // next successful OCR read auto-sends the price request (flowRef).
       cameraHintRef.current = 'STNK';
       flowRef.current = 'await-photo';
-      pushMessage('bot', t('Mantap. Langkah 2: foto STNK-nya ya.', 'Great. Step 2: photograph the registration.'), {
+      pushMessage('bot', t('Mantap. Sekarang foto STNK-nya ya.', 'Great. Now photograph the registration.'), {
         cards: [{ type: 'quote_flow', data: { step: 'foto' } }],
       });
       return;

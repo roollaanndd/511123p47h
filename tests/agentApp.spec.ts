@@ -342,7 +342,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     expect(errs, `error konsol saat membuka Pathy:\n${errs.join('\n')}`).toHaveLength(0);
   });
 
-  test('kutipan 3 ketukan: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
+  test('penawaran 3 langkah: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
     await installMocks(page);
     await page.route('**/functions/v1/pathy-agent*', route =>
       route.fulfill({
@@ -356,7 +356,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('button', { name: 'Pathy' }).first().click();
     await expect(page.getByRole('dialog', { name: 'Asisten Pathy' })).toBeVisible({ timeout: 15_000 });
 
-    // Ketukan 1: buka alur kutipan → pilih kartu produk.
+    // Langkah 1: buka alur kutipan → pilih kartu produk.
     await page.getByText('Buat kutipan', { exact: true }).first().click();
     await expect(page.getByText('pilih produknya', { exact: false })).toBeVisible({ timeout: 10_000 });
     // Dibatasi ke dalam dialog Pathy. Lokator ini sebelumnya mencari ke
@@ -368,11 +368,11 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('dialog', { name: 'Asisten Pathy' })
       .getByRole('button', { name: /Mobil/ }).click();
 
-    // Ketukan 2: kartu foto STNK dengan tombol kamera nyata.
-    await expect(page.getByText('Ketuk 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
+    // Langkah 2: kartu foto STNK dengan tombol kamera nyata.
+    await expect(page.getByText('Langkah 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: /Buka kamera/i })).toBeVisible();
 
-    await testInfo.attach('pathy-kutipan-3-ketukan.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('pathy-penawaran-3-langkah.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test('mitra tanpa PIN wajib membuat PIN 6 digit dulu', async ({ page }, testInfo) => {
