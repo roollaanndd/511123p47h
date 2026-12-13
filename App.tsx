@@ -181,7 +181,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
       const { setUserId, track } = await import('./services/analytics');
       setUserId(enrichedUser.id ?? enrichedUser.supabaseId ?? '', {
         role: enrichedUser.role,
-        email: enrichedUser.email,
       });
       track('login', { role: enrichedUser.role, method: enrichedUser.method ?? 'email' });
     } catch { /* analytics is non-blocking */ }

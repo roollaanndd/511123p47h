@@ -8,7 +8,7 @@
 // - Clickable completed step pills so users can jump back without losing state.
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 /**
  * Shimmer loading skeleton for card grids (insurer picker, AI scoring, order submit).

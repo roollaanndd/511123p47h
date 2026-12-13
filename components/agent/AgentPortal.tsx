@@ -410,6 +410,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     } else {
       setQuoteDeepLink({});
     }
+    // FIX audit 13 Des 2026: notifikasi renewal menautkan 'policies' (tidak ada
+    // case-nya → layar kosong). Petakan alias, dan tujuan tak dikenal → Beranda.
+    if (tab === 'policies') tab = 'policy';
+    if (!SCREEN_ORDER.includes(tab)) tab = 'home';
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
