@@ -22,6 +22,7 @@ import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
 import { readSurveyPhotoVerification, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { buildStoredOrderLines } from '../../services/premiumLines';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -384,16 +385,26 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 ['Jenis Pertanggungan', order.coverage_type],
                 ['Harga Pertanggungan', formatIDR(order.sum_insured)],
                 ['OJK Rate', order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-                ['Premi Dasar', formatIDR(order.base_premium)],
-                ['Premi Add-on', formatIDR(order.addon_premium)],
-                ['Biaya Admin', formatIDR(order.admin_fee)],
-                ['Bea Materai', formatIDR(order.stamp_duty)],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between text-xs">
                   <span className="text-ds-ink3 font-medium">{k}</span>
                   <span className="font-bold">{val}</span>
                 </div>
               ))}
+              {/* v2.26.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
+              <div className="border-t border-ds-border pt-2 space-y-2">
+                {buildStoredOrderLines(order).lines.map((line) => (
+                  <div key={line.key} className="flex justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-ds-ink3 font-medium">{line.label}</span>
+                      {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                    </div>
+                    <span className={`shrink-0 font-bold ${line.amount < 0 ? 'text-ds-green' : ''}`}>
+                      {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="border-t border-ds-border pt-2 flex justify-between">
                 <span className="text-xs font-black uppercase tracking-widest text-ds-ink2">Total Premi</span>
                 <span className="font-black text-ds-green">{formatIDR(order.total_premium)}</span>

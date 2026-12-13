@@ -387,7 +387,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                     ? t('Reading spreadsheet…', 'Membaca spreadsheet…')
                     : dragOver
                       ? t('Drop file to start mapping', 'Lepaskan file untuk mulai pemetaan')
-                      : t('Drag & drop or click to choose a file', 'Seret & lepas atau klik untuk pilih file')}
+                      : t('Drag & drop or click to choose a file', 'Seret & lepas, atau pilih file')}
                 </span>
                 <span className="text-2xs text-slate-500">.xlsx, .xls, .csv · {t('max 10 MB', 'maks. 10 MB')}</span>
                 <input

@@ -11,6 +11,7 @@ import {
 } from '../services/supabaseService';
 import { assessInsurerProduct, sortByEligibility } from '../services/purchaseEligibility';
 import { priceCustomerCarProduct, type CustomerCarPricing } from '../services/customerCarPricing';
+import { buildPremiumLines } from '../services/premiumLines';
 import { useMyTierCoinRate } from '../hooks/useMyTierCoinRate';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
 import UnderwritingProfileCard, {
@@ -387,7 +388,28 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
     const expansionTotal = priced.expansionTotal;
 
+    // v2.26.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
+    const premiumLines = buildPremiumLines({
+      sumInsured: vehicle.price,
+      coverage: calc.coverageType,
+      baseRate: calc.rate,
+      basePremium: priced.basicPremiumBeforeLoading,
+      loadingPct: priced.loadingPct,
+      loadingAmount: priced.loadingAmount,
+      addonsDetail: calc.addonsDetail,
+      tplLimit: coverage.tpl,
+      paPassengerSeats: coverage.paPassenger > 0 ? 4 : 0,
+      authorizedWorkshop: coverage.authorized,
+      adminFee,
+      stampDuty,
+      applicationFee: APPLICATION_FEE,
+      deliveryFee: POLICY_DELIVERY_FEE,
+      discountAmount,
+      discountRate: discountRateApplied,
+    }).lines;
+
     return {
+      premiumLines,
       baseRate: calc.rate * 100,           // percent (matches old getOJKRate output)
       // basicPremium sudah termasuk loading usia; nilai sebelum loading dan
       // besar loading-nya ikut dikirim supaya rincian bisa memisahkannya.
@@ -489,6 +511,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
+        // v2.26.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        application_fee: premiumBreakdown.applicationFee,
+        delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
         ojk_rate: premiumBreakdown.ojkRateDecimal,
         discount_rate: (premiumBreakdown.discountPercent || 0) / 100,
@@ -608,6 +634,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
+        // v2.26.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        application_fee: premiumBreakdown.applicationFee,
+        delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
         ojk_rate: premiumBreakdown.ojkRateDecimal,
         discount_rate: (premiumBreakdown.discountPercent || 0) / 100,

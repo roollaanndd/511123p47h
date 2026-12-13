@@ -181,7 +181,7 @@ const B2BFleetRateAdmin: React.FC = () => {
       </div>
 
       {!form ? (
-        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada rate set. Klik "+ Versi Baru".</div>
+        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada rate set. Pilih "+ Versi Baru" untuk mulai.</div>
       ) : (
         <>
           <div className="flex items-center gap-2 flex-wrap">

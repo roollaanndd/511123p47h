@@ -543,7 +543,7 @@ const PathyCardView: React.FC<{
     case 'quote_flow': {
       if (d.step === 'product') {
         return (
-          <CardShell title={t('Kutipan 3 ketukan', '3-tap quotation')}>
+          <CardShell title={t('Penawaran dalam 3 langkah', 'Quote in 3 steps')}>
             <p className="text-2xs text-slate-500 dark:text-slate-400">
               {t('Produk apa yang mau dikutip?', 'Which product shall we quote?')}
             </p>
@@ -564,7 +564,7 @@ const PathyCardView: React.FC<{
         );
       }
       return (
-        <CardShell title={t('Ketuk 2: foto STNK', 'Tap 2: photograph the registration')}>
+        <CardShell title={t('Langkah 2: foto STNK', 'Step 2: photograph the registration')}>
           <p className="text-2xs text-slate-500 dark:text-slate-400 leading-snug">
             {t('Seluruh kartu STNK masuk frame, cahaya cukup — hasil bacaannya akan kutinggalkan di chip di bawah untuk kamu periksa.', 'Fit the whole card in frame with good light — the read lands in a chip below for you to check.')}
           </p>
@@ -1465,7 +1465,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
   // the same gateway reads (counts and dates only — never a money table).
 
   const startQuoteFlow = useCallback(() => {
-    pushMessage('bot', t('Kutipan 3 ketukan — pilih produknya:', '3-tap quotation — pick the product:'), {
+    pushMessage('bot', t('Penawaran dalam 3 langkah. Pilih produknya:', 'Quote in 3 steps. Pick the product:'), {
       cards: [{ type: 'quote_flow', data: { step: 'product' } }],
     });
   }, [pushMessage, t]);
@@ -1477,7 +1477,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
       // next successful OCR read auto-sends the price request (flowRef).
       cameraHintRef.current = 'STNK';
       flowRef.current = 'await-photo';
-      pushMessage('bot', t('Mantap. Ketuk 2: repro STNK-nya ya.', 'Great. Tap 2: photograph the registration.'), {
+      pushMessage('bot', t('Mantap. Langkah 2: foto STNK-nya ya.', 'Great. Step 2: photograph the registration.'), {
         cards: [{ type: 'quote_flow', data: { step: 'foto' } }],
       });
       return;
@@ -1892,7 +1892,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
   // v2.10.0 — the opening action cards (PathyInsights). Same taps as the chips,
   // each with a line saying what Pathy will actually do, plus one role extra.
   const ACTION_COPY: Record<string, { icon: PathyInsightAction['icon']; id: string; en: string }> = {
-    quote3: { icon: 'quote', id: 'Penawaran resmi dari foto STNK, 3 ketukan.', en: 'An official quote from a registration photo, in 3 taps.' },
+    quote3: { icon: 'quote', id: 'Penawaran resmi dari foto STNK, cukup 3 langkah.', en: 'An official quote from a registration photo, in 3 steps.' },
     followup: { icon: 'chat', id: 'Draf pesan WhatsApp untuk klien, siap kirim.', en: 'A ready-to-send WhatsApp draft for a client.' },
     commission: { icon: 'commission', id: 'Perkiraan komisi dan saldo dompetmu.', en: 'Your commission forecast and wallet balance.' },
     status: { icon: 'policy', id: 'Semua polismu dan statusnya sekarang.', en: 'All your policies and where they stand.' },
@@ -2151,7 +2151,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
               agen melihat ketukan bertindak, nasabah melihat layanan. */}
           {conversationStarted && (
           <div className="relative flex-shrink-0 px-4 pb-2">
-            <p className="sr-only">{t('Ketukan Cepat', 'Quick Taps')}</p>
+            <p className="sr-only">{t('Pilihan cepat', 'Quick picks')}</p>
             <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4">
               {quickReplies.map(qr => (
                 <button

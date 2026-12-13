@@ -68,7 +68,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
           </div>
         ) : (
           <span className="text-2xs text-slate-400">
-            {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan atau ketuk bulan untuk melihat nominal detail.'}
+            {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan kursor atau pilih bulan untuk melihat nominal detail.'}
           </span>
         )}
         <span className="text-2xs font-bold text-slate-400 tabular-nums">

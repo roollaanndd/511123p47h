@@ -30,6 +30,8 @@ import AgentOrderStatus from './AgentOrderStatus';
 import LifeInsuranceWizard from './LifeInsuranceWizard';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
 import PAInsuranceWizard from '../PAInsuranceWizard';
 import MPARInsuranceWizard from '../MPARInsuranceWizard';
@@ -842,7 +844,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     insurer: {
       title: t('Select Insurance Partner', 'Pilih Perusahaan Asuransi'),
-      subtitle: t('Tap any active insurer card to continue directly to Vehicle Details.', 'Ketuk salah satu kartu asuransi untuk langsung lanjut ke Data Kendaraan.'),
+      subtitle: t('Tap any active insurer card to continue directly to Vehicle Details.', 'Pilih salah satu kartu asuransi untuk lanjut ke Data Kendaraan.'),
       nextLabel: t('Vehicle Details', 'Data Kendaraan'),
       canNext: Boolean(selectedInsurerId && selectedInsurer?.logo_url),
       onNext: () => setStep('inputs'),
@@ -860,7 +862,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     client: {
       title: t('Who Is This Quote For?', 'Penawaran Ini Untuk Siapa?'),
-      subtitle: t('Type customer name & phone or tap a CRM contact — new clients save automatically.', 'Ketik nama & HP atau ketuk kontak CRM — nasabah baru tersimpan otomatis.'),
+      subtitle: t('Type customer name & phone or tap a CRM contact — new clients save automatically.', 'Ketik nama & HP atau pilih kontak CRM — nasabah baru tersimpan otomatis.'),
       nextLabel: t('Review & Export', 'Lihat Penawaran'),
       canNext: canProceedClient && !addingClient,
       onNext: handleClientNext,
@@ -1172,7 +1174,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">{insurer.name}</span>
                           <span className="block text-[11px] text-slate-500 truncate">
-                            {hasOfficialLogo ? t('Tap to continue →', 'Ketuk untuk langsung lanjut →') : t('Logo missing', 'Logo belum siap')}
+                            {hasOfficialLogo ? t('Tap to continue →', 'Pilih untuk lanjut →') : t('Logo missing', 'Logo belum siap')}
                           </span>
                         </span>
                         {selected && <CheckCircle2 size={16} className="text-brand-500 shrink-0" />}
@@ -1655,12 +1657,26 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
               {vehiclePremiumBreakdown && insurerQuotePricing && (
                 <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between"><span>{t('Base tariff premium', 'Premi dasar')}</span><b>{formatIDR(vehiclePremiumBreakdown.basePremium)}</b></div>
-                    {vehiclePremiumBreakdown.addonPremium > 0 && <div className="flex justify-between"><span>{t('Coverage extensions', 'Perluasan jaminan')}</span><b>{formatIDR(vehiclePremiumBreakdown.addonPremium)}</b></div>}
-                    <div className="flex justify-between"><span>{t('Policy cost + stamp duty', 'Biaya polis & materai')}</span><b>{formatIDR(insurerQuotePricing.policyCost + insurerQuotePricing.insurerStampDuty)}</b></div>
-                    <div className="flex justify-between text-brand-700 dark:text-brand-300"><span>{t('Discount', 'Diskon')} ({(insurerQuotePricing.discountRate * 100).toFixed(2)}%)</span><b>−{formatIDR(insurerQuotePricing.discountAmount)}</b></div>
-                  </div>
+                  {/* v2.26.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+                  <PremiumLinesList
+                    lines={buildPremiumLines({
+                      sumInsured: carInputs.price,
+                      coverage: carInputs.coverage,
+                      baseRate: vehiclePremiumBreakdown.rate,
+                      basePremium: vehiclePremiumBreakdown.basePremium - vehiclePremiumBreakdown.loadingAmount,
+                      loadingPct: vehiclePremiumBreakdown.loadingPct,
+                      loadingAmount: vehiclePremiumBreakdown.loadingAmount,
+                      addonsDetail: vehiclePremiumBreakdown.addonsDetail,
+                      tplLimit: addons.tplLimit,
+                      paPassengerSeats: addons.paPassengerSeats,
+                      adminFee: insurerQuotePricing.policyCost,
+                      stampDuty: insurerQuotePricing.insurerStampDuty,
+                      discountAmount: insurerQuotePricing.discountAmount,
+                      discountRate: insurerQuotePricing.discountRate,
+                    }).lines}
+                    total={insurerQuotePricing.totalPremium}
+                    totalLabel={t('Total premium', 'Total premi')}
+                  />
                 </StepInfoDrawer>
               )}
 

@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Smartphone, Shield, AlertCircle, Palette, Zap, Layers, CheckCircle2, Plus, Calendar, BadgePercent, FileDown, Loader2 } from 'lucide-react';
 import { formatIDR } from './WizardUI';
+import type { PremiumLine } from '../../services/premiumLines';
 import ModuleIcon from '../shared/ModuleIcon';
 
 interface StepPreSummaryProps {
@@ -183,20 +184,10 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
         currentY += 8;
       };
 
-      addCostRow(premiumBreakdown?.loadingPct > 0 ? `Premi Dasar (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : "Premi Dasar", premiumBreakdown?.basicPremium || 0);
-      
-      const addOnVal = (premiumBreakdown?.totalPayable || 0) - (premiumBreakdown?.basicPremium || 0) + (premiumBreakdown?.discountAmount || 0) - (premiumBreakdown?.adminFee || 0) - (premiumBreakdown?.stampDuty || 0);
-      if (addOnVal > 0) {
-        addCostRow("Premi Perluasan (Add-ons)", addOnVal);
-      }
-
-      addCostRow("Biaya Administrasi & Polis", premiumBreakdown?.adminFee || 0);
-      addCostRow("Biaya Materai", premiumBreakdown?.stampDuty || 0);
-      addCostRow("Biaya Layanan", premiumBreakdown?.applicationFee || 6000);
-      addCostRow("Biaya Pengiriman Polis", premiumBreakdown?.policyDeliveryFee || 20000);
-
-      if (premiumBreakdown?.discountAmount > 0) {
-        addCostRow(`Diskon Spesial (${premiumBreakdown.discountPercent}%)`, premiumBreakdown.discountAmount, true);
+      // v2.26.0 — setiap komponen premi tercetak sebagai baris sendiri.
+      for (const line of (premiumBreakdown?.premiumLines ?? []) as PremiumLine[]) {
+        if (line.group === 'discount') addCostRow(line.label, -line.amount, true);
+        else addCostRow(line.label, line.amount);
       }
 
       currentY += 5;
@@ -344,32 +335,20 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
           </div>
 
           <div className="space-y-4">
-             <div className="flex justify-between items-center text-xs font-bold opacity-70">
-                <span>Harga Dasar Polis{premiumBreakdown?.loadingPct > 0 ? ` (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : ''}</span>
-                <span className="font-mono">{formatIDR(premiumBreakdown?.basicPremium || 0)}</span>
-             </div>
-             
-             {(premiumBreakdown?.expansions.length > 0 || premiumBreakdown?.tplPremium > 0) && (
-                <div className="space-y-2.5 pb-4 border-b border-white/10">
-                   <p className="text-[0.5rem] font-black uppercase text-emerald-500 tracking-widest">Tambahan Proteksi</p>
-                   {premiumBreakdown.expansions.map((exp: any, i: number) => (
-                      <div key={i} className="flex justify-between text-[0.65rem] opacity-60">
-                         <span>• {exp.name}</span>
-                         <span className="font-mono">{formatIDR(exp.val)}</span>
-                      </div>
-                   ))}
-                   {premiumBreakdown?.tplPremium > 0 && (
-                      <div className="flex justify-between text-[0.65rem] opacity-60">
-                         <span>• Tanggung Jawab Pihak Ke-3</span>
-                         <span className="font-mono">{formatIDR(premiumBreakdown.tplPremium)}</span>
-                      </div>
-                   )}
-                </div>
-             )}
-
-             <div className="flex justify-between text-xs font-bold opacity-70">
-                <span>Biaya Admin & Materai</span>
-                <span className="font-mono">{formatIDR((premiumBreakdown?.adminFee || 0) + (premiumBreakdown?.stampDuty || 0))}</span>
+             {/* v2.26.0 — rincian per baris: premi dasar, setiap perluasan, bengkel
+                 resmi, biaya polis, materai, biaya aplikasi dan ongkos kirim. */}
+             <div className="space-y-2.5 pb-4 border-b border-white/10">
+                {((premiumBreakdown?.premiumLines ?? []) as PremiumLine[])
+                  .filter((line) => line.group !== 'discount')
+                  .map((line) => (
+                    <div key={line.key} className="flex justify-between gap-4 text-xs">
+                       <div className="min-w-0">
+                          <p className="font-bold text-white/80">{line.label}</p>
+                          {line.note && <p className="text-[11px] text-white/50">{line.note}</p>}
+                       </div>
+                       <span className="font-mono shrink-0 text-white/80">{line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}</span>
+                    </div>
+                ))}
              </div>
 
              {/* PERHITUNGAN DISKON */}
@@ -408,7 +387,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
           <div className="space-y-1">
              <p className="text-[0.65rem] font-black text-amber-800 dark:text-amber-200 uppercase tracking-wider">Sedikit Lagi!</p>
              <p className="text-[0.6rem] font-medium text-amber-700/80 dark:text-amber-200/60 leading-relaxed uppercase">
-                Butuh penawaran saja? Ketuk <span className="font-black">Unduh Penawaran</span> di atas — tanpa survei foto.
+                Butuh penawaran saja? Pilih <span className="font-black">Unduh Penawaran</span> di atas — tanpa survei foto.
                 Untuk <span className="font-black">lanjut beli & terbitkan polis</span>, kita lakukan audit visual singkat dengan AI untuk memastikan kondisi mobilmu.
              </p>
           </div>
