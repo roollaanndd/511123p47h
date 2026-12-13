@@ -25,7 +25,7 @@ const FREE_VIEWPORT =
 const HTML_CLASS = 'sp-app-locked';
 
 /** Capacitor sets this global in the Android/iOS WebView build. */
-function isNativeShell(): boolean {
+export function isNativeShell(): boolean {
   if (typeof window === 'undefined') return false;
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   if (!cap) return false;

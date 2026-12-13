@@ -70,6 +70,7 @@ export const TAB_SLUGS: Record<string, string> = {
   pathy_logs: 'rekaman-pathy',
   email_crm: 'email',
   security: 'keamanan',
+  account_deletions: 'hapus-akun',
 };
 
 /** Alamat kanonik sebuah view. View tak dikenal jatuh ke /admin. */

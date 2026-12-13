@@ -49,6 +49,7 @@ const DocumentsAdminView = lazy(() => import('./DocumentsAdminView'));
 const TierPromoConfigAdmin = lazy(() => import('./TierPromoConfigAdmin'));
 const AdminWaCrmView = lazy(() => import('./AdminWaCrmView'));
 const AdminEmailCrmView = lazy(() => import('./AdminEmailCrmView'));
+const AccountDeletionQueue = lazy(() => import('./AccountDeletionQueue'));
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import { UserRole } from '../../types';
@@ -105,6 +106,7 @@ const formatRole = (role: string) =>
 const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
+  account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
   payments: 'Pembayaran premi via Xendit.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
@@ -806,6 +808,7 @@ const AdminPortal = ({
       // Pesanan Polis, lengkap dengan dokumen, pembayaran, dan riwayat.
       case 'approvals':        return <PolicyOrdersAdmin initialPending />;
       case 'user_mgmt':        return <UserManagementView />;
+      case 'account_deletions': return <AccountDeletionQueue />;
       case 'policy_orders':    return <PolicyOrdersAdmin />;
       case 'agents':           return <AgentManagementView />;
       case 'agent_agreements': return <AgentAgreementsAdmin />;

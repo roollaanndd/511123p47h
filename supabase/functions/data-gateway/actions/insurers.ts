@@ -1332,7 +1332,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           return { ...d, signed_url: signedUrl };
         }));
 
-        // v2.27.2: e-polis tersimpan sebagai URL objek di bucket privat, jadi
+        // v2.28.1: e-polis tersimpan sebagai URL objek di bucket privat, jadi
         // tautan mentahnya tidak bisa dibuka insurer (tanpa sesi Supabase).
         // Tandatangani di sini, hanya bila objeknya ada di folder order ini.
         let policySignedUrl: string | null = null;
@@ -1425,7 +1425,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (docUrl.protocol !== 'https:' || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
           return json({ error: 'policy_document_url must be an https URL inside the policy-documents bucket' }, 400);
         }
-        // v2.27.2: dokumen wajib ada di folder nomor order ini. Tanpa cek ini
+        // v2.28.1: dokumen wajib ada di folder nomor order ini. Tanpa cek ini
         // insurer bisa menautkan e-polis order lain ke order miliknya.
         {
           const objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? '');

@@ -53,6 +53,7 @@ import { handleWelcomeAction } from './actions/welcome.ts';
 import { handleEmailCrmAction } from './actions/emailCrm.ts';
 import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
 import { handleSignupEmailAction } from './actions/signupEmail.ts';
+import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
@@ -286,6 +287,19 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
+    // ── v2.28.0: akun yang meminta dihapus ─────────────────────────────────
+    // Begitu pengguna meminta hapus akun (actions/accountDeletion.ts), akun
+    // langsung nonaktif sampai admin memproses. Akun auth juga diblokir, tapi
+    // sesi yang sudah terbuka masih membawa token valid; gerbang ini yang
+    // menutupnya. Satu tempat, sama seperti gerbang B2B di atas.
+    if (!PUBLIC_ACTIONS.has(action) && caller.spUser?.deletion_requested_at) {
+      recordActivity(caller, 'DENIED', 403);
+      return json({
+        error: 'Akun ini sedang dalam proses penghapusan dan tidak bisa dipakai lagi.',
+        code: 'ACCOUNT_DELETION_PENDING',
+      }, 403);
+    }
+
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────
     //
     // SATU tempat, bukan puluhan penjaga tersebar di 103 action. Hanya enam
@@ -350,6 +364,7 @@ Deno.serve(async (req) => {
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
+      await handleAccountDeletionAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
       await handleContactLeadsAction(action, ctx) ??
       await handleMiscAction(action, ctx);

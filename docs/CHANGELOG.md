@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.27.2 - 2026-12-13
+## v2.28.1 - 2026-12-13
 
 ### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
 
@@ -9,6 +9,16 @@
 - **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
 - **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
 - **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.28.0 - 2026-12-14
+
+### Siap toko aplikasi, Fase A: hapus akun dan isi app toko
+
+- **Hapus akun dari dalam app**: di Profil Nasabah dan Profil Mitra ada "Hapus akun". Pengguna mengetik HAPUS untuk konfirmasi, boleh menulis alasan, lalu akun langsung nonaktif dan keluar. Halaman publik `/hapus-akun` menjelaskan caranya, data yang dihapus dan disimpan, serta tenggat 30 hari (syarat Google Play dan App Store).
+- **Admin › Pengguna & Akses › Hapus Akun**: antrean permintaan dengan tenggat, saldo dan penarikan mitra. Setujui menganonimkan nama, kontak, NIK, alamat, foto dan dokumen lalu menghapus akun login; catatan polis, klaim, pembayaran dan komisi tetap ada tanpa data pengenal. Mitra yang masih punya saldo komisi atau penarikan berjalan tidak bisa disetujui sampai uangnya selesai. Tolak wajib beralasan dan mengaktifkan akun kembali.
+- **App Android/iOS hanya berisi Nasabah dan Mitra**: dibuka langsung ke pilihan Nasabah atau Mitra (bukan website marketing). Admin, Operator, Marketing, B2B, Insurer dan Financing tetap di web; akun tim yang masuk lewat app diminta memakai versi web. Pembayaran, tautan penawaran QR dan halaman legal tetap terbuka.
+- **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
+- Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
 
 ## v2.27.0 - 2026-12-14
 
