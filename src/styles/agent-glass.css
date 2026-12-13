@@ -429,7 +429,7 @@
   outline-offset: 2px;
 }
 
-/* v2.28.4 Daftar muncul berurutan: anak langsung naik 8px + fade (token §6),
+/* v2.29.1 Daftar muncul berurutan: anak langsung naik 8px + fade (token §6),
  * jeda 40ms per baris dan berhenti di baris ke-8 supaya daftar panjang tidak
  * terasa lambat. Hanya transform + opacity (§12 #8). */
 .ag-stagger > :not(.animate-pulse):not(.ag-skel) { animation: ag-rise var(--spc-dur-slow) var(--spc-ease) both; }

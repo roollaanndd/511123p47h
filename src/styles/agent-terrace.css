@@ -284,7 +284,7 @@ html:not(.dark) .ag-app {
   border-radius: 12px;
 }
 
-/* ── v2.28.4 Medali peringkat: ikon Jalur, bukan emoji (§12 #4) ──────────── */
+/* ── v2.29.1 Medali peringkat: ikon Jalur, bukan emoji (§12 #4) ──────────── */
 .ag-medal { display: inline-flex; line-height: 0; }
 .ag-medal--1 { color: var(--agt-sun-acc); --ag-icon-accent: var(--agt-sun); }
 .ag-medal--2 { color: #8C9198; --ag-icon-accent: #B9BEC4; }

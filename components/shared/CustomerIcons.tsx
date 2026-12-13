@@ -3,7 +3,7 @@ import { DuotoneSvg, DuotoneIconProps, TINT, GOLD, GOLD_DK, GOLD_INK } from './d
 
 /* ─── SurePath Customer — Custom Icon Set ────────────────────────────────────
    Hand-drawn duotone recipe from `shared/duotone.tsx` (the Agent app moved to
-   the line icons in `agent/ui/AgIcon.tsx` in v2.28.4): 48×48 grid, 3px rounded strokes, soft
+   the line icons in `agent/ui/AgIcon.tsx` in v2.29.1): 48×48 grid, 3px rounded strokes, soft
    emerald tint layer, one small gold accent per icon.
 
    Shapes shared with the agent set (Beranda, Profil, Klaim) are drawn

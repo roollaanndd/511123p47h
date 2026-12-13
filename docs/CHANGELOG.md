@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.28.4 - 2026-12-13
+## v2.29.1 - 2026-12-13
 
 ### Apps Mitra: ikon, gerak dan alamat layar
 
@@ -11,6 +11,16 @@
 - **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
 - **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
 - **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
+## v2.29.0 - 2026-12-14
+
+### Komisi, koin dan diskon agen dihitung dari premi saja
+
+- **Dasar hitung baru = premi pokok + perluasan.** Biaya polis, materai, biaya aplikasi dan ongkos kirim tidak lagi ikut dihitung untuk komisi agen, koin SurePath, dan batas diskon agen. Sebelumnya server menghitung dari total tagihan termasuk biaya-biaya itu. Keputusan pemilik: "Premi saja".
+- **Satu sumber**: `premiumBase()` di `supabase/functions/_shared/agentEarnings.ts`, dipakai `create_policy_order`, wizard agen (ringkasan dan daftar pilihan asuransi) dan Quick Quote. Angka di layar agen sama dengan yang dicatat server.
+- **Dampak**: komisi dan koin agen turun sebesar tarif × biaya (contoh OONA: 25% × Rp55.000 = Rp13.750 per polis). Diskon agen dihitung dari premi saja, jadi pada diskon yang sama tagihan nasabah sedikit lebih tinggi. Biaya tidak pernah didiskon.
+- Pendapatan SurePath di Keuangan sudah memakai premi pokok + perluasan, jadi kini searah. Order lama tidak dihitung ulang.
+- Tidak ada tabel atau kolom database baru.
 
 ## v2.28.3 - 2026-12-13
 
