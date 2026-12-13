@@ -115,7 +115,9 @@ const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
   /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */
   pendingVerification?: boolean;
-}> = ({ agentId, agent, clients, lang, pendingVerification = false }) => {
+  /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */
+  focusOrderId?: string | null;
+}> = ({ agentId, agent, clients, lang, pendingVerification = false, focusOrderId = null }) => {
   const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);
   if (showQuoteBuilder) {
     return (
@@ -145,7 +147,7 @@ const PolicyAndQuotes: React.FC<{
         </div>
       )}
       <div className="px-4">
-        <AgentOrderStatus agentId={agentId} lang={lang} />
+        <AgentOrderStatus agentId={agentId} lang={lang} focusOrderId={focusOrderId} />
       </div>
     </div>
   );
@@ -382,6 +384,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     };
   }, [agent?.id]);
 
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const [quoteDeepLink, setQuoteDeepLink] = useState<{
     intent?: 'calculator' | 'quote' | 'buy' | null;
     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
@@ -390,6 +393,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   const handleTabChange = (rawTarget: string) => {
     let tab = rawTarget;
+    if (!rawTarget.startsWith('policy:order:')) setFocusOrderId(null);
     if (rawTarget === 'quotes:calc' || rawTarget === 'quotes:calculator') {
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'calculator', product: null, clientId: null });
@@ -403,6 +407,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       const cid = rawTarget.slice('quotes:client:'.length);
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'quote', clientId: cid || null, product: null });
+    } else if (rawTarget.startsWith('policy:order:')) {
+      // Notifikasi order (mis. e-polis terbit) membuka order itu langsung.
+      tab = 'policy';
+      setFocusOrderId(rawTarget.slice('policy:order:'.length) || null);
+      setQuoteDeepLink({});
     } else if (rawTarget.startsWith('quotes:')) {
       const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
       tab = 'quotes';
@@ -563,6 +572,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             onNavigate={handleTabChange}
             pendingVerification={pendingVerification}
+            focusOrderId={focusOrderId}
           />
         );
       case 'clients':

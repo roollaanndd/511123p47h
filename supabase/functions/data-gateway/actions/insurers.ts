@@ -1458,13 +1458,20 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         {
           const recipients = [...new Set([order.agent_id, order.client_id].filter(Boolean))];
           for (const recipient of recipients) {
+            // Ketuk notifikasi langsung membuka order-nya: portal Agen memakai
+            // 'policy:order:<id>', portal Nasabah 'history:order:<id>'.
+            const isAgent = recipient === order.agent_id;
             db.from('sp_notifications').insert({
               agent_id: recipient,
               type: 'POLICY_ISSUED',
               title: 'Polis Diterbitkan!',
-              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer.`,
+              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. Ketuk untuk membuka e-polis.`,
               read: false,
-              metadata: { order_id: orderId, policy_number: policyNumber },
+              metadata: {
+                order_id: orderId,
+                policy_number: policyNumber,
+                link: isAgent ? `policy:order:${orderId}` : `history:order:${orderId}`,
+              },
             }).then(() => {}, () => {});
           }
         }
