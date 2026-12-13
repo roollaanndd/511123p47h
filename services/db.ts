@@ -70,14 +70,24 @@ async function postToGateway(
       // an ordinary hiccup can't route an existing user through role selection.
       let errBody = '';
       let parsedError: string | undefined;
+      let extra: Record<string, unknown> = {};
       try {
         const body = await res.json();
         parsedError = typeof body?.error === 'string' ? body.error : undefined;
         errBody = JSON.stringify(body).slice(0, 200);
+        // v2.25.0: field pendamping galat (remaining, locked_until, code,
+        // retry_after) ikut diteruskan. Sebelumnya dibuang, jadi layar PIN
+        // tidak pernah tahu sisa percobaan atau kapan kunci 15 menit selesai.
+        if (body && typeof body === 'object' && !Array.isArray(body)) {
+          extra = Object.fromEntries(
+            Object.entries(body as Record<string, unknown>)
+              .filter(([k]) => k !== 'data' && k !== 'error' && k !== 'status'),
+          );
+        }
       } catch {
         errBody = (await res.text().catch(() => 'Unknown error')).slice(0, 200);
       }
-      return { error: parsedError ?? `Gateway error ${res.status}: ${errBody}`, status: res.status };
+      return { ...extra, error: parsedError ?? `Gateway error ${res.status}: ${errBody}`, status: res.status };
     }
 
     const body = await res.json();
@@ -104,6 +114,20 @@ async function refreshedAccessToken(): Promise<string | undefined> {
   }
 }
 
+/**
+ * true hanya kalau gateway menolak SESI (token hilang/kedaluwarsa), bukan
+ * galat domain berstatus 401 seperti "PIN salah" atau "Kode reset salah".
+ * v2.25.0: dulu setiap 401 di-retry setelah refresh token, sehingga satu PIN
+ * salah bisa terhitung dua kali dan agen terkunci lebih cepat dari 5 kali.
+ */
+export function isSessionRejection(res: Pick<GatewayResponse, 'error' | 'status'>): boolean {
+  const err = typeof res.error === 'string' ? res.error : '';
+  if (err === 'Not authenticated') return true;
+  if (/^Unauthorized: (invalid token|missing bearer token)$/.test(err)) return true;
+  // Lapisan Supabase Functions menolak JWT kedaluwarsa sebelum kode gateway jalan.
+  return res.status === 401 && /invalid jwt|jwt expired|^Gateway error 401/i.test(err);
+}
+
 export async function callGateway(
   action: string,
   params?: Record<string, unknown>,
@@ -118,10 +142,7 @@ export async function callGateway(
   // jadi retry setelah refresh tidak bisa menggandakan efek samping. Ini
   // menutup race saat access token kedaluwarsa di tengah sesi B2B yang
   // sudah lama dibuka (panel batch + dashboard ikut merah karenanya).
-  const authRejected = res.status === 401
-    || res.error === 'Not authenticated'
-    || res.error === 'Unauthorized: invalid token'
-    || res.error === 'Unauthorized: missing bearer token';
+  const authRejected = isSessionRejection(res);
   if (authRejected) {
     const fresh = await refreshedAccessToken();
     if (fresh && fresh !== token) {
