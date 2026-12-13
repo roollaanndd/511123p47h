@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.31.0 - 2026-12-14
+## v2.31.0 - 2026-12-13
 
 ### Terbit dulu, lalu bayar: tagihan premi keluar saat e-polis terbit
 
@@ -11,6 +11,14 @@
 - **Status bayar terlihat di semua aplikasi**: Agen (daftar dan detail: Lunas / Jatuh tempo), Nasabah (tagihan, tombol Bayar Premi, Lunas, Dibatalkan), Admin (lencana status bayar) dan Insurer (Premi lunas / Menunggu bayar).
 - **Perbaikan**: pembaruan komisi lama di webhook menulis kolom `updated_at` yang tidak ada di tabel komisi; jalur itu kini diganti.
 
+## v2.30.0 - 2026-12-13
+
+### Navigasi bawah: kaca, menyingkir saat menggulir, indikator yang bergeser
+
+- **Menyingkir saat menggulir turun, kembali saat menggulir naik**: di layar HP dan tablet (di bawah 1024 px) navigasi bawah meluncur keluar layar setelah jari menggulir turun sekitar 28 px, dan kembali begitu menggulir naik sedikit, saat sampai di ujung halaman, atau saat pindah menu. Berlaku sama di Nasabah, Operator, Insurer, Marketing, Mitra (`/agapps`) dan B2B lewat satu hook bersama `useAutoHideNav`.
+- **Tidak mengganggu isian dan aksesibilitas**: navigasi tidak menyingkir ketika kolom isian mendapat fokus dan halaman bergulir sendiri, tidak menyingkir saat lembar menu atau pintasan terbuka, dan langsung muncul lagi bila tab dijangkau dengan keyboard. Dengan `prefers-reduced-motion` hanya memudar, tanpa meluncur. Jarak aman bawah (notch) ikut dihitung.
+- **Indikator menu yang bergeser**: di portal Nasabah, Operator, Insurer dan Marketing, kapsul hijau tint dengan garis hijau di atasnya kini bergeser halus ke menu yang dipilih (sebelumnya langsung berpindah), dan ikon memantul kecil saat dipilih. Mitra dan B2B sudah memakai pil bergeser; kini Mitra kembali sebagai pil ringkas saat menggulir naik di tengah halaman, dan penuh lagi di puncak.
+- Gaya: `.nav-autohide` di `styles.css` memakai properti `translate` sehingga tidak bentrok dengan `transform` push drawer.
 ## v2.29.0 - 2026-12-14
 
 ### Komisi, koin dan diskon agen dihitung dari premi saja

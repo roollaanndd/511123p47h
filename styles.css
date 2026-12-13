@@ -627,6 +627,23 @@ body {
     0 12px 32px -16px rgba(0,0,0,0.6);
 }
 
+/* Bottom navigation that steps aside while reading (v2.30.0).
+   Driven by useAutoHideNav (components/shared/nav): scroll down → the bar
+   slides below the screen edge, scroll up → it returns. Uses the independent
+   `translate` property so it never fights the push-drawer `transform` on
+   `.nav-push-layer`. Reduced motion: no slide, only a short fade. */
+.nav-autohide {
+  transition: translate 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+.nav-autohide[data-nav-hidden="true"] {
+  translate: 0 calc(100% + env(safe-area-inset-bottom, 0px) + 32px);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-autohide { transition: opacity 0.12s linear; }
+}
+
 /* Ambient layer — kept as a structural placeholder; background removed for clean white canvas */
 .sp-ambient {
   position: fixed;
