@@ -147,9 +147,19 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
   const stats = useMemo(() => {
     const paidBatches = bulkBatches.filter(b => b.status === 'PAID' || b.status === 'ISSUED');
     const openBatches = bulkBatches.filter(b => b.status === 'SUBMITTED' || b.status === 'INVOICED');
-    const premiumYtd = paidBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    // Tahun berjalan sungguhan (sebelumnya label "YTD" menjumlah semua waktu).
+    // Tanggal lunas tidak disimpan di batch; acuannya sama dengan grafik
+    // bulanan: tanggal terbit, lalu pembaruan terakhir, lalu tanggal dibuat.
+    const thisYear = new Date().getFullYear();
+    const paidDate = (b: SpB2BBatch) => b.issued_at ?? b.updated_at ?? b.created_at;
+    const paidYtdBatches = paidBatches.filter(b => {
+      const iso = paidDate(b);
+      return !!iso && new Date(iso).getFullYear() === thisYear;
+    });
+    const premiumYtd = paidYtdBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    const premiumAllTime = paidBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
     const openExposure = openBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
-    const avgPerBatch = paidBatches.length > 0 ? premiumYtd / paidBatches.length : 0;
+    const avgPerBatch = paidBatches.length > 0 ? premiumAllTime / paidBatches.length : 0;
     const totalUnits = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
 
     const now = new Date();
@@ -201,7 +211,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
 
     return {
       premiumYtd, openExposure, avgPerBatch, totalUnits,
-      paidCount: paidBatches.length, openCount: openBatches.length,
+      paidCount: paidBatches.length, paidYtdCount: paidYtdBatches.length, openCount: openBatches.length,
       monthly, lastMonth, growthPct,
       productCounts, topInsurers, statusCounts,
     };
@@ -245,15 +255,15 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
     <div className="max-w-7xl mx-auto space-y-5 pb-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
         <B2BKpi
-          label={t('Premium YTD', 'Premi Lunas YTD')}
+          label={t('Premium paid this year', 'Premi lunas tahun ini')}
           value={stats.premiumYtd}
-          hint={t(`${stats.paidCount} batch paid`, `${stats.paidCount} batch lunas`)}
+          hint={t(`${stats.paidYtdCount} batch paid this year`, `${stats.paidYtdCount} batch lunas tahun ini`)}
           tone="success"
           icon={Banknote}
           format={formatIDR}
         />
         <B2BKpi
-          label={t('Open exposure', 'Eksposur terbuka')}
+          label={t('Premium not yet paid', 'Premi belum lunas')}
           value={stats.openExposure}
           hint={t(`${stats.openCount} batch pending`, `${stats.openCount} batch berjalan`)}
           tone={stats.openCount > 0 ? 'warn' : 'default'}

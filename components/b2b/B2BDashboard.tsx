@@ -43,7 +43,7 @@ interface Props {
 
 const STATUS_PILL: Record<string, { tone: B2BPillTone; id: string; en: string }> = {
   SUBMITTED: { tone: 'warn',    id: 'Menunggu',       en: 'Awaiting' },
-  REVIEWING: { tone: 'info',    id: 'Dikaji',         en: 'Reviewing' },
+  REVIEWING: { tone: 'info',    id: 'Sedang ditinjau', en: 'Reviewing' },
   QUOTED:    { tone: 'accent',  id: 'Ada penawaran',  en: 'Quoted' },
   ACCEPTED:  { tone: 'success', id: 'Diterima',       en: 'Accepted' },
   REJECTED:  { tone: 'danger',  id: 'Ditolak',        en: 'Rejected' },
@@ -314,7 +314,7 @@ const B2BDashboard: React.FC<Props> = ({
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
           <B2BKpi
-            label={t('Pending Review', 'Menunggu Review')}
+            label={t('Pending Review', 'Menunggu peninjauan')}
             value={pending}
             hint={t('awaiting insurer response', 'menunggu respon penanggung')}
             tone={pending > 0 ? 'warn' : 'default'}

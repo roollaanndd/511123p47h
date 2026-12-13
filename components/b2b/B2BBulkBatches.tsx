@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
+import { formatIDR } from '../../src/i18n';
 import {
   getB2BBulkBatches, getB2BBulkBatch, createB2BBulkInvoice, cancelMyB2BBatch,
   type SpB2BBatch, type SpB2BBatchItem,
@@ -58,7 +59,6 @@ const STEP_ORDER: Record<string, number> = {
   DRAFT: -1, SUBMITTED: 0, INVOICED: 1, PAID: 2, ISSUED: 3, CANCELLED: -1,
 };
 
-const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -158,7 +158,7 @@ const B2BBulkBatches: React.FC<Props> = ({
         `Batch ${reserve} akan dibatalkan dan tidak bisa ditagih atau diterbitkan lagi. Tindakan ini tidak bisa dibatalkan.`,
       ),
       confirmLabel: t('Cancel batch', 'Batalkan batch'),
-      cancelLabel: t('Keep batch', 'Simpan batch'),
+      cancelLabel: t('Keep batch', 'Jangan batalkan'),
       variant: 'danger',
       input: {
         label: t('Reason (optional)', 'Alasan (opsional)'),
@@ -282,7 +282,7 @@ const B2BBulkBatches: React.FC<Props> = ({
       key: 'amount', header: 'Nilai', align: 'right',
       render: (b) => (
         <span className="font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
-          {fmtIDR(b.total_amount)}
+          {formatIDR(b.total_amount)}
         </span>
       ),
     },
@@ -364,6 +364,18 @@ const B2BBulkBatches: React.FC<Props> = ({
                 <B2BButton variant="ghost" icon={XCircle} onClick={handleCancel} loading={cancelling}>
                   {t('Cancel batch', 'Batalkan batch')}
                 </B2BButton>
+              )}
+              {batch.status === 'INVOICED' && !safeInvoiceUrl && !allClients && (
+                // Ditagih tetapi tautan bayar belum ada: jangan biarkan tanpa aksi.
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p role="status" className="text-xs font-medium text-amber-800">
+                    {t('Your bill is being prepared. Contact the SurePath team if it does not appear soon.',
+                       'Tagihan sedang disiapkan, hubungi tim SurePath bila belum muncul.')}
+                  </p>
+                  <B2BButton variant="ghost" icon={RefreshCw} loading={detailLoading} onClick={() => void openBatch(batch.id)}>
+                    {t('Refresh', 'Muat ulang')}
+                  </B2BButton>
+                </div>
               )}
               {batch.status === 'INVOICED' && safeInvoiceUrl && !allClients && (
                 <a
@@ -471,10 +483,10 @@ const B2BBulkBatches: React.FC<Props> = ({
 
           {/* Totals grid */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <TotalCard label={t('Gross Premium', 'Premi Gross')} value={fmtIDR(batch.total_premium_gross)} />
-            <TotalCard label={t('Discount', 'Diskon')} value={`- ${fmtIDR(batch.total_discount)}`} />
-            <TotalCard label={t('Admin Fee', 'Biaya Admin')} value={fmtIDR(batch.total_admin_fee)} />
-            <TotalCard label={t('Total', 'Total')} value={fmtIDR(batch.total_amount)} accent />
+            <TotalCard label={t('Gross Premium', 'Premi Gross')} value={formatIDR(batch.total_premium_gross)} />
+            <TotalCard label={t('Discount', 'Diskon')} value={`- ${formatIDR(batch.total_discount)}`} />
+            <TotalCard label={t('Admin Fee', 'Biaya Admin')} value={formatIDR(batch.total_admin_fee)} />
+            <TotalCard label={t('Total', 'Total')} value={formatIDR(batch.total_amount)} accent />
           </div>
         </B2BGlass>
 
@@ -585,7 +597,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                           : `${it.tenor_months} ${t('mo', 'bln')}`}
                       </span>
                       {it.depreciation_rate > 0 && (
-                        <span className="block text-2xs text-sky-700 font-bold mt-0.5">
+                        <span className="block text-2xs text-jade-700 font-bold mt-0.5">
                           {t('Sum insured decreases', 'Nilai pertanggungan turun')} {Number((it.depreciation_rate * 100).toFixed(2))}%{t('/yr', '/thn')}
                         </span>
                       )}
@@ -596,7 +608,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
-                      {fmtIDR(it.total_premium)}
+                      {formatIDR(it.total_premium)}
                     </td>
                   </tr>
                 ))}

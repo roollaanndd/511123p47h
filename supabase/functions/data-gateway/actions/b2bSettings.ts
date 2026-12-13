@@ -19,6 +19,7 @@ import { setActiveBulkRateConfig, type BulkRateConfig } from '../../_shared/b2bF
 import { clayPatch } from './clayFields.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const CAN_EDIT_RATES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'];
 const CAN_EDIT_TNC = ['MASTER_ADMIN', 'ADMIN'];
@@ -51,7 +52,11 @@ export async function loadActiveBulkRateConfig(db: GatewayContext['db']): Promis
 }
 
 export async function handleB2BSettingsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller } = ctx;
+  const { db, params } = ctx;
+  // v2.28.2: di modul B2B, "admin" berarti staf SurePath. Akun asuransi yang
+  // ditautkan (INSURANCE_ADMIN + app_metadata.insurer_id) tidak boleh membuka
+  // data B2B lintas klien, jadi isAdmin-nya dimatikan di sini.
+  const caller = { ...ctx.caller, isAdmin: isB2BStaff(ctx.caller) };
 
   switch (action) {
     // ─── B2B fleet rate sets ──────────────────────────────────────────────

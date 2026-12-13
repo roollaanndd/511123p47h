@@ -26,6 +26,7 @@ import {
   normalizePolicyNumber, reconcileBatchTotal, type PolicyNumberRow, type UnitPolicyAssignment,
 } from '../../_shared/b2bBatchIntegrity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
@@ -321,7 +322,11 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
 }
 
 export async function handleB2BBulkAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller } = ctx;
+  const { db, params } = ctx;
+  // v2.28.2: di modul B2B, "admin" berarti staf SurePath. Akun asuransi yang
+  // ditautkan (INSURANCE_ADMIN + app_metadata.insurer_id) tidak boleh membuka
+  // data B2B lintas klien, jadi isAdmin-nya dimatikan di sini.
+  const caller = { ...ctx.caller, isAdmin: isB2BStaff(ctx.caller) };
 
   switch (action) {
     // ── Client: create a batch from reviewed rows ──────────────────────────
@@ -1347,7 +1352,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       ].filter(Boolean).join(',');
       const { data: payments, error: pErr } = await db
         .from('sp_payments')
-        .select('id, batch_id, order_id, invoice_url, status, paid_amount, xendit_fee, created_at, paid_at, expired_at')
+        // v2.28.2: xendit_fee adalah biaya internal SurePath, tidak dikirim ke klien.
+        .select('id, batch_id, order_id, invoice_url, status, paid_amount, created_at, paid_at, expired_at')
         .or(orFilter)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })

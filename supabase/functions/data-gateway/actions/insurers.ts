@@ -9,6 +9,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { issuedPaymentNote } from '../../_shared/orderPayment.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
+import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -1055,7 +1056,12 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         for (let i = 0; i < docs.length; i += 20) {
           const wave = docs.slice(i, i + 20);
           const signedWave = await Promise.all(wave.map(async (doc: any) => {
-            const signedResult = doc.file_path
+            // v2.28.2: baris dokumen ditulis klien. Tandatangani hanya berkas yang
+            // benar-benar ada di folder klien dan pengajuan ini, supaya jalur milik
+            // klien lain tidak bisa "dititipkan" ke pengajuan yang dilihat insurer.
+            const owner = byId.get(doc.submission_id) as any;
+            const pathOk = isSubmissionDocumentPath(doc.file_path, owner?.client_id, doc.submission_id);
+            const signedResult = pathOk
               ? await db.storage.from('b2b-documents').createSignedUrl(doc.file_path, 300)
               : { data: null };
             return {

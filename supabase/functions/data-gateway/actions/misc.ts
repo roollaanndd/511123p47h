@@ -8,6 +8,7 @@ import { validateQuoteSaveInput } from '../../_shared/quoteSecurity.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleMiscAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -73,7 +74,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
       }
 
     case 'admin_update_b2b_submission': {
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        if (!isB2BStaff(caller)) return json({ error: 'Forbidden: admin only' }, 403);
         const subId = String(params.submission_id ?? '');
         if (!subId) return json({ error: 'submission_id required' }, 400);
         const ALLOWED = ['status', 'notes', 'quoted_premium', 'assigned_to'];
@@ -91,7 +92,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         // is pinned to the verified caller; status is forced to SUBMITTED;
         // admin-only fields (notes, insurer_feedback, assigned_to,
         // quoted_premium) are ignored even if the client posts them.
-        if (caller.role !== 'B2B_CLIENT' && !caller.isAdmin) {
+        if (caller.role !== 'B2B_CLIENT' && !isB2BStaff(caller)) {
           return json({ error: 'Forbidden: B2B client only' }, 403);
         }
         const clientId = caller.spUser?.id;
@@ -167,7 +168,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         // Once it moves past SUBMITTED (REVIEWING/QUOTED/ACCEPTED/REJECTED)
         // the client can no longer mutate it from here — they must talk to
         // ops. client_id always comes from the verified caller.
-        if (caller.role !== 'B2B_CLIENT' && !caller.isAdmin) {
+        if (caller.role !== 'B2B_CLIENT' && !isB2BStaff(caller)) {
           return json({ error: 'Forbidden: B2B client only' }, 403);
         }
         const clientId = caller.spUser?.id;
@@ -183,7 +184,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
 
         // Ownership: only the submission's own client can mutate it.
         // Admins skip this to allow ops recovery from a client-side glitch.
-        if (!caller.isAdmin && existing.client_id !== clientId) {
+        if (!isB2BStaff(caller) && existing.client_id !== clientId) {
           return json({ error: 'Forbidden: bukan pengajuan Anda' }, 403);
         }
         if (existing.status !== 'SUBMITTED') {
@@ -234,7 +235,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         // B2B insurer quotations are created only by admin/operations.
         // The client submits an insurer ID; the gateway resolves the official
         // name and logo from sp_insurers so a browser cannot spoof branding.
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        if (!isB2BStaff(caller)) return json({ error: 'Forbidden: admin only' }, 403);
         const submissionId = String(params.submission_id ?? '');
         const insurerId = String(params.insurer_id ?? '').trim();
         if (!submissionId) return json({ error: 'submission_id required' }, 400);

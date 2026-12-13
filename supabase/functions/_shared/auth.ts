@@ -1,6 +1,7 @@
 // Shared JWT verification helper for SurePath edge functions.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { insurerIdFromAppMetadata } from './b2bAccess.ts';
 
 const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN'];
 
@@ -9,6 +10,10 @@ export interface AuthCaller {
   email: string;
   role: string | null;
   isAdmin: boolean;
+  /** v2.28.2: sp_users.id (bisa beda dari authId pada akun lama). */
+  profileId?: string | null;
+  /** v2.28.2: app_metadata.insurer_id untuk staf perusahaan asuransi. */
+  insurerId?: string | null;
 }
 
 export interface AuthResult {
@@ -52,6 +57,7 @@ export async function verifyAuth(
   const email = (userData.user.email ?? '').toLowerCase();
 
   let role: string | null = null;
+  let profileId: string | null = null;
   if (serviceKey) {
     const db = createClient(supabaseUrl, serviceKey);
 
@@ -60,7 +66,7 @@ export async function verifyAuth(
     // fall back to email only for legacy profiles whose row ID differs.
     const { data: userById, error: idLookupError } = await db
       .from('sp_users')
-      .select('role')
+      .select('id, role')
       .eq('id', authId)
       .maybeSingle();
 
@@ -74,7 +80,7 @@ export async function verifyAuth(
     if (!spUser && email && userData.user.email_confirmed_at) {
       const { data: userByEmail, error: emailLookupError } = await db
         .from('sp_users')
-        .select('role')
+        .select('id, role')
         .eq('email', email)
         .maybeSingle();
 
@@ -86,6 +92,7 @@ export async function verifyAuth(
     }
 
     role = spUser?.role ?? null;
+    profileId = spUser?.id ?? null;
   }
 
   return {
@@ -94,6 +101,8 @@ export async function verifyAuth(
       email,
       role,
       isAdmin: ADMIN_ROLES.includes(role ?? ''),
+      profileId,
+      insurerId: insurerIdFromAppMetadata(userData.user.app_metadata),
     },
   };
 }

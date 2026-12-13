@@ -17,13 +17,14 @@ import {
 import { downloadBulkQuoteExcel, quoteRowFromLineItem } from '../../services/b2bBulkQuoteExcel';
 import { downloadBulkTemplate } from '../../services/b2bBulkTemplate';
 import {
-  createB2BBulkBatch, createB2BBulkInvoice, uploadB2BBulkSourceFile,
+  createB2BBulkBatch, createB2BBulkInvoice, uploadB2BBulkSourceFile, b2bFriendlyError,
   listActiveInsurers, type SpInsurer, type B2BBulkSourceUpload,
 } from '../../services/supabaseService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromB2BBulkQuote } from '../../services/b2bUnitOrder';
 import { safeExternalUrl, validateBulkUploadFile } from '../../services/b2bSecurity';
 import { B2BGlass, B2BButton, B2BSearchInput } from './dashboard/ui';
+import { formatIDR } from '../../src/i18n';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 
 interface Props {
@@ -43,7 +44,6 @@ const STEP_LIST: Array<{ id: Step; en: string; id_: string }> = [
 ];
 const STEP_INDEX: Record<Step, number> = { upload: 0, mapping: 1, review: 2, done: 3 };
 
-const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
 const VEHICLE_CLASS_LABEL: Record<VehicleClass, string> = {
   MOTORCYCLE: 'Motor', CAR: 'Mobil', HEAVY_EQUIPMENT: 'Alat Berat',
@@ -284,7 +284,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
     });
 
     if ('error' in result) {
-      setError(result.error);
+      setError(b2bFriendlyError(result.error, lang === Language.EN));
       setSubmitting(false);
       return;
     }
@@ -447,7 +447,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 </div>
 
                 {notices.length > 0 && (
-                  <ul className="rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-1 text-xs text-sky-900">
+                  <ul className="rounded-xl border border-jade-200 bg-jade-50 p-3 space-y-1 text-xs text-jade-900">
                     {notices.map(n => <li key={n} className="flex items-start gap-2"><AlertTriangle size={13} className="flex-shrink-0 mt-0.5" /> {n}</li>)}
                   </ul>
                 )}
@@ -471,7 +471,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                               const money = f === 'financingValue' || f === 'otr';
                               return (
                                 <td key={f} className="px-4 py-2 whitespace-nowrap text-slate-700">
-                                  {v == null || v === '' ? '—' : money ? fmtIDR(Number(v)) : String(v)}
+                                  {v == null || v === '' ? '—' : money ? formatIDR(Number(v)) : String(v)}
                                 </td>
                               );
                             })}
@@ -634,16 +634,17 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                           </select>
                           <div className="text-2xs text-slate-400">{it.zoneSource}</div>
                         </td>
-                        <td className="px-2.5 py-2 text-right tabular-nums">{fmtIDR(raw.financingValue)}</td>
+                        <td className="px-2.5 py-2 text-right tabular-nums">{formatIDR(raw.financingValue)}</td>
                         <td className="px-2.5 py-2 text-right tabular-nums">{(it.rate * 100).toFixed(2)}%</td>
-                        <td className="px-2.5 py-2 text-right tabular-nums">{fmtIDR(it.premiumGross)}</td>
-                        <td className="px-2.5 py-2 text-right tabular-nums">{fmtIDR(it.discountAmount)}</td>
-                        <td className="px-2.5 py-2 text-right tabular-nums">{fmtIDR(it.adminFee)}</td>
-                        <td className="px-2.5 py-2 text-right font-black text-emerald-700 tabular-nums">{fmtIDR(it.totalPremium)}</td>
+                        <td className="px-2.5 py-2 text-right tabular-nums">{formatIDR(it.premiumGross)}</td>
+                        <td className="px-2.5 py-2 text-right tabular-nums">{formatIDR(it.discountAmount)}</td>
+                        <td className="px-2.5 py-2 text-right tabular-nums">{formatIDR(it.adminFee)}</td>
+                        <td className="px-2.5 py-2 text-right font-black text-emerald-700 tabular-nums">{formatIDR(it.totalPremium)}</td>
                         <td className="px-2.5 py-2 max-w-[220px]">
                           {it.flags.length > 0 ? (
-                            <span className="text-amber-700 text-2xs font-bold" title={it.flags.join(' | ')}>
-                              ⚠ {it.flags.length}
+                            <span className="inline-flex items-center gap-1 text-amber-700 text-2xs font-bold" title={it.flags.join(' | ')}>
+                              <AlertTriangle size={11} aria-hidden /> {it.flags.length}
+                              <span className="sr-only">{t('notes', 'catatan')}</span>
                             </span>
                           ) : <CheckCircle2 size={13} className="text-emerald-600" />}
                         </td>
@@ -656,12 +657,12 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               {/* Totals */}
               <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-4 space-y-1.5">
                 <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Units', 'Jumlah Unit')}</span><span className="font-bold tabular-nums">{totals.itemCount}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Gross Premium', 'Premi Gross')}</span><span className="font-bold tabular-nums">{fmtIDR(totals.totalPremiumGross)}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Discount', 'Diskon')}</span><span className="font-bold tabular-nums">-{fmtIDR(totals.totalDiscount)}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Admin Fee', 'Biaya Admin')}</span><span className="font-bold tabular-nums">{fmtIDR(totals.totalAdminFee)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Gross Premium', 'Premi Gross')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalPremiumGross)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Discount', 'Diskon')}</span><span className="font-bold tabular-nums">-{formatIDR(totals.totalDiscount)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Admin Fee', 'Biaya Admin')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalAdminFee)}</span></div>
                 <div className="flex justify-between text-base border-t border-slate-200/70 pt-2 mt-1">
                   <span className="font-black text-slate-900">{t('Total to Invoice', 'Total Ditagihkan')}</span>
-                  <span className="font-black text-emerald-700 tabular-nums">{fmtIDR(totals.totalAmount)}</span>
+                  <span className="font-black text-emerald-700 tabular-nums">{formatIDR(totals.totalAmount)}</span>
                 </div>
               </div>
 

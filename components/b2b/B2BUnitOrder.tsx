@@ -46,7 +46,7 @@ import {
   getMarketValueForYear, getMarketValueForMotoYear,
 } from '../../services/vehicleDatabase';
 import {
-  createB2BBulkBatch, createB2BBulkInvoice,
+  createB2BBulkBatch, createB2BBulkInvoice, b2bFriendlyError,
   listActiveB2BPlans, type SpB2BPlan,
   listActiveInsurers, type SpInsurer,
 } from '../../services/supabaseService';
@@ -64,6 +64,7 @@ import {
 } from '../../services/b2bUnitOrder';
 import { normalizeAccent, normalizeIcon } from '../../services/clayTheme';
 import { safeExternalUrl } from '../../services/b2bSecurity';
+import { formatIDR } from '../../src/i18n';
 import { B2BInvoiceButton } from './B2BInvoiceButton';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 import { assessInsurerProduct } from '../../services/purchaseEligibility';
@@ -129,9 +130,10 @@ interface Props {
   initialDraft?: Partial<B2BUnitDraft> | null;
   /** 1-tap upgrade from Quote mode into Order Unit carrying all entered state. */
   onUpgradeToOrder?: (draft: B2BUnitDraft) => void;
+  /** Melapor apakah ada isian yang belum dikirim, agar portal bisa meminta konfirmasi sebelum keluar. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPct = (n: number) => `${(n * 100).toFixed(3).replace(/\.?0+$/, '')}%`;
 
 // Jangka waktu: tenor pendek multifinance (6/18 bulan) tetap ada, lalu tahun
@@ -188,6 +190,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   mode = 'order',
   initialDraft = null,
   onUpgradeToOrder,
+  onDirtyChange,
 }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const isQuoteMode = mode === 'quote';
@@ -283,6 +286,27 @@ const B2BUnitOrder: React.FC<Props> = ({
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [batchResult, setBatchResult] = useState<{ batchId: string; batchNumber: string; total: number; period: string } | null>(null);
+
+  // Isian yang belum dikirim: keluar dari wizard (menu lain, tombol kembali,
+  // muat ulang/tutup tab) tidak boleh membuangnya diam-diam (audit B2B).
+  const isDirty = !batchResult && (
+    wizardStep > 0 || !!initialDraft ||
+    [nasabahName, nasabahPhone, nasabahAddress, contractNo, make, model, plateNo,
+      regionText, financingValue, otr, engineNo, chassisNo, color].some(v => String(v ?? '').trim() !== '') ||
+    photos.length > 0
+  );
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+  useEffect(() => () => { onDirtyChange?.(false); }, [onDirtyChange]);
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Browser lama butuh returnValue terisi agar dialog muncul.
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
 
   const isCar = vehicleClass === 'CAR';
   const isHeavy = vehicleClass === 'HEAVY_EQUIPMENT';
@@ -498,7 +522,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       }],
     });
     setSubmitting(false);
-    if ('error' in result) { setError(result.error); return; }
+    if ('error' in result) { setError(b2bFriendlyError(result.error, lang === Language.EN)); return; }
     setBatchResult({
       batchId: result.batch.id,
       batchNumber: result.batch.batch_number,
@@ -816,7 +840,7 @@ const B2BUnitOrder: React.FC<Props> = ({
           <p className="text-base font-black text-ds-ink dark:text-white">{t('Unit order submitted', 'Order unit terkirim')}</p>
           <p className="text-sm text-ds-ink2">
             {t('Batch', 'Batch')} <span className="font-mono font-bold">{batchResult.batchNumber}</span>
-            {' · '}{fmtIDR(batchResult.total)}
+            {' · '}{formatIDR(batchResult.total)}
           </p>
           <p className="text-xs font-bold text-ds-ink2">
             {t('Coverage period', 'Periode pertanggungan')}: {batchResult.period}
@@ -866,13 +890,13 @@ const B2BUnitOrder: React.FC<Props> = ({
   const renderRateSchemeDrawer = () => (
     <StepInfoDrawer
       title={t('Active fleet rate scheme', 'Skema tarif fleet aktif')}
-      summary={`${fmtPct(built.rate)} · ${t('disc up to', 'diskon s/d')} ${fmtPct(discountCap)} · ${t('admin', 'admin')} ${fmtIDR(adminFeeForClass)}`}
+      summary={`${fmtPct(built.rate)} · ${t('disc up to', 'diskon s/d')} ${fmtPct(discountCap)} · ${t('admin', 'admin')} ${formatIDR(adminFeeForClass)}`}
     >
       <p className="text-xs leading-relaxed">
         {isHeavy
           ? <>Rate alat berat (TLO) <b>{fmtPct(rateConfig.heavyEquipmentRate)}</b> · </>
           : <>{t('This unit', 'Unit ini')}: {effectiveCoverage === 'COMPREHENSIVE' ? 'Comprehensive' : 'TLO'}, rate <b>{fmtPct(built.rate)}</b> ({t('OJK floor rate, zone', 'tarif batas bawah OJK, zona')} {built.zone}) · </>}
-        {t('discount', 'diskon')} <b>{t('up to', 's/d')} {fmtPct(discountCap)}</b> · {t('admin fee', 'biaya admin')} <b>{fmtIDR(adminFeeForClass)}</b> · {t('minimum', 'minimum')} <b>{fmtIDR(rateConfig.minPremiumGross)}</b>
+        {t('discount', 'diskon')} <b>{t('up to', 's/d')} {fmtPct(discountCap)}</b> · {t('admin fee', 'biaya admin')} <b>{formatIDR(adminFeeForClass)}</b> · {t('minimum', 'minimum')} <b>{formatIDR(rateConfig.minPremiumGross)}</b>
       </p>
     </StepInfoDrawer>
   );
@@ -975,7 +999,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         )}
 
         {includeStnk && !isHeavy && (
-          <label className={`inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2.5 py-1 text-2xs font-black text-sky-800 dark:text-sky-200 cursor-pointer hover:bg-sky-100 ${ocrBusy ? 'opacity-60 cursor-wait' : ''}`}>
+          <label className={`inline-flex items-center gap-1.5 rounded-lg border border-jade-300 bg-jade-50 dark:bg-jade-950/40 px-2.5 py-1 text-2xs font-black text-jade-800 dark:text-jade-200 cursor-pointer hover:bg-jade-100 ${ocrBusy ? 'opacity-60 cursor-wait' : ''}`}>
             {ocrBusy ? <Loader2 size={12} className="animate-spin" /> : <ScanLine size={12} />}
             {ocrBusy ? t('Scanning STNK…', 'Memindai STNK…') : t('Scan STNK (Auto-Fill)', 'Pindai STNK (Auto-Isi)')}
             <input
@@ -994,7 +1018,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       </div>
 
       {ocrMessage && (
-        <p role="status" className="text-2xs font-bold text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/30 rounded-lg px-3 py-1.5">{ocrMessage}</p>
+        <p role="status" className="text-2xs font-bold text-jade-800 dark:text-jade-200 bg-jade-50 dark:bg-jade-950/30 rounded-lg px-3 py-1.5">{ocrMessage}</p>
       )}
 
       {/* Brand · Model · Year */}
@@ -1058,7 +1082,7 @@ const B2BUnitOrder: React.FC<Props> = ({
 
       {!isHeavy && marketValue != null && marketValue > 0 && (
         <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-lg px-3 py-1.5">
-          {t('Market ref', 'Harga pasar')}: {fmtIDR(marketValue)} ({fmtIDR(marketValue * 0.95)} – {fmtIDR(marketValue * 1.05)})
+          {t('Market ref', 'Harga pasar')}: {formatIDR(marketValue)} ({formatIDR(marketValue * 0.95)} – {formatIDR(marketValue * 1.05)})
         </p>
       )}
 
@@ -1169,7 +1193,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         >
           <div className="space-y-2 pt-1">
             <p className="text-2xs flex items-start gap-1.5">
-              <TrendingDown size={13} className="shrink-0 mt-0.5 text-sky-600" />
+              <TrendingDown size={13} className="shrink-0 mt-0.5 text-jade-600" />
               {t(`Sum insured reduces ${MULTI_YEAR_DEPRECIATION_RATE * 100}% each year. Rate locked from year 1.`, `Nilai pertanggungan turun ${MULTI_YEAR_DEPRECIATION_RATE * 100}% per tahun. Rate dikunci dari tahun ke-1.`)}
             </p>
             {built.schedule.length > 0 && (
@@ -1191,8 +1215,8 @@ const B2BUnitOrder: React.FC<Props> = ({
                         <tr key={row.year} className="border-t border-slate-100 dark:border-white/10">
                           <td className="py-1 pr-2 font-black">{row.year} <span className="sm:hidden text-slate-400">({fmtMonthYear(from, lang)})</span></td>
                           <td className="py-1 pr-2 hidden sm:table-cell">{fmtDate(from, lang)} – {fmtDate(to, lang)}</td>
-                          <td className="py-1 pr-2 text-right tabular-nums font-semibold">{fmtIDR(row.sumInsured)}</td>
-                          <td className="py-1 text-right tabular-nums font-bold">{fmtIDR(row.premiumGross)}</td>
+                          <td className="py-1 pr-2 text-right tabular-nums font-semibold">{formatIDR(row.sumInsured)}</td>
+                          <td className="py-1 text-right tabular-nums font-bold">{formatIDR(row.premiumGross)}</td>
                         </tr>
                       );
                     })}
@@ -1296,11 +1320,11 @@ const B2BUnitOrder: React.FC<Props> = ({
       {!isHeavy && (
         <StepInfoDrawer
           title={t('Coverage extensions (Flood, EQ, SRCC, TPL, PA)', 'Perluasan pertanggungan (Banjir, Gempa, SRCC, TPL, PA)')}
-          summary={built.addonPremium > 0 ? `+${fmtIDR(built.addonPremium)}` : t('Optional OJK riders', 'Tambahan opsional OJK')}
+          summary={built.addonPremium > 0 ? `+${formatIDR(built.addonPremium)}` : t('Optional OJK riders', 'Tambahan opsional OJK')}
         >
           <div className="space-y-2.5 pt-1">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              <AddonToggle icon={Droplets} label={t('Flood', 'Banjir')} checked={!!addons.flood} onChange={v => setAddons(a => ({ ...a, flood: v }))} tint="sky" />
+              <AddonToggle icon={Droplets} label={t('Flood', 'Banjir')} checked={!!addons.flood} onChange={v => setAddons(a => ({ ...a, flood: v }))} tint="jade" />
               <AddonToggle icon={Mountain} label={t('Earthquake', 'Gempa')} checked={!!addons.earthquake} onChange={v => setAddons(a => ({ ...a, earthquake: v }))} tint="amber" />
               <AddonToggle icon={Flame} label={t('SRCC', 'Huru-hara')} checked={!!addons.srcc} onChange={v => setAddons(a => ({ ...a, srcc: v }))} tint="orange" />
               <AddonToggle icon={ShieldAlert} label={t('Terrorism', 'Terorisme')} checked={!!addons.terrorism} onChange={v => setAddons(a => ({ ...a, terrorism: v }))} tint="rose" />
@@ -1336,23 +1360,23 @@ const B2BUnitOrder: React.FC<Props> = ({
           <Info size={11} /> {t('Premium preview', 'Preview premi')}
         </p>
         <span className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
-          {fmtIDR(built.totalPremium)}
+          {formatIDR(built.totalPremium)}
         </span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-xs">
         <PreviewRow label={t('Zone / Cover', 'Zona / Jaminan')} value={`Z${built.zone} · ${built.coverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}`} />
         <PreviewRow label="Rate" value={fmtPct(built.rate)} />
-        <PreviewRow label={t('Gross', 'Premi gross')} value={fmtIDR(built.premiumGross)} />
-        <PreviewRow label={`${t('Discount', 'Diskon')} (${fmtPct(built.discountRate)})`} value={`−${fmtIDR(built.discountAmount)}`} />
-        {built.addonPremium > 0 && <PreviewRow label={t('Extensions', 'Perluasan')} value={`+${fmtIDR(built.addonPremium)}`} />}
-        <PreviewRow label={t('Admin fee', 'Biaya admin')} value={fmtIDR(built.adminFee)} />
+        <PreviewRow label={t('Gross', 'Premi gross')} value={formatIDR(built.premiumGross)} />
+        <PreviewRow label={`${t('Discount', 'Diskon')} (${fmtPct(built.discountRate)})`} value={`−${formatIDR(built.discountAmount)}`} />
+        {built.addonPremium > 0 && <PreviewRow label={t('Extensions', 'Perluasan')} value={`+${formatIDR(built.addonPremium)}`} />}
+        <PreviewRow label={t('Admin fee', 'Biaya admin')} value={formatIDR(built.adminFee)} />
       </div>
       {built.addonPremium > 0 && Object.keys(built.addonsDetail).length > 0 && (
         <div className="rounded-lg bg-white/70 dark:bg-ds-card/60 px-2.5 py-1.5 text-2xs grid grid-cols-2 gap-x-3">
           {Object.entries(built.addonsDetail).map(([k, v]) => (
             <div key={k} className="flex items-center justify-between">
               <span className="text-ds-ink2">{ADDON_LABELS[k] ?? k}</span>
-              <span className="font-black text-ds-ink">{fmtIDR(v)}</span>
+              <span className="font-black text-ds-ink">{formatIDR(v)}</span>
             </div>
           ))}
         </div>
@@ -1530,23 +1554,23 @@ const B2BUnitOrder: React.FC<Props> = ({
                         <>
                           <img src={existing.url} className="absolute inset-0 w-full h-full object-cover" alt={ps.label} />
                           {val?.status === 'LOADING' && (
-                            <span className="absolute top-1 left-1 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-white"><Loader2 size={9} className="animate-spin" /> AI</span>
+                            <span className="absolute top-1 left-1 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-0.5 text-2xs font-bold text-white"><Loader2 size={9} className="animate-spin" /> AI</span>
                           )}
                           {val?.status === 'VALID' && (
-                            <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-bold text-white"><CheckCircle2 size={9} /> OK</span>
+                            <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-600/90 px-1.5 py-0.5 text-2xs font-bold text-white"><CheckCircle2 size={9} /> OK</span>
                           )}
                           {val?.status === 'INVALID' && (
-                            <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-rose-600/95 px-1.5 py-0.5 text-[9px] font-bold text-white max-w-[80%] truncate" title={val.msg}><AlertTriangle size={9} /> {val.msg || 'Cek'}</span>
+                            <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-rose-600/95 px-1.5 py-0.5 text-2xs font-bold text-white max-w-[80%] truncate" title={val.msg}><AlertTriangle size={9} /> {val.msg || 'Cek'}</span>
                           )}
                           <button type="button" onClick={e => { e.preventDefault(); removePhoto(ps.slot); }} className="absolute top-1 right-1 rounded-full bg-rose-600 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity" aria-label={t('Remove photo', 'Hapus foto')}>
                             <X size={11} />
                           </button>
-                          <p className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1 text-[10px] font-black text-white">{t(ps.labelEn, ps.label)}</p>
+                          <p className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1 text-2xs font-black text-white">{t(ps.labelEn, ps.label)}</p>
                         </>
                       ) : (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center p-1.5">
                           {uploading ? <Loader2 size={16} className="animate-spin text-emerald-500" /> : <Upload size={16} className="text-ds-ink3 group-hover:text-emerald-500" />}
-                          <p className="text-[10px] font-black text-ds-ink2">{t(ps.labelEn, ps.label)}</p>
+                          <p className="text-2xs font-black text-ds-ink2">{t(ps.labelEn, ps.label)}</p>
                         </div>
                       )}
                       <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={uploading}
@@ -1685,7 +1709,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         <Download size={13} />
         <span className="hidden sm:inline">{t('PDF Quote', 'PDF')}</span>
       </button>
-      <B2BInvoiceButton getData={buildUnitOrderSlipData} lang={lang === Language.EN ? 'en' : 'id'} className="shrink-0" />
+      <B2BInvoiceButton mode="QUOTATION" getData={buildUnitOrderSlipData} lang={lang === Language.EN ? 'en' : 'id'} className="shrink-0" />
     </div>
   ) : undefined;
 
@@ -1723,7 +1747,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       nextLoading={!isQuoteMode && isLastStep && submitting}
       secondaryActions={secondaryFooterActions}
       livePremiumLabel={t('Total premium', 'Total premi')}
-      livePremiumValue={fmtIDR(built.totalPremium)}
+      livePremiumValue={formatIDR(built.totalPremium)}
       livePremiumSub={selectedPlan?.name ?? (effectiveCoverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
       lang={lang === Language.EN ? 'EN' : 'ID'}
       maxWidthClass="max-w-3xl"
@@ -1765,10 +1789,10 @@ interface AddonToggleProps {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
-  tint: 'sky' | 'amber' | 'orange' | 'rose' | 'emerald';
+  tint: 'jade' | 'amber' | 'orange' | 'rose' | 'emerald';
 }
 const ADDON_TINT: Record<AddonToggleProps['tint'], { bg: string; text: string; border: string }> = {
-  sky:     { bg: 'bg-sky-50 dark:bg-sky-950/30',     text: 'text-sky-700 dark:text-sky-300',         border: 'border-sky-400' },
+  jade:    { bg: 'bg-jade-50 dark:bg-jade-950/30',   text: 'text-jade-700 dark:text-jade-300',       border: 'border-jade-400' },
   amber:   { bg: 'bg-amber-50 dark:bg-amber-950/30', text: 'text-amber-700 dark:text-amber-300',     border: 'border-amber-400' },
   orange:  { bg: 'bg-orange-50 dark:bg-orange-950/30', text: 'text-orange-700 dark:text-orange-300', border: 'border-orange-400' },
   rose:    { bg: 'bg-rose-50 dark:bg-rose-950/30',   text: 'text-rose-700 dark:text-rose-300',       border: 'border-rose-400' },
@@ -1866,7 +1890,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
       {((pros && pros.length) || (cons && cons.length)) && (
         <div className="mt-3 pt-3 border-t border-ds-border/60 grid grid-cols-2 gap-x-3 gap-y-1">
           <div>
-            <p className="text-[9px] font-black uppercase tracking-widest text-ds-ink2 mb-1 flex items-center gap-1">
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink2 mb-1 flex items-center gap-1">
               <span className="w-1 h-1 rounded-full" style={{ background: accent }} /> Plus
             </p>
             {(pros ?? []).slice(0, 5).map((it, i) => (
@@ -1877,7 +1901,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
             {!pros?.length && <p className="text-[11px] text-ds-ink3 italic">—</p>}
           </div>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-widest text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1">
+            <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1">
               <span className="w-1 h-1 rounded-full bg-rose-500" /> Minus
             </p>
             {(cons ?? []).slice(0, 5).map((it, i) => (
