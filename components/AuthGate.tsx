@@ -11,6 +11,7 @@ import { Language, UserRole } from '../types';
 import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
 import { callGateway, callPublicGateway } from '../services/db';
 import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
+import { isNativeShell } from '../services/appViewport';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
 import { OjkBadge, EncryptionBadge } from './ui';
@@ -1123,7 +1124,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   </button>
                 )}
 
-                {mode === 'LOGIN' && (
+                {/* v2.26.0 — the store app carries no B2B portal (web only). */}
+                {mode === 'LOGIN' && !isNativeShell() && (
                   <a
                     href="/b2bapps"
                     className="adm-press w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-slate-500 hover:text-ds-admin-forest border border-dashed border-emerald-950/15 hover:border-ds-admin-forest/40 transition-colors"

@@ -408,6 +408,7 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
   credit_approvals: 'list',
   b2b: 'list',
   user_mgmt: 'list',
+  account_deletions: 'list',
   contact_leads: 'list',
   vehicle_pricelist: 'list',
   activity_log: 'list',

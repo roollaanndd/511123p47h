@@ -3,6 +3,8 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 import type { AppRouteProps } from '../routeHelpers';
 import { RecoveryGateRoutes, AuthEntryRoutes, SelectAppRoutes, DefaultAuthGateRoutes } from './auth';
 import { StandaloneRoutes } from './standalone';
+import { NativeAppRoutes } from './native';
+import { DeleteAccountRoutes } from './deleteAccount';
 import { InsurerRoutes } from './insurer';
 import { PublicRoutes } from './public';
 import { AppIsolationGuard } from './isolation';
@@ -60,6 +62,14 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
 
   const standalone = StandaloneRoutes(props);
   if (standalone) return standalone;
+
+  // v2.26.0 — inside the Android/iOS app only: Nasabah and Mitra, legal pages
+  // and the payment/QR flows above. Everything else is web-only (native.tsx).
+  const native = NativeAppRoutes(props);
+  if (native) return native;
+
+  const deleteAccount = DeleteAccountRoutes(props);
+  if (deleteAccount) return deleteAccount;
 
   const insurer = InsurerRoutes(props);
   if (insurer) return insurer;

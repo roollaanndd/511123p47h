@@ -64,7 +64,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { id: 'agents', label: 'Manajemen Mitra', childIds: ['agents', 'agent_agreements', 'tnc_admin'] },
       { id: 'b2b', label: 'Klien B2B', childIds: ['b2b'] },
       { id: 'workshops', label: 'Bengkel Rekanan', childIds: ['workshops'] },
-      { id: 'users', label: 'Pengguna & Akses', childIds: ['user_mgmt'] },
+      { id: 'users', label: 'Pengguna & Akses', childIds: ['user_mgmt', 'account_deletions'] },
     ],
   },
   {
@@ -104,7 +104,7 @@ export interface VisibleGroup {
 /** Semua id view yang pernah ada di menu lama + leaf baru v2.8.0 — dipakai test cakupan. */
 export const LEGACY_LEAF_IDS = [
   'dashboard', 'ops_console', 'analytics', 'contact_leads',
-  'user_mgmt', 'payments', 'withdrawals',
+  'user_mgmt', 'account_deletions', 'payments', 'withdrawals',
   'policy_orders', 'approvals', 'claims_admin', 'endorsements', 'documents',
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
@@ -177,6 +177,9 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //  - 'reports' merged into 'financial' as its "Laporan Periode" tab.
   { id: '_sep2', isSeparator: true, groupLabel: 'Nasabah & Transaksi', roles: ALL_ROLES },
   { id: 'user_mgmt',        label: 'Pengguna & Akses',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  // v2.26.0 — antrean hapus akun nasabah/mitra. Peran sama dengan gate
+  // isCoreAdmin di data-gateway/actions/accountDeletion.ts.
+  { id: 'account_deletions', label: 'Hapus Akun',              roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'payments',         label: 'Pembayaran Premi',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
   { id: 'withdrawals',      label: 'Penarikan Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.ADMIN] },
   // POLIS & KLAIM

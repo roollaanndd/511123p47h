@@ -1,4 +1,5 @@
 import { supabase } from './db';
+import { isNativeShell } from './appViewport';
 
 interface GoogleCredentialResponse {
   credential: string;
@@ -243,8 +244,15 @@ export interface GoogleButtonHandlers {
  * Returns a cleanup function that cancels any pending prompt (no-op if the
  * script is still loading).
  */
-/** True when a Google client id is configured for this build. */
+/**
+ * True when Google sign-in can be offered: a client id is configured for this
+ * build AND we are not inside the Android/iOS app. Google blocks its sign-in
+ * inside embedded WebViews ("disallowed_useragent"), so the store app offers
+ * email + password and the email code instead until a native Google plugin
+ * is added (v2.26.0).
+ */
 export function isGoogleSignInConfigured(): boolean {
+  if (isNativeShell()) return false;
   return String(import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim().length > 0;
 }
 

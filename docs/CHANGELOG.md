@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.26.0 - 2026-12-14
+
+### Siap toko aplikasi, Fase A: hapus akun dan isi app toko
+
+- **Hapus akun dari dalam app**: di Profil Nasabah dan Profil Mitra ada "Hapus akun". Pengguna mengetik HAPUS untuk konfirmasi, boleh menulis alasan, lalu akun langsung nonaktif dan keluar. Halaman publik `/hapus-akun` menjelaskan caranya, data yang dihapus dan disimpan, serta tenggat 30 hari (syarat Google Play dan App Store).
+- **Admin › Pengguna & Akses › Hapus Akun**: antrean permintaan dengan tenggat, saldo dan penarikan mitra. Setujui menganonimkan nama, kontak, NIK, alamat, foto dan dokumen lalu menghapus akun login; catatan polis, klaim, pembayaran dan komisi tetap ada tanpa data pengenal. Mitra yang masih punya saldo komisi atau penarikan berjalan tidak bisa disetujui sampai uangnya selesai. Tolak wajib beralasan dan mengaktifkan akun kembali.
+- **App Android/iOS hanya berisi Nasabah dan Mitra**: dibuka langsung ke pilihan Nasabah atau Mitra (bukan website marketing). Admin, Operator, Marketing, B2B, Insurer dan Financing tetap di web; akun tim yang masuk lewat app diminta memakai versi web. Pembayaran, tautan penawaran QR dan halaman legal tetap terbuka.
+- **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
+- Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
+
 ## v2.25.0 - 2026-12-14
 
 ### Layar PIN dan kode 6 digit, reset kata sandi, pengiriman email
