@@ -83,7 +83,7 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Foto tetap privat: AI membaca lewat signed URL 5 menit, admin melihat lewat `SecureDocImage`. Non-admin hanya menerima status dan hitungan, bukan rincian temuan.
 - Pakai provider AI yang sudah ada (`resolveAiProvider` + `inspectWithPrompt`), tidak ada layanan berbayar baru. Batas 20 panggilan per jam per pengguna.
 
-### Rincian premi dan total bayar (aturan tetap, v2.26.0)
+### Rincian premi dan total bayar (aturan tetap, v2.27.0)
 
 - Rincian premi tidak dikelompokkan. Setiap komponen tampil sebagai baris sendiri dengan dasar hitungnya: premi dasar (tarif OJK × harga kendaraan), tambahan usia mobil, bengkel resmi, banjir & angin topan, gempa bumi & tsunami, huru-hara (SRCC), terorisme, TPL, kecelakaan diri pengemudi dan penumpang, biaya polis, bea materai, biaya layanan aplikasi, ongkos kirim polis cetak, lalu diskon. Satu sumber: `services/premiumLines.ts` (`buildPremiumLines` untuk hitungan baru, `buildStoredOrderLines` untuk order tersimpan), ditampilkan lewat `components/shared/PremiumLinesList.tsx`. Jangan membuat label gabungan seperti "Add-on & Admin" atau "Biaya Admin + Materai + Aplikasi".
 - Total di layar harus sama dengan tagihan. `create_policy_order` menghitung ulang total = premi dasar + perluasan + biaya polis + materai + `application_fee` + `delivery_fee` − diskon, jadi setiap biaya yang ditampilkan wajib dikirim di payload order, dan diskon wajib ikut mengurangi total di layar.

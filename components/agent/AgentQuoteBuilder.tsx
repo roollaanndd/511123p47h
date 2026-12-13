@@ -1657,7 +1657,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
               {vehiclePremiumBreakdown && insurerQuotePricing && (
                 <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
-                  {/* v2.26.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+                  {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
                   <PremiumLinesList
                     lines={buildPremiumLines({
                       sumInsured: carInputs.price,

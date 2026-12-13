@@ -29,7 +29,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
     if (!premiumBreakdown || printing) return;
     setPrinting(true);
     try {
-      // v2.26.0 — baris yang sama dengan layar rincian premi (diskon dicetak terpisah).
+      // v2.27.0 — baris yang sama dengan layar rincian premi (diskon dicetak terpisah).
       const rows: { label: string; amount: number }[] = ((premiumBreakdown.premiumLines ?? []) as PremiumLine[])
         .filter((line) => line.group !== 'discount')
         .map((line) => ({ label: line.label, amount: line.amount }));
@@ -136,7 +136,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
            </div>
 
            <div className="space-y-4">
-              {/* v2.26.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+              {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
               <div className="space-y-2.5">
                  {((premiumBreakdown?.premiumLines ?? []) as PremiumLine[])
                    .filter((line) => line.group !== 'discount')

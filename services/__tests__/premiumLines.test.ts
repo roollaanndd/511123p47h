@@ -5,7 +5,7 @@ import { buildPremiumLines, buildStoredOrderLines, splitStoredOrderAddons } from
 const SI = 300_000_000;
 const addons = { flood: true, earthquake: true, riot: true, terrorism: true, tplLimit: 50_000_000, paDriver: true, paPassengerSeats: 4 };
 
-describe('premiumLines (v2.26.0)', () => {
+describe('premiumLines (v2.27.0)', () => {
   it('lists every add-on on its own line and the lines add up to the total', () => {
     const calc = calcPremium('CAR', 'COMPREHENSIVE', SI, 1, addons);
     const { lines, total } = buildPremiumLines({
@@ -58,7 +58,7 @@ describe('premiumLines (v2.26.0)', () => {
 });
 
 
-describe('buildStoredOrderLines (v2.26.0)', () => {
+describe('buildStoredOrderLines (v2.27.0)', () => {
   it('splits loading from the OJK base premium and reconciles to the stored total', () => {
     const calc = calcPremium('CAR', 'COMPREHENSIVE', SI, 1, addons);
     const loading = Math.round(calc.basePremium * 0.05);

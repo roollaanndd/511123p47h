@@ -1,4 +1,4 @@
-// v2.26.0 — Rincian premi per baris.
+// v2.27.0 — Rincian premi per baris.
 //
 // Permintaan pemilik: "pada rincian jangan di kelompokan, basic rate, banjir,
 // huru hara, bengkel authorized dsbnya harus muncul secara transparan."

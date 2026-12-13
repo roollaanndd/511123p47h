@@ -391,7 +391,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                   <span className="font-bold">{val}</span>
                 </div>
               ))}
-              {/* v2.26.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
+              {/* v2.27.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
               <div className="border-t border-ds-border pt-2 space-y-2">
                 {buildStoredOrderLines(order).lines.map((line) => (
                   <div key={line.key} className="flex justify-between gap-3 text-xs">

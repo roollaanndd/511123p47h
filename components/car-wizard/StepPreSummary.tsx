@@ -184,7 +184,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
         currentY += 8;
       };
 
-      // v2.26.0 — setiap komponen premi tercetak sebagai baris sendiri.
+      // v2.27.0 — setiap komponen premi tercetak sebagai baris sendiri.
       for (const line of (premiumBreakdown?.premiumLines ?? []) as PremiumLine[]) {
         if (line.group === 'discount') addCostRow(line.label, -line.amount, true);
         else addCostRow(line.label, line.amount);
@@ -335,7 +335,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
           </div>
 
           <div className="space-y-4">
-             {/* v2.26.0 — rincian per baris: premi dasar, setiap perluasan, bengkel
+             {/* v2.27.0 — rincian per baris: premi dasar, setiap perluasan, bengkel
                  resmi, biaya polis, materai, biaya aplikasi dan ongkos kirim. */}
              <div className="space-y-2.5 pb-4 border-b border-white/10">
                 {((premiumBreakdown?.premiumLines ?? []) as PremiumLine[])

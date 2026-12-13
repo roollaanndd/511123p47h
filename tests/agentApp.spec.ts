@@ -393,13 +393,15 @@ test.describe('Apps Mitra — UI/UX', () => {
 
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 25_000 });
-    const fields = page.locator('input[type="password"]');
-    await expect(fields).toHaveCount(2);
-    await fields.nth(0).fill('123456');
-    await fields.nth(1).fill('123456');
-    await testInfo.attach('pin-setup.png', { body: await page.screenshot(), contentType: 'image/png' });
+    // v2.25.0: PIN yang mudah ditebak ditolak di layar, tanpa memanggil server.
+    await page.getByLabel('PIN baru 6 digit').fill('123456');
+    await expect(page.getByText('terlalu mudah ditebak', { exact: false })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Simpan PIN' }).click();
+    // Enam digit → otomatis lanjut ke "Ulangi PIN", lalu tersimpan tanpa tombol.
+    await page.getByLabel('PIN baru 6 digit').fill('482913');
+    await expect(page.getByText('Ulangi PIN')).toBeVisible();
+    await testInfo.attach('pin-setup.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await page.getByLabel('Ulangi PIN 6 digit').fill('482913');
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
     expect(called.has('set_pin'), 'set_pin harus dipanggil saat PIN dibuat').toBe(true);
   });
@@ -418,10 +420,52 @@ test.describe('Apps Mitra — UI/UX', () => {
     await expect(page.getByText('Masukkan PIN')).toBeVisible({ timeout: 10_000 });
     await testInfo.attach('pin-idle-lock.png', { body: await page.screenshot(), contentType: 'image/png' });
 
-    await page.locator('input[type="password"]').first().fill('654321');
-    await page.getByRole('button', { name: 'Buka Portal' }).click();
+    // v2.25.0: diisi lewat papan angka; portal terbuka otomatis di digit ke-6.
+    for (const d of '582914') {
+      await page.getByRole('button', { name: d, exact: true }).click();
+    }
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
     expect(called.has('verify_pin'), 'verify_pin harus dipanggil saat membuka kunci').toBe(true);
+  });
+
+  test('PIN salah memunculkan pesan dan sisa percobaan, lalu terkunci', async ({ page }, testInfo) => {
+    await installMocks(page);
+    let attempts = 0;
+    await page.route('**/functions/v1/**', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* abai */ }
+      called.add(action);
+      if (action === 'verify_pin') {
+        attempts += 1;
+        const locked = attempts >= 2;
+        return route.fulfill({
+          status: locked ? 423 : 401,
+          contentType: 'application/json',
+          body: JSON.stringify(locked
+            ? { error: 'Terlalu banyak PIN salah. Coba lagi dalam 15 menit.', remaining: 0, locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString() }
+            : { error: 'PIN salah. Sisa 4 percobaan.', remaining: 4, locked_until: null }),
+        });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: RESPONSES[action] ?? null }) });
+    });
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+    await page.evaluate(() => {
+      localStorage.setItem('sp_pin_last_activity:e2e-agent-0001', String(Date.now() - 31 * 60 * 1000));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await expect(page.getByText('Masukkan PIN')).toBeVisible({ timeout: 10_000 });
+
+    await page.getByLabel('PIN 6 digit').fill('111222');
+    await expect(page.getByText('PIN salah. Sisa 4 percobaan.')).toBeVisible();
+    // PIN salah satu kali = satu percobaan (tidak diulang setelah refresh token).
+    expect(attempts).toBe(1);
+
+    await page.getByLabel('PIN 6 digit').fill('333444');
+    await expect(page.getByText('Terlalu banyak PIN salah. Coba lagi dalam', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: '5', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Reset PIN lewat email' })).toBeVisible();
+    await testInfo.attach('pin-locked.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test.afterAll(() => {

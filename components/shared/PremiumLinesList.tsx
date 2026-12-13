@@ -3,7 +3,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import type { PremiumLine } from '../../services/premiumLines';
 
 /**
- * v2.26.0 — rincian premi per baris. Setiap komponen (premi dasar, banjir,
+ * v2.27.0 — rincian premi per baris. Setiap komponen (premi dasar, banjir,
  * huru-hara, bengkel resmi, biaya polis, materai, dst.) tampil sendiri,
  * tidak digabung, dan jumlah semua baris sama dengan total yang ditagih.
  */

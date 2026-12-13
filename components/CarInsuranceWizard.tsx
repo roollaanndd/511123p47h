@@ -388,7 +388,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
     const expansionTotal = priced.expansionTotal;
 
-    // v2.26.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
+    // v2.27.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
     const premiumLines = buildPremiumLines({
       sumInsured: vehicle.price,
       coverage: calc.coverageType,
@@ -511,7 +511,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
-        // v2.26.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
         // hitungan server (dan tagihan Xendit) sama dengan total di layar.
         application_fee: premiumBreakdown.applicationFee,
         delivery_fee: premiumBreakdown.policyDeliveryFee,
@@ -634,7 +634,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
-        // v2.26.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
         // hitungan server (dan tagihan Xendit) sama dengan total di layar.
         application_fee: premiumBreakdown.applicationFee,
         delivery_fee: premiumBreakdown.policyDeliveryFee,

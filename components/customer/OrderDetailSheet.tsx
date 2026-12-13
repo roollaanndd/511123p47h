@@ -248,7 +248,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           <div className="sp-glass rounded-2xl p-4">
             <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-3">{t('Premium Breakdown', 'Rincian Premi')}</p>
             <div className="space-y-1.5">
-              {/* v2.26.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+              {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
               {buildStoredOrderLines(order).lines.map((line) => (
                 <div key={line.key} className="flex justify-between gap-3">
                   <div className="min-w-0">

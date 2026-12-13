@@ -164,7 +164,7 @@ const YEARS: number[] = [];
 for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
 const todayISO = new Date().toISOString().slice(0, 10);
-/** v2.26.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
+/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
 const AGENT_APPLICATION_FEE = 6000;
 const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1))
   .toISOString()
@@ -768,7 +768,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           addon_premium: breakdown.addonPremium,
           admin_fee: breakdown.adminFee,
           stamp_duty: breakdown.stampDuty,
-          // v2.26.0 — sama dengan total di layar; server menghitung ulang
+          // v2.27.0 — sama dengan total di layar; server menghitung ulang
           // dari komponen yang sama, termasuk biaya aplikasi.
           total_premium: priced.payable,
           application_fee: AGENT_APPLICATION_FEE,
@@ -907,7 +907,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   );
 
   /**
-   * v2.26.0 — diskon, komisi dan total bayar dihitung di satu tempat dengan
+   * v2.27.0 — diskon, komisi dan total bayar dihitung di satu tempat dengan
    * rumus yang sama seperti server (data-gateway create_policy_order):
    * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
    * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
@@ -2080,10 +2080,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           title="Rincian premi & diskon"
           summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
         >
-          {/* v2.26.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
+          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
               dan jumlahnya sama dengan Total Premi di atas. */}
           <PremiumLinesList lines={premiumLines} total={grandTotal} />
-          {/* v2.26.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
+          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
           <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-500">
             {maxDisc > 0
               ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
