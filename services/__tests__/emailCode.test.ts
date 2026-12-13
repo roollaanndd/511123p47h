@@ -10,7 +10,8 @@ import {
 } from '../emailCode';
 
 describe('emailCode', () => {
-  beforeEach(() => verifyOtp.mockReset());
+  // Blok kurung kurawal: nilai kembalian beforeEach dipanggil vitest sebagai teardown.
+  beforeEach(() => { verifyOtp.mockReset(); });
 
   it('hanya menyimpan angka, maksimal 10', () => {
     expect(normalizeEmailCode(' 48 29-15 ')).toBe('482915');
