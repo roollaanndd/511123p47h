@@ -8,6 +8,12 @@
 - **Tidak mengganggu isian dan aksesibilitas**: navigasi tidak menyingkir ketika kolom isian mendapat fokus dan halaman bergulir sendiri, tidak menyingkir saat lembar menu atau pintasan terbuka, dan langsung muncul lagi bila tab dijangkau dengan keyboard. Dengan `prefers-reduced-motion` hanya memudar, tanpa meluncur. Jarak aman bawah (notch) ikut dihitung.
 - **Indikator menu yang bergeser**: di portal Nasabah, Operator, Insurer dan Marketing, kapsul hijau tint dengan garis hijau di atasnya kini bergeser halus ke menu yang dipilih (sebelumnya langsung berpindah), dan ikon memantul kecil saat dipilih. Mitra dan B2B sudah memakai pil bergeser; kini Mitra kembali sebagai pil ringkas saat menggulir naik di tengah halaman, dan penuh lagi di puncak.
 - Gaya: `.nav-autohide` di `styles.css` memakai properti `translate` sehingga tidak bentrok dengan `transform` push drawer.
+## v2.28.3 - 2026-12-13
+
+### E-polis terbit: bisa diunduh semua akun, notifikasi membuka ordernya
+
+- **E-polis bisa diunduh agen dan nasabah yang id akunnya berbeda dari id login**: izin folder polis hanya mencocokkan id login, padahal 18 dari 59 akun punya id profil yang berbeda, sehingga tombol "Unduh Polis" gagal untuk mereka. Unduhan e-polis kini lewat server, yang memeriksa kedua id terhadap agen dan nasabah di order itu (admin tetap boleh). Bila server tidak menjawab, aplikasi mencoba tanda tangan langsung seperti sebelumnya.
+- **Ketuk notifikasi "Polis Diterbitkan" langsung membuka order-nya**: agen masuk ke Polis dengan detail order terbuka, nasabah ke Riwayat dengan detail order terbuka, dan datanya diambil ulang supaya status Terbit dan tombol e-polis sudah muncul. Berlaku untuk polis yang diunggah Insurer, diterbitkan admin, maupun perubahan status order oleh admin.
 
 ## v2.28.2 - 2026-12-13
 

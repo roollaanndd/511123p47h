@@ -142,10 +142,32 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
     return t('Good Evening', 'Selamat Malam');
   }, [lang]);
 
+  // Order yang dibuka dari notifikasi ('history:order:<id>', mis. e-polis terbit).
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const navigate = (page: string) => {
+    if (page.startsWith('history:order:')) {
+      setFocusOrderId(page.slice('history:order:'.length) || null);
+      page = 'history';
+    }
     setActivePage(page);
     scrollPortalToTop(scrollRef.current);
   };
+  useEffect(() => {
+    if (!focusOrderId || !currentUser?.id) return;
+    let cancelled = false;
+    // Ambil data segar: notifikasi bisa datang sebelum daftar di layar diperbarui,
+    // dan e-polis harus langsung bisa diunduh dari lembar yang terbuka.
+    getCustomerOrders(currentUser.id, true)
+      .then(list => {
+        if (cancelled) return;
+        setCustomerPolicies(list);
+        const match = list.find(o => o.id === focusOrderId);
+        if (match) setSelectedOrder(match);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setFocusOrderId(null); });
+    return () => { cancelled = true; };
+  }, [focusOrderId, currentUser?.id]);
 
   // The drawer marks notifications read on its own — resync the header badge
   // when it closes.
