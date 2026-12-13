@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { canCreateInvoice } from '../_shared/orderPayment.ts';
 
 // ─── Create Xendit Invoice ───────────────────────────────────────────────────
 //
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
     const { data: order, error: orderErr } = await supabase
       .from('sp_policy_orders')
-      .select('id, order_number, agent_id, client_id, client_name, client_phone, product_name, total_premium, status')
+      .select('id, order_number, agent_id, client_id, client_name, client_phone, product_name, total_premium, status, payment_status, deleted_at')
       .eq('id', order_id)
       .maybeSingle();
 
@@ -65,11 +66,11 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Forbidden: you do not own this order' }, 403);
     }
 
-    // Status check: only SUBMITTED orders can have invoices created.
-    // (UNDER_REVIEW / APPROVED / ISSUED / CANCELLED / REJECTED are past the
-    // payment step or have been cancelled.)
-    if (order.status !== 'SUBMITTED') {
-      return json(CORS, { error: `Order is not in a payable state (status: ${order.status})` }, 409);
+    // v2.31.0 "terbit dulu, lalu bayar": premi boleh dibayar dari pengajuan
+    // sampai polis terbit, selama belum lunas. Order batal/ditolak tidak bisa.
+    const payable = canCreateInvoice(order);
+    if (!payable.ok) {
+      return json(CORS, { error: payable.reason }, 409);
     }
     // One live invoice per order — reuse an active PENDING/INVOICED invoice
     const { data: liveInvoice, error: liveErr } = await supabase

@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.31.0 - 2026-12-13
+
+### Terbit dulu, lalu bayar: tagihan premi keluar saat e-polis terbit
+
+- **Tagihan dan batas bayar saat polis terbit**: begitu e-polis terbit (diunggah Insurer, diterbitkan admin, atau lewat API mitra), order mendapat status bayar "Menunggu bayar" dengan batas 14 hari. Kabar terbit ke agen dan nasabah (in-app dan WhatsApp) kini menyebut nominal premi dan tanggal batas bayarnya.
+- **Bayar setelah terbit**: invoice Xendit dan DOKU kini bisa dibuat untuk order yang sudah terbit tetapi belum lunas, dan ditolak untuk order yang sudah lunas, batal, ditolak atau terhapus. Agen membayar dari detail order di Polis, nasabah dari detail order di Riwayat. Bayar lebih awal sebelum terbit tetap bisa.
+- **Pengingat dan pembatalan otomatis**: pengingat dikirim 3 hari dan 1 hari sebelum batas bayar ke agen dan nasabah. Bila batas lewat tanpa pelunasan, order dibatalkan (alasan: premi tidak dibayar), invoice terbuka ditutup, admin dan penanggung dicatat.
+- **Komisi baru cair setelah lunas**: komisi tercatat "Pending" saat polis terbit, lalu komisi, override upline dan koin cair otomatis sekali per order begitu polis terbit DAN premi lunas, dalam urutan mana pun. Pencairan dipindahkan dari webhook dan layar admin ke database supaya tidak dobel. Komisi order yang belum lunas tidak bisa ditandai cair manual, dan komisi Pending ikut batal bila order batal.
+- **Status bayar terlihat di semua aplikasi**: Agen (daftar dan detail: Lunas / Jatuh tempo), Nasabah (tagihan, tombol Bayar Premi, Lunas, Dibatalkan), Admin (lencana status bayar) dan Insurer (Premi lunas / Menunggu bayar).
+- **Perbaikan**: pembaruan komisi lama di webhook menulis kolom `updated_at` yang tidak ada di tabel komisi; jalur itu kini diganti.
 ## v2.30.1 - 2026-12-13
 
 ### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan

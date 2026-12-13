@@ -6,6 +6,7 @@ import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { issuedPaymentNote } from '../../_shared/orderPayment.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
@@ -44,6 +45,7 @@ const INSURER_HIDDEN_ORDER_FIELDS = [
   'agent_id', 'agent_name', 'agent_code', 'agent_phone', 'agent_email',
   'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
   'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
+  'commission_credited_at',
 ];
 // v2.22.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
 // (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
@@ -835,7 +837,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Load orders + live B2B pending counts for this insurer in parallel
         const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
           db.from('sp_policy_orders')
-            .select('id, order_number, client_name, client_phone, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, created_at, reviewed_at, issued_at')
+            .select('id, order_number, client_name, client_phone, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, created_at, reviewed_at, issued_at, payment_status, paid_at, payment_due_at, cancel_reason')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
@@ -1449,6 +1451,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           updated_at: ts,
         }).eq('id', orderId).select().maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
+        // v2.31.0 terbit dulu, lalu bayar: trigger DB mengisi payment_due_at saat
+        // order pertama kali terbit; kabar terbit menyertakan tagihan & batasnya.
+        const payNoteAgent = issuedPaymentNote(updated as any, 'agent');
+        const payNoteClient = issuedPaymentNote(updated as any, 'client');
         // Notifications
         db.from('sp_admin_notifications').insert({
           type: 'POLICY_ISSUED',
@@ -1471,7 +1477,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               agent_id: recipient,
               type: 'POLICY_ISSUED',
               title: 'Polis Diterbitkan!',
-              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. Ketuk untuk membuka e-polis.`,
+              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. ${(isAgent ? payNoteAgent : payNoteClient) ? `${isAgent ? payNoteAgent : payNoteClient} ` : ''}Ketuk untuk membuka e-polis.`,
               read: false,
               metadata: {
                 order_id: orderId,
@@ -1486,7 +1492,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           const waMsg =
             `Halo ${order.client_name ?? 'Nasabah'}, polis Anda untuk order ${order.order_number} ` +
             `telah TERBIT${policyNumber ? ` (No. Polis: ${policyNumber})` : ''}. ` +
-            `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`;
+            `Dokumen e-polis siap diunduh melalui aplikasi SurePath.` +
+            (payNoteClient ? ` ${payNoteClient} Bayar langsung dari menu Riwayat di aplikasi.` : '');
           if (order.client_phone) {
             dispatchAutomatedWhatsApp({
               phone: order.client_phone,
@@ -1502,7 +1509,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
                   phone: agentRow.phone,
                   contact_name: agentRow.name ?? undefined,
                   event_type: 'POLICY_ISSUED',
-                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.`,
+                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.${payNoteAgent ? ` ${payNoteAgent}` : ''}`,
                 });
               }
             }, () => {});

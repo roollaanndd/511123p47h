@@ -6,6 +6,10 @@
 //   - 72h after creation: second reminder (if reminder_count = 1)
 //   - 120h after creation: final reminder + admin notification (if reminder_count = 2)
 //
+// v2.31.0 "terbit dulu, lalu bayar": polis yang sudah terbit tetapi premi
+// belum lunas diingatkan 3 hari dan 1 hari sebelum batas bayar, lalu
+// dibatalkan otomatis saat batas bayar lewat (cancel_reason UNPAID_PREMIUM).
+//
 // Also notifies customers whose orders are in UNDER_REVIEW (REQUEST_INFO)
 // status for more than 48h to complete the requested info.
 //
@@ -22,6 +26,7 @@ import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { sendCatalogEmail } from '../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { planPaymentCron, paymentReminderMessage, paymentExpiredMessage } from '../_shared/orderPayment.ts';
 
 Deno.serve(async (req) => {
   // This function is cron-triggered (auth via x-cron-secret below), not
@@ -56,6 +61,8 @@ Deno.serve(async (req) => {
   const now = new Date();
   const results = {
     reminders_sent: 0,
+    payment_reminders: 0,
+    unpaid_cancelled: 0,
     wa_followups_sent: 0,
     admin_alerts: 0,
     customer_notifications: 0,
@@ -231,6 +238,123 @@ Deno.serve(async (req) => {
           });
         }
       }
+    }
+
+    // ── 3. Tagihan premi setelah polis terbit (v2.31.0) ─────────────────────
+    const { data: unpaidIssued, error: upErr } = await db.from('sp_policy_orders')
+      .select('id, order_number, status, payment_status, payment_due_at, payment_reminder_count, total_premium, deleted_at, agent_id, client_id, client_name, client_phone, insurer_id')
+      .eq('status', 'ISSUED')
+      .eq('payment_status', 'UNPAID')
+      .is('deleted_at', null)
+      .not('payment_due_at', 'is', null)
+      .lte('payment_due_at', new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000).toISOString())
+      .order('payment_due_at', { ascending: true })
+      .limit(500);
+    if (upErr) results.errors.push(`unpaid query: ${upErr.message}`);
+
+    for (const order of unpaidIssued ?? []) {
+      const plan = planPaymentCron(order, now);
+      if (plan.kind === 'none') continue;
+
+      const recipients = [...new Set([order.agent_id, order.client_id].filter(Boolean))] as string[];
+
+      if (plan.kind === 'remind') {
+        // Klaim berbasis hitungan pengingat supaya dua run yang tumpang tindih
+        // tidak mengirim dua kali.
+        const { data: claimed } = await db.from('sp_policy_orders')
+          .update({ payment_reminder_count: plan.nextReminderCount, updated_at: now.toISOString() })
+          .eq('id', order.id)
+          .eq('payment_reminder_count', order.payment_reminder_count ?? 0)
+          .eq('payment_status', 'UNPAID')
+          .select('id')
+          .maybeSingle();
+        if (!claimed) continue;
+
+        for (const recipient of recipients) {
+          const isAgent = recipient === order.agent_id;
+          await db.from('sp_notifications').insert({
+            agent_id: recipient,
+            type: 'SYSTEM',
+            title: plan.daysLeft <= 1 ? 'Premi jatuh tempo besok' : `Premi jatuh tempo ${plan.daysLeft} hari lagi`,
+            body: paymentReminderMessage(order, plan.daysLeft, isAgent ? 'agent' : 'client'),
+            read: false,
+            metadata: { order_id: order.id, link: isAgent ? `policy:order:${order.id}` : `history:order:${order.id}` },
+          }).then(() => {}, () => {});
+        }
+        if (order.client_phone) {
+          dispatchAutomatedWhatsApp({
+            phone: String(order.client_phone),
+            contact_name: String(order.client_name ?? 'Nasabah SurePath'),
+            event_type: 'PAYMENT_REMINDER',
+            message: paymentReminderMessage(order, plan.daysLeft, 'client'),
+          });
+        }
+        if (order.agent_id && order.agent_id !== order.client_id) {
+          const { data: ag } = await db.from('sp_users').select('name, phone').eq('id', order.agent_id).maybeSingle();
+          if (ag?.phone && ag.phone !== order.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: String(ag.phone),
+              contact_name: String(ag.name ?? 'Mitra SurePath'),
+              event_type: 'PAYMENT_REMINDER',
+              message: paymentReminderMessage(order, plan.daysLeft, 'agent'),
+            });
+          }
+        }
+        results.payment_reminders++;
+        continue;
+      }
+
+      // plan.kind === 'expire' — batalkan hanya bila masih terbit dan belum lunas.
+      const { data: cancelled } = await db.from('sp_policy_orders')
+        .update({ status: 'CANCELLED', cancel_reason: 'UNPAID_PREMIUM', updated_at: now.toISOString() })
+        .eq('id', order.id)
+        .eq('status', 'ISSUED')
+        .eq('payment_status', 'UNPAID')
+        .select('id')
+        .maybeSingle();
+      if (!cancelled) continue;
+
+      await db.from('sp_payments')
+        .update({ status: 'EXPIRED', updated_at: now.toISOString() })
+        .eq('order_id', order.id)
+        .in('status', ['PENDING', 'INVOICED']);
+
+      for (const recipient of recipients) {
+        const isAgent = recipient === order.agent_id;
+        await db.from('sp_notifications').insert({
+          agent_id: recipient,
+          type: 'SYSTEM',
+          title: 'Polis dibatalkan: premi belum dibayar',
+          body: paymentExpiredMessage(order, isAgent ? 'agent' : 'client'),
+          read: false,
+          metadata: { order_id: order.id, status: 'CANCELLED', link: isAgent ? `policy:order:${order.id}` : `history:order:${order.id}` },
+        }).then(() => {}, () => {});
+      }
+      if (order.client_phone) {
+        dispatchAutomatedWhatsApp({
+          phone: String(order.client_phone),
+          contact_name: String(order.client_name ?? 'Nasabah SurePath'),
+          event_type: 'ORDER_REJECTED',
+          message: paymentExpiredMessage(order, 'client'),
+        });
+      }
+      await db.from('sp_admin_notifications').insert({
+        type: 'POLICY_CANCELLED_UNPAID',
+        title: `Polis dibatalkan: premi tidak dibayar – ${order.order_number ?? ''}`,
+        body: `Batas bayar lewat tanpa pelunasan. Kabari penanggung bahwa polis ${order.order_number ?? ''} batal.`,
+        order_id: order.id,
+        metadata: { payment_due_at: order.payment_due_at, insurer_id: order.insurer_id },
+        read: false,
+      }).then(() => {}, () => {});
+      if (order.insurer_id) {
+        await db.from('sp_insurer_activity_log').insert({
+          insurer_id: order.insurer_id,
+          order_id: order.id,
+          action: 'POLICY_CANCELLED_UNPAID',
+          details: { order_number: order.order_number, payment_due_at: order.payment_due_at },
+        }).then(() => {}, () => {});
+      }
+      results.unpaid_cancelled++;
     }
   } catch (e: any) {
     results.errors.push(`unexpected: ${e.message}`);

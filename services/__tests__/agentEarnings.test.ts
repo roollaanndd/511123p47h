@@ -126,10 +126,17 @@ describe('sumber koin dan komisi di kode', () => {
     expect(agentIdx).toBeGreaterThan(cfgIdx);
   });
 
-  it('webhook hanya membayar komisi ke penjual ber-role AGENT', () => {
+  it('komisi hanya cair untuk penjual ber-role AGENT, dari database saat premi lunas (v2.31.0)', () => {
+    // Webhook tidak lagi mengkreditkan komisi sendiri; trigger database yang
+    // melakukannya sekali per order begitu polis terbit DAN premi lunas.
     for (const f of ['supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts']) {
-      expect(read(f)).toMatch(/if \(sellerIsAgent && orderDetails\?\.commission_amount/);
+      const src = read(f);
+      expect(src).not.toMatch(/rpc\('credit_agent_wallet'/);
+      expect(src).not.toMatch(/rpc\('credit_override_commission'/);
     }
+    const sql = read('supabase/migrations/20261218_issue_first_payment.sql');
+    expect(sql).toContain("v_seller.role IS DISTINCT FROM 'AGENT' THEN RETURN");
+    expect(sql).toContain("NEW.status = 'ISSUED' AND NEW.payment_status = 'PAID' AND NEW.commission_credited_at IS NULL");
   });
 
   it('award_coins menolak akun bukan agen', () => {

@@ -7,6 +7,7 @@ import {
   type SpPolicyOrder, type SpPayment,
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
+import { isOrderPaid, isAwaitingPayment, formatDueDate, daysUntilDue } from '../../supabase/functions/_shared/orderPayment';
 import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -192,10 +193,22 @@ const OrderSheet: React.FC<{
             </div>
           )}
 
+          {/* v2.31.0 terbit dulu, lalu bayar: polis batal karena premi tidak dibayar */}
+          {order.status === 'CANCELLED' && order.cancel_reason === 'UNPAID_PREMIUM' && (
+            <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-500/10">
+              <p className="text-xs font-bold text-red-600 dark:text-red-400">
+                {t('Cancelled: premium was not paid by the due date', 'Dibatalkan: premi tidak dibayar sampai batas waktu')}
+              </p>
+              <p className="text-xs text-ds-ink2 mt-1">
+                {t('Commission for this order is cancelled. Create a new order to re-insure.', 'Komisi order ini ikut batal. Buat order baru untuk mengasuransikan ulang.')}
+              </p>
+            </div>
+          )}
+
           {/* Payment section */}
-          {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
+          {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW' || order.status === 'APPROVED' || order.status === 'ISSUED') && (
             <div className={`p-4 rounded-2xl ${
-              payment?.status === 'PAID'
+              payment?.status === 'PAID' || isOrderPaid(order)
                 ? 'bg-slate-50 dark:bg-white/5'
                 : payment?.status === 'PENDING'
                 ? 'bg-amber-50 dark:bg-amber-500/10'
@@ -204,10 +217,16 @@ const OrderSheet: React.FC<{
               <p className="text-2xs font-bold text-slate-400 mb-2 flex items-center gap-1.5">
                 <CreditCard size={11} /> {t('Payment', 'Pembayaran')}
               </p>
-              {payment?.status === 'PAID' ? (
+              {isAwaitingPayment(order) && payment?.status !== 'PAID' && order.payment_due_at && (
+                <p className={`text-xs font-semibold mb-2 ${(daysUntilDue(order.payment_due_at) ?? 99) <= 3 ? 'text-red-600 dark:text-red-400' : 'text-ds-ink2'}`}>
+                  {t('Policy issued. Pay by', 'Polis sudah terbit. Bayar paling lambat')} {formatDueDate(order.payment_due_at)}.{' '}
+                  {t('Commission is paid out once the premium is settled.', 'Komisi cair setelah premi lunas.')}
+                </p>
+              )}
+              {payment?.status === 'PAID' || isOrderPaid(order) ? (
                 <p className="text-sm font-bold text-green-600 dark:text-green-400">
                   ✓ {t('Premium Paid', 'Premi Telah Dibayar')}
-                  {payment.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
+                  {(payment?.paid_at ?? order.paid_at) && ` · ${new Date(String(payment?.paid_at ?? order.paid_at)).toLocaleDateString('id-ID')}`}
                 </p>
               ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
                 <div className="flex flex-col gap-2">
@@ -448,11 +467,16 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
                       {lang === Language.EN ? meta.en : meta.id}
                     </span>
                     <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
-                    {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (() => {
+                    {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW' || order.status === 'APPROVED' || order.status === 'ISSUED') && (() => {
                       const pmt = payments[order.id];
-                      if (pmt?.status === 'PAID') return (
+                      if (pmt?.status === 'PAID' || isOrderPaid(order)) return (
                         <span className="text-2xs font-bold text-green-600 dark:text-green-400 flex items-center gap-0.5">
                           <CheckCircle size={10} /> {t('Paid', 'Lunas')}
+                        </span>
+                      );
+                      if (isAwaitingPayment(order) && order.payment_due_at) return (
+                        <span className={`text-2xs font-bold flex items-center gap-0.5 ${(daysUntilDue(order.payment_due_at) ?? 99) <= 3 ? 'text-red-600 dark:text-red-400' : 'text-ds-amber'}`}>
+                          <CreditCard size={10} /> {t('Due', 'Jatuh tempo')} {formatDueDate(order.payment_due_at)}
                         </span>
                       );
                       if (pmt?.status === 'PENDING') return (

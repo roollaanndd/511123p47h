@@ -23,6 +23,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { issuedPaymentNote } from '../_shared/orderPayment.ts';
 
 const HOURLY_LIMIT = 240;
 
@@ -362,10 +363,13 @@ Deno.serve(async (req) => {
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
       .in('status', ISSUABLE)
-      .select('id, order_number, status, policy_number, policy_document_url, issued_at')
+      .select('id, order_number, status, policy_number, policy_document_url, issued_at, total_premium, payment_status, payment_due_at')
       .maybeSingle();
 
     if (updErr || !updated) return json({ error: 'Failed to issue policy' }, 500);
+    // v2.31.0 terbit dulu, lalu bayar: tagihan dan batas bayar ikut kabar terbit.
+    const payNoteAgent = issuedPaymentNote(updated as any, 'agent');
+    const payNoteClient = issuedPaymentNote(updated as any, 'client');
 
     await db.from('sp_insurer_activity_log').insert({
       insurer_id: insurerId,
@@ -387,7 +391,7 @@ Deno.serve(async (req) => {
             contact_name: ag.name ?? 'Mitra SurePath',
             event_type: 'POLICY_ISSUED',
             template_params: [order.client_name ?? 'Nasabah', policyNumber],
-            message: `✅ *Polis Resmi Terbit!*\n\nOrder *${order.order_number ?? orderId}* (${order.client_name ?? ''}) telah diterbitkan dengan No. Polis *${policyNumber}*.\n\nPT Ruang Proteksi Indonesia`,
+            message: `✅ *Polis Resmi Terbit!*\n\nOrder *${order.order_number ?? orderId}* (${order.client_name ?? ''}) telah diterbitkan dengan No. Polis *${policyNumber}*.${payNoteAgent ? `\n\n${payNoteAgent}` : ''}\n\nPT Ruang Proteksi Indonesia`,
           });
         }, () => {});
     }
@@ -398,7 +402,7 @@ Deno.serve(async (req) => {
         contact_name: String(order.client_name ?? 'Nasabah SurePath'),
         event_type: 'POLICY_ISSUED',
         template_params: [String(order.client_name ?? 'Nasabah'), policyNumber],
-        message: `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${order.client_name ?? 'Nasabah'}, polis Anda kini resmi aktif dengan No. Polis *${policyNumber}*. Silakan unduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`,
+        message: `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${order.client_name ?? 'Nasabah'}, polis Anda kini resmi aktif dengan No. Polis *${policyNumber}*. Silakan unduh e-Polis di aplikasi SurePath.${payNoteClient ? `\n\n${payNoteClient} Bayar langsung dari menu Riwayat di aplikasi.` : ''}\n\nPT Ruang Proteksi Indonesia`,
       });
     }
 
