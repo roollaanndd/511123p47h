@@ -1,6 +1,6 @@
 # SurePath — Indeks Dokumen
 
-> Peta navigasi semua dokumen `docs/` (57 file + indeks ini). Deskripsi
+> Peta navigasi semua dokumen `docs/` (58 file + indeks ini). Deskripsi
 > diturunkan dari judul/konten berkas — bukan klaim baru. Untuk *cara kerja*
 > sehari-hari (workflow + mini-plan per bagian), mulai dari
 > [`PLAYBOOK.md`](PLAYBOOK.md). Aturan induk proyek: `AGENTS.md` (root).
@@ -17,6 +17,7 @@
 | [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) | Spesifikasi teknis rinci |
 | [PRD.md](PRD.md) | Kebutuhan produk |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Cara deploy ke tiap target |
+| [DOKU.md](DOKU.md) | Pembayaran premi (DOKU Checkout) dan pencairan komisi (Kirim DOKU): alur, kunci Vault, pengaturan dashboard |
 | [ROADMAP.md](ROADMAP.md) | Arah perkembangan fitur |
 | [HANDOVER.md](HANDOVER.md) | Onboarding sesi/penyerahan baru |
 | [PROJECT_RECALL.md](PROJECT_RECALL.md) | Rekap konteks proyek untuk memulihkan ingatan |

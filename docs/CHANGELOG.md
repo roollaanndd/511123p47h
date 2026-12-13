@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.31.0 - 2026-12-13
+
+### Pembayaran premi dan pencairan komisi pindah ke DOKU
+
+- **Link bayar lewat DOKU Checkout**: order dan tagihan B2B massal kini dibayar di halaman DOKU (VA, e-wallet, QRIS, kartu). Link berlaku 24 jam dan dipakai ulang selama masih berlaku; setelah kedaluwarsa dibuat link baru. Batch B2B yang link-nya kedaluwarsa bisa diperbarui dari tombol "Perbarui link bayar".
+- **Notifikasi bayar diverifikasi dengan tanda tangan resmi DOKU** (Client-Id + HMACSHA256) sebelum data apa pun dibaca, dan hanya status SUCCESS yang melunasi. Kode DOKU lama memakai format API yang tidak sesuai dokumentasi DOKU, jadi ditulis ulang.
+- **Pencairan komisi lewat Kirim DOKU**: rekening dan nama pemilik dicek ke bank dulu, baru uang dikirim. Nama tidak cocok atau ditolak bank: saldo agen dikembalikan. Gagal sebelum transfer: penarikan kembali menunggu pencairan. Hasil yang belum pasti tetap "Diproses" untuk dicek, tidak dikembalikan otomatis.
+- **Kunci DOKU wajib diisi di Vault** sebelum dipakai; selama belum lengkap, buat link bayar dan pencairan menolak dengan jelas tanpa menggerakkan uang. Daftar kunci dan pengaturan dashboard di `docs/DOKU.md`.
+- **Xendit**: fungsi lama tetap terpasang agar tagihan Xendit yang masih berjalan tetap tercatat lunas. Tagihan dan pencairan baru tidak lagi lewat Xendit.
+- **Perlu deploy edge function**: `create-doku-invoice`, `create-b2b-bulk-invoice`, `doku-webhook`, `doku-disburse`. Tanpa migrasi database.
+
 ## v2.30.2 - 2026-12-14
 
 ### Apps Mitra: ikon, gerak dan alamat layar

@@ -2,7 +2,7 @@
 
 **Current version: v2.7.17** (2026-10-30). See `docs/CHANGELOG.md` for full history.
 
-SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via Xendit, and commissions are credited to agent wallets and disbursed on request. As of v1.23.0 the platform spans **5 portal apps** (Customer / Agent / Operator / Insurer / Admin CMS) plus a public website and B2B portal.
+SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via DOKU (Xendit until v2.30), and commissions are credited to agent wallets and disbursed on request. As of v1.23.0 the platform spans **5 portal apps** (Customer / Agent / Operator / Insurer / Admin CMS) plus a public website and B2B portal.
 
 ---
 
@@ -12,7 +12,7 @@ SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell 
 | --- | --- |
 | Frontend | React 19 + TypeScript, Vite 6, TailwindCSS, VitePWA |
 | Backend | Supabase (Postgres + Edge Functions on Deno + Realtime, since v1.21) |
-| Payments | Xendit (Invoice + Disbursement APIs) |
+| Payments | DOKU Checkout + Kirim DOKU (see docs/DOKU.md) |
 | Auth | Google Identity Services ID token exchanged through Supabase Auth for Customer/Agent/Admin/Operator; Email OTP via Supabase; bearer-token auth for Insurer app; single-use review tokens for `/review/:uuid` |
 | Deploy | Vercel (frontend) + Supabase (functions + DB) |
 | Notifications | Telegram bot, Supabase `sp_notifications`, Supabase Realtime channels (operator + insurer apps) |
@@ -89,11 +89,11 @@ SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell 
 ```
 Agent submits order
     ↓
-Admin creates Xendit invoice  (create-xendit-invoice edge fn)
+Payment link created  (create-doku-invoice edge fn, DOKU Checkout)
     ↓
-Customer pays via Xendit (VA / e-wallet / QRIS / CC)
+Customer pays via DOKU (VA / e-wallet / QRIS / CC)
     ↓
-Xendit fires webhook  (xendit-webhook edge fn)
+DOKU sends notification  (doku-webhook edge fn, signature verified)
     ↓
 sp_payments.status → PAID
 sp_policy_orders.status → UNDER_REVIEW
@@ -140,7 +140,7 @@ Payment PAID
 
 - If rejected at any level → `reverse_withdrawal()` returns funds to wallet immediately
 
-- If Xendit disbursement API fails → `reverse_withdrawal()` called automatically
+- If the bank rejects a Kirim DOKU transfer → `reverse_withdrawal()` called automatically; an unclear result stays PROCESSING for reconciliation
 
 **Xendit disbursement fee:** Rp 5,000 per transfer, borne by agent (shown before confirming).
 
@@ -250,9 +250,9 @@ npm run build        # Production build (TypeScript checked)
 
 - Withdrawals deduct balance atomically at request time, preventing overdraw
 
-- `xendit-disburse` marks PROCESSING before the API call to prevent double-trigger
+- `doku-disburse` marks PROCESSING before the transfer to prevent double-trigger
 
-- Xendit webhook token verified via `x-callback-token` header
+- DOKU notifications verified via `Client-Id` + HMACSHA256 `Signature`
 
 - All financial tables have RLS enabled (17 scoped policies)
 

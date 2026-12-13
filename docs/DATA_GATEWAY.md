@@ -68,7 +68,7 @@ Gerbang di `index.ts`: pengguna dengan `deletion_requested_at` terisi ditolak un
 | `admin_b2b_bulk_issue` | Admin unggah polis induk asli (nomor + URL dokumen di bucket `b2b-documents`) untuk batch PAID → set ISSUED, tandai semua item ISSUED |
 | `admin_b2b_bulk_list_batches` | Semua batch, admin only |
 
-Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoice`** (bukan data-gateway) — pola yang sama dengan `create-xendit-invoice` untuk `sp_policy_orders`, tapi untuk `sp_b2b_batches`. `xendit-webhook` menangani `sp_payments.batch_id` secara paralel dengan `order_id`.
+Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoice`** (bukan data-gateway) — pola yang sama dengan `create-doku-invoice` untuk `sp_policy_orders`, tapi untuk `sp_b2b_batches`. Sejak v2.31.0 keduanya memakai DOKU Checkout dan `doku-webhook` menangani `sp_payments.batch_id` secara paralel dengan `order_id` (lihat `DOKU.md`).
 
 ### E-Quotation (v1.51.0 — runtime kanonik: edge function `quotations-gateway`)
 | Action | Fungsi |
