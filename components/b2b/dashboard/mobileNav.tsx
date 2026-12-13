@@ -3,7 +3,8 @@
 // Desktop keeps the sidebar. Below lg the sidebar used to be the only way
 // around, behind a hamburger. This adds the mobile patterns shared with the
 // Agent app (components/shared/nav):
-//   #1 shrinks to an icon-only pill while scrolling down
+//   #1 shrinks to an icon-only pill away from the top; since v2.30.0 it
+//      slides off-screen while scrolling down and returns on the way up
 //   #2 floating pill, free of the screen edges
 //   #3 "Lainnya" grows the pill into a full menu sheet
 //   #5 icons pop when their tab becomes active
@@ -19,6 +20,7 @@ import {
   AnimatedNavIcon,
   ShortcutMenu,
   matchesQuery,
+  useAutoHideNav,
   useLongPress,
   useScrollChrome,
   useSheetFocus,
@@ -131,16 +133,19 @@ export const B2BMobileTabBar: React.FC<{
   labels: B2BMobileNavLabels;
 }> = ({ tabs, nav, activeId, onSelect, onOpenPalette, labels }) => {
   const reduce = useReducedMotion();
-  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 16 });
+  const { atTop } = useScrollChrome({ topThreshold: 16 });
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: B2BMobileTab; el: HTMLElement } | null>(null);
+  // v2.30.0: hides while scrolling down, returns (as the icon pill) on the way up.
+  const { hidden: autoHidden, reveal } = useAutoHideNav({ enabled: !expanded && !shortcutFor, resetKey: activeId });
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   useSheetFocus(expanded, sheetRef);
-  const compact = scrolledCompact && !expanded;
+  const compact = !atTop && !expanded;
+  const hidden = autoHidden && !expanded;
 
   useEffect(() => { setExpanded(false); }, [activeId]);
   useEffect(() => { if (!expanded) setQuery(''); }, [expanded]);
@@ -193,7 +198,7 @@ export const B2BMobileTabBar: React.FC<{
   };
 
   return (
-    <div className="b2b-mnav lg:hidden nav-push-layer" data-compact={compact} data-expanded={expanded}>
+    <div className="b2b-mnav lg:hidden nav-push-layer nav-autohide" data-compact={compact} data-expanded={expanded} data-nav-hidden={hidden} onFocus={reveal}>
       <AnimatePresence initial={false}>
         {expanded && (
           <>
