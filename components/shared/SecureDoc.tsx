@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { resolveDocumentUrl } from '../../services/supabaseService';
+import { safeDocumentHref, safeDocumentImageSrc } from '../../services/safeDocUrl';
 
 /* ─── Private-storage document access ────────────────────────────────────────
    policy-documents and agent-docs are private buckets (KTP scans, full policy
@@ -17,7 +18,8 @@ export const SecureDocLink: React.FC<{
   const open = async () => {
     setLoading(true);
     const resolved = await resolveDocumentUrl(url).finally(() => setLoading(false));
-    if (resolved) window.open(resolved, '_blank', 'noopener,noreferrer');
+    const href = safeDocumentHref(resolved);
+    if (href) window.open(href, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -36,7 +38,7 @@ export const SecureDocImage: React.FC<{
 
   useEffect(() => {
     let cancelled = false;
-    resolveDocumentUrl(url).then(u => { if (!cancelled) setSrc(u); });
+    resolveDocumentUrl(url).then(u => { if (!cancelled) setSrc(safeDocumentImageSrc(u)); });
     return () => { cancelled = true; };
   }, [url]);
 
