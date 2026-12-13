@@ -363,8 +363,16 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         // v2.22.1 — status lama dibaca dulu supaya menandai PAID dua kali
         // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
         // mengkreditkan dompet agen dua kali.
-        const { data: before } = await db.from('sp_commissions').select('status').eq('id', params.commission_id).maybeSingle();
+        const { data: before } = await db.from('sp_commissions').select('status, order_id').eq('id', params.commission_id).maybeSingle();
         const wasPaid = String((before as any)?.status ?? '') === 'PAID';
+        // v2.31.0 terbit dulu, lalu bayar: komisi order baru boleh cair setelah
+        // premi lunas. Pencairan otomatis dilakukan database saat lunas.
+        if (params.status === 'PAID' && !wasPaid && (before as any)?.order_id) {
+          const { data: ord } = await db.from('sp_policy_orders').select('payment_status').eq('id', (before as any).order_id).maybeSingle();
+          if (ord && (ord as any).payment_status !== 'PAID') {
+            return json({ error: 'Premi order ini belum lunas. Komisi cair otomatis begitu premi dibayar.' }, 409);
+          }
+        }
         const updates: Record<string, unknown> = { status: params.status, updated_at: new Date().toISOString() };
         if (params.status === 'PAID' && !wasPaid) updates.paid_at = new Date().toISOString();
         const { data, error } = await db.from('sp_commissions').update(updates).eq('id', params.commission_id).select().maybeSingle();

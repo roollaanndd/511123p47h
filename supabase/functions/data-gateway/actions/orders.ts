@@ -8,6 +8,7 @@ import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { issuedPaymentNote } from '../../_shared/orderPayment.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -293,6 +294,9 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           };
           const newLabel = statusLabels[s] ?? s;
           const policyNo = String(params.policy_number ?? cur.policy_number ?? '').trim();
+          // v2.31.0 terbit dulu, lalu bayar: tagihan dan batas bayar ikut kabar terbit.
+          const payNoteAgent = s === 'ISSUED' ? issuedPaymentNote(data as any, 'agent') : '';
+          const payNoteClient = s === 'ISSUED' ? issuedPaymentNote(data as any, 'client') : '';
 
           // Notify the agent (whoever is recorded as agent_id on the order)
           if (cur.agent_id) {
@@ -300,7 +304,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               agent_id: String(cur.agent_id),
               type: s === 'ISSUED' ? 'POLICY_ISSUED' : s === 'REJECTED' ? 'POLICY_REJECTED' : 'ORDER_UPDATE',
               title: `Order ${newLabel}`,
-              body: `Order ${cur.order_number ?? ''} (${cur.client_name ?? ''}) telah ${newLabel}.${params.reviewer_notes ? ` Catatan: ${String(params.reviewer_notes).slice(0, 200)}` : ''}`,
+              body: `Order ${cur.order_number ?? ''} (${cur.client_name ?? ''}) telah ${newLabel}.${payNoteAgent ? ` ${payNoteAgent}` : ''}${params.reviewer_notes ? ` Catatan: ${String(params.reviewer_notes).slice(0, 200)}` : ''}`,
               read: false,
               metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null, link: `policy:order:${cur.id}` },
             }).then(() => {}, () => {});
@@ -319,7 +323,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                     event_type: eventType,
                     template_params: [cur.client_name ?? 'Nasabah', policyNo || cur.order_number || cur.id],
                     message: s === 'ISSUED'
-                      ? `✅ *Polis Diterbitkan*\n\nOrder ${cur.order_number ?? ''} atas nama *${cur.client_name ?? 'Nasabah'}* telah terbit${policyNo ? ` (No. Polis: *${policyNo}*)` : ''}.\n\nPT Ruang Proteksi Indonesia`
+                      ? `✅ *Polis Diterbitkan*\n\nOrder ${cur.order_number ?? ''} atas nama *${cur.client_name ?? 'Nasabah'}* telah terbit${policyNo ? ` (No. Polis: *${policyNo}*)` : ''}.${payNoteAgent ? `\n\n${payNoteAgent}` : ''}\n\nPT Ruang Proteksi Indonesia`
                       : `📋 *Update Pengajuan: ${newLabel}*\n\nOrder ${cur.order_number ?? ''} (${cur.client_name ?? 'Nasabah'}) berstatus *${newLabel}*.${params.reviewer_notes ? `\nCatatan: ${String(params.reviewer_notes).slice(0, 180)}` : ''}\n\nPT Ruang Proteksi Indonesia`,
                   });
                 }, () => {});
@@ -334,7 +338,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               event_type: 'POLICY_ISSUED',
               template_params: [String(cur.client_name ?? 'Nasabah'), policyNo || String(cur.order_number ?? cur.id)],
               message: s === 'ISSUED'
-                ? `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${cur.client_name ?? 'Nasabah'}, polis untuk pesanan *${cur.order_number ?? ''}*${policyNo ? ` (No. Polis: *${policyNo}*)` : ''} kini resmi aktif. Anda dapat mengunduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`
+                ? `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${cur.client_name ?? 'Nasabah'}, polis untuk pesanan *${cur.order_number ?? ''}*${policyNo ? ` (No. Polis: *${policyNo}*)` : ''} kini resmi aktif. Anda dapat mengunduh e-Polis di aplikasi SurePath.${payNoteClient ? `\n\n${payNoteClient} Bayar langsung dari menu Riwayat di aplikasi.` : ''}\n\nPT Ruang Proteksi Indonesia`
                 : `✅ *Pengajuan Polis Disetujui*\n\nHalo ${cur.client_name ?? 'Nasabah'}, pengajuan asuransi Anda (${cur.order_number ?? ''}) telah disetujui dan sedang dalam proses penerbitan polis.\n\nPT Ruang Proteksi Indonesia`,
             });
           }

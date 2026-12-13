@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, uploadPolicyDocument,
-  addNotification, addCommission, awardCoins,
+  addNotification,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
-  type SpPolicyOrder, type SpAdminNotification, type SpPayment, type SpCommission,
+  type SpPolicyOrder, type SpAdminNotification, type SpPayment,
 } from '../../services/supabaseService';
 import { submitPolicyToInsurer } from '../../services/insurerApiService';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -23,6 +23,26 @@ import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
 import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
 import { buildStoredOrderLines } from '../../services/premiumLines';
+import { isOrderPaid, isAwaitingPayment, formatDueDate, daysUntilDue } from '../../supabase/functions/_shared/orderPayment';
+
+/** v2.31.0 terbit dulu, lalu bayar: status tagihan premi untuk admin. */
+function PaymentBadge({ order }: { order: SpPolicyOrder }) {
+  if (order.status === 'CANCELLED' && order.cancel_reason === 'UNPAID_PREMIUM') {
+    return <span className="text-2xs font-black uppercase tracking-widest text-ds-red">Batal: premi tidak dibayar</span>;
+  }
+  if (isOrderPaid(order)) {
+    return <span className="text-2xs font-black uppercase tracking-widest text-ds-green">Lunas{order.paid_at ? ` · ${formatDueDate(order.paid_at)}` : ''}</span>;
+  }
+  if (isAwaitingPayment(order)) {
+    const d = daysUntilDue(order.payment_due_at);
+    return (
+      <span className={`text-2xs font-black uppercase tracking-widest ${d !== null && d <= 3 ? 'text-ds-red' : 'text-ds-amber'}`}>
+        Menunggu bayar{order.payment_due_at ? ` · jatuh tempo ${formatDueDate(order.payment_due_at)}` : ''}
+      </span>
+    );
+  }
+  return null;
+}
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -138,47 +158,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       policy_document_url: docUrl,
     });
 
-    // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
-    // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
-    // Tidak dihitung ulang di sini dan tidak ada tarif koin per produk.
-    const discountRate = Number(order.discount_rate ?? 0);
-    const commissionAmount = Math.max(0, Math.round(Number(order.commission_amount ?? 0)));
-    const coinReward = Math.max(0, Math.floor(Number(order.coin_reward ?? 0)));
-
-    // FIX 2026-10-26 (cross-app audit #4): this used to hardcode
-    // product_type: 'CAR' regardless of the order's real product, corrupting
-    // sp_commissions.product_type for every TRAVEL/PA/MPAR/LIFE issuance and
-    // breaking AgentCommission's per-product breakdown. Derive it from the
-    // order: non-vehicle coverage types map directly, else the vehicle type.
-    const commissionProductType: SpCommission['product_type'] =
-      order.coverage_type === 'TRAVEL' ? 'TRAVEL'
-      : order.coverage_type === 'PA' ? 'PA'
-      : order.coverage_type === 'MPAR' ? 'MPAR'
-      : order.coverage_type === 'LIFE' ? 'LIFE'
-      : (order.vehicle_type ?? 'CAR');
-
-    if (commissionAmount > 0) await addCommission({
-      agent_id: order.agent_id,
-      client_name: order.client_name,
-      product_type: commissionProductType,
-      premium_amount: order.total_premium,
-      commission_amount: commissionAmount,
-      discount_rate: discountRate,
-      coin_reward: coinReward,
-      order_id: order.id,
-      order_number: order.order_number,
-      status: 'PENDING',
-    });
-
-    // Award coins
-    if (coinReward > 0) {
-      await awardCoins(
-        order.agent_id,
-        coinReward,
-        order.id,
-        `Koin dari order ${order.order_number} – ${order.client_name}`
-      );
-    }
+    // v2.31.0 terbit dulu, lalu bayar: komisi PENDING, tagihan premi dan batas
+    // bayar dibuat database saat order terbit. Komisi, override dan koin cair
+    // otomatis begitu premi lunas, jadi tidak dikreditkan dari sini.
 
     // Notify agent — policy issued
     await addNotification({
@@ -187,15 +169,6 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       title: `Polis ${policyNumber} Telah Diterbitkan!`,
       body: `Order ${order.order_number} untuk ${order.client_name} telah disetujui dan polis dapat diunduh.`,
       metadata: { link: `policy:order:${order.id}`, order_id: order.id, policy_document_url: docUrl },
-    });
-
-    // Notify agent — commission + coins earned
-    if (commissionAmount > 0 || coinReward > 0) await addNotification({
-      agent_id: order.agent_id,
-      type: 'COMMISSION_EARNED',
-      title: `Komisi & Koin Diperoleh!`,
-      body: `Komisi ${formatIDR(commissionAmount)} + ${coinReward} koin (Rp ${(coinReward * 1000).toLocaleString('id-ID')}) dari order ${order.order_number}.`,
-      metadata: { link: 'wallet' },
     });
 
     // Submit to insurer via abstraction layer
@@ -409,6 +382,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 <span className="text-xs font-black uppercase tracking-widest text-ds-ink2">Total Premi</span>
                 <span className="font-black text-ds-green">{formatIDR(order.total_premium)}</span>
               </div>
+              <div className="flex justify-end"><PaymentBadge order={order} /></div>
             </div>
           </div>
 
@@ -701,6 +675,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-2xs font-bold text-ds-green">{formatIDR(order.total_premium)}/tahun</span>
+                      <PaymentBadge order={order} />
                       {order.ai_score !== undefined && order.ai_score !== null && (
                         <span className={`text-2xs font-black uppercase tracking-widest ${AI_SCORE_COLOR(order.ai_score)}`}>
                           AI Score: {order.ai_score}

@@ -14,7 +14,7 @@
 import { USER_SECRET_COLUMNS } from './identity.ts';
 
 /** Kolom order yang hanya boleh dilihat agen penjualnya (dan admin). */
-export const ORDER_AGENT_EARNING_FIELDS = ['commission_amount', 'commission_rate', 'coin_reward'] as const;
+export const ORDER_AGENT_EARNING_FIELDS = ['commission_amount', 'commission_rate', 'coin_reward', 'commission_credited_at'] as const;
 
 /**
  * Buang kolom penghasilan agen dari setiap order yang agent_id-nya BUKAN salah

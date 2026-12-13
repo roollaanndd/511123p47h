@@ -126,6 +126,13 @@ export interface SpPolicyOrder {
   policy_number?: string;
   policy_document_url?: string;
   issued_at?: string;
+  // v2.31.0 terbit dulu, lalu bayar
+  payment_status?: 'UNPAID' | 'PAID';
+  paid_at?: string | null;
+  payment_due_at?: string | null;
+  payment_reminder_count?: number;
+  commission_credited_at?: string | null;
+  cancel_reason?: string | null;
   sp_policy_id?: string;
   insurer_id?: string;
   insurer_name?: string;

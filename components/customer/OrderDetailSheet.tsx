@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, CheckCircle, Circle, XCircle, Download } from 'lucide-react';
+import { X, CheckCircle, Circle, XCircle, Download, CreditCard, Loader2 } from 'lucide-react';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { buildStoredOrderLines } from '../../services/premiumLines';
@@ -9,6 +9,9 @@ import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import { SecureDocLink } from '../shared/SecureDoc';
+import { createXenditInvoice } from '../../services/paymentService';
+import { safeAgentUrl } from '../../services/agentSecurity';
+import { isOrderPaid, isAwaitingPayment, formatDueDate, daysUntilDue } from '../../supabase/functions/_shared/orderPayment';
 
 interface Props {
   order: SpPolicyOrder;
@@ -35,6 +38,30 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
   const confirm = useConfirmDialog();
   const [cancelling, setCancelling] = useState(false);
   const [downloadingQuote, setDownloadingQuote] = useState(false);
+  const [paying, setPaying] = useState(false);
+
+  // v2.31.0 terbit dulu, lalu bayar: polis terbit → tagihan premi dengan batas bayar.
+  const awaitingPayment = isAwaitingPayment(order);
+  const dueDays = daysUntilDue(order.payment_due_at);
+  const handlePay = async () => {
+    if (paying) return;
+    setPaying(true);
+    const result = await createXenditInvoice({
+      order_id: order.id,
+      order_number: order.order_number ?? order.id,
+      client_name: order.client_name,
+      client_phone: order.client_phone ?? undefined,
+      product_name: order.product_name,
+      total_premium: order.total_premium,
+    });
+    setPaying(false);
+    const url = safeAgentUrl(result?.invoice_url);
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      toast.error(t('Could not open the payment page. Please try again.', 'Halaman pembayaran belum bisa dibuka. Coba lagi.'));
+    }
+  };
 
   const handleDownloadQuote = async () => {
     if (downloadingQuote) return;
@@ -51,7 +78,9 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
     }
   };
 
-  const meta = policyStatusMap[order.status] ?? { label: order.status, cls: 'bg-ds-card2 text-ds-ink3' };
+  const meta = awaitingPayment
+    ? { label: 'Terbit · Menunggu Bayar', cls: 'bg-ds-amber-lt text-ds-amber' }
+    : policyStatusMap[order.status] ?? { label: order.status, cls: 'bg-ds-card2 text-ds-ink3' };
   const isTerminal = order.status === 'REJECTED' || order.status === 'CANCELLED';
   const canCancel = order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW';
   const resubmitPage = order.vehicle_type === 'CAR' ? 'buy-car' : 'products';
@@ -191,6 +220,38 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
               <Download size={15} />
               {t('Download e-Policy', 'Unduh e-Polis')}{order.policy_number ? ` — ${order.policy_number}` : ''}
             </SecureDocLink>
+          )}
+          {awaitingPayment && (
+            <div className={`rounded-2xl px-4 py-3 ${dueDays !== null && dueDays <= 3 ? 'bg-ds-red-lt' : 'bg-ds-amber-lt'}`}>
+              <p className={`text-xs font-bold ${dueDays !== null && dueDays <= 3 ? 'text-ds-red' : 'text-ds-amber'}`}>
+                {t('Premium due', 'Tagihan premi')} {formatIDR(order.total_premium)}
+              </p>
+              <p className="text-xs text-ds-ink2 mt-1 leading-relaxed">
+                {order.payment_due_at
+                  ? `${t('Pay by', 'Bayar paling lambat')} ${formatDueDate(order.payment_due_at)} ${t('to keep your policy active.', 'agar polis tetap berlaku.')}`
+                  : t('Pay the premium to keep your policy active.', 'Bayar premi agar polis tetap berlaku.')}
+              </p>
+              <button
+                type="button"
+                onClick={handlePay}
+                disabled={paying}
+                className="mt-3 w-full flex items-center justify-center gap-2 py-3 bg-ds-green text-white rounded-xl font-bold text-xs active:scale-[0.99] transition-transform disabled:opacity-50"
+              >
+                {paying ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
+                {paying ? t('Opening payment…', 'Membuka pembayaran…') : t('Pay Premium', 'Bayar Premi')}
+              </button>
+            </div>
+          )}
+          {order.status === 'ISSUED' && isOrderPaid(order) && (
+            <p className="flex items-center gap-1.5 rounded-2xl bg-ds-green-tint px-4 py-3 text-xs font-bold text-ds-green">
+              <CheckCircle className="h-4 w-4" aria-hidden="true" />
+              {t('Premium paid', 'Premi lunas')}{order.paid_at ? ` · ${formatDueDate(order.paid_at)}` : ''}
+            </p>
+          )}
+          {order.status === 'CANCELLED' && order.cancel_reason === 'UNPAID_PREMIUM' && (
+            <p className="rounded-2xl bg-ds-red-lt px-4 py-3 text-xs text-ds-red leading-relaxed">
+              {t('This policy was cancelled because the premium was not paid by the due date.', 'Polis ini dibatalkan karena premi tidak dibayar sampai batas waktu.')}
+            </p>
           )}
           {order.status === 'APPROVED' && !order.policy_document_url && (
             <p className="rounded-2xl bg-ds-green-tint px-4 py-3 text-xs text-ds-ink2 leading-relaxed">

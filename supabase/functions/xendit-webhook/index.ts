@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
       // do NOT credit commission — flag for manual review.
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, payment_status, agent_id, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name')
         .eq('id', payment.order_id)
         .single();
 
@@ -151,88 +151,145 @@ Deno.serve(async (req) => {
         return new Response('ok', { status: 200, headers: CORS });
       }
 
-      // Move order status: SUBMITTED → UNDER_REVIEW
-      const { data: claimedOrder, error: claimOrderErr } = await supabase
+      // v2.31.0 "terbit dulu, lalu bayar": pembayaran bisa datang sebelum
+      // atau sesudah polis terbit. Webhook hanya mencatat lunas di order.
+      // Komisi, override dan koin agen dicairkan trigger DB
+      // sp_orders_payment_lifecycle, sekali, saat order ISSUED dan PAID.
+      const orderStatus = String(order?.status ?? '');
+      if (!order || orderStatus === 'CANCELLED' || orderStatus === 'REJECTED') {
+        await supabase.from('sp_admin_notifications').insert({
+          type: 'PAYMENT_ON_NON_SUBMITTED_ORDER',
+          title: `Pembayaran masuk untuk order berstatus ${orderStatus || 'UNKNOWN'} – ${order?.order_number ?? ''}`,
+          body: `Invoice ${external_id} dibayar Rp ${actualPaid.toLocaleString('id-ID')}, tetapi order sudah ${orderStatus === 'REJECTED' ? 'ditolak' : 'dibatalkan'}. Komisi tidak dicairkan; perlu refund atau rekonsiliasi manual.`,
+          order_id: payment.order_id,
+          metadata: { external_id, order_status: order?.status ?? null, paid_at: new Date().toISOString(), paid_amount: actualPaid },
+          read: false,
+        });
+        return new Response('ok', { status: 200, headers: CORS });
+      }
+
+      // Invoice kedua untuk order yang sudah lunas = pembayaran ganda.
+      if (String(order.payment_status ?? '') === 'PAID') {
+        await supabase.from('sp_admin_notifications').insert({
+          type: 'PAYMENT_DUPLICATE',
+          title: `Pembayaran ganda – ${order.order_number ?? ''}`,
+          body: `Invoice ${external_id} dibayar Rp ${actualPaid.toLocaleString('id-ID')}, padahal premi order ini sudah lunas. Perlu refund.`,
+          order_id: payment.order_id,
+          metadata: { external_id, paid_amount: actualPaid },
+          read: false,
+        });
+        return new Response('ok', { status: 200, headers: CORS });
+      }
+
+      const wasSubmitted = orderStatus === 'SUBMITTED';
+      const wasIssued = orderStatus === 'ISSUED';
+      const paidAtIso = new Date().toISOString();
+      // Klaim berbasis status lama: bila status berubah bersamaan (mis. insurer
+      // menerbitkan polis), ulangi tanpa mengubah status.
+      let { data: markedOrder, error: markErr } = await supabase
         .from('sp_policy_orders')
-        .update({ status: 'UNDER_REVIEW', updated_at: new Date().toISOString() })
+        .update({
+          payment_status: 'PAID',
+          paid_at: paidAtIso,
+          updated_at: paidAtIso,
+          ...(wasSubmitted ? { status: 'UNDER_REVIEW' } : {}),
+        })
         .eq('id', payment.order_id)
-        .eq('status', 'SUBMITTED')
-      .select('id')
+        .eq('status', orderStatus)
+        .select('id, status')
         .maybeSingle();
-            if (claimOrderErr) throw claimOrderErr;
-            if (!claimedOrder) {
-              await supabase.from('sp_admin_notifications').insert({
-                type: 'PAYMENT_ON_NON_SUBMITTED_ORDER',
-                title: `Pembayaran masuk untuk order berstatus ${order?.status ?? 'UNKNOWN'} – ${order?.order_number ?? ''}`,
-                body: `Invoice ${external_id} dibayar Rp ${actualPaid.toLocaleString('id-ID')}, tetapi order sudah tidak berstatus SUBMITTED. Komisi tidak dikreditkan otomatis; perlu refund atau rekonsiliasi manual.`,
-                order_id: payment.order_id,
-                metadata: { external_id, order_status: order?.status ?? null, paid_amount: actualPaid },
-                read: false,
-                        });
-                      return new Response('ok', { status: 200, headers: CORS });
-            }
+      if (markErr) throw markErr;
+      if (!markedOrder) {
+        ({ data: markedOrder, error: markErr } = await supabase
+          .from('sp_policy_orders')
+          .update({ payment_status: 'PAID', paid_at: paidAtIso, updated_at: paidAtIso })
+          .eq('id', payment.order_id)
+          .not('status', 'in', '(CANCELLED,REJECTED)')
+          .select('id, status')
+          .maybeSingle());
+        if (markErr) throw markErr;
+      }
+      if (!markedOrder) {
+        await supabase.from('sp_admin_notifications').insert({
+          type: 'PAYMENT_ON_NON_SUBMITTED_ORDER',
+          title: `Pembayaran masuk untuk order yang baru dibatalkan – ${order.order_number ?? ''}`,
+          body: `Invoice ${external_id} dibayar Rp ${actualPaid.toLocaleString('id-ID')}, tetapi order berubah menjadi batal/ditolak saat pembayaran diproses. Perlu refund atau rekonsiliasi manual.`,
+          order_id: payment.order_id,
+          metadata: { external_id, paid_amount: actualPaid },
+          read: false,
+        });
+        return new Response('ok', { status: 200, headers: CORS });
+      }
+      const policyIssued = wasIssued || markedOrder.status === 'ISSUED';
 
-      if (order) {
-        // Auto-generate review token if not already exists
-        const { data: existingToken } = await supabase
-          .from('sp_review_tokens')
-          .select('token, review_url')
-          .eq('order_id', payment.order_id)
-          .limit(1)
-          .maybeSingle();
-
-        let reviewUrl = existingToken?.review_url;
-
-        if (!existingToken) {
-          const { data: newToken } = await supabase
+      {
+        // Pengajuan yang dibayar di awal langsung masuk review insurer.
+        let reviewUrl: string | undefined;
+        if (wasSubmitted) {
+          const { data: existingToken } = await supabase
             .from('sp_review_tokens')
-            .insert({
-              order_id:   payment.order_id,
-              expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-            })
-            .select('token')
-            .single();
+            .select('token, review_url')
+            .eq('order_id', payment.order_id)
+            .limit(1)
+            .maybeSingle();
 
-          if (newToken) {
-            reviewUrl = `${APP_URL}/review/${(newToken as any).token}`;
-            await supabase
+          reviewUrl = existingToken?.review_url ?? undefined;
+
+          if (!existingToken) {
+            const { data: newToken } = await supabase
               .from('sp_review_tokens')
-              .update({ review_url: reviewUrl })
-              .eq('token', (newToken as any).token);
+              .insert({
+                order_id:   payment.order_id,
+                expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+              })
+              .select('token')
+              .single();
+
+            if (newToken) {
+              reviewUrl = `${APP_URL}/review/${(newToken as any).token}`;
+              await supabase
+                .from('sp_review_tokens')
+                .update({ review_url: reviewUrl })
+                .eq('token', (newToken as any).token);
+            }
           }
+
+          // Pengajuan baru butuh approval → PIC penanggung yang dipilih langsung diemail.
+          dispatchInsurerReviewEmail({ orderId: String(payment.order_id), reviewUrl });
         }
 
-        // Pengajuan baru butuh approval → PIC penanggung yang dipilih langsung diemail.
-        dispatchInsurerReviewEmail({ orderId: String(payment.order_id), reviewUrl });
+        const afterPayment = policyIssued
+          ? 'Polis sudah terbit; premi kini lunas.'
+          : wasSubmitted
+            ? 'Order masuk antrean review.'
+            : 'Polis diterbitkan setelah disetujui penanggung.';
 
-        // Create admin broadcast notification with review link
         await supabase.from('sp_admin_notifications').insert({
           type:       'PAYMENT_CONFIRMED',
           title:      `Pembayaran Diterima – ${order.order_number ?? ''}`,
-          body:       `Premi ${order.product_name} untuk ${order.client_name} telah dibayar. Order masuk antrean review.`,
+          body:       `Premi ${order.product_name} untuk ${order.client_name} telah dibayar. ${afterPayment}`,
           order_id:   payment.order_id,
           review_url: reviewUrl ?? null,
           metadata:   {
             amount:        paid_amount,
             payment_method,
             insurer_name:  order.insurer_name,
+            order_status:  markedOrder.status,
           },
           read: false,
         });
 
-        // Notify agent
         if (order.agent_id) {
           await supabase.from('sp_notifications').insert({
             agent_id: order.agent_id,
             type:     'SYSTEM',
-            title:    `Pembayaran Diterima – ${order.order_number ?? ''}`,
-            body:     `Premi ${order.product_name ?? 'asuransi'} untuk ${order.client_name ?? ''} telah dibayar. Order sedang dalam review.`,
-            metadata: { link: 'quotes', order_id: payment.order_id, review_url: reviewUrl ?? null },
+            title:    `Premi Lunas – ${order.order_number ?? ''}`,
+            body:     `Premi ${order.product_name ?? 'asuransi'} untuk ${order.client_name ?? ''} telah dibayar. ${afterPayment}`,
+            metadata: { link: `policy:order:${payment.order_id}`, order_id: payment.order_id, review_url: reviewUrl ?? null },
             read:     false,
           });
         }
 
-        // Send WhatsApp to agent
         // v2.11.0 Email CRM: tanda terima ke nasabah + kabar ke agen (dapat diatur admin).
         dispatchPaymentEmails({
           orderId: String(payment.order_id), orderNumber: order.order_number, clientName: order.client_name,
@@ -248,7 +305,7 @@ Deno.serve(async (req) => {
             .single();
 
           if (agentUser?.phone) {
-            const waMsg = `✅ *Pembayaran Diterima*\n\nOrder ${order.order_number ?? ''} untuk ${order.client_name ?? 'klien'} telah dibayar.\nProses review sedang berjalan.\n\nPT Ruang Proteksi Indonesia`;
+            const waMsg = `✅ *Premi Lunas*\n\nOrder ${order.order_number ?? ''} untuk ${order.client_name ?? 'klien'} telah dibayar.\n${afterPayment}\n\nPT Ruang Proteksi Indonesia`;
             await fetch(`${SUPABASE_URL}/functions/v1/send-whatsapp`, {
               method: 'POST',
               headers: {
@@ -257,131 +314,6 @@ Deno.serve(async (req) => {
               },
               body: JSON.stringify({ phone: agentUser.phone, message: waMsg, event_type: 'PAYMENT_CONFIRMED' }),
             }).then(() => {}, () => {});
-          }
-        }
-
-        // Credit agent wallet + 2-layer downline overrides (v2.22.1: tanpa bonus koin tier)
-        // `order` already includes commission_amount + coin_reward + order_number
-        // from the amount-verification fetch above; no second DB call needed.
-        if (order.agent_id) {
-          const orderDetails = order;
-
-          // v2.22.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
-          // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
-          // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
-          const { data: sellerRow } = await supabase
-            .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
-          const sellerIsAgent = sellerRow?.role === 'AGENT';
-          if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
-            // Fetch selling agent's tier and upline chain (max 2 levels)
-            const { data: agentRow } = await supabase
-              .from('sp_users')
-              .select('upline_id, tier')
-              .eq('id', order.agent_id)
-              .single();
-
-            // Live tier rates from sp_agent_tiers (CMS-configurable) — fetch the
-            // full set once; cheap and keeps this in sync with the admin panel
-            // instead of a hardcoded duplicate that silently drifts.
-            const { data: tierRows } = await supabase
-              .from('sp_agent_tiers')
-              .select('code, coin_bonus_rate, l1_override_rate, l2_override_rate, is_default');
-            const TIER_CFG: Record<string, { coinBonusRate: number; l1OverrideRate: number; l2OverrideRate: number }> = {};
-            let defaultCode = 'STANDARD';
-            for (const r of (tierRows ?? []) as any[]) {
-              TIER_CFG[r.code] = { coinBonusRate: Number(r.coin_bonus_rate ?? 0), l1OverrideRate: Number(r.l1_override_rate ?? 0), l2OverrideRate: Number(r.l2_override_rate ?? 0) };
-              if (r.is_default) defaultCode = r.code;
-            }
-            const STANDARD_CFG = TIER_CFG[defaultCode] ?? { coinBonusRate: 0, l1OverrideRate: 0.02, l2OverrideRate: 0 };
-
-            // 1. Credit selling agent's commission
-            await supabase.rpc('credit_agent_wallet', {
-              p_agent_id:       order.agent_id,
-              p_amount:         orderDetails.commission_amount,
-              p_reference_id:   payment.order_id,
-              p_reference_type: 'ORDER',
-              p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
-            });
-
-            // 1b. Record the same commission in sp_commissions.
-            //
-            // credit_agent_wallet() moves the money; this row is what people
-            // actually read. The agent's Komisi page, admin_financial_reports,
-            // admin_stats and admin_transaksi_overview all aggregate
-            // sp_commissions — and until now nothing but admin_create_commission
-            // ever wrote to it. The result was two ledgers that could never
-            // agree: wallet balances growing while the P&L reported Rp 0 of
-            // commission expense.
-            //
-            // No extra replay guard is needed. The sp_payments update above
-            // claims the row with `.neq('status','PAID')`, so only one callback
-            // reaches this block per payment.
-            // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
-            // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
-            const commRow = {
-              agent_id:          order.agent_id,
-              order_id:          payment.order_id,
-              order_number:      orderDetails.order_number ?? null,
-              client_name:       orderDetails.client_name ?? null,
-              product_type:      orderDetails.product_code ?? orderDetails.product_name ?? null,
-              premium_amount:    orderDetails.total_premium ?? null,
-              commission_rate:   orderDetails.commission_rate ?? null,
-              commission_amount: orderDetails.commission_amount,
-              status:            'PAID',
-              paid_at:           new Date().toISOString(),
-              coin_reward:       orderDetails.coin_reward ?? 0,
-            };
-            const { data: existingComm } = await supabase.from('sp_commissions')
-              .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
-              .limit(1).maybeSingle();
-            const { error: commErr } = existingComm
-              ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
-              : await supabase.from('sp_commissions').insert(commRow);
-            if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
-
-            // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
-            //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
-            //    dan diberikan sekali saat polis diterbitkan.
-
-            // 3. L1 upline override (based on L1 upline's own tier)
-            if (agentRow?.upline_id) {
-              const { data: l1Row } = await supabase
-                .from('sp_users')
-                .select('upline_id, tier')
-                .eq('id', agentRow.upline_id)
-                .single();
-
-              const l1TierCfg = l1Row?.tier ? (TIER_CFG[l1Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-              const l1Override = Math.round(orderDetails.commission_amount * l1TierCfg.l1OverrideRate);
-              if (l1Override > 0) {
-                await supabase.rpc('credit_override_commission', {
-                  p_upline_id:    agentRow.upline_id,
-                  p_amount:       l1Override,
-                  p_reference_id: payment.order_id,
-                  p_description:  `Override L1 dari downline – order ${orderDetails.order_number ?? ''}`,
-                });
-              }
-
-              // 4. L2 upline override (grandparent — max 2 levels)
-              if (l1Row?.upline_id) {
-                const { data: l2Row } = await supabase
-                  .from('sp_users')
-                  .select('tier')
-                  .eq('id', l1Row.upline_id)
-                  .single();
-
-                const l2TierCfg = l2Row?.tier ? (TIER_CFG[l2Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-                const l2Override = Math.round(orderDetails.commission_amount * l2TierCfg.l2OverrideRate);
-                if (l2Override > 0) {
-                  await supabase.rpc('credit_override_commission', {
-                    p_upline_id:    l1Row.upline_id,
-                    p_amount:       l2Override,
-                    p_reference_id: payment.order_id,
-                    p_description:  `Override L2 dari downline – order ${orderDetails.order_number ?? ''}`,
-                  });
-                }
-              }
-            }
           }
         }
       }

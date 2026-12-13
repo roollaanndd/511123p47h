@@ -18,6 +18,15 @@ import InsurerAIPanel from '../shared/InsurerAIPanel';
 import InsurerBulkBatches from './InsurerBulkBatches';
 import InsurerB2BRequests from './InsurerB2BRequests';
 import ModuleIcon from '../shared/ModuleIcon';
+import { isOrderPaid, isAwaitingPayment, formatDueDate } from '../../supabase/functions/_shared/orderPayment';
+
+/** v2.31.0 terbit dulu, lalu bayar: status premi untuk penanggung. */
+function premiumStatusText(o: InsurerOrder): string {
+  if (o.status === 'CANCELLED' && o.cancel_reason === 'UNPAID_PREMIUM') return 'Batal: premi tidak dibayar';
+  if (isOrderPaid(o)) return 'Premi lunas';
+  if (isAwaitingPayment(o)) return o.payment_due_at ? `Menunggu bayar s/d ${formatDueDate(o.payment_due_at)}` : 'Menunggu bayar';
+  return '';
+}
 
 interface Props {
   authToken: string;
@@ -331,7 +340,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
-                    <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}{premiumStatusText(o) ? ` · ${premiumStatusText(o)}` : ''}</p>
                   </div>
                   <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
                     {meta.label}
@@ -740,7 +749,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   )}
                   {selectedOrder.status === 'ISSUED' && (
                     <div className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
-                      <CheckCircle size={14} /> Polis Diterbitkan
+                      <CheckCircle size={14} /> Polis Diterbitkan{premiumStatusText(selectedOrder) ? ` · ${premiumStatusText(selectedOrder)}` : ''}
                     </div>
                   )}
                   {selectedOrder.insurer_decision && selectedOrder.insurer_decision !== 'APPROVED' && !canDecideOrder(selectedOrder) && (

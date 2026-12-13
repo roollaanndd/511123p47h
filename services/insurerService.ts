@@ -89,6 +89,11 @@ export interface InsurerOrder {
   created_at: string;
   reviewed_at: string | null;
   issued_at: string | null;
+  // v2.31.0 terbit dulu, lalu bayar
+  payment_status?: 'UNPAID' | 'PAID' | null;
+  paid_at?: string | null;
+  payment_due_at?: string | null;
+  cancel_reason?: string | null;
 }
 
 export interface InsurerKpi {
