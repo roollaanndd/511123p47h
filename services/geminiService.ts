@@ -199,6 +199,8 @@ export interface SurveyAnalysisResult {
   fraudRiskScore?: number;
   fraudAnalysis?: string;
   recommendations?: string[];
+  /** v2.25.0: skor tetap dari server (rincian potongan poin). */
+  scoreDetail?: import('./surveyPhotoVerification').SurveyScore;
 }
 
 // ─── Image compression ────────────────────────────────────────────────────────

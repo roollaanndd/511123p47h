@@ -7,6 +7,8 @@ import {
 import { ScannerOverlay, SmartProcessingView } from './WizardUI';
 import { validateVehiclePhoto } from '../../services/geminiService';
 import { pathyAnalyzeVehiclePhotos } from '../../services/pathyVision';
+import { readSurveyPhotoFile } from '../../services/surveyPhotoMeta';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 
 /** Pesan ramah pemilik untuk kegagalan jaringan murni. */
 const PESAN_OFFLINE = 'Mohon maaf, kami sedang offline saat ini.';
@@ -102,53 +104,61 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     if (!file) return;
     setSurveyActionError(null);
     
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const base64 = e.target?.result as string;
-      
-      // Optimistic update
-      setSurvey((prev: any) => ({ ...prev, photos: { ...prev.photos, [slotId]: base64 } }));
-      
-      if (file.size > 10 * 1024 * 1024) {
-         setPhotoValidation(prev => ({ 
-             ...prev, 
-             [slotId]: { status: 'INVALID', msg: 'Ukuran file terlalu besar (Maks 10MB)' } 
-         }));
-         return;
-      }
+    // v2.25.0 — baca berkas asli sekali: nama berkas, tanggal ambil, GPS dan
+    // penanda AI dicatat sebelum foto dikompres (lihat surveyPhotoMeta).
+    let base64: string;
+    try {
+      base64 = (await readSurveyPhotoFile(file)).dataUrl;
+    } catch {
+      setPhotoValidation(prev => ({ ...prev, [slotId]: { status: 'INVALID', msg: 'Foto tidak bisa dibaca. Coba pilih foto lain.' } }));
+      return;
+    }
+    // Optimistic update. Foto berganti = hasil penilaian lama tidak berlaku
+    // lagi, supaya foto yang lolos tidak bisa ditukar setelah dinilai.
+    setSurvey((prev: any) => ({
+      ...prev,
+      photos: { ...prev.photos, [slotId]: base64 },
+      ...(prev.verdict ? { verdict: '', score: 0, scoreDetail: null, rejectionReason: '', detailedIssues: [], underwritingReport: '' } : {}),
+    }));
+    
+    if (file.size > 10 * 1024 * 1024) {
+       setPhotoValidation(prev => ({ 
+           ...prev, 
+           [slotId]: { status: 'INVALID', msg: 'Ukuran file terlalu besar (Maks 10MB)' } 
+       }));
+       return;
+    }
 
-      const img = new Image();
-      img.src = base64;
-      img.onload = async () => {
-          if (img.width < 600 || img.height < 400) {
-             setPhotoValidation(prev => ({ 
-                 ...prev, 
-                 [slotId]: { status: 'INVALID', msg: 'Kualitas foto terlalu rendah' } 
-             }));
-             return;
-          }
+    const img = new Image();
+    img.src = base64;
+    img.onload = async () => {
+        if (img.width < 600 || img.height < 400) {
+           setPhotoValidation(prev => ({ 
+               ...prev, 
+               [slotId]: { status: 'INVALID', msg: 'Kualitas foto terlalu rendah' } 
+           }));
+           return;
+        }
 
-          setPhotoValidation(prev => ({ ...prev, [slotId]: { status: 'LOADING' } }));
+        setPhotoValidation(prev => ({ ...prev, [slotId]: { status: 'LOADING' } }));
 
-          try {
-            const result = await validateVehiclePhoto(base64, slotLabel);
-            setPhotoValidation(prev => ({ 
-              ...prev, 
-              [slotId]: { 
-                status: result.valid ? 'VALID' : 'INVALID',
-                msg: result.issue
-              } 
-            }));
-          } catch {
-            // A failed AI check is not evidence that the photo is valid.
-            setPhotoValidation(prev => ({
-              ...prev,
-              [slotId]: { status: 'INVALID', msg: 'Validasi AI gagal. Coba unggah ulang atau periksa koneksi.' }
-            }));
-          }
-      };
+        try {
+          const result = await validateVehiclePhoto(base64, slotLabel);
+          setPhotoValidation(prev => ({ 
+            ...prev, 
+            [slotId]: { 
+              status: result.valid ? 'VALID' : 'INVALID',
+              msg: result.issue
+            } 
+          }));
+        } catch {
+          // A failed AI check is not evidence that the photo is valid.
+          setPhotoValidation(prev => ({
+            ...prev,
+            [slotId]: { status: 'INVALID', msg: 'Validasi AI gagal. Coba unggah ulang atau periksa koneksi.' }
+          }));
+        }
     };
-    reader.readAsDataURL(file);
   };
 
   const runSurveyAI = async () => {
@@ -173,7 +183,8 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
       brand: vehicle.brand,
       model: vehicle.model,
       color: stnkResult?.color || "N/A",
-      plate: vehicle.plate
+      plate: vehicle.plate,
+      chassis: vehicle.vin || stnkResult?.vin || undefined,
     };
 
     let response: any;
@@ -190,9 +201,12 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     setAnalyzing(false);
 
     if (response.success) {
+      // v2.25.0 — skor dan keputusan datang dari tabel poin tetap di server:
+      // LOLOS (CLEAN), DITOLAK (REJECTED, di bawah 80) atau belum dapat dinilai
+      // (REVIEW_REQUIRED, sebagian foto belum terbaca AI).
       const finalScore = response.score || 0;
       const isRejected = response.auditVerdict === 'REJECTED';
-      const needsManual = (finalScore < 80 || response.auditVerdict === 'REVIEW_REQUIRED') && !isRejected;
+      const needsManual = response.auditVerdict === 'REVIEW_REQUIRED';
 
       setSurvey((prev: any) => ({
         ...prev,
@@ -201,8 +215,9 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
         underwritingReport: response.underwritingReport || '',
         detailedIssues: response.detailedIssues || [],
         photoFlags: response.photoFlags || [],
-        verdict: isRejected ? 'REJECTED' : (needsManual ? 'MANUAL_REQUIRED' : 'CLEAN'),
-        rejectionReason: response.rejectionReason || (isRejected ? 'Mobil tidak sesuai dengan data STNK.' : ''),
+        verdict: isRejected ? 'REJECTED' : (needsManual ? 'REVIEW_REQUIRED' : 'CLEAN'),
+        rejectionReason: response.rejectionReason || '',
+        scoreDetail: response.scoreDetail ?? null,
         manualVerif: needsManual,
         identityMatchScore: response.identityMatchScore,
         bodyConditionScore: response.bodyConditionScore,
@@ -251,10 +266,10 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
   
   const verdictData: any = {
     'CLEAN': { icon: ShieldCheck, color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'LOLOS CEK AI', desc: 'Kondisi mobil baik sesuai standar. Polis bisa langsung aktif.' },
-    'REVIEW_REQUIRED': { icon: Activity, color: 'text-amber-500', bg: 'bg-amber-500/10', label: 'BUTUH TINJAUAN', desc: 'Ada sedikit catatan. Tim kami akan mengecek secara manual.' },
+    'REVIEW_REQUIRED': { icon: Activity, color: 'text-amber-500', bg: 'bg-amber-500/10', label: 'BELUM DAPAT DINILAI', desc: 'Sebagian foto belum terbaca. Cek ulang, atau lanjutkan dan tim kami akan memeriksa.' },
     'MANUAL_REQUIRED': { icon: ManualAuditIcon, color: 'text-amber-600', bg: 'bg-amber-600/10', label: 'SURVEI MANUAL', desc: 'Skor di bawah 80. Perlu survei fisik atau lewat video call.' },
-    // v2.24.0 — AI tidak pernah menolak sendiri: temuan berat dirujuk ke underwriter.
-    'REJECTED': { icon: ShieldX, color: 'text-amber-600', bg: 'bg-amber-500/10', label: 'PERLU DICEK UNDERWRITER', desc: 'AI menemukan masalah pada foto atau data mobil. Pengajuan tetap bisa dikirim dan diperiksa underwriter.' },
+    // v2.25.0 — skor di bawah 80 ditolak; ganti foto lalu cek ulang.
+    'REJECTED': { icon: ShieldX, color: 'text-rose-600', bg: 'bg-rose-500/10', label: 'DITOLAK', desc: 'Skor foto di bawah 80. Ganti foto yang bermasalah lalu cek ulang.' },
   };
 
   return (
@@ -383,69 +398,29 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
               </div>
             ) : (survey.score > 0 || survey.verdict === 'REJECTED' || (survey.verdict !== '' && survey.verdict === 'MANUAL_REQUIRED') || survey.verdict === 'REVIEW_REQUIRED') ? (
               <div className="space-y-6 animate-pop-in">
-                 <div className={`p-8 rounded-[3rem] border-2 shadow-2xl relative overflow-hidden bg-white dark:bg-[#0a0a0a] ${survey.verdict === 'REJECTED' || survey.verdict === 'MANUAL_REQUIRED' ? 'border-amber-500/30 shadow-amber-500/5' : 'border-emerald-500/30 shadow-emerald-500/5'}`}>
+                 <div className={`p-8 rounded-[3rem] border-2 shadow-2xl relative overflow-hidden bg-white dark:bg-[#0a0a0a] ${survey.verdict === 'REJECTED' ? 'border-rose-500/30 shadow-rose-500/5' : survey.verdict === 'MANUAL_REQUIRED' || survey.verdict === 'REVIEW_REQUIRED' ? 'border-amber-500/30 shadow-amber-500/5' : 'border-emerald-500/30 shadow-emerald-500/5'}`}>
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8 mb-8 relative z-10">
                        <div className="flex items-center gap-6">
                           <div className="relative w-24 h-24 flex items-center justify-center">
                              <svg className="w-full h-full transform -rotate-90">
                                 <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-gray-100 dark:text-gray-800"/>
-                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-amber-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#4e9a3a]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
+                                <circle cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={263.8} strokeDashoffset={263.8 - (263.8 * survey.score) / 100} className={`transition-all duration-1000 ${survey.verdict === 'REJECTED' ? 'text-rose-500' : survey.score >= 85 ? 'text-emerald-500 shadow-[0_0_10px_#4e9a3a]' : survey.score >= 80 ? 'text-emerald-400' : 'text-amber-500'}`}/>
                              </svg>
-                             <span className={`absolute text-3xl font-black ${survey.verdict === 'REJECTED' ? 'text-amber-600' : ''}`}>{survey.score}</span>
+                             <span className={`absolute text-3xl font-black ${survey.verdict === 'REJECTED' ? 'text-rose-600' : ''}`}>{survey.score}</span>
                           </div>
                           <div className="space-y-1">
                              <p className="text-[0.55rem] font-black uppercase text-gray-400 tracking-[0.2em]">Skor Kondisi Mobil</p>
                              <h4 className={`text-2xl font-black uppercase tracking-tighter ${verdictData[survey.verdict]?.color}`}>{verdictData[survey.verdict]?.label}</h4>
                              <div className="flex items-center gap-2">
                                 <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${survey.verdict === 'CLEAN' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
-                                <span className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest">{survey.verdict === 'CLEAN' ? 'Lolos Otomatis' : survey.verdict === 'REJECTED' ? 'Dirujuk ke Underwriter' : 'Perlu Tindakan'}</span>
+                                <span className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest">{survey.verdict === 'CLEAN' ? 'Lolos otomatis' : survey.verdict === 'REJECTED' ? 'Ganti foto lalu cek ulang' : 'Perlu tindakan'}</span>
                               </div>
                           </div>
                        </div>
                     </div>
                     
-                    {/* Per-category score bars */}
-                    {(survey.bodyConditionScore !== undefined) && (
-                      <div className="space-y-3 relative z-10">
-                        <p className="text-[0.5rem] font-black uppercase text-gray-400 tracking-widest px-1">Skor Per Kategori</p>
-                        {[
-                          { label: 'Identitas Kendaraan', key: 'identityMatchScore', color: 'bg-blue-500' },
-                          { label: 'Kondisi Bodi', key: 'bodyConditionScore', color: 'bg-emerald-500' },
-                          { label: 'Kondisi Cat', key: 'paintConditionScore', color: 'bg-teal-500' },
-                          { label: 'Kondisi Kaca', key: 'glassConditionScore', color: 'bg-sky-500' },
-                          { label: 'Interior / Dashboard', key: 'interiorConditionScore', color: 'bg-violet-500' },
-                        ].map(({ label, key, color }) => {
-                          const val: number = survey[key] ?? 0;
-                          return (
-                            <div key={key} className="space-y-1">
-                              <div className="flex justify-between items-center px-1">
-                                <span className="text-[0.55rem] font-bold text-gray-500 dark:text-gray-400">{label}</span>
-                                <span className={`text-[0.55rem] font-black ${val >= 80 ? 'text-emerald-500' : val >= 60 ? 'text-amber-500' : 'text-rose-500'}`}>{val}</span>
-                              </div>
-                              <div className="h-2 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden">
-                                <div className={`h-full ${color} rounded-full transition-all duration-700`} style={{ width: `${val}%` }} />
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {/* Fraud Risk */}
-                        {survey.fraudRiskScore !== undefined && (
-                          <div className="space-y-1 pt-1 border-t border-black/5 dark:border-white/5">
-                            <div className="flex justify-between items-center px-1">
-                              <span className="text-[0.55rem] font-bold text-gray-500 dark:text-gray-400">Risiko Fraud</span>
-                              <span className={`text-[0.55rem] font-black ${survey.fraudRiskScore <= 20 ? 'text-emerald-500' : survey.fraudRiskScore <= 50 ? 'text-amber-500' : 'text-rose-500'}`}>
-                                {survey.fraudRiskScore <= 20 ? 'Rendah' : survey.fraudRiskScore <= 50 ? 'Sedang' : 'Tinggi'} ({survey.fraudRiskScore})
-                              </span>
-                            </div>
-                            <div className="h-2 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden">
-                              <div className={`h-full rounded-full transition-all duration-700 ${survey.fraudRiskScore <= 20 ? 'bg-emerald-500' : survey.fraudRiskScore <= 50 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${survey.fraudRiskScore}%` }} />
-                            </div>
-                            {survey.fraudAnalysis && (
-                              <p className="text-[0.55rem] font-medium text-gray-500 dark:text-gray-400 px-1 leading-relaxed">{survey.fraudAnalysis}</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                    {survey.scoreDetail && (
+                      <SurveyScoreBreakdown score={survey.scoreDetail} className="relative z-10 mb-4" />
                     )}
 
                     <div className="p-6 bg-gray-50 dark:bg-white/[0.02] rounded-[2rem] border border-black/5 dark:border-white/5 relative z-10 space-y-4">
@@ -458,13 +433,12 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                        </p>
 
                        {survey.rejectionReason && survey.verdict === 'REJECTED' && (
-                          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-                             <p className="text-[0.5rem] font-black uppercase text-amber-700 dark:text-amber-400 tracking-widest mb-1">Catatan AI untuk underwriter</p>
-                             <p className="text-[0.65rem] font-bold text-amber-800 dark:text-amber-300">{survey.rejectionReason}</p>
+                          <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+                             <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">{survey.rejectionReason}</p>
                           </div>
                        )}
 
-                       {survey.detailedIssues && survey.detailedIssues.length > 0 && (
+                       {!survey.scoreDetail && survey.detailedIssues && survey.detailedIssues.length > 0 && (
                           <div className="space-y-2 pt-2 border-t border-black/5 dark:border-white/5">
                              <p className="text-[0.5rem] font-black uppercase text-gray-400 tracking-widest">Catatan Kekurangan</p>
                              {survey.detailedIssues.map((issue: any, idx: number) => (
@@ -491,7 +465,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                  </div>
 
                  {/* AI can't score notification */}
-                 {survey.verdict === 'MANUAL_REQUIRED' && survey.score === 0 && (
+                 {((survey.verdict === 'MANUAL_REQUIRED' && survey.score === 0) || survey.verdict === 'REVIEW_REQUIRED') && (
                     <div className="p-6 bg-amber-50 dark:bg-amber-900/10 rounded-[2.5rem] border border-amber-200 dark:border-amber-800/40 space-y-4">
                        <div className="flex items-center gap-4">
                           <div className="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center text-white shadow-lg shrink-0"><AlertTriangle size={20}/></div>
@@ -572,14 +546,14 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
                  {(survey.manualRequestStatus === 'NONE' || survey.verdict === 'REJECTED') && (
                     <div className="flex flex-col items-center gap-4 pt-2">
                       <button 
-                         onClick={() => { setSurvey({...survey, score: 0, verdict: '', detailedIssues: [], photoFlags: [], underwritingReport: '', rejectionReason: ''}); }}
+                         onClick={() => { setSurvey({...survey, score: 0, verdict: '', detailedIssues: [], photoFlags: [], underwritingReport: '', rejectionReason: '', scoreDetail: null}); }}
                          className="px-8 py-3 bg-gray-100 dark:bg-white/5 rounded-full text-[0.6rem] font-black uppercase text-gray-500 dark:text-gray-400 tracking-widest hover:text-emerald-500 hover:bg-emerald-500/5 transition-all flex items-center gap-3 active:scale-95 shadow-sm border border-black/5"
                       >
                          <RefreshCw size={14} className="animate-spin-slow"/> Cek Ulang Kondisi Mobil
                       </button>
                       
                       {survey.verdict === 'REJECTED' && (
-                         <p className="text-[0.6rem] font-bold text-amber-700 dark:text-amber-400 text-center px-6 leading-relaxed">Bila ada data atau foto yang keliru, perbaiki lalu cek ulang. Bila sudah benar, lanjutkan saja: pengajuan akan diperiksa underwriter.</p>
+                         <p className="text-xs font-semibold text-rose-700 dark:text-rose-400 text-center px-6 leading-relaxed">Ganti foto yang bermasalah dengan foto baru dari kamera, lalu cek ulang. Pengajuan bisa dilanjutkan setelah skornya 80 atau lebih.</p>
                       )}
                     </div>
                  )}
