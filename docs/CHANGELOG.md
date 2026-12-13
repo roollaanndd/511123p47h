@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.29.1 - 2026-12-14
+## v2.30.2 - 2026-12-14
 
 ### Hapus akun: foto dan dokumen pribadi ikut terhapus
 
@@ -9,6 +9,40 @@
 - Hanya folder milik akun itu yang disentuh. Dokumen order, polis dan klaim tetap disimpan sebagai catatan transaksi.
 - Tidak ada tabel atau kolom database baru.
 
+## v2.30.1 - 2026-12-13
+
+### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
+
+**Keamanan**
+- **WA CRM dicabut dari portal B2B.** Menu, palet perintah dan pintasan mobile dihapus, dan `wacrm-proxy` menolak akun B2B_CLIENT. Sebelumnya setiap klien korporat bisa membaca kotak masuk, kontak dan percakapan WhatsApp SurePath serta mengirim pesan atau broadcast atas nama SurePath, karena proxy memakai satu API key bersama. Staf asuransi yang ditautkan juga ditolak.
+- **Staf perusahaan asuransi tidak lagi melihat data B2B semua klien.** INSURANCE_ADMIN yang ditautkan ke insurer (`app_metadata.insurer_id`) tidak lagi dianggap admin di aksi B2B (daftar dan detail batch berisi KTP, telepon dan alamat nasabah, berkas sumber, log aktivitas, penugasan, penerbitan, tagihan). Staf SurePath tidak berubah.
+- **Insurer hanya menerima tautan dokumen milik pengajuannya.** Jalur dokumen dari baris yang ditulis klien diperiksa sebelum ditandatangani server.
+- **Biaya Xendit tidak dikirim ke klien** di riwayat pembayaran B2B.
+- **Tagihan massal**: akun klien lama (sp_users.id beda dari auth id) kini dikenali sebagai pemilik batch.
+- Unggahan dokumen pengajuan dan berkas sumber tidak lagi menimpa berkas yang ada (`upsert: false`).
+- Migrasi baru `20261218_b2b_access_hardening.sql` (**belum diterapkan, perlu persetujuan**): menghapus kebijakan storage yang membolehkan semua akun login menulis ke folder klien B2B mana pun, mengecualikan staf asuransi yang ditautkan dari kebijakan admin B2B, mewajibkan dokumen klien berada di folder pengajuannya, dan mengunci berkas sumber impor massal.
+
+**Fungsi dan tampilan portal B2B**
+- PDF sebelum tagihan ada kini berjudul **Penawaran** (bukan Invoice) dan tidak memuat rekening transfer.
+- Galat memuat pembayaran, dokumen, log aktivitas dan kalender armada tidak lagi tampil sebagai daftar kosong; ada pesan dan tombol "Coba lagi".
+- Pengajuan tidak berkedip setiap 30 detik; pembaruan berjalan diam-diam.
+- Meninggalkan wizard order unit yang sudah diisi meminta konfirmasi.
+- Tautan dokumen polis dibuat saat dibuka (sebelumnya mati setelah 5 menit).
+- Kalender armada hanya menghitung data akun B2B ini, bukan order ritel.
+- Analitik: "Premi lunas tahun ini" benar-benar dihitung tahun berjalan.
+- Batch INVOICED tanpa tautan bayar menampilkan keterangan dan tombol muat ulang; tombol batal di dialog pembatalan berbunyi "Jangan batalkan".
+- Notifikasi yang tipenya belum dikenal membuka halaman yang sesuai.
+- Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
+- Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
+
+## v2.30.0 - 2026-12-13
+
+### Navigasi bawah: kaca, menyingkir saat menggulir, indikator yang bergeser
+
+- **Menyingkir saat menggulir turun, kembali saat menggulir naik**: di layar HP dan tablet (di bawah 1024 px) navigasi bawah meluncur keluar layar setelah jari menggulir turun sekitar 28 px, dan kembali begitu menggulir naik sedikit, saat sampai di ujung halaman, atau saat pindah menu. Berlaku sama di Nasabah, Operator, Insurer, Marketing, Mitra (`/agapps`) dan B2B lewat satu hook bersama `useAutoHideNav`.
+- **Tidak mengganggu isian dan aksesibilitas**: navigasi tidak menyingkir ketika kolom isian mendapat fokus dan halaman bergulir sendiri, tidak menyingkir saat lembar menu atau pintasan terbuka, dan langsung muncul lagi bila tab dijangkau dengan keyboard. Dengan `prefers-reduced-motion` hanya memudar, tanpa meluncur. Jarak aman bawah (notch) ikut dihitung.
+- **Indikator menu yang bergeser**: di portal Nasabah, Operator, Insurer dan Marketing, kapsul hijau tint dengan garis hijau di atasnya kini bergeser halus ke menu yang dipilih (sebelumnya langsung berpindah), dan ikon memantul kecil saat dipilih. Mitra dan B2B sudah memakai pil bergeser; kini Mitra kembali sebagai pil ringkas saat menggulir naik di tengah halaman, dan penuh lagi di puncak.
+- Gaya: `.nav-autohide` di `styles.css` memakai properti `translate` sehingga tidak bentrok dengan `transform` push drawer.
 ## v2.29.0 - 2026-12-14
 
 ### Komisi, koin dan diskon agen dihitung dari premi saja

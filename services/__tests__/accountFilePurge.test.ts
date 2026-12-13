@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Penghapusan berkas R2 saat hapus akun (v2.29.1). Lingkungan node karena
+// Penghapusan berkas R2 saat hapus akun (v2.30.2). Lingkungan node karena
 // presign memakai SubtleCrypto, yang menolak buffer jsdom.
 import { describe, it, expect } from 'vitest';
 import { purgeUserFiles } from '../../supabase/functions/data-gateway/actions/accountFilePurge.ts';

@@ -1,5 +1,5 @@
 // accountFilePurge.ts — hapus file pribadi pengguna saat permintaan hapus akun
-// disetujui (v2.29.1).
+// disetujui (v2.30.2).
 //
 // Halaman /hapus-akun menjanjikan bahwa foto dan dokumen ikut dihapus. Sejak
 // v2.28.0 baru tautannya yang dikosongkan; berkasnya sendiri masih tersimpan.

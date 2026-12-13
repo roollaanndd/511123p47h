@@ -14,7 +14,7 @@
 //   admin_list_deletion_requests    (MASTER_ADMIN / ADMIN)
 //   admin_process_deletion_request  (MASTER_ADMIN / ADMIN)
 //     → APPROVE: foto profil, KTP dan dokumen KYC di penyimpanan dihapus
-//       (accountFilePurge.ts, v2.29.1), data pribadi di sp_users dianonimkan,
+//       (accountFilePurge.ts, v2.30.2), data pribadi di sp_users dianonimkan,
 //       akun auth dihapus.
 //       Baris sp_users tetap ada karena polis, klaim, komisi dan dompet
 //       mengacu ke id-nya. Mitra dengan saldo komisi atau pencairan yang

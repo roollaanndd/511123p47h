@@ -406,7 +406,7 @@ const B2BQuotes: React.FC<Props> = ({
               </div>
             )}
 
-            {/* Download PDF + 1-page invoice */}
+            {/* Download PDF + penawaran 1 halaman (bukan tagihan) */}
             <B2BButton
               variant="ghost"
               icon={FileDown}
@@ -417,6 +417,7 @@ const B2BQuotes: React.FC<Props> = ({
               {downloading ? t('Preparing PDF…', 'Menyiapkan PDF…') : t('Download Quotation (PDF)', 'Unduh Penawaran (PDF)')}
             </B2BButton>
             <B2BInvoiceButton
+              mode="QUOTATION"
               data={fromB2BQuote(selected, companyByClient?.[selected.client_id] ?? companyName)}
               lang={lang === Language.EN ? 'en' : 'id'}
               className="w-full"

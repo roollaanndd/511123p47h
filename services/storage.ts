@@ -302,7 +302,7 @@ export async function uploadB2BDocument(
 
   const { error: upErr } = await supabase.storage
     .from('b2b-documents')
-    .upload(path, prepared.file, { upsert: true, contentType: prepared.file.type });
+    .upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
   if (upErr) {
     console.error('uploadB2BDocument storage:', upErr);
     lastB2BUploadError = `Unggah ditolak server: ${upErr.message}`;
