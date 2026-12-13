@@ -138,16 +138,19 @@ describe('AVG Polished White Skin & Realtime Subscriptions', () => {
     expect(css).toContain('.dark .sp-modern-app.sp-insurer-premium');
   });
 
-  it('OperatorPortal and InsurerPortal subscribe realtime to B2B tables', () => {
+  it('OperatorPortal subscribes realtime to B2B tables; InsurerPortal polls the gateway', () => {
     const opPortal = read('components/operator/OperatorPortal.tsx');
     expect(opPortal).toContain("table: 'sp_b2b_batches'");
     expect(opPortal).toContain("table: 'sp_b2b_submissions'");
     expect(opPortal).toContain('initialFilter={ordersFilter}');
 
+    // v2.25.3: insurer has no Supabase session and sp_* tables deny direct
+    // access, so realtime never delivered. The portal polls the gateway.
     const insPortal = read('components/insurer/InsurerPortal.tsx');
-    expect(insPortal).toContain("table: 'sp_b2b_batches'");
-    expect(insPortal).toContain("table: 'sp_b2b_submission_insurers'");
-    expect(insPortal).toContain("table: 'sp_claims'");
+    expect(insPortal).not.toContain('postgres_changes');
+    expect(insPortal).toContain('getInsurerDashboard(authToken)');
+    expect(insPortal).toContain('pendingSubmissions');
+    expect(insPortal).toContain("visibilitychange");
   });
 });
 

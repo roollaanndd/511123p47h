@@ -195,18 +195,19 @@ export interface InsurerOrderDocument {
 
 /**
  * Dokumen pelengkap pengajuan (STNK, foto survey, laporan audit foto) untuk
- * satu order milik insurer ini. Signed URL diterbitkan server (TTL 300 s).
+ * satu order milik insurer ini, plus signed URL e-polis bila sudah terbit.
+ * Signed URL diterbitkan server (TTL 300 s).
  */
 export async function listInsurerOrderDocuments(
   token: string,
   orderNumber: string,
-): Promise<InsurerOrderDocument[]> {
-  const { data, error } = await callGatewayToken<{ order_number: string; documents: InsurerOrderDocument[] }>(
+): Promise<{ documents: InsurerOrderDocument[]; policySignedUrl: string | null }> {
+  const { data, error } = await callGatewayToken<{ order_number: string; documents: InsurerOrderDocument[]; policy_signed_url?: string | null }>(
     'insurer_list_order_documents',
     { token, order_number: orderNumber },
   );
   if (error) throw new Error(error);
-  return data?.documents ?? [];
+  return { documents: data?.documents ?? [], policySignedUrl: data?.policy_signed_url ?? null };
 }
 
 // ─── Corporate B2B underwriting queue ──────────────────────────────────────
@@ -331,24 +332,28 @@ export async function uploadInsurerPolicy(
   file: File,
   policyNumber: string,
 ): Promise<void> {
-  // Step 1: upload PDF to policy-documents bucket
-  const rawExt = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
-  const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'pdf';
-  const path = `${orderId}/policy-${Date.now()}.${ext}`;
+  // v2.25.3: insurer tidak punya sesi Supabase, jadi unggah langsung ke
+  // policy-documents (privat, INSERT khusus admin) selalu ditolak RLS.
+  // Gateway menerbitkan URL unggah bertanda tangan untuk satu path di folder
+  // nomor order, sama seperti alur master polis B2B.
+  const { data: signed, error: signErr } = await callGatewayToken<{ path: string; token: string }>(
+    'insurer_policy_request_upload_url',
+    { token, order_id: orderId, file_name: file.name },
+  );
+  if (signErr || !signed) throw new Error(signErr ?? 'Gagal menyiapkan unggahan.');
+
   const { error: upErr } = await supabase.storage
     .from('policy-documents')
-    .upload(path, file, { upsert: true, contentType: 'application/pdf' });
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType: 'application/pdf' });
   if (upErr) throw new Error(`Upload gagal: ${upErr.message}`);
 
-  // Step 2: get public URL (gateway will resolve to signed URL when serving)
-  const { data: urlData } = supabase.storage.from('policy-documents').getPublicUrl(path);
-  const policyDocumentUrl = urlData.publicUrl;
+  // URL objek (bucket privat): penampil dokumen menukarnya jadi signed URL.
+  const { data: urlData } = supabase.storage.from('policy-documents').getPublicUrl(signed.path);
 
-  // Step 3: call gateway to update order + send notifications
   const { error } = await callGatewayToken('insurer_upload_policy', {
     token,
     order_id: orderId,
-    policy_document_url: policyDocumentUrl,
+    policy_document_url: urlData.publicUrl,
     policy_number: policyNumber,
   });
   if (error) throw new Error(error);
