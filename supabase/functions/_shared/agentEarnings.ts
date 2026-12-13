@@ -8,7 +8,7 @@
 //      Tidak ada koin per produk asuransi dan tidak ada bonus koin tambahan.
 //   3. Komisi dan koin hanya untuk agen. Peran lain (nasabah, B2B, admin)
 //      tidak mendapat komisi atau koin dari pembeliannya sendiri.
-//   4. (v2.28.0) Komisi, koin dan diskon dari komisi dihitung dari PREMI
+//   4. (v2.29.0) Komisi, koin dan diskon dari komisi dihitung dari PREMI
 //      saja: premi pokok (termasuk loading underwriting) + perluasan. Biaya
 //      polis, materai, biaya aplikasi dan ongkos kirim tidak ikut dihitung.
 //

@@ -63,7 +63,20 @@ Deno.serve(async (req) => {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c)
     );
 
-    const emailSubject = subject ?? `Pengajuan Polis Baru: ${order_number} – ${client_name}`;
+    const emailSubject = String(subject ?? `Pengajuan Polis Baru: ${order_number} – ${client_name}`).replace(/[\r\n]+/g, ' ').slice(0, 200);
+    // Audit 2026-12-13: button links used to be inserted unescaped and
+    // unchecked, so any admin session could send SurePath-branded mail that
+    // points anywhere. Only https links on SurePath's own domain are kept.
+    const safeLink = (u: unknown): string => {
+      try {
+        const url = new URL(String(u ?? ''));
+        const host = url.hostname.toLowerCase();
+        const ownHost = host === 'myinsurepath.com' || host.endsWith('.myinsurepath.com');
+        return url.protocol === 'https:' && ownHost ? esc(url.toString()) : 'https://myinsurepath.com/insurerapp';
+      } catch {
+        return 'https://myinsurepath.com/insurerapp';
+      }
+    };
 
     const premiumFormatted = new Intl.NumberFormat('id-ID', {
       style: 'currency', currency: 'IDR', minimumFractionDigits: 0,
@@ -74,7 +87,7 @@ Deno.serve(async (req) => {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>${emailSubject}</title>
+  <title>${esc(emailSubject)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 16px;">
@@ -127,11 +140,11 @@ Deno.serve(async (req) => {
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
             <tr>
               <td width="48%" align="center">
-                <a href="${review_url}" style="display:block;background:#0f172a;color:#ffffff;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border-radius:12px;text-align:center;">Review Order Ini</a>
+                <a href="${safeLink(review_url)}" style="display:block;background:#0f172a;color:#ffffff;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border-radius:12px;text-align:center;">Review Order Ini</a>
               </td>
               <td width="4%"></td>
               <td width="48%" align="center">
-                <a href="${dashboard_url}" style="display:block;background:#f97316;color:#ffffff;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border-radius:12px;text-align:center;">Dashboard Saya</a>
+                <a href="${safeLink(dashboard_url)}" style="display:block;background:#f97316;color:#ffffff;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;padding:16px 20px;border-radius:12px;text-align:center;">Dashboard Saya</a>
               </td>
             </tr>
           </table>

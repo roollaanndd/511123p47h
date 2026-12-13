@@ -55,7 +55,7 @@ export function getInsurerQuoteDiscountCapPercent(config: InsurerQuotePricingCon
  *  - insurer policy cost / stamp duty REPLACE the OJK default admin fee and
  *    stamp duty when configured (applyInsurerFees), so the quote never shows
  *    two stamp duties;
- *  - v2.28.0: the commission-funded discount applies to the premium only
+ *  - v2.29.0: the commission-funded discount applies to the premium only
  *    (base + extensions), the same base the server uses for commission and
  *    coins; policy cost and stamp duty are never discounted.
  */

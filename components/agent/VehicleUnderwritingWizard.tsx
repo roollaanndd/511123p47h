@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Sparkles, Car, Bike, Info } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
 import { validateVehiclePhoto, SurveyAnalysisResult } from '../../services/geminiService';
@@ -702,7 +702,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         // The client discount is funded from commission; keep the premium breakdown intact
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
-        // v2.28.0 — komisi & koin dari premi saja (premi pokok + perluasan).
+        // v2.29.0 — komisi & koin dari premi saja (premi pokok + perluasan).
         const commissionAmount = Math.round(priced.premiumBase * effectiveCommRate);
         const coinReward = Math.floor(priced.premiumBase * tierCoinRate / 1000);
 
@@ -904,7 +904,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
    * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
    * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
    * mengurangi komisi agen.
-   * v2.28.0 — diskon, komisi dan koin dihitung dari premi saja (premi pokok
+   * v2.29.0 — diskon, komisi dan koin dihitung dari premi saja (premi pokok
    * + perluasan), sama dengan server; biaya tidak ikut.
    */
   const agentPricing = (breakdown: { total: number; basePremium: number; addonPremium: number }) => {

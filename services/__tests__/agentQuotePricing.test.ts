@@ -22,7 +22,7 @@ describe('insurer-specific agent quote pricing', () => {
     })).toBe(12);
   });
 
-  it('replaces the OJK admin fee and stamp duty with the insurer fees, then funds the discount from the premium only (v2.28.0)', () => {
+  it('replaces the OJK admin fee and stamp duty with the insurer fees, then funds the discount from the premium only (v2.29.0)', () => {
     const result = calculateInsurerQuotePricing(breakdown, {
       base_commission_rate: 0.2,
       max_discount_rate: 0.15,

@@ -746,7 +746,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
           // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
           // sendiri, maks. min(max_discount_rate produk, tarif komisi).
-          // v2.28.0 — basis diskon = basis komisi = premi pokok + perluasan
+          // v2.29.0 — basis diskon = basis komisi = premi pokok + perluasan
           // (tanpa biaya polis, materai, biaya aplikasi, ongkos kirim).
           const discountBasis = premiumBase({
             basePremium: insertRow.base_premium,
@@ -795,7 +795,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // v2.22.1 — komisi & koin (lihat _shared/agentEarnings.ts):
         //   komisi = premi × tarif produk − diskon rupiah (min. 0),
         //   koin   = premi × tarif koin tier agen ÷ 1.000.
-        // v2.28.0 — "premi" = premi pokok + perluasan; biaya polis, materai,
+        // v2.29.0 — "premi" = premi pokok + perluasan; biaya polis, materai,
         // biaya aplikasi dan ongkos kirim tidak menambah komisi atau koin.
         // Tidak ada koin per produk dan tidak ada bonus koin di webhook.
         const isAgentSale = caller.spUser.role === 'AGENT';
@@ -824,8 +824,22 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
         }
 
+        // Audit 2026-12-13: kuota promo diklaim atomik SEBELUM order dibuat.
+        // Kode lama memanggil `db.rpc('increment')` di dalam .update() — itu
+        // tidak pernah menaikkan used_count, sehingga kuota promo tak terbatas
+        // dan dua order bersamaan bisa melewati cek used_count < usage_limit.
+        const claimedPromo = insertRow.promo_code ? String(insertRow.promo_code) : null;
+        if (claimedPromo) {
+          const { data: claimed, error: claimErr } = await db.rpc('claim_promo_code', { p_code: claimedPromo });
+          if (claimErr) { const _err = safeError(claimErr); return json(_err.body, _err.status); }
+          if (claimed !== true) return json({ error: 'Kuota kode promo sudah habis' }, 400);
+        }
+
         const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (error) {
+          if (claimedPromo) await db.rpc('release_promo_code', { p_code: claimedPromo }).then(() => {}, () => {});
+          const _err = safeError(error); return json(_err.body, _err.status);
+        }
 
         // v2.20.0 — kunci angka pendapatan (komisi OJK, pendapatan tambahan)
         // untuk tim finance. Order tetap sah bila pencatatan gagal; laporan
@@ -833,19 +847,6 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         {
           const cap = await capturePolicyRevenue(db, [data as Record<string, any>], 'ORDER_CREATED');
           if (cap.error) console.error(`[data-gateway] create_policy_order: revenue snapshot failed for ${(data as any)?.id}: ${cap.error}`);
-        }
-
-        // FIX v1.44.0 (pentest C3): Atomically increment promo code used_count.
-        // Previously: used_count was checked but never incremented → unlimited redemptions.
-        // Now: after successful order insert, increment used_count atomically.
-        if (clientPromoCode) {
-          const { error: promoIncErr } = await db.from('sp_promo_codes')
-            .update({ used_count: db.rpc('increment', { x: 1 }) })
-            .eq('code', clientPromoCode);
-          // Fallback: if RPC not available, do a raw SQL increment
-          if (promoIncErr) {
-            await db.rpc('increment_promo_used_count', { p_code: clientPromoCode }).then(() => {}, () => {});
-          }
         }
 
         // Admin Telegram + insurer email alerts (non-blocking)

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Sparkles, XCircle, Star } from 'lucide-react';
 import type { SpInsurerProduct } from '../../../services/dbTypes';
 import type { UwEvaluation } from '../../../supabase/functions/_shared/underwriting';
@@ -160,7 +160,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
           const declined = ev.decision === 'DECLINE';
           const ui = DECISION_UI[ev.decision];
           const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
-          // v2.28.0 — perkiraan komisi & koin dari premi saja (premi pokok + perluasan).
+          // v2.29.0 — perkiraan komisi & koin dari premi saja (premi pokok + perluasan).
           const premBase = breakdown ? premiumBase(breakdown) : 0;
           const estCoins = breakdown ? Math.floor(premBase * tierCoinRate / 1000) : null;
           const estComm = breakdown ? Math.round(premBase * p.base_commission_rate) : null;

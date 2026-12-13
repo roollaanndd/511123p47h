@@ -14,7 +14,7 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handlePay = async () => {
-    if (!method) return;
+    if (!method || isProcessing) return;
     setIsProcessing(true);
     try {
       await onPaymentSuccess('BCA_TRANSFER', 'PENDING_PAYMENT');
@@ -26,6 +26,7 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
   };
 
   const handlePayLater = async () => {
+    if (isProcessing) return;
     setIsProcessing(true);
     try {
       await onPaymentSuccess('BCA_TRANSFER', 'PENDING_PAYMENT');
@@ -46,7 +47,7 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
   return (
     <div className="space-y-6 animate-fade-in pb-24">
       <ClayCard variant="hero" padding="lg" gradientBorder>
-         <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500"></div>
+         <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500"></div>
          <div className="flex justify-between items-start mb-6 relative z-10">
             <div className="space-y-1">
                <p className="text-[0.6rem] font-black text-gray-400 uppercase tracking-[0.2em]">Total Tagihan</p>
@@ -55,11 +56,10 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
                </h3>
             </div>
             <div className="flex flex-col items-end">
-               <div className="flex items-center gap-2 px-3 py-1 bg-blue-500/10 text-blue-500 rounded-full mb-2 border border-blue-500/20">
+               <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 text-emerald-600 rounded-full mb-2 border border-emerald-500/20">
                   <Lock size={10}/>
                   <span className="text-[0.45rem] font-black uppercase tracking-widest">Aman</span>
                </div>
-               <p className="text-[0.5rem] font-bold text-gray-400 uppercase">INV: SP-{Date.now().toString().slice(-6)}</p>
             </div>
          </div>
 
@@ -131,7 +131,8 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
 
          <button
             onClick={handlePayLater}
-            className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 font-bold text-xs uppercase tracking-widest active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            disabled={isProcessing || loading}
+            className="w-full h-12 rounded-2xl bg-gray-100 dark:bg-white/5 text-gray-500 dark:text-gray-400 font-bold text-xs uppercase tracking-widest active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
          >
             <Clock size={14}/> Bayar Nanti
          </button>

@@ -54,7 +54,7 @@ describe('computeAgentEarnings', () => {
   });
 });
 
-describe('premiumBase (v2.28.0: komisi dari premi saja)', () => {
+describe('premiumBase (v2.29.0: komisi dari premi saja)', () => {
   it('hanya premi pokok + perluasan, tanpa biaya', () => {
     expect(premiumBase({ basePremium: 5_000_000, addonPremium: 250_000 })).toBe(5_250_000);
   });
