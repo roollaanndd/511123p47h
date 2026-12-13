@@ -55,6 +55,8 @@ import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { extractStnkOcr, type StnkOcrResult } from '../../services/stnkOcr';
 import { validateVehiclePhoto, type SurveyAnalysisResult } from '../../services/geminiService';
 import { pathyAnalyzeVehiclePhotos } from '../../services/pathyVision';
+import { readSurveyPhotoFile } from '../../services/surveyPhotoMeta';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import {
   fromB2BUnitOrder, hasEnoughUsedVehiclePhotos, hasNewVehicleDocument,
   isPolicyCopyStillValid, validateB2BUnitOrder,
@@ -446,6 +448,11 @@ const B2BUnitOrder: React.FC<Props> = ({
     }
     const v = validate();
     if (v) { setError(v); return; }
+    // v2.26.0 — foto survei yang skornya di bawah 80 tidak bisa dikirim.
+    if (surveyAiResult?.success && surveyAiResult.auditVerdict === 'REJECTED') {
+      setError(t('The survey photos were rejected (score below 80). Replace the photos with issues and run the check again.', 'Foto survei ditolak (skor di bawah 80). Ganti foto yang bermasalah lalu nilai ulang.'));
+      return;
+    }
     setError('');
     setSubmitting(true);
     // Nama perusahaan: pakai apa pun yang ada di profil klien; server akan
@@ -501,21 +508,15 @@ const B2BUnitOrder: React.FC<Props> = ({
   };
 
   // ── Foto kendaraan + Analisa Survei AI (Pathy) ──────────────────────────
-  const readFileAsDataUrl = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result ?? ''));
-      reader.onerror = () => reject(new Error('Gagal membaca berkas foto.'));
-      reader.readAsDataURL(file);
-    });
-
   const handlePhotoUpload = async (slot: string, label: string, file: File | undefined) => {
     if (!file) return;
     setPhotoError('');
     setUploadingSlot(slot);
     const [res, dataUrl] = await Promise.all([
       uploadB2BVehiclePhoto(clientId, slot, file),
-      readFileAsDataUrl(file).catch(() => ''),
+      // v2.26.0 — baca berkas asli sekali (nama berkas, tanggal ambil, GPS,
+      // penanda AI) sebelum dikompres untuk penilaian foto.
+      readSurveyPhotoFile(file).then(r => r.dataUrl).catch(() => ''),
     ]);
     setUploadingSlot('');
     if ('error' in res) { setPhotoError(res.error); return; }
@@ -578,8 +579,10 @@ const B2BUnitOrder: React.FC<Props> = ({
               model: model.trim() || '-',
               color: color.trim() || 'N/A',
               plate: plateNo.trim() || '-',
+              chassis: chassisNo.trim() || undefined,
             }
           : undefined,
+        'B2B',
       );
       setSurveyAiResult(result);
     } catch (e: any) {
@@ -1583,29 +1586,13 @@ const B2BUnitOrder: React.FC<Props> = ({
                   </button>
                 </div>
 
-                {surveyAiResult && surveyAiResult.success && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className={`text-2xl font-black ${(surveyAiResult.score ?? 0) >= 80 ? 'text-emerald-700' : (surveyAiResult.score ?? 0) >= 65 ? 'text-amber-600' : 'text-rose-600'}`}>
-                          {surveyAiResult.score ?? 0}
-                        </span>
-                        <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-2xs font-bold">
-                          {surveyAiResult.auditVerdict === 'CLEAN' ? t('Clean', 'Lolos') : surveyAiResult.auditVerdict === 'REJECTED' ? t('Rejected', 'Ditolak AI') : t('Review', 'Perlu review')}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1 text-[10px] font-bold">
-                        {surveyAiResult.bodyConditionScore !== undefined && <span className="rounded bg-white px-1.5 py-0.5">Bodi: {surveyAiResult.bodyConditionScore}</span>}
-                        {surveyAiResult.paintConditionScore !== undefined && <span className="rounded bg-white px-1.5 py-0.5">Cat: {surveyAiResult.paintConditionScore}</span>}
-                      </div>
-                    </div>
-                    {surveyAiResult.summary && <p className="text-xs text-ds-ink dark:text-slate-200">{surveyAiResult.summary}</p>}
-                  </div>
+                {surveyAiResult && surveyAiResult.success && surveyAiResult.scoreDetail && (
+                  <SurveyScoreBreakdown score={surveyAiResult.scoreDetail} compact />
                 )}
 
                 {surveyAiResult && !surveyAiResult.success && (
                   <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-1">
-                    <p className="text-xs font-black text-amber-800 flex items-center gap-1.5"><AlertTriangle size={13} /> {t('AI Survey Unavailable', 'Analisa Foto AI Belum Tersedia')}</p>
+                    <p className="text-xs font-black text-amber-800 flex items-center gap-1.5"><AlertTriangle size={13} /> {t('Photo check did not run', 'Penilaian foto belum berhasil')}</p>
                     {surveyAiResult.error && <p className="text-2xs font-semibold text-amber-900">{surveyAiResult.error}</p>}
                   </div>
                 )}

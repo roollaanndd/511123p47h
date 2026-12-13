@@ -192,12 +192,17 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await fillIdentityIfShown(page);
   await shot(page, '04-langkah3-stnk-foto');
 
-  // Satu foto cukup: analisa AI tiruan tidak menjawab → order lewat review manual.
+  // v2.26.0: kelima foto wajib diunggah sebelum dinilai (satu foto tidak lagi
+  // cukup). Penilaian AI tiruan tidak menjawab → order lewat review manual.
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
   );
-  await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles({ name: 'depan.png', mimeType: 'image/png', buffer: png });
+  for (const name of ['depan', 'belakang', 'kiri', 'kanan', 'dashboard']) {
+    // Slot yang sudah terisi tidak lagi punya input berkas, jadi .first() selalu slot kosong berikutnya.
+    await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer: png });
+    await page.waitForTimeout(400);
+  }
   await page.waitForTimeout(1500);
   const next3 = page.getByRole('button', { name: /Isi Data Nasabah|Review Manual/ }).last();
   await expect(next3).toBeEnabled({ timeout: 15_000 });
