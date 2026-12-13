@@ -186,7 +186,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       type: 'SYSTEM',
       title: `Polis ${policyNumber} Telah Diterbitkan!`,
       body: `Order ${order.order_number} untuk ${order.client_name} telah disetujui dan polis dapat diunduh.`,
-      metadata: { link: 'quotes', order_id: order.id, policy_document_url: docUrl },
+      metadata: { link: `policy:order:${order.id}`, order_id: order.id, policy_document_url: docUrl },
     });
 
     // Notify agent — commission + coins earned

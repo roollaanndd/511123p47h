@@ -104,6 +104,25 @@ export async function uploadAgentAgreementPdfBlob(
 // (documents_signed_url) setelah pemeriksaan kepemilikan order server-side.
 const SIGNED_URL_BUCKETS = new Set(['policy-documents', 'agent-docs', 'claim-photos']);
 const GATEWAY_SIGNED_BUCKETS = new Set(['order-documents']);
+// e-polis: policy storage mencocokkan client_id/agent_id order dengan auth.uid(),
+// padahal sebagian akun punya id sp_users yang berbeda dari id auth-nya. Gateway
+// memeriksa kedua id (caller.ownerIds), jadi unduhan e-polis lewat gateway dulu
+// — untuk URL publik maupun privat, karena unggahan insurer menyimpan bentuk publik.
+const GATEWAY_FIRST_BUCKETS = new Set(['policy-documents']);
+
+async function signViaGateway(bucket: string, path: string, expiresIn: number): Promise<string | null> {
+  const { data, error } = await callGateway('documents_signed_url', {
+    bucket,
+    path,
+    expires_in: expiresIn,
+  });
+  const signedUrl = (data as any)?.signed_url as string | undefined;
+  if (error || !signedUrl) {
+    console.warn('resolveDocumentUrl(gateway):', error ?? 'no signed_url');
+    return null;
+  }
+  return signedUrl;
+}
 
 export async function resolveDocumentUrl(rawUrl: string | null | undefined, expiresIn = 300): Promise<string | null> {
   if (!rawUrl) return null;
@@ -116,18 +135,13 @@ export async function resolveDocumentUrl(rawUrl: string | null | undefined, expi
   const isPrivate = !rawUrl.includes('/storage/v1/object/public/');
   if (isPrivate && GATEWAY_SIGNED_BUCKETS.has(bucket)) {
     // Unduhan order-documents hanya lewat gateway (validasi kepemilikan).
-    const path = decodeURIComponent(encodedPath).split('?')[0];
-    const { data, error } = await callGateway('documents_signed_url', {
-      bucket,
-      path,
-      expires_in: expiresIn,
-    });
-    const signedUrl = (data as any)?.signed_url as string | undefined;
-    if (error || !signedUrl) {
-      console.warn('resolveDocumentUrl(gateway):', error ?? 'no signed_url');
-      return null;
-    }
-    return signedUrl;
+    return signViaGateway(bucket, decodeURIComponent(encodedPath).split('?')[0], expiresIn);
+  }
+  if (GATEWAY_FIRST_BUCKETS.has(bucket)) {
+    const viaGateway = await signViaGateway(bucket, decodeURIComponent(encodedPath).split('?')[0], expiresIn);
+    if (viaGateway) return viaGateway;
+    // Gateway menolak/tidak tersedia: coba tanda tangan langsung (admin & pemilik
+    // yang id-nya cocok tetap bisa), tanpa pernah mengembalikan URL mentah.
   }
   if (!SIGNED_URL_BUCKETS.has(bucket)) return rawUrl;
   const { data, error } = await supabase.storage

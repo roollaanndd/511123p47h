@@ -1,5 +1,5 @@
 /**
- * b2bAccessHardening.test.ts — audit B2B 2026-12-13 (v2.28.3).
+ * b2bAccessHardening.test.ts — audit B2B 2026-12-13 (v2.28.4).
  *
  * Mengunci empat perbaikan kebocoran data B2B:
  *  1. Staf asuransi yang ditautkan (INSURANCE_ADMIN + app_metadata.insurer_id)

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.28.3 - 2026-12-13
+## v2.28.4 - 2026-12-13
 
 ### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
 
@@ -25,6 +25,13 @@
 - Notifikasi yang tipenya belum dikenal membuka halaman yang sesuai.
 - Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
 - Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
+
+## v2.28.3 - 2026-12-13
+
+### E-polis terbit: bisa diunduh semua akun, notifikasi membuka ordernya
+
+- **E-polis bisa diunduh agen dan nasabah yang id akunnya berbeda dari id login**: izin folder polis hanya mencocokkan id login, padahal 18 dari 59 akun punya id profil yang berbeda, sehingga tombol "Unduh Polis" gagal untuk mereka. Unduhan e-polis kini lewat server, yang memeriksa kedua id terhadap agen dan nasabah di order itu (admin tetap boleh). Bila server tidak menjawab, aplikasi mencoba tanda tangan langsung seperti sebelumnya.
+- **Ketuk notifikasi "Polis Diterbitkan" langsung membuka order-nya**: agen masuk ke Polis dengan detail order terbuka, nasabah ke Riwayat dengan detail order terbuka, dan datanya diambil ulang supaya status Terbit dan tombol e-polis sudah muncul. Berlaku untuk polis yang diunggah Insurer, diterbitkan admin, maupun perubahan status order oleh admin.
 
 ## v2.28.2 - 2026-12-13
 

@@ -1,4 +1,4 @@
--- v2.28.3 — Audit B2B 2026-12-13: tutup akses lintas klien di data B2B.
+-- v2.28.4 — Audit B2B 2026-12-13: tutup akses lintas klien di data B2B.
 --
 -- 1. storage `b2b_storage_upload` membolehkan SIAPA PUN yang login (agen,
 --    nasabah, mitra) menulis ke folder klien B2B mana pun di bucket
