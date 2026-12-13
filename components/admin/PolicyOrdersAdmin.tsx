@@ -21,7 +21,7 @@ import ModuleIcon from '../shared/ModuleIcon';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
-import { readSurveyPhotoVerification, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
 import { buildStoredOrderLines } from '../../services/premiumLines';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
@@ -56,7 +56,7 @@ interface DetailProps {
 /** Order yang foto survei-nya ditandai AI dan masih menunggu keputusan. */
 const needsPhotoReview = (o: SpPolicyOrder): boolean =>
   (o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW')
-  && readSurveyPhotoVerification(o.vehicle_details)?.status === 'PERLU_CEK_UNDERWRITER';
+  && needsPhotoAttention(o.vehicle_details);
 
 const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment, onPhotoVerification }) => {
   const [notes, setNotes] = useState('');
@@ -709,9 +709,9 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                       {(() => {
                         const pv = readSurveyPhotoVerification(order.vehicle_details);
                         if (!pv) return null;
-                        return pv.status === 'LOLOS'
-                          ? <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos AI</span>
-                          : <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto perlu dicek</span>;
+                        if (pv.status === 'LOLOS') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos · {pv.score}</span>;
+                        if (pv.status === 'DITOLAK') return <span className="text-2xs font-black text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">Foto ditolak · {pv.score}</span>;
+                        return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto belum dapat dinilai</span>;
                       })()}
                       {(() => {
                         const pmt = payments[order.id];

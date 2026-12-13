@@ -29,6 +29,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
@@ -170,18 +171,6 @@ const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 
   .toISOString()
   .slice(0, 10);
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      // strip data:image/...;base64, prefix
-      resolve(result.split(',')[1] ?? result);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
   const typeLabel = vehicleType === 'CAR' ? 'Roda 4' : 'Roda 2';
@@ -597,25 +586,26 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   }, []);
 
   const handleRunAI = useCallback(async () => {
-    const entries = Object.entries(photoFiles);
+    const entries = Object.entries(photoFiles) as Array<[string, File]>;
     if (entries.length < 3) return;
     setAiScoring(true);
     setAiResult(null);
     try {
-      const images = await Promise.all(
-        entries.map(async ([id, file]: [string, File]) => ({ id, data: await fileToBase64(file) }))
-      );
+      // v2.26.0 — berkas asli dikirim apa adanya: nama berkas, tanggal ambil,
+      // GPS dan penanda AI dibaca dari berkas itu sebelum dikompres.
+      const images = entries.map(([id, file]) => ({ id, file }));
       const result = await pathyAnalyzeVehiclePhotos(images, {
         brand: vehicleDetails.make,
         model: vehicleDetails.model,
         color: vehicleDetails.color,
         plate: vehicleDetails.plate,
+        chassis: vehicleDetails.chassis,
       });
       setAiResult(result);
     } finally {
       setAiScoring(false);
     }
-  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate]);
+  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate, vehicleDetails.chassis]);
 
   // ─── Auto-run AI when all 5 photos are uploaded ───────────────────────────
 
@@ -820,7 +810,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : aiFlaggedReject ? ' karena AI menemukan masalah pada foto' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -938,25 +928,23 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     selectedRow.evaluation.decision !== 'DECLINE',
   );
 
-  const aiScore = aiResult?.score ?? 0;
   const aiVerdict = aiResult?.auditVerdict ?? '';
-  // Allow proceeding if AI ran (verdict set) and not REJECTED
-  // CLEAN (>=80): normal flow → payment in step 5
-  // REVIEW_REQUIRED (score<80): proceed → order created with SUBMITTED, payment gated pending approval
-  // v2.7.50 — AI TIDAK dapat menganalisa (analisa gagal / foto < 5 slot terisi)
-  // bukan lagi jalan buntu: order tetap bisa diajukan dan otomatis masuk
-  // proses persetujuan manual admin sebelum pembayaran dibuka.
-  const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1;
+  // v2.26.0 — foto survei WAJIB dinilai sebelum lanjut. Sebelumnya order
+  // boleh diajukan tanpa penilaian sama sekali (mis. foto dihapus setelah
+  // ditolak), yang membuka celah melewati penolakan. Kini hanya kegagalan
+  // teknis penilaian (layanan AI tidak bisa dihubungi) yang dirujuk ke admin.
   const aiFailed = Boolean(aiResult && !aiResult.success);
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
-  // v2.24.0 — AI tidak pernah menolak sendiri. Verdict REJECTED dari AI
-  // menjadi rujukan ke underwriter (review manual), bukan jalan buntu.
-  const aiFlaggedReject = aiVerdict === 'REJECTED';
-  const needsManualReview = (aiResult !== null && (aiScore < 80 || aiFlaggedReject)) || aiUnavailable || aiFailed || uwRefer || nonSurveySkip;
-  const canProceedStep3 = identityComplete && (nonSurveySkip || aiResult !== null || aiUnavailable);
-  const isPendingApprovalAgent = aiResult !== null && aiResult.success && (aiScore < 80 || aiFlaggedReject);
+  // v2.26.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
+  // (atau temuan tolak langsung) = DITOLAK: order tidak bisa diajukan sampai
+  // foto diganti dan dinilai ulang. "Belum dapat dinilai" (AI tidak bisa
+  // membaca sebagian foto) tetap dirujuk ke review manual seperti sebelumnya.
+  const aiRejected = Boolean(aiResult?.success && aiVerdict === 'REJECTED');
+  const aiNeedsReview = Boolean(aiResult?.success && aiVerdict === 'REVIEW_REQUIRED');
+  const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
+  const canProceedStep3 = identityComplete && !aiScoring && (nonSurveySkip || (aiResult !== null && !aiRejected));
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
@@ -1419,14 +1407,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 3: Foto & Survei AI (Guidelines collapsed into StepInfoDrawer + Shimmer AI Loader)
   const renderStep3 = () => {
-    const score = aiResult?.score ?? 0;
-    const scoreBadge =
-      score >= 80
-        ? { label: 'LAYAK', cls: 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' }
-        : score >= 60
-        ? { label: 'PERLU REVIEW', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
-        : { label: 'TIDAK MEMENUHI SYARAT', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-    const scoreColor = score >= 80 ? 'text-green-600 dark:text-green-400' : score >= 60 ? 'text-ds-amber' : 'text-rose-500';
     const plateEntry = PLATE_CODES.find(p => p.code === vehicleDetails.plateCode);
     const plateZone = plateEntry ? getZone(plateEntry.province) : null;
     const plateZoneMismatch = plateZone !== null && Boolean(province) && plateZone !== zone;
@@ -1687,97 +1667,55 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
           {photoCount < 3 && (
             <p className="mt-2.5 text-center text-2xs text-slate-400">
-              Unggah min. 3 foto untuk analisa AI (5 foto memicu analisa otomatis).
+              Unggah kelima foto. Pathy menilai otomatis begitu semua foto dan identitas kendaraan lengkap.
             </p>
           )}
         </SectionCard>
 
         {aiResult && (
           <SectionCard className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className={`text-3xl font-black tabular-nums ${scoreColor}`}>{score}</span>
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-black ${scoreBadge.cls}`}>
-                    {scoreBadge.label}
-                  </span>
-                  <p className="text-2xs text-slate-400 mt-0.5">Skor Kelayakan Kendaraan</p>
-                </div>
-              </div>
-              {photoCount >= 3 && (
-                <SecondaryBtn onClick={handleRunAI}>
-                  Coba Analisa Ulang ({photoCount} foto)
-                </SecondaryBtn>
-              )}
-            </div>
+            {aiResult.success && aiResult.scoreDetail ? (
+              <SurveyScoreBreakdown score={aiResult.scoreDetail} />
+            ) : null}
 
-            {aiResult.summary && (
-              <p className="text-xs text-slate-600 dark:text-slate-300">{aiResult.summary}</p>
-            )}
-
-            {aiResult.underwritingReport && (
-              <StepInfoDrawer title="Laporan Lengkap Surveyor AI" summary="Lihat temuan lengkapnya">
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                  {aiResult.underwritingReport}
+            {aiRejected && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/30 dark:bg-rose-900/20 flex flex-col gap-2">
+                <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                  Order belum bisa diajukan dengan foto ini.
+                  {aiResult.rejectionReason ? ` ${aiResult.rejectionReason}` : ''}
                 </p>
-                {aiResult.detailedIssues && aiResult.detailedIssues.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    {aiResult.detailedIssues.map((issue, i) => (
-                      <div
-                        key={i}
-                        className={`flex items-start gap-2 rounded-xl p-2 text-xs ${
-                          issue.severity === 'Severe' ? 'bg-rose-50 dark:bg-rose-900/20' :
-                          issue.severity === 'Moderate' ? 'bg-amber-50 dark:bg-amber-900/20' :
-                          'bg-slate-50 dark:bg-white/5'
-                        }`}
-                      >
-                        <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-0.5 ${issue.severity === 'Severe' ? 'text-rose-500' : issue.severity === 'Moderate' ? 'text-ds-amber' : 'text-slate-400'}`} />
-                        <div>
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">{issue.part}</span>
-                          <span className="text-slate-500 dark:text-slate-400 ml-1">— {issue.description}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </StepInfoDrawer>
-            )}
-
-            {aiFlaggedReject && (
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
-                  <AlertTriangle className="w-4 h-4" />
-                  Perlu Dicek Underwriter
-                </div>
-                {aiResult.rejectionReason && (
-                  <p className="text-xs text-amber-800 dark:text-amber-300">{aiResult.rejectionReason}</p>
-                )}
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  AI menemukan masalah pada foto, tetapi AI tidak menolak. Order tetap bisa diajukan dan diperiksa underwriter sebelum pembayaran dibuka. Bila fotonya keliru, ganti foto lalu analisa ulang.
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  Ganti foto yang bermasalah dengan foto baru dari kamera, lalu nilai ulang.
                 </p>
                 <SecondaryBtn onClick={() => setAiResult(null)}>
-                  Ganti Foto & Analisa Ulang
+                  Ganti foto dan nilai ulang
                 </SecondaryBtn>
               </div>
             )}
 
-            {((isPendingApprovalAgent && !aiFlaggedReject) || aiUnavailable || aiFailed) && (
+            {(aiNeedsReview || aiFailed) && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
                   <AlertTriangle className="w-4 h-4" />
-                  {(aiUnavailable || aiFailed) ? 'Analisa AI Tidak Tersedia — Verifikasi Manual' : 'Perlu Persetujuan Manual Admin'}
+                  {aiFailed ? 'Penilaian foto belum berhasil' : 'Sebagian foto belum terbaca'}
                 </div>
                 <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {isPendingApprovalAgent
-                    ? 'Skor AI di bawah 80. Order akan dibuat dengan status SUBMITTED untuk tinjauan admin sebelum pembayaran dibuka.'
-                    : 'Analisa foto AI belum berhasil diproses. Anda dapat mencoba analisa ulang atau lanjut dengan verifikasi manual.'}
+                  {aiNeedsReview
+                    ? 'Pathy belum bisa membaca semua foto. Coba nilai ulang. Bila tetap belum terbaca, order diperiksa admin sebelum pembayaran dibuka.'
+                    : 'Coba nilai ulang. Bila tetap gagal, order bisa diajukan dan diperiksa admin sebelum pembayaran dibuka.'}
                 </p>
-                {(aiUnavailable || aiFailed) && aiResult.error && (
+                {aiFailed && aiResult.error && (
                   <p role="alert" className="rounded-xl bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
                     {aiResult.error}
                   </p>
                 )}
               </div>
+            )}
+
+            {photoCount >= 3 && !aiRejected && (
+              <SecondaryBtn onClick={handleRunAI}>
+                Nilai ulang ({photoCount} foto)
+              </SecondaryBtn>
             )}
           </SectionCard>
         )}
