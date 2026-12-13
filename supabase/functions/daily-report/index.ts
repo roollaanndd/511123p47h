@@ -1,5 +1,6 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { sendEmail, emailConfigFor } from '../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
   // Fail closed when the secret is missing or the caller cannot prove possession.
   const authHeader = req.headers.get('authorization') ?? '';
   const providedSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  const secretOk = CRON_SECRET !== '' && providedSecret === CRON_SECRET;
+  const secretOk = CRON_SECRET !== '' && await timingSafeEqualStr(providedSecret, CRON_SECRET);
   if (!secretOk) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401, headers: { 'Content-Type': 'application/json' },

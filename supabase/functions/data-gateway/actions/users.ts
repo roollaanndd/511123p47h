@@ -9,6 +9,7 @@ import { generateUniqueUserCode } from '../../_shared/referral.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 import { stripUserSecrets, canUseEmailIdentity, normaliseIdentityEmail } from '../../_shared/identity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -308,9 +309,9 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         const tgTime = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
         sendTelegram(
           `Akun ${roleLabel} Baru - SurePath\n\n` +
-          `Nama: ${String(insertRow.name)}\n` +
-          `Email: ${caller.email}\n` +
-          `HP: ${String(insertRow.phone) || '-'}\n` +
+          `Nama: ${escapeTelegramHtml(insertRow.name)}\n` +
+          `Email: ${escapeTelegramHtml(caller.email)}\n` +
+          `HP: ${escapeTelegramHtml(insertRow.phone ?? '') || '-'}\n` +
           `Waktu: ${tgTime} WIB\n\n` +
           `Buka Admin Panel: https://myinsurepath.com/admin`
         );

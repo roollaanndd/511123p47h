@@ -296,7 +296,10 @@ ${UNTRUSTED_INPUT_NOTICE}`;
           if (!missing || !(missing in quoteRow)) break;
           delete quoteRow[missing];
         }
-        if (!quote) return json({ error: lastErr?.message ?? 'Gagal menyimpan penawaran' }, 400);
+        if (!quote) {
+          if (lastErr) console.error('[data-gateway] save quote failed:', lastErr.message);
+          return json({ error: 'Gagal menyimpan penawaran' }, 400);
+        }
 
         await db.from('sp_b2b_submissions').update({ status: 'QUOTED', updated_at: new Date().toISOString() })
           .eq('id', submissionId).then(() => {}, () => {});

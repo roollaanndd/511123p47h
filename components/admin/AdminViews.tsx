@@ -3019,6 +3019,8 @@ export const WithdrawalsAdminView: React.FC = () => {
   const handleApprove = async (wd: Withdrawal & { agent_name?: string }) => {
     const level = approvalLevelForUser(adminUser.role ?? '');
     if (!level) return;
+    // Konfirmasi sebelum menyetujui: persetujuan final langsung memicu pencairan uang.
+    if (!window.confirm(`Setujui penarikan ${IDR(wd.amount)}${wd.agent_name ? ` untuk ${wd.agent_name}` : ''}?`)) return;
     setActionLoading(wd.id);
     const res = await approveWithdrawal(wd.id, level);
     if (!res.success) {
@@ -3033,8 +3035,8 @@ export const WithdrawalsAdminView: React.FC = () => {
 
       if (nextStatus === 'APPROVED' && !wd.scheduled_disburse_at) {
         const disb = await triggerDisbursement(wd.id);
-        if (disb && (disb as any).error) {
-          toast.error(`Disetujui, namun pencairan gagal: ${(disb as any).error}`);
+        if (!disb.success) {
+          toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
         } else if (nextStatus === 'APPROVED') {
           toast.success('Penarikan disetujui.');
         }
@@ -3050,7 +3052,13 @@ export const WithdrawalsAdminView: React.FC = () => {
     if (!rejectModal || !rejectReason.trim()) return;
     setActionLoading(rejectModal.id);
     try {
-      await rejectWithdrawal(rejectModal.id, rejectReason.trim());
+      // FIX audit 13 Des 2026: rejectWithdrawal mengembalikan {success:false}
+      // dan tidak melempar — dulu toast sukses tetap muncul saat gagal.
+      const res = await rejectWithdrawal(rejectModal.id, rejectReason.trim());
+      if (!res.success) {
+        toast.error(`Gagal menolak penarikan: ${res.error ?? 'coba lagi.'}`);
+        return;
+      }
       toast.success('Penarikan ditolak — saldo dikembalikan ke mitra.');
       setRejectModal(null);
       setRejectReason('');
@@ -3065,7 +3073,10 @@ export const WithdrawalsAdminView: React.FC = () => {
   const handleDisburse = async (id: string) => {
     setActionLoading(id);
     try {
-      await triggerDisbursement(id);
+      // FIX audit 13 Des 2026: hasil pencairan dulu diabaikan (gagal = diam).
+      const res = await triggerDisbursement(id);
+      if (!res.success) toast.error(`Pencairan gagal: ${res.error ?? 'coba lagi.'}`);
+      else toast.success('Pencairan diproses.');
       await load();
     } catch (e: any) {
       toast.error(`Pencairan gagal: ${e?.message ?? e}`);

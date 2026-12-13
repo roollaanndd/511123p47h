@@ -400,10 +400,30 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!Number.isFinite(commAmount) || commAmount <= 0 || commAmount > 5_000_000_000) {
           return json({ error: 'Nominal komisi tidak valid' }, 400);
         }
-        const VALID_COMM_STATUS = ['PENDING', 'PAID', 'CANCELLED'];
+        // Audit 2026-12-13: a single finance user used to be able to create a
+        // PAID commission for any id (instant wallet credit) and then approve
+        // the withdrawal. Commissions created here are now always tied to a
+        // real order of an AGENT and start PENDING; money only moves through
+        // the payment webhook or the four-eyes manual-commission flow
+        // (finance_request_manual_commission → MASTER_ADMIN).
+        const VALID_COMM_STATUS = ['PENDING', 'CANCELLED'];
         const commStatus = String(params.status ?? 'PENDING').trim().toUpperCase();
+        if (commStatus === 'PAID') {
+          return json({ error: 'Komisi langsung lunas tidak diizinkan. Gunakan Komisi Manual (persetujuan Master Admin).' }, 400);
+        }
         if (!VALID_COMM_STATUS.includes(commStatus)) {
           return json({ error: 'Status komisi tidak valid' }, 400);
+        }
+        if (!params.order_id) return json({ error: 'order_id required' }, 400);
+        const { data: commOrder } = await db.from('sp_policy_orders')
+          .select('id, agent_id').eq('id', String(params.order_id)).maybeSingle();
+        if (!commOrder || !commOrder.agent_id || String(commOrder.agent_id) !== String(params.agent_id)) {
+          return json({ error: 'Order tidak ditemukan untuk agen ini' }, 404);
+        }
+        const { data: commAgent } = await db.from('sp_users')
+          .select('role').eq('id', String(commOrder.agent_id)).maybeSingle();
+        if (!commAgent || commAgent.role !== 'AGENT') {
+          return json({ error: 'Komisi hanya untuk akun agen' }, 400);
         }
         const premAmount = Number(params.premium_amount ?? 0);
         const commRate = Number(params.commission_rate ?? 0);
@@ -445,7 +465,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           created_at:       new Date().toISOString(),
           updated_at:       new Date().toISOString(),
         };
-        if (commStatus === 'PAID') insertRow.paid_at = new Date().toISOString();
 
         const { data, error } = await db.from('sp_commissions').insert(insertRow).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -456,18 +475,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           status: commStatus,
         });
 
-        // If status PAID, credit the wallet
-        if (commStatus === 'PAID' && data) {
-          const c = data as any;
-          db.rpc('credit_agent_wallet', {
-            p_agent_id: c.agent_id,
-            p_amount: Number(c.commission_amount),
-            p_reference_id: String(c.id),
-            p_reference_type: 'COMMISSION',
-            p_description: `Komisi ${c.product_type ?? ''} — ${c.client_name ?? 'Nasabah'}`,
-          }).then(() => {}, (e: any) => console.warn('credit_agent_wallet failed:', e?.message));
-        }
-
         // Notify the agent
         if (data) {
           const c = data as any;
@@ -475,7 +482,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
             agent_id: String(c.agent_id),
             type: 'COMMISSION_EARNED',
             title: 'Komisi Diperoleh',
-            body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} telah ditambahkan ke dompet Anda.`,
+            body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} tercatat dan akan masuk ke dompet setelah pembayaran nasabah dikonfirmasi.`,
             read: false,
             metadata: { commission_id: c.id, amount: c.commission_amount, status: c.status },
           }).then(() => {}, () => {});
