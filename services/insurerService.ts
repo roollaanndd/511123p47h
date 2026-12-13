@@ -332,7 +332,7 @@ export async function uploadInsurerPolicy(
   file: File,
   policyNumber: string,
 ): Promise<void> {
-  // v2.25.3: insurer tidak punya sesi Supabase, jadi unggah langsung ke
+  // v2.26.1: insurer tidak punya sesi Supabase, jadi unggah langsung ke
   // policy-documents (privat, INSERT khusus admin) selalu ditolak RLS.
   // Gateway menerbitkan URL unggah bertanda tangan untuk satu path di folder
   // nomor order, sama seperti alur master polis B2B.

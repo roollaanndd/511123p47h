@@ -105,9 +105,9 @@ describe('dataUrlToBlob', () => {
 });
 
 describe('SURVEY_SLOT_LABELS', () => {
-  it('mencakup 5 slot survey standar', () => {
+  it('mencakup 5 slot survey standar dan foto nomor rangka (v2.26.0)', () => {
     expect(Object.keys(SURVEY_SLOT_LABELS).sort()).toEqual(
-      ['back', 'front', 'interior', 'left', 'right'].sort(),
+      ['back', 'chassis', 'front', 'interior', 'left', 'right'].sort(),
     );
   });
 });

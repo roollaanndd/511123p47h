@@ -66,7 +66,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   // ── Pembaruan berkala: refresh + toast pengajuan baru ─────────────────────
-  // v2.25.3: dulu pakai Supabase Realtime, tetapi insurer tidak punya sesi
+  // v2.26.1: dulu pakai Supabase Realtime, tetapi insurer tidak punya sesi
   // Supabase dan tabel sp_* menolak akses langsung (deny_direct_gateway_only),
   // jadi event realtime tidak pernah sampai. Sekarang portal memeriksa
   // dashboard lewat gateway setiap 5 menit selama tab terlihat, dan saat tab

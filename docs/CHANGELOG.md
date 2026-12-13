@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.25.3 - 2026-12-13
+## v2.26.1 - 2026-12-13
 
 ### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
 
@@ -9,6 +9,17 @@
 - **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
 - **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
 - **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.26.0 - 2026-12-14
+
+### Skor foto survei yang ketat dan tidak berubah-ubah
+
+- **Skor 0 sampai 100 dari tabel poin tetap**, dihitung kode di server. Pathy hanya melaporkan temuan per foto (temperature 0, prompt berversi `pathy-photo-v1`); kode yang memotong poin (`skor-foto-v1`). Foto yang sama selalu mendapat skor yang sama.
+- **Di bawah 80 ditolak otomatis**, dan beberapa temuan langsung ditolak: foto sudah dipakai di order atau klaim lain, plat atau nomor rangka beda dengan STNK, kendaraan jelas beda, penanda gambar AI di metadata. Setiap potongan ditampilkan dengan alasan dan poinnya.
+- **Yang diperiksa**: foto diedit (software edit, tanda olahan), gambar buatan AI, foto dari layar atau tangkapan layar, foto unduhan, beda lokasi (GPS antar-foto lebih dari 1 km), beda mobil (plat, rangka, warna, merek), kerusakan dan baret, tidak ada tanggal, dan **umur foto**: lebih dari 5 hari sebelum diunggah (dari EXIF, kode tanggal di nama berkas seperti `IMG_20261201`, atau cap tanggal di foto) dipotong 25 poin.
+- **Wizard agen, nasabah dan B2B**: order dengan foto yang ditolak tidak bisa diajukan sampai fotonya diganti dan dinilai ulang. Ini membalik aturan v2.24.0 ("AI tidak pernah menolak"), sesuai permintaan pemilik. Celah lama ditutup: lanjut tanpa penilaian, mengganti foto setelah lolos, dan mengajukan order B2B dengan foto ditolak.
+- **Admin › Order Polis**: panel "Penilaian Foto Survei" dengan rincian skor, potongan dan bacaan per foto; lencana "Foto lolos · 92" / "Foto ditolak · 70"; filter "Foto Ditolak / Belum Dinilai".
+- Dokumen aturan: `docs/SURVEY_PHOTO_SCORING.md`. Tidak ada tabel atau kolom database baru.
 
 ## v2.25.1 - 2026-12-14
 
