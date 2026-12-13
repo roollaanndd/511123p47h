@@ -9,11 +9,13 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Banknote, RefreshCw, CheckCircle2, Clock, AlertCircle, ExternalLink, FileDown } from 'lucide-react';
 import { Language } from '../../types';
-import { getMyB2BPayments, type B2BPaymentEntry } from '../../services/b2bBulk';
+import { getMyB2BPayments, b2bFriendlyError, type B2BPaymentEntry } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
+import { EmptyState } from '../ui/EmptyState';
 import {
   B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
@@ -45,17 +47,25 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const PAGE_SIZE = 100;
 
   const load = useCallback(async (reset: boolean) => {
     setLoading(true);
+    setLoadError('');
     const nextOffset = reset ? 0 : offset;
-    const batch = await getMyB2BPayments({ limit: PAGE_SIZE, offset: nextOffset });
-    setRows(prev => reset ? batch : [...prev, ...batch]);
-    setHasMore(batch.length === PAGE_SIZE);
-    setOffset(nextOffset + batch.length);
-    setLoading(false);
-  }, [offset]);
+    try {
+      const batch = await getMyB2BPayments({ limit: PAGE_SIZE, offset: nextOffset });
+      setRows(prev => reset ? batch : [...prev, ...batch]);
+      setHasMore(batch.length === PAGE_SIZE);
+      setOffset(nextOffset + batch.length);
+    } catch (err) {
+      // Galat tidak boleh tampil sebagai "Belum ada pembayaran".
+      setLoadError(b2bFriendlyError(err, lang === Language.EN));
+    } finally {
+      setLoading(false);
+    }
+  }, [offset, lang]);
 
   useEffect(() => { void load(true); }, []);
 
@@ -169,15 +179,21 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
 
         {loading && rows.length === 0 ? (
           <B2BListSkeleton rows={5} />
+        ) : loadError && rows.length === 0 ? (
+          <B2BLoadErrorState
+            title={t('Payments could not be loaded', 'Riwayat pembayaran belum bisa dimuat')}
+            message={loadError}
+            retryLabel={t('Try again', 'Coba lagi')}
+            retrying={loading}
+            onRetry={() => void load(true)}
+          />
         ) : visible.length === 0 ? (
-          <div className="py-14 text-center">
-            <Banknote size={28} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-sm text-slate-500">
-              {filter === 'ALL' && !search
-                ? t('No payments yet.', 'Belum ada pembayaran.')
-                : t('No payments match this filter.', 'Tidak ada pembayaran sesuai filter.')}
-            </p>
-          </div>
+          <EmptyState
+            size="sm"
+            title={filter === 'ALL' && !search
+              ? t('No payments yet.', 'Belum ada pembayaran.')
+              : t('No payments match this filter.', 'Tidak ada pembayaran sesuai filter.')}
+          />
         ) : (
           <ol className="space-y-2.5 b2b-stagger">
             {visible.map((p) => {
@@ -248,7 +264,16 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
           </ol>
         )}
 
-        {hasMore && rows.length > 0 && (
+        {loadError && rows.length > 0 && (
+          <p role="alert" className="pt-4 text-center text-xs font-medium text-rose-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load(false)} className="font-bold underline underline-offset-2">
+              {t('Try again', 'Coba lagi')}
+            </button>
+          </p>
+        )}
+
+        {hasMore && rows.length > 0 && !loadError && (
           <div className="pt-4 flex justify-center">
             <button
               type="button"

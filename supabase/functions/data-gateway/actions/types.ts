@@ -17,6 +17,10 @@ export interface GatewayContext {
     // INSURANCE_ADMIN memang mengelola rate (menu "Rate OJK" memberinya akses).
     isRateAdmin: boolean;
     isFinanceAdmin: boolean;  // FIX v1.44.0: excludes OPERATOR — for commission/wallet actions
+    // v2.28.2: insurer yang ditautkan lewat app_metadata.insurer_id (staf
+    // perusahaan asuransi). Null untuk staf SurePath dan pengguna biasa.
+    // Lihat _shared/b2bAccess.ts.
+    insurerId?: string | null;
     userMetadata: Record<string, any> | null;
     // FIX v1.50.0: canonical owner id — sp_users.id when the profile exists,
     // else auth.users.id. Legacy accounts (pre-ensure_profile) have
