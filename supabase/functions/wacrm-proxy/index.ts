@@ -16,9 +16,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
+import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
 
+// v2.28.2: B2B_CLIENT dicabut. Proxy ini memakai satu API key bersama, jadi
+// setiap klien korporat bisa membaca kotak masuk, kontak dan percakapan
+// WhatsApp SurePath serta mengirim pesan/broadcast atas nama SurePath.
 const ALLOWED_ROLES = new Set([
-  'B2B_CLIENT',
   'MASTER_ADMIN',
   'ADMIN',
   'OPERATOR',
@@ -150,8 +153,11 @@ Deno.serve(async (req) => {
     .eq('id', userData.user.id)
     .maybeSingle();
 
-  if (!spUser?.role || !ALLOWED_ROLES.has(spUser.role)) {
-    return new Response(JSON.stringify({ error: 'Forbidden: WA CRM hanya untuk akun B2B & tim resmi SurePath' }), {
+  // Staf perusahaan asuransi (INSURANCE_ADMIN yang ditautkan ke satu insurer)
+  // bukan tim SurePath dan tidak boleh membuka kotak masuk bersama.
+  const insurerLinked = !!insurerIdFromAppMetadata(userData.user.app_metadata);
+  if (!spUser?.role || !ALLOWED_ROLES.has(spUser.role) || insurerLinked) {
+    return new Response(JSON.stringify({ error: 'Forbidden: WA CRM hanya untuk tim resmi SurePath' }), {
       status: 403,
       headers,
     });

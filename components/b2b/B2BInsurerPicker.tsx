@@ -396,25 +396,25 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {code && (
                           <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider b2b-alpha-border bg-slate-100/80 text-slate-600"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-black uppercase tracking-wider b2b-alpha-border bg-slate-100/80 text-slate-600"
                             style={{ fontFamily: '"JetBrains Mono","SF Mono",ui-monospace,monospace' }}
                           >
                             {code}
                           </span>
                         )}
                         {ins.featured && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
                             <Sparkles size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('Featured', 'Unggulan')}
                           </span>
                         )}
                         {hasLogo ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
                             <FileCheck2 size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('PDF Ready', 'Siap PDF')}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 b2b-alpha-border">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-amber-50 text-amber-700 b2b-alpha-border">
                             <AlertTriangle size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('No Logo', 'Logo Belum Ada')}
                           </span>

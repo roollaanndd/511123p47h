@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.30.1 - 2026-12-13
+## v2.30.2 - 2026-12-13
 
 ### Apps Mitra: ikon, gerak dan alamat layar
 
@@ -11,6 +11,32 @@
 - **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
 - **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
 - **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
+## v2.30.1 - 2026-12-13
+
+### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
+
+**Keamanan**
+- **WA CRM dicabut dari portal B2B.** Menu, palet perintah dan pintasan mobile dihapus, dan `wacrm-proxy` menolak akun B2B_CLIENT. Sebelumnya setiap klien korporat bisa membaca kotak masuk, kontak dan percakapan WhatsApp SurePath serta mengirim pesan atau broadcast atas nama SurePath, karena proxy memakai satu API key bersama. Staf asuransi yang ditautkan juga ditolak.
+- **Staf perusahaan asuransi tidak lagi melihat data B2B semua klien.** INSURANCE_ADMIN yang ditautkan ke insurer (`app_metadata.insurer_id`) tidak lagi dianggap admin di aksi B2B (daftar dan detail batch berisi KTP, telepon dan alamat nasabah, berkas sumber, log aktivitas, penugasan, penerbitan, tagihan). Staf SurePath tidak berubah.
+- **Insurer hanya menerima tautan dokumen milik pengajuannya.** Jalur dokumen dari baris yang ditulis klien diperiksa sebelum ditandatangani server.
+- **Biaya Xendit tidak dikirim ke klien** di riwayat pembayaran B2B.
+- **Tagihan massal**: akun klien lama (sp_users.id beda dari auth id) kini dikenali sebagai pemilik batch.
+- Unggahan dokumen pengajuan dan berkas sumber tidak lagi menimpa berkas yang ada (`upsert: false`).
+- Migrasi baru `20261218_b2b_access_hardening.sql` (**belum diterapkan, perlu persetujuan**): menghapus kebijakan storage yang membolehkan semua akun login menulis ke folder klien B2B mana pun, mengecualikan staf asuransi yang ditautkan dari kebijakan admin B2B, mewajibkan dokumen klien berada di folder pengajuannya, dan mengunci berkas sumber impor massal.
+
+**Fungsi dan tampilan portal B2B**
+- PDF sebelum tagihan ada kini berjudul **Penawaran** (bukan Invoice) dan tidak memuat rekening transfer.
+- Galat memuat pembayaran, dokumen, log aktivitas dan kalender armada tidak lagi tampil sebagai daftar kosong; ada pesan dan tombol "Coba lagi".
+- Pengajuan tidak berkedip setiap 30 detik; pembaruan berjalan diam-diam.
+- Meninggalkan wizard order unit yang sudah diisi meminta konfirmasi.
+- Tautan dokumen polis dibuat saat dibuka (sebelumnya mati setelah 5 menit).
+- Kalender armada hanya menghitung data akun B2B ini, bukan order ritel.
+- Analitik: "Premi lunas tahun ini" benar-benar dihitung tahun berjalan.
+- Batch INVOICED tanpa tautan bayar menampilkan keterangan dan tombol muat ulang; tombol batal di dialog pembatalan berbunyi "Jangan batalkan".
+- Notifikasi yang tipenya belum dikenal membuka halaman yang sesuai.
+- Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
+- Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
 
 ## v2.30.0 - 2026-12-13
 

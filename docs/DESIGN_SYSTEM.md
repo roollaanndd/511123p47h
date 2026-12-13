@@ -110,7 +110,7 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 - Efek tekan: skala 0.97, tanpa ripple berwarna.
 - Ganti layar: fade + geser 8px sesuai arah.
 - Dengan `prefers-reduced-motion`, hanya opacity yang berubah.
-- Apps Mitra (v2.30.1): bagian layar masuk dengan `ag-rise` (`--i` untuk urutan); wadah daftar memakai `ag-stagger` sehingga baris muncul berurutan 40ms per baris, berhenti di baris ke-8. Angka uang utama memakai `AgCountUp`. Cincin progres memakai `ag-ring-progress` dengan `--ring-circ`. Tombol tidak diberi `transition-all`; pakai `transition` atau tidak sama sekali.
+- Apps Mitra (v2.30.2): bagian layar masuk dengan `ag-rise` (`--i` untuk urutan); wadah daftar memakai `ag-stagger` sehingga baris muncul berurutan 40ms per baris, berhenti di baris ke-8. Angka uang utama memakai `AgCountUp`. Cincin progres memakai `ag-ring-progress` dengan `--ring-circ`. Tombol tidak diberi `transition-all`; pakai `transition` atau tidak sama sekali.
 
 ## 7. Ikonografi
 
@@ -118,7 +118,7 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 - Ikon monokrom mengikuti warna teks. Ikon aktif berada di kapsul hijau hutan dengan ikon putih.
 - **Tidak ada** ubin ikon multi-warna. Ubin layanan memakai kapsul `--spc-surface-2` dengan ikon ink.
 - Pengecualian Apps Mitra: lapisan Terrace (v2.15.0, permintaan owner) memakai ubin bernada kategori (`AgTile tone=`). Ikon di dalamnya tetap satu warna dari keluarga `AgIcon`.
-- Apps Mitra hanya memakai `AgIcon` (keluarga "Jalur"). Ikon baru digambar di grid 24 dengan garis 1.75; `coin` dan `medal` ditambahkan di v2.30.1. Medali peringkat memakai kelas `ag-medal--1/2/3`, bukan emoji.
+- Apps Mitra hanya memakai `AgIcon` (keluarga "Jalur"). Ikon baru digambar di grid 24 dengan garis 1.75; `coin` dan `medal` ditambahkan di v2.30.2. Medali peringkat memakai kelas `ag-medal--1/2/3`, bukan emoji.
 
 ## 8. Komponen inti
 

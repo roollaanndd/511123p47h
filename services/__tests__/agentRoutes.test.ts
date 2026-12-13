@@ -6,7 +6,7 @@ import {
   isForeignHash,
 } from '../../components/agent/agentRoutes';
 
-// v2.30.1 — Apps Mitra: setiap layar punya alamat (/agapps#<layar>), jadi
+// v2.30.2 — Apps Mitra: setiap layar punya alamat (/agapps#<layar>), jadi
 // tombol kembali browser dan Android berpindah layar, bukan menutup aplikasi.
 describe('alamat layar Apps Mitra', () => {
   it('setiap layar bolak-balik ke hash-nya sendiri', () => {

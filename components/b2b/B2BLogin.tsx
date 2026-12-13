@@ -93,7 +93,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
   const friendlyAuthError = (msg: string): string => {
     if (msg.includes('Invalid login credentials')) return 'Email atau kata sandi salah. Periksa kembali.';
     if (msg.includes('Email not confirmed')) return 'Email belum dikonfirmasi. Cek kotak masuk Anda.';
-    return `Gagal masuk: ${msg}`;
+    // Pesan mentah (Inggris/teknis) tidak ditampilkan ke pengguna.
+    if (/timeout|timed out|aborted/i.test(msg)) return 'Gagal masuk. Server terlalu lama merespons, silakan coba lagi.';
+    if (/failed to fetch|network|load failed|offline/i.test(msg)) return 'Gagal masuk. Periksa koneksi internet Anda, lalu coba lagi.';
+    if (/too many|rate limit|\b429\b/i.test(msg)) return 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.';
+    return 'Gagal masuk. Terjadi kendala di sistem, silakan coba lagi.';
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -167,7 +171,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       // underneath the (fully opaque) panel.
       setTimeout(() => onLoginSuccess(shapeUser(res.profile)), 700);
     } catch (e: any) {
-      setError(`Gagal masuk: ${e?.message ?? 'kesalahan tidak diketahui'}`);
+      setError(friendlyAuthError(String(e?.message ?? '')));
       setLoading(false);
     }
   };
@@ -180,7 +184,12 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
     // v2.18.3 — lewat gateway (Resend); SMTP Supabase Auth tidak andal.
     const { error: e2 } = await callPublicGateway('request_password_reset', { email: email.trim() });
     setLoading(false);
-    if (e2) { setError(e2); return; }
+    if (e2) {
+      setError(/gateway error|timeout|timed out|failed to fetch|network|\b50\d\b/i.test(e2)
+        ? 'Tautan belum terkirim. Periksa koneksi Anda, lalu coba lagi.'
+        : e2);
+      return;
+    }
     setMode('FORGOT_SENT');
   };
 
