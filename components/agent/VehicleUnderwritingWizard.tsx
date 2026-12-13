@@ -587,7 +587,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     setAiScoring(true);
     setAiResult(null);
     try {
-      // v2.25.0 — berkas asli dikirim apa adanya: nama berkas, tanggal ambil,
+      // v2.26.0 — berkas asli dikirim apa adanya: nama berkas, tanggal ambil,
       // GPS dan penanda AI dibaca dari berkas itu sebelum dikompres.
       const images = entries.map(([id, file]) => ({ id, file }));
       const result = await pathyAnalyzeVehiclePhotos(images, {
@@ -901,7 +901,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   );
 
   const aiVerdict = aiResult?.auditVerdict ?? '';
-  // v2.25.0 — foto survei WAJIB dinilai sebelum lanjut. Sebelumnya order
+  // v2.26.0 — foto survei WAJIB dinilai sebelum lanjut. Sebelumnya order
   // boleh diajukan tanpa penilaian sama sekali (mis. foto dihapus setelah
   // ditolak), yang membuka celah melewati penolakan. Kini hanya kegagalan
   // teknis penilaian (layanan AI tidak bisa dihubungi) yang dirujuk ke admin.
@@ -909,7 +909,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
-  // v2.25.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
+  // v2.26.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
   // (atau temuan tolak langsung) = DITOLAK: order tidak bisa diajukan sampai
   // foto diganti dan dinilai ulang. "Belum dapat dinilai" (AI tidak bisa
   // membaca sebagian foto) tetap dirujuk ke review manual seperti sebelumnya.

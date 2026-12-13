@@ -1,4 +1,4 @@
-// SurveyScoreBreakdown — rincian skor foto survei (v2.25.0).
+// SurveyScoreBreakdown — rincian skor foto survei (v2.26.0).
 //
 // Dipakai wizard agen, wizard nasabah, B2B dan panel admin supaya hasil
 // penilaian tampil sama di mana pun: status, skor dari 100, batas lulus, dan

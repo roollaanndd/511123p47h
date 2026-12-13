@@ -1,4 +1,4 @@
-// Penilaian foto survei (v2.25.0): tabel poin tetap, tolak di bawah 80,
+// Penilaian foto survei (v2.26.0): tabel poin tetap, tolak di bawah 80,
 // hasil sama untuk input yang sama. Lihat docs/SURVEY_PHOTO_SCORING.md.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

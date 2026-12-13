@@ -104,7 +104,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     if (!file) return;
     setSurveyActionError(null);
     
-    // v2.25.0 — baca berkas asli sekali: nama berkas, tanggal ambil, GPS dan
+    // v2.26.0 — baca berkas asli sekali: nama berkas, tanggal ambil, GPS dan
     // penanda AI dicatat sebelum foto dikompres (lihat surveyPhotoMeta).
     let base64: string;
     try {
@@ -201,7 +201,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     setAnalyzing(false);
 
     if (response.success) {
-      // v2.25.0 — skor dan keputusan datang dari tabel poin tetap di server:
+      // v2.26.0 — skor dan keputusan datang dari tabel poin tetap di server:
       // LOLOS (CLEAN), DITOLAK (REJECTED, di bawah 80) atau belum dapat dinilai
       // (REVIEW_REQUIRED, sebagian foto belum terbaca AI).
       const finalScore = response.score || 0;
@@ -268,7 +268,7 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
     'CLEAN': { icon: ShieldCheck, color: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'LOLOS CEK AI', desc: 'Kondisi mobil baik sesuai standar. Polis bisa langsung aktif.' },
     'REVIEW_REQUIRED': { icon: Activity, color: 'text-amber-500', bg: 'bg-amber-500/10', label: 'BELUM DAPAT DINILAI', desc: 'Sebagian foto belum terbaca. Cek ulang, atau lanjutkan dan tim kami akan memeriksa.' },
     'MANUAL_REQUIRED': { icon: ManualAuditIcon, color: 'text-amber-600', bg: 'bg-amber-600/10', label: 'SURVEI MANUAL', desc: 'Skor di bawah 80. Perlu survei fisik atau lewat video call.' },
-    // v2.25.0 — skor di bawah 80 ditolak; ganti foto lalu cek ulang.
+    // v2.26.0 — skor di bawah 80 ditolak; ganti foto lalu cek ulang.
     'REJECTED': { icon: ShieldX, color: 'text-rose-600', bg: 'bg-rose-500/10', label: 'DITOLAK', desc: 'Skor foto di bawah 80. Ganti foto yang bermasalah lalu cek ulang.' },
   };
 

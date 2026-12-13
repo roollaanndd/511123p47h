@@ -82,7 +82,7 @@ export function buildOrderDocPayload(
         order_number: orderNumber,
         // Data perangkat dari berkas asli (sebelum kompresi membuangnya).
         ...(u.exif && (u.exif.taken_at || u.exif.software || u.exif.device) ? { exif: u.exif } : {}),
-        // v2.25.0: sinyal berkas asli untuk skor foto (nama berkas, jenis,
+        // v2.26.0: sinyal berkas asli untuk skor foto (nama berkas, jenis,
         // tanggal ambil, aplikasi edit, GPS, penanda AI).
         ...(u.photo ? { photo: u.photo } : {}),
       },

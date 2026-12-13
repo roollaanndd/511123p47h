@@ -6,7 +6,7 @@
 // sinyal tambahan ("dilaporkan perangkat"), tidak pernah sebagai bukti
 // tunggal. Parser minimal tanpa dependensi: hanya IFD0 (Make, Model,
 // Software), Exif IFD (DateTimeOriginal, OffsetTimeOriginal) dan GPS IFD
-// (lintang dan bujur, v2.25.0: dipakai untuk mendeteksi foto dari lokasi
+// (lintang dan bujur, v2.26.0: dipakai untuk mendeteksi foto dari lokasi
 // yang berbeda dalam satu set).
 
 export interface PhotoGps {

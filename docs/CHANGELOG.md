@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.25.0 - 2026-12-14
+## v2.26.0 - 2026-12-14
 
 ### Skor foto survei yang ketat dan tidak berubah-ubah
 
@@ -10,6 +10,27 @@
 - **Wizard agen, nasabah dan B2B**: order dengan foto yang ditolak tidak bisa diajukan sampai fotonya diganti dan dinilai ulang. Ini membalik aturan v2.24.0 ("AI tidak pernah menolak"), sesuai permintaan pemilik. Celah lama ditutup: lanjut tanpa penilaian, mengganti foto setelah lolos, dan mengajukan order B2B dengan foto ditolak.
 - **Admin › Order Polis**: panel "Penilaian Foto Survei" dengan rincian skor, potongan dan bacaan per foto; lencana "Foto lolos · 92" / "Foto ditolak · 70"; filter "Foto Ditolak / Belum Dinilai".
 - Dokumen aturan: `docs/SURVEY_PHOTO_SCORING.md`. Tidak ada tabel atau kolom database baru.
+
+## v2.25.1 - 2026-12-14
+
+### Animasi layar PIN dan kode 6 digit
+
+- **Digit muncul halus**: angka atau titik PIN "meletup" kecil ke dalam kotak, kotak yang terisi sedikit terangkat, dan kursor berpindah dengan lembut.
+- **Keypad terasa ditekan**: tombol mengecil dengan efek pegas, riak hijau muncul dari titik jari, dan HP bergetar ringan (angka = getar pendek, hapus = lebih halus). Getar tetap bisa dimatikan lewat pengaturan getar yang sudah ada; iPhone di browser tidak mendukung getar.
+- **Saat memeriksa**: kotak bergelombang pelan selagi PIN atau kode dicek server.
+- **Saat benar**: kotak berubah hijau berurutan, memantul dan berkilau; ikon perisai berganti centang beranimasi dengan getar sukses, lalu portal terbuka.
+- **Transisi langkah**: pindah antara Buat PIN, Ulangi PIN, Lupa PIN dan kode reset kini bergeser halus, titik langkah memanjang lembut.
+- Berlaku di layar PIN agen, kode 6 digit "Cek email", dan login Insurer. Semua animasi dimatikan bila pengguna memilih "kurangi gerakan". Tidak ada perubahan server atau database.
+
+## v2.25.0 - 2026-12-14
+
+### Layar PIN dan kode 6 digit, reset kata sandi, pengiriman email
+
+- **Layar PIN agen dirombak**: 6 kotak besar dengan keypad angka, langsung diperiksa begitu digit ke-6 diisi (tanpa tombol lagi). PIN salah memunculkan "PIN salah. Sisa N percobaan.", kotak bergetar lalu kosong lagi. Setelah 5 kali salah, portal terkunci 15 menit dengan hitung mundur dan tombol "Reset PIN lewat email". PIN yang terlalu mudah ditebak (mis. 123456) ditolak saat membuat PIN.
+- **Kode 6 digit di layar "Cek email" dan login Insurer** memakai kotak yang sama dan langsung diverifikasi saat lengkap. Kode email salah menampilkan sisa percobaan; setelah 5 kali salah, kolom dikunci sampai pengguna kirim ulang email.
+- **Reset kata sandi**: tautan unik per akun membuka form "Kata sandi baru" yang menampilkan email akun, kolom ulangi kata sandi, dan daftar syarat (minimal 8 karakter, huruf dan angka, keduanya sama). Setelah disimpan, perangkat lain dikeluarkan dari akun dan pengguna langsung masuk ke aplikasinya sesuai role. Tautan kedaluwarsa atau sudah dipakai kini menampilkan pesan jelas dan form minta tautan baru, bukan layar kosong.
+- **Perbaikan bug**: satu PIN atau kode reset yang salah bisa terhitung dua kali karena gateway mengulang permintaan 401; kini hanya sesi kedaluwarsa yang diulang. Sisa percobaan dan waktu kunci dari server kini sampai ke layar.
+- Semua email aplikasi (21 jenis) tetap lewat Resend dari `data-gateway`; tidak ada perubahan database.
 
 ## v2.24.0 - 2026-12-14
 

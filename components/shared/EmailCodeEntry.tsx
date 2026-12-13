@@ -7,12 +7,17 @@
 // dijaga server (data-gateway). Hasil verifikasi diteruskan lewat
 // onAuthStateChange milik halaman induk (SIGNED_IN / PASSWORD_RECOVERY);
 // `onVerified` hanya untuk induk yang perlu langkah tambahan.
+//
+// v2.25.0: enam kotak digit, kode dikirim otomatis begitu lengkap (tombol tetap
+// ada sebagai cadangan), dan setelah 5 kode salah layar meminta email baru.
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, KeyRound, RefreshCw } from 'lucide-react';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import { Language } from '../../types';
-import { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from './LoginSplitShell';
+import { LOGIN_CTA_STYLE } from './LoginSplitShell';
+import CodeDigits, { CodeDigitsHandle } from './CodeDigits';
 import {
-  isEmailCodeShape, normalizeEmailCode, verifyEmailCode, type EmailCodeType,
+  EMAIL_CODE_LENGTH, MAX_WRONG_EMAIL_CODES, isEmailCodeShape, normalizeEmailCode,
+  verifyEmailCode, type EmailCodeType,
 } from '../../services/emailCode';
 
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -43,7 +48,13 @@ const EmailCodeEntry: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(initialCooldown);
+  const [wrong, setWrong] = useState(0);
+  const [errorKey, setErrorKey] = useState(0);
+  const [done, setDone] = useState(false);
   const mounted = useRef(true);
+  const busy = useRef(false);
+  const digitsRef = useRef<CodeDigitsHandle>(null);
+  const tooManyWrong = wrong >= MAX_WRONG_EMAIL_CODES;
 
   useEffect(() => () => { mounted.current = false; }, []);
   useEffect(() => {
@@ -52,18 +63,53 @@ const EmailCodeEntry: React.FC<Props> = ({
     return () => clearTimeout(id);
   }, [cooldown]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (verifying || !isEmailCodeShape(code)) return;
+  const verify = async (value: string) => {
+    if (busy.current || done || tooManyWrong || !isEmailCodeShape(value)) return;
+    busy.current = true;
     setVerifying(true);
     setError(null);
     setNotice(null);
-    const res = await verifyEmailCode(email, code, type, en);
+    const res = await verifyEmailCode(email, value, type, en);
+    busy.current = false;
     if (!mounted.current) return;
     setVerifying(false);
-    if ('error' in res) { setError(res.error); return; }
+    if ('error' in res) {
+      const nextWrong = res.kind === 'wrong' ? wrong + 1 : wrong;
+      setWrong(nextWrong);
+      setError(nextWrong >= MAX_WRONG_EMAIL_CODES
+        ? t(
+          'Too many wrong codes. Send a new email to get a new code.',
+          'Terlalu banyak kode salah. Kirim ulang email untuk mendapat kode baru.',
+        )
+        : res.kind === 'wrong'
+          ? `${res.error} ${t(
+            `${MAX_WRONG_EMAIL_CODES - nextWrong} tries left.`,
+            `Sisa ${MAX_WRONG_EMAIL_CODES - nextWrong} percobaan.`,
+          )}`
+          : res.error);
+      setErrorKey((k) => k + 1);
+      window.setTimeout(() => {
+        if (!mounted.current) return;
+        setCode('');
+        digitsRef.current?.focus();
+      }, 380);
+      return;
+    }
+    setDone(true);
     setNotice(t('Verified. Signing you in…', 'Berhasil. Sedang masuk…'));
     onVerified?.();
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void verify(code);
+  };
+
+  const change = (value: string) => {
+    const clean = normalizeEmailCode(value).slice(0, EMAIL_CODE_LENGTH);
+    setCode(clean);
+    if (error && clean.length > 0 && !tooManyWrong) setError(null);
+    if (clean.length === EMAIL_CODE_LENGTH) void verify(clean);
   };
 
   const resend = async () => {
@@ -76,7 +122,9 @@ const EmailCodeEntry: React.FC<Props> = ({
     setSending(false);
     if (err) { setError(err); return; }
     setCode('');
+    setWrong(0);
     setCooldown(RESEND_COOLDOWN_SECONDS);
+    window.setTimeout(() => digitsRef.current?.focus(), 30);
     setNotice(t(
       'New email sent. Only the code in the newest email works.',
       'Email baru terkirim. Hanya kode di email terbaru yang berlaku.',
@@ -89,33 +137,33 @@ const EmailCodeEntry: React.FC<Props> = ({
         <label htmlFor={inputId} className="block text-2xs font-black uppercase tracking-[0.16em] text-neutral-500">
           {t('Code from the email', 'Kode dari email')}
         </label>
-        <div className="relative">
-          <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ds-admin-forest/70 pointer-events-none" aria-hidden />
-          <input
-            id={inputId}
-            value={code}
-            onChange={(e) => { setCode(normalizeEmailCode(e.target.value)); if (error) setError(null); }}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={10}
-            placeholder="••••••"
-            aria-describedby={hintId}
-            aria-invalid={error ? true : undefined}
-            className={`${LOGIN_INPUT_CLS} pl-11 pr-4 font-mono tracking-[0.4em]`}
-          />
-        </div>
+        <CodeDigits
+          ref={digitsRef}
+          id={inputId}
+          value={code}
+          onChange={change}
+          length={EMAIL_CODE_LENGTH}
+          disabled={verifying || done || tooManyWrong}
+          invalid={!!error}
+          errorKey={errorKey}
+          checking={verifying}
+          success={done}
+          label={t('6-digit code from the email', 'Kode 6 digit dari email')}
+          describedBy={hintId}
+          oneTimeCode
+          tone="login"
+        />
         <p id={hintId} className="text-xs text-neutral-500 leading-relaxed">
           {t(
-            'Opened the email on another device? Type the code here. The button in the email works too.',
-            'Email dibuka di perangkat lain? Ketik kodenya di sini. Tombol di email juga tetap bisa dipakai.',
+            'Type the 6 digits and we check it right away. Opened the email on another device? The code works here, and the button in the email works too.',
+            'Ketik 6 angkanya, langsung kami periksa. Email dibuka di perangkat lain? Kodenya bisa dipakai di sini, tombol di email juga tetap bisa.',
           )}
         </p>
-        {error && <p role="alert" className="adm-shake text-rose-600 text-xs font-bold">{error}</p>}
+        {error && <p role="alert" className="text-rose-600 text-xs font-bold">{error}</p>}
         {notice && !error && <p role="status" className="text-xs font-semibold text-ds-admin-forest">{notice}</p>}
         <button
           type="submit"
-          disabled={verifying || !isEmailCodeShape(code)}
+          disabled={verifying || done || tooManyWrong || !isEmailCodeShape(code)}
           className="adm-press w-full h-12 rounded-2xl text-white font-bold text-xs uppercase tracking-[0.14em] disabled:opacity-45 flex items-center justify-center gap-2 hover:brightness-110"
           style={LOGIN_CTA_STYLE}
         >

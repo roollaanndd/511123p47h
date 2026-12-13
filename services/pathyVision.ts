@@ -21,7 +21,7 @@
 // Dengan begitu analisa itu benar-benar tercatat sebagai pekerjaan Pathy di
 // produk, bukan sekadar label, dan ketika vision pindah ke pathy-agent nanti
 // hanya isi fungsi ini yang berubah — pemanggilnya tidak.
-// v2.25.0 (permintaan pemilik 13 Des 2026): penilaian foto survei harus
+// v2.26.0 (permintaan pemilik 13 Des 2026): penilaian foto survei harus
 // ketat, terukur dan tidak berubah-ubah. Skornya kini dihitung KODE di server
 // (verify-survey-photos, mode pemeriksaan awal) dari tabel poin tetap; model
 // AI hanya melaporkan temuan per foto dengan temperature 0. Di bawah 80 =

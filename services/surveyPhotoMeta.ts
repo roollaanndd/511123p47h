@@ -1,4 +1,4 @@
-// surveyPhotoMeta.ts — siapkan foto survei untuk dinilai Pathy (v2.25.0).
+// surveyPhotoMeta.ts — siapkan foto survei untuk dinilai Pathy (v2.26.0).
 //
 // Skor foto dihitung di server (verify-survey-photos). Sebagian sinyalnya
 // hanya bisa dibaca dari BERKAS ASLI di perangkat, karena kompresi canvas

@@ -75,7 +75,7 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Pendapatan SurePath dari asuransi (komisi OJK, pendapatan tambahan) diatur hanya di Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN) dan dibaca hanya di Admin › Keuangan. Jangan pernah mengirim angka ini ke app agen, mitra, B2B, nasabah, atau portal asuransi.
 - Tarif komisi dan koin produk (`base_commission_rate`, `coin_rate`) dibaca lewat aksi gateway di `actions/insurers.ts`, bukan `supabase.from('sp_insurer_products'|'sp_product_configs').select('*')` di klien. Kolom itu hanya untuk agen pemilik dan admin.
 
-### Skor foto survei (aturan tetap, v2.25.0) — lihat `docs/SURVEY_PHOTO_SCORING.md`
+### Skor foto survei (aturan tetap, v2.26.0) — lihat `docs/SURVEY_PHOTO_SCORING.md`
 
 - **Skor dihitung kode, bukan AI.** Model (Pathy, prompt berversi `pathy-photo-v1` di `verify-survey-photos/pathyPhotoPrompt.ts`, temperature 0, JSON) hanya melaporkan temuan per foto: plat/rangka/warna/merek yang terbaca, tingkat edit/AI/layar/unduhan (TIDAK/MUNGKIN/JELAS, wajib dengan bukti), kerusakan. Skor 100 dikurangi poin dari tabel tetap `RULES` di `verify-survey-photos/scoring.ts` (`skor-foto-v1`). Hasil model di-cache per SHA-256 + versi prompt, jadi foto yang sama selalu dapat skor yang sama.
 - **Status**: temuan tolak langsung (duplikat order lain/klaim, plat/rangka beda, kendaraan jelas beda, penanda AI di metadata) atau skor < 80 = **DITOLAK** (`PHOTO_AI_REJECT`, DECLINE). Foto tidak terbaca = **BELUM DAPAT DINILAI** (`PHOTO_AI_REVIEW`, REFER). Selain itu **LOLOS**. Acuan waktu = saat unggah; foto lebih dari 5 hari (EXIF, nama berkas, atau cap tanggal di foto) dipotong poin.

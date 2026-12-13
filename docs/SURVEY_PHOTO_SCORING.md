@@ -1,6 +1,6 @@
 # Penilaian Foto Survei (skor-foto-v1, pathy-photo-v1)
 
-Status: v2.25.0. Tabel poin di bawah **menunggu persetujuan pemilik** sebelum PR digabung.
+Status: v2.26.0. Tabel poin di bawah **menunggu persetujuan pemilik** sebelum PR digabung.
 
 Arahan pemilik (13 Des 2026): analisa foto survei harus akurat, terukur dan tidak berubah-ubah;
 setiap nilai punya dasar; skor di bawah 80 ditolak; hasil tampil detail; Pathy ketat dan konsisten;

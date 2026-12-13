@@ -192,7 +192,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await fillIdentityIfShown(page);
   await shot(page, '04-langkah3-stnk-foto');
 
-  // v2.25.0: kelima foto wajib diunggah sebelum dinilai (satu foto tidak lagi
+  // v2.26.0: kelima foto wajib diunggah sebelum dinilai (satu foto tidak lagi
   // cukup). Penilaian AI tiruan tidak menjawab → order lewat review manual.
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',

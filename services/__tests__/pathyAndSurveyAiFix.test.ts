@@ -211,7 +211,7 @@ describe('Edge Function CORS defense-in-depth, 402 status propagation, and Agent
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
     expect(src).toContain('pathyAnalyzeVehiclePhotos');
     expect(src).toContain('aiResult.error');
-    // v2.25.0: tombol coba lagi kini berbunyi "Nilai ulang" (skor foto).
+    // v2.26.0: tombol coba lagi kini berbunyi "Nilai ulang" (skor foto).
     expect(src).toMatch(/Coba Analisa Ulang|Analisa Ulang|Nilai ulang/i);
   });
 

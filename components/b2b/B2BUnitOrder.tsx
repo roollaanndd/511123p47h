@@ -448,7 +448,7 @@ const B2BUnitOrder: React.FC<Props> = ({
     }
     const v = validate();
     if (v) { setError(v); return; }
-    // v2.25.0 — foto survei yang skornya di bawah 80 tidak bisa dikirim.
+    // v2.26.0 — foto survei yang skornya di bawah 80 tidak bisa dikirim.
     if (surveyAiResult?.success && surveyAiResult.auditVerdict === 'REJECTED') {
       setError(t('The survey photos were rejected (score below 80). Replace the photos with issues and run the check again.', 'Foto survei ditolak (skor di bawah 80). Ganti foto yang bermasalah lalu nilai ulang.'));
       return;
@@ -514,7 +514,7 @@ const B2BUnitOrder: React.FC<Props> = ({
     setUploadingSlot(slot);
     const [res, dataUrl] = await Promise.all([
       uploadB2BVehiclePhoto(clientId, slot, file),
-      // v2.25.0 — baca berkas asli sekali (nama berkas, tanggal ambil, GPS,
+      // v2.26.0 — baca berkas asli sekali (nama berkas, tanggal ambil, GPS,
       // penanda AI) sebelum dikompres untuk penilaian foto.
       readSurveyPhotoFile(file).then(r => r.dataUrl).catch(() => ''),
     ]);

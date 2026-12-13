@@ -1,4 +1,4 @@
-// Klien penilaian foto survei (v2.25.0): data berkas asli, penanda AI,
+// Klien penilaian foto survei (v2.26.0): data berkas asli, penanda AI,
 // pembacaan hasil tersimpan. Skor dan aturan: surveyPhotoScoring.test.ts.
 import { describe, it, expect } from 'vitest';
 import { exifDateToIso, gpsToDecimal, parseJpegExif } from '../photoExif';

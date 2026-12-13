@@ -103,7 +103,7 @@ describe('purchase handoff — no re-entering data', () => {
 });
 
 describe('photo analysis failure → manual admin approval', () => {
-  it('v2.25.0: a technical failure of the photo scoring still goes to manual review', () => {
+  it('v2.26.0: a technical failure of the photo scoring still goes to manual review', () => {
     // Hanya kegagalan teknis (layanan tidak bisa dihubungi) atau "belum dapat
     // dinilai" yang dirujuk ke admin. Tanpa penilaian sama sekali = tidak bisa lanjut.
     expect(wizard).toMatch(/const aiFailed = Boolean\(aiResult && !aiResult\.success\)/);
@@ -111,7 +111,7 @@ describe('photo analysis failure → manual admin approval', () => {
     expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring && \(nonSurveySkip \|\| \(aiResult !== null && !aiRejected\)\)/);
   });
 
-  it('v2.25.0: a score under 80 (DITOLAK) blocks the order until the photos are replaced', () => {
+  it('v2.26.0: a score under 80 (DITOLAK) blocks the order until the photos are replaced', () => {
     expect(wizard).toMatch(/const aiRejected = Boolean\(aiResult\?\.success && aiVerdict === 'REJECTED'\)/);
     expect(wizard).not.toMatch(/aiFlaggedReject/);
   });

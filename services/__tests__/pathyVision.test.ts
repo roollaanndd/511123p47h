@@ -9,7 +9,7 @@
 //
 // jsdom tidak memuat data URL, jadi di sini onload/onerror memang tidak pernah
 // menyala — lingkungan ujinya persis mereproduksi kasus gantung itu.
-// v2.25.0: penilaian kini lewat pemeriksaan awal di server (skor dihitung kode
+// v2.26.0: penilaian kini lewat pemeriksaan awal di server (skor dihitung kode
 // dari tabel poin tetap). Uji ini memalsukan persiapan foto dan panggilan
 // server, lalu memastikan hasilnya tetap tercatat sebagai pekerjaan Pathy.
 import { describe, it, expect, vi, beforeEach } from 'vitest';

@@ -75,3 +75,29 @@ Saat logout, seluruh state PIN akun tersebut dihapus.
   fitur lupa PIN. Tanpa itu, `request_pin_reset` menolak dengan 503.
 - Token Supabase/GitHub hanya lewat GitHub Secrets — tidak pernah ditulis ke
   berkas repo.
+
+## Tampilan (v2.25.0)
+
+- `components/agent/AgentPinGate.tsx` memakai `CodeDigits` (6 kotak) dan `PinKeypad`.
+  Begitu digit ke-6 diisi, PIN langsung dikirim ke `verify_pin` / `set_pin` /
+  `reset_pin` tanpa tombol.
+- PIN salah: pesan dari gateway ("PIN salah. Sisa N percobaan."), kotak bergetar,
+  lalu kosong. Status 423 atau `locked_until` menampilkan hitung mundur dan
+  menonaktifkan keypad; jalan keluarnya "Reset PIN lewat email".
+- Setup menolak PIN lemah (`isWeakPin`) sebelum dikirim.
+- `services/db.ts` meneruskan field tambahan dari body error (`remaining`,
+  `locked_until`) dan hanya mengulang 401 yang berarti sesi ditolak
+  (`isSessionRejection`), jadi satu PIN salah tidak lagi terhitung dua kali.
+
+
+### Animasi (v2.25.1)
+
+- `CodeDigits` (motion/react): digit/titik masuk dengan pegas, prop `checking`
+  (gelombang pelan saat server memeriksa) dan `success` (kotak hijau berurutan,
+  memantul, kilau). Getar salah tetap lewat `errorKey`.
+- `PinKeypad`: `whileTap` skala 0.9, riak dari titik sentuh, getar `useHaptic`
+  (`tap` untuk angka, `selection` untuk hapus; hormati `sp_haptics_off`).
+- `AgentPinGate`: langkah (`enter`/`confirm`/`pin`/`forgot`/`code`/`newPin`/
+  `confirmNew`) berganti lewat `AnimatePresence mode="wait"` geser 28px;
+  sukses mengganti ikon dengan `AnimatedCheck` dan membuka portal setelah 650 ms.
+- Semua gerak mati bila `prefers-reduced-motion`.

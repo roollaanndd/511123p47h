@@ -883,7 +883,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
                      disabled={
                        (step === 0 && !isUwProfileComplete(uwProfile)) ||
                        (step === 2 && (!isAgentVerified || !selectedProduct || selectedEvaluation?.decision === 'DECLINE')) ||
-                       // v2.25.0 — skor foto di bawah 80 (DITOLAK) memblokir:
+                       // v2.26.0 — skor foto di bawah 80 (DITOLAK) memblokir:
                        // ganti foto yang bermasalah lalu nilai ulang.
                        (step === 5 && (survey.verdict === '' || survey.verdict === 'REJECTED' || (loading && loadingType === 'SURVEY')))
                      }
