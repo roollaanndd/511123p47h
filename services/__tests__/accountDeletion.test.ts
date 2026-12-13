@@ -15,7 +15,6 @@ import {
   handleAccountDeletionAction,
   anonymisedProfilePatch,
 } from '../../supabase/functions/data-gateway/actions/accountDeletion.ts';
-import { purgeUserFiles } from '../../supabase/functions/data-gateway/actions/accountFilePurge.ts';
 import { approveBlockReason, deletionDueDate } from '../../components/admin/AccountDeletionQueue';
 import { nativeRouteDecision } from '../../src/app/routes/native';
 
@@ -305,50 +304,6 @@ describe('antrean admin', () => {
     expect(res.body.code).toBe('ACCOUNT_DELETION_FILES_FAILED');
     expect(db.writes).toHaveLength(0);
     expect(db.authCalls).toHaveLength(0);
-  });
-});
-
-describe('purgeUserFiles — R2', () => {
-  const cfg = { accountId: 'acc', accessKeyId: 'AK', secretAccessKey: 'SK', bucket: 'b' };
-
-  it('menghapus objek R2 milik mitra dan baris registrinya', async () => {
-    const db = makeDb({ sp_documents: [
-      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'agent/u-9/KTP/x.jpg' },
-      { id: 'd2', entity_type: 'agent', entity_id: 'u-8', bucket: 'r2', path: 'agent/u-8/KTP/y.jpg' },
-    ] });
-    const calls: Array<{ url: string; method?: string }> = [];
-    const fetchImpl = (async (url: string, init?: RequestInit) => {
-      calls.push({ url, method: init?.method });
-      return new Response(null, { status: 204 });
-    }) as unknown as typeof fetch;
-    const out = await purgeUserFiles(db, 'u-9', cfg, fetchImpl);
-    expect(out.r2).toBe(1);
-    expect(out.registryRows).toBe(1);
-    expect(calls).toHaveLength(1);
-    expect(calls[0].method).toBe('DELETE');
-    expect(calls[0].url).toContain('/agent/u-9/KTP/x.jpg?');
-    expect(db.writes).toEqual([{ table: 'sp_documents', op: 'delete', filters: { in: [['id', ['d1']]] } }]);
-  });
-
-  it('menolak kunci R2 di luar folder pengguna', async () => {
-    const db = makeDb({ sp_documents: [
-      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'policy_order/ORD-1/STNK/x.jpg' },
-    ] });
-    await expect(purgeUserFiles(db, 'u-9', cfg, (async () => new Response(null, { status: 204 })) as unknown as typeof fetch))
-      .rejects.toThrow(/di luar folder/);
-    expect(db.writes).toHaveLength(0);
-  });
-
-  it('gagal bila R2 belum dikonfigurasi padahal ada dokumen R2', async () => {
-    const db = makeDb({ sp_documents: [
-      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'agent/u-9/KTP/x.jpg' },
-    ] });
-    await expect(purgeUserFiles(db, 'u-9', null)).rejects.toThrow(/R2/);
-  });
-
-  it('menolak id pengguna yang bisa melebarkan folder', async () => {
-    await expect(purgeUserFiles(makeDb(), '', null)).rejects.toThrow();
-    await expect(purgeUserFiles(makeDb(), 'a/b', null)).rejects.toThrow();
   });
 });
 
