@@ -15,15 +15,40 @@ import {
   handleAccountDeletionAction,
   anonymisedProfilePatch,
 } from '../../supabase/functions/data-gateway/actions/accountDeletion.ts';
+import { purgeUserFiles } from '../../supabase/functions/data-gateway/actions/accountFilePurge.ts';
 import { approveBlockReason, deletionDueDate } from '../../components/admin/AccountDeletionQueue';
 import { nativeRouteDecision } from '../../src/app/routes/native';
 
 type Row = Record<string, any>;
 type Write = { table: string; op: string; row?: Row; filters: Row };
 
-function makeDb(tables: Record<string, Row[]> = {}) {
+function makeDb(tables: Record<string, Row[]> = {}, files: Record<string, string[]> = {}, storageFail = false) {
   const writes: Write[] = [];
   const authCalls: Array<{ fn: string; args: unknown[] }> = [];
+  const removed: Record<string, string[]> = {};
+
+  // Storage tiruan: `files[bucket]` berisi path objek lengkap. list(prefix)
+  // mengembalikan anak langsung; folder ditandai id null seperti Supabase.
+  const storage = {
+    from(bucket: string) {
+      return {
+        async list(prefix: string) {
+          if (storageFail) return { data: null, error: { message: 'boom' } };
+          const kids = new Map<string, string | null>();
+          for (const path of files[bucket] ?? []) {
+            if (!path.startsWith(`${prefix}/`)) continue;
+            const rest = path.slice(prefix.length + 1).split('/');
+            kids.set(rest[0], rest.length === 1 ? `obj-${path}` : null);
+          }
+          return { data: [...kids].map(([name, id]) => ({ name, id })), error: null };
+        },
+        async remove(paths: string[]) {
+          (removed[bucket] ??= []).push(...paths);
+          return { data: null, error: null };
+        },
+      };
+    },
+  };
 
   function from(table: string) {
     const state: { mode: string; eq: Row; inFilters: Array<[string, unknown[]]>; row?: Row; single: boolean; done: boolean; result?: any } = {
@@ -44,6 +69,9 @@ function makeDb(tables: Record<string, Row[]> = {}) {
       } else if (state.mode === 'update') {
         writes.push({ table, op: 'update', row: state.row, filters });
         data = null;
+      } else if (state.mode === 'delete') {
+        writes.push({ table, op: 'delete', filters: { ...filters, in: state.inFilters } });
+        data = null;
       } else {
         const rows = (tables[table] ?? []).filter(matches);
         data = state.single ? (rows[0] ?? null) : rows;
@@ -62,6 +90,7 @@ function makeDb(tables: Record<string, Row[]> = {}) {
       single() { state.single = true; return Promise.resolve(finish()); },
       insert(row: Row) { state.mode = 'insert'; state.row = row; return chain; },
       update(row: Row) { state.mode = 'update'; state.row = row; return chain; },
+      delete() { state.mode = 'delete'; return chain; },
       then(resolve: (v: any) => void, reject?: (e: unknown) => void) {
         try { resolve(finish()); } catch (e) { reject?.(e); }
       },
@@ -72,6 +101,8 @@ function makeDb(tables: Record<string, Row[]> = {}) {
   return {
     writes,
     authCalls,
+    removed,
+    storage,
     from,
     auth: {
       admin: {
@@ -82,8 +113,8 @@ function makeDb(tables: Record<string, Row[]> = {}) {
   };
 }
 
-function makeCtx(opts: { role: string; isCoreAdmin?: boolean; params?: Row; tables?: Record<string, Row[]>; rateOk?: boolean }) {
-  const db = makeDb(opts.tables);
+function makeCtx(opts: { role: string; isCoreAdmin?: boolean; params?: Row; tables?: Record<string, Row[]>; files?: Record<string, string[]>; storageFail?: boolean; rateOk?: boolean }) {
+  const db = makeDb(opts.tables, opts.files, opts.storageFail);
   const ctx = {
     db,
     params: opts.params ?? {},
@@ -242,6 +273,82 @@ describe('antrean admin', () => {
     expect(anon?.row).toMatchObject({ name: 'Akun dihapus', phone: null, ktp: null, address: null, email: 'deleted-u-9@deleted.invalid' });
     expect(db.writes.some(w => w.op === 'delete')).toBe(false);
     expect(db.authCalls).toEqual([{ fn: 'deleteUser', args: ['auth-9'] }]);
+  });
+
+  it('persetujuan menghapus foto profil, KTP dan dokumen KYC milik pengguna saja', async () => {
+    const { ctx, db } = makeCtx({
+      role: 'ADMIN', isCoreAdmin: true, params: { request_id: 'r1', decision: 'APPROVE' },
+      tables: { sp_account_deletion_requests: [pendingReq('AGENT')] },
+      files: {
+        'agent-profiles': ['u-9/avatar.jpg', 'u-10/avatar.jpg'],
+        'agent-docs': ['u-9/ktp.png'],
+        'kyc-documents': ['u-9/ktp/a.jpg', 'u-9/selfie_ktp/b.jpg', 'u-90/ktp/c.jpg'],
+      },
+    });
+    const res = await run('admin_process_deletion_request', ctx);
+    expect(res.body.data.status).toBe('COMPLETED');
+    expect(db.removed).toEqual({
+      'agent-profiles': ['u-9/avatar.jpg'],
+      'agent-docs': ['u-9/ktp.png'],
+      'kyc-documents': ['u-9/ktp/a.jpg', 'u-9/selfie_ktp/b.jpg'],
+    });
+  });
+
+  it('gagal menghapus berkas: akun tidak dianonimkan dan permintaan tetap PENDING', async () => {
+    const { ctx, db } = makeCtx({
+      role: 'ADMIN', isCoreAdmin: true, params: { request_id: 'r1', decision: 'APPROVE' },
+      tables: { sp_account_deletion_requests: [pendingReq('CUSTOMER')] },
+      storageFail: true,
+    });
+    const res = await run('admin_process_deletion_request', ctx);
+    expect(res.status).toBe(502);
+    expect(res.body.code).toBe('ACCOUNT_DELETION_FILES_FAILED');
+    expect(db.writes).toHaveLength(0);
+    expect(db.authCalls).toHaveLength(0);
+  });
+});
+
+describe('purgeUserFiles — R2', () => {
+  const cfg = { accountId: 'acc', accessKeyId: 'AK', secretAccessKey: 'SK', bucket: 'b' };
+
+  it('menghapus objek R2 milik mitra dan baris registrinya', async () => {
+    const db = makeDb({ sp_documents: [
+      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'agent/u-9/KTP/x.jpg' },
+      { id: 'd2', entity_type: 'agent', entity_id: 'u-8', bucket: 'r2', path: 'agent/u-8/KTP/y.jpg' },
+    ] });
+    const calls: Array<{ url: string; method?: string }> = [];
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method });
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const out = await purgeUserFiles(db, 'u-9', cfg, fetchImpl);
+    expect(out.r2).toBe(1);
+    expect(out.registryRows).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].method).toBe('DELETE');
+    expect(calls[0].url).toContain('/agent/u-9/KTP/x.jpg?');
+    expect(db.writes).toEqual([{ table: 'sp_documents', op: 'delete', filters: { in: [['id', ['d1']]] } }]);
+  });
+
+  it('menolak kunci R2 di luar folder pengguna', async () => {
+    const db = makeDb({ sp_documents: [
+      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'policy_order/ORD-1/STNK/x.jpg' },
+    ] });
+    await expect(purgeUserFiles(db, 'u-9', cfg, (async () => new Response(null, { status: 204 })) as unknown as typeof fetch))
+      .rejects.toThrow(/di luar folder/);
+    expect(db.writes).toHaveLength(0);
+  });
+
+  it('gagal bila R2 belum dikonfigurasi padahal ada dokumen R2', async () => {
+    const db = makeDb({ sp_documents: [
+      { id: 'd1', entity_type: 'agent', entity_id: 'u-9', bucket: 'r2', path: 'agent/u-9/KTP/x.jpg' },
+    ] });
+    await expect(purgeUserFiles(db, 'u-9', null)).rejects.toThrow(/R2/);
+  });
+
+  it('menolak id pengguna yang bisa melebarkan folder', async () => {
+    await expect(purgeUserFiles(makeDb(), '', null)).rejects.toThrow();
+    await expect(purgeUserFiles(makeDb(), 'a/b', null)).rejects.toThrow();
   });
 });
 

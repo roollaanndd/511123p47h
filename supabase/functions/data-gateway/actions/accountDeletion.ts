@@ -13,7 +13,9 @@
 //       bisa masuk lagi; satu baris PENDING di sp_account_deletion_requests.
 //   admin_list_deletion_requests    (MASTER_ADMIN / ADMIN)
 //   admin_process_deletion_request  (MASTER_ADMIN / ADMIN)
-//     → APPROVE: data pribadi di sp_users dianonimkan, akun auth dihapus.
+//     → APPROVE: foto profil, KTP dan dokumen KYC di penyimpanan dihapus
+//       (accountFilePurge.ts, v2.29.1), data pribadi di sp_users dianonimkan,
+//       akun auth dihapus.
 //       Baris sp_users tetap ada karena polis, klaim, komisi dan dompet
 //       mengacu ke id-nya. Mitra dengan saldo komisi atau pencairan yang
 //       masih berjalan tidak bisa disetujui sampai uangnya selesai.
@@ -21,6 +23,8 @@
 
 import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
+import { r2ConfigFromEnv } from '../../_shared/r2.ts';
+import { purgeUserFiles, type FilePurgeResult } from './accountFilePurge.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -265,6 +269,19 @@ export async function handleAccountDeletionAction(
         }
       }
 
+      // Berkas pribadi (foto profil, KTP, dokumen KYC) dihapus lebih dulu.
+      // Bila gagal, berhenti di sini: permintaan tetap PENDING dan aman diulang.
+      let files: FilePurgeResult;
+      try {
+        files = await purgeUserFiles(db, String(req.user_id), r2ConfigFromEnv());
+      } catch (e) {
+        console.error('admin_process_deletion_request: file purge failed', e instanceof Error ? e.message : e);
+        return json({
+          error: 'Foto dan dokumen pengguna belum bisa dihapus. Akun belum diproses; coba lagi sebentar lagi.',
+          code: 'ACCOUNT_DELETION_FILES_FAILED',
+        }, 502);
+      }
+
       const { error: anonErr } = await db
         .from('sp_users')
         .update(anonymisedProfilePatch(String(req.user_id), now))
@@ -286,7 +303,10 @@ export async function handleAccountDeletionAction(
         .eq('status', 'PENDING');
       if (cErr) { const e = safeError(cErr); return json(e.body, e.status); }
 
-      logActivity(null, null, 'admin_complete_account_deletion', { request_id: req.id, user_id: req.user_id, role: req.role });
+      logActivity(null, null, 'admin_complete_account_deletion', {
+        request_id: req.id, user_id: req.user_id, role: req.role,
+        files_removed: files.storage, r2_removed: files.r2, registry_rows_removed: files.registryRows,
+      });
       return json({ data: { id: req.id, status: 'COMPLETED' } });
     }
   }
