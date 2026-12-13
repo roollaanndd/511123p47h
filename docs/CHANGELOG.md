@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.28.2 - 2026-12-13
+## v2.28.3 - 2026-12-13
 
 ### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
 
@@ -25,6 +25,16 @@
 - Notifikasi yang tipenya belum dikenal membuka halaman yang sesuai.
 - Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
 - Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
+
+## v2.28.2 - 2026-12-13
+
+### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
+
+- **Unggah e-polis kini berhasil**: sebelumnya selalu ditolak karena portal Insurer tidak punya sesi Supabase, sedangkan folder polis hanya boleh diisi admin. Sekarang server memberi tautan unggah khusus untuk satu file di folder nomor order (seperti alur master polis B2B). Hanya PDF, hanya order milik insurer itu yang sudah APPROVED/ISSUED, dan server menolak tautan polis yang bukan dari folder order tersebut.
+- **Dokumen pelengkap (STNK, foto survei, laporan audit) tampil lagi**: aksi daftarnya belum terdaftar sebagai aksi token Insurer, jadi selalu gagal dan layar menulis "belum ada dokumen". Kini terdaftar, dan bila gagal dimuat tampil pesan jelas dengan tombol "Coba lagi".
+- **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
+- **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
+- **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
 
 ## v2.28.1 - 2026-12-13
 

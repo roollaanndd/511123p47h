@@ -31,7 +31,7 @@ const InsurerHero: React.FC<Props> = ({
 }) => {
   return (
     <section
-      className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 dark:border-emerald-900/60 text-slate-900 dark:text-white shadow-ds-sm"
+      className="relative overflow-hidden rounded-[1.75rem] border border-neutral-200/80 dark:border-emerald-900/60 text-neutral-900 dark:text-white shadow-ds-sm"
       style={{
         background: 'var(--ds-admin-hero, #ffffff)',
       }}
@@ -68,11 +68,11 @@ const InsurerHero: React.FC<Props> = ({
                 {eyebrow}
               </p>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight leading-tight text-slate-900 dark:text-white">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight leading-tight text-neutral-900 dark:text-white">
               {title}
             </h1>
             {description && (
-              <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-white/80 leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-white/80 leading-relaxed">
                 {description}
               </p>
             )}
@@ -85,7 +85,7 @@ const InsurerHero: React.FC<Props> = ({
         </div>
         {children}
         {chips && (
-          <div className="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-white/15 flex flex-wrap items-center gap-2">
+          <div className="mt-4 pt-3.5 border-t border-neutral-200/80 dark:border-white/15 flex flex-wrap items-center gap-2">
             {chips}
           </div>
         )}
@@ -113,7 +113,7 @@ export const InsurerHeroChip: React.FC<{
     ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-400/20 dark:text-amber-100 dark:border-amber-300/25'
     : tone === 'emerald'
     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-ds-admin-lime/20 dark:text-ds-admin-lime dark:border-ds-admin-lime/25'
-    : 'bg-slate-100/90 text-slate-700 border border-slate-200/80 dark:bg-white/10 dark:text-white/95 dark:border-white/15';
+    : 'bg-neutral-100/90 text-neutral-700 border border-neutral-200/80 dark:bg-white/10 dark:text-white/95 dark:border-white/15';
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-bold backdrop-blur-sm ${toneCls}`}>
       {children}
