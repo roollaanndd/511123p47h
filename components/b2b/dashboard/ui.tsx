@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Search, Bell, BellRing, Sun, Moon, LogOut, ChevronRight, X, Menu, ArrowUpRight, Loader2, Shield,
+  Check, AlertCircle, Info, RefreshCw,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
@@ -24,6 +25,7 @@ import {
   useSwipeNavigation,
 } from '../../shared/nav';
 import { B2BMobileTabBar, type B2BMobileTab, type B2BMobileNavLabels } from './mobileNav';
+import { EmptyState } from '../../ui/EmptyState';
 
 /** Matched Lucide stroke weight calibrated to Sora's geometric letter stems. */
 export const B2B_ICON_STROKE = 1.75;
@@ -295,7 +297,7 @@ export const B2BSectionHeader: React.FC<{
 export type B2BPillTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'accent' | 'spark';
 const PILL_STYLE: Record<B2BPillTone, string> = {
   neutral: 'bg-slate-100 text-slate-700',
-  info:    'bg-blue-50 text-blue-700',
+  info:    'bg-jade-50 text-jade-700',
   warn:    'bg-amber-50 text-amber-700',
   success: 'bg-emerald-50 text-emerald-700',
   danger:  'bg-rose-50 text-rose-700',
@@ -303,12 +305,48 @@ const PILL_STYLE: Record<B2BPillTone, string> = {
   spark:   'bg-orange-50 text-orange-700',
 };
 /**
- * Fallback label for a status code that has no translation in a view's map,
- * e.g. `AWAITING_PAYMENT` → "Awaiting payment". Keeps an unknown status from
- * rendering as a shouted enum now that pills no longer upper-case their text.
+ * Fallback label for a status code that has no translation in a view's map.
+ * Portal B2B berbahasa Indonesia: kode status yang dikenal diterjemahkan
+ * (`AWAITING_PAYMENT` → "Menunggu pembayaran"); kode yang tidak dikenal
+ * tetap dirapikan menjadi kalimat agar tidak tampil sebagai enum berteriak.
  */
+const STATUS_ID: Record<string, string> = {
+  DRAFT: 'Draf',
+  PENDING: 'Menunggu',
+  SUBMITTED: 'Diajukan',
+  REVIEWING: 'Sedang ditinjau',
+  IN_REVIEW: 'Sedang ditinjau',
+  UNDER_REVIEW: 'Sedang ditinjau',
+  PENDING_REVIEW: 'Menunggu peninjauan',
+  QUOTED: 'Penawaran dikirim',
+  APPROVED: 'Disetujui',
+  ACCEPTED: 'Diterima',
+  REJECTED: 'Ditolak',
+  DECLINED: 'Ditolak',
+  INVOICED: 'Ditagih',
+  AWAITING_PAYMENT: 'Menunggu pembayaran',
+  PENDING_PAYMENT: 'Menunggu pembayaran',
+  UNPAID: 'Belum dibayar',
+  PAID: 'Lunas',
+  PARTIALLY_PAID: 'Dibayar sebagian',
+  PROCESSING: 'Sedang diproses',
+  ISSUED: 'Terbit',
+  ACTIVE: 'Aktif',
+  COMPLETED: 'Selesai',
+  DONE: 'Selesai',
+  CANCELLED: 'Batal',
+  CANCELED: 'Batal',
+  EXPIRED: 'Kedaluwarsa',
+  FAILED: 'Gagal',
+  REFUNDED: 'Dikembalikan',
+  CONVERTED: 'Jadi order',
+  READY: 'Siap',
+  ON_HOLD: 'Ditahan',
+};
 export const humanizeStatus = (code: string | null | undefined): string => {
   if (!code) return '';
+  const known = STATUS_ID[code.trim().toUpperCase().replace(/[\s-]+/g, '_')];
+  if (known) return known;
   const words = code.replace(/[_-]+/g, ' ').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -505,8 +543,16 @@ export function B2BTable<T extends { id: string }>({
   empty?: React.ReactNode;
   loading?: boolean;
 }) {
-  if (loading) return <B2BTableSkeleton rows={5} cols={columns.length} />;
-  if (rows.length === 0) return <div className="py-14 text-center text-sm text-slate-500">{empty ?? 'Belum ada data.'}</div>;
+  // Skeleton hanya saat belum ada baris: muat ulang latar tidak boleh
+  // mengedipkan tabel yang sudah tampil (audit B2B).
+  if (loading && rows.length === 0) return <B2BTableSkeleton rows={5} cols={columns.length} />;
+  if (rows.length === 0) {
+    // Pesan kosong berupa teks → EmptyState bersama; node kustom tetap dirender apa adanya.
+    if (empty == null || typeof empty === 'string') {
+      return <EmptyState size="sm" title={(empty as string | undefined) ?? 'Belum ada data.'} />;
+    }
+    return <div className="py-14 text-center text-sm text-slate-500">{empty}</div>;
+  }
 
   const alignCls = { left: 'text-left', right: 'text-right', center: 'text-center' };
   const hideCls = (h?: 'md' | 'lg') => h === 'md' ? 'hidden md:table-cell' : h === 'lg' ? 'hidden lg:table-cell' : '';
@@ -540,7 +586,7 @@ export function B2BTable<T extends { id: string }>({
               } : undefined}
               role={onRowClick ? 'button' : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-emerald-50/60 ${onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
+              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-emerald-50/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/70 ${onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
             >
               {columns.map(c => (
                 <td
@@ -557,6 +603,37 @@ export function B2BTable<T extends { id: string }>({
     </div>
   );
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Gagal muat — pengganti daftar kosong saat data tidak bisa dimuat. Daftar
+   kosong berarti "belum ada data"; galat harus terlihat sebagai galat dengan
+   satu aksi "Coba lagi" (audit B2B).
+────────────────────────────────────────────────────────────────────────── */
+export const B2BLoadErrorState: React.FC<{
+  message?: string;
+  onRetry: () => void;
+  retrying?: boolean;
+  title?: string;
+  retryLabel?: string;
+  size?: 'sm' | 'md';
+  className?: string;
+}> = ({
+  message, onRetry, retrying = false, title = 'Data belum bisa dimuat',
+  retryLabel = 'Coba lagi', size = 'md', className = '',
+}) => (
+  <EmptyState
+    pose="oops"
+    size={size}
+    title={title}
+    description={message || 'Terjadi kendala saat memuat data. Silakan coba lagi.'}
+    className={className}
+    action={(
+      <B2BButton variant="ghost" icon={RefreshCw} loading={retrying} onClick={onRetry}>
+        {retryLabel}
+      </B2BButton>
+    )}
+  />
+);
 
 /* ──────────────────────────────────────────────────────────────────────────
    Side panel — smooth spring right-slide drawer with dynamic viewport (100dvh)
@@ -810,22 +887,17 @@ const B2BNavButton: React.FC<{
         <span className="relative z-10 text-xs tracking-wide flex-1 flex items-center gap-1.5">
           {item.label}
           {featured && (
-            <motion.span
-              aria-hidden
-              className="inline-block w-1 h-1 rounded-full bg-orange-500"
-              animate={reduce ? {} : { scale: [1, 1.5, 1], opacity: [1, 0.6, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            />
+            // Titik penanda statis: animasi berulang tanpa henti mengganggu
+            // pengguna yang sensitif terhadap gerak (audit B2B).
+            <span aria-hidden className="inline-block w-1 h-1 rounded-full bg-orange-500" />
           )}
         </span>
         {typeof item.badge === 'number' && item.badge > 0 && (
-          <motion.span
+          <span
             className="relative z-10 text-2xs leading-none font-black px-1.5 py-0.5 rounded-full bg-emerald-700 text-white min-w-[18px] text-center"
-            animate={reduce ? {} : { scale: [1, 1.08, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           >
             {item.badge}
-          </motion.span>
+          </span>
         )}
         {item.children?.length ? (
           <motion.span
@@ -1030,7 +1102,7 @@ const ShellTopbar: React.FC<{
           type="button"
           onClick={openCommandPalette}
           className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-2xs font-bold text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 transition-colors b2b-alpha-border"
-          aria-label="Open command palette (⌘K)"
+          aria-label="Buka palet perintah (⌘K)"
           title="⌘K"
         >
           <Search size={12} strokeWidth={B2B_ICON_STROKE} />
@@ -1649,10 +1721,11 @@ export const B2BToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setTimeout(() => dismiss(id), 3800);
   };
 
-  const tone: Record<ToastVariant, { bg: string; border: string; icon: string }> = {
-    success: { bg: 'rgba(5,150,105,0.98)',  border: 'rgba(5,150,105,0.35)',  icon: '✓' },
-    error:   { bg: 'rgba(225,29,72,0.98)',  border: 'rgba(225,29,72,0.35)',  icon: '!' },
-    info:    { bg: 'rgba(67,56,202,0.98)',  border: 'rgba(67,56,202,0.35)',  icon: 'i' },
+  // Ikon lucide (tanpa emoji/simbol teks); info memakai jade, bukan biru/indigo.
+  const tone: Record<ToastVariant, { bg: string; border: string; icon: LucideIcon }> = {
+    success: { bg: 'rgba(5,150,105,0.98)',  border: 'rgba(5,150,105,0.35)',  icon: Check },
+    error:   { bg: 'rgba(225,29,72,0.98)',  border: 'rgba(225,29,72,0.35)',  icon: AlertCircle },
+    info:    { bg: 'rgba(17,95,87,0.98)',   border: 'rgba(17,95,87,0.35)',   icon: Info },
   };
 
   return (
@@ -1686,7 +1759,7 @@ export const B2BToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 className="flex items-center justify-center w-6 h-6 rounded-full text-xs font-black flex-shrink-0"
                 style={{ background: 'rgba(255,255,255,0.22)' }}
               >
-                {tone[t.variant].icon}
+                {React.createElement(tone[t.variant].icon, { size: 13, strokeWidth: 2.25, 'aria-hidden': true })}
               </span>
               <span className="text-xs font-bold leading-snug flex-1">{t.msg}</span>
               <button
@@ -1778,7 +1851,7 @@ export const B2BCommandPalette: React.FC<{
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Command palette"
+            aria-label="Palet perintah"
             onClick={e => e.stopPropagation()}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -10 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}

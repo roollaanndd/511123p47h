@@ -43,6 +43,7 @@ import { handleMarketingAction } from './actions/marketing.ts';
 import { handleMitraAccountsAction } from './actions/mitraAccounts.ts';
 import { handleDocumentsAction } from './actions/documents.ts';
 import { handleB2BBulkAction } from './actions/b2bBulk.ts';
+import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
@@ -89,7 +90,7 @@ const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'INSURANCE_ADMIN'];
 // which gave them full financial access via admin_create_commission.
 const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 
-interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
+interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; insurerId: string | null; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
 const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
 
@@ -222,7 +223,7 @@ Deno.serve(async (req) => {
         recordActivity(null, 'DENIED', 401);
         return json({ error: 'Unauthorized: internal service action' }, 401);
       }
-      caller = { authId: 'service_role', email: 'service@internal', spUser: null, role: 'SERVICE_ROLE', isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
+      caller = { authId: 'service_role', email: 'service@internal', spUser: null, role: 'SERVICE_ROLE', isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else if (PUBLIC_ACTIONS.has(action)) {
       if (action.startsWith('get_insurer_') || action.startsWith('insurer_') || action.startsWith('submit_insurer_') || action.endsWith('_public_quotation')) {
         // v2.18.6: platform-set client IP — the first x-forwarded-for hop is
@@ -231,7 +232,7 @@ Deno.serve(async (req) => {
         const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
       }
-      caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
+      caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else {
       const authHeader = req.headers.get('authorization') ?? '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
@@ -242,6 +243,9 @@ Deno.serve(async (req) => {
       const authId = userData.user.id;
       const email = (userData.user.email ?? '').toLowerCase();
       const userMetadata = (userData.user.user_metadata ?? null) as Record<string, any> | null;
+      // v2.28.2: app_metadata hanya bisa ditulis server; dipakai untuk
+      // membedakan staf asuransi (INSURANCE_ADMIN yang ditautkan) dari staf SurePath.
+      const insurerId = insurerIdFromAppMetadata(userData.user.app_metadata);
       emailConfirmedAt = (userData.user.email_confirmed_at ?? null) as string | null;
       // FIX v2.6.18 (audit 2026-10-23, C1): resolve identity with parameterized
       // equality filters. This previously interpolated the JWT email into
@@ -269,7 +273,7 @@ Deno.serve(async (req) => {
       // reads that must also match legacy rows keyed by auth id.
       const ownerId = spUser?.id ?? authId;
       const ownerIds = [...new Set([ownerId, authId].filter(Boolean))];
-      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), userMetadata, ownerId, ownerIds, emailConfirmedAt };
+      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), insurerId, userMetadata, ownerId, ownerIds, emailConfirmedAt };
     }
 
     // ── v2.9.17: akun B2B yang dinonaktifkan admin ─────────────────────────

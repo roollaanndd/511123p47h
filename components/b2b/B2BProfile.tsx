@@ -243,8 +243,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className={labelClass}>{t('Company Name', 'Nama Perusahaan')}</label>
+              <label htmlFor="b2b-profile-company-name" className={labelClass}>{t('Company Name', 'Nama Perusahaan')}</label>
               <input
+                id="b2b-profile-company-name"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_name ?? ''}
@@ -252,8 +253,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('Company Reg No', 'No. Registrasi')}</label>
+              <label htmlFor="b2b-profile-reg-no" className={labelClass}>{t('Company Reg No', 'No. Registrasi')}</label>
               <input
+                id="b2b-profile-reg-no"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_reg_no ?? ''}
@@ -261,8 +263,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('Industry', 'Industri')}</label>
+              <label htmlFor="b2b-profile-industry" className={labelClass}>{t('Industry', 'Industri')}</label>
               <input
+                id="b2b-profile-industry"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_industry ?? ''}
@@ -277,8 +280,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             </div>
 
             <div>
-              <label className={labelClass}>{t('PIC Name', 'Nama PIC')}</label>
+              <label htmlFor="b2b-profile-pic-name" className={labelClass}>{t('PIC Name', 'Nama PIC')}</label>
               <input
+                id="b2b-profile-pic-name"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.name ?? ''}
@@ -286,8 +290,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('PIC Phone', 'Telepon PIC')}</label>
+              <label htmlFor="b2b-profile-pic-phone" className={labelClass}>{t('PIC Phone', 'Telepon PIC')}</label>
               <input
+                id="b2b-profile-pic-phone"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.phone ?? ''}
@@ -295,8 +300,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={labelClass}>{t('Email (read-only)', 'Email (tidak dapat diubah)')}</label>
+              <label htmlFor="b2b-profile-email" className={labelClass}>{t('Email (read-only)', 'Email (tidak dapat diubah)')}</label>
               <input
+                id="b2b-profile-email"
                 className={`${inputClass} opacity-60 cursor-not-allowed`}
                 style={inputStyle}
                 value={profile?.email ?? ''}

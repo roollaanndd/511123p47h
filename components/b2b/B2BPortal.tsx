@@ -13,7 +13,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 import {
   LayoutDashboard, Plus, User, Sparkles, ShieldCheck, CalendarDays, History,
   Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
-  RefreshCw, Sun, Moon, FileCheck, Layers, MessageSquare, LayoutGrid, Calculator,
+  RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator,
   Car, Upload, FilePlus, Inbox, FileText,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
@@ -33,17 +33,20 @@ import '../../src/styles/dash-terrace.css';
 import '../../src/styles/nav-patterns.css';
 import {
   B2BAmbient, B2BShell, B2BGlass, B2BToastProvider, B2BCommandPalette,
-  B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill,
+  B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill, B2BButton,
   B2B_ICON_STROKE,
   type B2BNavItem, type B2BCommandAction,
 } from './dashboard/ui';
 import type { B2BMobileTab, B2BMobileNavLabels } from './dashboard/mobileNav';
+import { EmptyState } from '../ui/EmptyState';
 
 // Creation forms and long inputs: a stray horizontal swipe there would throw
 // typed work away, so swipe navigation is off on these sections.
-const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile', 'wacrm'];
+const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile'];
+// Wizard order/penawaran: keluar dengan data terisi meminta konfirmasi dulu.
+const WIZARD_SECTIONS: string[] = ['new-unit', 'new-quote'];
 import B2BDashboard from './B2BDashboard';
-import { b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
+import { B2B_SECTIONS, b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
 
@@ -58,7 +61,9 @@ const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
 const B2BAnalytics      = lazy(() => import('./B2BAnalytics'));
 const B2BDocuments      = lazy(() => import('./B2BDocuments'));
-const B2BWaCrm          = lazy(() => import('./B2BWaCrm'));
+// WA CRM (B2BWaCrm.tsx) sengaja tidak dipasang lagi: menu itu membuka inbox
+// WhatsApp bersama SurePath ke setiap klien B2B (audit B2B). Alamat lama
+// /b2bapps/wacrm tidak dikenal b2bRoutes dan jatuh ke Dashboard.
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 
 interface Props {
@@ -70,7 +75,6 @@ interface Props {
 type Section =
   | 'dashboard'
   | 'fleet'
-  | 'wacrm'
   | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
   | 'quotes'
@@ -115,10 +119,25 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     if (firstRun) window.history.replaceState(window.history.state, '', target + window.location.search);
     else window.history.pushState({ spB2BSection: activeId }, '', target);
   }, [activeId]);
+  // Wizard order/penawaran melapor apakah ada isian yang belum dikirim.
+  const wizardDirtyRef = useRef(false);
+  const activeIdRef = useRef<Section>(activeId);
+  activeIdRef.current = activeId;
+  const [pendingLeave, setPendingLeave] = useState<null | (() => void)>(null);
   useEffect(() => {
     const onPopState = () => {
       const section = b2bSectionFromPath(window.location.pathname);
-      if (section) setActiveId(section as Section);
+      if (!section) return;
+      const current = activeIdRef.current;
+      if (section !== current && wizardDirtyRef.current && WIZARD_SECTIONS.includes(current)) {
+        // Tombol kembali browser tidak bisa menunggu modal; pakai dialog bawaan.
+        if (!window.confirm('Tinggalkan halaman ini? Data order yang sudah Anda isi belum dikirim dan akan hilang.')) {
+          window.history.pushState({ spB2BSection: current }, '', b2bPathForSection(current));
+          return;
+        }
+        wizardDirtyRef.current = false;
+      }
+      setActiveId(section as Section);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -234,7 +253,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     setIdleWarningSec(null);
   };
 
-  const handleSelect = (id: string) => {
+  const selectNow = (id: string) => {
     if (id.startsWith('batches:')) {
       setBatchInitialFilter(id.slice('batches:'.length) || 'ALL');
       setActiveId('batches');
@@ -243,8 +262,21 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     if (id === 'new-order' || id === 'new-unit') { setUnitOrderDraft(null); setActiveId('new-unit'); return; }
     if (id === 'history')   { setBatchInitialFilter('ALL'); setActiveId('batches'); return; }
     if (id === 'batches')   { setBatchInitialFilter('ALL'); }
-    setActiveId(id as Section);
+    // Menu yang tidak dikenal (mis. WA CRM yang sudah dicabut) → Dashboard.
+    setActiveId((B2B_SECTIONS as readonly string[]).includes(id) ? id as Section : 'dashboard');
   };
+
+  // Keluar dari wizard dengan isian yang belum dikirim → konfirmasi dulu.
+  const guardLeave = (go: () => void) => {
+    if (wizardDirtyRef.current && WIZARD_SECTIONS.includes(activeIdRef.current)) {
+      setPendingLeave(() => go);
+      return;
+    }
+    go();
+  };
+
+  const handleSelect = (id: string) => guardLeave(() => selectNow(id));
+  const handleWizardDirty = useCallback((dirty: boolean) => { wizardDirtyRef.current = dirty; }, []);
 
   const pendingRequests = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
   const pendingQuotes = quotes.filter(q => q.status === 'PENDING').length;
@@ -279,7 +311,6 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       ],
     },
     { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare, groupLabel: t('Monitor', 'Pantau') },
     { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Monitor', 'Pantau') },
     { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Monitor', 'Pantau') },
     { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Monitor', 'Pantau') },
@@ -297,7 +328,6 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       shortcuts: [
         { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3 },
         { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays },
-        { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare },
       ],
     },
     {
@@ -349,7 +379,6 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     switch (activeId) {
       case 'dashboard':   return [root, t('Dashboard', 'Dashboard')];
       case 'fleet':       return [root, t('Fleet Calendar', 'Kalender Armada')];
-      case 'wacrm':       return [root, t('WhatsApp CRM', 'WA CRM')];
       case 'workshops':   return [root, crMonitor, t('Workshop directory', 'Direktori Bengkel')];
       case 'new-quote':   return [root, crCreate, t('Calculator & Quote', 'Kalkulator & Penawaran')];
       case 'new-unit':    return [root, crCreate, t('Unit Order', 'Order Unit')];
@@ -378,13 +407,6 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const openPathy = () => window.dispatchEvent(new CustomEvent(PATHY_OPEN_EVENT));
 
   const commandActions: B2BCommandAction[] = useMemo(() => [
-    {
-      id: 'cmd-wacrm',
-      label: t('Open WhatsApp CRM Hub', 'Buka WhatsApp CRM Hub'),
-      group: t('Quick Action', 'Aksi Cepat'),
-      icon: MessageSquare,
-      onRun: () => setActiveId('wacrm'),
-    },
     {
       id: 'cmd-pathy',
       label: t('Ask Pathy AI Assistant', 'Tanya Asisten Pathy AI'),
@@ -430,6 +452,19 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     } else if (type.includes('QUOTE')) {
       handleSelect('quotes');
       setNotifOpen(false);
+    } else if (type.includes('PAY') || type.includes('INVOICE')) {
+      handleSelect('payments');
+      setNotifOpen(false);
+    } else if (type.includes('SUBMISSION') || type.includes('REQUEST')) {
+      handleSelect('submissions');
+      setNotifOpen(false);
+    } else if (type.includes('POLICY') || type.includes('DOCUMENT')) {
+      handleSelect('documents');
+      setNotifOpen(false);
+    } else {
+      // Tipe lain: buka riwayat aktivitas, tempat setiap kejadian akun tercatat.
+      handleSelect('audit');
+      setNotifOpen(false);
     }
   };
 
@@ -440,7 +475,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   };
 
   const renderContent = () => {
-    if (isMaster && (activeId === 'new-unit' || activeId === 'new-single' || activeId === 'new-bulk')) {
+    if (isMaster && (activeId === 'new-unit' || activeId === 'new-quote' || activeId === 'new-single' || activeId === 'new-bulk')) {
+      const isQuote = activeId === 'new-quote';
       return (
         <div className="max-w-md mx-auto mt-8">
           <B2BGlass className="p-6 text-center space-y-3">
@@ -449,8 +485,32 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             </div>
             <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
             <p className="text-xs text-slate-600 leading-relaxed">
-              {t('Submissions are created by B2B client accounts. As Master Admin you can review all client submissions in Requests and Quotes.',
-                 'Pengajuan dibuat oleh akun klien B2B. Sebagai Master Admin, Anda dapat memantau seluruh ajuan klien pada Pengajuan dan Penawaran.')}
+              {isQuote
+                ? t('The calculator and quotes are made from a B2B client account, because the price uses that client\'s rates and data. As Master Admin you can review every client quote in Quotes.',
+                    'Kalkulator dan penawaran dibuat dari akun klien B2B, karena harganya memakai tarif dan data klien itu. Sebagai Master Admin, Anda dapat melihat semua penawaran klien di menu Penawaran.')
+                : t('Submissions are created by B2B client accounts. As Master Admin you can review all client submissions in Requests and Quotes.',
+                    'Pengajuan dibuat oleh akun klien B2B. Sebagai Master Admin, Anda dapat memantau seluruh ajuan klien pada Pengajuan dan Penawaran.')}
+            </p>
+            <div className="pt-1">
+              <B2BButton variant="ghost" icon={isQuote ? FileCheck : Inbox} onClick={() => handleSelect(isQuote ? 'quotes' : 'submissions')}>
+                {isQuote ? t('Open Quotes', 'Buka Penawaran') : t('Open Requests', 'Buka Pengajuan')}
+              </B2BButton>
+            </div>
+          </B2BGlass>
+        </div>
+      );
+    }
+    if (isMaster && activeId === 'fleet') {
+      return (
+        <div className="max-w-md mx-auto mt-8">
+          <B2BGlass className="p-6 text-center space-y-3">
+            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
+              <ShieldCheck size={18} className="text-emerald-700" />
+            </div>
+            <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {t('The fleet calendar shows one client\'s own units. Renewals for every client are visible under CMS → B2B → Bulk Batches.',
+                 'Kalender armada menampilkan unit milik satu klien. Perpanjangan seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
             </p>
           </B2BGlass>
         </div>
@@ -459,14 +519,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
     switch (activeId) {
       case 'fleet':
-        return <B2BFleetCalendar lang={lang} />;
-
-      case 'wacrm':
-        return (
-          <Suspense fallback={<B2BPageSkeleton variant="dashboard" />}>
-            <B2BWaCrm client={client} submissions={submissions} lang={lang} />
-          </Suspense>
-        );
+        return <B2BFleetCalendar lang={lang} clientId={client?.id ?? ''} />;
 
       case 'workshops':
         return (
@@ -501,6 +554,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               clientId={client?.id ?? ''}
               client={client}
               onDone={() => handleSelect('dashboard')}
+              onDirtyChange={handleWizardDirty}
               onUpgradeToOrder={(draft) => {
                 setUnitOrderDraft(draft);
                 setActiveId('new-unit');
@@ -518,7 +572,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               initialDraft={unitOrderDraft}
               clientId={client?.id ?? ''}
               client={client}
-              onDone={() => { setUnitOrderDraft(null); void loadData(); handleSelect('batches'); }}
+              onDone={() => guardLeave(() => { setUnitOrderDraft(null); void loadData(); selectNow('batches'); })}
+              onDirtyChange={handleWizardDirty}
               lang={lang}
             />
           </Suspense>
@@ -746,16 +801,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           {notifLoading && notifications.length === 0 ? (
             <B2BListSkeleton rows={4} />
           ) : notifications.length === 0 ? (
-            <div className="py-14 text-center space-y-2">
-              <div className="mx-auto w-11 h-11 rounded-2xl bg-emerald-50 flex items-center justify-center">
-                <Bell size={18} strokeWidth={B2B_ICON_STROKE} className="text-emerald-600" />
-              </div>
-              <p className="text-sm font-bold text-slate-900">{t('No notifications yet', 'Belum ada notifikasi')}</p>
-              <p className="text-xs text-slate-500">
-                {t('Master policy issuances and quote updates will appear here.',
-                   'Penerbitan polis induk dan pembaruan penawaran akan muncul di sini.')}
-              </p>
-            </div>
+            <EmptyState
+              pose="celebrate"
+              title={t('No notifications yet', 'Belum ada notifikasi')}
+              description={t('Master policy issuances and quote updates will appear here.',
+                             'Penerbitan polis induk dan pembaruan penawaran akan muncul di sini.')}
+            />
           ) : (
             <ul className="space-y-2 b2b-stagger">
               {notifications.map((n) => {
@@ -794,6 +845,26 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             </ul>
           )}
         </B2BSidePanel>
+
+        {/* Keluar dari wizard order/penawaran dengan isian yang belum dikirim */}
+        <B2BConfirmModal
+          open={pendingLeave !== null}
+          title={t('Leave this order?', 'Tinggalkan order ini?')}
+          description={t(
+            'The details you entered have not been sent and will be lost.',
+            'Data yang sudah Anda isi belum dikirim dan akan hilang.',
+          )}
+          confirmLabel={t('Leave', 'Tinggalkan')}
+          cancelLabel={t('Keep editing', 'Lanjut mengisi')}
+          variant="danger"
+          onConfirm={() => {
+            const go = pendingLeave;
+            wizardDirtyRef.current = false;
+            setPendingLeave(null);
+            go?.();
+          }}
+          onCancel={() => setPendingLeave(null)}
+        />
 
         {/* Corporate session idle security modal */}
         <B2BConfirmModal
