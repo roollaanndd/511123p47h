@@ -40,7 +40,7 @@ export default function DeleteAccountSheet({ role, lang = Language.ID, source = 
     setLoading(true);
     const res = await requestAccountDeletion(confirm.trim(), reason.trim(), source);
     setLoading(false);
-    if (!res.ok) { setError(res.error); return; }
+    if ('error' in res) { setError(res.error); return; }
     setDone(true);
   };
 
