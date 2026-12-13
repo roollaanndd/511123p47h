@@ -6,6 +6,7 @@
 //   useSwipeNavigation   — #4 swipe between tabs + #10 swipe back anywhere
 //   useNavHistory        — in-memory back stack feeding #10
 //   useMediaQuery        — gate touch patterns to the mobile breakpoint
+//   useAutoHideNav       — bottom bar hides on scroll down, returns on scroll up
 //
 // Every hook is reduced-motion neutral: they report state; the components
 // decide whether to animate it.
@@ -413,4 +414,115 @@ export function useSheetFocus(open: boolean, sheetRef: RefObject<HTMLElement | n
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [open, sheetRef]);
+}
+
+/* ── useAutoHideNav ─────────────────────────────────────────────────────── */
+export interface AutoHideNavState {
+  /** The bottom navigation should slide out of view (user is reading downward). */
+  hidden: boolean;
+  /** Bring the navigation back at once — e.g. when keyboard focus enters it. */
+  reveal: () => void;
+}
+
+const EDITABLE = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]';
+
+/**
+ * Hide-on-scroll-down, show-on-scroll-up for bottom navigation (v2.30.0).
+ *
+ * Listens in the capture phase, so it follows whichever surface actually
+ * scrolls — the window, or a full-height `overflow-y-auto` <main> — without
+ * every portal having to pass a ref. Small scrollers (horizontal rails,
+ * lists inside a card or a modal) are ignored.
+ *
+ * The bar always comes back: at the top of the page, near the end of the
+ * page (nothing left to read under it), on any upward scroll, when `resetKey`
+ * changes (new screen), and when keyboard focus enters it (`reveal`). Scrolls
+ * that the browser makes on its own right after a form field gains focus are
+ * ignored, so the bar does not flicker while someone is typing. Off on wide
+ * screens (≥ 1024px), where mouse users have no thumb-reach problem and no
+ * way to "pull" a hidden bar back except scrolling.
+ */
+export function useAutoHideNav({
+  enabled = true,
+  resetKey,
+  topThreshold = 56,
+  bottomThreshold = 40,
+  hideAfter = 28,
+  showAfter = 10,
+}: {
+  enabled?: boolean;
+  resetKey?: unknown;
+  topThreshold?: number;
+  bottomThreshold?: number;
+  /** Pixels of continuous downward travel before the bar hides. */
+  hideAfter?: number;
+  /** Pixels of continuous upward travel before it returns. */
+  showAfter?: number;
+} = {}): AutoHideNavState {
+  const narrow = useMediaQuery('(max-width: 1023.98px)');
+  const active = enabled && narrow;
+  const [hidden, setHidden] = useState(false);
+  const quietUntil = useRef(0);
+
+  const reveal = useCallback(() => setHidden(false), []);
+
+  // A new screen starts with the bar in view.
+  useEffect(() => {
+    setHidden(false);
+    quietUntil.current = performance.now() + 450;
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (!active) { setHidden(false); return; }
+
+    const lastTop = new WeakMap<object, number>();
+    let current: object | null = null;
+    let travel = 0;
+
+    const metrics = (target: EventTarget | null) => {
+      if (!target || target === document || target === document.documentElement || target === document.body) {
+        const root = document.scrollingElement ?? document.documentElement;
+        return { key: document as object, top: window.scrollY, max: root.scrollHeight - window.innerHeight };
+      }
+      if (!(target instanceof HTMLElement)) return null;
+      // Only page-sized vertical scrollers count; never a list inside a dialog.
+      if (target.clientHeight < window.innerHeight * 0.5) return null;
+      if (target.scrollHeight <= target.clientHeight + 1) return null;
+      if (target.closest('[role="dialog"], [aria-modal="true"]')) return null;
+      return { key: target as object, top: target.scrollTop, max: target.scrollHeight - target.clientHeight };
+    };
+
+    const onScroll = (e: Event) => {
+      const m = metrics(e.target);
+      if (!m) return;
+      const prev = lastTop.get(m.key);
+      lastTop.set(m.key, m.top);
+      if (prev === undefined) return;
+      const dy = m.top - prev;
+      if (dy === 0) return; // horizontal scroll on a big surface
+      if (m.key !== current) { current = m.key; travel = 0; }
+      if (performance.now() < quietUntil.current) { travel = 0; return; }
+      if (Math.sign(dy) !== Math.sign(travel)) travel = 0;
+      travel += dy;
+
+      const atTop = m.top <= topThreshold;
+      const atEnd = m.max - m.top <= bottomThreshold;
+      if (atTop || atEnd || travel < -showAfter) setHidden(false);
+      else if (travel > hideAfter) setHidden(true);
+    };
+
+    const onFocusIn = (e: FocusEvent) => {
+      const t = e.target as Element | null;
+      if (t?.matches?.(EDITABLE)) quietUntil.current = performance.now() + 600;
+    };
+
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [active, topThreshold, bottomThreshold, hideAfter, showAfter]);
+
+  return { hidden: active && hidden, reveal };
 }
