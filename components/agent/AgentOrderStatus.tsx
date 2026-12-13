@@ -19,6 +19,8 @@ import ModuleIcon from '../shared/ModuleIcon';
 interface Props {
   agentId: string;
   lang: Language;
+  /** Buka order ini begitu daftar termuat (tautan dari notifikasi). */
+  focusOrderId?: string | null;
 }
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — sebelumnya
@@ -255,7 +257,7 @@ const OrderSheet: React.FC<{
 
 type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
-const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
+const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
@@ -270,7 +272,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
   // forever, or assume the client had been billed when nobody had.
   const [payError, setPayError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (): Promise<SpPolicyOrder[]> => {
     setLoading(true);
     const data = await getAgentOrders(agentId);
     setOrders(data);
@@ -281,6 +283,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
       setPayments(map);
     }
     setLoading(false);
+    return data;
   };
 
   const handlePay = async (order: SpPolicyOrder) => {
@@ -321,6 +324,24 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang }) => {
   };
 
   useEffect(() => { load().catch(() => setLoading(false)); }, [agentId]);
+
+  // Notifikasi "Polis Diterbitkan" membuka order-nya langsung, sekali per tautan.
+  // Data diambil ulang supaya status Terbit dan tautan e-polis sudah terbaru,
+  // walau daftar di layar dimuat sebelum insurer mengunggah polis.
+  const [openedFocusId, setOpenedFocusId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusOrderId || focusOrderId === openedFocusId) return;
+    setOpenedFocusId(focusOrderId);
+    let cancelled = false;
+    load()
+      .then(list => {
+        if (cancelled) return;
+        const match = list.find(o => o.id === focusOrderId);
+        if (match) setSelected(match);
+      })
+      .catch(() => setLoading(false));
+    return () => { cancelled = true; };
+  }, [focusOrderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filterOptions: Array<AgTabOption<OrderFilter>> = useMemo(() => [
     { id: 'ALL',          label: t('All', 'Semua'),            count: orders.length },

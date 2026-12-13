@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.27.1 - 2026-12-14
+## v2.28.4 - 2026-12-13
 
 ### Apps Mitra: ikon, gerak dan alamat layar
 
@@ -11,6 +11,49 @@
 - **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
 - **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
 - **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
+## v2.28.3 - 2026-12-13
+
+### E-polis terbit: bisa diunduh semua akun, notifikasi membuka ordernya
+
+- **E-polis bisa diunduh agen dan nasabah yang id akunnya berbeda dari id login**: izin folder polis hanya mencocokkan id login, padahal 18 dari 59 akun punya id profil yang berbeda, sehingga tombol "Unduh Polis" gagal untuk mereka. Unduhan e-polis kini lewat server, yang memeriksa kedua id terhadap agen dan nasabah di order itu (admin tetap boleh). Bila server tidak menjawab, aplikasi mencoba tanda tangan langsung seperti sebelumnya.
+- **Ketuk notifikasi "Polis Diterbitkan" langsung membuka order-nya**: agen masuk ke Polis dengan detail order terbuka, nasabah ke Riwayat dengan detail order terbuka, dan datanya diambil ulang supaya status Terbit dan tombol e-polis sudah muncul. Berlaku untuk polis yang diunggah Insurer, diterbitkan admin, maupun perubahan status order oleh admin.
+
+## v2.28.2 - 2026-12-13
+
+### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
+
+- **Unggah e-polis kini berhasil**: sebelumnya selalu ditolak karena portal Insurer tidak punya sesi Supabase, sedangkan folder polis hanya boleh diisi admin. Sekarang server memberi tautan unggah khusus untuk satu file di folder nomor order (seperti alur master polis B2B). Hanya PDF, hanya order milik insurer itu yang sudah APPROVED/ISSUED, dan server menolak tautan polis yang bukan dari folder order tersebut.
+- **Dokumen pelengkap (STNK, foto survei, laporan audit) tampil lagi**: aksi daftarnya belum terdaftar sebagai aksi token Insurer, jadi selalu gagal dan layar menulis "belum ada dokumen". Kini terdaftar, dan bila gagal dimuat tampil pesan jelas dengan tombol "Coba lagi".
+- **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
+- **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
+- **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.28.1 - 2026-12-13
+
+### Audit keamanan dan fungsi menyeluruh
+
+- **Celah identitas Pathy ditutup**: akun dengan email yang belum dikonfirmasi tidak bisa lagi dipetakan ke profil SurePath orang lain lewat email yang sama (`pathy-agent`, `pathy-agent-proxy`).
+- **Rekening pembayaran di penawaran**: nomor rekening pada quotation kini selalu rekening resmi PT. Ruang Proteksi Indonesia, apa pun yang dikirim klien (cegah penawaran dengan rekening palsu).
+- **Komisi**: admin tidak bisa lagi membuat komisi berstatus "Lunas" yang langsung masuk dompet tanpa pembayaran nasabah; komisi baru wajib terkait order milik agen tersebut.
+- **Kode promo**: kuota pemakaian kini benar-benar dihitung (dulu tak terbatas) dan diklaim atomik.
+- **Tukar koin**: hanya agen, dan saldo dicek serta dikurangi atomik sehingga koin tidak bisa ditukar dua kali.
+- **Webhook pembayaran DOKU**: jumlah bayar kosong atau tidak valid tidak lagi dianggap lunas.
+- **API mitra asuransi**: keputusan dan penerbitan polis hanya dari status yang sah (tidak bisa membalik polis yang sudah terbit).
+- **Lainnya**: perbandingan secret cron waktu-konstan; escape HTML di notifikasi Telegram; subjek dan tautan email ke insurer dibersihkan; AI review keuangan hanya untuk peran keuangan; pesan error database tidak lagi bocor ke klien; Google Analytics tidak lagi menerima email pengguna atau token di URL.
+- **Perbaikan fungsi**: admin Mitra B2B (blokir/aktifkan/hapus) selalu 404 kini jalan; tolak dan cairkan penarikan menampilkan error bila gagal (dulu tampil sukses) dan persetujuan meminta konfirmasi; tombol "Bayar Nanti" tidak bisa diklik dua kali; notifikasi renewal agen membuka layar polis (dulu kosong); teks error login Google tertukar bahasa.
+- **Database**: migrasi `20261217_audit_atomic_promo_coins.sql` (RPC `claim_promo_code`, `release_promo_code`, `redeem_agent_coins`; hapus policy insert klaim langsung dari klien).
+- **Perlu deploy edge function**: `data-gateway`, `pathy-agent`, `pathy-agent-proxy`, `quotations-gateway`, `doku-webhook`, `insurer-partner-api`, `daily-report`, `insurer-reminder-cron`, `notify-admin`, `ai-finance-review`, `send-insurer-email`.
+
+## v2.28.0 - 2026-12-14
+
+### Siap toko aplikasi, Fase A: hapus akun dan isi app toko
+
+- **Hapus akun dari dalam app**: di Profil Nasabah dan Profil Mitra ada "Hapus akun". Pengguna mengetik HAPUS untuk konfirmasi, boleh menulis alasan, lalu akun langsung nonaktif dan keluar. Halaman publik `/hapus-akun` menjelaskan caranya, data yang dihapus dan disimpan, serta tenggat 30 hari (syarat Google Play dan App Store).
+- **Admin › Pengguna & Akses › Hapus Akun**: antrean permintaan dengan tenggat, saldo dan penarikan mitra. Setujui menganonimkan nama, kontak, NIK, alamat, foto dan dokumen lalu menghapus akun login; catatan polis, klaim, pembayaran dan komisi tetap ada tanpa data pengenal. Mitra yang masih punya saldo komisi atau penarikan berjalan tidak bisa disetujui sampai uangnya selesai. Tolak wajib beralasan dan mengaktifkan akun kembali.
+- **App Android/iOS hanya berisi Nasabah dan Mitra**: dibuka langsung ke pilihan Nasabah atau Mitra (bukan website marketing). Admin, Operator, Marketing, B2B, Insurer dan Financing tetap di web; akun tim yang masuk lewat app diminta memakai versi web. Pembayaran, tautan penawaran QR dan halaman legal tetap terbuka.
+- **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
+- Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
 
 ## v2.27.0 - 2026-12-14
 

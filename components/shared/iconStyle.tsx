@@ -7,7 +7,7 @@
 // satu warna (mengikuti currentColor), tanpa mengubah satu pun pemanggil.
 import React, { createContext, useContext } from 'react';
 import {
-  LayoutDashboard, Activity, BarChart3, Inbox, Users, CreditCard, ArrowDownToLine, FileText, ClipboardCheck,
+  LayoutDashboard, Activity, BarChart3, Inbox, Users, UserX, CreditCard, ArrowDownToLine, FileText, ClipboardCheck,
   ShieldAlert, FilePen, FolderOpen, UserCog, Handshake, ScrollText, Coins, Building2, Wrench, Package, Tag,
   Landmark, Percent, Truck, Layers, PieChart, Car, Globe, Image as ImageIcon, Bot, Calculator, MessageSquare,
   MessagesSquare, History, ShieldCheck, Settings, Bell, Receipt, RefreshCcw, HeartPulse, Briefcase, Wallet,
@@ -31,6 +31,7 @@ export const LINE_ICON: Record<string, LucideIcon> = {
   analytics: BarChart3,
   contact_leads: Inbox,
   user_mgmt: Users,
+  account_deletions: UserX,
   users: Users,
   payments: CreditCard,
   withdrawals: ArrowDownToLine,

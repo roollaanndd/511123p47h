@@ -116,7 +116,9 @@ const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
   /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */
   pendingVerification?: boolean;
-}> = ({ agentId, agent, clients, lang, pendingVerification = false }) => {
+  /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */
+  focusOrderId?: string | null;
+}> = ({ agentId, agent, clients, lang, pendingVerification = false, focusOrderId = null }) => {
   const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);
   if (showQuoteBuilder) {
     return (
@@ -146,7 +148,7 @@ const PolicyAndQuotes: React.FC<{
         </div>
       )}
       <div className="px-4">
-        <AgentOrderStatus agentId={agentId} lang={lang} />
+        <AgentOrderStatus agentId={agentId} lang={lang} focusOrderId={focusOrderId} />
       </div>
     </div>
   );
@@ -155,7 +157,7 @@ const PolicyAndQuotes: React.FC<{
 const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
-  // v2.27.1 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
+  // v2.28.4 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
   // tetap di layar yang sama. Lihat agentRoutes.ts.
   const [activeTab, setActiveTab] = useState(
     () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',
@@ -387,6 +389,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     };
   }, [agent?.id]);
 
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const [quoteDeepLink, setQuoteDeepLink] = useState<{
     intent?: 'calculator' | 'quote' | 'buy' | null;
     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
@@ -395,6 +398,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   const handleTabChange = (rawTarget: string) => {
     let tab = rawTarget;
+    if (!rawTarget.startsWith('policy:order:')) setFocusOrderId(null);
     if (rawTarget === 'quotes:calc' || rawTarget === 'quotes:calculator') {
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'calculator', product: null, clientId: null });
@@ -408,6 +412,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       const cid = rawTarget.slice('quotes:client:'.length);
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'quote', clientId: cid || null, product: null });
+    } else if (rawTarget.startsWith('policy:order:')) {
+      // Notifikasi order (mis. e-polis terbit) membuka order itu langsung.
+      tab = 'policy';
+      setFocusOrderId(rawTarget.slice('policy:order:'.length) || null);
+      setQuoteDeepLink({});
     } else if (rawTarget.startsWith('quotes:')) {
       const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
       tab = 'quotes';
@@ -415,13 +424,17 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     } else {
       setQuoteDeepLink({});
     }
+    // FIX audit 13 Des 2026: notifikasi renewal menautkan 'policies' (tidak ada
+    // case-nya → layar kosong). Petakan alias, dan tujuan tak dikenal → Beranda.
+    if (tab === 'policies') tab = 'policy';
+    if (!SCREEN_ORDER.includes(tab)) tab = 'home';
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
     scrollPortalToTop();
   };
 
-  // v2.27.1 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar
+  // v2.28.4 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar
   // menulis entri riwayat, jadi tombol kembali browser dan tombol kembali
   // Android berpindah ke layar sebelumnya, bukan menutup aplikasi. Pembukaan
   // pertama hanya merapikan alamat. Hash milik login Supabase tidak disentuh.
@@ -600,6 +613,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             onNavigate={handleTabChange}
             pendingVerification={pendingVerification}
+            focusOrderId={focusOrderId}
           />
         );
       case 'clients':

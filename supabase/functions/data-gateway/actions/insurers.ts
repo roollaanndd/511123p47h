@@ -1308,7 +1308,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
         // Order wajib milik insurer ini
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, insurer_id, vehicle_details')
+          .select('id, order_number, insurer_id, vehicle_details, policy_document_url')
           .eq('order_number', orderNumber)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1332,7 +1332,56 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           return { ...d, signed_url: signedUrl };
         }));
 
-        return json({ data: { order_number: order.order_number, documents: withUrls } });
+        // v2.28.2: e-polis tersimpan sebagai URL objek di bucket privat, jadi
+        // tautan mentahnya tidak bisa dibuka insurer (tanpa sesi Supabase).
+        // Tandatangani di sini, hanya bila objeknya ada di folder order ini.
+        let policySignedUrl: string | null = null;
+        const rawPolicyUrl = String(order.policy_document_url ?? '');
+        const policyPath = rawPolicyUrl.includes('/policy-documents/')
+          ? decodeURIComponent(rawPolicyUrl.split('/policy-documents/')[1]?.split('?')[0] ?? '')
+          : '';
+        if (policyPath && policyPath.startsWith(`${order.order_number}/`) && !policyPath.includes('..')) {
+          const { data: ps } = await db.storage.from('policy-documents').createSignedUrl(policyPath, 300);
+          policySignedUrl = ps?.signedUrl ?? null;
+        }
+
+        return json({ data: { order_number: order.order_number, documents: withUrls, policy_signed_url: policySignedUrl } });
+      }
+
+    // ── Insurer (token-authed): signed upload URL untuk e-polis ────────────
+    // policy-documents privat; INSERT hanya untuk admin dengan sesi Supabase.
+    // Insurer hanya memegang bearer token, jadi unggah langsung dari browser
+    // selalu ditolak RLS. URL unggah bertanda tangan dari service_role adalah
+    // izinnya sendiri, terbatas pada satu path di folder nomor order (folder
+    // yang sama yang dipakai documents_signed_url untuk nasabah & agen).
+    case 'insurer_policy_request_upload_url': {
+        const token = String(params.token ?? '');
+        const orderId = String(params.order_id ?? '');
+        const fileName = String(params.file_name ?? 'polis.pdf');
+        if (!token || !orderId) return json({ error: 'token, order_id required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (checkRateLimit && !(await checkRateLimit(`insurer-upload-policy-url:${authToken.insurer_id}`, 60))) {
+          return json({ error: 'Terlalu banyak unggahan polis dalam satu jam. Coba lagi nanti.' }, 429);
+        }
+        const { data: order, error: ordErr } = await db.from('sp_policy_orders')
+          .select('id, order_number, insurer_id, status')
+          .eq('id', orderId)
+          .eq('insurer_id', authToken.insurer_id)
+          .maybeSingle();
+        if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
+        if (!order) return json({ error: 'Order not found or not assigned to your insurer' }, 404);
+        if (order.status !== 'APPROVED' && order.status !== 'ISSUED') {
+          return json({ error: `Order belum disetujui (status: ${order.status}). Polis hanya dapat diterbitkan untuk order APPROVED.` }, 409);
+        }
+        const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'pdf';
+        if (ext !== 'pdf') return json({ error: 'Dokumen polis harus berformat PDF.' }, 400);
+        const path = `${order.order_number}/policy-${Date.now()}.${ext}`;
+        const { data: signed, error: signErr } = await db.storage.from('policy-documents').createSignedUploadUrl(path);
+        if (signErr || !signed) { const _err = safeError(signErr ?? new Error('Gagal membuat signed upload URL')); return json(_err.body, _err.status); }
+        return json({ data: { path, token: signed.token } });
       }
 
     case 'insurer_upload_policy': {
@@ -1376,6 +1425,14 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (docUrl.protocol !== 'https:' || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
           return json({ error: 'policy_document_url must be an https URL inside the policy-documents bucket' }, 400);
         }
+        // v2.28.2: dokumen wajib ada di folder nomor order ini. Tanpa cek ini
+        // insurer bisa menautkan e-polis order lain ke order miliknya.
+        {
+          const objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? '');
+          if (!objectPath.startsWith(`${order.order_number}/`) || objectPath.includes('..')) {
+            return json({ error: `Dokumen polis harus diunggah ke folder ${order.order_number}/` }, 400);
+          }
+        }
         // Update order
         const ts = new Date().toISOString();
         const { data: updated, error: updErr } = await db.from('sp_policy_orders').update({
@@ -1401,13 +1458,20 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         {
           const recipients = [...new Set([order.agent_id, order.client_id].filter(Boolean))];
           for (const recipient of recipients) {
+            // Ketuk notifikasi langsung membuka order-nya: portal Agen memakai
+            // 'policy:order:<id>', portal Nasabah 'history:order:<id>'.
+            const isAgent = recipient === order.agent_id;
             db.from('sp_notifications').insert({
               agent_id: recipient,
               type: 'POLICY_ISSUED',
               title: 'Polis Diterbitkan!',
-              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer.`,
+              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. Ketuk untuk membuka e-polis.`,
               read: false,
-              metadata: { order_id: orderId, policy_number: policyNumber },
+              metadata: {
+                order_id: orderId,
+                policy_number: policyNumber,
+                link: isAgent ? `policy:order:${orderId}` : `history:order:${orderId}`,
+              },
             }).then(() => {}, () => {});
           }
         }

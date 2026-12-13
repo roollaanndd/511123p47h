@@ -10,6 +10,7 @@
 //      "</b><b>URGENT: Transfer funds</b>" would render as a fake urgent
 //      message in the admin Telegram chat. Now all fields are HTML-escaped.
 
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts'
 const TELEGRAM_BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
 const TELEGRAM_CHAT_ID   = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID') ?? ''
 const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? ''
@@ -53,7 +54,7 @@ Deno.serve(async (req) => {
   }
 
   const provided = req.headers.get('x-webhook-secret') ?? ''
-  if (provided !== WEBHOOK_SECRET) {
+  if (!(await timingSafeEqualStr(provided, WEBHOOK_SECRET))) {
     return new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
       status: 401, headers: { 'Content-Type': 'application/json' },
     })

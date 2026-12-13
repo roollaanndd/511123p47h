@@ -16,6 +16,7 @@ import { validateUpload, UPLOAD_RULES } from '../../services/uploadGuard';
 import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
+import DeleteAccountSheet from '../shared/DeleteAccountSheet';
 import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, type AgTone, type AgIconName } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
@@ -84,6 +85,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [ktpUploading, setKtpUploading] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const ktpInputRef = useRef<HTMLInputElement>(null);
   const { tiers } = useTierDefinitions();
@@ -281,6 +283,14 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   return (
     <div className="ag-profile min-h-screen pb-28">
       {showChangePassword && <ChangePasswordModal email={profile?.email ?? agent?.email ?? ""} lang={lang} onClose={() => setShowChangePassword(false)} />}
+      {showDeleteAccount && (
+        <DeleteAccountSheet
+          role="AGENT"
+          lang={lang}
+          onClose={() => setShowDeleteAccount(false)}
+          onDeleted={() => { setShowDeleteAccount(false); onLogout(); }}
+        />
+      )}
 
       {/* 1. Identitas — kartu kepala berpita hutan (sama dengan pita Beranda,
           docs/design/AGENT_VISUAL_REFRESH.md §2), membulat seperti kartu
@@ -813,6 +823,14 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       {/* 7. Keluar — baris destruktif yang tenang */}
       <AgGlass className="mx-4 mt-4 overflow-hidden">
         <ProfileRow icon="logout" tone="clay" title={t('Sign Out', 'Keluar')} onClick={onLogout} danger />
+        <ProfileRow
+          icon="warning"
+          tone="clay"
+          title={t('Delete account', 'Hapus akun')}
+          subtitle={t('Deactivate now, personal data removed within 30 days', 'Nonaktif sekarang, data pribadi dihapus dalam 30 hari')}
+          onClick={() => setShowDeleteAccount(true)}
+          danger
+        />
       </AgGlass>
       <p className="ag-caption ag-num text-center mt-5 pb-2">
         SurePath · v{APP_VERSION}

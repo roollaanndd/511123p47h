@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Briefcase, CalendarCheck, Car, Truck, Zap, Gauge, Landmark, ShieldQuestion } from 'lucide-react';
 import {
   UW_USE_CATEGORIES,

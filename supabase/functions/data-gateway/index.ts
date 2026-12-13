@@ -53,6 +53,7 @@ import { handleWelcomeAction } from './actions/welcome.ts';
 import { handleEmailCrmAction } from './actions/emailCrm.ts';
 import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
 import { handleSignupEmailAction } from './actions/signupEmail.ts';
+import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
@@ -90,7 +91,7 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
@@ -286,6 +287,19 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
+    // ── v2.28.0: akun yang meminta dihapus ─────────────────────────────────
+    // Begitu pengguna meminta hapus akun (actions/accountDeletion.ts), akun
+    // langsung nonaktif sampai admin memproses. Akun auth juga diblokir, tapi
+    // sesi yang sudah terbuka masih membawa token valid; gerbang ini yang
+    // menutupnya. Satu tempat, sama seperti gerbang B2B di atas.
+    if (!PUBLIC_ACTIONS.has(action) && caller.spUser?.deletion_requested_at) {
+      recordActivity(caller, 'DENIED', 403);
+      return json({
+        error: 'Akun ini sedang dalam proses penghapusan dan tidak bisa dipakai lagi.',
+        code: 'ACCOUNT_DELETION_PENDING',
+      }, 403);
+    }
+
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────
     //
     // SATU tempat, bukan puluhan penjaga tersebar di 103 action. Hanya enam
@@ -350,6 +364,7 @@ Deno.serve(async (req) => {
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
+      await handleAccountDeletionAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
       await handleContactLeadsAction(action, ctx) ??
       await handleMiscAction(action, ctx);

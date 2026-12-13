@@ -273,7 +273,22 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    // Review/dashboard links carry one-time tokens; never send them to GA4.
+    function spRedact(href) {
+      try {
+        var u = new URL(href);
+        u.pathname = u.pathname.split('/').map(function (s) {
+          return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{20,})$/i.test(s) ? ':id' : s;
+        }).join('/');
+        Array.from(u.searchParams.keys()).forEach(function (k) {
+          if (/^(token|t|code|key|access_token|refresh_token|review_token|otp|sig|signature)$/i.test(k)) u.searchParams.delete(k);
+        });
+        u.hash = '';
+        return u.toString();
+      } catch (e) { return ''; }
+    }
     gtag('config', '%VITE_GA4_ID%', {
+      page_location: spRedact(location.href),
       page_title: document.title,
       send_page_view: true,
       cookie_flags: 'SameSite=None;Secure',
