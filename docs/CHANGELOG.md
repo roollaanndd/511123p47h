@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.26.1 - 2026-12-13
+## v2.27.1 - 2026-12-13
 
 ### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
 
@@ -9,6 +9,16 @@
 - **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
 - **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
 - **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.27.0 - 2026-12-14
+
+### Rincian premi transparan dan total bayar sama dengan tagihan
+
+- **Rincian premi per baris** di wizard agen, wizard nasabah (layar dan PDF penawaran), detail pesanan nasabah, Admin › Order Polis dan Penawaran Agen. Premi dasar, tambahan usia mobil, bengkel resmi, banjir, gempa, huru-hara, terorisme, TPL, kecelakaan diri, biaya polis, materai, biaya aplikasi, ongkos kirim dan diskon tampil terpisah dengan dasar hitungnya. Order lama dipecah ulang dari data tersimpan; bila hasilnya tidak cocok, ditampilkan baris "Penyesuaian hitungan sistem" agar total tetap sama.
+- **Total di layar sama dengan tagihan.** Wizard agen sebelumnya menampilkan Rp26.000 biaya tambahan dan tidak memotong diskon, sementara tagihan tidak memuat biaya aplikasi. Wizard nasabah menampilkan biaya aplikasi dan ongkos kirim tetapi tidak mengirimnya. Kini biaya yang tampil ikut dikirim ke `create_policy_order`, dan diskon memotong total di layar.
+- **Diskon dan komisi**: drawer agen menjelaskan "Diskon maksimal X%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda." Rumus server tidak berubah.
+- **Bahasa lebih manusiawi**: "ketuk" dan "klik" diganti "pilih", "buka" atau "lihat" di aplikasi agen, nasabah, B2B, Pathy, panduan pasang aplikasi, admin dan operator. Layar verifikasi email dan portal asuransi tidak diubah.
+- Tidak ada tabel atau kolom database baru.
 
 ## v2.26.0 - 2026-12-14
 

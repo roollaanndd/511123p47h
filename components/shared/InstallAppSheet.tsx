@@ -99,11 +99,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
   };
 
   const benefits = isAgent ? [
-    t('Buka Apps Mitra sekali ketuk, tanpa mencari tautan', 'Open the partner app in one tap, no link hunting'),
+    t('Buka Apps Mitra langsung, tanpa mencari tautan', 'Open the partner app in one tap, no link hunting'),
     t('Layar penuh, lebih cepat & hemat kuota', 'Full screen, faster & lighter on data'),
     t('Notifikasi komisi dan status polis nasabah', 'Commission & client policy notifications'),
   ] : [
-    t('Buka sekali ketuk dari layar utama', 'One-tap access from your home screen'),
+    t('Buka langsung dari layar utama', 'One-tap access from your home screen'),
     t('Lebih cepat & hemat kuota — bisa offline', 'Faster & lighter — works offline'),
     t('Notifikasi status klaim & polis', 'Claim & policy status notifications'),
   ];
@@ -129,37 +129,37 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
     const safari26 = iosShareIsInMoreMenu(ua);
     steps = [
       safari26
-        ? { icon: <MoreVertical size={15} />, art: 'ios-more', text: t('Ketuk ⋯ di kanan bawah Safari, lalu pilih Bagikan', 'Tap ⋯ at the bottom right of Safari, then Share') }
-        : { icon: <IosShareIcon />, art: 'ios-share', text: t('Ketuk tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
+        ? { icon: <MoreVertical size={15} />, art: 'ios-more', text: t('Buka menu ⋯ di kanan bawah Safari, lalu pilih Bagikan', 'Tap ⋯ at the bottom right of Safari, then Share') }
+        : { icon: <IosShareIcon />, art: 'ios-share', text: t('Pilih tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
       { icon: <Plus size={15} />, art: 'ios-add', text: t('Gulir, lalu pilih "Tambahkan ke Layar Utama"', 'Scroll and choose “Add to Home Screen”'),
-        hint: safari26 ? t('Tidak terlihat? Ketuk "Lainnya" di lembar Bagikan.', 'Not there? Tap “More” in the Share sheet.') : undefined },
+        hint: safari26 ? t('Tidak terlihat? Pilih "Lainnya" di lembar Bagikan.', 'Not there? Tap “More” in the Share sheet.') : undefined },
       { icon: <Check size={15} />, art: safari26 ? 'ios-confirm' : 'ios-confirm-legacy',
         text: safari26
-          ? t('Biarkan "Buka sebagai Apl Web" menyala, lalu ketuk Tambah', 'Keep “Open as Web App” on, then tap Add')
-          : t('Ketuk "Tambah" di pojok kanan atas', 'Tap “Add” at the top right') },
+          ? t('Biarkan "Buka sebagai Apl Web" menyala, lalu pilih Tambah', 'Keep “Open as Web App” on, then tap Add')
+          : t('Pilih "Tambah" di pojok kanan atas', 'Tap “Add” at the top right') },
       finalStep(true),
     ];
   } else if (method === 'ios-in-app') {
     heading = t('Buka dulu di browser', 'Open in a browser first');
     steps = [
-      { icon: <MoreVertical size={15} />, art: 'in-app', text: t('Ketuk menu ⋯ di pojok, pilih "Buka di browser"', 'Tap the ⋯ menu, choose “Open in browser”'),
+      { icon: <MoreVertical size={15} />, art: 'in-app', text: t('Buka menu ⋯ di pojok, pilih "Buka di browser"', 'Tap the ⋯ menu, choose “Open in browser”'),
         hint: t('Atau salin tautan di bawah dan tempel di Chrome / Safari.', 'Or copy the link below and paste it into Chrome / Safari.') },
-      { icon: <Download size={15} />, art: isAndroid() ? 'android-dialog' : 'ios-add', text: t('Dari browser itu, ketuk Pasang lagi', 'From that browser, tap Install again') },
+      { icon: <Download size={15} />, art: isAndroid() ? 'android-dialog' : 'ios-add', text: t('Dari browser itu, pilih Pasang lagi', 'From that browser, tap Install again') },
     ];
   } else if (method === 'browser-menu' && isAndroid()) {
     heading = t('Pasang di Android', 'Install on Android');
     steps = [
-      { icon: <MoreVertical size={15} />, art: 'android-menu', text: t('Ketuk ⋮ di kanan atas Chrome, pilih "Instal aplikasi"', 'Tap ⋮ at the top right of Chrome, choose “Install app”'),
+      { icon: <MoreVertical size={15} />, art: 'android-menu', text: t('Buka menu ⋮ di kanan atas Chrome, pilih "Instal aplikasi"', 'Tap ⋮ at the top right of Chrome, choose “Install app”'),
         hint: t('Bukan "Tambahkan ke layar utama" — itu hanya pintasan.', 'Not “Add to Home screen” — that is only a shortcut.') },
-      { icon: <Check size={15} />, art: 'android-dialog', text: t('Ketuk "Instal" di jendela yang muncul', 'Tap “Install” in the dialog') },
+      { icon: <Check size={15} />, art: 'android-dialog', text: t('Pilih "Instal" di jendela yang muncul', 'Tap “Install” in the dialog') },
       finalStep(false),
     ];
   } else if (method === 'browser-menu') {
     heading = t('Pasang di komputer', 'Install on desktop');
     steps = [
-      { icon: <MonitorDown size={15} />, text: t('Klik ikon pasang di ujung kanan address bar', 'Click the install icon at the right of the address bar') },
+      { icon: <MonitorDown size={15} />, text: t('Pilih ikon pasang di ujung kanan bilah alamat', 'Click the install icon at the right of the address bar') },
       { icon: <MoreVertical size={15} />, text: t('Atau buka menu browser → "Instal SurePath"', 'Or open the browser menu → “Install SurePath”') },
-      { icon: <Check size={15} />, text: t('Klik "Instal" — selesai', 'Click “Install” — done') },
+      { icon: <Check size={15} />, text: t('Pilih "Instal", selesai', 'Click “Install” — done') },
     ];
   } else if (method === 'unsupported') {
     heading = t('Browser ini belum bisa memasang aplikasi', 'This browser can’t install apps yet');

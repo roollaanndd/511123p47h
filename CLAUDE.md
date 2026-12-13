@@ -84,6 +84,16 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Hasil disimpan server di `vehicle_details.photo_verification` (jsonb, tanpa tabel atau kolom baru). Klien tidak boleh menulisnya: `create_policy_order` membuangnya, lampiran foto baru menghapusnya, perpanjangan membuangnya.
 - Foto tetap privat (signed URL 5 menit, admin lewat `SecureDocImage`). Non-admin hanya menerima status, skor dan potongan, bukan foto orang lain. Batas 20 panggilan per jam per pengguna. Tidak ada deteksi yang 100%: metadata bisa dihapus (mis. WhatsApp) atau dipalsukan, dan deteksi AI/edit bersifat probabilistik; batasan ini ditulis di dokumen.
 
+### Rincian premi dan total bayar (aturan tetap, v2.27.0)
+
+- Rincian premi tidak dikelompokkan. Setiap komponen tampil sebagai baris sendiri dengan dasar hitungnya: premi dasar (tarif OJK × harga kendaraan), tambahan usia mobil, bengkel resmi, banjir & angin topan, gempa bumi & tsunami, huru-hara (SRCC), terorisme, TPL, kecelakaan diri pengemudi dan penumpang, biaya polis, bea materai, biaya layanan aplikasi, ongkos kirim polis cetak, lalu diskon. Satu sumber: `services/premiumLines.ts` (`buildPremiumLines` untuk hitungan baru, `buildStoredOrderLines` untuk order tersimpan), ditampilkan lewat `components/shared/PremiumLinesList.tsx`. Jangan membuat label gabungan seperti "Add-on & Admin" atau "Biaya Admin + Materai + Aplikasi".
+- Total di layar harus sama dengan tagihan. `create_policy_order` menghitung ulang total = premi dasar + perluasan + biaya polis + materai + `application_fee` + `delivery_fee` − diskon, jadi setiap biaya yang ditampilkan wajib dikirim di payload order, dan diskon wajib ikut mengurangi total di layar.
+- Diskon maksimal sama untuk semua asuransi: sebesar tarif komisi produk, paling tinggi 25% untuk roda 4 (OJK). Setiap rupiah diskon mengurangi komisi agen. Layar menyebutnya dengan kalimat itu.
+
+### Bahasa di aplikasi
+
+- Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.
+
 ### server.ts (local dev only)
 
 `npm run dev` runs an Express server with Vite middleware plus a local "AI Gateway" (caching, PII-leak/hallucination validation layers) for the AI agents (ClaimSense, etc.). Its `/api/ai-gateway` route exists **only in dev** — `vercel.json` excludes `api/` from the SPA rewrite and there is no `api/` directory, so in production that path is always a 404; `services/aiGateway.ts` therefore only tries it when `import.meta.env.DEV`. In production the equivalent lives in the `ai-proxy` edge function. It is excluded from tsconfig/ESLint.

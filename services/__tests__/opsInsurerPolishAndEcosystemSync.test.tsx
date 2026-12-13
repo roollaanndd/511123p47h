@@ -144,7 +144,7 @@ describe('AVG Polished White Skin & Realtime Subscriptions', () => {
     expect(opPortal).toContain("table: 'sp_b2b_submissions'");
     expect(opPortal).toContain('initialFilter={ordersFilter}');
 
-    // v2.26.1: insurer has no Supabase session and sp_* tables deny direct
+    // v2.27.1: insurer has no Supabase session and sp_* tables deny direct
     // access, so realtime never delivered. The portal polls the gateway.
     const insPortal = read('components/insurer/InsurerPortal.tsx');
     expect(insPortal).not.toContain('postgres_changes');

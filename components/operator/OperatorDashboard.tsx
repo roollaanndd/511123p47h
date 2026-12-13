@@ -354,7 +354,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">{summary?.unreadNotifications ?? 0} notifikasi belum dibaca</p>
-              <p className="text-2xs text-ds-ink3">Klik untuk membuka pusat notifikasi operator</p>
+              <p className="text-2xs text-ds-ink3">Buka pusat notifikasi operator</p>
             </div>
             <ChevronRight size={14} className="text-ds-ink3 shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </button>
