@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.25.1 - 2026-12-14
+## v2.25.2 - 2026-12-14
 
 ### Apps Mitra: ikon, gerak dan alamat layar
 
@@ -10,6 +10,19 @@
 - **Mode gelap**: jalur cincin target Peringkat tidak lagi abu terang di latar gelap.
 - **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
 - **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
+- **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
+## v2.25.1 - 2026-12-14
+
+### Animasi layar PIN dan kode 6 digit
+
+- **Digit muncul halus**: angka atau titik PIN "meletup" kecil ke dalam kotak, kotak yang terisi sedikit terangkat, dan kursor berpindah dengan lembut.
+- **Keypad terasa ditekan**: tombol mengecil dengan efek pegas, riak hijau muncul dari titik jari, dan HP bergetar ringan (angka = getar pendek, hapus = lebih halus). Getar tetap bisa dimatikan lewat pengaturan getar yang sudah ada; iPhone di browser tidak mendukung getar.
+- **Saat memeriksa**: kotak bergelombang pelan selagi PIN atau kode dicek server.
+- **Saat benar**: kotak berubah hijau berurutan, memantul dan berkilau; ikon perisai berganti centang beranimasi dengan getar sukses, lalu portal terbuka.
+- **Transisi langkah**: pindah antara Buat PIN, Ulangi PIN, Lupa PIN dan kode reset kini bergeser halus, titik langkah memanjang lembut.
+- Berlaku di layar PIN agen, kode 6 digit "Cek email", dan login Insurer. Semua animasi dimatikan bila pengguna memilih "kurangi gerakan". Tidak ada perubahan server atau database.
+
 ## v2.25.0 - 2026-12-14
 
 ### Layar PIN dan kode 6 digit, reset kata sandi, pengiriman email

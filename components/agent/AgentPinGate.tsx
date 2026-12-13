@@ -8,6 +8,8 @@ import {
 import { isWeakPin } from '../../services/agentSecurity';
 import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
 import PinKeypad from '../shared/PinKeypad';
+import { AnimatedCheck } from '../ui/motion';
+import { useHaptic } from '../ui/useHaptic';
 
 interface Props {
   /** 'setup' = PIN belum ada; 'unlock' = PIN sudah dibuat / layar idle. */
@@ -66,6 +68,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const digitsRef = useRef<CodeDigitsHandle>(null);
+  const haptic = useHaptic();
   const busy = useRef(false);
   // PIN pertama dan kode reset dari fase sebelumnya — hanya di memori.
   const firstPin = useRef('');
@@ -99,7 +102,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   const fail = (message: string, back?: Phase) => {
     setError(message);
     setErrorKey(k => k + 1);
-    try { navigator.vibrate?.([30, 40, 30]); } catch { /* opsional */ }
+    haptic.error();
     // Kotak merah + getar terlihat sebentar, lalu kolom dikosongkan.
     window.setTimeout(() => {
       setValue('');
@@ -113,7 +116,9 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
     firstPin.current = '';
     resetCode.current = '';
     setSuccess(true);
-    window.setTimeout(onUnlocked, reduce ? 0 : 450);
+    haptic.success();
+    // Beri waktu centang + kilau kotak selesai sebelum portal terbuka.
+    window.setTimeout(onUnlocked, reduce ? 0 : 650);
   };
 
   const complete = useCallback(async (v: string) => {
@@ -228,7 +233,22 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                 : 'bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-brand-900/10 dark:from-brand-400 dark:to-brand-600'
             }`}
           >
-            {mode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
+            <AnimatePresence mode="wait" initial={false}>
+              {success ? (
+                <motion.span key="ok" initial={false} className="flex">
+                  <AnimatedCheck size={36} tone="white" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="icon"
+                  className="flex"
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -20 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {mode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.div>
           <AnimatePresence mode="wait">
             <motion.div
@@ -254,7 +274,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               {stepDots.map(p => (
                 <span
                   key={p}
-                  className={`h-1.5 rounded-full transition duration-200 ${
+                  className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     p === phase ? 'w-6 bg-brand-600 dark:bg-brand-400' : 'w-1.5 bg-neutral-300 dark:bg-white/20'
                   }`}
                 />
@@ -271,6 +291,15 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
             </div>
           )}
 
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={phase}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 28 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, x: -28 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-4"
+          >
           {phase === 'forgot' ? (
             <div className="space-y-4">
               <div className="rounded-2xl bg-ds-card2 border border-ds-border px-4 py-3">
@@ -299,6 +328,8 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                 disabled={inputDisabled}
                 invalid={!!error}
                 errorKey={errorKey}
+                checking={loading}
+                success={success}
                 autoFocus
                 label={copy.label}
                 describedBy={error ? 'pin-error' : undefined}
@@ -336,6 +367,8 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               />
             </>
           )}
+          </motion.div>
+          </AnimatePresence>
 
           {mode === 'unlock' && phase !== 'pin' && (
             <button

@@ -245,6 +245,7 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
               invalid={!!error}
               errorKey={codeErrorKey}
               disabled={loading}
+              checking={loading && code.length === 6}
               oneTimeCode
               tone="login"
             />

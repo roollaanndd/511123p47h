@@ -155,7 +155,7 @@ const PolicyAndQuotes: React.FC<{
 const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
-  // v2.25.1 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
+  // v2.25.2 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
   // tetap di layar yang sama. Lihat agentRoutes.ts.
   const [activeTab, setActiveTab] = useState(
     () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',
@@ -421,7 +421,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     scrollPortalToTop();
   };
 
-  // v2.25.1 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar
+  // v2.25.2 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar
   // menulis entri riwayat, jadi tombol kembali browser dan tombol kembali
   // Android berpindah ke layar sebelumnya, bukan menutup aplikasi. Pembukaan
   // pertama hanya merapikan alamat. Hash milik login Supabase tidak disentuh.
