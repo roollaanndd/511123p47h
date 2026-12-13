@@ -3,7 +3,7 @@
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
 import type { GatewayContext, ActionResult } from './types.ts';
 import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
-import { computeAgentEarnings, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
+import { computeAgentEarnings, premiumBase, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
 import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
@@ -745,12 +745,13 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           insertRow.promo_code = promoRow.code;
         } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
           // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
-          // sendiri, maks. min(max_discount_rate produk, tarif komisi). Basis
-          // diskon sama dengan wizard agen: premi + perluasan + biaya polis +
-          // materai (belum termasuk biaya aplikasi & ongkos kirim).
-          const discountBasis = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty']
-            .map((k) => Math.max(0, Math.round(Number(insertRow[k] ?? 0)) || 0))
-            .reduce((a, b) => a + b, 0);
+          // sendiri, maks. min(max_discount_rate produk, tarif komisi).
+          // v2.29.0 — basis diskon = basis komisi = premi pokok + perluasan
+          // (tanpa biaya polis, materai, biaya aplikasi, ongkos kirim).
+          const discountBasis = premiumBase({
+            basePremium: insertRow.base_premium,
+            addonPremium: insertRow.addon_premium,
+          });
           const agentDiscount = resolveAgentFundedDiscount({
             requestedRate: clientDiscountRate,
             commissionRate: serverCommissionRate,
@@ -792,8 +793,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.net_premium = serverTotal;
 
         // v2.22.1 — komisi & koin (lihat _shared/agentEarnings.ts):
-        //   komisi = total bruto × tarif produk − diskon rupiah (min. 0),
-        //   koin   = total bruto × tarif koin tier agen ÷ 1.000.
+        //   komisi = premi × tarif produk − diskon rupiah (min. 0),
+        //   koin   = premi × tarif koin tier agen ÷ 1.000.
+        // v2.29.0 — "premi" = premi pokok + perluasan; biaya polis, materai,
+        // biaya aplikasi dan ongkos kirim tidak menambah komisi atau koin.
         // Tidak ada koin per produk dan tidak ada bonus koin di webhook.
         const isAgentSale = caller.spUser.role === 'AGENT';
         let tierCoinRate = 0;
@@ -803,7 +806,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           tierCoinRate = resolveTierCoinRate((tierRows ?? []) as TierCoinRow[], caller.spUser.tier ?? null);
         }
         const earnings = computeAgentEarnings({
-          grossTotal,
+          premiumBase: premiumBase({
+            basePremium: insertRow.base_premium,
+            addonPremium: insertRow.addon_premium,
+          }),
           commissionRate: serverCommissionRate,
           discountAmount: serverDiscount,
           tierCoinRate,

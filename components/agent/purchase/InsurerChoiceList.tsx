@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Sparkle
 import type { SpInsurerProduct } from '../../../services/dbTypes';
 import type { UwEvaluation } from '../../../supabase/functions/_shared/underwriting';
 import type { LoadedBreakdown } from '../../../services/purchaseEligibility';
+import { premiumBase } from '../../../supabase/functions/_shared/agentEarnings';
 import { InsurerLogo, INSURER_BRANDS } from '../../shared/InsurerLogos';
 import { FlowCardSkeleton } from '../../shared/StepFlowShell';
 import { formatIDR } from '../../car-wizard/WizardUI';
@@ -159,8 +160,10 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
           const declined = ev.decision === 'DECLINE';
           const ui = DECISION_UI[ev.decision];
           const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
-          const estCoins = breakdown ? Math.floor(breakdown.total * tierCoinRate / 1000) : null;
-          const estComm = breakdown ? Math.round(breakdown.total * p.base_commission_rate) : null;
+          // v2.29.0 — perkiraan komisi & koin dari premi saja (premi pokok + perluasan).
+          const premBase = breakdown ? premiumBase(breakdown) : 0;
+          const estCoins = breakdown ? Math.floor(premBase * tierCoinRate / 1000) : null;
+          const estComm = breakdown ? Math.round(premBase * p.base_commission_rate) : null;
           const blocking = ev.findings.filter(f => f.severity !== 'INFO');
           const notes = ev.findings.filter(f => f.severity === 'INFO');
           const termsOpen = openTerms === p.id;
