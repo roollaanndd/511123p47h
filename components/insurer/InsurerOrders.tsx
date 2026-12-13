@@ -62,10 +62,10 @@ const canDecideOrder = (o: { status: string; insurer_decision?: string | null })
 
 // Explicit dark mode (matches operator app pattern)
 const SHEET_BG = 'bg-white dark:bg-ds-card';
-const SHEET_TEXT = 'text-gray-900 dark:text-white';
-const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
-const SHEET_BORDER = 'border-gray-200 dark:border-[#262626]';
-const SHEET_INSET = 'bg-gray-50 dark:bg-ds-card2';
+const SHEET_TEXT = 'text-neutral-900 dark:text-white';
+const SHEET_TEXT_MUTED = 'text-neutral-500 dark:text-neutral-400';
+const SHEET_BORDER = 'border-neutral-200 dark:border-neutral-800';
+const SHEET_INSET = 'bg-neutral-50 dark:bg-ds-card2';
 
 const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
@@ -101,6 +101,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   // laporan audit foto — signed URL server-side, TTL 5 menit.
   const [orderDocs, setOrderDocs] = useState<InsurerOrderDocument[]>([]);
   const [orderDocsLoading, setOrderDocsLoading] = useState(false);
+  const [orderDocsError, setOrderDocsError] = useState(false);
+  const [policySignedUrl, setPolicySignedUrl] = useState<string | null>(null);
+  const [docsReloadTick, setDocsReloadTick] = useState(0);
 
   useEffect(() => {
     if (!initialFilter) return;
@@ -145,15 +148,18 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
   // Ambil dokumen pelengkap saat detail order dibuka
   useEffect(() => {
+    setPolicySignedUrl(null);
+    setOrderDocsError(false);
     if (!selectedOrder?.order_number) { setOrderDocs([]); return; }
     let cancelled = false;
     setOrderDocsLoading(true);
     listInsurerOrderDocuments(authToken, selectedOrder.order_number)
-      .then(docs => { if (!cancelled) setOrderDocs(docs); })
-      .catch(e => { if (!cancelled) { console.warn('listInsurerOrderDocuments:', e); setOrderDocs([]); } })
+      .then(res => { if (!cancelled) { setOrderDocs(res.documents); setPolicySignedUrl(res.policySignedUrl); } })
+      // Gagal memuat ≠ tidak ada dokumen: tampilkan pesan + tombol coba lagi.
+      .catch(() => { if (!cancelled) { setOrderDocs([]); setOrderDocsError(true); } })
       .finally(() => { if (!cancelled) setOrderDocsLoading(false); });
     return () => { cancelled = true; };
-  }, [authToken, selectedOrder?.order_number]);
+  }, [authToken, selectedOrder?.order_number, selectedOrder?.policy_document_url, docsReloadTick]);
 
   const filtered = allOrders.filter(o => {
     const matchStatus = activeStatus === 'ALL' || o.status === activeStatus;
@@ -237,7 +243,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   };
 
   const safeVehicleUrl = selectedOrder ? safeExternalUrl(selectedOrder.vehicle_image_url) : null;
-  const safePolicyUrl = selectedOrder ? safeExternalUrl(selectedOrder.policy_document_url) : null;
+  // Bucket polis privat: hanya signed URL dari gateway yang bisa dibuka insurer.
+  const safePolicyUrl = selectedOrder?.policy_document_url ? safeExternalUrl(policySignedUrl) : null;
 
   if (loading) {
     return (
@@ -374,7 +381,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
           >
             {/* Header */}
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
-              <div className="w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-3" />
+              <div className="w-12 h-1 bg-neutral-300 dark:bg-neutral-600 rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between px-5">
                 <h3 className={`text-lg font-black ${SHEET_TEXT}`}>
                   {uploadMode ? 'Upload Polis PDF' : decisionMode ? `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}` : 'Detail Pengajuan'}
@@ -451,7 +458,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     />
                   </div>
                   {submitting ? (
-                    <div className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-100 py-3.5 text-sm font-bold text-slate-600" role="status">
+                    <div className="flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral-100 dark:bg-neutral-900/60 py-3.5 text-sm font-bold text-neutral-600 dark:text-neutral-300" role="status">
                       <Spinner size={18} label="Mengirim" /> Mengirim…
                     </div>
                   ) : decisionMode === 'APPROVED' ? (
@@ -569,6 +576,17 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
                         Memuat dokumen pengajuan…
                       </div>
+                    ) : orderDocsError ? (
+                      <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
+                        <p>Dokumen pengajuan belum bisa dimuat.</p>
+                        <button
+                          type="button"
+                          onClick={() => setDocsReloadTick(n => n + 1)}
+                          className="adm-press mt-2 font-bold text-ds-green dark:text-emerald-400 underline-offset-2 hover:underline"
+                        >
+                          Coba lagi
+                        </button>
+                      </div>
                     ) : orderDocs.length === 0 ? (
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
                         Belum ada dokumen pelengkap terdaftar untuk order ini.
@@ -595,8 +613,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                               onClick={() => safeSignedUrl && setLightboxUrl(safeSignedUrl)}
                               className={`adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
                             >
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-slate-100 dark:bg-slate-900/60'}`}>
-                                <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-slate-500 dark:text-slate-400'} />
+                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}>
+                                <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'} />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>

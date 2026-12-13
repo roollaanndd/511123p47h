@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.28.2 - 2026-12-13
+
+### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
+
+- **Unggah e-polis kini berhasil**: sebelumnya selalu ditolak karena portal Insurer tidak punya sesi Supabase, sedangkan folder polis hanya boleh diisi admin. Sekarang server memberi tautan unggah khusus untuk satu file di folder nomor order (seperti alur master polis B2B). Hanya PDF, hanya order milik insurer itu yang sudah APPROVED/ISSUED, dan server menolak tautan polis yang bukan dari folder order tersebut.
+- **Dokumen pelengkap (STNK, foto survei, laporan audit) tampil lagi**: aksi daftarnya belum terdaftar sebagai aksi token Insurer, jadi selalu gagal dan layar menulis "belum ada dokumen". Kini terdaftar, dan bila gagal dimuat tampil pesan jelas dengan tombol "Coba lagi".
+- **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
+- **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
+- **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
 ## v2.28.1 - 2026-12-13
 
 ### Audit keamanan dan fungsi menyeluruh
