@@ -10,6 +10,17 @@
 - **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
 - Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
 
+## v2.25.1 - 2026-12-14
+
+### Animasi layar PIN dan kode 6 digit
+
+- **Digit muncul halus**: angka atau titik PIN "meletup" kecil ke dalam kotak, kotak yang terisi sedikit terangkat, dan kursor berpindah dengan lembut.
+- **Keypad terasa ditekan**: tombol mengecil dengan efek pegas, riak hijau muncul dari titik jari, dan HP bergetar ringan (angka = getar pendek, hapus = lebih halus). Getar tetap bisa dimatikan lewat pengaturan getar yang sudah ada; iPhone di browser tidak mendukung getar.
+- **Saat memeriksa**: kotak bergelombang pelan selagi PIN atau kode dicek server.
+- **Saat benar**: kotak berubah hijau berurutan, memantul dan berkilau; ikon perisai berganti centang beranimasi dengan getar sukses, lalu portal terbuka.
+- **Transisi langkah**: pindah antara Buat PIN, Ulangi PIN, Lupa PIN dan kode reset kini bergeser halus, titik langkah memanjang lembut.
+- Berlaku di layar PIN agen, kode 6 digit "Cek email", dan login Insurer. Semua animasi dimatikan bila pengguna memilih "kurangi gerakan". Tidak ada perubahan server atau database.
+
 ## v2.25.0 - 2026-12-14
 
 ### Layar PIN dan kode 6 digit, reset kata sandi, pengiriman email

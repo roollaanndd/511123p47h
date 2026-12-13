@@ -146,6 +146,8 @@ const EmailCodeEntry: React.FC<Props> = ({
           disabled={verifying || done || tooManyWrong}
           invalid={!!error}
           errorKey={errorKey}
+          checking={verifying}
+          success={done}
           label={t('6-digit code from the email', 'Kode 6 digit dari email')}
           describedBy={hintId}
           oneTimeCode
