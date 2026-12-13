@@ -594,7 +594,8 @@
   .b2b-mnav, .b2b-mnav__bar, .b2b-mtab, .b2b-mtab__fab, .b2b-mtab__label, .b2b-topbar, .b2b-topbar__title { transition: none !important; }
 }
 .b2b-mnav.nav-push-layer {
-  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              translate 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
 }
 
 /* Open menu sheet sits above the Pathy FAB and toasts (z-60). */

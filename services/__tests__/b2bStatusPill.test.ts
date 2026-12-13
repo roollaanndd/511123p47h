@@ -3,7 +3,7 @@ import { humanizeStatus } from '../../components/b2b/dashboard/ui';
 
 // v2.16.1 — pil status B2B tidak lagi meng-kapital-kan teks lewat CSS, jadi
 // kode status yang belum diterjemahkan harus tetap terbaca (sentence case).
-// v2.29.1 — kode yang dikenal kini diterjemahkan ke Bahasa Indonesia.
+// v2.30.1 — kode yang dikenal kini diterjemahkan ke Bahasa Indonesia.
 describe('humanizeStatus', () => {
   it('translates known status codes to Indonesian', () => {
     expect(humanizeStatus('AWAITING_PAYMENT')).toBe('Menunggu pembayaran');

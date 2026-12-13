@@ -33,7 +33,7 @@ describe('SurePath B2B ↔ ArnasDon/wacrm integration & security', () => {
 
     expect(configToml).toMatch(/\[functions\.wacrm-proxy\]\s+verify_jwt = true/);
     expect(proxySrc).toContain('authClient.auth.getUser()');
-    // v2.29.1: kotak masuk WA bersama tidak boleh dibuka klien korporat
+    // v2.30.1: kotak masuk WA bersama tidak boleh dibuka klien korporat
     // atau staf asuransi yang ditautkan.
     const allowed = proxySrc.match(/const ALLOWED_ROLES = new Set\(\[([^\]]+)\]\)/)?.[1] ?? '';
     expect(allowed).not.toContain("'B2B_CLIENT'");

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.29.1 - 2026-12-13
+## v2.30.1 - 2026-12-13
 
 ### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
 
@@ -26,6 +26,14 @@
 - Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
 - Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
 
+## v2.30.0 - 2026-12-13
+
+### Navigasi bawah: kaca, menyingkir saat menggulir, indikator yang bergeser
+
+- **Menyingkir saat menggulir turun, kembali saat menggulir naik**: di layar HP dan tablet (di bawah 1024 px) navigasi bawah meluncur keluar layar setelah jari menggulir turun sekitar 28 px, dan kembali begitu menggulir naik sedikit, saat sampai di ujung halaman, atau saat pindah menu. Berlaku sama di Nasabah, Operator, Insurer, Marketing, Mitra (`/agapps`) dan B2B lewat satu hook bersama `useAutoHideNav`.
+- **Tidak mengganggu isian dan aksesibilitas**: navigasi tidak menyingkir ketika kolom isian mendapat fokus dan halaman bergulir sendiri, tidak menyingkir saat lembar menu atau pintasan terbuka, dan langsung muncul lagi bila tab dijangkau dengan keyboard. Dengan `prefers-reduced-motion` hanya memudar, tanpa meluncur. Jarak aman bawah (notch) ikut dihitung.
+- **Indikator menu yang bergeser**: di portal Nasabah, Operator, Insurer dan Marketing, kapsul hijau tint dengan garis hijau di atasnya kini bergeser halus ke menu yang dipilih (sebelumnya langsung berpindah), dan ikon memantul kecil saat dipilih. Mitra dan B2B sudah memakai pil bergeser; kini Mitra kembali sebagai pil ringkas saat menggulir naik di tengah halaman, dan penuh lagi di puncak.
+- Gaya: `.nav-autohide` di `styles.css` memakai properti `translate` sehingga tidak bentrok dengan `transform` push drawer.
 ## v2.29.0 - 2026-12-14
 
 ### Komisi, koin dan diskon agen dihitung dari premi saja

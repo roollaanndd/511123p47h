@@ -1087,15 +1087,16 @@
    ikonnya. Dua aturan di atas ditulis untuk varian `raised`, yang anak
    pertamanya adalah batang penanda tipis — di varian `flat` anak pertama itu
    adalah lingkaran ikon, sehingga gradasi jingga penanda tadi mengecat
-   lingkarannya. Keduanya dikembalikan ke token di sini. */
+   lingkarannya. Keduanya dikembalikan ke token di sini. Sejak v2.30.0
+   lingkaran aktif adalah `.sp-nav-indicator` yang meluncur antar tab. */
 .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-current="page"] {
   background: transparent;
 }
-.sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-current="page"] > span:first-child:not(:only-child) {
+.sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-current="page"] .sp-nav-indicator {
   background: var(--ds-primary-tint);
   box-shadow: 0 0 0 2px var(--ds-primary-text), 0 8px 18px -8px rgba(0, 193, 106, .55);
 }
-html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-current="page"] > span:first-child:not(:only-child) {
+html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-current="page"] .sp-nav-indicator {
   background: var(--ds-primary-tint);
   box-shadow: 0 0 0 2px var(--ds-primary-text), 0 8px 18px -8px rgba(0, 224, 122, .4);
 }

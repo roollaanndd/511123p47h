@@ -14,6 +14,8 @@
 //
 // v2.9.32 — pola navigasi seluler (components/shared/nav):
 //   #1 Mengecil saat scroll: rel menu atas melipat, dock jadi pil ikon saja.
+//      v2.30.0: gulir turun menyingkirkan dock ke bawah layar, gulir naik
+//      memunculkannya lagi sebagai pil ringkas (useAutoHideNav).
 //   #2 Pil mengambang: dock berdiri lepas dari tepi layar.
 //   #3 Tumbuh jadi menu: geser dock ke atas, atau ketuk tombol "Semua fitur"
 //      saat dock ringkas — dock memanjang jadi lembar menu.
@@ -37,6 +39,7 @@ import {
   ShortcutMenu,
   matchesQuery,
   useLongPress,
+  useAutoHideNav,
   useScrollChrome,
   useSheetFocus,
   type ShortcutItem,
@@ -309,17 +312,22 @@ export const AgDock: React.FC<{
   indicatorId?: string;
 }> = ({ tabs, activeId, onSelect, lockedIds, lockedHint, shortcuts, menu, labels, indicatorId }) => {
   const reduce = useReducedMotion();
-  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 10 });
+  const { atTop } = useScrollChrome({ topThreshold: 10 });
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: AgDockTab; el: HTMLElement } | null>(null);
+  // v2.30.0: gulir turun → dock menyingkir ke bawah layar; gulir naik → dock
+  // kembali sebagai pil ringkas (+ gelembung "Semua fitur"); di puncak → dock
+  // penuh berlabel. Tidak pernah menyingkir saat lembar menu/pintasan terbuka.
+  const { hidden: autoHidden, reveal } = useAutoHideNav({ enabled: !expanded && !shortcutFor, resetKey: activeId });
   const sheetId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ y: number; x: number; id: number } | null>(null);
   const canExpand = !!menu?.length && !!labels;
   useSheetFocus(expanded && canExpand, sheetRef);
-  const compact = scrolledCompact && !expanded;
+  const compact = !atTop && !expanded;
+  const hidden = autoHidden && !expanded;
 
   // Tutup lembar saat layar berganti dari luar (mis. notifikasi).
   useEffect(() => { setExpanded(false); }, [activeId]);
@@ -360,7 +368,7 @@ export const AgDock: React.FC<{
   };
 
   return (
-    <div className="ag-dock-wrap nav-push-layer" data-compact={compact} data-expanded={expanded}>
+    <div className="ag-dock-wrap nav-push-layer nav-autohide" data-compact={compact} data-expanded={expanded} data-nav-hidden={hidden} onFocus={reveal}>
       <AnimatePresence initial={false}>
         {expanded && canExpand && labels && (
           <>
