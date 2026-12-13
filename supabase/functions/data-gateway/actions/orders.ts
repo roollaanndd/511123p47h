@@ -302,7 +302,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               title: `Order ${newLabel}`,
               body: `Order ${cur.order_number ?? ''} (${cur.client_name ?? ''}) telah ${newLabel}.${params.reviewer_notes ? ` Catatan: ${String(params.reviewer_notes).slice(0, 200)}` : ''}`,
               read: false,
-              metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null },
+              metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null, link: `policy:order:${cur.id}` },
             }).then(() => {}, () => {});
 
             if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
