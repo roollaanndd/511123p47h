@@ -22,7 +22,7 @@ describe('insurer-specific agent quote pricing', () => {
     })).toBe(12);
   });
 
-  it('replaces the OJK admin fee and stamp duty with the insurer fees, then funds the discount from the gross', () => {
+  it('replaces the OJK admin fee and stamp duty with the insurer fees, then funds the discount from the premium only (v2.28.0)', () => {
     const result = calculateInsurerQuotePricing(breakdown, {
       base_commission_rate: 0.2,
       max_discount_rate: 0.15,
@@ -37,8 +37,8 @@ describe('insurer-specific agent quote pricing', () => {
       grossPremium: 5_035_000,
       discountCapRate: 0.15,
       discountRate: 0.15,
-      discountAmount: 755_250,
-      totalPremium: 4_279_750,
+      discountAmount: 750_000,
+      totalPremium: 4_285_000,
     });
   });
 
@@ -93,7 +93,8 @@ describe('insurer-specific agent quote pricing', () => {
     }, 25);
     expect(result.policyCost + result.insurerStampDuty).toBe(55_000);
     expect(result.grossPremium).toBe(5_055_000);
-    expect(result.discountAmount).toBe(1_263_750);
-    expect(result.totalPremium).toBe(3_791_250);
+    // Diskon 25% hanya dari premi Rp 5.000.000; biaya Rp 55.000 tidak didiskon.
+    expect(result.discountAmount).toBe(1_250_000);
+    expect(result.totalPremium).toBe(3_805_000);
   });
 });

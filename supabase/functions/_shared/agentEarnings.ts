@@ -8,13 +8,16 @@
 //      Tidak ada koin per produk asuransi dan tidak ada bonus koin tambahan.
 //   3. Komisi dan koin hanya untuk agen. Peran lain (nasabah, B2B, admin)
 //      tidak mendapat komisi atau koin dari pembeliannya sendiri.
+//   4. (v2.28.0) Komisi, koin dan diskon dari komisi dihitung dari PREMI
+//      saja: premi pokok (termasuk loading underwriting) + perluasan. Biaya
+//      polis, materai, biaya aplikasi dan ongkos kirim tidak ikut dihitung.
 //
 // Modul ini murni (tanpa Deno/DB) supaya bisa diuji di vitest dan dipakai
 // edge function maupun klien.
 
 export interface AgentEarningsInput {
-  /** Total bruto sebelum diskon (premi + perluasan + biaya). */
-  grossTotal: number;
+  /** Dasar komisi = premi pokok + perluasan, tanpa biaya apa pun (lihat premiumBase()). */
+  premiumBase: number;
   /** Tarif komisi agen dari konfigurasi produk asuransi (0..1). */
   commissionRate: number;
   /** Diskon rupiah yang diterima nasabah (dari komisi agen atau kode promo). */
@@ -30,7 +33,7 @@ export interface AgentEarnings {
   commissionBeforeDiscount: number;
   /** Komisi bersih yang diterima agen. */
   commissionAmount: number;
-  /** Tarif efektif = komisi bersih / total bruto (4 desimal). */
+  /** Tarif efektif = komisi bersih / dasar premi (4 desimal). */
   effectiveCommissionRate: number;
   /** Koin SurePath dari tier agen. */
   coinReward: number;
@@ -46,8 +49,17 @@ const rate = (v: unknown): number => {
   return Math.min(n, 1);
 };
 
+/**
+ * Dasar komisi, koin dan diskon agen: premi pokok (sudah termasuk loading
+ * underwriting) + perluasan. Biaya polis, materai, biaya aplikasi dan ongkos
+ * kirim sengaja tidak masuk (keputusan Roland, 13 Des 2026).
+ */
+export function premiumBase(parts: { basePremium?: unknown; addonPremium?: unknown }): number {
+  return money(parts.basePremium) + money(parts.addonPremium);
+}
+
 export function computeAgentEarnings(input: AgentEarningsInput): AgentEarnings {
-  const gross = money(input.grossTotal);
+  const gross = money(input.premiumBase);
   if (!input.isAgent || gross <= 0) {
     return { commissionBeforeDiscount: 0, commissionAmount: 0, effectiveCommissionRate: 0, coinReward: 0 };
   }

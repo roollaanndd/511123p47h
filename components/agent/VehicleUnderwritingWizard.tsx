@@ -37,6 +37,7 @@ import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoi
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
 import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
+import { premiumBase } from '../../supabase/functions/_shared/agentEarnings';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -701,8 +702,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         // The client discount is funded from commission; keep the premium breakdown intact
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
-        const commissionAmount = Math.round(breakdown.total * effectiveCommRate);
-        const coinReward = Math.floor(breakdown.total * tierCoinRate / 1000);
+        // v2.28.0 — komisi & koin dari premi saja (premi pokok + perluasan).
+        const commissionAmount = Math.round(priced.premiumBase * effectiveCommRate);
+        const coinReward = Math.floor(priced.premiumBase * tierCoinRate / 1000);
 
         const uwDecision = selectedEvaluation;
         const vehicleDetailsWithAI = {
@@ -902,16 +904,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
    * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
    * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
    * mengurangi komisi agen.
+   * v2.28.0 — diskon, komisi dan koin dihitung dari premi saja (premi pokok
+   * + perluasan), sama dengan server; biaya tidak ikut.
    */
-  const agentPricing = (breakdown: { total: number }) => {
+  const agentPricing = (breakdown: { total: number; basePremium: number; addonPremium: number }) => {
+    const base = premiumBase(breakdown);
     const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
       ?? productConfig?.base_commission_rate ?? 0.10);
     const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
       ?? productConfig?.max_discount_rate ?? 0;
     const maxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
     const discountRateApplied = Math.min(discountRate, maxDiscount);
-    const discountAmount = Math.round(breakdown.total * discountRateApplied);
+    const discountAmount = Math.round(base * discountRateApplied);
     return {
+      premiumBase: base,
       baseCommRate,
       maxDiscount,
       discountRateApplied,
@@ -1732,8 +1738,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const priced = agentPricing(breakdown);
     const maxDisc = priced.maxDiscount;
     const discountAmt = priced.discountAmount;
-    const commAmt = Math.round(breakdown.total * priced.effectiveCommRate);
-    const coins = Math.floor(breakdown.total * tierCoinRate / 1000);
+    const commAmt = Math.round(priced.premiumBase * priced.effectiveCommRate);
+    const coins = Math.floor(priced.premiumBase * tierCoinRate / 1000);
     const grandTotal = priced.payable;
     const premiumLines = buildPremiumLines({
       sumInsured,

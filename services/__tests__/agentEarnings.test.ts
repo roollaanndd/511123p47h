@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   computeAgentEarnings,
+  premiumBase,
   resolveTierCoinRate,
 } from '../../supabase/functions/_shared/agentEarnings';
 
@@ -17,8 +18,8 @@ const TIERS = [
 
 describe('computeAgentEarnings', () => {
   it('diskon ke nasabah memotong komisi agen rupiah per rupiah', () => {
-    const noDisc = computeAgentEarnings({ grossTotal: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: true });
-    const disc = computeAgentEarnings({ grossTotal: 5_000_000, commissionRate: 0.25, discountAmount: 750_000, tierCoinRate: 0.15, isAgent: true });
+    const noDisc = computeAgentEarnings({ premiumBase: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: true });
+    const disc = computeAgentEarnings({ premiumBase: 5_000_000, commissionRate: 0.25, discountAmount: 750_000, tierCoinRate: 0.15, isAgent: true });
     expect(noDisc.commissionAmount).toBe(1_250_000);
     expect(disc.commissionAmount).toBe(500_000);
     expect(noDisc.commissionAmount - disc.commissionAmount).toBe(750_000);
@@ -26,30 +27,46 @@ describe('computeAgentEarnings', () => {
   });
 
   it('komisi tidak pernah negatif walau diskon melebihi komisi', () => {
-    const r = computeAgentEarnings({ grossTotal: 1_000_000, commissionRate: 0.1, discountAmount: 500_000, tierCoinRate: 0.15, isAgent: true });
+    const r = computeAgentEarnings({ premiumBase: 1_000_000, commissionRate: 0.1, discountAmount: 500_000, tierCoinRate: 0.15, isAgent: true });
     expect(r.commissionAmount).toBe(0);
     expect(r.effectiveCommissionRate).toBe(0);
   });
 
   it('koin hanya dari tarif tier dan tidak ikut turun karena diskon', () => {
-    const a = computeAgentEarnings({ grossTotal: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: true });
-    const b = computeAgentEarnings({ grossTotal: 5_000_000, commissionRate: 0.25, discountAmount: 750_000, tierCoinRate: 0.15, isAgent: true });
+    const a = computeAgentEarnings({ premiumBase: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: true });
+    const b = computeAgentEarnings({ premiumBase: 5_000_000, commissionRate: 0.25, discountAmount: 750_000, tierCoinRate: 0.15, isAgent: true });
     expect(a.coinReward).toBe(750); // 5jt x 15% / Rp1.000
     expect(b.coinReward).toBe(750);
   });
 
   it('bukan agen tidak dapat komisi maupun koin', () => {
-    const r = computeAgentEarnings({ grossTotal: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: false });
+    const r = computeAgentEarnings({ premiumBase: 5_000_000, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: false });
     expect(r).toMatchObject({ commissionAmount: 0, coinReward: 0 });
   });
 
   it('input rusak dijepit ke batas aman', () => {
-    const r = computeAgentEarnings({ grossTotal: -5, commissionRate: 3, discountAmount: -100, tierCoinRate: 9, isAgent: true });
+    const r = computeAgentEarnings({ premiumBase: -5, commissionRate: 3, discountAmount: -100, tierCoinRate: 9, isAgent: true });
     expect(r.commissionAmount).toBe(0);
     expect(r.coinReward).toBe(0);
-    const big = computeAgentEarnings({ grossTotal: 1_000_000, commissionRate: 3, discountAmount: -100, tierCoinRate: 9, isAgent: true });
+    const big = computeAgentEarnings({ premiumBase: 1_000_000, commissionRate: 3, discountAmount: -100, tierCoinRate: 9, isAgent: true });
     expect(big.commissionAmount).toBe(1_000_000);
     expect(big.coinReward).toBe(1_000);
+  });
+});
+
+describe('premiumBase (v2.28.0: komisi dari premi saja)', () => {
+  it('hanya premi pokok + perluasan, tanpa biaya', () => {
+    expect(premiumBase({ basePremium: 5_000_000, addonPremium: 250_000 })).toBe(5_250_000);
+  });
+  it('biaya polis, materai, aplikasi dan kirim tidak menambah komisi atau koin', () => {
+    const base = premiumBase({ basePremium: 5_000_000, addonPremium: 0 });
+    const r = computeAgentEarnings({ premiumBase: base, commissionRate: 0.25, discountAmount: 0, tierCoinRate: 0.15, isAgent: true });
+    expect(r.commissionAmount).toBe(1_250_000);
+    expect(r.coinReward).toBe(750);
+  });
+  it('nilai kosong atau negatif dianggap 0', () => {
+    expect(premiumBase({ basePremium: null, addonPremium: -10 })).toBe(0);
+    expect(premiumBase({ basePremium: '1000000', addonPremium: undefined })).toBe(1_000_000);
   });
 });
 
@@ -70,6 +87,13 @@ describe('resolveTierCoinRate', () => {
 
 describe('sumber koin dan komisi di kode', () => {
   const read = (p: string) => readFileSync(resolve(__dirname, '../../', p), 'utf8');
+
+  it('create_policy_order menghitung komisi, koin dan diskon dari premi saja', () => {
+    const src = read('supabase/functions/data-gateway/actions/orders.ts');
+    expect(src).toMatch(/computeAgentEarnings\(\{\s*premiumBase: premiumBase\(/);
+    expect(src).toMatch(/const discountBasis = premiumBase\(/);
+    expect(src).not.toMatch(/\['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty'\]/);
+  });
 
   it('create_policy_order tidak lagi memakai coin_rate produk', () => {
     const src = read('supabase/functions/data-gateway/actions/orders.ts');
