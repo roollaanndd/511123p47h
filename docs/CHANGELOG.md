@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.30.2 - 2026-12-13
+## v2.30.2 - 2026-12-14
 
 ### Apps Mitra: ikon, gerak dan alamat layar
 
@@ -11,6 +11,13 @@
 - **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
 - **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
 - **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
+### Hapus akun: foto dan dokumen pribadi ikut terhapus
+
+- **Berkasnya kini benar-benar dihapus**: sejak v2.28.0 persetujuan hapus akun baru mengosongkan tautan foto; berkasnya masih tersimpan, padahal halaman `/hapus-akun` menjanjikan foto dan dokumen ikut dihapus. Sekarang saat admin menyetujui, server menghapus foto profil, foto KTP mitra dan dokumen KYC milik akun itu dari penyimpanan (Supabase Storage dan Cloudflare R2), lalu baru menganonimkan profilnya.
+- **Aman diulang**: bila penghapusan berkas gagal, akun belum diproses, admin melihat pesan "Foto dan dokumen pengguna belum bisa dihapus" dan bisa mencoba lagi.
+- Hanya folder milik akun itu yang disentuh. Dokumen order, polis dan klaim tetap disimpan sebagai catatan transaksi.
+- Tidak ada tabel atau kolom database baru.
 
 ## v2.30.1 - 2026-12-13
 
