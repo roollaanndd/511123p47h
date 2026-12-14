@@ -323,11 +323,15 @@ export async function fetchChatCompletion(
     !res.ok &&
     cfg.provider === 'groq' &&
     !hasImages &&
-    (res.status === 404 || res.status === 400) &&
     model !== GROQ_FALLBACK_TEXT_MODEL
   ) {
-    const errBody = await res.clone().text().catch(() => '');
-    if (/model_not_found|decommissioned|does not exist|not found|access/i.test(errBody)) {
+    const isRateOrCapacity = res.status === 429 || res.status === 503;
+    const isMissingModel =
+      (res.status === 404 || res.status === 400) &&
+      /model_not_found|decommissioned|does not exist|not found|access/i.test(
+        await res.clone().text().catch(() => ''),
+      );
+    if (isRateOrCapacity || isMissingModel) {
       const retry = buildChatCompletionBody(cfg, { ...params, model: GROQ_FALLBACK_TEXT_MODEL });
       const retrySignal =
         typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
