@@ -120,15 +120,15 @@ const PinKeypad: React.FC<Props> = ({
       aria-label="Papan angka"
     >
       {KEYS.map(({ k, letters }) => (
-        <KeyButton key={k} variant="digit" surface={surface} disabled={disabled} onPress={() => digit(k)}>
+        <KeyButton key={k} label={k} variant="digit" surface={surface} disabled={disabled} onPress={() => digit(k)}>
           <span className={frosted ? 'text-[1.75rem] font-semibold tracking-tight tabular-nums' : ''}>{k}</span>
           {frosted && letters && (
-            <span className="mt-1 text-2xs font-bold tracking-[0.18em] text-ds-ink3/70">{letters}</span>
+            <span aria-hidden="true" className="mt-1 text-2xs font-bold tracking-[0.18em] text-ds-ink3/70">{letters}</span>
           )}
         </KeyButton>
       ))}
       <div className="flex items-center justify-center">{extra}</div>
-      <KeyButton variant="digit" surface={surface} disabled={disabled} onPress={() => digit('0')}>
+      <KeyButton label="0" variant="digit" surface={surface} disabled={disabled} onPress={() => digit('0')}>
         <span className={frosted ? 'text-[1.75rem] font-semibold tracking-tight tabular-nums' : ''}>0</span>
       </KeyButton>
       <KeyButton variant="ghost" surface={surface} label="Hapus satu angka" disabled={disabled} onPress={back}>
