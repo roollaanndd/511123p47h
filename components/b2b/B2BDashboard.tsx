@@ -24,6 +24,7 @@ import {
   type B2BColumn, type B2BPillTone,
   humanizeStatus,
 } from './dashboard/ui';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
   client: { company_name?: string; name?: string; role?: string };
@@ -233,6 +234,33 @@ const B2BDashboard: React.FC<Props> = ({
           <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
             <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
           </button>
+          <PolicyReportExportMenu
+            getSpec={() => ({
+              filenameBase: 'SurePath-Portofolio-Polis-B2B',
+              title: `Laporan Polis Armada — ${companyName}`,
+              subtitle: `Total ${bulkBatches.length} batch / order korporat`,
+              sheetName: 'Portofolio Polis',
+              summary: [
+                { label: 'Total Batch / Order', value: String(bulkBatches.length) },
+                { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter(b => b.status === 'ISSUED').length) },
+                { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
+                { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
+              ],
+              columns: [
+                { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
+                { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
+                { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
+                { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
+                { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
+                { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
+                { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
+              ],
+              rows: bulkBatches,
+            })}
+            label={t('Download Report', 'Unduh Laporan')}
+            variant="compact"
+            disabled={bulkBatches.length === 0}
+          />
           <details className="relative">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
               {t('More', 'Lainnya')} <ChevronDown size={14} strokeWidth={2.2} aria-hidden />

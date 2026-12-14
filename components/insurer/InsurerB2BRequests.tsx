@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, CalendarClock, CheckCircle2, Info, Loader2, RefreshCw, Send, ShieldCheck, XCircle } from 'lucide-react';
-import { useToast } from '../ui';
+import { SkeletonCard, useToast } from '../ui';
 import {
   listInsurerB2BSubmissions,
   submitInsurerB2BDecision,
@@ -37,23 +37,26 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setLoadError(false);
     try {
       setItems(await listInsurerB2BSubmissions(authToken));
     } catch (error) {
       console.error('Insurer B2B queue load failed:', error);
-      setLoadError(true);
+      if (!silent) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [authToken]);
 
-  useEffect(() => { void load(); }, [load, refreshTick]);
+  useEffect(() => { void load(false); }, [load, refreshTick]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => { void load(); }, 30000);
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void load(true);
+    }, 60000);
     return () => window.clearInterval(timer);
   }, [load]);
 
@@ -149,7 +152,8 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
         </section>
       ) : loading ? (
         <div className="grid gap-3 md:grid-cols-2">
-          {[1, 2].map(n => <div key={n} className="h-32 rounded-2xl bg-ds-card2 animate-pulse" />)}
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : items.length === 0 ? (
         <section className="rounded-[1.5rem] border border-dashed border-ds-border p-10 text-center">

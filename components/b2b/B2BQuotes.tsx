@@ -93,24 +93,33 @@ const B2BQuotes: React.FC<Props> = ({
   const [downloading, setDownloading] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
 
-  const load = async () => {
+  const silentNextRef = React.useRef(false);
+  const load = async (silent = false) => {
     if (!allClients && !clientId) return;
-    setLoading(true); setLoadError(false);
+    if (!silent) setLoading(true);
+    setLoadError(false);
     try {
       const data = allClients ? await getAllB2BQuotes() : await getB2BQuotes(clientId);
       setQuotes(data);
     } catch (err) {
       console.error('Unable to load B2B quotes:', err);
-      setLoadError(true);
+      if (!silent) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
-  useEffect(() => { void load(); }, [clientId, allClients, reloadKey]);
+  useEffect(() => {
+    const silent = silentNextRef.current;
+    silentNextRef.current = false;
+    void load(silent);
+  }, [clientId, allClients, reloadKey]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setReloadKey(k => k + 1);
+      if (document.visibilityState === 'visible') {
+        silentNextRef.current = true;
+        setReloadKey(k => k + 1);
+      }
     }, 30000);
     return () => window.clearInterval(timer);
   }, []);

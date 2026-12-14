@@ -4,12 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { LogOut, Moon, Sun, Download, Shield, Smartphone, Info, ChevronRight, AlertTriangle, Mail, Phone, User } from 'lucide-react';
 import { Language } from '../../types';
 import { SectionLabel } from '../shared/cards';
-import { useToast, useConfirmDialog } from '../ui';
+import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
 import { useT } from '../../src/i18n';
 import { APP_VERSION } from '../../src/version';
 import { getInsurerDashboard, insurerLogout, type InsurerProfile as InsurerProfileData } from '../../services/insurerService';
 import ModuleIcon from '../shared/ModuleIcon';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
+import InsurerFaqSection from './InsurerFaqSection';
 
 interface Props {
   authToken: string;
@@ -28,9 +29,13 @@ function usePwaInstall() {
   );
   useEffect(() => {
     const handler = (e: any) => { e.preventDefault(); setInstallEvent(e); };
+    const onInstalled = () => { setInstallEvent(null); setIsStandalone(true); };
     window.addEventListener('beforeinstallprompt', handler);
-    window.addEventListener('appinstalled', () => { setInstallEvent(null); setIsStandalone(true); });
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
   const promptInstall = async () => {
     if (!installEvent) return { ok: false, reason: 'not-available' };
@@ -49,11 +54,20 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
   const { canInstall, isStandalone, promptInstall } = usePwaInstall();
   const [profile, setProfile] = useState<InsurerProfileData | null>(null);
   const [tokenExpiry, setTokenExpiry] = useState<string | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    setLoadingProfile(true);
     getInsurerDashboard(authToken)
-      .then(d => { setProfile(d.insurer); setTokenExpiry(d.token_expires_at ?? null); })
-      .catch(e => toast.error(`Gagal memuat profil: ${e.message}`));
+      .then(d => {
+        if (!active) return;
+        setProfile(d.insurer);
+        setTokenExpiry(d.token_expires_at ?? null);
+      })
+      .catch(e => { if (active) toast.error(`Gagal memuat profil: ${e.message}`); })
+      .finally(() => { if (active) setLoadingProfile(false); });
+    return () => { active = false; };
   }, [authToken, toast]);
 
   const handleInstall = async () => {
@@ -65,7 +79,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
   const handleLogout = async () => {
     const ok = await confirm({
       title: t('Exit Insurer Portal', 'Keluar dari Insurer Portal'),
-      description: 'Anda akan keluar dari sesi insurer. Token disimpan di browser dan bisa dipakai lagi selama belum kedaluwarsa.',
+      description: 'Sesi aktif Anda akan diakhiri dan token akses langsung dicabut di server. Anda perlu masuk kembali dengan OTP atau tautan baru untuk mengakses portal.',
       confirmLabel: 'Keluar',
       variant: 'danger',
     });
@@ -78,6 +92,16 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
     sessionStorage.removeItem('SUREPATH_INSURER_NAME');
     onLogout();
   };
+
+  if (loadingProfile && !profile) {
+    return (
+      <div className="px-5 pt-5 space-y-4 pb-4">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
+  }
 
   return (
     <div className="px-5 pt-5 space-y-6 pb-4">
@@ -202,6 +226,9 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
           </div>
         </div>
       </div>
+
+      {/* Panduan & FAQ Insurer */}
+      <InsurerFaqSection />
 
       {/* Info */}
       <div>

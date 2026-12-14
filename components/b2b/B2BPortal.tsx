@@ -14,7 +14,7 @@ import {
   LayoutDashboard, Plus, User, MessageSquare, ShieldCheck, CalendarDays, History,
   Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
   RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator,
-  Car, Upload, FilePlus, Inbox, FileText,
+  Car, Upload, FilePlus, Inbox, FileText, HelpCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
@@ -61,6 +61,7 @@ const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
 const B2BAnalytics      = lazy(() => import('./B2BAnalytics'));
 const B2BDocuments      = lazy(() => import('./B2BDocuments'));
+const B2BFaq            = lazy(() => import('./B2BFaq'));
 // WA CRM (B2BWaCrm.tsx) sengaja tidak dipasang lagi: menu itu membuka inbox
 // WhatsApp bersama SurePath ke setiap klien B2B (audit B2B). Alamat lama
 // /b2bapps/wacrm tidak dikenal b2bRoutes dan jatuh ke Dashboard.
@@ -79,7 +80,7 @@ type Section =
   | 'submissions' | 'batches'
   | 'quotes'
   | 'workshops'
-  | 'payments' | 'audit' | 'analytics' | 'documents'
+  | 'payments' | 'audit' | 'analytics' | 'documents' | 'faq'
   | 'profile';
 
 const IDLE_WARN_MS = 25 * 60 * 1000;   // 25 min inactivity → show security warning
@@ -316,6 +317,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Operations', 'Operasional') },
     { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Operations', 'Operasional') },
     { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList, groupLabel: t('Account', 'Akun') },
+    { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: HelpCircle, groupLabel: t('Account', 'Akun') },
     { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: User, groupLabel: t('Account', 'Akun') },
   ], [pendingRequests, pendingQuotes, actionBatches, lang]);
 
@@ -374,24 +376,27 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   const breadcrumb = useMemo((): string[] => {
     const root = t('Portal B2B', 'Portal B2B');
-    const crCreate = t('Create', 'Buat');
-    const crMonitor = t('Activity', 'Riwayat');
+    const crOverview = t('Overview', 'Ikhtisar');
+    const crCreate = t('Create', 'Aksi');
+    const crOps = t('Operations', 'Operasional');
+    const crAccount = t('Account', 'Akun');
     switch (activeId) {
-      case 'dashboard':   return [root, t('Dashboard', 'Dashboard')];
-      case 'fleet':       return [root, t('Fleet Calendar', 'Kalender Armada')];
-      case 'workshops':   return [root, crMonitor, t('Workshop directory', 'Direktori Bengkel')];
+      case 'dashboard':   return [root, crOverview, t('Dashboard', 'Dashboard')];
+      case 'fleet':       return [root, crOverview, t('Fleet Calendar', 'Kalender Armada')];
+      case 'analytics':   return [root, crOverview, t('Analytics', 'Analitik')];
       case 'new-quote':   return [root, crCreate, t('Calculator & Quote', 'Kalkulator & Penawaran')];
       case 'new-unit':    return [root, crCreate, t('Unit Order', 'Order Unit')];
       case 'new-single':  return [root, crCreate, t('Other Request', 'Pengajuan Lain')];
       case 'new-bulk':    return [root, crCreate, t('Bulk Import', 'Impor Massal')];
-      case 'submissions': return [root, crMonitor, t('Requests', 'Pengajuan')];
-      case 'batches':     return [root, crMonitor, t('Orders & Batches', 'Order Unit & Batch')];
-      case 'quotes':      return [root, crMonitor, t('Quotes', 'Penawaran')];
-      case 'payments':    return [root, crMonitor, t('Payments', 'Pembayaran')];
-      case 'documents':   return [root, crMonitor, t('Documents', 'Dokumen')];
-      case 'analytics':   return [root, crMonitor, t('Analytics', 'Analitik')];
-      case 'audit':       return [root, crMonitor, t('Activity Log', 'Riwayat Aktivitas')];
-      case 'profile':     return [root, t('Profile & Security', 'Profil & Keamanan')];
+      case 'submissions': return [root, crOps, t('Requests', 'Pengajuan')];
+      case 'batches':     return [root, crOps, t('Orders & Batches', 'Order Unit & Batch')];
+      case 'quotes':      return [root, crOps, t('Quotes', 'Penawaran')];
+      case 'payments':    return [root, crOps, t('Payments', 'Pembayaran')];
+      case 'documents':   return [root, crOps, t('Documents', 'Dokumen')];
+      case 'workshops':   return [root, crOps, t('Workshop directory', 'Direktori Bengkel')];
+      case 'audit':       return [root, crAccount, t('Activity Log', 'Riwayat Aktivitas')];
+      case 'faq':         return [root, crAccount, t('Help & FAQ', 'Bantuan & FAQ')];
+      case 'profile':     return [root, crAccount, t('Profile & Security', 'Profil & Keamanan')];
     }
     return [root];
   }, [activeId, lang]);
@@ -712,6 +717,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         return (
           <Suspense fallback={<B2BPageSkeleton variant="list" />}>
             <B2BAuditLog lang={lang} />
+          </Suspense>
+        );
+      case 'faq':
+        return (
+          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
+            <B2BFaq lang={lang} onNavigate={handleSelect} />
           </Suspense>
         );
       case 'profile':

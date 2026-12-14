@@ -64,17 +64,17 @@ interface AdminDashboardProps {
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   SUBMITTED:    { label: 'Diajukan',     className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20' },
-  UNDER_REVIEW: { label: 'Ditinjau',     className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20' },
+  UNDER_REVIEW: { label: 'Ditinjau',     className: 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/20' },
   APPROVED:     { label: 'Disetujui',    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' },
   ISSUED:       { label: 'Terbit',       className: 'bg-emerald-600/10 text-emerald-700 border-emerald-600/20' },
   REJECTED:     { label: 'Ditolak',      className: 'bg-rose-500/10 text-rose-700 dark:text-rose-200 border-rose-500/20' },
-  CANCELLED:    { label: 'Dibatalkan',   className: 'bg-slate-500/10 text-slate-500 border-slate-500/20' },
+  CANCELLED:    { label: 'Dibatalkan',   className: 'bg-neutral-500/10 text-neutral-600 border-neutral-500/20' },
 };
 
 const TASK_META: Record<DashboardTask['kind'], { iconId: string; className: string; label: string }> = {
   order:      { iconId: 'policy_orders', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300',   label: 'Polis' },
   claim:      { iconId: 'claims_admin', className: 'bg-rose-500/10 text-rose-700 dark:text-rose-200',     label: 'Klaim' },
-  withdrawal: { iconId: 'withdrawals', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',     label: 'Penarikan' },
+  withdrawal: { iconId: 'withdrawals', className: 'bg-teal-500/10 text-teal-800 dark:text-teal-300',     label: 'Penarikan' },
   tier:       { iconId: 'tier_promo', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', label: 'Tier' },
 };
 
@@ -227,12 +227,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const renewalByDay = new Map(model.renewals.map(r => [r.day, r.count]));
 
   const deltaBadge = (value: number | null) => {
-    if (value === null) return <span className="text-2xs font-bold text-white/60">—</span>;
+    if (value === null) return <span className="text-2xs font-bold text-neutral-400">—</span>;
     const good = value >= 0;
     const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight;
     return (
-      <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-2xs font-black ${
-        good ? 'bg-emerald-400/20 text-emerald-100' : 'bg-rose-400/25 text-rose-100'
+      <span className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-2xs font-semibold ${
+        good
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          : 'border-rose-200 bg-rose-50 text-rose-800'
       }`}>
         <Icon size={11} /> {Math.abs(value)}%
       </span>
@@ -432,31 +434,41 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Sparkline tren 6 bulan — recharts, data sama dengan model.months */}
           <div className="flex w-full flex-col gap-2 lg:w-[280px]">
-            <div className="flex items-center justify-between text-2xs font-bold uppercase tracking-widest text-white/60">
+            <div className="flex items-center justify-between text-2xs font-semibold text-neutral-600">
               <span>Tren premi 6 bulan</span>
-              <ModuleIcon id="analytics" size={22} />
+              <div className="flex items-center gap-1.5">
+                <img
+                  src="/art/agent/hero-policy.svg"
+                  alt=""
+                  aria-hidden="true"
+                  width={26}
+                  height={26}
+                  className="pointer-events-none select-none opacity-90"
+                />
+                <ModuleIcon id="analytics" size={20} />
+              </div>
             </div>
             <div className="h-16 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={model.months} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="heroSparkline" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#E3EF26" stopOpacity={0.55} />
-                      <stop offset="100%" stopColor="#E3EF26" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#187038" stopOpacity={0.32} />
+                      <stop offset="100%" stopColor="#8DC63F" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <Area
                     type="monotone"
                     dataKey="premium"
-                    stroke="#E3EF26"
-                    strokeWidth={2}
+                    stroke="#187038"
+                    strokeWidth={2.2}
                     fill="url(#heroSparkline)"
                     isAnimationActive
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex items-center justify-between text-2xs font-semibold text-white/50">
+            <div className="flex items-center justify-between text-2xs font-semibold text-neutral-500">
               <span>{model.months[0]?.label}</span>
               <span>{model.months[model.months.length - 1]?.label}</span>
             </div>

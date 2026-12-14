@@ -6,7 +6,7 @@ import '../../src/styles/admin-craft.css';
 import '../../src/styles/admin-v4.css';
 import '../../src/styles/dash-terrace.css';
 import { IconStyleProvider } from '../shared/iconStyle';
-import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
+import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert, ChevronDown } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 import InsurerAppShortcut from './InsurerAppShortcut';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
@@ -107,7 +107,7 @@ const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
   account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
-  payments: 'Pembayaran premi via Xendit.',
+  payments: 'Pembayaran premi via DOKU.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
   approvals: 'Antrean pengajuan yang menunggu keputusan.',
@@ -131,8 +131,10 @@ const TAB_SUBTITLE: Record<string, string> = {
   financial: 'Kesehatan keuangan dan laporan periode platform.',
   vehicle_pricelist: 'Database harga kendaraan.',
   website_editor: 'Kelola konten website publik.',
+  contact_leads: 'Pesan masuk dan prospek dari formulir kontak website publik.',
   ai_admin: 'Asisten AI untuk tugas administratif.',
   ai_finance: 'Asisten AI untuk analisis keuangan.',
+  pathy_ai: 'Konfigurasi dan uji asisten Pathy AI.',
   ops_console: 'Konsol operasional harian lintas tim.',
   portal_icons: 'Kelola ikon ilustratif seluruh portal.',
   pathy_logs: 'Transkrip percakapan asisten Pathy.',
@@ -238,6 +240,23 @@ const AdminPortal = ({
   const sidebarScrollTop = useRef(0);
   const setSidebarNavRef = useCallback((node: HTMLElement | null) => {
     if (node) node.scrollTop = sidebarScrollTop.current;
+  }, []);
+  // Collapsible sidebar groups: keeps the 6-group / 19-section hierarchy tidy
+  // while always auto-expanding the group containing the active tab.
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = sessionStorage.getItem('sp_admin_collapsed_groups');
+      return raw ? JSON.parse(raw) : { catalog: true, platform: true };
+    } catch {
+      return { catalog: true, platform: true };
+    }
+  });
+  const toggleGroup = useCallback((groupId: string) => {
+    setCollapsedGroups(prev => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try { sessionStorage.setItem('sp_admin_collapsed_groups', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
   }, []);
   // The CMS content area is its own scroll container, so switching views has to
   // return it to the top explicitly — otherwise a view opened from halfway down
@@ -680,27 +699,59 @@ const AdminPortal = ({
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar pr-0.5"
         aria-label="Menu admin"
       >
-        {visibleNav.map(({ group, sections }, groupIndex) => (
-          <div key={group.id} className="sp-nav-group">
-            {isRail ? (
-              groupIndex > 0 ? <div className="mx-auto my-2 h-px w-6 bg-neutral-200" /> : null
-            ) : (
-              <p className={`adm4-group-label ${groupIndex === 0 ? 'mt-1' : 'mt-5'}`}>{group.label}</p>
-            )}
-            <div className="space-y-px">
-              {sections.map(section => (
-                <AdminSectionNavButton
-                  key={section.id}
-                  section={section}
-                  badge={navBadgeForSection(section.children)}
-                  active={section.children.includes(activeTab)}
-                  isRail={isRail}
-                  link={menuLink(section.children[0], () => setMobileOpen(false))}
-                />
-              ))}
+        {visibleNav.map(({ group, sections }, groupIndex) => {
+          const hasActive = sections.some(s => s.children.includes(activeTab));
+          const groupBadge = sections.reduce((sum, s) => sum + (navBadgeForSection(s.children) ?? 0), 0);
+          const isCollapsed = !isRail && !hasActive && Boolean(collapsedGroups[group.id]);
+          return (
+            <div key={group.id} className="sp-nav-group">
+              {isRail ? (
+                groupIndex > 0 ? <div className="mx-auto my-2 h-px w-6 bg-neutral-200" /> : null
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleGroup(group.id)}
+                  className={`adm4-group-toggle ${groupIndex === 0 ? 'mt-1' : 'mt-3.5'}`}
+                >
+                  <span className="truncate">{group.label}</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    {isCollapsed && groupBadge > 0 && (
+                      <span className="adm4-count">{groupBadge > 99 ? '99+' : groupBadge}</span>
+                    )}
+                    <ChevronDown
+                      size={13}
+                      strokeWidth={2}
+                      className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90 opacity-60' : 'opacity-80'}`}
+                    />
+                  </span>
+                </button>
+              )}
+              <AnimatePresence initial={false}>
+                {!isCollapsed && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden space-y-px"
+                  >
+                    {sections.map(section => (
+                      <AdminSectionNavButton
+                        key={section.id}
+                        section={section}
+                        badge={navBadgeForSection(section.children)}
+                        active={section.children.includes(activeTab)}
+                        isRail={isRail}
+                        link={menuLink(section.children[0], () => setMobileOpen(false))}
+                      />
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* v2.18.4 — Master Admin bisa membuka dashboard Insurer App. */}
@@ -713,7 +764,7 @@ const AdminPortal = ({
       {/* Akun: satu baris, keluar sebagai ikon. */}
       <div className={`adm4-account ${isRail ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2.5'}`}>
         <div className="adm4-avatar" title={currentUser?.email ?? formatRole(userRole)}>
-          {(currentUser?.name ?? currentUser?.email ?? userRole)[0].toUpperCase()}
+          {(currentUser?.name?.trim() || currentUser?.email?.trim() || userRole || 'A')[0].toUpperCase()}
         </div>
         {!isRail && (
           <div className="min-w-0 flex-1">

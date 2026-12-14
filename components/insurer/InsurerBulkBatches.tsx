@@ -11,7 +11,7 @@
 // otherwise reject outright for a caller with no auth.uid() at all.
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Upload, Loader2, CheckCircle2, AlertTriangle, Download, Building2 } from 'lucide-react';
-import { useToast } from '../ui';
+import { SkeletonCard, useToast } from '../ui';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
@@ -79,7 +79,13 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-16"><Loader2 size={28} className="animate-spin text-ds-ink3" /></div>;
+    return (
+      <div className="py-2 space-y-3">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
   }
 
   if (batches.length === 0) {

@@ -14,7 +14,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
 import { EmptyState } from '../ui/EmptyState';
 import {
-  B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BGlass, B2BKpi, B2BKpiSkeleton, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
@@ -102,44 +102,48 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
-        <B2BKpi
-          label={t('Total paid', 'Total lunas')}
-          value={totalPaid}
-          hint={t(`${paidCount} invoice(s)`, `${paidCount} invoice`)}
-          tone="success"
-          icon={CheckCircle2}
-          format={formatIDR}
-        />
-        <B2BKpi
-          label={t('Pending', 'Menunggu bayar')}
-          value={totalPending}
-          hint={t(`${pendingCount} invoice(s)`, `${pendingCount} invoice`)}
-          tone={pendingCount > 0 ? 'warn' : 'default'}
-          icon={Clock}
-          format={formatIDR}
-        />
-        <B2BKpi
-          label={t('Transactions', 'Transaksi')}
-          value={rows.length}
-          hint={t('all time', 'sepanjang waktu')}
-          tone="default"
-          icon={Banknote}
-        />
-        <B2BKpi
-          label={t('This month', 'Bulan ini')}
-          value={rows.filter(r => {
-            if (r.status !== 'PAID' || !r.paid_at) return false;
-            const d = new Date(r.paid_at);
-            const now = new Date();
-            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-          }).reduce((s, r) => s + (r.paid_amount ?? 0), 0)}
-          hint={t('paid this month', 'lunas bulan ini')}
-          tone="accent"
-          icon={Banknote}
-          format={formatIDR}
-        />
-      </div>
+      {loading && rows.length === 0 ? (
+        <B2BKpiSkeleton />
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
+          <B2BKpi
+            label={t('Total paid', 'Total lunas')}
+            value={totalPaid}
+            hint={t(`${paidCount} invoice(s)`, `${paidCount} invoice`)}
+            tone="success"
+            icon={CheckCircle2}
+            format={formatIDR}
+          />
+          <B2BKpi
+            label={t('Pending', 'Menunggu bayar')}
+            value={totalPending}
+            hint={t(`${pendingCount} invoice(s)`, `${pendingCount} invoice`)}
+            tone={pendingCount > 0 ? 'warn' : 'default'}
+            icon={Clock}
+            format={formatIDR}
+          />
+          <B2BKpi
+            label={t('Transactions', 'Transaksi')}
+            value={rows.length}
+            hint={t('all time', 'sepanjang waktu')}
+            tone="default"
+            icon={Banknote}
+          />
+          <B2BKpi
+            label={t('This month', 'Bulan ini')}
+            value={rows.filter(r => {
+              if (r.status !== 'PAID' || !r.paid_at) return false;
+              const d = new Date(r.paid_at);
+              const now = new Date();
+              return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            }).reduce((s, r) => s + (r.paid_amount ?? 0), 0)}
+            hint={t('paid this month', 'lunas bulan ini')}
+            tone="accent"
+            icon={Banknote}
+            format={formatIDR}
+          />
+        </div>
+      )}
 
       {/* Filter + list */}
       <B2BGlass className="p-5">

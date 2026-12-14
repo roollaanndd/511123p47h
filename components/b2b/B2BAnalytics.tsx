@@ -8,7 +8,7 @@ import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
-import { B2BGlass, B2BKpi, B2BKpiSkeleton, B2BSectionHeader, B2BButton } from './dashboard/ui';
+import { B2BGlass, B2BKpi, B2BKpiSkeleton, B2BSectionHeader, B2BButton, humanizeStatus } from './dashboard/ui';
 
 interface Props {
   submissions: SpB2BSubmission[];
@@ -375,7 +375,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
               {Object.entries(stats.statusCounts).sort((a, b) => b[1] - a[1]).map(([status, count]) => (
                 <HBar
                   key={status}
-                  label={status}
+                  label={humanizeStatus(status)}
                   value={count}
                   max={statusMax}
                   color={STATUS_TONE[status] ?? '#737373'}
