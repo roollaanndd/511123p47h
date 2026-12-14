@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowLeft, KeyRound, Loader2, LogOut, MailCheck, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, KeyRound, Loader2, Lock, LogOut, MailCheck, ShieldCheck, Unlock } from 'lucide-react';
 import {
   AgentPinError, PIN_LENGTH, cachePinConfigured, requestPinReset,
   resetAgentPin, setAgentPin, verifyAgentPin,
@@ -245,24 +245,58 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   const savedPin = effectiveMode === 'setup' || phase === 'confirmNew';
 
   return (
-    <div
-      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-8 bg-[var(--spc-canvas)] transition-colors overflow-y-auto"
-      style={{ paddingTop: 'max(2rem, env(safe-area-inset-top))', paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
+    <motion.div
+      animate={success && !reduce ? { y: -24, opacity: 0, scale: 1.02 } : { y: 0, opacity: 1, scale: 1 }}
+      transition={success ? { duration: 0.34, delay: 0.38, ease: [0.22, 1, 0.36, 1] } : { duration: 0.2 }}
+      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-6 bg-[var(--spc-canvas)] transition-colors overflow-y-auto"
+      style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
     >
+      {/* Ambient vibrance orbs behind frosted glass veil (SurePath emerald + leaf + warm amber, zero blue) */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+        <motion.span
+          animate={reduce ? undefined : { x: [0, 26, -14, 0], y: [0, -18, 22, 0], scale: [1, 1.08, 0.96, 1] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-brand-500/25 dark:bg-brand-500/20 blur-3xl"
+        />
+        <motion.span
+          animate={reduce ? undefined : { x: [0, -24, 18, 0], y: [0, 20, -16, 0], scale: [1, 0.94, 1.1, 1] }}
+          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-24 -right-20 h-96 w-96 rounded-full bg-emerald-400/25 dark:bg-emerald-500/15 blur-3xl"
+        />
+        <motion.span
+          animate={reduce ? undefined : { x: [0, 16, -20, 0], y: [0, 14, -14, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute top-1/3 right-1/4 h-56 w-56 rounded-full bg-amber-400/20 dark:bg-amber-500/10 blur-3xl"
+        />
+        <div className="absolute inset-0 backdrop-blur-3xl bg-white/45 dark:bg-neutral-950/65" />
+      </div>
+
       <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.98 }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
         animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-        transition={reduce ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-sm"
+        transition={reduce ? { duration: 0 } : { duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 w-full max-w-sm"
       >
-        <div className="text-center mb-5">
+        {/* Visible security status pill */}
+        <div className="flex justify-center mb-4">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 dark:border-white/15 bg-white/60 dark:bg-white/10 backdrop-blur-xl px-3 py-1 text-2xs font-semibold text-ds-ink3 shadow-xs">
+            {success ? (
+              <Unlock size={11} className="text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Lock size={11} className="text-brand-700 dark:text-brand-400" />
+            )}
+            <span>{success ? 'Akses terbuka' : 'Terenkripsi · Kunci Sesi'}</span>
+          </span>
+        </div>
+
+        <div className="text-center mb-4">
           <motion.div
             animate={success && !reduce ? { scale: [1, 1.12, 1] } : { scale: 1 }}
             transition={{ duration: 0.4 }}
-            className={`w-16 h-16 mx-auto rounded-[22px] flex items-center justify-center mb-4 shadow-[0_12px_30px_rgba(18,22,28,0.12)] ring-1 transition-colors duration-300 ${
+            className={`w-16 h-16 mx-auto rounded-[22px] flex items-center justify-center mb-3.5 shadow-[0_14px_34px_-12px_rgba(18,22,28,0.28)] ring-1 transition-colors duration-300 ${
               success
-                ? 'bg-emerald-500 text-white ring-emerald-500/30'
-                : 'bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-brand-900/10 dark:from-brand-400 dark:to-brand-600'
+                ? 'bg-emerald-500 text-white ring-emerald-400/40'
+                : 'bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-white/40 dark:from-brand-400 dark:to-brand-600'
             }`}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -293,13 +327,13 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               <h1 className="text-xl font-bold tracking-tight text-ds-ink">
                 {success ? (savedPin ? 'PIN tersimpan' : 'PIN benar') : copy.title}
               </h1>
-              <p className="text-xs text-ds-ink3 mt-1.5 leading-relaxed">
+              <p className="text-xs text-ds-ink3 mt-1 leading-relaxed">
                 {success ? 'Membuka portal agen…' : copy.subtitle}
               </p>
             </motion.div>
           </AnimatePresence>
           {(name || email) && (
-            <p className="text-2xs font-bold text-brand-700 dark:text-brand-300 mt-3 truncate">{name || email}</p>
+            <p className="text-2xs font-bold text-brand-700 dark:text-brand-300 mt-2.5 truncate">{name || email}</p>
           )}
           {stepDots.length > 0 && (
             <div className="flex justify-center gap-1.5 mt-3" aria-hidden>
@@ -315,9 +349,9 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           )}
         </div>
 
-        <div className="sp-glass rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="rounded-[28px] border border-white/75 dark:border-white/15 bg-white/55 dark:bg-neutral-900/55 backdrop-blur-2xl shadow-[0_24px_60px_-24px_rgba(18,22,28,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] p-5 sm:p-6 space-y-4">
           {notice && !error && (
-            <div className="flex items-start gap-2 rounded-2xl bg-brand-50 text-brand-800 dark:bg-white/10 dark:text-brand-200 px-3 py-2.5">
+            <div className="flex items-start gap-2 rounded-2xl bg-brand-50/90 text-brand-800 dark:bg-white/10 dark:text-brand-200 px-3 py-2.5">
               <MailCheck size={15} className="mt-0.5 shrink-0" />
               <p className="text-2xs leading-relaxed">{notice}</p>
             </div>
@@ -334,7 +368,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           >
           {phase === 'forgot' ? (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-ds-card2 border border-ds-border px-4 py-3">
+              <div className="rounded-2xl bg-white/70 dark:bg-white/10 border border-white/70 dark:border-white/15 px-4 py-3">
                 <p className="text-2xs font-bold text-ds-ink3">Email akun</p>
                 <p className="text-sm font-bold text-ds-ink mt-1 break-all">{email || 'Akun ini'}</p>
               </div>
@@ -357,6 +391,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                 onChange={update}
                 length={PIN_LENGTH}
                 masked={copy.masked}
+                variant={copy.masked ? 'dots' : 'boxes'}
                 disabled={inputDisabled}
                 invalid={!!error}
                 errorKey={errorKey}
@@ -368,13 +403,13 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                 oneTimeCode={phase === 'code'}
               />
 
-              <div className="min-h-[2.25rem] flex items-center justify-center" aria-live="polite">
+              <div className="min-h-[2rem] flex items-center justify-center" aria-live="polite">
                 {loading ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-ds-ink3">
                     <Loader2 size={15} className="animate-spin" /> Memeriksa…
                   </span>
                 ) : isLocked ? (
-                  <div className="w-full rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2 text-center" role="alert">
+                  <div className="w-full rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-300 px-3 py-2 text-center backdrop-blur-md" role="alert">
                     <p className="text-2xs font-bold">Terlalu banyak PIN salah. Coba lagi dalam</p>
                     <p className="font-mono text-lg font-black tracking-widest">{fmtCountdown(remainingLock)}</p>
                   </div>
@@ -384,6 +419,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               </div>
 
               <PinKeypad
+                surface="frosted"
                 disabled={inputDisabled}
                 onDigit={d => update(value + d)}
                 onBackspace={() => update(value.slice(0, -1))}
@@ -422,7 +458,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
             </button>
           )}
 
-          <div className="pt-3 border-t border-ds-border text-center">
+          <div className="pt-3 border-t border-neutral-200/60 dark:border-white/10 text-center">
             <button
               type="button"
               onClick={onLogout}
@@ -433,11 +469,11 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           </div>
         </div>
 
-        <p className="text-center text-2xs text-ds-ink3 mt-5 leading-relaxed">
+        <p className="text-center text-2xs text-ds-ink3 mt-4 leading-relaxed">
           PIN kamu hanya tersimpan sebagai hash di server. SurePath tidak pernah meminta PIN lewat email atau pesan.
         </p>
       </motion.div>
-    </div>
+    </motion.div>
   );
 };
 
