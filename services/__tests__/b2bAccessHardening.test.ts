@@ -104,6 +104,16 @@ describe('sumber gateway memakai pemeriksaan staf B2B', () => {
     expect(block).not.toMatch(/select\([^)]*xendit_fee/);
   });
 
+  it('pembayaran klien hanya memilih kolom yang valid di sp_policy_orders dan sp_payments', () => {
+    const src = read('supabase/functions/data-gateway/actions/b2bBulk.ts');
+    const start = src.indexOf("case 'b2b_my_payments'");
+    const block = src.slice(start, src.indexOf("case '", start + 10));
+    expect(block).not.toMatch(/from\('sp_policy_orders'\)[\s\S]*?select\([^)]*premium_amount/);
+    expect(block).toMatch(/from\('sp_policy_orders'\)[\s\S]*?select\([^)]*total_premium/);
+    expect(block).not.toMatch(/from\('sp_payments'\)[\s\S]*?select\([^)]*expired_at/);
+    expect(block).toMatch(/from\('sp_payments'\)[\s\S]*?select\([^)]*amount/);
+  });
+
   it('tagihan massal: pemilik lama (sp_users.id) dikenali, staf asuransi tidak', () => {
     const src = read('supabase/functions/create-b2b-bulk-invoice/index.ts');
     expect(src).toContain('batch.client_id === caller.profileId');
