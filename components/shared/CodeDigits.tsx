@@ -67,6 +67,8 @@ interface Props {
    * 'login' selalu terang dengan aksen hijau halaman masuk (LoginSplitShell).
    */
   tone?: 'adaptive' | 'login';
+  /** 'boxes' = kotak digit standar; 'dots' = 6 titik kaca ala Passcode iPhone. */
+  variant?: 'boxes' | 'dots';
 }
 
 const TONES = {
@@ -93,7 +95,7 @@ const POP = { type: 'spring', stiffness: 520, damping: 26, mass: 0.6 } as const;
 const CodeDigits = forwardRef<CodeDigitsHandle, Props>(({
   value, onChange, onComplete, length = 6, masked = false, disabled = false,
   invalid = false, errorKey = 0, checking = false, success = false, autoFocus = false,
-  label, describedBy, oneTimeCode = false, id, tone = 'adaptive',
+  label, describedBy, oneTimeCode = false, id, tone = 'adaptive', variant = 'boxes',
 }, ref) => {
   const palette = TONES[tone];
   const calm = Boolean(useReducedMotion());
@@ -153,63 +155,92 @@ const CodeDigits = forwardRef<CodeDigitsHandle, Props>(({
         className="absolute inset-0 w-full h-full opacity-0 cursor-text disabled:cursor-not-allowed"
         style={{ caretColor: 'transparent', fontSize: 16 }}
       />
-      <div className="flex justify-center gap-2 sm:gap-2.5 pointer-events-none" aria-hidden>
-        {Array.from({ length }).map((_, i) => {
-          const ch = value[i];
-          const filled = ch !== undefined;
-          const active = focused && !disabled && i === activeIndex && value.length < length;
-          const look = success ? palette.success
-            : invalid ? palette.invalid
-            : active ? palette.active
-            : filled ? palette.filled
-            : palette.empty;
-          return (
-            <motion.span
-              key={i}
-              // Kotak sedikit terangkat saat terisi, memantul saat berhasil.
-              animate={calm ? undefined : {
-                y: success ? [0, -6, 0] : filled && !invalid ? -1 : 0,
-                scale: success ? [1, 1.08, 1] : active ? 1.04 : 1,
-              }}
-              transition={success
-                ? { duration: 0.42, delay: i * 0.045, ease: [0.16, 1, 0.3, 1] }
-                : POP}
-              style={checking && !calm ? { animationDelay: `${i * 0.08}s` } : undefined}
-              className={`relative overflow-hidden flex flex-1 min-w-0 max-w-[3rem] items-center justify-center h-14 sm:h-[60px] rounded-2xl border-2 font-mono text-2xl font-black transition-colors duration-200 ${look} ${checking ? 'cd-wave' : ''} ${dim ? 'opacity-50' : ''}`}
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                {filled ? (
-                  <motion.span
-                    key={masked ? `dot-${i}` : `ch-${i}-${ch}`}
-                    initial={calm ? false : { scale: 0.3, opacity: 0, y: masked ? 0 : 8 }}
-                    animate={{ scale: 1, opacity: 1, y: 0 }}
-                    exit={calm ? { opacity: 0 } : { scale: 0.3, opacity: 0 }}
-                    transition={calm ? { duration: 0 } : POP}
-                    className="flex items-center justify-center"
-                  >
-                    {masked ? <span className="block w-3 h-3 rounded-full bg-current" /> : ch}
-                  </motion.span>
-                ) : active ? (
-                  <motion.span
-                    key={`caret-${i}`}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.12 }}
-                    className={`block w-0.5 h-6 animate-pulse rounded-full ${palette.caret}`}
+      {variant === 'dots' && masked ? (
+        <div className="flex items-center justify-center gap-4 py-3 pointer-events-none" aria-hidden>
+          {Array.from({ length }).map((_, i) => {
+            const filled = value[i] !== undefined;
+            const dotCls = success
+              ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.55)]'
+              : invalid
+                ? 'bg-rose-500 border-rose-400 shadow-[0_0_14px_rgba(244,63,94,0.45)]'
+                : filled
+                  ? 'bg-brand-700 dark:bg-brand-400 border-brand-600 dark:border-brand-300 shadow-[0_0_12px_rgba(24,112,56,0.35)]'
+                  : 'bg-white/40 dark:bg-white/10 border-neutral-400/50 dark:border-white/30 backdrop-blur-md';
+            return (
+              <motion.span
+                key={i}
+                animate={calm ? undefined : {
+                  scale: success ? [1, 1.35, 1.1] : filled ? [0.75, 1.22, 1] : 1,
+                  y: success ? [0, -5, 0] : 0,
+                }}
+                transition={success
+                  ? { duration: 0.42, delay: i * 0.045, ease: [0.16, 1, 0.3, 1] }
+                  : POP}
+                style={checking && !calm ? { animationDelay: `${i * 0.08}s` } : undefined}
+                className={`block w-4 h-4 rounded-full border-2 transition-colors duration-200 ${dotCls} ${checking ? 'cd-wave' : ''} ${dim ? 'opacity-50' : ''}`}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex justify-center gap-2 sm:gap-2.5 pointer-events-none" aria-hidden>
+          {Array.from({ length }).map((_, i) => {
+            const ch = value[i];
+            const filled = ch !== undefined;
+            const active = focused && !disabled && i === activeIndex && value.length < length;
+            const look = success ? palette.success
+              : invalid ? palette.invalid
+              : active ? palette.active
+              : filled ? palette.filled
+              : palette.empty;
+            return (
+              <motion.span
+                key={i}
+                // Kotak sedikit terangkat saat terisi, memantul saat berhasil.
+                animate={calm ? undefined : {
+                  y: success ? [0, -6, 0] : filled && !invalid ? -1 : 0,
+                  scale: success ? [1, 1.08, 1] : active ? 1.04 : 1,
+                }}
+                transition={success
+                  ? { duration: 0.42, delay: i * 0.045, ease: [0.16, 1, 0.3, 1] }
+                  : POP}
+                style={checking && !calm ? { animationDelay: `${i * 0.08}s` } : undefined}
+                className={`relative overflow-hidden flex flex-1 min-w-0 max-w-[3rem] items-center justify-center h-14 sm:h-[60px] rounded-2xl border-2 font-mono text-2xl font-black transition-colors duration-200 ${look} ${checking ? 'cd-wave' : ''} ${dim ? 'opacity-50' : ''}`}
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {filled ? (
+                    <motion.span
+                      key={masked ? `dot-${i}` : `ch-${i}-${ch}`}
+                      initial={calm ? false : { scale: 0.3, opacity: 0, y: masked ? 0 : 8 }}
+                      animate={{ scale: 1, opacity: 1, y: 0 }}
+                      exit={calm ? { opacity: 0 } : { scale: 0.3, opacity: 0 }}
+                      transition={calm ? { duration: 0 } : POP}
+                      className="flex items-center justify-center"
+                    >
+                      {masked ? <span className="block w-3 h-3 rounded-full bg-current" /> : ch}
+                    </motion.span>
+                  ) : active ? (
+                    <motion.span
+                      key={`caret-${i}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.12 }}
+                      className={`block w-0.5 h-6 animate-pulse rounded-full ${palette.caret}`}
+                    />
+                  ) : null}
+                </AnimatePresence>
+                {success && !calm && (
+                  <span
+                    className="cd-glint pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                    style={{ animationDelay: `${0.25 + i * 0.045}s` }}
                   />
-                ) : null}
-              </AnimatePresence>
-              {success && !calm && (
-                <span
-                  className="cd-glint pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                  style={{ animationDelay: `${0.25 + i * 0.045}s` }}
-                />
-              )}
-            </motion.span>
-          );
-        })}
-      </div>
+                )}
+              </motion.span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 });

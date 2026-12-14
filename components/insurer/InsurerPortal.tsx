@@ -53,7 +53,6 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [insurerName, setInsurerName] = useState(() => sessionStorage.getItem('SUREPATH_INSURER_NAME') ?? 'Insurer');
-  void setInsurerName; // kept for future profile-name updates
 
   const handleTabChange = (rawTarget: string) => {
     const [tab, filter] = rawTarget.split(':');
@@ -85,6 +84,10 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       try {
         const d = await getInsurerDashboard(authToken);
         if (cancelled) return;
+        if (d.insurer?.name) {
+          setInsurerName(d.insurer.name);
+          try { sessionStorage.setItem('SUREPATH_INSURER_NAME', d.insurer.name); } catch { /* ignore */ }
+        }
         const b2b = d.b2b ?? { pendingBatches: 0, pendingSubmissions: 0 };
         const next = `${b2b.pendingBatches}:${b2b.pendingSubmissions}|`
           + d.orders.map(o => `${o.id}:${o.status}:${o.insurer_decision ?? ''}`).sort().join('|');

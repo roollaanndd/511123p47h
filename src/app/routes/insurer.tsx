@@ -20,11 +20,14 @@ export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, na
 
   if (pathname === '/insurerapp') {
     const urlToken = new URLSearchParams(window.location.search).get('token');
+    if (urlToken) {
+      try { sessionStorage.setItem('SUREPATH_INSURER_TOKEN', urlToken); } catch { /* ignore */ }
+    }
     const savedToken = sessionStorage.getItem('SUREPATH_INSURER_TOKEN');
     const token = urlToken ?? savedToken;
     // FIX v2.7.56 (audit): token bearer tidak boleh bertahan di address bar /
-    // history / link yang ikut ter-copy. Sesudah ditangkap, URL dibersihkan —
-    // sesi tetap hidup lewat sessionStorage.
+    // history / link yang ikut ter-copy. Sesudah ditangkap dan disimpan ke
+    // sessionStorage, URL dibersihkan agar sesi tetap hidup saat re-render/refresh.
     if (urlToken && window.history?.replaceState) {
       window.history.replaceState(null, '', '/insurerapp');
     }
@@ -37,7 +40,17 @@ export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, na
     }
     return (
       <Suspense fallback={<PortalLoader />}>
-        <InsurerPortal authToken={token} onLogout={() => { window.location.href = '/'; }} lang={lang} />
+        <InsurerPortal
+          authToken={token}
+          onLogout={() => {
+            try {
+              sessionStorage.removeItem('SUREPATH_INSURER_TOKEN');
+              sessionStorage.removeItem('SUREPATH_INSURER_NAME');
+            } catch { /* ignore */ }
+            window.location.href = '/';
+          }}
+          lang={lang}
+        />
       </Suspense>
     );
   }
