@@ -144,6 +144,33 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
     { id: 'coins',     label: t('Coins', 'Koin'),           count: coinLedger.length },
   ], [commissions.length, pending.length, paid.length, coinLedger.length, lang]);
 
+  if (loading && commissions.length === 0) {
+    return (
+      <div role="status" aria-live="polite" aria-label={t('Loading commission…', 'Memuat data komisi…')} className="space-y-5 px-4 pt-4 pb-24 ag-rise">
+        <div className="ag-hero p-5 space-y-4">
+          <div className="flex items-end justify-between gap-3">
+            <div className="space-y-2 flex-1">
+              <div className="ag-skel h-3.5 w-32 rounded-full" />
+              <div className="ag-skel h-9 w-48 rounded-xl" />
+            </div>
+            <div className="ag-skel h-16 w-16 rounded-2xl shrink-0" />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="ag-skel h-16 rounded-2xl" />
+            <div className="ag-skel h-16 rounded-2xl" />
+          </div>
+          <div className="ag-skel h-12 w-full rounded-full" />
+        </div>
+        <div className="ag-skel h-11 w-full rounded-2xl" />
+        <div className="space-y-2.5">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="ag-skel h-16 w-full rounded-2xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="sp-agent-commission min-h-screen pb-28">
 

@@ -164,51 +164,58 @@ const AgentHome: React.FC<Props> = ({
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
           <span aria-hidden="true" className="ag-hero__deco" />
-          <div className="flex items-center justify-between gap-2">
-            <p className="ag-eyebrow">{t('Wallet balance', 'Saldo dompet')}</p>
-            <button
-              type="button"
-              onClick={toggleHideBalance}
-              aria-label={hideBalance ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
-              aria-pressed={hideBalance}
-              className="ag-press -mr-1 grid h-9 w-9 place-items-center rounded-full"
-              style={{ color: 'var(--spc-text-2)' }}
-            >
-              {hideBalance ? <Eye size={18} /> : <EyeOff size={18} />}
-            </button>
-          </div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="ag-eyebrow">{t('Wallet balance', 'Saldo dompet')}</p>
+                <button
+                  type="button"
+                  onClick={toggleHideBalance}
+                  aria-label={hideBalance ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
+                  aria-pressed={hideBalance}
+                  className="ag-press grid h-7 w-7 place-items-center rounded-full"
+                  style={{ color: 'var(--spc-text-2)' }}
+                >
+                  {hideBalance ? <Eye size={16} /> : <EyeOff size={16} />}
+                </button>
+              </div>
 
-          <button
-            type="button"
-            onClick={(e) => { triggerAgRipple(e); onNavigate('wallet'); }}
-            aria-label={t('Open wallet', 'Buka dompet')}
-            className="ag-press mt-1 flex items-center gap-1 rounded-xl text-left"
-          >
-            <span className="ag-display text-[clamp(2rem,9vw,2.25rem)]" style={{ color: 'var(--spc-text)' }}>
-              {walletBalance === null
-                ? '—'
-                : hideBalance
-                  ? 'Rp •••••••'
-                  : <AgCountUp value={walletBalance} format={formatIDR} />}
-            </span>
-            <AgIcon name="chevron" size={18} strokeWidth={2} style={{ color: 'var(--spc-text-3)' }} />
-          </button>
+              <button
+                type="button"
+                onClick={(e) => { triggerAgRipple(e); onNavigate('wallet'); }}
+                aria-label={t('Open wallet', 'Buka dompet')}
+                className="ag-press mt-1 flex items-center gap-1 rounded-xl text-left"
+              >
+                <span className="ag-display text-[clamp(1.85rem,8vw,2.2rem)]" style={{ color: 'var(--spc-text)' }}>
+                  {walletBalance === null
+                    ? '—'
+                    : hideBalance
+                      ? 'Rp •••••••'
+                      : <AgCountUp value={walletBalance} format={formatIDR} />}
+                </span>
+                <AgIcon name="chevron" size={18} strokeWidth={2} style={{ color: 'var(--spc-text-3)' }} />
+              </button>
 
-          <p className="mt-2 text-[0.8125rem] leading-snug" style={{ color: 'var(--spc-text-2)' }}>
-            {t('This month', 'Komisi bulan ini')}{' '}
-            <button
-              type="button"
-              onClick={() => onNavigate('commission')}
-              className="ag-num font-semibold underline-offset-2 hover:underline"
-              style={{ color: 'var(--spc-text)' }}
-            >
-              {hideBalance ? '••••' : formatIDRCompact(monthCommission, lang)}
-            </button>
-            <span className="ag-num"> · {stats.policiesCount ?? 0} {t('policies', 'polis')} · {stats.clientsCount ?? 0} {t('clients', 'klien')}</span>
-          </p>
+              <p className="mt-2 text-[0.8125rem] leading-snug" style={{ color: 'var(--spc-text-2)' }}>
+                {t('This month', 'Komisi bulan ini')}{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('commission')}
+                  className="ag-num font-semibold underline-offset-2 hover:underline"
+                  style={{ color: 'var(--spc-text)' }}
+                >
+                  {hideBalance ? '••••' : formatIDRCompact(monthCommission, lang)}
+                </button>
+                <span className="ag-num"> · {stats.policiesCount ?? 0} {t('policies', 'polis')} · {stats.clientsCount ?? 0} {t('clients', 'klien')}</span>
+              </p>
 
-          <div className="mt-3 flex items-center gap-1.5">
-            <AgChip tone="mute" icon="check">{t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}</AgChip>
+              <div className="mt-3 flex items-center gap-1.5">
+                <AgChip tone="mute" icon="check">{t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}</AgChip>
+              </div>
+            </div>
+            <div className="shrink-0 -mr-1 -mt-1 flex flex-col items-end">
+              <AgArt name="hero-wallet" width={88} className="pointer-events-none select-none drop-shadow-sm" />
+            </div>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2">

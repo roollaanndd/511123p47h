@@ -240,7 +240,7 @@ const PrimaryBtn: React.FC<{
     type={type}
     onClick={onClick}
     disabled={disabled}
-    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-semibold px-5 py-2.5 transition-colors text-xs"
+    className="bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 hover:bg-emerald-800 dark:hover:bg-emerald-300 disabled:opacity-40 rounded-xl font-semibold px-5 py-2.5 transition-colors text-xs"
   >
     {children}
   </button>
@@ -335,9 +335,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     flood: initialQuote?.addons?.flood ?? false,
     earthquake: initialQuote?.addons?.earthquake ?? false,
     riot: initialQuote?.addons?.riot ?? false,
+    terrorism: initialQuote?.addons?.terrorism ?? false,
     tplLimit: initialQuote?.addons?.tplLimit ?? 0,
     paDriver: initialQuote?.addons?.paDriver ?? false,
     paPassengerSeats: initialQuote?.addons?.paPassengerSeats ?? 0,
+    authorizedWorkshop: initialQuote?.addons?.authorizedWorkshop ?? false,
   });
 
   // ── Step 2: Insurer Selection ──
@@ -1046,12 +1048,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       }
     };
 
-    const activeSecondaryAddons = [
-      addons.paDriver && 'PA Pengemudi',
-      addons.tplLimit > 0 && `TPL ${addons.tplLimit / 1_000_000}jt`,
-      addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats} kursi`,
-    ].filter(Boolean).join(', ');
-
     const coverageLabel = coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO';
     const ratePct = liveBreakdown ? `${(liveBreakdown.rate * 100).toFixed(2).replace('.', ',')}%` : '';
     const missingForQuote = [
@@ -1082,7 +1078,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onClick={() => handleSwitchVehicleType(type)}
                   className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl py-2.5 px-3 text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 shadow-xs'
+                      ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
                       : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
                   }`}
                 >
@@ -1310,100 +1306,123 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           {coverageType === 'COMPREHENSIVE' && (
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 space-y-3.5">
               <div>
-                <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-2">
-                  Perluasan populer (opsional)
+                <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-2">
+                  Perluasan jaminan risiko (opsional)
                 </p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {([
-                    ['flood', 'Banjir', '+0,15%'],
-                    ['earthquake', 'Gempa', '+0,12%'],
-                    ['riot', 'Huru-Hara', '+0,07%'],
+                    ['flood', 'Banjir & Angin Topan', '+0,15%'],
+                    ['earthquake', 'Gempa & Tsunami', '+0,12%'],
+                    ['riot', 'Huru-Hara (SRCC)', '+0,05%'],
+                    ['terrorism', 'Terorisme & Sabotase', '+0,05%'],
                   ] as const).map(([key, label, hint]) => {
-                    const active = addons[key];
+                    const active = Boolean(addons[key]);
                     return (
                       <motion.button
                         key={key}
                         type="button"
                         aria-pressed={active}
-                        whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                         onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
-                        className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                        className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                           active
-                            ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
-                            : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
+                            ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
+                            : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-800 dark:text-neutral-100 hover:border-emerald-400'
                         }`}
                       >
                         <p className="text-xs font-semibold leading-tight">{label}</p>
-                        <p className={`text-[11px] font-medium mt-0.5 tabular-nums ${active ? 'text-white/80 dark:text-neutral-900/75' : 'text-neutral-500 dark:text-neutral-400'}`}>{hint}</p>
+                        <p className={`text-[11px] font-medium mt-0.5 tabular-nums ${active ? 'text-white/85 dark:text-neutral-900/80' : 'text-neutral-500 dark:text-neutral-400'}`}>{hint}</p>
                       </motion.button>
                     );
                   })}
                 </div>
               </div>
 
-              <StepInfoDrawer
-                title="TPL pihak ketiga & PA penumpang (opsional)"
-                summary={activeSecondaryAddons || 'TPL hingga Rp 100jt, PA pengemudi & penumpang'}
+              {/* Perluasan Bengkel Resmi (Authorized Garage / ATPM) */}
+              <motion.button
+                type="button"
+                aria-pressed={Boolean(addons.authorizedWorkshop)}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                onClick={() => setAddons((p) => ({ ...p, authorizedWorkshop: !p.authorizedWorkshop }))}
+                className={`w-full flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+                  addons.authorizedWorkshop
+                    ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
+                    : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-800 dark:text-neutral-100 hover:border-emerald-400'
+                }`}
               >
-                <div className="space-y-3 pt-1">
-                  <motion.button
-                    type="button"
-                    aria-pressed={addons.paDriver}
-                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                    onClick={() => setAddons((p) => ({ ...p, paDriver: !p.paDriver }))}
-                    className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                      addons.paDriver
-                        ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
-                        : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200'
-                    }`}
-                  >
-                    <span className="text-xs font-semibold">Kecelakaan Diri Pengemudi (PA Driver)</span>
-                    <span className={`text-xs font-semibold tabular-nums ${addons.paDriver ? 'text-white/90 dark:text-neutral-900' : 'text-neutral-500'}`}>Rp 50rb</span>
-                  </motion.button>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>TPL (pihak ketiga)</Label>
-                      <select
-                        value={addons.tplLimit}
-                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                          setAddons((p) => ({ ...p, tplLimit: parseInt(e.target.value, 10) }))
-                        }
-                        className={inputCls}
-                      >
-                        {TPL_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <Label>PA penumpang (0–7 kursi)</Label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={7}
-                        value={addons.paPassengerSeats}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          setAddons((p) => ({
-                            ...p,
-                            paPassengerSeats: Math.min(7, Math.max(0, parseInt(e.target.value, 10) || 0)),
-                          }))
-                        }
-                        className={inputCls}
-                      />
-                    </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold leading-tight">Bengkel Resmi (Authorized Garage / ATPM)</p>
+                  <p className={`text-[11px] mt-0.5 leading-snug ${addons.authorizedWorkshop ? 'text-white/85 dark:text-neutral-900/80' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                    Perbaikan di bengkel resmi merek/dealer · mengikuti batas usia kendaraan asuransi
+                  </p>
+                </div>
+                <span className={`shrink-0 text-xs font-bold tabular-nums ${addons.authorizedWorkshop ? 'text-white dark:text-neutral-950' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                  +0,20%
+                </span>
+              </motion.button>
+
+              {/* TPL Pihak Ketiga & Kecelakaan Diri (selalu terlihat agar agen sadar opsi lengkap) */}
+              <div className="space-y-3 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.02] p-3.5">
+                <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">
+                  TPL pihak ketiga &amp; kecelakaan diri (opsional)
+                </p>
+                <motion.button
+                  type="button"
+                  aria-pressed={addons.paDriver}
+                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                  onClick={() => setAddons((p) => ({ ...p, paDriver: !p.paDriver }))}
+                  className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    addons.paDriver
+                      ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
+                      : 'border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 text-neutral-800 dark:text-neutral-100 hover:border-emerald-400'
+                  }`}
+                >
+                  <span className="text-xs font-semibold">Kecelakaan Diri Pengemudi (PA Driver)</span>
+                  <span className={`text-xs font-semibold tabular-nums ${addons.paDriver ? 'text-white/90 dark:text-neutral-900' : 'text-neutral-500 dark:text-neutral-400'}`}>Rp 50rb</span>
+                </motion.button>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>TPL (pihak ketiga)</Label>
+                    <select
+                      value={addons.tplLimit}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                        setAddons((p) => ({ ...p, tplLimit: parseInt(e.target.value, 10) }))
+                      }
+                      className={inputCls}
+                    >
+                      {TPL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <Label>PA penumpang (0–7 kursi)</Label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={7}
+                      value={addons.paPassengerSeats}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setAddons((p) => ({
+                          ...p,
+                          paPassengerSeats: Math.min(7, Math.max(0, parseInt(e.target.value, 10) || 0)),
+                        }))
+                      }
+                      className={inputCls}
+                    />
                   </div>
                 </div>
-              </StepInfoDrawer>
+              </div>
             </div>
           )}
         </SectionCard>
 
-        {/* 3. Profil risiko underwriting — ringkas 1-baris tapi seluruh atribut OJK tetap aktif & dapat diubah */}
+        {/* 3. Profil risiko underwriting — terbuka secara default agar seluruh atribut OJK terlihat jelas */}
         {isCar && (
           <SectionCard>
-            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible />
+            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible defaultExpanded />
           </SectionCard>
         )}
 
@@ -2012,7 +2031,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     onClick={() => handleSetDiscountPct(pct)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
                       active
-                        ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950'
+                        ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
                         : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-200'
                     }`}
                   >
@@ -2365,7 +2384,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   href={buildPaymentShareWaUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 text-xs font-semibold hover:bg-brand-800 dark:hover:bg-brand-300 transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 text-xs font-semibold hover:bg-emerald-800 dark:hover:bg-emerald-300 transition-colors"
                 >
                   <Send size={13} /> Kirim Link via WA
                 </a>

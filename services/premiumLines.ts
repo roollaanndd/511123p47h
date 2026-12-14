@@ -93,18 +93,23 @@ export function buildPremiumLines(input: PremiumLinesInput): PremiumLinesResult 
     });
   }
 
-  if (input.authorizedWorkshop) {
-    const amount = Math.round(n(input.authorizedWorkshopAmount));
+  const d = input.addonsDetail;
+  const authFromDetail = d ? Math.round(n(d.authorizedWorkshop)) : 0;
+  if (input.authorizedWorkshop || authFromDetail > 0) {
+    const amount = input.authorizedWorkshop
+      ? Math.round(n(input.authorizedWorkshopAmount ?? authFromDetail))
+      : authFromDetail;
     lines.push({
       key: 'authorized',
       label: 'Bengkel resmi (authorized)',
-      note: amount > 0 ? undefined : 'Sudah termasuk, tanpa biaya tambahan',
+      note: amount > 0
+        ? `${formatRatePct(rates.authorizedWorkshop ?? 0.002)} × harga kendaraan`
+        : 'Sudah termasuk, tanpa biaya tambahan',
       amount,
       group: 'extension',
     });
   }
 
-  const d = input.addonsDetail;
   if (d) {
     const add = (key: keyof AddonsDetail, label: string, note?: string) => {
       const amount = Math.round(n(d[key]));
@@ -193,6 +198,7 @@ export function splitStoredOrderAddons(order: {
   const coverage: CoverageType = order.coverage_type === 'TLO' ? 'TLO' : 'COMPREHENSIVE';
   const tplLimit = Math.max(0, n(a.tplLimit ?? a.tpl));
   const seats = Math.max(0, Math.round(n(a.paPassengerSeats ?? (a.paPassenger ? 4 : 0))));
+  const hasAuthWorkshop = !!(a as Record<string, unknown>).authorizedWorkshop;
   const calc = calcPremium('CAR', coverage, si, ((order.zone as Zone) || 3), {
     flood: !!a.flood,
     earthquake: !!a.earthquake,
@@ -201,10 +207,11 @@ export function splitStoredOrderAddons(order: {
     tplLimit,
     paDriver: typeof a.paDriver === 'number' ? a.paDriver > 0 : !!a.paDriver,
     paPassengerSeats: seats,
+    authorizedWorkshop: hasAuthWorkshop,
   });
   const stored = Math.round(n(order.addon_premium));
   if (Math.abs(calc.addonPremium - stored) > 2) return null;
-  return { detail: calc.addonsDetail, tplLimit, paPassengerSeats: seats, authorized: !!a.authorized };
+  return { detail: calc.addonsDetail, tplLimit, paPassengerSeats: seats, authorized: !!(a.authorized || hasAuthWorkshop) };
 }
 
 export interface StoredOrderForLines {

@@ -25,6 +25,7 @@ export interface AddOns {
   tplLimit: number;
   paDriver: boolean;
   paPassengerSeats: number;
+  authorizedWorkshop?: boolean;
 }
 
 export interface AddonRates {
@@ -37,6 +38,7 @@ export interface AddonRates {
   tplBand3Rate: number; tplBand3Cap: number;
   paDriver: number;
   paPassengerPerSeat: number;
+  authorizedWorkshop?: number;
 }
 
 export interface RateSet {
@@ -113,6 +115,7 @@ export const BUILTIN_RATE_SET: RateSet = {
     tplBand2Rate: 0.005,  tplBand2Cap: 25_000_000,
     tplBand3Rate: 0.0025, tplBand3Cap: 50_000_000,
     paDriver: 50_000, paPassengerPerSeat: 25_000,
+    authorizedWorkshop: 0.002,
   },
 };
 
@@ -235,15 +238,19 @@ export function calcPremium(
   const basePremium = Math.round(sumInsured * rate);
   const a = rs.addonRates;
   const srccRate = coverage === 'COMPREHENSIVE' ? a.srccComp : a.srccTlo;
+  const authRate = a.authorizedWorkshop ?? BUILTIN_RATE_SET.addonRates.authorizedWorkshop ?? 0.002;
 
   const addonsDetail = {
-    flood:       addons.flood      ? Math.round(sumInsured * a.flood) : 0,
-    earthquake:  addons.earthquake ? Math.round(sumInsured * a.earthquake) : 0,
-    riot:        addons.riot       ? Math.round(sumInsured * srccRate) : 0,
-    terrorism:   addons.terrorism  ? Math.round(sumInsured * srccRate) : 0,
-    tpl:         calcTplPremium(rs, addons.tplLimit),
-    paDriver:    addons.paDriver   ? a.paDriver : 0,
-    paPassenger: addons.paPassengerSeats * a.paPassengerPerSeat,
+    flood:              addons.flood      ? Math.round(sumInsured * a.flood) : 0,
+    earthquake:         addons.earthquake ? Math.round(sumInsured * a.earthquake) : 0,
+    riot:               addons.riot       ? Math.round(sumInsured * srccRate) : 0,
+    terrorism:          addons.terrorism  ? Math.round(sumInsured * srccRate) : 0,
+    tpl:                calcTplPremium(rs, addons.tplLimit),
+    paDriver:           addons.paDriver   ? a.paDriver : 0,
+    paPassenger:        addons.paPassengerSeats * a.paPassengerPerSeat,
+    authorizedWorkshop: (addons.authorizedWorkshop && coverage === 'COMPREHENSIVE')
+      ? Math.round(sumInsured * authRate)
+      : 0,
   };
   const addonPremium = Object.values(addonsDetail).reduce((x, y) => x + y, 0);
 

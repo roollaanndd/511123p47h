@@ -13,6 +13,7 @@ import ModuleIcon from '../shared/ModuleIcon';
 import { HoldToFill, Spinner, useShake } from '../ui';
 import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import AgIcon from './ui/AgIcon';
+import { AgArt } from './ui/art';
 
 const BANKS = [
   { code: 'BCA',     name: 'BCA' },
@@ -32,19 +33,19 @@ const statusBadge = (status: string) => {
     PENDING_L1:  'bg-amber-500/10 text-ds-amber border-amber-500/20',
     PENDING_L2:  'bg-orange-500/10 text-orange-500 border-orange-500/20',
     PENDING_L3:  'bg-red-500/10 text-red-400 border-red-500/20',
-    APPROVED:    'bg-blue-500/10 text-blue-500 border-blue-500/20',
+    APPROVED:    'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
     PROCESSING:  'bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-500/20',
     DISBURSED:   'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border-brand-500/20',
     FAILED:      'bg-red-500/10 text-red-500 border-red-500/20',
     REJECTED:    'bg-red-500/10 text-red-500 border-red-500/20',
-    CANCELLED:   'bg-gray-500/10 text-gray-400 border-gray-500/20',
+    CANCELLED:   'bg-neutral-500/10 text-neutral-500 dark:text-neutral-400 border-neutral-500/20',
   };
   const label: Record<string, string> = {
     PENDING_L1: 'Menunggu Persetujuan L1', PENDING_L2: 'Menunggu L2', PENDING_L3: 'Menunggu L3',
     APPROVED: 'Disetujui', PROCESSING: 'Diproses', DISBURSED: 'Cair',
     FAILED: 'Gagal', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan',
   };
-  return { cls: map[status] ?? 'bg-gray-500/10 text-gray-400', label: label[status] ?? status };
+  return { cls: map[status] ?? 'bg-neutral-500/10 text-neutral-500', label: label[status] ?? status };
 };
 
 interface SavedAccount {
@@ -446,9 +447,29 @@ const AgentWalletView: React.FC = () => {
 
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-24 ag-rise">
-        <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-current border-t-transparent motion-reduce:animate-none" style={{ color: 'var(--spc-accent)' }} aria-hidden="true" />
-        <span className="ag-caption">Memuat data dompet…</span>
+      <div role="status" aria-live="polite" aria-label="Memuat data dompet…" className="space-y-5 px-4 pt-4 pb-24 ag-rise">
+        <div className="ag-hero p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-2 flex-1">
+              <div className="ag-skel h-3.5 w-28 rounded-full" />
+              <div className="ag-skel h-9 w-48 rounded-xl" />
+              <div className="ag-skel h-3 w-40 rounded-full" />
+            </div>
+            <div className="ag-skel h-16 w-16 rounded-2xl shrink-0" />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="ag-skel h-16 rounded-2xl" />
+            ))}
+          </div>
+          <div className="ag-skel h-12 w-full rounded-full" />
+        </div>
+        <div className="ag-skel h-11 w-full rounded-2xl" />
+        <div className="space-y-2.5">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="ag-skel h-16 w-full rounded-2xl" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -486,61 +507,73 @@ const AgentWalletView: React.FC = () => {
     );
   }
 
+  const pendingWithdrawTotal = withdrawals
+    .filter(w => w.status?.startsWith('PENDING'))
+    .reduce((s, w) => s + (w.amount ?? 0), 0);
+
   return (
     <div className="min-h-screen pb-28">
-      {/* Balance card — OVO-style elevated Wealth Vault card */}
+      {/* Balance card — SurePath Clear Wealth Vault with original illustration */}
       <div className="ag-rise mx-4 mt-4 ag-hero ag-hero--ovo p-5">
         <span className="ag-hero__sheen" aria-hidden="true" />
+        <span className="ag-hero__deco" aria-hidden="true" />
         <div className="space-y-4 relative z-10">
-          <div className="flex justify-between items-start gap-2">
-            <div>
+          <div className="flex justify-between items-start gap-3">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-block w-7 h-5 rounded-md" style={{ background: 'linear-gradient(135deg, #FDE047, #EAB308)', boxShadow: 'inset 0 0 0 1px rgba(113,63,18,0.35)' }}>
-                  <svg viewBox="0 0 32 24" className="w-full h-full" fill="none"><path d="M0 12h32M16 0v24" stroke="rgba(113,63,18,0.45)" strokeWidth="1.3" /></svg>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/25">
+                  Saldo Tersedia
                 </span>
-                <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">Saldo Tersedia</p>
+                <button
+                  type="button"
+                  onClick={() => setHideSensitive(v => !v)}
+                  aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
+                  aria-pressed={hideSensitive}
+                  className="ag-press w-7 h-7 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-white transition-colors"
+                >
+                  {hideSensitive ? <Eye size={15} /> : <EyeOff size={15} />}
+                </button>
               </div>
-              <h2 className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white">
+              <h2 className="ag-display text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
                 {hideSensitive ? 'Rp •••••••' : IDR(wallet?.balance ?? 0)}
               </h2>
-              <p className="text-slate-500 dark:text-slate-300 text-xs font-medium mt-1">Saldo Dompet Komisi · SurePath Cash</p>
+              <p className="text-neutral-500 dark:text-neutral-400 text-xs font-medium mt-1">
+                Dompet Komisi Mitra · SurePath Cash
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setHideSensitive(v => !v)}
-                aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
-                aria-pressed={hideSensitive}
-                className="ag-hero__glass ag-press w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-200"
-              >
-                {hideSensitive ? <Eye size={16} /> : <EyeOff size={16} />}
-              </button>
-              <div className="w-11 h-11 rounded-2xl ag-hero__glass flex items-center justify-center">
-                <ModuleIcon id="transactions" glyph="wallet" size={30} />
-              </div>
+            <div className="shrink-0 -mr-1 -mt-1">
+              <AgArt name="hero-wallet" width={92} className="pointer-events-none select-none drop-shadow-sm" />
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400">Total Diterima</p>
-              <p className="ag-num text-base font-bold text-slate-900 dark:text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}</p>
+            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
+              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400">Total Diterima</p>
+              <p className="ag-num text-base font-bold text-neutral-900 dark:text-white mt-1">
+                {hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}
+              </p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400">Total Ditarik</p>
-              <p className="ag-num text-base font-bold text-slate-900 dark:text-white mt-1">{hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}</p>
+            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
+              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400">Total Ditarik</p>
+              <p className="ag-num text-base font-bold text-neutral-900 dark:text-white mt-1">
+                {hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}
+              </p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400 mb-1">Saldo Koin</p>
-              <p className="ag-num text-base font-bold text-amber-600 dark:text-amber-300">{coinBalance.toLocaleString('id-ID')} Poin</p>
-              <p className="text-2xs text-slate-500 dark:text-slate-400 font-semibold">≈ {IDR(coinBalance * 1000)}</p>
+            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
+              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400 mb-0.5">Saldo Koin</p>
+              <p className="ag-num text-base font-bold text-amber-700 dark:text-amber-300">
+                {coinBalance.toLocaleString('id-ID')} Poin
+              </p>
+              <p className="text-2xs text-neutral-500 dark:text-neutral-400 font-medium">≈ {IDR(coinBalance * 1000)}</p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5">
-              <p className="text-2xs font-bold text-slate-500 dark:text-slate-400 mb-1">Pending Tarik</p>
-              <p className="ag-num text-base font-bold text-orange-600 dark:text-orange-300">
-                {hideSensitive ? '••••' : IDR(withdrawals.filter(w => w.status?.startsWith('PENDING')).reduce((s, w) => s + (w.amount ?? 0), 0))}
+            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
+              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400 mb-0.5">Pending Tarik</p>
+              <p className="ag-num text-base font-bold text-orange-600 dark:text-orange-300 mt-1">
+                {hideSensitive ? '••••' : IDR(pendingWithdrawTotal)}
               </p>
             </div>
           </div>
+
           <button
             type="button"
             onClick={() => setShowWithdrawForm(true)}

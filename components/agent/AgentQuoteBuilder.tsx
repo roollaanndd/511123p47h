@@ -74,9 +74,11 @@ interface AddonState {
   flood: boolean;
   earthquake: boolean;
   riot: boolean;
+  terrorism?: boolean;
   tplLimit: number; // 0 = none, else IDR amount
   paDriver: boolean;
   paPassengerSeats: number;
+  authorizedWorkshop?: boolean;
 }
 interface TravelInputs { destination: string; startDate: string; endDate: string; adults: number; plan: 'PLATINUM' | 'GOLD'; }
 interface PAInputs { category: 'GENERAL' | 'STUDENT'; plan: 'BASIC' | 'PREMIUM' | 'ELITE'; }
@@ -959,10 +961,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     setStep('product');
                   }
                 }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors ${
                   active
-                    ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                    ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
+                    : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
                 }`}
               >
                 <Icon size={13} className="shrink-0" />
@@ -976,10 +978,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           type="button"
           whileTap={reduceMotion ? undefined : { scale: 0.95 }}
           onClick={() => setQuoteTab(quoteTab === 'orders' ? 'new' : 'orders')}
-          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-all ${
+          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-colors ${
             quoteTab === 'orders'
-              ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950 shadow-sm'
-              : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+              ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
+              : 'border-neutral-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
           }`}
         >
           <ClipboardList size={14} />
@@ -1574,43 +1576,45 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
               {/* Collapsible Extensions so Quote Summary stays in 1 screen */}
               <StepInfoDrawer
-                title={t('Coverage Extensions (Flood, EQ, SRCC, TPL, PA)', 'Perluasan Jaminan (Banjir, Gempa, SRCC, TPL, PA)')}
+                title={t('Coverage Extensions (Flood, EQ, SRCC, Authorized Garage, TPL, PA)', 'Perluasan Jaminan (Banjir, Gempa, SRCC, Bengkel Resmi, TPL, PA)')}
                 summary={
-                  [addons.flood && 'Banjir', addons.earthquake && 'Gempa', addons.riot && 'SRCC', addons.paDriver && 'PA Supir', addons.tplLimit > 0 && `TPL ${addons.tplLimit / 1e6}jt`, addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats}k`].filter(Boolean).join(', ') || t('None selected', 'Belum ada')
+                  [addons.flood && 'Banjir', addons.earthquake && 'Gempa', addons.riot && 'SRCC', addons.authorizedWorkshop && 'Bengkel Resmi', addons.paDriver && 'PA Supir', addons.tplLimit > 0 && `TPL ${addons.tplLimit / 1e6}jt`, addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats}k`].filter(Boolean).join(', ') || t('None selected', 'Belum ada')
                 }
               >
                 <div className="space-y-2 pt-1">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {([
                       ['flood', 'Banjir'],
                       ['earthquake', 'Gempa'],
                       ['riot', 'Huru-Hara'],
+                      ['terrorism', 'Terorisme'],
+                      ['authorizedWorkshop', 'Bengkel Resmi'],
                       ['paDriver', 'PA Supir'],
                     ] as const).map(([key, lbl]) => (
                       <button key={key} type="button" onClick={() => setAddons(v => ({ ...v, [key]: !v[key] }))}
-                        className={`py-1.5 px-2 rounded-lg text-2xs font-bold border transition-all ${addons[key] ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                        className={`py-1.5 px-2 rounded-lg text-2xs font-bold border transition-colors ${addons[key] ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950' : 'border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200'}`}>
                         {lbl}
                       </button>
                     ))}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <span className="block text-[10px] font-bold text-slate-400 mb-1">TPL</span>
+                      <span className="block text-[11px] font-bold text-neutral-500 mb-1">TPL</span>
                       <div className="grid grid-cols-4 gap-1">
                         {[0, 10000000, 25000000, 50000000].map(limit => (
                           <button key={limit} type="button" onClick={() => setAddons(v => ({ ...v, tplLimit: v.tplLimit === limit ? 0 : limit }))}
-                            className={`py-1 rounded-lg text-[10px] font-bold ${addons.tplLimit === limit ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
+                            className={`py-1 rounded-lg text-[11px] font-bold ${addons.tplLimit === limit ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
                             {limit === 0 ? '—' : `${limit / 1000000}jt`}
                           </button>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-bold text-slate-400 mb-1">PA Penumpang</span>
+                      <span className="block text-[11px] font-bold text-neutral-500 mb-1">PA Penumpang</span>
                       <div className="grid grid-cols-4 gap-1">
                         {[0, 1, 2, 4].map(seats => (
                           <button key={seats} type="button" onClick={() => setAddons(v => ({ ...v, paPassengerSeats: v.paPassengerSeats === seats ? 0 : seats }))}
-                            className={`py-1 rounded-lg text-[10px] font-bold ${addons.paPassengerSeats === seats ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
+                            className={`py-1 rounded-lg text-[11px] font-bold ${addons.paPassengerSeats === seats ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
                             {seats === 0 ? '—' : `${seats}k`}
                           </button>
                         ))}
