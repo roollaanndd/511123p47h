@@ -177,6 +177,42 @@ describe('Groq-first unified AI provider (_shared/aiProvider.ts)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('auto-falls back from gpt-oss-120b to gpt-oss-20b on Groq 429 TPM limit while keeping tools', async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        clone() { return this; },
+        text: async () => '{"error":{"message":"Rate limit reached on tokens per minute (TPM): Limit 8000"}}',
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: 'Proposal siap!' } }] }),
+      } as unknown as Response);
+
+    const groqCfg = {
+      provider: 'groq' as const,
+      apiKey: 'gsk_test',
+      endpoint: GROQ_ENDPOINT,
+      keySource: 'env:GROQ_API_KEY',
+    };
+
+    const { res, modelUsed } = await fetchChatCompletion(groqCfg, {
+      messages: [{ role: 'user', content: 'Buatkan QS PDF asuransi mobil' }],
+      tools: [{ type: 'function', function: { name: 'build_quotation', parameters: { type: 'object', properties: {} } } }],
+      toolChoice: 'auto',
+    });
+
+    expect(res.ok).toBe(true);
+    expect(modelUsed).toBe(GROQ_FALLBACK_TEXT_MODEL);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retryBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body ?? '{}'));
+    expect(retryBody.model).toBe(GROQ_FALLBACK_TEXT_MODEL);
+    expect(retryBody.tools?.[0]?.function?.name).toBe('build_quotation');
+  });
+
   it('pathyVision routes gsk_* keys to Groq Vision endpoint with qwen/qwen3.8-27b', async () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     fetchMock.mockResolvedValueOnce({

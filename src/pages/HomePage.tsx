@@ -113,9 +113,6 @@ const HomePage: React.FC<SitePageProps> = (props) => {
         </div>
       </section>
 
-      {/* ═══════════════ INTERACTIVE STATS COUNTER ═══════════════ */}
-      <InteractiveStats darkMode={props.darkMode} lang={lang} />
-
       {/* ═══════════════ WHY — left-border cards, ordinal bg ═══════════════ */}
       <section className="py-24 px-6" style={{ background: videoBg3 }}>
         <div className="max-w-7xl mx-auto">
@@ -281,90 +278,6 @@ const HomePage: React.FC<SitePageProps> = (props) => {
 
     </SiteLayout>
   );
-};
-
-// ─── Interactive Animated Stats Counter ──────────────────────────────────────
-// Counts up from 0 to target when scrolled into view (IntersectionObserver).
-
-const InteractiveStats: React.FC<{ darkMode: boolean; lang: SitePageProps['lang'] }> = ({ darkMode, lang }) => {
-  const t = useT(lang);
-  const [visible, setVisible] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const statColor = darkMode ? '#4ADE80' : '#187038';
-  const STATS = [
-    { target: 5,    suffix: '',   label: t('Lini produk aktif', 'Active product lines') },
-    { target: 3,    suffix: '',   label: t('Aplikasi: nasabah, agen, korporasi', 'Apps: customer, agent, corporate') },
-    { target: 0,    suffix: '',   label: t('Biaya tersembunyi', 'Hidden fees') },
-    { target: 100,  suffix: '%',  label: t('Harga dihitung server', 'Server-calculated pricing') },
-  ];
-
-  // v2.9.1 — latar penuh (bukan transparent) agar menyatu dengan hero dark di
-  // atas dan section WHY di bawah. Latar transparan sebelumnya memperlihatkan
-  // video promo di belakang → ada pita terang di antara dua section gelap.
-  const bg = darkMode
-    ? 'linear-gradient(to bottom, #121212 0%, #171717 100%)'
-    : 'linear-gradient(to bottom, rgba(245,242,237,0.98) 0%, rgba(245,242,237,0.94) 100%)';
-
-  return (
-    <section ref={ref} className="py-16 px-6 relative" style={{ background: bg }}>
-      <div className="max-w-5xl mx-auto">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-          {STATS.map((stat, i) => (
-            <div key={i} className="text-center" style={{
-              opacity: visible ? 1 : 0,
-              transform: visible ? 'translateY(0)' : 'translateY(16px)',
-              transition: `opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.1}s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.1}s`,
-            }}>
-              <div className="text-4xl md:text-5xl font-bold tracking-tight tabular-nums" style={{ color: statColor }}>
-                <CountUp target={stat.target} start={visible} />
-                <span style={{ fontSize: '0.6em' }}>{stat.suffix}</span>
-              </div>
-              <p className="text-xs md:text-sm font-medium mt-2" style={{
-                color: darkMode ? '#A3A3A3' : '#525252',
-              }}>
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// CountUp component — animates from 0 to target
-const CountUp: React.FC<{ target: number; start: boolean }> = ({ target, start }) => {
-  const [count, setCount] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!start) return;
-    const duration = 1500;
-    const steps = 60;
-    const increment = target / steps;
-    let current = 0;
-    const interval = setInterval(() => {
-      current += increment;
-      if (current >= target) {
-        setCount(target);
-        clearInterval(interval);
-      } else {
-        setCount(Math.floor(current));
-      }
-    }, duration / steps);
-    return () => clearInterval(interval);
-  }, [start, target]);
-
-  return <>{count}</>;
 };
 
 export default HomePage;
