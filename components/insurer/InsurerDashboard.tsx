@@ -137,10 +137,10 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
   // KPI rows — deep-link directly to filtered orders view
   const kpis: Array<{ label: string; value: number; dot: string; sub: string; tab: string }> = [
-    { label: 'PENDING',    value: data.kpi.pending,      dot: 'bg-amber-500',   sub: 'butuh keputusan',  tab: 'orders:SUBMITTED' },
-    { label: 'APPROVED',   value: data.kpi.approved,     dot: 'bg-emerald-500', sub: 'siap terbit polis', tab: 'orders:APPROVED' },
-    { label: 'PERLU INFO', value: data.kpi.request_info, dot: 'bg-lime-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
-    { label: 'DECLINED',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
+    { label: 'Pending',    value: data.kpi.pending,      dot: 'bg-amber-500',   sub: 'butuh keputusan',  tab: 'orders:SUBMITTED' },
+    { label: 'Approved',   value: data.kpi.approved,     dot: 'bg-emerald-500', sub: 'siap terbit polis', tab: 'orders:APPROVED' },
+    { label: 'Perlu info', value: data.kpi.request_info, dot: 'bg-lime-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
+    { label: 'Declined',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
   ];
 
   const quickActions = [
@@ -264,17 +264,17 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               </span>
             </div>
             <div className="min-w-0">
-              <p className="text-2xs font-bold uppercase tracking-widest text-neutral-500 dark:text-white/65">
+              <p className="text-xs font-semibold text-neutral-500 dark:text-white/70">
                 Total Premi Portfolio
               </p>
-              <p className="mt-0.5 text-2xl sm:text-3xl font-black tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
+              <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
                 {hideAmounts ? (
                   maskAmount(fmtIdr(totalPremium), true)
                 ) : (
                   <AdminCountUp value={totalPremium} format={fmtIdr} />
                 )}
               </p>
-              <p className="text-2xs font-semibold text-neutral-500 dark:text-white/70 mt-0.5">
+              <p className="text-2xs font-medium text-neutral-500 dark:text-white/70 mt-0.5 tabular-nums">
                 {handledCount} dari {data.kpi.total} pengajuan telah diputuskan
               </p>
             </div>
@@ -286,7 +286,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               triggerAdminRipple(e);
               onNavigate(data.kpi.pending > 0 ? 'orders:SUBMITTED' : 'orders');
             }}
-            className="sp-hero-cta adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold tracking-tight transition-all"
+            className="sp-hero-cta adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-[opacity,transform]"
           >
             <span>{data.kpi.pending > 0 ? `Tinjau ${data.kpi.pending} Polis` : 'Buka Antrean Polis'}</span>
             <ChevronRight size={14} />
@@ -301,12 +301,12 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
             key={act.id}
             type="button"
             onClick={(e) => { triggerAdminRipple(e); act.onClick(); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
+            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-semibold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
           >
             <ModuleIcon id={act.iconId} size={20} />
             <span>{act.label}</span>
             {act.count > 0 && (
-              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-black text-emerald-950 leading-none">
+              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-bold text-emerald-950 leading-none tabular-nums">
                 {act.count > 99 ? '99+' : act.count}
               </span>
             )}
@@ -320,7 +320,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
       {/* KPI grid — crisp Polished White 2x2 / 4-col cards + deep-link */}
       <section>
-        <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-ink3 mb-3">
+        <p className="text-xs font-semibold text-ds-ink3 mb-3">
           Ringkasan Pengajuan
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -329,20 +329,20 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               key={k.label}
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate(k.tab); }}
-              className="adm-ripple adm-press group text-left p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-ds-md transition-all duration-200"
+              className="adm-ripple adm-press group text-left p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-ds-md transition-[transform,box-shadow,border-color] duration-200"
             >
               <div className="flex items-center justify-between">
-                <span className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">
+                <span className="text-xs font-semibold text-ds-ink3">
                   {k.label}
                 </span>
                 <span className={`inline-block w-2.5 h-2.5 rounded-full ${k.dot}`} />
               </div>
-              <p className="mt-2.5 text-3xl leading-none font-black tracking-tight text-ds-ink tabular-nums">
+              <p className="mt-2.5 text-3xl leading-none font-bold tracking-tight text-ds-ink tabular-nums">
                 <AdminCountUp value={k.value} />
               </p>
-              <p className="mt-1.5 text-2xs font-semibold text-ds-ink3 flex items-center justify-between">
+              <p className="mt-1.5 text-2xs font-medium text-ds-ink3 flex items-center justify-between">
                 <span>{k.sub}</span>
-                <ChevronRight size={12} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={12} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform]" />
               </p>
             </button>
           ))}
@@ -351,14 +351,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
       {/* Cross-Portal B2B & Korporat Bridge — synced with Admin & B2B Portal */}
       <section>
-        <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-ink3 mb-3">
+        <p className="text-xs font-semibold text-ds-ink3 mb-3">
           Pipeline Korporat &amp; Batch B2B
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
             onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:bulk'); }}
-            className="adm-ripple adm-press group p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+            className="adm-ripple adm-press group p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-[border-color,box-shadow]"
           >
             <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
               <ModuleIcon id="documents" size={26} />
@@ -372,7 +372,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               </p>
             </div>
             {pendingB2BBatches > 0 ? (
-              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-black text-emerald-950 tabular-nums">
+              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-bold text-emerald-950 tabular-nums">
                 {pendingB2BBatches}
               </span>
             ) : (
@@ -383,7 +383,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
           <button
             type="button"
             onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:corporate'); }}
-            className="adm-ripple adm-press group p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+            className="adm-ripple adm-press group p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-[border-color,box-shadow]"
           >
             <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
               <ModuleIcon id="insurers" size={26} />
@@ -397,7 +397,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               </p>
             </div>
             {pendingB2BSubmissions > 0 ? (
-              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-black text-emerald-950 tabular-nums">
+              <span className="shrink-0 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-2xs font-bold text-emerald-950 tabular-nums">
                 {pendingB2BSubmissions}
               </span>
             ) : (
@@ -411,13 +411,13 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
       {data.orders.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-ink3">
+            <p className="text-xs font-semibold text-ds-ink3">
               Pengajuan Terbaru
             </p>
             <button
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate('orders'); }}
-              className="adm-press text-xs font-bold text-ds-admin-forest dark:text-emerald-400 inline-flex items-center gap-0.5 hover:underline"
+              className="adm-press text-xs font-semibold text-ds-admin-forest dark:text-emerald-400 inline-flex items-center gap-0.5 hover:underline"
             >
               Lihat semua <ChevronRight size={13} />
             </button>
@@ -444,7 +444,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
             )}
           </div>
 
-          <div className="rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm overflow-hidden">
+          <div className="rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm overflow-hidden">
             {recentOrders.length === 0 ? (
               <div className="p-6 text-center text-xs text-ds-ink3">
                 Tidak ada pengajuan yang cocok dengan &ldquo;{recentQuery}&rdquo;.
@@ -472,14 +472,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                         {maskAmount(fmtIdr(o.total_premium), hideAmounts)}
                         {o.insurer_decision && (
                           <span className="ml-2 text-ds-ink3 font-normal">
-                            · {o.insurer_decision === 'APPROVED' ? '✓ Disetujui'
-                              : o.insurer_decision === 'REQUEST_INFO' ? '? Minta info'
-                              : '✗ Ditolak'}
+                            · {o.insurer_decision === 'APPROVED' ? 'Disetujui'
+                              : o.insurer_decision === 'REQUEST_INFO' ? 'Minta info'
+                              : 'Ditolak'}
                           </span>
                         )}
                       </p>
                     </div>
-                    <span className={`shrink-0 text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${pill.cls}`}>
+                    <span className={`shrink-0 text-2xs font-semibold px-2.5 py-1 rounded-full ${pill.cls}`}>
                       {pill.label}
                     </span>
                   </button>

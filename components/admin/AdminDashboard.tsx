@@ -75,12 +75,12 @@ const TASK_META: Record<DashboardTask['kind'], { iconId: string; className: stri
   order:      { iconId: 'policy_orders', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300',   label: 'Polis' },
   claim:      { iconId: 'claims_admin', className: 'bg-rose-500/10 text-rose-700 dark:text-rose-200',     label: 'Klaim' },
   withdrawal: { iconId: 'withdrawals', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',     label: 'Penarikan' },
-  tier:       { iconId: 'tier_promo', className: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', label: 'Tier' },
+  tier:       { iconId: 'tier_promo', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', label: 'Tier' },
 };
 
 // Palet produk: lime sebagai aksen pertama (sesuai brief, dipakai hemat),
 // sisanya dari token semantik yang sudah ada — bukan palet baru.
-const PRODUCT_COLORS = ['#076653', '#1F8F80', '#F59E0B', '#8B5CF6', '#A3A3A3'];
+const PRODUCT_COLORS = ['#076653', '#1F8F80', '#F59E0B', '#2E9B5F', '#737373'];
 
 const DAY_MS = 86_400_000;
 
@@ -544,18 +544,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('approvals'); }}
-          className="adm-ripple adm-press group relative overflow-hidden rounded-[1.75rem] p-5 text-left text-white shadow-ds-md hover:-translate-y-0.5 hover:shadow-ds-lg"
+          className="adm-ripple adm-press group relative overflow-hidden rounded-3xl p-5 text-left text-white shadow-ds-md hover:-translate-y-0.5 hover:shadow-ds-lg"
           style={{
             background: 'linear-gradient(120deg, var(--ds-admin-forest), var(--ds-admin-emerald))',
             ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.28)',
           }}
         >
-          <p className="text-2xs font-black uppercase tracking-[0.2em] text-ds-admin-lime-tint">Perlu keputusan</p>
-          <p className="mt-2 text-3xl font-black leading-none">{model.totals.pendingOrders}</p>
+          <p className="text-xs font-semibold text-ds-admin-lime-tint">Perlu keputusan</p>
+          <p className="mt-2 text-3xl font-bold leading-none tabular-nums">{model.totals.pendingOrders}</p>
           <p className="mt-2 max-w-[240px] text-xs text-white/80">
             Pesanan menunggu review. Setiap hari tunggu menunda penerbitan polis.
           </p>
-          <span className="mt-4 inline-flex items-center gap-1 text-2xs font-black uppercase tracking-widest text-white">
+          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-white">
             Buka antrean <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
@@ -563,15 +563,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('withdrawals'); }}
-          className="adm-ripple adm-press group relative overflow-hidden rounded-[1.75rem] border border-ds-border p-5 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-amber-400/50"
+          className="adm-ripple adm-press group relative overflow-hidden rounded-3xl border border-ds-border p-5 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-amber-400/50"
           style={{ background: 'linear-gradient(120deg, var(--ds-admin-warm-white), #ffffff)' }}
         >
-          <p className="text-2xs font-black uppercase tracking-[0.2em] text-amber-800 dark:text-amber-300">Penarikan mitra</p>
-          <p className="mt-2 text-3xl font-black leading-none text-ds-ink">{model.totals.pendingWithdrawals}</p>
+          <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Penarikan mitra</p>
+          <p className="mt-2 text-3xl font-bold leading-none text-ds-ink tabular-nums">{model.totals.pendingWithdrawals}</p>
           <p className="mt-2 max-w-[260px] text-xs text-ds-ink3">
             Menunggu persetujuan berlapis, total {fmtMoney(model.totals.withdrawalAmount)}.
           </p>
-          <span className="mt-4 inline-flex items-center gap-1 text-2xs font-black uppercase tracking-widest text-amber-700">
+          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
             Tinjau penarikan <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
@@ -589,7 +589,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               key={kpi.label}
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate(kpi.tab); }}
-              className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm transition-all hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+              className="adm-ripple adm-press rounded-3xl border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
@@ -599,9 +599,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <AdminSparkline data={kpi.series} width={64} height={22} stroke="#076653" className="mt-1" />
                 )}
               </div>
-              <p className="mt-3 text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">{kpi.label}</p>
-              <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{kpi.value}</p>
-              <p className="mt-1 text-2xs font-semibold text-ds-ink3">{kpi.sub}</p>
+              <p className="mt-3 text-xs font-semibold text-ds-ink3">{kpi.label}</p>
+              <p className="mt-1 text-xl font-bold tracking-tight text-ds-ink tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>{kpi.value}</p>
+              <p className="mt-1 text-2xs font-medium text-ds-ink3">{kpi.sub}</p>
             </button>
           );
         })}
@@ -613,46 +613,46 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
-          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+          className="adm-ripple adm-press rounded-3xl border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
         >
-          <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Rata-rata TAT Klaim Dibayar</p>
-          <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">
+          <p className="text-xs font-semibold text-ds-ink3">Rata-rata TAT Klaim Dibayar</p>
+          <p className="mt-1 text-xl font-bold tracking-tight text-ds-ink tabular-nums">
             {(() => { const h = avgClaimTatHours(claims ?? []); return h === null ? '—' : h >= 48 ? `${(h / 24).toFixed(1)} hari` : `${Math.round(h)} jam`; })()}
           </p>
-          <p className="mt-1 text-2xs font-semibold text-ds-ink3">diajukan → dibayar</p>
+          <p className="mt-1 text-2xs font-medium text-ds-ink3">diajukan → dibayar</p>
         </button>
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
-          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+          className="adm-ripple adm-press rounded-3xl border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
         >
-          <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Klaim Tertua Menunggu</p>
+          <p className="text-xs font-semibold text-ds-ink3">Klaim Tertua Menunggu</p>
           <div className="mt-1.5">
             {(() => { const h = oldestOpenClaimHours(claims ?? []); return h === null
-              ? <span className="text-xl font-black tracking-tight text-ds-ink">—</span>
+              ? <span className="text-xl font-bold tracking-tight text-ds-ink">—</span>
               : <SlaTimer hours={h} targetHours={24} />; })()}
           </div>
-          <p className="mt-1 text-2xs font-semibold text-ds-ink3">SLA review 24 jam</p>
+          <p className="mt-1 text-2xs font-medium text-ds-ink3">SLA review 24 jam</p>
         </button>
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
-          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+          className="adm-ripple adm-press rounded-3xl border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
         >
-          <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Risiko Perpanjangan</p>
-          <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">{renewalRiskCount(orders ?? [])}</p>
-          <p className="mt-1 text-2xs font-semibold text-ds-ink3">polis ≤7 hari / kedaluwarsa</p>
+          <p className="text-xs font-semibold text-ds-ink3">Risiko Perpanjangan</p>
+          <p className="mt-1 text-xl font-bold tracking-tight text-ds-ink tabular-nums">{renewalRiskCount(orders ?? [])}</p>
+          <p className="mt-1 text-2xs font-medium text-ds-ink3">polis ≤7 hari / kedaluwarsa</p>
         </button>
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('analytics'); }}
-          className="adm-ripple adm-press rounded-[1.5rem] border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
+          className="adm-ripple adm-press rounded-3xl border border-ds-border bg-ds-card p-4 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-ds-green/40"
         >
-          <p className="text-2xs font-black uppercase tracking-[0.16em] text-ds-ink3">Konversi 7 Hari</p>
-          <p className="mt-1 text-xl font-black tracking-tight text-ds-ink tabular-nums">
+          <p className="text-xs font-semibold text-ds-ink3">Konversi 7 Hari</p>
+          <p className="mt-1 text-xl font-bold tracking-tight text-ds-ink tabular-nums">
             {(() => { const c = conversion7d(orders ?? []); return c === null ? '—' : `${Math.round(c * 100)}%`; })()}
           </p>
-          <p className="mt-1 text-2xs font-semibold text-ds-ink3">pesanan → diterbitkan</p>
+          <p className="mt-1 text-2xs font-medium text-ds-ink3">pesanan → diterbitkan</p>
         </button>
       </div>
 
@@ -916,7 +916,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <span className="block truncate text-xs font-bold text-ds-ink">{n.title}</span>
                       <span className="block text-2xs text-ds-ink3">{adminNotifTimeAgo(n.created_at)}</span>
                     </span>
-                    <ChevronRight size={13} className="mt-1.5 flex-shrink-0 text-ds-ink3 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5" />
+                    <ChevronRight size={13} className="mt-1.5 flex-shrink-0 text-ds-ink3 opacity-0 transition-[opacity,transform] group-hover:opacity-100 group-hover:translate-x-0.5" />
                   </button>
                 );
               })}
@@ -924,10 +924,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </section>
 
           {/* Kalender jatuh tempo */}
-          <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
+          <section className="rounded-3xl border border-ds-border bg-ds-card p-5 shadow-ds-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-black tracking-tight text-ds-ink">Jatuh Tempo</h2>
+                <h2 className="text-sm font-bold tracking-tight text-ds-ink">Jatuh Tempo</h2>
                 <p className="text-2xs capitalize text-ds-ink3">{monthName}</p>
               </div>
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
@@ -937,7 +937,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <div className="mt-4 grid grid-cols-7 gap-1 text-center">
               {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => (
-                <span key={d} className="pb-1 text-2xs font-black uppercase tracking-wider text-ds-ink3">{d}</span>
+                <span key={d} className="pb-1 text-2xs font-semibold text-ds-ink3">{d}</span>
               ))}
               {Array.from({ length: firstWeekday }).map((_, i) => <span key={`pad-${i}`} />)}
               {Array.from({ length: daysInMonth }).map((_, i) => {
@@ -951,8 +951,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     type="button"
                     disabled={!clickable}
                     onClick={(e) => { if (clickable) { triggerAdminRipple(e); setCalendarDay(day); } }}
-                    className={`relative adm-press flex h-8 items-center justify-center rounded-lg text-2xs font-bold transition-all ${
-                      isToday ? 'bg-ds-admin-forest text-white' : count > 0 ? 'adm-ripple bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 hover:scale-105 cursor-pointer' : 'text-ds-ink2 cursor-default'
+                    className={`relative adm-press flex h-8 items-center justify-center rounded-lg text-2xs font-semibold tabular-nums transition-colors ${
+                      isToday ? 'bg-ds-admin-forest text-white' : count > 0 ? 'adm-ripple bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 cursor-pointer' : 'text-ds-ink2 cursor-default'
                     }`}
                     title={count > 0 ? `${count} polis berakhir — klik untuk detail` : undefined}
                   >
@@ -967,13 +967,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-ds-card2 px-3 py-2.5">
               <div>
-                <p className="text-lg font-black leading-none text-ds-ink">{model.renewalCount}</p>
+                <p className="text-lg font-bold leading-none text-ds-ink tabular-nums">{model.renewalCount}</p>
                 <p className="text-2xs text-ds-ink3">polis berakhir bulan ini</p>
               </div>
               <button
                 type="button"
                 onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
-                className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:bg-ds-admin-lime-tint/60"
+                className="adm-ripple adm-press rounded-lg px-2 py-1 text-xs font-semibold text-ds-admin-forest hover:bg-ds-admin-lime-tint/60"
               >
                 Lihat
               </button>
@@ -981,10 +981,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </section>
 
           {/* Tugas saya */}
-          <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
+          <section className="rounded-3xl border border-ds-border bg-ds-card p-5 shadow-ds-sm">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-black tracking-tight text-ds-ink">Tugas Saya</h2>
+                <h2 className="text-sm font-bold tracking-tight text-ds-ink">Tugas Saya</h2>
                 <p className="text-2xs text-ds-ink3">Diprioritaskan berdasarkan umur & nominal</p>
               </div>
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">

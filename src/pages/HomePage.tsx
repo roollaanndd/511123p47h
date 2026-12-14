@@ -37,7 +37,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
 
   const WHY = [
     { color: '#14776b', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum rekomendasiin produk apapun, kita pahami dulu konteks hidupmu. Bukan yang paling menguntungkan komisi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
-    { color: '#7c3aed', Icon: Users,     title: t('Mitra Berlisensi', 'Licensed Partners'),               desc: t('Semua mitra udah lulus sertifikasi resmi dan terus update ilmunya — jadi kamu dapat saran yang beneran valid.', 'All our partners hold official certifications and continuously update their knowledge.') },
+    { color: '#187038', Icon: Users,     title: t('Mitra Berlisensi', 'Licensed Partners'),               desc: t('Semua mitra udah lulus sertifikasi resmi dan terus update ilmunya — jadi kamu dapat saran yang beneran valid.', 'All our partners hold official certifications and continuously update their knowledge.') },
     { color: '#d97706', Icon: BarChart2, title: t('Pilihan Terlengkap', 'Widest Selection'),               desc: t('Berbagai produk dari insurer terpercaya dalam satu platform. Apapun kebutuhan perlindunganmu, ada di sini.', 'A wide range of products from trusted insurers in one platform.') },
     { color: accent,    Icon: Zap,       title: 'Digital-First, Human Touch',                              desc: t('Teknologi bikin semuanya gampang, tapi di baliknya ada manusia nyata yang peduli dan siap bantu.', 'Technology makes everything easy, but behind it are real humans who care and are ready to help.') },
   ];
@@ -75,17 +75,17 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             <div style={{ height: '1px', background: 'rgba(141,198,63,0.45)' }} />
           </div>
           <div className="flex flex-wrap gap-3 opacity-0 animate-fade-up" style={{ animationDelay: '0.7s' }}>
-            <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
-              style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em', boxShadow: '0 10px 24px -12px rgba(0,0,0,0.55)' }}>
+            <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.98] hover:brightness-105"
+              style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: '12px', fontWeight: 600 }}>
               {heroCta}
             </button>
-            <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
-              style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.25)', color: 'white', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em' }}>
+            <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98] hover:bg-white/15"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.25)', color: 'white', borderRadius: '12px', fontWeight: 600 }}>
               {heroCtaSec}
             </button>
           </div>
           <div className="mt-5 md:mt-7 flex items-center gap-2 opacity-0 animate-fade-up" style={{ animationDelay: '0.85s' }}>
-            <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 animate-trust-pulse" style={{ background: 'var(--sp-logo-leaf)' }} />
+            <span className="inline-block w-2 h-2 rounded-full flex-shrink-0" style={{ background: 'var(--sp-logo-leaf)' }} />
             <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.82)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>
               {t('Platform asuransi terpercaya', 'Trusted insurance platform')}
               <span className="mx-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>·</span>
@@ -95,9 +95,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             </p>
           </div>
         </div>
-        <div className="absolute bottom-8 right-8 z-10 flex flex-col items-center pointer-events-none" style={{ gap: '2px' }}>
-          <ChevronDown size={20} className="animate-chevron-1" style={{ color: 'var(--sp-logo-leaf)' }} />
-          <ChevronDown size={20} className="animate-chevron-2" style={{ color: 'var(--sp-logo-leaf)', marginTop: '-8px' }} />
+        <div className="absolute bottom-8 right-8 z-10 flex flex-col items-center pointer-events-none opacity-70">
+          <ChevronDown size={20} style={{ color: 'var(--sp-logo-leaf)' }} />
         </div>
       </section>
 
@@ -165,7 +164,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                   onClick={e => { e.preventDefault(); trackEvent('product_card_click', { slug: p.slug }); navigate(`/product/${p.slug}`); }} aria-label={p.name}>
                   {/* Coloured header */}
                   <div className="flex items-center justify-center" style={{ height: 72, background: `linear-gradient(135deg, ${p.color}20 0%, ${p.color}08 100%)` }}>
-                    <p.Icon color={p.color} size={34} className="transition-transform duration-300 group-hover:scale-110" />
+                    <p.Icon color={p.color} size={34} />
                   </div>
                   {/* Colour accent rule */}
                   <div style={{ height: 2, background: p.color, flexShrink: 0 }} />
@@ -174,7 +173,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <h3 className="font-bold text-sm leading-tight" style={{ color: textMain }}>{p.name}</h3>
                       {p.comingSoon && (
-                        <span className="shrink-0 text-2xs font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded-full"
+                        <span className="shrink-0 text-2xs font-semibold px-2.5 py-0.5 rounded-full"
                           style={{ background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}35` }}>
                           {t('Segera Hadir', 'Coming Soon')}
                         </span>
@@ -280,12 +279,12 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button onClick={() => { trackEvent('final_cta_click'); onSignIn(); }}
-                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-bold text-white transition-all hover:scale-[1.02]"
-                style={{ background: accent, boxShadow: `0 10px 30px -10px ${accent}` }}>
+                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ background: accent }}>
                 {t('Mulai Sekarang', 'Start Now')} <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </button>
               <button onClick={() => navigate('/products')}
-                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold transition-all"
+                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold transition-colors"
                 style={{ background: cardBg, border: `1px solid ${cardBorder}`, color: textMain }}>
                 {t('Lihat Semua Produk', 'View All Products')}
               </button>
@@ -300,9 +299,9 @@ const HomePage: React.FC<SitePageProps> = (props) => {
 
 // ─── Interactive Animated Stats Counter ──────────────────────────────────────
 // Counts up from 0 to target when scrolled into view (IntersectionObserver).
-// Creates a memorable "wow" moment on the homepage.
 
-const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode }) => {
+const InteractiveStats: React.FC<{ darkMode: boolean; lang: SitePageProps['lang'] }> = ({ darkMode, lang }) => {
+  const t = useT(lang);
   const [visible, setVisible] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
 
@@ -315,18 +314,19 @@ const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode
     return () => observer.disconnect();
   }, []);
 
+  const statColor = darkMode ? '#4ADE80' : '#187038';
   const STATS = [
-    { target: 5,    suffix: '',     label: 'Produk Asuransi',   color: '#00C16A' },
-    { target: 24,   suffix: '/7',   label: 'Support Online',     color: '#1F8F80' },
-    { target: 60,   suffix: ' detik', label: 'Pendaftaran Cepat', color: '#F59E0B' },
-    { target: 100,  suffix: '%',    label: 'Tarif Transparan',   color: '#7C3AED' },
+    { target: 5,    suffix: '',              label: t('Produk Asuransi', 'Insurance Products') },
+    { target: 24,   suffix: '/7',            label: t('Support Online', 'Online Support') },
+    { target: 60,   suffix: t(' detik', ' sec'), label: t('Pendaftaran Cepat', 'Quick Sign-up') },
+    { target: 100,  suffix: '%',             label: t('Tarif Transparan', 'Transparent Rates') },
   ];
 
   // v2.9.1 — latar penuh (bukan transparent) agar menyatu dengan hero dark di
   // atas dan section WHY di bawah. Latar transparan sebelumnya memperlihatkan
   // video promo di belakang → ada pita terang di antara dua section gelap.
   const bg = darkMode
-    ? 'linear-gradient(to bottom, hsl(220 30% 6%) 0%, hsl(222 28% 7%) 60%, rgba(22,30,50,0.95) 100%)'
+    ? 'linear-gradient(to bottom, #121212 0%, #171717 100%)'
     : 'linear-gradient(to bottom, rgba(245,242,237,0.98) 0%, rgba(245,242,237,0.94) 100%)';
 
   return (
@@ -336,15 +336,15 @@ const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode
           {STATS.map((stat, i) => (
             <div key={i} className="text-center" style={{
               opacity: visible ? 1 : 0,
-              transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              transition: `all 0.6s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.15}s`,
+              transform: visible ? 'translateY(0)' : 'translateY(16px)',
+              transition: `opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.1}s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.1}s`,
             }}>
-              <div className="text-4xl md:text-5xl font-black tracking-tight" style={{ color: stat.color }}>
+              <div className="text-4xl md:text-5xl font-bold tracking-tight tabular-nums" style={{ color: statColor }}>
                 <CountUp target={stat.target} start={visible} />
                 <span style={{ fontSize: '0.6em' }}>{stat.suffix}</span>
               </div>
-              <p className="text-xs md:text-sm font-bold uppercase tracking-widest mt-2" style={{
-                color: darkMode ? '#A3A3A3' : '#6B7280',
+              <p className="text-xs md:text-sm font-medium mt-2" style={{
+                color: darkMode ? '#A3A3A3' : '#525252',
               }}>
                 {stat.label}
               </p>
