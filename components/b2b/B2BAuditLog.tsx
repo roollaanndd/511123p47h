@@ -176,8 +176,8 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
           />
         ) : visible.length === 0 ? (
           <div className="py-14 text-center">
-            <History size={28} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-sm text-slate-500">
+            <History size={28} className="mx-auto text-neutral-400 mb-2" />
+            <p className="text-sm text-neutral-500">
               {entries.length === 0
                 ? t('No activity yet. Create a submission or batch to get started.',
                     'Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.')
@@ -191,7 +191,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
               const Icon = actionIcon(e.action);
               const tone = ACTOR_TONE[e.actor_role ?? 'SYSTEM'] ?? 'neutral';
               return (
-                <li key={e.id} className="flex items-start gap-3 p-3.5 rounded-xl hover:bg-white/60 transition-colors border border-slate-200/70">
+                <li key={e.id} className="flex items-start gap-3 p-3.5 rounded-xl hover:bg-white/60 transition-colors border border-neutral-200/70">
                   <div
                     className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
                     style={{ background: 'rgba(24,112,56,0.10)' }}
@@ -200,7 +200,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-bold text-slate-900 truncate">
+                      <p className="text-sm font-bold text-neutral-900 truncate">
                         {label ? (lang === Language.EN ? label.en : label.id) : e.action}
                       </p>
                       <B2BPill tone={tone}>
@@ -208,13 +208,13 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                         {actorLabel(e.actor_role, lang)}
                       </B2BPill>
                       {e.batch_number && (
-                        <span className="font-mono text-2xs font-bold text-slate-500">{e.batch_number}</span>
+                        <span className="font-mono text-2xs font-bold text-neutral-500">{e.batch_number}</span>
                       )}
                     </div>
                     {e.summary && (
-                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{e.summary}</p>
+                      <p className="text-xs text-neutral-600 mt-0.5 leading-relaxed">{e.summary}</p>
                     )}
-                    <p className="text-2xs text-slate-500 mt-1 tabular-nums">
+                    <p className="text-2xs text-neutral-500 mt-1 tabular-nums">
                       {fmtTime(e.created_at, lang)}
                     </p>
                   </div>
@@ -247,7 +247,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
         )}
       </B2BGlass>
 
-      <p className="text-2xs text-slate-500 leading-relaxed text-center">
+      <p className="text-2xs text-neutral-500 leading-relaxed text-center">
         {t(
           'Internal staff details, IPs, and storage paths are scrubbed server-side to protect privacy.',
           'Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.',

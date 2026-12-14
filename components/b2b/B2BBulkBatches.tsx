@@ -261,22 +261,22 @@ const B2BBulkBatches: React.FC<Props> = ({
       key: 'batch', header: 'Batch',
       render: (b) => (
         <div>
-          <div className="font-black text-slate-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
+          <div className="font-black text-neutral-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
             {b.batch_number}
           </div>
           {allClients && b.company_name && (
-            <div className="text-2xs text-slate-500 mt-0.5 truncate max-w-[180px]">{b.company_name}</div>
+            <div className="text-2xs text-neutral-500 mt-0.5 truncate max-w-[180px]">{b.company_name}</div>
           )}
         </div>
       ),
     },
     {
       key: 'date', header: t('Created', 'Dibuat'), hideBelow: 'md',
-      render: (b) => <span className="text-slate-500 tabular-nums">{fmtDate(b.created_at)}</span>,
+      render: (b) => <span className="text-neutral-500 tabular-nums">{fmtDate(b.created_at)}</span>,
     },
     {
       key: 'units', header: 'Unit', align: 'right', hideBelow: 'md',
-      render: (b) => <span className="font-bold text-slate-700 tabular-nums">{b.item_count ?? 0}</span>,
+      render: (b) => <span className="font-bold text-neutral-700 tabular-nums">{b.item_count ?? 0}</span>,
     },
     {
       key: 'amount', header: 'Nilai', align: 'right',
@@ -322,7 +322,7 @@ const B2BBulkBatches: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => setSelected(null)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-700 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-500 hover:text-emerald-700 transition-colors"
         >
           <ChevronLeft size={14} /> {t('Back to batches', 'Kembali ke daftar batch')}
         </button>
@@ -331,13 +331,13 @@ const B2BBulkBatches: React.FC<Props> = ({
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-5">
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="font-black text-xl text-slate-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', letterSpacing: '-0.02em' }}>
+                <span className="font-black text-xl text-neutral-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', letterSpacing: '-0.02em' }}>
                   {batch.batch_number}
                 </span>
                 <button
                   type="button"
                   onClick={() => void copyValue('batch', batch.batch_number)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
                   aria-label={t('Copy batch number', 'Salin nomor batch')}
                   title={t('Copy batch number', 'Salin nomor batch')}
                 >
@@ -346,9 +346,9 @@ const B2BBulkBatches: React.FC<Props> = ({
                 <B2BPill tone={status.tone}>{lang === Language.EN ? status.en : status.id}</B2BPill>
               </div>
               {allClients && batch.company_name && (
-                <div className="text-sm font-bold text-slate-700">{batch.company_name}</div>
+                <div className="text-sm font-bold text-neutral-700">{batch.company_name}</div>
               )}
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-xs text-neutral-500 mt-0.5">
                 {fmtDate(batch.created_at)} · {batch.item_count} {t('units', 'unit')}
                 {batch.insurer_name ? ` · ${batch.insurer_name}` : ''}
               </div>
@@ -407,7 +407,7 @@ const B2BBulkBatches: React.FC<Props> = ({
 
           {/* Visual batch lifecycle stepper */}
           {batch.status !== 'CANCELLED' && (
-            <div className="mb-5 rounded-2xl bg-slate-50/70 border border-slate-200/70 p-4">
+            <div className="mb-5 rounded-2xl bg-neutral-50/70 border border-neutral-200/70 p-4">
               <div className="flex items-center justify-between gap-2">
                 {LIFECYCLE_STEPS.map((st, idx) => {
                   const done = currentStepIdx > idx;
@@ -420,19 +420,19 @@ const B2BBulkBatches: React.FC<Props> = ({
                             ? 'bg-emerald-600 text-white'
                             : active
                               ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
-                              : 'bg-slate-200 text-slate-500'
+                              : 'bg-neutral-200 text-neutral-500'
                         }`}>
                           {done ? <Check size={12} strokeWidth={3} /> : idx + 1}
                         </span>
                         <span className={`text-2xs font-bold truncate hidden sm:inline ${
-                          done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-slate-400'
+                          done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-neutral-400'
                         }`}>
                           {lang === Language.EN ? st.en : st.id}
                         </span>
                       </div>
                       {idx < LIFECYCLE_STEPS.length - 1 && (
                         <div className={`flex-1 h-0.5 rounded-full transition-colors ${
-                          currentStepIdx > idx ? 'bg-emerald-500' : 'bg-slate-200'
+                          currentStepIdx > idx ? 'bg-emerald-500' : 'bg-neutral-200'
                         }`} />
                       )}
                     </React.Fragment>
@@ -525,41 +525,41 @@ const B2BBulkBatches: React.FC<Props> = ({
           <div className="b2b-scroll overflow-x-auto -mx-6 px-6">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-slate-200/70">
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left w-12">#</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left">{t('Name', 'Nama')}</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left hidden md:table-cell">{t('Vehicle', 'Kendaraan')}</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left hidden lg:table-cell">{t('Plate', 'Plat')}</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left hidden xl:table-cell">{t('Attachments', 'Lampiran')}</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-left hidden md:table-cell">{t('Period', 'Periode')}</th>
-                  <th className="py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest text-right">{t('Premium', 'Premi')}</th>
+                <tr className="border-b border-neutral-200/70">
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left w-12">#</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left">{t('Name', 'Nama')}</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left hidden md:table-cell">{t('Vehicle', 'Kendaraan')}</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left hidden lg:table-cell">{t('Plate', 'Plat')}</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left hidden xl:table-cell">{t('Attachments', 'Lampiran')}</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-left hidden md:table-cell">{t('Period', 'Periode')}</th>
+                  <th className="py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest text-right">{t('Premium', 'Premi')}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-xs text-slate-500">
+                    <td colSpan={7} className="py-10 text-center text-xs text-neutral-500">
                       {t('No vehicles match your search.', 'Tidak ada kendaraan sesuai pencarian.')}
                     </td>
                   </tr>
                 ) : visibleItems.map(it => (
-                  <tr key={it.id} className="border-b border-slate-100/70 last:border-0 hover:bg-emerald-50/40 transition-colors">
-                    <td className="py-2.5 px-3 text-slate-400 tabular-nums">{it.row_no}</td>
-                    <td className="py-2.5 px-3 font-bold text-slate-900 max-w-[200px] truncate">
+                  <tr key={it.id} className="border-b border-neutral-100/70 last:border-0 hover:bg-emerald-50/40 transition-colors">
+                    <td className="py-2.5 px-3 text-neutral-400 tabular-nums">{it.row_no}</td>
+                    <td className="py-2.5 px-3 font-bold text-neutral-900 max-w-[200px] truncate">
                       {it.nasabah_name}
                       {it.policy_number && (
                         <span className="block font-mono text-2xs font-bold text-emerald-700 mt-0.5">{it.policy_number}</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 hidden md:table-cell">
+                    <td className="py-2.5 px-3 text-neutral-600 hidden md:table-cell">
                       {[it.make, it.model].filter(Boolean).join(' ') || '—'}
-                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-emerald-700' : 'text-neutral-500'}`}>
                         {it.coverage_type === 'COMPREHENSIVE' ? 'Comprehensive' : 'TLO'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500 font-mono hidden lg:table-cell">{it.plate_no || '—'}</td>
+                    <td className="py-2.5 px-3 text-neutral-500 font-mono hidden lg:table-cell">{it.plate_no || '—'}</td>
                     <td className="py-2.5 px-3 hidden xl:table-cell">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-2xs font-black ${it.vehicle_condition === 'BARU' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-2xs font-black ${it.vehicle_condition === 'BARU' ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-600'}`}>
                         {it.vehicle_condition === 'BARU' ? t('New', 'Baru') : t('Used', 'Bekas')}
                       </span>
                       {Array.isArray(it.vehicle_photos) && it.vehicle_photos.length > 0 && (
@@ -580,17 +580,17 @@ const B2BBulkBatches: React.FC<Props> = ({
                             );
                           })}
                           {it.vehicle_photos.length > 4 && (
-                            <span className="text-2xs font-bold text-slate-500">+{it.vehicle_photos.length - 4}</span>
+                            <span className="text-2xs font-bold text-neutral-500">+{it.vehicle_photos.length - 4}</span>
                           )}
                         </span>
                       )}
                       {it.policy_copy_expiry && (
-                        <span className="block text-2xs font-bold text-slate-500 mt-0.5">
+                        <span className="block text-2xs font-bold text-neutral-500 mt-0.5">
                           {t('Policy until', 'Polis s/d')} {fmtDate(it.policy_copy_expiry)}
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 hidden md:table-cell">
+                    <td className="py-2.5 px-3 text-neutral-600 hidden md:table-cell">
                       <span className="whitespace-nowrap tabular-nums">
                         {it.coverage_start_date && it.coverage_end_date
                           ? `${fmtDate(it.coverage_start_date)} – ${fmtDate(it.coverage_end_date)}`
@@ -602,12 +602,12 @@ const B2BBulkBatches: React.FC<Props> = ({
                         </span>
                       )}
                       {it.discount_shown_on_policy === false && it.discount_amount > 0 && (
-                        <span className="block text-2xs text-slate-500 mt-0.5">
+                        <span className="block text-2xs text-neutral-500 mt-0.5">
                           {t('Discount not shown on policy', 'Diskon tidak tertera di polis')}
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
+                    <td className="py-2.5 px-3 text-right font-bold text-neutral-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
                       {formatIDR(it.total_premium)}
                     </td>
                   </tr>
@@ -651,7 +651,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={load}
-                    className="p-2 rounded-xl text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                    className="p-2 rounded-xl text-neutral-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
                     aria-label={t('Refresh', 'Muat ulang')}
                   >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -706,17 +706,17 @@ const B2BBulkBatches: React.FC<Props> = ({
 
 const TotalCard: React.FC<{ label: string; value: string; accent?: boolean }> = ({ label, value, accent }) => (
   <div
-    className={`rounded-xl p-3 ${accent ? '' : 'bg-slate-50 border border-slate-200/70'}`}
+    className={`rounded-xl p-3 ${accent ? '' : 'bg-neutral-50 border border-neutral-200/70'}`}
     style={accent ? {
       background: 'linear-gradient(115deg, rgba(5,150,105,0.08), rgba(5,150,105,0.04))',
       border: '1px solid rgba(5,150,105,0.2)',
     } : undefined}
   >
-    <div className={`text-2xs font-bold uppercase tracking-widest ${accent ? 'text-emerald-700' : 'text-slate-500'}`}>
+    <div className={`text-2xs font-bold uppercase tracking-widest ${accent ? 'text-emerald-700' : 'text-neutral-500'}`}>
       {label}
     </div>
     <div
-      className={`font-black mt-1 tabular-nums ${accent ? 'text-lg text-emerald-700' : 'text-sm text-slate-900'}`}
+      className={`font-black mt-1 tabular-nums ${accent ? 'text-lg text-emerald-700' : 'text-sm text-neutral-900'}`}
       style={{ fontFamily: '"JetBrains Mono",monospace', letterSpacing: '-0.015em' }}
     >
       {value}

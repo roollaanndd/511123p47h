@@ -101,8 +101,8 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <B2BAvatar initials={adminInitials} size="lg" tone="brand" />
             <div className="flex-1 min-w-0">
-              <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
-              <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
+              <h2 className="font-black text-xl text-neutral-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
+              <p className="text-sm text-neutral-500 mt-0.5">{client?.email ?? ''}</p>
               <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
                 <ShieldCheck size={12} />
                 {t('Master Admin · Monitor', 'Master Admin · Mode Pantau')}
@@ -113,13 +113,13 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
 
         <B2BGlass className="p-6">
           <B2BSectionHeader title={t('Monitor Scope', 'Lingkup Pantau')} />
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="text-sm text-neutral-600 leading-relaxed">
             {t(
               'You are viewing the B2B corporate portal as a monitor: all client submissions, quotes and bulk batches are visible under their tabs, without any client-side actions.',
               'Anda memantau portal korporat B2B: seluruh ajuan, penawaran, dan batch massal semua klien terlihat pada tab masing-masing, tanpa aksi sisi klien.',
             )}
           </p>
-          <div className="flex items-center gap-2 text-xs text-slate-500 mt-4 pt-4 border-t border-slate-200/70">
+          <div className="flex items-center gap-2 text-xs text-neutral-500 mt-4 pt-4 border-t border-neutral-200/70">
             <LayoutGrid size={12} />
             {t('Use the floating switcher (bottom-left) to move between apps.',
                'Gunakan pengalih mengapung (kiri bawah) untuk berpindah aplikasi.')}
@@ -136,12 +136,12 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   }
 
   /* ── Client view — full form + security center ────────────────────────── */
-  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-emerald-500/35';
+  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-neutral-900 outline-none transition-all focus:ring-2 focus:ring-emerald-500/35';
   const inputStyle: React.CSSProperties = {
     background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
     border: '1px solid var(--b2b-border, rgba(67,56,202,0.14))',
   };
-  const labelClass = 'block text-2xs font-bold text-slate-500 mb-1.5 uppercase tracking-widest';
+  const labelClass = 'block text-2xs font-bold text-neutral-500 mb-1.5 uppercase tracking-widest';
 
   return (
     <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
@@ -149,26 +149,26 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
       <aside className="lg:col-span-1 lg:order-last space-y-4">
         <B2BGlass className="p-6 text-center">
           <B2BAvatar initials={initials} size="lg" tone="forest" className="mx-auto mb-4" />
-          <h2 className="font-black text-base text-slate-900" style={{ letterSpacing: '-0.015em' }}>
+          <h2 className="font-black text-base text-neutral-900" style={{ letterSpacing: '-0.015em' }}>
             {companyName ?? '—'}
           </h2>
           <div className="mt-2 flex justify-center">
             <B2BPill tone="accent">{t('B2B Client', 'Klien B2B')}</B2BPill>
           </div>
-          <div className="mt-5 pt-5 border-t border-slate-200/70 space-y-2 text-left">
-            <div className="flex items-center gap-2 text-xs text-slate-600">
-              <Mail size={12} className="text-slate-400 flex-shrink-0" />
+          <div className="mt-5 pt-5 border-t border-neutral-200/70 space-y-2 text-left">
+            <div className="flex items-center gap-2 text-xs text-neutral-600">
+              <Mail size={12} className="text-neutral-400 flex-shrink-0" />
               <span className="truncate">{profile?.email}</span>
             </div>
             {profile?.phone && (
-              <div className="flex items-center gap-2 text-xs text-slate-600">
-                <Phone size={12} className="text-slate-400 flex-shrink-0" />
+              <div className="flex items-center gap-2 text-xs text-neutral-600">
+                <Phone size={12} className="text-neutral-400 flex-shrink-0" />
                 <span>{profile.phone}</span>
               </div>
             )}
             {profile?.company_industry && (
-              <div className="flex items-center gap-2 text-xs text-slate-600">
-                <Building2 size={12} className="text-slate-400 flex-shrink-0" />
+              <div className="flex items-center gap-2 text-xs text-neutral-600">
+                <Building2 size={12} className="text-neutral-400 flex-shrink-0" />
                 <span>{profile.company_industry}</span>
               </div>
             )}
@@ -182,18 +182,18 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               <ShieldCheck size={15} className="text-emerald-600" />
             </div>
             <div>
-              <p className="text-xs font-black text-slate-900">{t('Account Security', 'Keamanan Akun')}</p>
-              <p className="text-2xs text-slate-500">{t('Corporate session protection', 'Perlindungan sesi korporat')}</p>
+              <p className="text-xs font-black text-neutral-900">{t('Account Security', 'Keamanan Akun')}</p>
+              <p className="text-2xs text-neutral-500">{t('Corporate session protection', 'Perlindungan sesi korporat')}</p>
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 p-3 space-y-1.5 text-2xs">
+          <div className="rounded-xl bg-neutral-50/80 border border-neutral-200/70 p-3 space-y-1.5 text-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 flex items-center gap-1.5"><Lock size={11} /> {t('Idle auto-lock', 'Kunci otomatis')}</span>
+              <span className="text-neutral-500 flex items-center gap-1.5"><Lock size={11} /> {t('Idle auto-lock', 'Kunci otomatis')}</span>
               <span className="font-bold text-emerald-700">30 {t('min', 'mnt')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 flex items-center gap-1.5"><CheckCircle2 size={11} /> {t('Encrypted gateway', 'Gateway terenkripsi')}</span>
+              <span className="text-neutral-500 flex items-center gap-1.5"><CheckCircle2 size={11} /> {t('Encrypted gateway', 'Gateway terenkripsi')}</span>
               <span className="font-bold text-emerald-700">RLS + JWT</span>
             </div>
           </div>
@@ -273,8 +273,8 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
 
-            <div className="sm:col-span-2 border-t border-slate-200/70 pt-4 mt-2">
-              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">
+            <div className="sm:col-span-2 border-t border-neutral-200/70 pt-4 mt-2">
+              <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest">
                 {t('PIC Contact', 'Kontak PIC')}
               </span>
             </div>
@@ -311,7 +311,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             </div>
           </div>
 
-          <div className="mt-6 pt-6 border-t border-slate-200/70 flex justify-end">
+          <div className="mt-6 pt-6 border-t border-neutral-200/70 flex justify-end">
             <B2BButton
               variant={saved ? 'success' : 'primary'}
               icon={Save}

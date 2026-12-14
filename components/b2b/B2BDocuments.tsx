@@ -140,7 +140,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
             placeholder={t('Search batch, master policy, insurer…', 'Cari batch, nomor polis, asuransi…')}
             className="flex-1 min-w-[240px]"
           />
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs font-bold text-neutral-600 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={onlyIssued}
@@ -186,15 +186,15 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <p className="text-sm font-black text-slate-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
+                      <p className="text-sm font-black text-neutral-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
                         {b.batch_number}
                       </p>
                       <B2BPill tone={tone}>
                         {lang === Language.EN ? label.en : label.id}
                       </B2BPill>
                     </div>
-                    <p className="text-xs text-slate-600 truncate">{b.company_name}</p>
-                    <p className="text-2xs text-slate-500 mt-0.5 tabular-nums">
+                    <p className="text-xs text-neutral-600 truncate">{b.company_name}</p>
+                    <p className="text-2xs text-neutral-500 mt-0.5 tabular-nums">
                       {t('Items', 'Unit')}: {b.item_count} · {formatIDR(b.total_amount ?? 0)}
                     </p>
                   </div>
@@ -203,22 +203,22 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-slate-50/70 p-3 flex items-center justify-between gap-3">
+                <div className="rounded-xl bg-neutral-50/70 p-3 flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 mb-0.5">
                       <Shield size={11} className="text-emerald-600 flex-shrink-0" />
-                      <p className="text-2xs font-black uppercase tracking-widest text-slate-500">
+                      <p className="text-2xs font-black uppercase tracking-widest text-neutral-500">
                         {t('Master Policy', 'Polis Induk')}
                       </p>
                     </div>
                     {b.master_policy_number ? (
-                      <p className="text-xs font-bold text-slate-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
+                      <p className="text-xs font-bold text-neutral-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
                         {b.master_policy_number}
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-500 italic">{t('Not yet issued', 'Belum terbit')}</p>
+                      <p className="text-xs text-neutral-500 italic">{t('Not yet issued', 'Belum terbit')}</p>
                     )}
-                    <p className="text-2xs text-slate-500 mt-0.5">
+                    <p className="text-2xs text-neutral-500 mt-0.5">
                       {b.insurer_name ?? t('Insurer not assigned', 'Asuransi belum ditugaskan')}
                       {b.issued_at && ` · ${fmtDate(b.issued_at, lang)}`}
                     </p>
@@ -246,7 +246,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
         </div>
       )}
 
-      <p className="text-2xs text-slate-500 leading-relaxed text-center">
+      <p className="text-2xs text-neutral-500 leading-relaxed text-center">
         {t(
           'Each download opens a fresh secure link that is valid for 5 minutes.',
           'Setiap kali Anda memilih Unduh, kami membuat tautan aman baru yang berlaku 5 menit.',

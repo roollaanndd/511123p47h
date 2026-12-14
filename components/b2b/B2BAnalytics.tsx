@@ -37,14 +37,14 @@ const HBar: React.FC<{ label: string; value: number; max: number; color: string;
   const w = max > 0 ? Math.max(3, (value / max) * 100) : 3;
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs font-bold text-slate-600 w-28 flex-shrink-0 truncate">{label}</span>
-      <div className="flex-1 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+      <span className="text-xs font-bold text-neutral-600 w-28 flex-shrink-0 truncate">{label}</span>
+      <div className="flex-1 bg-neutral-100 rounded-full h-2.5 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500 ease-out"
           style={{ width: `${w}%`, background: color }}
         />
       </div>
-      <span className="text-xs font-black text-slate-900 tabular-nums w-24 text-right flex-shrink-0">
+      <span className="text-xs font-black text-neutral-900 tabular-nums w-24 text-right flex-shrink-0">
         {valueLabel ?? value.toLocaleString('id-ID')}
       </span>
     </div>
@@ -67,11 +67,11 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
             <span className="font-mono font-black tabular-nums">{formatIDR(active.value)}</span>
           </div>
         ) : (
-          <span className="text-2xs text-slate-400">
+          <span className="text-2xs text-neutral-400">
             {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan kursor atau pilih bulan untuk melihat nominal detail.'}
           </span>
         )}
-        <span className="text-2xs font-bold text-slate-400 tabular-nums">
+        <span className="text-2xs font-bold text-neutral-400 tabular-nums">
           {lang === Language.EN ? 'Peak:' : 'Puncak:'} {formatIDR(max === 1 && data.every(d => d.value === 0) ? 0 : max)}
         </span>
       </div>
@@ -118,7 +118,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
                 x={cx}
                 y={H + 16}
                 textAnchor="middle"
-                className={isHot ? 'fill-emerald-600' : 'fill-slate-500'}
+                className={isHot ? 'fill-emerald-600' : 'fill-neutral-500'}
                 style={{ fontSize: 10, fontWeight: isHot ? 800 : 700 }}
               >
                 {d.label}
@@ -313,7 +313,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
             subtitle={t('All submissions', 'Semua pengajuan')}
           />
           {Object.keys(stats.productCounts).length === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">
+            <p className="text-xs text-neutral-500 py-6 text-center">
               {t('No submissions yet.', 'Belum ada pengajuan.')}
             </p>
           ) : (
@@ -340,8 +340,8 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
             subtitle={t('By premium paid', 'Berdasarkan premi lunas')}
           />
           {stats.topInsurers.length === 0 ? (
-            <div className="text-xs text-slate-500 py-6 text-center">
-              <Shield size={24} className="mx-auto text-slate-300 mb-2" />
+            <div className="text-xs text-neutral-500 py-6 text-center">
+              <Shield size={24} className="mx-auto text-neutral-300 mb-2" />
               {t('No paid batches yet.', 'Belum ada batch lunas.')}
             </div>
           ) : (
@@ -366,8 +366,8 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
             subtitle={t('All time', 'Sepanjang waktu')}
           />
           {Object.keys(stats.statusCounts).length === 0 ? (
-            <div className="text-xs text-slate-500 py-6 text-center">
-              <Layers size={24} className="mx-auto text-slate-300 mb-2" />
+            <div className="text-xs text-neutral-500 py-6 text-center">
+              <Layers size={24} className="mx-auto text-neutral-300 mb-2" />
               {t('No batches yet.', 'Belum ada batch.')}
             </div>
           ) : (
@@ -387,25 +387,25 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
       </div>
 
       <B2BGlass className="p-5">
-        <p className="text-2xs font-black uppercase tracking-widest text-slate-500 mb-3">
+        <p className="text-2xs font-black uppercase tracking-widest text-neutral-500 mb-3">
           {t('Portfolio Summary', 'Ringkasan Portofolio')}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
           <div>
-            <p className="text-slate-500">{t('Total units', 'Total unit')}</p>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">{stats.totalUnits.toLocaleString('id-ID')}</p>
+            <p className="text-neutral-500">{t('Total units', 'Total unit')}</p>
+            <p className="text-sm font-black text-neutral-900 tabular-nums mt-0.5">{stats.totalUnits.toLocaleString('id-ID')}</p>
           </div>
           <div>
-            <p className="text-slate-500">{t('All submissions', 'Semua pengajuan')}</p>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">{submissions.length}</p>
+            <p className="text-neutral-500">{t('All submissions', 'Semua pengajuan')}</p>
+            <p className="text-sm font-black text-neutral-900 tabular-nums mt-0.5">{submissions.length}</p>
           </div>
           <div>
-            <p className="text-slate-500">{t('All batches', 'Semua batch')}</p>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">{bulkBatches.length}</p>
+            <p className="text-neutral-500">{t('All batches', 'Semua batch')}</p>
+            <p className="text-sm font-black text-neutral-900 tabular-nums mt-0.5">{bulkBatches.length}</p>
           </div>
           <div>
-            <p className="text-slate-500">{t('Active quotes', 'Penawaran aktif')}</p>
-            <p className="text-sm font-black text-slate-900 tabular-nums mt-0.5">{quotes.filter(q => q.status === 'PENDING').length}</p>
+            <p className="text-neutral-500">{t('Active quotes', 'Penawaran aktif')}</p>
+            <p className="text-sm font-black text-neutral-900 tabular-nums mt-0.5">{quotes.filter(q => q.status === 'PENDING').length}</p>
           </div>
         </div>
       </B2BGlass>

@@ -141,8 +141,8 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
       key: 'company', header: t('Company', 'Perusahaan'),
       render: (s) => (
         <div>
-          <div className="font-bold text-slate-900 truncate max-w-[220px]">{s.company_name}</div>
-          <div className="text-2xs text-slate-400 font-mono mt-0.5">#{s.id.slice(0, 8)}</div>
+          <div className="font-bold text-neutral-900 truncate max-w-[220px]">{s.company_name}</div>
+          <div className="text-2xs text-neutral-400 font-mono mt-0.5">#{s.id.slice(0, 8)}</div>
         </div>
       ),
     },
@@ -156,7 +156,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
     },
     {
       key: 'date', header: t('Submitted', 'Tgl Ajuan'), hideBelow: 'lg',
-      render: (s) => <span className="text-slate-500 tabular-nums">{fmtDate(s.created_at, lang)}</span>,
+      render: (s) => <span className="text-neutral-500 tabular-nums">{fmtDate(s.created_at, lang)}</span>,
     },
     {
       key: 'status', header: 'Status', align: 'right',
@@ -243,7 +243,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
         {selected && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">Status</span>
+              <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest">Status</span>
               {detailStatus && (
                 <B2BPill tone={detailStatus.tone}>
                   {lang === Language.EN ? detailStatus.en : detailStatus.id}
@@ -251,18 +251,18 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
               )}
             </div>
 
-            <div className="border-t border-slate-200/70 pt-3 space-y-2.5">
+            <div className="border-t border-neutral-200/70 pt-3 space-y-2.5">
               <DetailRow label={t('Submission ID', 'ID Pengajuan')} value={selected.id} mono />
               <DetailRow label={t('Product', 'Produk')} value={PRODUCT_LABEL[selected.product_type] ?? selected.product_type} />
               <DetailRow label={t('Submitted', 'Tgl Ajuan')} value={fmtDate(selected.created_at, lang)} />
             </div>
 
             {(selected.pic_name || selected.pic_email || selected.pic_phone) && (
-              <div className="border-t border-slate-200/70 pt-3 space-y-2">
-                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+              <div className="border-t border-neutral-200/70 pt-3 space-y-2">
+                <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest flex items-center gap-1.5">
                   <UserCheck size={11} /> {t('PIC Contact', 'Kontak PIC')}
                 </span>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 p-3 space-y-1.5">
                   {selected.pic_name && <DetailRow label={t('Name', 'Nama')} value={selected.pic_name} />}
                   {selected.pic_phone && <DetailRow label={t('Phone', 'Telepon')} value={selected.pic_phone} />}
                   {selected.pic_email && <DetailRow label="Email" value={selected.pic_email} />}
@@ -271,11 +271,11 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
             )}
 
             {submissionEntries.length > 0 && (
-              <div className="border-t border-slate-200/70 pt-3 space-y-2">
-                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+              <div className="border-t border-neutral-200/70 pt-3 space-y-2">
+                <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest flex items-center gap-1.5">
                   <Layers size={11} /> {t('Submitted Details', 'Rincian Pengajuan')}
                 </span>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 p-3 space-y-1.5">
                   {submissionEntries.map(([k, v]) => {
                     const pair = DATA_FIELD_LABELS[k];
                     const label = pair ? (lang === Language.EN ? pair[0] : pair[1]) : k.replace(/_/g, ' ');
@@ -289,12 +289,12 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
             )}
 
             {selected.admin_notes && (
-              <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
+              <div className="border-t border-neutral-200/70 pt-3">
+                <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
                   <FileText size={11} />
                   {t('Admin Notes', 'Catatan Admin')}
                 </span>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-xs text-slate-700 leading-relaxed">
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 p-3 text-xs text-neutral-700 leading-relaxed">
                   {selected.admin_notes}
                 </div>
               </div>
@@ -308,9 +308,9 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
 
 const DetailRow: React.FC<{ label: string; value: string; mono?: boolean }> = ({ label, value, mono }) => (
   <div className="flex items-start justify-between gap-3">
-    <span className="text-xs text-slate-500">{label}</span>
+    <span className="text-xs text-neutral-500">{label}</span>
     <span
-      className={`text-xs font-bold text-slate-900 text-right break-all ${mono ? 'font-mono tabular-nums text-2xs' : ''}`}
+      className={`text-xs font-bold text-neutral-900 text-right break-all ${mono ? 'font-mono tabular-nums text-2xs' : ''}`}
       style={mono ? { fontFamily: '"JetBrains Mono",monospace' } : undefined}
     >
       {value}
