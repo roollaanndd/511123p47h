@@ -360,7 +360,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               {/* Summary grid */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'left', marginTop: 8 }}>
                 {[
-                  { label: t('Tarif Digunakan', 'Rate Applied'), value: `${rateUsed.toFixed(2)}% ${t('(batas bawah OJK)', '(OJK lower limit)')}` },
+                  { label: t('Tarif Digunakan', 'Rate Applied'), value: `${rateUsed.toFixed(2)}% ${t('(Tarif OJK)', '(OJK rate)')}` },
                   { label: t('Harga Kendaraan', 'Vehicle Value'), value: `Rp ${hargaJuta} ${t('juta', 'million')}` },
                   { label: t('Perlindungan', 'Coverage'), value: coverage === 'allRisk' ? 'All Risk' : 'TLO' },
                   { label: t('Wilayah', 'Region'), value: isEN ? wilayahLabel.replace('Wilayah', 'Region') : wilayahLabel },
@@ -378,7 +378,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                 margin: '18px 0 0', fontSize: 11, color: 'rgba(255,255,255,0.35)',
                 lineHeight: 1.6, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 14,
               }}>
-                {t('Estimasi berdasarkan tarif batas bawah OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK lower-limit rates (SE OJK No.06/SEOJK.05/2017).')}<br />
+                {t('Estimasi berdasarkan tarif OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK rates (SE OJK No.06/SEOJK.05/2017).')}<br />
                 {t('Premi final ditentukan oleh perusahaan asuransi.', 'The final premium is determined by the insurance company.')}
               </p>
             </div>

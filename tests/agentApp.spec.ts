@@ -262,8 +262,16 @@ test.describe('Apps Mitra — UI/UX', () => {
 
   test('mitra yang BELUM setuju S&K ditahan gerbang — fail-closed', async ({ page }, testInfo) => {
     await installMocks(page);
-    // Buang cache persetujuan: ini mitra baru.
+    // Buang cache persetujuan: ini mitra baru (belum setuju S&K maupun Perjanjian Kemitraan).
     await page.addInitScript(() => localStorage.removeItem('sp_tc_accepted_ids'));
+    await page.route('**/functions/v1/data-gateway', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* ignore */ }
+      if (action === 'get_my_agreement') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, required: true, active_version: 'v1.0-2026' }) });
+      }
+      return route.fallback();
+    });
     await page.route('**/rest/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 

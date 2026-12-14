@@ -134,6 +134,16 @@ function generateTncRef(): string {
 }
 
 export async function recordTcAcceptance(userId: string): Promise<string> {
+  // Jalur utama lewat data-gateway (service_role) agar tetap berhasil saat
+  // auth.uid() berbeda dari sp_users.id (mis. login Google OAuth) dan RLS
+  // menolak write langsung dari browser.
+  const gw = await callGateway('record_tc_acceptance', { tnc_version: TNC_VERSION }).catch(() => ({ data: null, error: 'gateway' }));
+  const gwRef = (gw?.data as { reference_number?: string } | null)?.reference_number;
+  if (!gw?.error && gwRef) {
+    cacheTcAcceptedId(userId);
+    return gwRef;
+  }
+
   const refNumber = generateTncRef();
   const now = new Date().toISOString();
   const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -162,14 +172,32 @@ export async function getUserTcStatus(userId: string): Promise<boolean> {
   if (!userId) return false;
   if (isTcCachedLocally(userId)) return true;
 
-  // Primary: sp_users flag
+  // 1. Jalur gateway (service_role): akurat meski auth.uid() !== sp_users.id.
+  try {
+    const profileRes = await callGateway('get_my_profile');
+    if (!profileRes.error && profileRes.data) {
+      if ((profileRes.data as { tc_accepted?: boolean }).tc_accepted === true) {
+        cacheTcAcceptedId(userId);
+        return true;
+      }
+    }
+    // Agen yang sudah menandatangani Perjanjian Kemitraan tidak perlu diminta
+    // menyetujui T&C lagi.
+    const agStatus = await getMyAgreementStatus();
+    if (!agStatus.required || agStatus.agreement) {
+      cacheTcAcceptedId(userId);
+      return true;
+    }
+  } catch {
+    // Lanjut ke fallback langsung di bawah.
+  }
+
+  // 2. Fallback: direct sp_users flag & sp_tnc_records
   const { data } = await supabase.from('sp_users').select('tc_accepted').eq('id', userId).maybeSingle();
   if (data?.tc_accepted === true) {
     cacheTcAcceptedId(userId);
     return true;
   }
-  // Fallback: a row in sp_tnc_records means they accepted even if sp_users update
-  // failed silently due to RLS (common when policies restrict self-UPDATE).
   const { data: rec } = await supabase
     .from('sp_tnc_records')
     .select('id')

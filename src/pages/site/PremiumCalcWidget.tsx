@@ -162,30 +162,22 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
 
         <div className="relative">
           <p style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: th.textMuted }}>
-            {t('Estimasi Premi Tahunan (Tarif OJK)', 'Estimated Annual Premium (OJK Rates)')}
+            {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
           </p>
 
-          {/* Three-band comparison */}
-          <div className="mt-3 space-y-2">
-            {([
-              { key: 'min', label: t('Batas Bawah', 'Lower Limit'), data: bands.min, muted: true },
-              { key: 'mid', label: t('Tarif Tengah', 'Mid Rate'),   data: bands.mid, muted: false },
-              { key: 'max', label: t('Batas Atas',   'Upper Limit'), data: bands.max, muted: true },
-            ] as const).map(({ key, label, data, muted }) => (
-              <div key={key} className="flex items-center justify-between rounded-xl px-3 py-2.5"
-                style={{ background: muted ? `${th.accent}08` : `${th.accent}18`, border: `1px solid ${muted ? th.cardBorder : th.accent + '44'}` }}>
-                <div>
-                  <div style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase', color: muted ? th.textSubtle : th.accent }}>{label}</div>
-                  <div style={{ fontSize: '0.72rem', color: th.textMuted }}>{data.rate.toFixed(2)}%</div>
-                </div>
-                <div className="text-right">
-                  <div style={{ fontSize: muted ? '1rem' : '1.25rem', fontWeight: 900, lineHeight: 1.1, color: muted ? th.textMain : th.accent, letterSpacing: '-0.02em' }}>
-                    {rupiah(data.annual)}
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: th.textMuted }}>≈ {rupiah(data.monthly)}/{t('bln', 'mo')}</div>
-                </div>
+          <div className="mt-3 rounded-xl px-4 py-4"
+            style={{ background: `${th.accent}18`, border: `1px solid ${th.accent}44` }}>
+            <div className="flex items-baseline justify-between gap-2">
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, lineHeight: 1.1, color: th.accent, letterSpacing: '-0.02em' }}>
+                {rupiah(bands.mid.annual)}
               </div>
-            ))}
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: th.textMuted }}>
+                {bands.mid.rate.toFixed(2)}%
+              </div>
+            </div>
+            <div className="mt-1.5" style={{ fontSize: '0.78rem', color: th.textMuted }}>
+              ≈ {rupiah(bands.mid.monthly)}/{t('bln', 'mo')}
+            </div>
           </div>
 
           <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${th.cardBorder}` }}>
@@ -196,12 +188,12 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
 
           <div className="flex flex-col gap-2.5 mt-3">
             <button onClick={() => { trackEvent('calculator_cta_click', { label: 'signin' }); onSignIn(); }}
-              className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-sm text-white transition-all hover:scale-[1.02] active:scale-95"
+              className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-sm text-white transition-[transform,opacity] hover:scale-[1.02] active:scale-95"
               style={{ background: th.accent, boxShadow: `0 10px 26px -10px ${th.accent}` }}>
               <MessageCircle size={15} /> {t('Konsultasi Gratis', 'Free Consultation')}
             </button>
             <button onClick={() => { trackEvent('calculator_cta_click', { label: 'detail' }); onDetail(); }}
-              className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-all hover:opacity-80"
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-80"
               style={{ background: th.cardBg, border: `1px solid ${th.cardBorder}`, color: th.textMain }}>
               {t('Hitung lengkap & kirim ke agen', 'Full calc & send to agent')} <ArrowRight size={14} />
             </button>
