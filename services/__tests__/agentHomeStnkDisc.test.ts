@@ -103,10 +103,17 @@ describe('purchase handoff — no re-entering data', () => {
 });
 
 describe('photo analysis failure → manual admin approval', () => {
-  it('lets the agent proceed when AI cannot analyze the photos', () => {
-    expect(wizard).toMatch(/const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1/);
-    expect(wizard).toMatch(/const needsManualReview = /);
-    expect(wizard).toMatch(/aiVerdict !== 'REJECTED' && \(aiResult !== null \|\| aiUnavailable\)/);
+  it('v2.26.0: a technical failure of the photo scoring still goes to manual review', () => {
+    // Hanya kegagalan teknis (layanan tidak bisa dihubungi) atau "belum dapat
+    // dinilai" yang dirujuk ke admin. Tanpa penilaian sama sekali = tidak bisa lanjut.
+    expect(wizard).toMatch(/const aiFailed = Boolean\(aiResult && !aiResult\.success\)/);
+    expect(wizard).toMatch(/const needsManualReview = aiNeedsReview \|\| aiFailed \|\| uwRefer \|\| nonSurveySkip/);
+    expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring && \(nonSurveySkip \|\| \(aiResult !== null && !aiRejected\)\)/);
+  });
+
+  it('v2.26.0: a score under 80 (DITOLAK) blocks the order until the photos are replaced', () => {
+    expect(wizard).toMatch(/const aiRejected = Boolean\(aiResult\?\.success && aiVerdict === 'REJECTED'\)/);
+    expect(wizard).not.toMatch(/aiFlaggedReject/);
   });
 
   it('marks the order and notifies the agent about manual approval', () => {

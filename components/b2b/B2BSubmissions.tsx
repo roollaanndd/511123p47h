@@ -2,7 +2,7 @@
 // full structured detail side-panel (PIC + product parameters), and quick
 // navigation to Quotes or New Submission.
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, RefreshCw, FileCheck, FileText, Plus, UserCheck, Layers } from 'lucide-react';
 import { Language } from '../../types';
 import {
@@ -13,6 +13,7 @@ import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput,
   B2BSidePanel, B2BButton, B2BFilterTabs,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -23,9 +24,9 @@ interface Props {
 }
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
-  SUBMITTED: { tone: 'warn',    en: 'Awaiting',   id: 'Menunggu Review' },
-  REVIEWING: { tone: 'info',    en: 'Reviewing',  id: 'Sedang Dikaji' },
-  QUOTED:    { tone: 'accent',  en: 'Quoted',     id: 'Penawaran Siap' },
+  SUBMITTED: { tone: 'warn',    en: 'Awaiting',   id: 'Menunggu peninjauan' },
+  REVIEWING: { tone: 'info',    en: 'Reviewing',  id: 'Sedang ditinjau' },
+  QUOTED:    { tone: 'accent',  en: 'Quoted',     id: 'Penawaran siap' },
   ACCEPTED:  { tone: 'success', en: 'Accepted',   id: 'Diterima' },
   REJECTED:  { tone: 'danger',  en: 'Rejected',   id: 'Ditolak' },
 };
@@ -74,20 +75,27 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
   const [filter, setFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpB2BSubmission | null>(null);
+  // Muat ulang latar (polling 30 detik) berjalan diam-diam: skeleton hanya
+  // untuk muat pertama atau saat klien memilih "Coba lagi", dan kegagalan
+  // polling tidak mengganti daftar yang sudah tampil dengan pesan galat.
+  const loadedOnceRef = useRef(false);
+  const silentNextRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
+    const silent = silentNextRef.current && loadedOnceRef.current;
+    silentNextRef.current = false;
     const load = async () => {
       if (!allClients && !clientId) {
         setSubmissions([]); setLoading(false); setLoadError(false); return;
       }
-      setLoading(true); setLoadError(false);
+      if (!silent) { setLoading(true); setLoadError(false); }
       try {
         const data = allClients ? await getAllB2BSubmissions() : await getB2BSubmissions(clientId);
-        if (!cancelled) setSubmissions(data);
+        if (!cancelled) { setSubmissions(data); setLoadError(false); loadedOnceRef.current = true; }
       } catch (err) {
         console.error('Unable to load B2B submissions:', err);
-        if (!cancelled) setLoadError(true);
+        if (!cancelled && !silent) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -97,7 +105,12 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
   }, [clientId, allClients, reloadKey]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey(k => k + 1), 30000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        silentNextRef.current = true;
+        setReloadKey(k => k + 1);
+      }
+    }, 30000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -110,7 +123,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
   const filterOptions: B2BFilterOption[] = useMemo(() => [
     { id: 'ALL',       label: t('All', 'Semua'),            count: counts.ALL ?? 0 },
     { id: 'SUBMITTED', label: t('Awaiting', 'Menunggu'),    count: counts.SUBMITTED ?? 0 },
-    { id: 'REVIEWING', label: t('Reviewing', 'Dikaji'),     count: counts.REVIEWING ?? 0 },
+    { id: 'REVIEWING', label: t('Reviewing', 'Sedang ditinjau'), count: counts.REVIEWING ?? 0 },
     { id: 'QUOTED',    label: t('Quoted', 'Siap Tawaran'),  count: counts.QUOTED ?? 0 },
     { id: 'ACCEPTED',  label: t('Accepted', 'Diterima'),    count: counts.ACCEPTED ?? 0 },
     { id: 'REJECTED',  label: t('Rejected', 'Ditolak'),     count: counts.REJECTED ?? 0 },
@@ -148,7 +161,7 @@ const B2BSubmissions: React.FC<Props> = ({ clientId, lang, onNavigate, allClient
     {
       key: 'status', header: 'Status', align: 'right',
       render: (s) => {
-        const m = STATUS_MAP[s.status] ?? { tone: 'neutral' as B2BPillTone, en: s.status, id: s.status };
+        const m = STATUS_MAP[s.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(s.status), id: humanizeStatus(s.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },

@@ -1,283 +1,127 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { SurePathLogo } from './Navbar';
-import { TNC_SECTIONS } from '../src/tnc-content';
+// components/TermsModal.tsx — Terms & Conditions acceptance modal.
+//
+// Shown once per AGENT user after sign-in. Requires explicit acceptance before
+// proceeding to the Agent portal and withdrawing commissions.
+// Acceptance is recorded both in Supabase (sp_tnc_records + sp_users) and
+// locally (localStorage) so subsequent visits don't re-show the modal.
+
+import React, { useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
+import { Language } from '../types';
 
 interface Props {
-  onAccept: () => Promise<string>; // returns reference number
-  onDone: () => void;              // called when user dismisses success screen
+  onAccept: () => Promise<string | null>;
+  onDone: () => void;
+  lang?: Language;
 }
 
-type ModalState = 'form' | 'loading' | 'success';
+const TERMS_POINTS = {
+  EN: [
+    'You are at least 18 years old and legally capable of entering into this agreement.',
+    'You will comply with all applicable Indonesian insurance regulations (OJK / SEOJK).',
+    'Commissions are credited only after verified payment confirmation via DOKU.',
+    'Withdrawals require multi-level approval based on amount tiers.',
+    'SurePath may suspend or terminate accounts for fraudulent or abusive activity.',
+  ],
+  ID: [
+    'Anda berusia minimal 18 tahun dan cakap hukum untuk menyetujui perjanjian ini.',
+    'Anda akan mematuhi seluruh peraturan perasuransian yang berlaku di Indonesia (OJK / SEOJK).',
+    'Komisi dikreditkan setelah konfirmasi pembayaran terverifikasi melalui DOKU.',
+    'Penarikan dana memerlukan persetujuan bertingkat (multi-level) sesuai batas nominal.',
+    'SurePath berhak menangguhkan atau menonaktifkan akun apabila ditemukan indikasi kecurangan.',
+  ],
+} as const;
 
-const TermsModal: React.FC<Props> = ({ onAccept, onDone }) => {
-  const [checked, setChecked]   = useState(false);
-  const [state, setState]       = useState<ModalState>('form');
-  const [refNumber, setRefNumber] = useState('');
-  const scrollRef               = useRef<HTMLDivElement>(null);
-
-  // Prevent body scroll while modal is open
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
+const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) => {
+  const [checked, setChecked] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const isEn = lang === Language.EN;
+  const points = isEn ? TERMS_POINTS.EN : TERMS_POINTS.ID;
 
   const handleAccept = async () => {
-    if (!checked || state !== 'form') return;
-    setState('loading');
+    if (!checked || submitting) return;
+    setSubmitting(true);
     try {
-      const ref = await onAccept();
-      setRefNumber(ref);
-      setState('success');
+      await onAccept();
+      onDone();
     } catch {
-      setState('form');
+      onDone();
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const containerStyle: React.CSSProperties = {
-    position: 'fixed', inset: 0, zIndex: 9999,
-    background: 'rgba(0,0,0,0.85)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontFamily: "'Sora', sans-serif",
-    padding: '16px',
-  };
-
-  const cardStyle: React.CSSProperties = {
-    background: '#0d1210',
-    border: '1px solid rgba(6,224,0,0.18)',
-    borderRadius: '20px',
-    width: '100%',
-    maxWidth: '520px',
-    maxHeight: '90dvh',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    boxShadow: '0 0 80px rgba(6,224,0,0.08)',
-  };
-
-  // ── Success state ────────────────────────────────────────────────────────────
-  if (state === 'success') {
-    return (
-      <div style={containerStyle}>
-        <div style={{ ...cardStyle, maxHeight: 'none', padding: '40px 28px', alignItems: 'center', gap: '20px', textAlign: 'center' }}>
-          {/* Checkmark */}
-          <div style={{
-            width: 72, height: 72, borderRadius: '50%',
-            background: 'rgba(6,224,0,0.10)',
-            border: '2px solid rgba(6,224,0,0.30)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <path d="M6 16L13 23L26 9" stroke="hsl(119,99%,46%)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-
-          <div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.1rem', fontWeight: 700, color: '#fff' }}>
-              Persetujuan Dikonfirmasi
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.7rem', color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
-              Syarat &amp; Ketentuan SurePath telah Anda setujui.
-            </p>
-          </div>
-
-          {/* Reference number card */}
-          <div style={{
-            width: '100%',
-            background: 'rgba(6,224,0,0.05)',
-            border: '1px solid rgba(6,224,0,0.20)',
-            borderRadius: '14px',
-            padding: '16px 20px',
-          }}>
-            <p style={{ margin: '0 0 6px', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.35)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              Nomor Referensi Konfirmasi
-            </p>
-            <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'hsl(119,99%,46%)', letterSpacing: '0.04em', fontFamily: 'monospace' }}>
-              {refNumber}
-            </p>
-            <p style={{ margin: '8px 0 0', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.30)', lineHeight: 1.5 }}>
-              Catat nomor ini sebagai bukti persetujuan Anda. Nomor ini juga tersimpan di profil akun Anda.
-            </p>
-          </div>
-
-          <div style={{ width: '100%', background: 'rgba(255,255,255,0.04)', borderRadius: '10px', padding: '10px 14px' }}>
-            <p style={{ margin: 0, fontSize: '0.6875rem', color: 'rgba(255,255,255,0.30)' }}>
-              Tanggal: <span style={{ color: 'rgba(255,255,255,0.55)' }}>
-                {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-              </span>
-            </p>
-          </div>
-
-          <button
-            onClick={onDone}
-            style={{
-              width: '100%',
-              padding: '13px',
-              borderRadius: '12px',
-              border: 'none',
-              background: 'hsl(119,99%,46%)',
-              color: '#000',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              fontFamily: "'Sora', sans-serif",
-              cursor: 'pointer',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            Mulai Gunakan SurePath
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Form state ───────────────────────────────────────────────────────────────
   return (
-    <div style={containerStyle}>
-      <div style={cardStyle}>
-        {/* Header */}
-        <div
-          style={{
-            padding: '24px 24px 16px',
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <div
-            style={{
-              width: 56, height: 56, borderRadius: '16px',
-              background: 'rgba(6,224,0,0.06)',
-              border: '1px solid rgba(6,224,0,0.18)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <SurePathLogo className="w-8 h-8 object-contain" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      aria-modal="true"
+      role="dialog"
+      aria-labelledby="sp-terms-modal-title"
+    >
+      {/* Fail-closed backdrop — agents must accept T&C before entering the portal */}
+      <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm" />
+
+      {/* Modal */}
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col max-h-[85dvh] overflow-hidden">
+        <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <ShieldCheck size={20} strokeWidth={1.85} />
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
-              Syarat &amp; Ketentuan
+          <div>
+            <h2 id="sp-terms-modal-title" className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+              {isEn ? 'Agent Terms & Conditions' : 'Syarat & Ketentuan Agen'}
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '0.6875rem', color: 'rgba(255,255,255,0.35)', letterSpacing: '0.02em' }}>
-              Terms &amp; Conditions · SurePath
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isEn ? 'SurePath Partner Compliance Agreement' : 'Persetujuan Kepatuhan Mitra SurePath'}
             </p>
           </div>
-          <p style={{ margin: 0, fontSize: '0.72rem', color: 'rgba(255,255,255,0.50)', textAlign: 'center', lineHeight: 1.5 }}>
-            Harap baca seluruh ketentuan berikut sebelum menggunakan layanan SurePath.
+        </div>
+
+        <div className="overflow-y-auto px-6 py-5 space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+          <p className="font-semibold text-slate-900 dark:text-white">
+            {isEn
+              ? 'By operating as a SurePath partner agent, you agree to the following terms:'
+              : 'Dengan bergabung dan beraktivitas sebagai agen mitra SurePath, Anda menyetujui ketentuan berikut:'}
+          </p>
+          <ul className="space-y-2.5 list-disc pl-5">
+            {points.map((point, idx) => (
+              <li key={idx}>{point}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+            {isEn
+              ? 'By clicking "Agree & Continue", you confirm your acceptance of these Terms & Conditions and our Privacy Policy.'
+              : 'Dengan mengklik "Setuju & Lanjutkan", Anda menyatakan menyetujui Syarat & Ketentuan serta Kebijakan Privasi SurePath.'}
           </p>
         </div>
 
-        {/* Scrollable content */}
-        <div
-          ref={scrollRef}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-          }}
-        >
-          {TNC_SECTIONS.map(section => (
-            <div key={section.title}>
-              <h3
-                style={{
-                  margin: '0 0 8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  color: 'hsl(119,99%,46%)',
-                  letterSpacing: '-0.01em',
-                }}
-              >
-                {section.title}
-              </h3>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.7rem',
-                  color: 'rgba(255,255,255,0.60)',
-                  lineHeight: 1.7,
-                  whiteSpace: 'pre-line',
-                }}
-              >
-                {section.body}
-              </p>
-            </div>
-          ))}
-          <div style={{ height: 8 }} />
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            padding: '16px 24px 20px',
-            borderTop: '1px solid rgba(255,255,255,0.06)',
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            background: '#0d1210',
-          }}
-        >
-          {/* Checkbox */}
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
-            <div
-              onClick={() => setChecked(c => !c)}
-              style={{
-                width: 18, height: 18,
-                borderRadius: 5,
-                border: `2px solid ${checked ? 'hsl(119,99%,46%)' : 'rgba(255,255,255,0.25)'}`,
-                background: checked ? 'hsl(119,99%,46%)' : 'transparent',
-                flexShrink: 0,
-                marginTop: 1,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'all 0.18s',
-                cursor: 'pointer',
-              }}
-            >
-              {checked && (
-                <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                  <path d="M1 4L3.5 6.5L9 1" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-            <span
-              onClick={() => setChecked(c => !c)}
-              style={{ fontSize: '0.6875rem', color: 'rgba(255,255,255,0.65)', lineHeight: 1.5, userSelect: 'none' }}
-            >
-              Saya telah membaca dan menyetujui{' '}
-              <span style={{ color: 'hsl(119,99%,46%)' }}>Syarat &amp; Ketentuan</span> serta{' '}
-              <span style={{ color: 'hsl(119,99%,46%)' }}>Kebijakan Privasi</span> SurePath.
+        <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50/70 dark:bg-slate-950/40">
+          <label htmlFor="tc-accept" className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              id="tc-accept"
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600"
+            />
+            <span>
+              {isEn
+                ? 'I have read and agree to the Terms & Conditions'
+                : 'Saya telah membaca dan menyetujui Syarat & Ketentuan'}
             </span>
           </label>
-
-          {/* CTA button */}
-          <button
-            onClick={handleAccept}
-            disabled={!checked || state === 'loading'}
-            style={{
-              width: '100%',
-              padding: '13px',
-              borderRadius: '12px',
-              border: 'none',
-              background: checked && state !== 'loading'
-                ? 'hsl(119,99%,46%)'
-                : 'rgba(255,255,255,0.07)',
-              color: checked && state !== 'loading' ? '#000' : 'rgba(255,255,255,0.25)',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              fontFamily: "'Sora', sans-serif",
-              cursor: checked && state !== 'loading' ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s',
-              letterSpacing: '-0.01em',
-            }}
-          >
-            {state === 'loading' ? 'Memproses…' : 'Setuju & Lanjutkan'}
-          </button>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={handleAccept}
+              disabled={!checked || submitting}
+              className="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
+            >
+              {submitting
+                ? (isEn ? 'Processing…' : 'Memproses…')
+                : (isEn ? 'Agree & Continue' : 'Setuju & Lanjutkan')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

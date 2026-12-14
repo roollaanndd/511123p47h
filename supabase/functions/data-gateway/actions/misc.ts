@@ -1,4 +1,6 @@
-// misc.ts — 4 actions
+// misc.ts — 5 actions (pathy_chat, admin_update_b2b_submission,
+// admin_create_b2b_quote, admin_update_life_application, save_quote,
+// wacrm_webhook_event)
 // Auto-generated from data-gateway/index.ts split
 import type { GatewayContext, ActionResult } from './types.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../../_shared/promptSafety.ts';
@@ -6,6 +8,7 @@ import { validateQuoteSaveInput } from '../../_shared/quoteSecurity.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleMiscAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -71,7 +74,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
       }
 
     case 'admin_update_b2b_submission': {
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        if (!isB2BStaff(caller)) return json({ error: 'Forbidden: admin only' }, 403);
         const subId = String(params.submission_id ?? '');
         if (!subId) return json({ error: 'submission_id required' }, 400);
         const ALLOWED = ['status', 'notes', 'quoted_premium', 'assigned_to'];
@@ -82,11 +85,157 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         return json({ data });
       }
 
+    case 'b2b_create_submission': {
+        // v2.9.31 (audit 2026-12-09) — single-submission create replaces the
+        // previous direct-from-browser insert on sp_b2b_submissions, which
+        // let a client set arbitrary client_id/status/notes. Here client_id
+        // is pinned to the verified caller; status is forced to SUBMITTED;
+        // admin-only fields (notes, insurer_feedback, assigned_to,
+        // quoted_premium) are ignored even if the client posts them.
+        if (caller.role !== 'B2B_CLIENT' && !isB2BStaff(caller)) {
+          return json({ error: 'Forbidden: B2B client only' }, 403);
+        }
+        const clientId = caller.spUser?.id;
+        if (!clientId) return json({ error: 'No B2B profile' }, 403);
+
+        const rateOk = await checkRateLimit(`b2b:create:${clientId}`, 20);
+        if (!rateOk) return json({ error: 'Terlalu banyak pengajuan dalam satu jam. Coba lagi nanti.' }, 429);
+
+        const PRODUCT_TYPES = new Set(['FLEET_MV', 'BONDING', 'GROUP_HEALTH']);
+        const productType = String(params.product_type ?? '').toUpperCase();
+        if (!PRODUCT_TYPES.has(productType)) {
+          return json({ error: 'product_type tidak valid' }, 400);
+        }
+
+        const companyName = String(params.company_name ?? '').trim();
+        if (!companyName) return json({ error: 'company_name wajib diisi' }, 400);
+        if (companyName.length > 240) return json({ error: 'company_name terlalu panjang' }, 400);
+
+        const picName  = String(params.pic_name  ?? '').trim().slice(0, 160) || null;
+        const picPhone = String(params.pic_phone ?? '').trim().slice(0, 48)  || null;
+        const picEmail = String(params.pic_email ?? '').trim().slice(0, 160) || null;
+
+        // submission_data is a JSONB bucket for product-specific fields plus
+        // preferred_insurer_ids. We only strip obviously-dangerous shapes.
+        const rawData = (params.submission_data && typeof params.submission_data === 'object')
+          ? (params.submission_data as Record<string, unknown>)
+          : {};
+        // Cap payload size to prevent abuse; 64 KiB is plenty for a form.
+        const jsonSize = JSON.stringify(rawData).length;
+        if (jsonSize > 64 * 1024) return json({ error: 'submission_data terlalu besar' }, 400);
+
+        // Normalise preferred_insurer_ids: array of UUIDs, max 5, dedupe.
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const rawIds = Array.isArray(rawData.preferred_insurer_ids) ? rawData.preferred_insurer_ids : [];
+        const preferredIds = Array.from(new Set(
+          rawIds.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v)),
+        )).slice(0, 5);
+
+        // If any preferred ids are given, verify they refer to active insurers
+        // so a client can't pin a routing preference against a defunct row.
+        if (preferredIds.length > 0) {
+          const { data: ins, error: insErr } = await db.from('sp_insurers')
+            .select('id,is_active').in('id', preferredIds);
+          if (insErr) { const e = safeError(insErr); return json(e.body, e.status); }
+          const activeIds = new Set((ins ?? []).filter((r: any) => r.is_active !== false).map((r: any) => r.id));
+          for (const id of preferredIds) if (!activeIds.has(id)) return json({ error: 'Penanggung yang dipilih tidak aktif.' }, 400);
+        }
+
+        const submissionData = { ...rawData, preferred_insurer_ids: preferredIds };
+
+        const ts = new Date().toISOString();
+        const { data: row, error } = await db.from('sp_b2b_submissions').insert({
+          client_id:       clientId,
+          product_type:    productType,
+          company_name:    companyName,
+          pic_name:        picName,
+          pic_phone:       picPhone,
+          pic_email:       picEmail,
+          submission_data: submissionData,
+          status:          'SUBMITTED',
+          updated_at:      ts,
+        }).select().single();
+        if (error) { const e = safeError(error); return json(e.body, e.status); }
+
+        logActivity(null, row?.id ?? null, 'b2b_create_submission', {
+          client_id: clientId, product_type: productType, preferred_insurer_count: preferredIds.length,
+        });
+        return json({ data: row });
+      }
+
+    case 'b2b_update_draft_submission': {
+        // Client-side edit of their own submission while still SUBMITTED.
+        // Once it moves past SUBMITTED (REVIEWING/QUOTED/ACCEPTED/REJECTED)
+        // the client can no longer mutate it from here — they must talk to
+        // ops. client_id always comes from the verified caller.
+        if (caller.role !== 'B2B_CLIENT' && !isB2BStaff(caller)) {
+          return json({ error: 'Forbidden: B2B client only' }, 403);
+        }
+        const clientId = caller.spUser?.id;
+        if (!clientId) return json({ error: 'No B2B profile' }, 403);
+
+        const subId = String(params.submission_id ?? '');
+        if (!subId) return json({ error: 'submission_id required' }, 400);
+
+        const { data: existing, error: fetchErr } = await db.from('sp_b2b_submissions')
+          .select('id,client_id,status').eq('id', subId).maybeSingle();
+        if (fetchErr) { const e = safeError(fetchErr); return json(e.body, e.status); }
+        if (!existing) return json({ error: 'Submission not found' }, 404);
+
+        // Ownership: only the submission's own client can mutate it.
+        // Admins skip this to allow ops recovery from a client-side glitch.
+        if (!isB2BStaff(caller) && existing.client_id !== clientId) {
+          return json({ error: 'Forbidden: bukan pengajuan Anda' }, 403);
+        }
+        if (existing.status !== 'SUBMITTED') {
+          return json({ error: `Pengajuan sudah ${existing.status} dan tidak bisa diubah lagi.` }, 409);
+        }
+
+        const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (typeof params.company_name === 'string') {
+          const v = params.company_name.trim();
+          if (!v) return json({ error: 'company_name tidak boleh kosong' }, 400);
+          if (v.length > 240) return json({ error: 'company_name terlalu panjang' }, 400);
+          updates.company_name = v;
+        }
+        if (typeof params.pic_name  === 'string') updates.pic_name  = params.pic_name.trim().slice(0, 160) || null;
+        if (typeof params.pic_phone === 'string') updates.pic_phone = params.pic_phone.trim().slice(0, 48)  || null;
+        if (typeof params.pic_email === 'string') updates.pic_email = params.pic_email.trim().slice(0, 160) || null;
+
+        if (params.submission_data && typeof params.submission_data === 'object') {
+          const raw = params.submission_data as Record<string, unknown>;
+          if (JSON.stringify(raw).length > 64 * 1024) return json({ error: 'submission_data terlalu besar' }, 400);
+
+          const UUID_RE2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const rawIds = Array.isArray(raw.preferred_insurer_ids) ? raw.preferred_insurer_ids : [];
+          const preferredIds = Array.from(new Set(
+            rawIds.filter((v): v is string => typeof v === 'string' && UUID_RE2.test(v)),
+          )).slice(0, 5);
+          if (preferredIds.length > 0) {
+            const { data: ins, error: insErr } = await db.from('sp_insurers')
+              .select('id,is_active').in('id', preferredIds);
+            if (insErr) { const e = safeError(insErr); return json(e.body, e.status); }
+            const activeIds = new Set((ins ?? []).filter((r: any) => r.is_active !== false).map((r: any) => r.id));
+            for (const id of preferredIds) if (!activeIds.has(id)) return json({ error: 'Penanggung yang dipilih tidak aktif.' }, 400);
+          }
+          updates.submission_data = { ...raw, preferred_insurer_ids: preferredIds };
+        }
+
+        const { data, error } = await db.from('sp_b2b_submissions')
+          .update(updates).eq('id', subId).select().maybeSingle();
+        if (error) { const e = safeError(error); return json(e.body, e.status); }
+
+        logActivity(null, subId, 'b2b_update_draft_submission', {
+          client_id: clientId, fields: Object.keys(updates).filter((k) => k !== 'updated_at'),
+        });
+        return json({ data });
+      }
+
     case 'admin_create_b2b_quote': {
         // B2B insurer quotations are created only by admin/operations.
         // The client submits an insurer ID; the gateway resolves the official
         // name and logo from sp_insurers so a browser cannot spoof branding.
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        if (!isB2BStaff(caller)) return json({ error: 'Forbidden: admin only' }, 403);
         const submissionId = String(params.submission_id ?? '');
         const insurerId = String(params.insurer_id ?? '').trim();
         if (!submissionId) return json({ error: 'submission_id required' }, 400);
@@ -148,7 +297,10 @@ ${UNTRUSTED_INPUT_NOTICE}`;
           if (!missing || !(missing in quoteRow)) break;
           delete quoteRow[missing];
         }
-        if (!quote) return json({ error: lastErr?.message ?? 'Gagal menyimpan penawaran' }, 400);
+        if (!quote) {
+          if (lastErr) console.error('[data-gateway] save quote failed:', lastErr.message);
+          return json({ error: 'Gagal menyimpan penawaran' }, 400);
+        }
 
         await db.from('sp_b2b_submissions').update({ status: 'QUOTED', updated_at: new Date().toISOString() })
           .eq('id', submissionId).then(() => {}, () => {});
@@ -206,6 +358,94 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         }).select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
+      }
+
+    // ─── wacrm_webhook_event — inbound WhatsApp webhook from wacrm CRM ─────
+    case 'wacrm_webhook_event': {
+        // FIX v2.9.18 (security audit): dispatcher verifies SERVICE_KEY via
+        // INTERNAL_SERVICE_ACTIONS before entering this handler; double-check
+        // caller.role here as defense-in-depth so direct module calls also
+        // fail closed.
+        if (caller.role !== 'SERVICE_ROLE') {
+          return json({ error: 'Unauthorized: internal service action' }, 401);
+        }
+
+        const { webhook_event_id, wacrm_event, occurred_at, wacrm_account_id, data } = params as {
+          webhook_event_id?: string;
+          wacrm_event?: string;
+          occurred_at?: string;
+          wacrm_account_id?: string;
+          data?: any;
+        };
+
+        const safeEventId = typeof webhook_event_id === 'string' ? webhook_event_id.trim().slice(0, 128) : '';
+        const safeEvent = typeof wacrm_event === 'string' ? wacrm_event.trim().slice(0, 64) : '';
+        if (!safeEventId || !safeEvent) {
+          return json({ error: 'webhook_event_id and wacrm_event required' }, 400);
+        }
+
+        // Idempotency: skip if we already processed this webhook event
+        const { data: existing } = await db
+          .from('sp_wacrm_webhook_events')
+          .select('id')
+          .eq('webhook_event_id', safeEventId)
+          .maybeSingle();
+        if (existing) {
+          return json({ data: { status: 'duplicate', webhook_event_id: safeEventId } });
+        }
+
+        // Record the event for audit
+        const { error: insertErr } = await db.from('sp_wacrm_webhook_events').insert({
+          webhook_event_id: safeEventId,
+          event: safeEvent,
+          occurred_at: typeof occurred_at === 'string' ? occurred_at : new Date().toISOString(),
+          wacrm_account_id: typeof wacrm_account_id === 'string' ? wacrm_account_id.slice(0, 128) : null,
+          payload: data && typeof data === 'object' ? data : {},
+          received_at: new Date().toISOString(),
+        });
+        if (insertErr) {
+          const _err = safeError(insertErr);
+          return json(_err.body, _err.status);
+        }
+
+        // For inbound messages from B2B clients, create an admin notification
+        // so the operations team can follow up in the SurePath CMS.
+        if (safeEvent === 'message.received' && data?.contact_id && data?.conversation_id) {
+          const contactPhone = String(data?.phone ?? data?.contact_phone ?? 'unknown').slice(0, 40);
+          const messageText = String(data?.text ?? data?.content_text ?? '').slice(0, 500);
+          await db.from('sp_admin_notifications').insert({
+            type: 'WA_MESSAGE_RECEIVED',
+            title: `WhatsApp dari klien B2B`,
+            body: `Pesan masuk dari ${contactPhone}: ${messageText.slice(0, 200)}${messageText.length > 200 ? '…' : ''}`,
+            metadata: {
+              source: 'wacrm',
+              webhook_event_id: safeEventId,
+              contact_id: String(data.contact_id).slice(0, 128),
+              conversation_id: String(data.conversation_id).slice(0, 128),
+              phone: contactPhone,
+              message: messageText,
+            },
+            read: false,
+          }).then(() => {}, () => {});
+        }
+
+        // For conversation.created, also notify admins
+        if (safeEvent === 'conversation.created' && data?.contact_id) {
+          await db.from('sp_admin_notifications').insert({
+            type: 'WA_CONVERSATION_CREATED',
+            title: 'Obrolan WhatsApp baru',
+            body: `Obrolan WhatsApp baru dari kontak ${String(data.contact_id).slice(0, 80)}`,
+            metadata: {
+              source: 'wacrm',
+              webhook_event_id: safeEventId,
+              contact_id: String(data.contact_id).slice(0, 128),
+              conversation_id: data.conversation_id ? String(data.conversation_id).slice(0, 128) : null,
+            },
+            read: false,
+          }).then(() => {}, () => {});
+        }
+
+        return json({ data: { status: 'ok', webhook_event_id: safeEventId, event: safeEvent } });
       }
 
     default:

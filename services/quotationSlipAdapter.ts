@@ -4,6 +4,10 @@
 // QuotationSlipData format expected by generateQuotationSlipPDF.
 
 import type { QuotationSlipData } from './quotationSlipPdf';
+import {
+  resolveQuotationPayment,
+  type QuotationPaymentSelection,
+} from './quotationPayment';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 const fmtIDR = (n: number | string): string => {
@@ -655,6 +659,8 @@ export interface AgentQuoteSource {
   totalPremium: number;
   quoteNumber?: string;
   validUntil?: string;
+  /** Selectable payment routing (SurePath Bank / DOKU Payment Gateway / Insurer Bank). */
+  payment?: QuotationPaymentSelection;
 }
 
 export function fromAgentQuote(q: AgentQuoteSource): QuotationSlipData {
@@ -686,6 +692,7 @@ export function fromAgentQuote(q: AgentQuoteSource): QuotationSlipData {
   const discountAmount = q.discountAmount ?? 0;
   const netPremium = q.totalPremium - adminFee - stampDuty;
   const rate = q.ojkRate ? (q.ojkRate * 100).toFixed(2).replace('.', ',') + '%' : (sumInsured > 0 ? (basePremium / sumInsured * 100).toFixed(2).replace('.', ',') + '%' : '-');
+  const resolvedPay = resolveQuotationPayment(q.payment, insurerName);
 
   return {
     quotationNumber: q.quoteNumber || generateQuoteNumber(),
@@ -801,10 +808,12 @@ export function fromAgentQuote(q: AgentQuoteSource): QuotationSlipData {
       ? `Konfirmasi penutupan ke agen SurePath (${q.agentName}), jadwalkan survey kendaraan, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`
       : `Konfirmasi penutupan ke agen SurePath (${q.agentName}), lengkapi dokumen, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`,
 
-    bankName: 'BANK BCA',
-    bankNameShort: 'BCA',
-    bankAccount: '5730 - 807 - 807',
-    bankAccountName: 'PT. Ruang Proteksi Indonesia',
+    paymentMethod: resolvedPay.paymentMethod,
+    paymentNote: resolvedPay.paymentNote,
+    bankName: resolvedPay.bankName,
+    bankNameShort: resolvedPay.bankNameShort,
+    bankAccount: resolvedPay.bankAccount,
+    bankAccountName: resolvedPay.bankAccountName,
     paymentDueDate: today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
     transferMemo: `${q.quoteNumber || 'QS'} — ${isMotor ? `${q.vehicleBrand} ${q.vehicleModel}` : productName} ${q.clientName}`.trim(),
   };

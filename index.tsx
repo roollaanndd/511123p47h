@@ -11,6 +11,7 @@ import * as Sentry from '@sentry/react';
 import App from './App';
 import './styles.css';
 import './src/styles/portal-modernization.css';
+import './src/styles/sp-clear.css';
 import { registerPwaServiceWorker } from './services/pwaRegistration';
 
 // Error monitoring — no-op unless VITE_SENTRY_DSN is configured in the env
@@ -95,13 +96,13 @@ class ErrorBoundary extends React.Component<
           flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         }
       }, [
-        React.createElement('h1', { key: 'title', style: { color: '#059669', marginBottom: '16px' } }, 'SurePath'),
+        React.createElement('h1', { key: 'title', style: { color: '#2B8040', marginBottom: '16px' } }, 'SurePath'),
         React.createElement('p', { key: 'msg', style: { color: '#666', marginBottom: '20px' } }, 'Terjadi kesalahan. Refresh halaman atau coba lagi.'),
         React.createElement('p', { key: 'err', style: { color: '#999', fontSize: '12px', marginBottom: '20px', wordBreak: 'break-word' } }, this.state.error?.message || 'Unknown error'),
         React.createElement('button', {
           key: 'btn',
           onClick: () => window.location.reload(),
-          style: { padding: '12px 24px', background: '#059669', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }
+          style: { padding: '12px 24px', background: '#2B8040', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }
         }, 'Refresh'),
       ]);
     }
@@ -118,12 +119,6 @@ const root = createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      {/* No router here, deliberately. Routing is hand-rolled on the History
-          API in App.tsx: `currentPath` is seeded from window.location.pathname,
-          navigate() calls history.pushState, and a popstate listener keeps the
-          two in sync. This spot used to hold a <HashRouter> whose API nothing
-          in the app ever used — no Route, no Link, no hook — so it shipped
-          react-router-dom to every visitor on first load for nothing. */}
       <App />
     </ErrorBoundary>
   </React.StrictMode>

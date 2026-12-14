@@ -95,7 +95,7 @@ export function canonicalUriForKey(key: string): string {
 }
 
 export interface PresignOptions {
-  method: 'GET' | 'PUT';
+  method: 'GET' | 'PUT' | 'DELETE';
   key: string;
   /** Detik; default 900 (15 menit). Maksimum 7 hari. */
   expiresIn?: number;

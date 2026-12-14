@@ -275,24 +275,30 @@ test.describe('Apps Mitra — UI/UX', () => {
     await testInfo.attach('gerbang-snk.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
-  test('mitra BARU melewati carousel onboarding sampai masuk portal', async ({ page }, testInfo) => {
+  test('mitra BARU melewati pengenalan sampai masuk portal', async ({ page }, testInfo) => {
+    // v2.17.0: tur mitra (AgentWelcomeTour) — Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
+    // Langkah Pasang hanya ada bila browser bisa memasang; di Chromium headless biasanya ada.
     await installMocks(page);
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
 
-    const lanjut = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i });
-    await expect(lanjut.first()).toBeVisible({ timeout: 25_000 });
-    await testInfo.attach('onboarding-slide-1.png', { body: await page.screenshot(), contentType: 'image/png' });
+    const tour = page.getByRole('dialog');
+    await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
+    await testInfo.attach('onboarding-sambutan.png', { body: await page.screenshot(), contentType: 'image/png' });
 
-    // Tekan terus sampai carousel habis (maks 6 slide — penjaga anti-loop).
-    for (let i = 0; i < 6; i++) {
-      const btn = page.getByRole('button', { name: /Lanjut|Next|Mulai|Selesai/i }).first();
-      if (!(await btn.isVisible().catch(() => false))) break;
-      await btn.click();
-      await page.waitForTimeout(500);
-    }
-    await testInfo.attach('onboarding-selesai.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // Setelah carousel, portal yang harus muncul.
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+    await expect(tour.getByRole('heading', { name: /Semua untuk berjualan/ })).toBeVisible();
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+
+    const later = tour.getByRole('button', { name: 'Nanti saja' });
+    if (await later.isVisible().catch(() => false)) await later.click();
+
+    await expect(tour.getByRole('heading', { name: /Kirim penawaran pertama|sedang diverifikasi/ })).toBeVisible();
+    await testInfo.attach('onboarding-langkah-pertama.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await tour.getByRole('button', { name: /Lihat Beranda dulu|Cek status di Profil/ }).click();
+
+    await expect(page.locator('.agw')).toHaveCount(0, { timeout: 5_000 });
+    expect(await page.evaluate(() => localStorage.getItem('SP_ONBOARDED_AGENT'))).toBe('1');
     await expect(page.getByText('Beranda', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 
@@ -336,7 +342,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     expect(errs, `error konsol saat membuka Pathy:\n${errs.join('\n')}`).toHaveLength(0);
   });
 
-  test('kutipan 3 ketukan: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
+  test('penawaran 3 langkah: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
     await installMocks(page);
     await page.route('**/functions/v1/pathy-agent*', route =>
       route.fulfill({
@@ -350,7 +356,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('button', { name: 'Pathy' }).first().click();
     await expect(page.getByRole('dialog', { name: 'Asisten Pathy' })).toBeVisible({ timeout: 15_000 });
 
-    // Ketukan 1: buka alur kutipan → pilih kartu produk.
+    // Langkah 1: buka alur kutipan → pilih kartu produk.
     await page.getByText('Buat kutipan', { exact: true }).first().click();
     await expect(page.getByText('pilih produknya', { exact: false })).toBeVisible({ timeout: 10_000 });
     // Dibatasi ke dalam dialog Pathy. Lokator ini sebelumnya mencari ke
@@ -362,11 +368,11 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('dialog', { name: 'Asisten Pathy' })
       .getByRole('button', { name: /Mobil/ }).click();
 
-    // Ketukan 2: kartu foto STNK dengan tombol kamera nyata.
-    await expect(page.getByText('Ketuk 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
+    // Langkah 2: kartu foto STNK dengan tombol kamera nyata.
+    await expect(page.getByText('Langkah 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: /Buka kamera/i })).toBeVisible();
 
-    await testInfo.attach('pathy-kutipan-3-ketukan.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('pathy-penawaran-3-langkah.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test('mitra tanpa PIN wajib membuat PIN 6 digit dulu', async ({ page }, testInfo) => {
@@ -387,13 +393,15 @@ test.describe('Apps Mitra — UI/UX', () => {
 
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 25_000 });
-    const fields = page.locator('input[type="password"]');
-    await expect(fields).toHaveCount(2);
-    await fields.nth(0).fill('123456');
-    await fields.nth(1).fill('123456');
-    await testInfo.attach('pin-setup.png', { body: await page.screenshot(), contentType: 'image/png' });
+    // v2.25.0: PIN yang mudah ditebak ditolak di layar, tanpa memanggil server.
+    await page.getByLabel('PIN baru 6 digit').fill('123456');
+    await expect(page.getByText('terlalu mudah ditebak', { exact: false })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Simpan PIN' }).click();
+    // Enam digit → otomatis lanjut ke "Ulangi PIN", lalu tersimpan tanpa tombol.
+    await page.getByLabel('PIN baru 6 digit').fill('482913');
+    await expect(page.getByText('Ulangi PIN')).toBeVisible();
+    await testInfo.attach('pin-setup.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await page.getByLabel('Ulangi PIN 6 digit').fill('482913');
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
     expect(called.has('set_pin'), 'set_pin harus dipanggil saat PIN dibuat').toBe(true);
   });
@@ -412,10 +420,52 @@ test.describe('Apps Mitra — UI/UX', () => {
     await expect(page.getByText('Masukkan PIN')).toBeVisible({ timeout: 10_000 });
     await testInfo.attach('pin-idle-lock.png', { body: await page.screenshot(), contentType: 'image/png' });
 
-    await page.locator('input[type="password"]').first().fill('654321');
-    await page.getByRole('button', { name: 'Buka Portal' }).click();
+    // v2.25.0: diisi lewat papan angka; portal terbuka otomatis di digit ke-6.
+    for (const d of '582914') {
+      await page.getByRole('button', { name: d, exact: true }).click();
+    }
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
     expect(called.has('verify_pin'), 'verify_pin harus dipanggil saat membuka kunci').toBe(true);
+  });
+
+  test('PIN salah memunculkan pesan dan sisa percobaan, lalu terkunci', async ({ page }, testInfo) => {
+    await installMocks(page);
+    let attempts = 0;
+    await page.route('**/functions/v1/**', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* abai */ }
+      called.add(action);
+      if (action === 'verify_pin') {
+        attempts += 1;
+        const locked = attempts >= 2;
+        return route.fulfill({
+          status: locked ? 423 : 401,
+          contentType: 'application/json',
+          body: JSON.stringify(locked
+            ? { error: 'Terlalu banyak PIN salah. Coba lagi dalam 15 menit.', remaining: 0, locked_until: new Date(Date.now() + 15 * 60 * 1000).toISOString() }
+            : { error: 'PIN salah. Sisa 4 percobaan.', remaining: 4, locked_until: null }),
+        });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: RESPONSES[action] ?? null }) });
+    });
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+    await page.evaluate(() => {
+      localStorage.setItem('sp_pin_last_activity:e2e-agent-0001', String(Date.now() - 31 * 60 * 1000));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await expect(page.getByText('Masukkan PIN')).toBeVisible({ timeout: 10_000 });
+
+    await page.getByLabel('PIN 6 digit').fill('111222');
+    await expect(page.getByText('PIN salah. Sisa 4 percobaan.')).toBeVisible();
+    // PIN salah satu kali = satu percobaan (tidak diulang setelah refresh token).
+    expect(attempts).toBe(1);
+
+    await page.getByLabel('PIN 6 digit').fill('333444');
+    await expect(page.getByText('Terlalu banyak PIN salah. Coba lagi dalam', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: '5', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Reset PIN lewat email' })).toBeVisible();
+    await testInfo.attach('pin-locked.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test.afterAll(() => {

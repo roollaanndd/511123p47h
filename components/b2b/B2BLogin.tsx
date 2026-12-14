@@ -14,11 +14,13 @@
 // baton to the portal. All auth logic (must_change_password handoff, profile
 // checks) is untouched by this redesign.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Spinner, AnimatedCheck, useShake } from '../ui';
 import { ArrowRight, AlertCircle, Mail, Lock, CheckCircle2, Building2, Files, FileCheck, Activity, Sparkle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
-import { supabase } from '../../services/db';
+import { supabase, callPublicGateway } from '../../services/db';
 import { fetchMyProfileForLogin } from '../../services/users';
 import { B2B_LOGIN_MAX_ATTEMPTS, getLoginCooldownRemaining } from '../../services/b2bSecurity';
 import { UserRole } from '../../types';
+import EmailCodeEntry from '../shared/EmailCodeEntry';
 
 interface B2BLoginProps {
   onLoginSuccess: (user: any) => void;
@@ -46,8 +48,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
   const [lastFailedAt, setLastFailedAt] = useState(0);
   const [cooldownMs, setCooldownMs] = useState(0);
   const [loading, setLoading] = useState(false);
+  const loginShake = useShake<HTMLFormElement>();
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (error) loginShake.shake(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   useEffect(() => {
     const remaining = getLoginCooldownRemaining(failedAttempts, lastFailedAt);
@@ -88,7 +93,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
   const friendlyAuthError = (msg: string): string => {
     if (msg.includes('Invalid login credentials')) return 'Email atau kata sandi salah. Periksa kembali.';
     if (msg.includes('Email not confirmed')) return 'Email belum dikonfirmasi. Cek kotak masuk Anda.';
-    return `Gagal masuk: ${msg}`;
+    // Pesan mentah (Inggris/teknis) tidak ditampilkan ke pengguna.
+    if (/timeout|timed out|aborted/i.test(msg)) return 'Gagal masuk. Server terlalu lama merespons, silakan coba lagi.';
+    if (/failed to fetch|network|load failed|offline/i.test(msg)) return 'Gagal masuk. Periksa koneksi internet Anda, lalu coba lagi.';
+    if (/too many|rate limit|\b429\b/i.test(msg)) return 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.';
+    return 'Gagal masuk. Terjadi kendala di sistem, silakan coba lagi.';
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -127,9 +136,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       // changed before the account is usable. Point to the existing reset
       // flow rather than rebuilding it here.
       if (data.user.user_metadata?.must_change_password === true) {
-        await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}?reset=1`,
-        });
+        await callPublicGateway('request_password_reset', { email: email.trim() });
         setError('Kata sandi Anda disetel oleh admin. Kami mengirim link untuk membuat kata sandi baru — cek email Anda.');
         await supabase.auth.signOut();
         setLoading(false);
@@ -164,7 +171,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       // underneath the (fully opaque) panel.
       setTimeout(() => onLoginSuccess(shapeUser(res.profile)), 700);
     } catch (e: any) {
-      setError(`Gagal masuk: ${e?.message ?? 'kesalahan tidak diketahui'}`);
+      setError(friendlyAuthError(String(e?.message ?? '')));
       setLoading(false);
     }
   };
@@ -174,12 +181,22 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
     if (!email.trim()) { setError('Masukkan email Anda dulu.'); return; }
     setLoading(true);
     setError(null);
-    const { error: e2 } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}?reset=1`,
-    });
+    // v2.18.3 — lewat gateway (Resend); SMTP Supabase Auth tidak andal.
+    const { error: e2 } = await callPublicGateway('request_password_reset', { email: email.trim() });
     setLoading(false);
-    if (e2) { setError(e2.message); return; }
+    if (e2) {
+      setError(/gateway error|timeout|timed out|failed to fetch|network|\b50\d\b/i.test(e2)
+        ? 'Tautan belum terkirim. Periksa koneksi Anda, lalu coba lagi.'
+        : e2);
+      return;
+    }
     setMode('FORGOT_SENT');
+  };
+
+  /** Kirim ulang tautan + kode atur ulang (v2.21.0); batas per email tetap dijaga server. */
+  const resendForgot = async (): Promise<string | null> => {
+    const { error: e3 } = await callPublicGateway('request_password_reset', { email: email.trim() });
+    return e3 ?? null;
   };
 
   return (
@@ -224,14 +241,14 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                       background-color .22s ease, border-color .22s ease, color .18s ease, opacity .18s ease;
         }
         .b2b-press:active:not(:disabled) { transform: scale(.972) }
-        .b2b-press:focus-visible { outline: 2px solid rgba(67,56,202,.5); outline-offset: 3px }
+        .b2b-press:focus-visible { outline: 2px solid rgba(24,112,56,.5); outline-offset: 3px }
         .b2b-field {
           background: rgba(255,255,255,0.9);
-          border: 1px solid rgba(67,56,202,0.14);
+          border: 1px solid rgba(24,112,56,0.14);
           transition: border-color .2s ease, box-shadow .24s cubic-bezier(.16,1,.3,1), background-color .2s ease;
         }
-        .b2b-field:hover:not(:focus) { border-color: rgba(67,56,202,0.24) }
-        .b2b-field:focus { border-color: rgba(67,56,202,0.5); box-shadow: 0 0 0 4px rgba(67,56,202,.10); background: #fff }
+        .b2b-field:hover:not(:focus) { border-color: rgba(24,112,56,0.24) }
+        .b2b-field:focus { border-color: rgba(24,112,56,0.5); box-shadow: 0 0 0 4px rgba(24,112,56,.10); background: #fff }
         @media (prefers-reduced-motion: reduce) {
           .b2b-stagger-1, .b2b-stagger-2, .b2b-stagger-3, .b2b-stagger-4, .b2b-card-enter { animation: none !important; }
           .b2b-brand-stagger-1, .b2b-brand-stagger-2, .b2b-brand-stagger-3, .b2b-brand-stagger-4 { animation: none !important; }
@@ -251,7 +268,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       <aside
         className="hidden md:flex md:w-[44%] lg:w-[42%] flex-col justify-between relative overflow-hidden p-10 xl:p-14"
         style={{
-          background: 'linear-gradient(155deg, #064e3b 0%, #065f46 48%, #1e3a8a 135%)',
+          background: 'linear-gradient(155deg, #0f4724 0%, #135a2d 48%, #0c3d39 135%)',
           color: '#fff',
         }}
       >
@@ -279,7 +296,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
             <div>
               <p className="font-extrabold text-lg leading-tight" style={{ letterSpacing: '-0.02em' }}>
-                Sure<span style={{ color: '#6ee7b7' }}>Path</span> Korporat
+                Sure<span style={{ color: '#9fcf78' }}>Path</span> Korporat
               </p>
               <p className="text-2xs font-bold uppercase tracking-[0.18em] text-white/55 mt-0.5">
                 Portal Mitra B2B
@@ -292,14 +309,14 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             <br />
             seluruh kebutuhan
             <br />
-            <span style={{ color: '#6ee7b7' }}>asuransi korporat.</span>
+            <span style={{ color: '#9fcf78' }}>asuransi korporat.</span>
           </h2>
         </div>
 
         <div className="relative space-y-5 my-10">
           <div className="flex items-start gap-4 b2b-brand-stagger-2">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <Files size={16} color="#6ee7b7" />
+              <Files size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Pengajuan satuan &amp; impor armada massal</p>
@@ -308,7 +325,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <FileCheck size={16} color="#6ee7b7" />
+              <FileCheck size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Penawaran &amp; PDF siap kirim</p>
@@ -317,7 +334,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-4">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.16)' }}>
-              <Activity size={16} color="#6ee7b7" />
+              <Activity size={16} color="#9fcf78" />
             </div>
             <div>
               <p className="text-sm font-bold">Status transaksi transparan</p>
@@ -339,7 +356,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         {/* Ambient background — slow-drifting emerald + indigo blobs, calmer
             pacing than a consumer screen (this is a B2B finance tool). */}
         <div className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: 'radial-gradient(rgba(67,56,202,0.08) 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(rgba(24,112,56,0.08) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
         }} />
         <div className="b2b-blob absolute pointer-events-none" style={{
@@ -349,7 +366,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         }} />
         <div className="b2b-blob absolute pointer-events-none" style={{
           bottom: '-18%', right: '-10%', width: '55%', height: '55%',
-          background: 'radial-gradient(ellipse, rgba(67,56,202,0.14) 0%, transparent 68%)',
+          background: 'radial-gradient(ellipse, rgba(24,112,56,0.14) 0%, transparent 68%)',
           animation: 'b2b-drift-b 18s ease-in-out infinite',
         }} />
 
@@ -365,8 +382,8 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         )}
 
         <div className="absolute top-6 right-6 flex items-center gap-2 z-20">
-          <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#4338ca', animation: 'b2b-dot-pulse 2.6s ease-in-out infinite' }} />
-          <span style={{ fontSize: '0.6875rem', letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#64748b', fontWeight: 700 }}>
+          <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#187038', animation: 'b2b-dot-pulse 2.6s ease-in-out infinite' }} />
+          <span style={{ fontSize: '0.6875rem', letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#737373', fontWeight: 700 }}>
             B2B Session
           </span>
         </div>
@@ -380,7 +397,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             <div className="flex flex-col items-center mb-9 b2b-stagger-1 md:hidden">
               <div className="relative mb-5">
                 <div className="absolute rounded-2xl" style={{
-                  inset: -14, background: 'radial-gradient(circle, rgba(67,56,202,0.14) 0%, transparent 72%)',
+                  inset: -14, background: 'radial-gradient(circle, rgba(24,112,56,0.14) 0%, transparent 72%)',
                 }} />
                 <div
                   className="w-14 h-14 rounded-2xl flex items-center justify-center"
@@ -388,36 +405,36 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                     background: 'rgba(255,255,255,0.82)',
                     backdropFilter: 'blur(20px) saturate(140%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-                    border: '1px solid rgba(67,56,202,0.14)',
-                    boxShadow: '0 8px 24px -16px rgba(67,56,202,0.35)',
+                    border: '1px solid rgba(24,112,56,0.14)',
+                    boxShadow: '0 8px 24px -16px rgba(24,112,56,0.35)',
                   }}
                 >
-                  <Building2 size={26} color="#4338ca" strokeWidth={2} />
+                  <Building2 size={26} color="#187038" strokeWidth={2} />
                 </div>
               </div>
 
-              <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', lineHeight: 1.1, marginBottom: '0.4rem' }}>
-                Sure<span style={{ color: '#059669' }}>Path</span> Korporat
+              <h1 style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717', lineHeight: 1.1, marginBottom: '0.4rem' }}>
+                Sure<span style={{ color: '#2B8040' }}>Path</span> Korporat
               </h1>
               <div className="flex items-center gap-2.5 mt-1">
-                <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, transparent, rgba(67,56,202,0.4))' }} />
-                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.12em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, transparent, rgba(24,112,56,0.4))' }} />
+                <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.12em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
                   Portal Mitra B2B
                 </span>
-                <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, rgba(67,56,202,0.4), transparent)' }} />
+                <div className="h-px w-7" style={{ background: 'linear-gradient(90deg, rgba(24,112,56,0.4), transparent)' }} />
               </div>
             </div>
             <div className="hidden md:flex items-center gap-2.5 mb-6 b2b-stagger-1">
               <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{
-                background: 'rgba(255,255,255,0.82)', border: '1px solid rgba(67,56,202,0.14)',
+                background: 'rgba(255,255,255,0.82)', border: '1px solid rgba(24,112,56,0.14)',
                 backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
               }}>
-                <Building2 size={15} color="#4338ca" strokeWidth={2} />
+                <Building2 size={15} color="#187038" strokeWidth={2} />
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em' }}>
-                Sure<span style={{ color: '#059669' }}>Path</span> Korporat
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#171717', letterSpacing: '-0.01em' }}>
+                Sure<span style={{ color: '#2B8040' }}>Path</span> Korporat
               </span>
-              <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                 · Portal Mitra B2B
               </span>
             </div>
@@ -429,7 +446,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                 borderRadius: '1rem',
                 // Shadow lives on the host so the clipping that the height
                 // transition needs never cuts the card's elevation.
-                boxShadow: '0 20px 48px -28px rgba(15,23,42,0.25)',
+                boxShadow: '0 20px 48px -28px rgba(28, 28, 28,0.25)',
               }}
             >
               <div
@@ -441,7 +458,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                   background: 'rgba(255,255,255,0.82)',
                   backdropFilter: 'blur(20px) saturate(140%)',
                   WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-                  border: '1px solid rgba(67,56,202,0.12)',
+                  border: '1px solid rgba(24,112,56,0.12)',
                 }}
               >
                 <div key={mode} ref={attachView} className="b2b-view-enter p-6 space-y-5">
@@ -454,31 +471,41 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
 
                   {mode === 'FORGOT_SENT' ? (
                     <div className="py-2 text-center space-y-3">
-                      <CheckCircle2 size={32} color="#059669" className="mx-auto" />
-                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Link terkirim</p>
-                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
-                        Cek email <strong>{email}</strong> untuk tautan membuat kata sandi baru.
+                      <CheckCircle2 size={32} color="#2B8040" className="mx-auto" />
+                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#171717' }}>Cek email Anda</p>
+                      <p style={{ fontSize: '0.78rem', color: '#737373', lineHeight: 1.5 }}>
+                        Jika <strong>{email.trim()}</strong> terdaftar, kami kirim tautan dan kode untuk membuat kata sandi baru. Cek juga folder Spam atau Promosi.
                       </p>
+                      {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
+                      <div className="text-left">
+                        <EmailCodeEntry
+                          email={email.trim().toLowerCase()}
+                          type="recovery"
+                          onResend={resendForgot}
+                          onChangeEmail={() => { setMode('FORGOT'); setError(null); }}
+                          onVerified={() => { window.location.assign('/?reset=1'); }}
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => { setMode('LOGIN'); setError(null); }}
                         className="b2b-press"
-                        style={{ fontSize: '0.72rem', fontWeight: 700, color: '#4338ca' }}
+                        style={{ fontSize: '0.72rem', fontWeight: 700, color: '#187038' }}
                       >
                         Kembali ke halaman masuk
                       </button>
                     </div>
                   ) : mode === 'FORGOT' ? (
                     <form onSubmit={handleForgotPassword} className="space-y-4">
-                      <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+                      <p style={{ fontSize: '0.78rem', color: '#737373', lineHeight: 1.5 }}>
                         Masukkan email akun B2B Anda — kami kirim tautan untuk membuat kata sandi baru.
                       </p>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                           Email Korporat
                         </label>
                         <div className="relative">
-                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#187038' }} />
                           <input
                             type="email" value={email} onChange={e => setEmail(e.target.value)}
                             placeholder="nama@perusahaan.co.id"
@@ -490,23 +517,23 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                       <button
                         type="submit" disabled={loading}
                         className="b2b-press w-full flex justify-center items-center gap-2.5 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-40"
-                        style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)', color: '#fff' }}
+                        style={{ background: 'linear-gradient(115deg, #187038 0%, #1e7c40 100%)', color: '#fff' }}
                       >
                         {loading ? 'Mengirim…' : 'Kirim Link Reset'}
                       </button>
                       <button type="button" onClick={() => { setMode('LOGIN'); setError(null); }}
-                        className="b2b-press w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>
+                        className="b2b-press w-full text-center" style={{ fontSize: '0.72rem', fontWeight: 700, color: '#a3a3a3' }}>
                         Batal
                       </button>
                     </form>
                   ) : (
-                    <form onSubmit={handleLogin} className="space-y-4">
+                    <form ref={loginShake.ref} onSubmit={handleLogin} className="space-y-4">
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
                           Email Korporat
                         </label>
                         <div className="relative">
-                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#187038' }} />
                           <input
                             type="email" value={email} onChange={e => setEmail(e.target.value)}
                             placeholder="nama@perusahaan.co.id" autoComplete="username"
@@ -517,17 +544,17 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                       </div>
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+                          <label style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#737373', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
                             Kata Sandi
                           </label>
                           <button type="button" onClick={() => { setMode('FORGOT'); setError(null); }}
                             className="b2b-press"
-                            style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#4338ca' }}>
+                            style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#187038' }}>
                             Lupa?
                           </button>
                         </div>
                         <div className="relative">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#4338ca' }} />
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" size={13} style={{ color: '#187038' }} />
                           <input
                             type={showPassword ? 'text' : 'password'}
                             value={password}
@@ -544,7 +571,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                             onClick={() => setShowPassword(v => !v)}
                             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                             aria-pressed={showPassword}
-                            className="b2b-press absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-indigo-600"
+                            className="b2b-press absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-[#187038]"
                           >
                             {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                           </button>
@@ -563,19 +590,19 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                         className="b2b-press relative w-full flex justify-center items-center py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-70 overflow-hidden"
                         style={{
                           color: '#fff',
-                          boxShadow: loading || cooldownMs > 0 ? 'none' : '0 10px 30px -12px rgba(67,56,202,0.5)',
+                          boxShadow: loading || cooldownMs > 0 ? 'none' : '0 10px 30px -12px rgba(24,112,56,0.5)',
                         }}
                       >
                         {/* Two stacked gradients: a CSS gradient is not
-                            interpolable, so the indigo → emerald swap on
+                            interpolable, so the forest → leaf swap on
                             success cross-fades opacity instead of hard-cutting. */}
                         <span aria-hidden className="absolute inset-0" style={{
-                          background: 'linear-gradient(115deg, #4338ca 0%, #059669 150%)',
+                          background: 'linear-gradient(115deg, #187038 0%, #2f9a4f 120%)',
                           opacity: success ? 0 : 1,
                           transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
                         }} />
                         <span aria-hidden className="absolute inset-0" style={{
-                          background: 'linear-gradient(115deg, #059669 0%, #047857 100%)',
+                          background: 'linear-gradient(115deg, #2B8040 0%, #187038 100%)',
                           opacity: success ? 1 : 0,
                           transition: 'opacity .34s cubic-bezier(.16,1,.3,1)',
                         }} />
@@ -590,9 +617,9 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                           className="b2b-label relative flex items-center gap-2.5"
                         >
                           {success
-                            ? <><CheckCircle2 size={15} /> Berhasil masuk</>
+                            ? <><AnimatedCheck size={18} tone="white" /> Berhasil masuk</>
                             : loading
-                              ? <><div className="w-3.5 h-3.5 rounded-full border-2 border-white/25 border-t-white/90 animate-spin" /> Memverifikasi…</>
+                              ? <><Spinner size={14} label="Memverifikasi" /> Memverifikasi…</>
                               : cooldownMs > 0
                                 ? <>Tunggu {Math.ceil(cooldownMs / 1000)} dtk…</>
                                 : <>Masuk ke Portal <ArrowRight size={14} /></>
@@ -618,7 +645,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
                     setTimeout(() => document.querySelector<HTMLFormElement>('form')?.requestSubmit(), 50);
                   }}
                   className="b2b-press w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs uppercase tracking-widest disabled:opacity-60"
-                  style={{ background: 'rgba(67,56,202,0.08)', border: '1px dashed rgba(67,56,202,0.32)', color: '#4338ca' }}
+                  style={{ background: 'rgba(24,112,56,0.08)', border: '1px dashed rgba(24,112,56,0.32)', color: '#187038' }}
                 >
                   <Sparkle size={13} /> Masuk sebagai Demo
                 </button>
@@ -626,12 +653,12 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             )}
 
             <div className="mt-6 b2b-stagger-4">
-              <p className="text-center flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              <p className="text-center flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#a3a3a3', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                 Belum punya akun?
-                <a href="mailto:partnership@myinsurepath.com" style={{ color: '#4338ca' }}>Hubungi tim SurePath</a>
+                <a href="mailto:partnership@myinsurepath.com" style={{ color: '#187038' }}>Hubungi tim SurePath</a>
               </p>
-              <p className="text-center mt-5 flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#cbd5e1', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="rgba(67,56,202,0.35)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <p className="text-center mt-5 flex items-center justify-center gap-2" style={{ fontSize: '0.6875rem', fontWeight: 700, color: '#d4d4d4', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="rgba(24,112,56,0.35)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
                 PT Ruang Proteksi Indonesia · {new Date().getFullYear()}
@@ -648,7 +675,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         <div
           className="b2b-wipe-panel fixed inset-0 z-[400] flex flex-col items-center justify-center overflow-hidden"
           style={{
-            background: 'linear-gradient(150deg, #065f46 0%, #047857 55%, #1e3a8a 140%)',
+            background: 'linear-gradient(150deg, #135a2d 0%, #187038 55%, #0c3d39 140%)',
             animation: 'b2b-wipe-in .55s cubic-bezier(.65,0,.35,1) both',
             color: '#fff',
           }}
@@ -676,7 +703,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
               <div
                 className="absolute inset-0 origin-left rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #6ee7b7, rgba(255,255,255,0.9))',
+                  background: 'linear-gradient(90deg, #9fcf78, rgba(255,255,255,0.9))',
                   animation: 'b2b-wipe-bar .7s cubic-bezier(.65,0,.35,1) both',
                 }}
               />

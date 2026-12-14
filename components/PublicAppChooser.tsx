@@ -17,7 +17,19 @@ const CHOICES: AppChoice[] = [
   { href: '/admin', title: 'Admin', tag: 'Command Center', description: 'Kelola produk, pengguna, dan operasional platform.', Icon: Building2 },
 ];
 
-const PublicAppChooser: React.FC = () => (
+// v2.28.0 — the store app (Capacitor build) only carries the two consumer
+// apps. Operator, Admin, B2B and Insurer stay on the web, so the native
+// chooser shows Nasabah and Mitra only and drops the links to the website
+// and the other portals (store review rejects an app whose entry screen
+// leads into staff tools or out to a marketing site).
+const NATIVE_CHOICES = CHOICES.filter((c) => c.href === '/custapp' || c.href === '/agapps');
+
+export interface PublicAppChooserProps {
+  /** True inside the Android/iOS app: consumer apps only, no web links. */
+  native?: boolean;
+}
+
+const PublicAppChooser: React.FC<PublicAppChooserProps> = ({ native = false }) => (
   <main
     className="min-h-screen px-4 sm:px-6 py-10 sm:py-14 font-sora text-slate-900 relative overflow-x-hidden flex flex-col items-center justify-center"
     style={{ background: '#f5f9f7' }}
@@ -55,7 +67,9 @@ const PublicAppChooser: React.FC = () => (
               Pilih aplikasi untuk masuk
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed max-w-lg">
-              Pilihan ini menentukan ruang kerja dan aplikasi yang akan kamu pasang. Akses tetap diverifikasi setelah login.
+              {native
+                ? 'Masuk sebagai nasabah untuk membeli dan memantau polis, atau sebagai mitra untuk melayani nasabahmu.'
+                : 'Pilihan ini menentukan ruang kerja dan aplikasi yang akan kamu pasang. Akses tetap diverifikasi setelah login.'}
             </p>
           </div>
         </div>
@@ -63,7 +77,7 @@ const PublicAppChooser: React.FC = () => (
 
       {/* Primary portal cards */}
       <div className="grid w-full gap-3.5 sm:grid-cols-2">
-        {CHOICES.map(({ href, title, tag, description, Icon }) => (
+        {(native ? NATIVE_CHOICES : CHOICES).map(({ href, title, tag, description, Icon }) => (
           <a
             key={href}
             href={href}
@@ -92,7 +106,17 @@ const PublicAppChooser: React.FC = () => (
         ))}
       </div>
 
-      {/* Secondary links & back to website */}
+      {/* Secondary links & back to website (web only) */}
+      {native ? (
+        <div className="flex justify-center px-1 pt-1">
+          <a
+            href="/privacy"
+            className="adm-press inline-flex min-h-[44px] items-center text-xs font-bold text-ds-ink3 hover:text-ds-admin-forest transition-colors"
+          >
+            Kebijakan privasi
+          </a>
+        </div>
+      ) : (
       <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1">
         <a
           href="/"
@@ -110,6 +134,7 @@ const PublicAppChooser: React.FC = () => (
           </a>
         </div>
       </div>
+      )}
     </div>
   </main>
 );

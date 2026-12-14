@@ -17,11 +17,17 @@ const FN = join(ROOT, 'supabase/functions');
 
 const readFn = (rel: string) => readFileSync(join(FN, rel), 'utf8');
 
-const EMAIL_FILES = [
+// Pengirim yang langsung memakai layout bersama.
+const EMAIL_FILES = ['daily-report/index.ts'];
+
+// v2.11.0: pengirim lain mengambil isi dari katalog Email CRM (yang sendiri
+// memakai layout bersama), bukan HTML tulisan tangan.
+const CATALOG_SENDERS = [
   'data-gateway/actions/agentPin.ts',
+  'data-gateway/actions/insurerLogin.ts',
   'data-gateway/actions/orders.ts',
+  'data-gateway/actions/signupEmail.ts',
   'data-gateway/actions/welcome.ts',
-  'daily-report/index.ts',
   'insurer-reminder-cron/index.ts',
 ];
 
@@ -29,7 +35,7 @@ describe('layout email bersama', () => {
   const layout = readFn('_shared/emailLayout.ts');
 
   it('memakai merek dan lebar yang sama dengan template Auth', () => {
-    expect(layout).toContain('#059669');
+    expect(layout).toContain('#187038');
     expect(layout).toContain('max-width:560px');
     expect(layout).toContain('PT Ruang Proteksi Indonesia');
   });
@@ -53,6 +59,21 @@ describe('layout email bersama', () => {
     expect(src).toContain('renderEmail(');
     // Tidak ada lagi dokumen HTML utuh yang ditulis tangan di modul email.
     expect(src).not.toMatch(/<!DOCTYPE html>/i);
+  });
+});
+
+describe('pengirim memakai katalog Email CRM', () => {
+  it.each(CATALOG_SENDERS)('%s mengirim lewat sendCatalogEmail', (rel) => {
+    const src = readFn(rel);
+    expect(src).toContain('sendCatalogEmail(');
+    expect(src).not.toMatch(/<!DOCTYPE html>/i);
+    expect(src).not.toContain('renderEmail(');
+  });
+
+  it('katalog merender lewat layout bersama', () => {
+    const src = readFn('_shared/emailCatalog.ts');
+    expect(src).toContain('emailLayout.ts');
+    expect(src).toContain('renderEmail(');
   });
 });
 
@@ -94,6 +115,48 @@ describe('welcome email', () => {
 
   it('dipicu klien sekali, tanpa menahan login', () => {
     expect(authGate).toContain("void callGateway('send_welcome_email').catch(() => {});");
-    expect(authGate).toContain("import { callGateway } from '../services/db';");
+    expect(authGate).toMatch(/import \{ callGateway(, callPublicGateway)? \} from '\.\.\/services\/db';/);
+  });
+});
+
+describe('reset kata sandi lewat Resend (v2.18.3)', () => {
+  // SMTP Supabase Auth tidak mengirimkan surat reset dengan andal (audit
+  // 11 Des 2026). Semua halaman login wajib lewat gateway request_password_reset.
+  it('tidak ada halaman login yang memanggil resetPasswordForEmail', () => {
+    for (const f of ['components/AuthGate.tsx', 'components/b2b/B2BLogin.tsx', 'components/admin/AdminLogin.tsx']) {
+      const src = readFileSync(join(process.cwd(), f), 'utf8');
+      expect(src, f).not.toMatch(/resetPasswordForEmail\(/);
+    }
+    const admin = readFileSync(join(process.cwd(), 'components/admin/AdminLogin.tsx'), 'utf8');
+    expect(admin).toContain("callPublicGateway('request_password_reset'");
+    expect(admin).toContain('must_change_password');
+  });
+});
+
+describe('email daftar dan undangan lewat Resend (v2.18.6)', () => {
+  // Surat konfirmasi dan undangan bawaan Supabase memakai SMTP bawaan (tanpa
+  // SMTP kustom) dan tidak sampai. Semua jalur kini lewat gateway + Resend.
+  it('halaman daftar tidak memanggil signUp / resend Supabase', () => {
+    for (const f of ['components/AuthGate.tsx', 'components/agent/AgentOnboarding.tsx']) {
+      const src = readFileSync(join(process.cwd(), f), 'utf8');
+      expect(src, f).not.toMatch(/auth\s*\.signUp\(/);
+      expect(src, f).not.toMatch(/auth\s*\.resend\(/);
+      expect(src, f).toContain("callPublicGateway('register_with_email'");
+      expect(src, f).toContain("callPublicGateway('resend_signup_verification'");
+    }
+  });
+
+  it('tidak ada aksi gateway yang memakai inviteUserByEmail', () => {
+    for (const f of ['data-gateway/actions/admin.ts', 'data-gateway/actions/mitraAccounts.ts']) {
+      expect(readFn(f), f).not.toMatch(/inviteUserByEmail\(/);
+      expect(readFn(f), f).toContain('sendAccountInvite(');
+    }
+  });
+
+  it('aksi daftar publik terdaftar di gateway', () => {
+    const index = readFn('data-gateway/index.ts');
+    expect(index).toContain("'register_with_email'");
+    expect(index).toContain("'resend_signup_verification'");
+    expect(index).toContain('await handleSignupEmailAction(action, ctx) ??');
   });
 });

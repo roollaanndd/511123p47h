@@ -8,6 +8,7 @@ import { Language, UserRole } from '../../types';
 vi.mock('../googleAuth', () => ({
   initializeGoogleButton: vi.fn(() => () => {}),
   googleAuthErrorMessage: vi.fn((e: unknown) => String(e)),
+  isGoogleSignInConfigured: vi.fn(() => false),
 }));
 
 vi.mock('../supabaseService', () => ({
@@ -103,15 +104,19 @@ describe('AdminLogin, OperatorLogin, InsurerLogin, PublicAppChooser & AppSelecto
     expect(screen.getByRole('button', { name: /show password/i })).toBeTruthy();
   });
 
-  it('InsurerLogin supports clearing pasted token and renders Insurer Portal heading', () => {
+  it('InsurerLogin is email-first, with the invite link as a secondary path', () => {
     render(<InsurerLogin onLoginSuccess={vi.fn()} onBack={vi.fn()} />);
 
-    expect(screen.getByRole('heading', { name: /Insurer/i })).toBeTruthy();
-    const input = screen.getByPlaceholderText(/paste token/i) as HTMLInputElement;
-    fireEvent.change(input, { target: { value: 'tok-abc-123' } });
-    expect(input.value).toBe('tok-abc-123');
-    fireEvent.click(screen.getByRole('button', { name: /hapus token/i }));
-    expect(input.value).toBe('');
+    expect(screen.getByRole('heading', { name: /Insurer Portal/i })).toBeTruthy();
+    const email = screen.getByLabelText(/^Email kantor$/i) as HTMLInputElement;
+    expect(email.type).toBe('email');
+    expect(email.autocomplete).toBe('email');
+    fireEvent.click(screen.getByRole('button', { name: /punya link undangan/i }));
+    const token = screen.getByLabelText(/link atau token undangan/i) as HTMLInputElement;
+    fireEvent.change(token, { target: { value: 'tok-abc-123' } });
+    expect(token.value).toBe('tok-abc-123');
+    fireEvent.click(screen.getByRole('button', { name: /masuk dengan email/i }));
+    expect(screen.getByLabelText(/^Email kantor$/i)).toBeTruthy();
   });
 
   it('PublicAppChooser & AppSelector render expected headings and workspace entries', () => {

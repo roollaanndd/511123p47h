@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { dispatchPaymentEmails, dispatchInsurerReviewEmail } from '../_shared/emailNotify.ts';
 
 // Server-to-server: called by Xendit payment gateway (no browser CORS needed).
 const CORS = { 'Content-Type': 'application/json' };
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
       // do NOT credit commission — flag for manual review.
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, agent_id, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
         .eq('id', payment.order_id)
         .single();
 
@@ -157,7 +158,7 @@ Deno.serve(async (req) => {
         .eq('id', payment.order_id)
         .eq('status', 'SUBMITTED')
       .select('id')
-      .maybeSingle();
+        .maybeSingle();
             if (claimOrderErr) throw claimOrderErr;
             if (!claimedOrder) {
               await supabase.from('sp_admin_notifications').insert({
@@ -201,6 +202,9 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Pengajuan baru butuh approval → PIC penanggung yang dipilih langsung diemail.
+        dispatchInsurerReviewEmail({ orderId: String(payment.order_id), reviewUrl });
+
         // Create admin broadcast notification with review link
         await supabase.from('sp_admin_notifications').insert({
           type:       'PAYMENT_CONFIRMED',
@@ -229,6 +233,13 @@ Deno.serve(async (req) => {
         }
 
         // Send WhatsApp to agent
+        // v2.11.0 Email CRM: tanda terima ke nasabah + kabar ke agen (dapat diatur admin).
+        dispatchPaymentEmails({
+          orderId: String(payment.order_id), orderNumber: order.order_number, clientName: order.client_name,
+          clientEmail: order.client_email, productName: order.product_name, agentId: order.agent_id,
+          amount: actualPaid,
+        });
+
         if (order.agent_id) {
           const { data: agentUser } = await supabase
             .from('sp_users')
@@ -249,13 +260,19 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Credit agent wallet + tier-based coin bonus + 2-layer downline overrides
+        // Credit agent wallet + 2-layer downline overrides (v2.22.1: tanpa bonus koin tier)
         // `order` already includes commission_amount + coin_reward + order_number
         // from the amount-verification fetch above; no second DB call needed.
         if (order.agent_id) {
           const orderDetails = order;
 
-          if (orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
+          // v2.22.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
+          // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
+          // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
+          const { data: sellerRow } = await supabase
+            .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
+          const sellerIsAgent = sellerRow?.role === 'AGENT';
+          if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
             // Fetch selling agent's tier and upline chain (max 2 levels)
             const { data: agentRow } = await supabase
               .from('sp_users')
@@ -299,7 +316,9 @@ Deno.serve(async (req) => {
             // No extra replay guard is needed. The sp_payments update above
             // claims the row with `.neq('status','PAID')`, so only one callback
             // reaches this block per payment.
-            const { error: commErr } = await supabase.from('sp_commissions').insert({
+            // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
+            // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
+            const commRow = {
               agent_id:          order.agent_id,
               order_id:          payment.order_id,
               order_number:      orderDetails.order_number ?? null,
@@ -311,27 +330,18 @@ Deno.serve(async (req) => {
               status:            'PAID',
               paid_at:           new Date().toISOString(),
               coin_reward:       orderDetails.coin_reward ?? 0,
-            });
+            };
+            const { data: existingComm } = await supabase.from('sp_commissions')
+              .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
+              .limit(1).maybeSingle();
+            const { error: commErr } = existingComm
+              ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
+              : await supabase.from('sp_commissions').insert(commRow);
             if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
 
-            // 2. Tier-based coin bonus for selling agent.
-            // The base coin reward is awarded by the Admin policy-issuance flow;
-            // this payment webhook only adds the configured tier bonus.
-            const agentTierCfg = agentRow?.tier ? (TIER_CFG[agentRow.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-            if (orderDetails.coin_reward && orderDetails.coin_reward > 0 && agentTierCfg.coinBonusRate > 0) {
-              const bonusCoins = Math.round(orderDetails.coin_reward * agentTierCfg.coinBonusRate);
-              if (bonusCoins > 0) {
-                const { error: coinErr } = await supabase.from('sp_coin_ledger').insert({
-                  agent_id:    order.agent_id,
-                  coins:       bonusCoins,
-                  rp_value:    bonusCoins * 1000,
-                  type:        'EARNED',
-                  order_id:    payment.order_id,
-                  description: `Bonus koin tier ${agentRow?.tier} – order ${orderDetails.order_number ?? ''}`,
-                });
-                if (coinErr) console.error('Tier coin bonus credit failed:', coinErr.code ?? 'unknown');
-              }
-            }
+            // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
+            //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
+            //    dan diberikan sekali saat polis diterbitkan.
 
             // 3. L1 upline override (based on L1 upline's own tier)
             if (agentRow?.upline_id) {

@@ -30,6 +30,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { canUseEmailIdentity } from '../_shared/identity.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { logPathyError } from '../_shared/pathyErrors.ts';
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
@@ -40,8 +41,18 @@ import { archiveDocuments } from './documents.ts';
 import { turnDisclaimer } from './disclaimers.ts';
 import { catalogSection } from './catalog.ts';
 import { inspectImages } from '../_shared/pathyVision.ts';
+import {
+  GROQ_DEFAULT_TEXT_MODEL,
+  fetchChatCompletion,
+  resolveAiProvider,
+} from '../_shared/aiProvider.ts';
+import {
+  PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
+  PATHY_PUBLIC_MODEL_ID,
+  sanitizePathyIdentity,
+} from '../_shared/pathyIdentity.ts';
 
-const MODEL = 'openai/gpt-4o-mini';
+const MODEL = GROQ_DEFAULT_TEXT_MODEL;
 const MAX_TOOL_ROUNDS = 4;
 const MAX_HISTORY_TURNS = 8;
 const MAX_MESSAGE_CHARS = 2000;
@@ -133,6 +144,8 @@ function systemPrompt(role: string, attachedTypes: string[] = [], hasPhotos = fa
     ? `\n\nUNTUK MITRA B2B\n- Lampirkan Excel/CSV daftar kendaraan armada, lalu minta "bedah file ini" → analyze_bulk_pricing menghitung estimasi premi per baris + total (tarif OJK berjalan). Sampaikan ringkasannya, jangan salin seluruh tabel — kartu sudah menampilkannya.\n- Hasil analisa indikatif: final setelah underwriting insurer. Untuk pengajuan resmi, arahkan ke alur "Buat Pengajuan" di portal, bukan lewat chat.`
     : '';
   return `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform distribusi asuransi digital di Indonesia yang berizin dan diawasi OJK.
+
+${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}
 
 PENGGUNA
 Kamu sedang berbicara dengan pengguna ber-role: ${role}.
@@ -277,7 +290,7 @@ Deno.serve(async (req) => {
     .select(COLUMNS)
     .eq('id', authId)
     .maybeSingle();
-  if (!spUser && email) {
+  if (!spUser && email && canUseEmailIdentity(userData.user.email_confirmed_at)) {
     ({ data: spUser } = await db
       .from('sp_users')
       .select(COLUMNS)
@@ -307,17 +320,13 @@ Deno.serve(async (req) => {
     return json({ error: 'Terlalu banyak pesan ke Pathy. Coba lagi dalam satu jam ya.' }, 429);
   }
 
-  // ── Model key ─────────────────────────────────────────────────────────────
-  let OPENROUTER_KEY = Deno.env.get('OPENROUTER_KEY') ?? '';
-  if (!OPENROUTER_KEY) {
-    const { data } = await db.rpc('get_app_secret', { secret_name: 'OPENROUTER_KEY' });
-    OPENROUTER_KEY = data ?? '';
-  }
-  if (!OPENROUTER_KEY) {
-    console.error('pathy-agent: OPENROUTER_KEY not configured');
+  // ── Model key (Groq primary, OpenRouter fallback) ─────────────────────────
+  const providerCfg = await resolveAiProvider(db);
+  if (!providerCfg) {
+    console.error('pathy-agent: GROQ_API_KEY / OPENROUTER_KEY not configured');
     await logPathyError(db, {
       source: 'agent', code: 'NOT_CONFIGURED', httpStatus: 503, route: 'pathy-agent',
-      detail: 'OPENROUTER_KEY missing', userId: ownerId, userEmail: email,
+      detail: 'GROQ_API_KEY missing (checked env and vault)', userId: ownerId, userEmail: email,
     });
     return json({ error: 'Layanan AI belum dikonfigurasi.' }, 503);
   }
@@ -332,14 +341,12 @@ Deno.serve(async (req) => {
   // read_attachment rather than read out of the prompt.
   const documents = sanitizeDocuments(body?.documents);
 
-  // v2.8.0 — foto terlampir: inspeksi dulu lewat mesin vision Pathy (gpt-4o)
-  // sebelum model utama berjalan. Hasilnya menjadi dokumen virtual "Hasil
-  // inspeksi foto" yang dibaca model lewat read_attachment — sama disiplinnya
-  // dengan OCR teks. Gagal inspeksi tidak pernah menggagalkan giliran.
+  // v2.8.0 — foto terlampir: inspeksi dulu lewat mesin vision Pathy (Groq
+  // qwen/qwen3.8-27b / OpenRouter fallback) sebelum model utama berjalan.
   const images = sanitizeImages(body?.images);
   if (images.length > 0) {
     try {
-      const inspection = await inspectImages(OPENROUTER_KEY, images.map(i => ({ label: i.label, url: i.dataUrl })), userMessage);
+      const inspection = await inspectImages(providerCfg, images.map(i => ({ label: i.label, url: i.dataUrl })), userMessage);
       if (inspection) {
         documents.push({
           type: 'DOC',
@@ -374,38 +381,26 @@ Deno.serve(async (req) => {
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const lastRound = round === MAX_TOOL_ROUNDS;
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${OPENROUTER_KEY}`,
-          'HTTP-Referer': 'https://myinsurepath.com',
-          'X-Title': 'SurePath Pathy',
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages,
-          max_tokens: 900,
-          temperature: 0.4,
-          // On the final round drop the tools so the model is forced to answer
-          // in prose instead of looping forever.
-          ...(lastRound ? {} : { tools, tool_choice: 'auto' }),
-        }),
+      const { res, modelUsed } = await fetchChatCompletion(providerCfg, {
+        model: providerCfg.provider === 'groq' ? MODEL : 'openai/gpt-4o-mini',
+        messages,
+        maxTokens: 900,
+        temperature: 0.4,
+        tools: lastRound ? undefined : tools,
+        toolChoice: lastRound ? undefined : 'auto',
+        title: 'SurePath Pathy',
       });
 
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        console.error('pathy-agent: OpenRouter error', res.status, JSON.stringify(payload).slice(0, 400));
-        // Status upstream ikut dicatat: 402 (kredit habis) dan 429 (rate limit
-        // OpenRouter) sama-sama berakhir sebagai "gangguan" bagi pengguna, dan
-        // tanpa angka ini keduanya tak bisa dibedakan dari timeout.
+        console.error('pathy-agent: AI error', providerCfg.provider, res.status, JSON.stringify(payload).slice(0, 400));
         await logPathyError(db, {
           source: 'agent', code: 'UPSTREAM_ERROR', httpStatus: res.status, route: 'pathy-agent',
-          detail: (payload as any)?.error?.message ?? JSON.stringify(payload).slice(0, 300),
+          detail: `(${providerCfg.provider}:${providerCfg.keySource}) ${(payload as any)?.error?.message ?? JSON.stringify(payload).slice(0, 260)}`.slice(0, 300),
           userId: ownerId, userEmail: email,
         });
         if (res.status === 402) {
-          return json({ error: 'Layanan AI kehabisan kredit OpenRouter (HTTP 402). Silakan isi ulang kredit.' }, 402);
+          return json({ error: 'Layanan AI kehabisan kredit (HTTP 402). Silakan hubungi admin SurePath.' }, 402);
         }
         return json({ error: 'Asisten AI sedang tidak tersedia. Coba lagi sebentar lagi.' }, 502);
       }
@@ -415,15 +410,16 @@ Deno.serve(async (req) => {
       if (!msg) {
         await logPathyError(db, {
           source: 'agent', code: 'EMPTY_REPLY', httpStatus: 502, route: 'pathy-agent',
-          detail: 'Model returned no message', userId: ownerId, userEmail: email,
+          detail: `(${providerCfg.provider}:${modelUsed}) Model returned no message`, userId: ownerId, userEmail: email,
         });
         return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
       }
 
       const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       if (toolCalls.length === 0) {
-        const reply = String(msg.content ?? '').trim();
-        if (!reply) return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
+        const rawReply = String(msg.content ?? '').trim();
+        if (!rawReply) return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
+        const reply = sanitizePathyIdentity(rawReply, userMessage);
         return json({
           data: {
             reply,
@@ -433,7 +429,7 @@ Deno.serve(async (req) => {
             // the caveat is present even on the turns where the model forgot
             // it. The client renders it under the bubble.
             disclaimer: turnDisclaimer(reply, toolsUsed),
-            model: payload?.model ?? MODEL,
+            model: PATHY_PUBLIC_MODEL_ID,
             latencyMs: Date.now() - started,
           },
         });

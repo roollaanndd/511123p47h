@@ -202,7 +202,7 @@ describe('tool exposure', () => {
 describe('regression: ensure_profile still requires a role', () => {
   it('answers 409', async () => {
     const res = await handleUsersAction('ensure_profile', {
-      db: { from: () => ({ select: () => ({ ilike: () => ({ maybeSingle: async () => ({ data: null }) }) }) }) },
+      db: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }) },
       params: {},
       caller: { authId: 'a', email: 'a@b.c', spUser: null, role: null, isAdmin: false, isFinanceAdmin: false, userMetadata: {}, ownerId: 'a', ownerIds: ['a'] },
       sendTelegram: vi.fn(), logActivity: vi.fn(), checkRateLimit: vi.fn(async () => true), RESEND_KEY: '',

@@ -439,7 +439,7 @@ const VehiclePricelistAdmin: React.FC = () => {
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-ds-ink3 text-sm font-bold flex flex-col items-center gap-4">
           <ModuleIcon id="vehicle_pricelist" size={56} />
-          {query || activeVersion ? 'Tidak ada hasil untuk filter ini.' : 'Belum ada data override. Klik "Tambah Override" atau "Sinkronisasi dari Database Bawaan".'}
+          {query || activeVersion ? 'Tidak ada hasil untuk filter ini.' : 'Belum ada data override. Pilih "Tambah Override" atau "Sinkronisasi dari Database Bawaan".'}
         </div>
       ) : (
         <DataTable<SpVehicleOverride>

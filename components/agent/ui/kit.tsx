@@ -14,7 +14,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 const SHEET_SPRING = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.85 };
 const TAB_SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.75 };
 
-function triggerRipple(e: React.MouseEvent<HTMLElement>) {
+export function triggerAgRipple(e: React.MouseEvent<HTMLElement>) {
   const el = e.currentTarget;
   const rect = el.getBoundingClientRect();
   el.style.setProperty('--ag-ripple-x', `${e.clientX - rect.left}px`);
@@ -23,6 +23,7 @@ function triggerRipple(e: React.MouseEvent<HTMLElement>) {
   void el.offsetWidth;
   el.classList.add('is-rippling');
 }
+const triggerRipple = triggerAgRipple;
 
 /* ── Kartu kaca ─────────────────────────────────────────────────────────── */
 export const AgGlass: React.FC<{
@@ -60,7 +61,7 @@ export const AgSection: React.FC<{
   index?: number;
 }> = ({ title, action, children, className, index = 0 }) => (
   <section className={cx('ag-rise', className)} style={{ ['--i' as string]: index }} aria-label={title}>
-    <div className="mb-3 flex items-center justify-between gap-3 px-5">
+    <div className="mb-3 flex items-center justify-between gap-3 px-4">
       <h2 className="ag-title">{title}</h2>
       {action && (
         <button type="button" onClick={action.onClick} className="ag-btn ag-btn--quiet ag-press -mr-2">
@@ -78,17 +79,18 @@ export const AgPageHeader: React.FC<{
   title: string;
   subtitle?: string;
   icon?: AgIconName;
+  managedId?: string | false;
   action?: React.ReactNode;
   onBack?: () => void;
   backLabel?: string;
-}> = ({ title, subtitle, icon, action, onBack, backLabel = 'Kembali' }) => (
-  <header className="ag-rise flex items-center gap-3 px-5 pb-4 pt-5">
+}> = ({ title, subtitle, icon, managedId, action, onBack, backLabel = 'Kembali' }) => (
+  <header className="ag-rise flex items-center gap-3 px-4 pb-4 pt-5">
     {onBack ? (
       <button type="button" onClick={onBack} aria-label={backLabel} className="ag-iconbtn ag-press shrink-0">
         <AgIcon name="back" size={20} strokeWidth={2} />
       </button>
     ) : icon ? (
-      <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} /></span>
+      <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} managedId={managedId} /></span>
     ) : null}
     <div className="min-w-0 flex-1">
       <h1 className="truncate text-[1.375rem] font-bold leading-tight tracking-[-0.03em]" style={{ color: 'var(--ag-ink)' }}>{title}</h1>
@@ -113,10 +115,9 @@ export const AgButton: React.FC<{
   className?: string;
   ariaLabel?: string;
 }> = ({ children, onClick, variant = 'primary', size = 'md', icon, iconRight, disabled, loading, type = 'button', className, ariaLabel }) => {
-  const isSolid = variant === 'primary' || variant === 'spark';
+  const isSolid = variant === 'primary';
   const style: React.CSSProperties & { '--ag-icon-accent'?: string; '--ag-ripple-color'?: string } = {
-    ...(isSolid ? { '--ag-icon-accent': '#fff' } : {}),
-    '--ag-ripple-color': isSolid ? 'rgba(255, 255, 255, 0.42)' : 'rgba(4, 120, 87, 0.16)',
+    ...(isSolid ? { '--ag-ripple-color': 'rgba(255, 255, 255, 0.28)' } : {}),
   };
   return (
     <button
@@ -176,7 +177,7 @@ export function AgSegmentedTabs<T extends string>({
               aria-selected={active}
               onClick={() => onChange(opt.id)}
               className="relative flex-1 py-2.5 px-2 rounded-[14px] text-xs font-bold transition-colors ag-press"
-              style={{ color: active ? '#fff' : 'var(--ag-ink2)' }}
+              style={{ color: active ? 'var(--spc-on-primary)' : 'var(--ag-ink2)' }}
             >
               {active && (
                 <motion.span
@@ -184,16 +185,13 @@ export function AgSegmentedTabs<T extends string>({
                   transition={reduce ? { duration: 0 } : TAB_SPRING}
                   aria-hidden="true"
                   className="absolute inset-0 rounded-[14px]"
-                  style={{
-                    background: 'linear-gradient(135deg, #059669, #047857)',
-                    boxShadow: '0 8px 18px -10px rgba(4, 120, 87, 0.85)',
-                  }}
+                  style={{ background: 'var(--spc-primary)' }}
                 />
               )}
               <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
                 {opt.label}
                 {typeof opt.count === 'number' && (
-                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10')}>
+                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10')}>
                     {opt.count}
                   </span>
                 )}
@@ -221,7 +219,7 @@ export function AgSegmentedTabs<T extends string>({
             onClick={() => onChange(opt.id)}
             className="relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ag-press"
             style={active
-              ? { color: '#fff' }
+              ? { color: 'var(--spc-on-primary)' }
               : { color: 'var(--ag-ink2)', background: 'var(--ag-glass-strong)', border: '1px solid var(--ag-hairline)' }}
           >
             {active && (
@@ -230,10 +228,7 @@ export function AgSegmentedTabs<T extends string>({
                 transition={reduce ? { duration: 0 } : TAB_SPRING}
                 aria-hidden="true"
                 className="absolute inset-0 rounded-full"
-                style={{
-                  background: 'linear-gradient(135deg, #059669, #047857)',
-                  boxShadow: '0 10px 20px -12px rgba(4, 120, 87, 0.9)',
-                }}
+                style={{ background: 'var(--spc-primary)' }}
               />
             )}
             <span className="relative z-10">{opt.label}</span>
@@ -241,7 +236,7 @@ export function AgSegmentedTabs<T extends string>({
               <span
                 className={cx(
                   'relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none',
-                  active ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                  active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10',
                 )}
               >
                 {opt.count}
@@ -305,7 +300,7 @@ export const AgBottomSheet: React.FC<{
               <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20" />
             </div>
             {(title || subtitle) && (
-              <div className="flex items-start justify-between gap-3 px-6 pt-2 pb-3 shrink-0">
+              <div className="flex items-start justify-between gap-3 px-5 pt-2 pb-3 shrink-0">
                 <div className="min-w-0">
                   {title && <h3 className="text-base font-bold truncate" style={{ color: 'var(--ag-ink)' }}>{title}</h3>}
                   {subtitle && <p className="ag-caption mt-0.5 truncate">{subtitle}</p>}
@@ -320,7 +315,7 @@ export const AgBottomSheet: React.FC<{
                 </button>
               </div>
             )}
-            <div className="overflow-y-auto px-6 pb-9 pt-1">{children}</div>
+            <div className="overflow-y-auto px-5 pb-9 pt-1">{children}</div>
           </motion.div>
         </div>
       )}
@@ -346,7 +341,7 @@ export const AgSearchInput: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-sm outline-none transition-all"
+      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-base outline-none transition-all"
       style={{
         background: 'var(--ag-glass-strong)',
         border: '1px solid var(--ag-hairline)',
@@ -377,27 +372,43 @@ export const AgChip: React.FC<{ children: React.ReactNode; tone?: AgChipTone; ic
   </span>
 );
 
-/* ── Wadah ikon ─────────────────────────────────────────────────────────── */
-export const AgTile: React.FC<{ icon: AgIconName; size?: number; iconSize?: number; managedId?: string; className?: string }> = ({
-  icon, size = 44, iconSize, managedId, className,
-}) => (
-  <span className={cx('ag-tile shrink-0', className)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.38) }}>
-    <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
-  </span>
-);
+/* ── Wadah ikon (squircle multi-tone bergaya OVO) ──────────────────────── */
+export type AgTileTone = 'emerald' | 'sky' | 'amber' | 'teal' | 'rose' | 'blue' | 'gold' | 'mint';
+/** Nada kategori lapisan Terrace (agent-terrace.css). Tanpa nada = kapsul netral. */
+export type AgTone = 'forest' | 'leaf' | 'sun' | 'clay' | 'jade' | 'plum';
+export const AgTile: React.FC<{
+  icon: AgIconName; size?: number; iconSize?: number; managedId?: string | false;
+  tone?: AgTileTone | AgTone; solid?: boolean; className?: string;
+}> = ({
+  icon, size = 44, iconSize, managedId, tone = 'emerald', solid = false, className,
+}) => {
+  const terrace = TERRACE_TONES.has(tone as AgTone);
+  return (
+    <span
+      className={cx('ag-tile shrink-0', !terrace && tone !== 'emerald' && `ag-tile--${tone}`, className)}
+      data-tone={terrace ? tone : undefined}
+      data-solid={terrace && solid ? 'true' : undefined}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.36) }}
+    >
+      <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
+    </span>
+  );
+};
+const TERRACE_TONES = new Set<AgTone>(['forest', 'leaf', 'sun', 'clay', 'jade', 'plum']);
 
 /* ── Baris daftar ───────────────────────────────────────────────────────── */
 export const AgRow: React.FC<{
   icon?: AgIconName;
+  tone?: AgTone;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   trailing?: React.ReactNode;
   onClick?: () => void;
   className?: string;
-}> = ({ icon, title, subtitle, trailing, onClick, className }) => {
+}> = ({ icon, tone, title, subtitle, trailing, onClick, className }) => {
   const body = (
     <>
-      {icon && <AgTile icon={icon} size={40} />}
+      {icon && <AgTile icon={icon} size={40} tone={tone} />}
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</span>
         {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
@@ -417,9 +428,12 @@ export const AgEmpty: React.FC<{
   title: string;
   body?: string;
   action?: { label: string; onClick: () => void };
-}> = ({ icon, title, body, action }) => (
+  /** Ilustrasi pengganti ubin ikon (mis. <AgArt name="hero-wallet" />). */
+  art?: React.ReactNode;
+  tone?: AgTone;
+}> = ({ icon, title, body, action, art, tone }) => (
   <div className="flex flex-col items-center gap-2 px-6 py-9 text-center">
-    <AgTile icon={icon} size={56} />
+    {art ?? <AgTile icon={icon} size={56} tone={tone} />}
     <p className="mt-2 text-[0.9375rem] font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</p>
     {body && <p className="ag-caption max-w-[17rem]">{body}</p>}
     {action && <AgButton variant="glass" size="sm" onClick={action.onClick} className="mt-3">{action.label}</AgButton>}
@@ -433,7 +447,7 @@ export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSPropert
 
 /** Kerangka Beranda: bentuknya mengikuti layar yang akan muncul. */
 export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => (
-  <div role="status" aria-label={label} className="space-y-5 px-5 pt-5">
+  <div role="status" aria-label={label} className="space-y-5 px-4 pt-5">
     <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 30 }} />
     <div className="grid grid-cols-4 gap-3">
       {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 20 }} />)}

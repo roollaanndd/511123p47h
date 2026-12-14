@@ -55,7 +55,7 @@ class PortalErrorBoundary extends Component<
           <p style={{ fontSize: '0.7rem', color: '#888', maxWidth: 280, wordBreak: 'break-word', margin: 0 }}>{msg}</p>
           <button
             onClick={() => { this.setState({ error: null }); this.props.onReset(); }}
-            style={{ marginTop: 4, padding: '10px 28px', borderRadius: 12, background: 'hsl(119,99%,46%)', color: '#000', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', border: 'none' }}
+            style={{ marginTop: 4, padding: '10px 28px', borderRadius: 12, background: '#8DC63F', color: '#0A0A0A', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', border: 'none' }}
           >
             Kembali
           </button>

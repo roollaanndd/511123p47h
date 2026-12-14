@@ -2,12 +2,16 @@
 // Auto-generated from data-gateway/index.ts split
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
 import type { GatewayContext, ActionResult } from './types.ts';
+import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
+import { computeAgentEarnings, premiumBase, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
+import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
-import { sendEmailSafe, emailConfigFor } from '../../_shared/email.ts';
-import { renderEmail, dataTableBlock, buttonBlock } from '../../_shared/emailLayout.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
+import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Audit v2.7.14 (P1-A): FILTER INJECTION GUARD untuk nilai yang diinterpolasi
@@ -24,6 +28,7 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // disanitasi berarti payload kotor dan DITOLAK (caller membalas 400), bukan
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
+import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -53,7 +58,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .order('created_at', { ascending: false })
           .limit(100);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        // Komisi/koin agen hanya untuk agen pemilik order, bukan nasabahnya.
+        return json({ data: stripAgentEarnings(data, caller.ownerIds) });
       }
 
     case 'cancel_my_order': {
@@ -71,7 +77,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Order not found or cannot be cancelled' }, 404);
-        return json({ data });
+        return json({ data: stripAgentEarnings([data], caller.ownerIds)[0] });
       }
 
     case 'admin_send_insurer_review_link': {
@@ -88,14 +94,15 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!order) return json({ error: 'Order not found' }, 404);
         if (!order.insurer_id) return json({ error: 'Order has no insurer assigned' }, 400);
 
-        // Fetch insurer email
+        // Fetch insurer email & WhatsApp/PIC phone
         const { data: ins, error: insErr } = await db.from('sp_insurers')
-          .select('id, name, admin_email, pic_email, pic_name')
+          .select('id, name, admin_email, pic_email, pic_name, pic_phone, contact_whatsapp')
           .eq('id', order.insurer_id)
           .maybeSingle();
         if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
         const insurerEmail = ins?.pic_email || ins?.admin_email;
-        if (!insurerEmail) return json({ error: 'Insurer has no email configured' }, 400);
+        const insurerWa = ins?.contact_whatsapp || ins?.pic_phone;
+        if (!insurerEmail && !insurerWa) return json({ error: 'Insurer has no email or WhatsApp configured' }, 400);
 
         // Check if there's already an active (non-expired, non-actioned) token
         const { data: existing } = await db.from('sp_review_tokens')
@@ -130,37 +137,40 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // Update token with review URL
         await db.from('sp_review_tokens').update({ review_url: reviewUrl }).eq('token', reviewToken).then(() => {}, () => {});
 
+        const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
+
         // Send email via Resend
         if (insurerEmail && RESEND_KEY) {
-          const esc = (s: string) => s.replace(/[&<>"']/g, (c) =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-          const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
-          const subject = `Pengajuan Polis Baru: ${order.order_number} - ${order.client_name}`;
-          const html = renderEmail({
-            title: `Pengajuan polis baru ${order.order_number}`,
-            preheader: `${order.order_number} menunggu review.`,
-            eyebrow: 'Review pengajuan',
-            heading: 'Terdapat pengajuan polis baru',
-            intro: `Kepada ${esc(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung'))}, berikut pengajuan yang perlu ditinjau.`,
-            blocks: [
-              dataTableBlock([
-                { label: 'No. order', value: esc(order.order_number) },
-                { label: 'Nasabah', value: esc(order.client_name) },
-                { label: 'Produk', value: esc(order.product_name) },
-                { label: 'Total premi', value: premiumFmt, emphasis: true },
-              ]),
-              buttonBlock(reviewUrl, 'Review pengajuan ini'),
-            ],
-            note: 'Tautan review berlaku 7 hari. Di sana Anda dapat menyetujui, meminta informasi tambahan, atau menolak pengajuan.',
-          });
-          // audit 2026-11-19: satu jalur email (_shared/email.ts).
-          // Tetap tanpa await seperti sebelumnya; kegagalan dicatat tanpa PII.
-          void sendEmailSafe(emailConfigFor(RESEND_KEY), {
-            to: insurerEmail,
-            subject,
-            html,
+          // v2.11.0: isi dari katalog Email CRM (`insurer-review`). Tetap tanpa
+          // await; sendCatalogEmail tidak pernah melempar. Penerima insurer
+          // bersifat operasional, jadi tidak dihentikan oleh batas harian.
+          void sendCatalogEmail({
+            db, resendKey: RESEND_KEY, key: 'insurer-review', to: insurerEmail,
+            vars: {
+              nama_pic: String(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung')),
+              no_order: String(order.order_number ?? ''),
+              nasabah: String(order.client_name ?? ''),
+              produk: String(order.product_name ?? ''),
+              premi: premiumFmt,
+              review_url: reviewUrl,
+              portal_url: 'https://myinsurepath.com/insurerapp',
+            },
             idempotencyKey: `insurer-review:${order.order_number}`,
-            tags: [{ name: 'flow', value: 'insurer-review' }],
+          });
+        }
+
+        // Cross-portal WA Autopilot: dispatch direct review link to Insurer PIC WhatsApp
+        if (insurerWa) {
+          dispatchAutomatedWhatsApp({
+            phone: String(insurerWa),
+            contact_name: String(ins?.pic_name || ins?.name || 'PIC Asuransi'),
+            event_type: 'INSURER_FOLLOWUP',
+            template_params: [
+              String(ins?.name ?? 'Mitra Asuransi'),
+              String(order.order_number ?? order.id),
+              String(order.client_name ?? 'Nasabah'),
+            ],
+            message: `📋 *Pengajuan Polis Siap Review — SurePath*\n\nHalo tim *${ins?.name ?? 'Asuransi'}*, pengajuan berikut telah diteruskan oleh tim operasi SurePath untuk tinjauan underwriting:\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Produk: ${order.product_name ?? '-'}\n• Total Premi: *${premiumFmt}*\n\nLink review langsung (berlaku 7 hari):\n${reviewUrl}\n\nPT Ruang Proteksi Indonesia`,
           });
         }
 
@@ -170,7 +180,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           `Insurer: ${ins?.name ?? '-'}\n` +
           `No. Order: ${order.order_number}\n` +
           `Nasabah: ${order.client_name}\n` +
-          `Email PIC: ${insurerEmail}\n` +
+          `Email PIC: ${insurerEmail ?? '-'}\n` +
           `Link: ${reviewUrl}\n\n` +
           `Insurer dapat: Approve / Request Info / Decline`
         );
@@ -182,7 +192,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           body: `${ins?.name ?? 'Insurer'} — ${order.order_number} (${order.client_name})`,
           order_id: orderId,
           read: false,
-          metadata: { order_id: orderId, insurer_email: insurerEmail },
+          metadata: { order_id: orderId, insurer_email: insurerEmail ?? null, insurer_wa: Boolean(insurerWa) },
         }).then(() => {}, () => {});
 
         return json({ data: {
@@ -191,7 +201,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // menolak polis atas nama insurer. Operator boleh MEMICU pengiriman
           // email, tetapi tidak boleh menerima tokennya.
           ...(caller.isCoreAdmin ? { review_url: reviewUrl } : {}),
-          insurer_email: insurerEmail,
+          insurer_email: insurerEmail ?? '',
         } });
       }
 
@@ -200,6 +210,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const [
           pendingOrdersRes, pendingClaimsRes, pendingWithdrawalsRes,
           pendingAgentsRes, unreadNotifsRes, paymentsRes,
+          pendingB2BBatchesRes, pendingB2BSubmissionsRes,
         ] = await Promise.all([
           db.from('sp_policy_orders').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'UNDER_REVIEW']),
           db.from('sp_claims').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'UNDER_REVIEW']),
@@ -207,19 +218,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           db.from('sp_users').select('id', { count: 'exact', head: true }).eq('role', 'AGENT').eq('verified', false),
           db.from('sp_admin_notifications').select('id', { count: 'exact', head: true }).eq('read', false),
           db.from('sp_payments').select('id, status, paid_amount').in('status', ['PENDING', 'PAID']),
+          db.from('sp_b2b_batches').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'INVOICED', 'PAID']),
+          db.from('sp_b2b_submissions').select('id', { count: 'exact', head: true }).in('status', ['SUBMITTED', 'REVIEWING']),
         ]);
         const payments = (paymentsRes.data ?? []) as any[];
         const totalPaid = payments.filter((p: any) => p.status === 'PAID').length;
         const totalPendingPayments = payments.filter((p: any) => p.status === 'PENDING').length;
         return json({
           data: {
-            pendingOrders:       pendingOrdersRes.count ?? 0,
-            pendingClaims:       pendingClaimsRes.count ?? 0,
-            pendingWithdrawals:  pendingWithdrawalsRes.count ?? 0,
-            pendingAgents:       pendingAgentsRes.count ?? 0,
-            unreadNotifications: unreadNotifsRes.count ?? 0,
-            paidPayments:        totalPaid,
-            pendingPayments:     totalPendingPayments,
+            pendingOrders:         pendingOrdersRes.count ?? 0,
+            pendingClaims:         pendingClaimsRes.count ?? 0,
+            pendingWithdrawals:    pendingWithdrawalsRes.count ?? 0,
+            pendingAgents:         pendingAgentsRes.count ?? 0,
+            unreadNotifications:   unreadNotifsRes.count ?? 0,
+            paidPayments:          totalPaid,
+            pendingPayments:       totalPendingPayments,
+            pendingB2BBatches:     pendingB2BBatchesRes.count ?? 0,
+            pendingB2BSubmissions: pendingB2BSubmissionsRes.count ?? 0,
           },
         });
       }
@@ -258,7 +273,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Fetch current row for notification targeting
         const { data: current } = await db.from('sp_policy_orders')
-          .select('id, agent_id, client_name, order_number, status, total_premium')
+          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number')
           .eq('id', String(params.order_id))
           .maybeSingle();
 
@@ -277,6 +292,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             CANCELLED:    'Dibatalkan',
           };
           const newLabel = statusLabels[s] ?? s;
+          const policyNo = String(params.policy_number ?? cur.policy_number ?? '').trim();
 
           // Notify the agent (whoever is recorded as agent_id on the order)
           if (cur.agent_id) {
@@ -286,8 +302,85 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               title: `Order ${newLabel}`,
               body: `Order ${cur.order_number ?? ''} (${cur.client_name ?? ''}) telah ${newLabel}.${params.reviewer_notes ? ` Catatan: ${String(params.reviewer_notes).slice(0, 200)}` : ''}`,
               read: false,
-              metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null },
+              metadata: { order_id: cur.id, status: s, reviewer_notes: params.reviewer_notes ?? null, link: `policy:order:${cur.id}` },
             }).then(() => {}, () => {});
+
+            if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
+              db.from('sp_users')
+                .select('name, phone')
+                .eq('id', String(cur.agent_id))
+                .maybeSingle()
+                .then(({ data: ag }: { data: { name?: string; phone?: string } | null }) => {
+                  if (!ag?.phone) return;
+                  const eventType = s === 'ISSUED' || s === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
+                  dispatchAutomatedWhatsApp({
+                    phone: ag.phone,
+                    contact_name: ag.name ?? 'Mitra SurePath',
+                    event_type: eventType,
+                    template_params: [cur.client_name ?? 'Nasabah', policyNo || cur.order_number || cur.id],
+                    message: s === 'ISSUED'
+                      ? `✅ *Polis Diterbitkan*\n\nOrder ${cur.order_number ?? ''} atas nama *${cur.client_name ?? 'Nasabah'}* telah terbit${policyNo ? ` (No. Polis: *${policyNo}*)` : ''}.\n\nPT Ruang Proteksi Indonesia`
+                      : `📋 *Update Pengajuan: ${newLabel}*\n\nOrder ${cur.order_number ?? ''} (${cur.client_name ?? 'Nasabah'}) berstatus *${newLabel}*.${params.reviewer_notes ? `\nCatatan: ${String(params.reviewer_notes).slice(0, 180)}` : ''}\n\nPT Ruang Proteksi Indonesia`,
+                  });
+                }, () => {});
+            }
+          }
+
+          // Automated WA notification to the customer when policy is approved/issued
+          if ((s === 'ISSUED' || s === 'APPROVED') && cur.client_phone) {
+            dispatchAutomatedWhatsApp({
+              phone: String(cur.client_phone),
+              contact_name: String(cur.client_name ?? 'Nasabah SurePath'),
+              event_type: 'POLICY_ISSUED',
+              template_params: [String(cur.client_name ?? 'Nasabah'), policyNo || String(cur.order_number ?? cur.id)],
+              message: s === 'ISSUED'
+                ? `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${cur.client_name ?? 'Nasabah'}, polis untuk pesanan *${cur.order_number ?? ''}*${policyNo ? ` (No. Polis: *${policyNo}*)` : ''} kini resmi aktif. Anda dapat mengunduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`
+                : `✅ *Pengajuan Polis Disetujui*\n\nHalo ${cur.client_name ?? 'Nasabah'}, pengajuan asuransi Anda (${cur.order_number ?? ''}) telah disetujui dan sedang dalam proses penerbitan polis.\n\nPT Ruang Proteksi Indonesia`,
+            });
+          }
+
+          // v2.11.0 Email CRM: kabar status lewat email (tidak menunggu, tidak pernah gagal).
+          // Template dapat dimatikan/diedit admin di Email CRM.
+          if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
+            const custKey = s === 'ISSUED' ? 'policy-issued' : s === 'APPROVED' ? 'policy-approved' : 'order-rejected';
+            if (cur.client_email) {
+              void sendCatalogEmail({
+                db, resendKey: RESEND_KEY, key: custKey, to: String(cur.client_email),
+                vars: {
+                  nama: firstName(cur.client_name),
+                  no_order: String(cur.order_number ?? ''),
+                  no_polis: policyNo,
+                  produk: String(cur.product_name ?? ''),
+                  catatan: String(params.reviewer_notes ?? '').slice(0, 300),
+                  app_url: 'https://myinsurepath.com',
+                },
+                idempotencyKey: `order-${s.toLowerCase()}:${cur.id}`,
+              });
+            }
+            if (cur.agent_id) {
+              void (async () => {
+                try {
+                  const { data: ag } = await db.from('sp_users').select('name, email').eq('id', String(cur.agent_id)).maybeSingle();
+                  if (!ag?.email) return;
+                  await sendCatalogEmail({
+                    db, resendKey: RESEND_KEY, key: 'agent-order-update', to: String(ag.email),
+                    vars: {
+                      nama: firstName(ag.name, 'Mitra'),
+                      nasabah: String(cur.client_name ?? ''),
+                      no_order: String(cur.order_number ?? ''),
+                      status: newLabel,
+                      catatan: s === 'ISSUED' && policyNo
+                        ? `Polis terbit dengan nomor ${policyNo}.`
+                        : s === 'REJECTED' && params.reviewer_notes
+                          ? `Catatan penanggung: ${String(params.reviewer_notes).slice(0, 300)}`
+                          : `Order ${cur.order_number ?? ''} kini berstatus ${newLabel}.`,
+                      portal_url: 'https://myinsurepath.com/agapps',
+                    },
+                    idempotencyKey: `agent-order-${s.toLowerCase()}:${cur.id}`,
+                  });
+                } catch { /* email tidak boleh mengganggu update status */ }
+              })();
+            }
           }
 
           // For REJECTED/CANCELLED, also insert an admin notification so it shows up in the operations feed
@@ -396,6 +489,56 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
         }
 
+        // v2.19.0 — aturan underwriting per produk (uw_rules) diperiksa ulang di
+        // server dengan engine yang sama dengan wizard agen, jadi produk yang
+        // ditolak (merek dikecualikan, penggunaan komersial, usia, dll.) tidak
+        // bisa diajukan dengan memanggil gateway langsung. Kolom dibaca dalam
+        // query terpisah: bila migration 20261213 belum diapply, query ini gagal
+        // dan pemeriksaan dilewati tanpa mengganggu cek usia di atas.
+        let uwServer: Record<string, unknown> | null = null;
+        if (p.insurer_id && p.vehicle_type === 'CAR') {
+          const { data: uwRows, error: uwErr } = await db
+            .from('sp_insurer_products')
+            .select('vehicle_coverage, uw_rules')
+            .eq('insurer_id', p.insurer_id)
+            .eq('product_type', 'CAR')
+            .eq('is_active', true)
+            .or(orCoverage);
+          if (!uwErr) {
+            const row = (uwRows ?? []).find((r: any) => r.vehicle_coverage === coverageType) ?? (uwRows ?? [])[0];
+            const rules = row?.uw_rules ? sanitizeUwRules(row.uw_rules) : null;
+            if (rules) {
+              const vd = (p.vehicle_details ?? {}) as Record<string, any>;
+              const uw = (vd.uw ?? {}) as Record<string, any>;
+              const useCategory = UW_USE_CATEGORIES.some(u => u.value === uw.use_category) ? uw.use_category : 'PRIVATE';
+              const evaluation = evaluateUnderwriting(rules, {
+                make: String(vd.make ?? ''),
+                year: Number(vd.year ?? new Date().getFullYear()),
+                sumInsured: Number(p.sum_insured ?? 0),
+                vehicleClass: uw.vehicle_class === 'COMMERCIAL_VEHICLE' ? 'COMMERCIAL_VEHICLE' : 'PASSENGER',
+                useCategory,
+                isBrandNew: uw.is_brand_new === true,
+                bstkDate: typeof uw.bstk_date === 'string' ? uw.bstk_date : null,
+                isEv: uw.is_ev === true,
+                isSportCar: uw.is_sport_car === true,
+                leasingCompany: typeof uw.leasing_company === 'string' ? uw.leasing_company.slice(0, 120) : null,
+                paPassengerSeats: Number(p.addons?.paPassengerSeats ?? 0),
+              });
+              if (evaluation.decision === 'DECLINE') {
+                const reasons = evaluation.findings.filter(f => f.severity === 'DECLINE').map(f => f.message);
+                return json({ error: `Tidak memenuhi syarat underwriting: ${reasons.join(' ')}`, code: 'UW_DECLINED' }, 400);
+              }
+              uwServer = {
+                decision: evaluation.decision,
+                loading_pct: evaluation.loadingPct,
+                survey: evaluation.survey,
+                findings: evaluation.findings,
+                checked_at: new Date().toISOString(),
+              };
+            }
+          }
+        }
+
         // ── Siapa nasabah order ini ────────────────────────────────────────
         //
         // Sebelumnya client_id hanya terisi kalau nasabah memesan sendiri, jadi
@@ -431,7 +574,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
           vehicle_type:      p.vehicle_type      ? String(p.vehicle_type).slice(0, 30)    : null,
-          vehicle_details:   p.vehicle_details   ? p.vehicle_details                       : null,
+          // uw_server dan photo_verification hanya boleh berasal dari server
+          // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
+          // klien dengan nama yang sama selalu dibuang.
+          vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),
           addon_premium:     Number(p.addon_premium ?? 0),
@@ -461,39 +609,63 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // ── Server-side commission computation (fixes C1) ──────────────────
         // Previously: commission_amount was client-controlled → agent could self-award
-        // unlimited IDR. Now: compute from insurer product config × total_premium.
-        let serverCommissionRate = 0.10; // default 10%
-        let serverCoinRate = 0;          // default 0 coins per IDR
+        // unlimited IDR. Now: compute from insurer product config. v2.20.0: the
+        // amounts are computed further below, after the discount is resolved,
+        // because an agent-funded discount lowers the agent's commission rate.
+        let serverCommissionRate = 0.10; // default 10% (hanya bila produk tidak ditemukan)
+        let productMaxDiscount = 0;
+        let productFound = false;
         if (p.insurer_id) {
           const { data: insProd } = await db.from('sp_insurer_products')
-            .select('base_commission_rate, coin_rate')
+            .select('base_commission_rate, max_discount_rate, policy_cost, stamp_duty')
             .eq('insurer_id', String(p.insurer_id))
             .eq('product_type', p.vehicle_type ?? 'CAR')
             .eq('is_active', true)
             .or(orCoverage)
             .maybeSingle();
           if (insProd) {
+            productFound = true;
             serverCommissionRate = Number(insProd.base_commission_rate ?? 0.10);
-            serverCoinRate = Number(insProd.coin_rate ?? 0);
+            productMaxDiscount = Number(insProd.max_discount_rate ?? 0);
+            // v2.20.0 — biaya polis & materai mengikuti produk asuransi bila
+            // diisi di Admin (mis. OONA Rp 45.000 + Rp 10.000 = Rp 55.000).
+            // NULL = tetap memakai nilai yang dikirim (tarif OJK bawaan).
+            if (insProd.policy_cost != null) insertRow.admin_fee = Math.max(0, Math.round(Number(insProd.policy_cost)) || 0);
+            if (insProd.stamp_duty != null) insertRow.stamp_duty = Math.max(0, Math.round(Number(insProd.stamp_duty)) || 0);
           }
         }
-        // Also check agent's own commission_rate from sp_users (capped at 30%)
-        const { data: agentRow } = await db.from('sp_users')
-          .select('commission_rate')
-          .eq('id', caller.spUser.id)
-          .maybeSingle();
-        if (agentRow?.commission_rate != null) {
-          serverCommissionRate = Math.min(Number(agentRow.commission_rate), 0.30); // cap at 30%
+        // v2.22.2 — tanpa produk asuransi yang cocok (mis. motor, yang belum
+        // punya produk per asuransi), pakai Admin › Konfigurasi Produk
+        // (sp_product_configs) untuk jenis kendaraan + jaminan yang sama.
+        // Aturannya sama untuk semua asuransi: komisi dari konfigurasi,
+        // diskon maks. ≤ komisi.
+        if (!productFound && p.vehicle_type) {
+          const { data: cfg } = await db.from('sp_product_configs')
+            .select('base_commission_rate, max_discount_rate')
+            .eq('vehicle_type', String(p.vehicle_type))
+            .eq('coverage_type', coverageType)
+            .eq('is_active', true)
+            .limit(1)
+            .maybeSingle();
+          if (cfg) {
+            productFound = true;
+            serverCommissionRate = Number(cfg.base_commission_rate ?? 0);
+            productMaxDiscount = Number(cfg.max_discount_rate ?? 0);
+          }
         }
-        const computedCommission = Math.round(Number(p.total_premium ?? 0) * serverCommissionRate);
-        // coin_rate is the reward-value rate; 1 coin represents Rp1,000 (matches admin fallback and ledger rp_value).
-        const computedCoinReward = Math.floor(Number(p.total_premium ?? 0) * serverCoinRate / 1000);
-        insertRow.commission_amount = computedCommission;
-        insertRow.commission_rate   = serverCommissionRate;
-        insertRow.coin_reward       = computedCoinReward;
-        // Sanity ceiling: commission cannot exceed total_premium
-        if (computedCommission > Number(p.total_premium ?? 0) * 2) {
-          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+        // v2.22.1 — tarif komisi diatur di menu Asuransi (produk). Tarif
+        // pribadi agen (sp_users.commission_rate) hanya cadangan bila order
+        // tidak punya produk ATAU konfigurasi produk (mis. PA, perjalanan).
+        // Sebelumnya tarif pribadi (10% untuk semua agen) MENIMPA tarif
+        // produk, jadi agen menerima 10% walau ZAI/TUGU/OONA diatur 25%.
+        if (!productFound) {
+          const { data: agentRow } = await db.from('sp_users')
+            .select('commission_rate')
+            .eq('id', caller.spUser.id)
+            .maybeSingle();
+          if (agentRow?.commission_rate != null) {
+            serverCommissionRate = Math.min(Number(agentRow.commission_rate), 0.30); // cap at 30%
+          }
         }
 
         // ── Server-side promo code validation ───────────────────────────────
@@ -543,7 +715,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // SECURITY: fetch the insurer's max_discount_rate and clamp the
           // promo discount to it — prevents a malicious client from bypassing
           // the UI cap by sending a higher discount_rate directly.
-          let insurerMaxDiscount = 1; // default: no cap (100%)
+          let insurerMaxDiscount = productFound ? productMaxDiscount : 1; // tanpa produk: tanpa batas
           if (p.insurer_id) {
             const { data: insurerProduct } = await db
               .from('sp_insurer_products')
@@ -571,6 +743,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             insertRow.discount_amount = Math.min(nominalDiscount, orderTotal);
           }
           insertRow.promo_code = promoRow.code;
+        } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
+          // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
+          // sendiri, maks. min(max_discount_rate produk, tarif komisi).
+          // v2.29.0 — basis diskon = basis komisi = premi pokok + perluasan
+          // (tanpa biaya polis, materai, biaya aplikasi, ongkos kirim).
+          const discountBasis = premiumBase({
+            basePremium: insertRow.base_premium,
+            addonPremium: insertRow.addon_premium,
+          });
+          const agentDiscount = resolveAgentFundedDiscount({
+            requestedRate: clientDiscountRate,
+            commissionRate: serverCommissionRate,
+            maxDiscountRate: productMaxDiscount,
+            discountBasis,
+          });
+          insertRow.discount_rate = agentDiscount.discountRate;
+          insertRow.discount_amount = agentDiscount.discountAmount;
         } else if (clientDiscountRate > 0) {
           // No promo code but client sent a discount — zero it out
           console.warn(`[data-gateway] create_policy_order: caller ${caller.authId} sent discount_rate=${clientDiscountRate} without a promo code — zeroing out`);
@@ -603,20 +792,61 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         insertRow.total_premium = serverTotal;
         insertRow.net_premium = serverTotal;
 
-        const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        // v2.22.1 — komisi & koin (lihat _shared/agentEarnings.ts):
+        //   komisi = premi × tarif produk − diskon rupiah (min. 0),
+        //   koin   = premi × tarif koin tier agen ÷ 1.000.
+        // v2.29.0 — "premi" = premi pokok + perluasan; biaya polis, materai,
+        // biaya aplikasi dan ongkos kirim tidak menambah komisi atau koin.
+        // Tidak ada koin per produk dan tidak ada bonus koin di webhook.
+        const isAgentSale = caller.spUser.role === 'AGENT';
+        let tierCoinRate = 0;
+        if (isAgentSale) {
+          const { data: tierRows } = await db.from('sp_agent_tiers')
+            .select('code, coin_bonus_rate, is_default, is_active');
+          tierCoinRate = resolveTierCoinRate((tierRows ?? []) as TierCoinRow[], caller.spUser.tier ?? null);
+        }
+        const earnings = computeAgentEarnings({
+          premiumBase: premiumBase({
+            basePremium: insertRow.base_premium,
+            addonPremium: insertRow.addon_premium,
+          }),
+          commissionRate: serverCommissionRate,
+          discountAmount: serverDiscount,
+          tierCoinRate,
+          isAgent: isAgentSale,
+        });
+        const computedCommission = earnings.commissionAmount;
+        insertRow.commission_amount = computedCommission;
+        insertRow.commission_rate   = earnings.effectiveCommissionRate;
+        insertRow.coin_reward       = earnings.coinReward;
+        // Sanity ceiling: commission cannot exceed total_premium
+        if (computedCommission > grossTotal * 2) {
+          return json({ error: 'Komisi melebihi batas wajar. Hubungi admin.' }, 400);
+        }
 
-        // FIX v1.44.0 (pentest C3): Atomically increment promo code used_count.
-        // Previously: used_count was checked but never incremented → unlimited redemptions.
-        // Now: after successful order insert, increment used_count atomically.
-        if (clientPromoCode) {
-          const { error: promoIncErr } = await db.from('sp_promo_codes')
-            .update({ used_count: db.rpc('increment', { x: 1 }) })
-            .eq('code', clientPromoCode);
-          // Fallback: if RPC not available, do a raw SQL increment
-          if (promoIncErr) {
-            await db.rpc('increment_promo_used_count', { p_code: clientPromoCode }).then(() => {}, () => {});
-          }
+        // Audit 2026-12-13: kuota promo diklaim atomik SEBELUM order dibuat.
+        // Kode lama memanggil `db.rpc('increment')` di dalam .update() — itu
+        // tidak pernah menaikkan used_count, sehingga kuota promo tak terbatas
+        // dan dua order bersamaan bisa melewati cek used_count < usage_limit.
+        const claimedPromo = insertRow.promo_code ? String(insertRow.promo_code) : null;
+        if (claimedPromo) {
+          const { data: claimed, error: claimErr } = await db.rpc('claim_promo_code', { p_code: claimedPromo });
+          if (claimErr) { const _err = safeError(claimErr); return json(_err.body, _err.status); }
+          if (claimed !== true) return json({ error: 'Kuota kode promo sudah habis' }, 400);
+        }
+
+        const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
+        if (error) {
+          if (claimedPromo) await db.rpc('release_promo_code', { p_code: claimedPromo }).then(() => {}, () => {});
+          const _err = safeError(error); return json(_err.body, _err.status);
+        }
+
+        // v2.20.0 — kunci angka pendapatan (komisi OJK, pendapatan tambahan)
+        // untuk tim finance. Order tetap sah bila pencatatan gagal; laporan
+        // finance menandai order tanpa catatan dan bisa mencatatnya ulang.
+        {
+          const cap = await capturePolicyRevenue(db, [data as Record<string, any>], 'ORDER_CREATED');
+          if (cap.error) console.error(`[data-gateway] create_policy_order: revenue snapshot failed for ${(data as any)?.id}: ${cap.error}`);
         }
 
         // Admin Telegram + insurer email alerts (non-blocking)

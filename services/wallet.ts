@@ -13,6 +13,8 @@ import type {
   SpTierChangeRequest,
   TierProgress,
 } from './dbTypes';
+import { isTcCachedLocally } from './tnc';
+import { getUserTcStatus } from './agreements';
 
 // ─── Coin Ledger ──────────────────────────────────────────────────────────────
 
@@ -110,6 +112,22 @@ export async function requestWithdrawal(params: {
   account_number: string;
   account_holder_name: string;
 }): Promise<{ success: boolean; withdrawal_id?: string; error?: string }> {
+  // FIX v2.9.18 — Cek T&C terhadap user.id terautentikasi (sebelumnya keliru
+  // mengecek params.account_holder_name sehingga selalu gagal untuk semua agen).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'Sesi pengguna tidak tersedia. Silakan masuk kembali.' };
+  }
+  if (!isTcCachedLocally(user.id)) {
+    const tcAccepted = await getUserTcStatus(user.id);
+    if (!tcAccepted) {
+      return {
+        success: false,
+        error: 'Anda harus menyetujui Syarat & Ketentuan sebelum melakukan penarikan.',
+      };
+    }
+  }
+
   // FIX v1.42.0: route through gateway to enforce verified check.
   // Previously called supabase directly with user JWT, bypassing the verified gate
   // added in create_policy_order — unverified agents could drain their wallet.

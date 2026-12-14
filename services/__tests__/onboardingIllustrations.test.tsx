@@ -20,8 +20,9 @@ const SOURCE = readFileSync(
   'utf8',
 );
 
-type Role = 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'INSURER';
-const ROLES: Role[] = ['CUSTOMER', 'AGENT', 'OPERATOR', 'INSURER'];
+// AGENT has its own tour since v2.17.0 (agentWelcomeTour.test.tsx).
+type Role = 'CUSTOMER' | 'OPERATOR' | 'INSURER';
+const ROLES: Role[] = ['CUSTOMER', 'OPERATOR', 'INSURER'];
 
 beforeEach(() => localStorage.clear());
 
@@ -49,8 +50,8 @@ describe('OnboardingFlow illustrations', () => {
   });
 
   it('gives each slide of a role its own backdrop tone', () => {
-    // Four partner slides over one repeated backdrop read as a stuck screen.
-    const { container } = render(<OnboardingFlow role="AGENT" lang="ID" onComplete={vi.fn()} />);
+    // Four slides over one repeated backdrop read as a stuck screen.
+    const { container } = render(<OnboardingFlow role="OPERATOR" lang="ID" onComplete={vi.fn()} />);
     const sceneBg = () =>
       (container.querySelector('section[aria-label]') as HTMLElement).style.background;
 

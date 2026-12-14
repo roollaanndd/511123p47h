@@ -8,27 +8,28 @@ import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
-import { B2BGlass, B2BKpi, B2BSectionHeader, B2BButton } from './dashboard/ui';
+import { B2BGlass, B2BKpi, B2BKpiSkeleton, B2BSectionHeader, B2BButton } from './dashboard/ui';
 
 interface Props {
   submissions: SpB2BSubmission[];
   quotes: SpB2BQuote[];
   bulkBatches: SpB2BBatch[];
   lang: Language;
+  loading?: boolean;
 }
 
 const PRODUCT_LABEL: Record<string, { id: string; en: string; tone: string }> = {
-  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#4338ca' },
-  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#8b5cf6' },
-  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#059669' },
+  FLEET_MV:     { id: 'Fleet MV',     en: 'Fleet MV',     tone: '#187038' },
+  BONDING:      { id: 'Bonding',      en: 'Bonding',      tone: '#1f8f80' },
+  GROUP_HEALTH: { id: 'Group Health', en: 'Group Health', tone: '#4e9a3a' },
 };
 
 const STATUS_TONE: Record<string, string> = {
-  DRAFT:     '#64748b',
-  SUBMITTED: '#0ea5e9',
+  DRAFT:     '#737373',
+  SUBMITTED: '#1f8f80',
   INVOICED:  '#f59e0b',
-  PAID:      '#10b981',
-  ISSUED:    '#059669',
+  PAID:      '#4e9a3a',
+  ISSUED:    '#2B8040',
   CANCELLED: '#ef4444',
 };
 
@@ -61,13 +62,13 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
     <div className="space-y-2">
       <div className="flex items-center justify-between min-h-[24px] text-xs">
         {active ? (
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">
             <span>{active.fullLabel}:</span>
             <span className="font-mono font-black tabular-nums">{formatIDR(active.value)}</span>
           </div>
         ) : (
           <span className="text-2xs text-slate-400">
-            {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan atau ketuk bulan untuk melihat nominal detail.'}
+            {lang === Language.EN ? 'Hover or tap a month to inspect exact spend.' : 'Arahkan kursor atau pilih bulan untuk melihat nominal detail.'}
           </span>
         )}
         <span className="text-2xs font-bold text-slate-400 tabular-nums">
@@ -117,7 +118,7 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
                 x={cx}
                 y={H + 16}
                 textAnchor="middle"
-                className={isHot ? 'fill-indigo-600' : 'fill-slate-500'}
+                className={isHot ? 'fill-emerald-600' : 'fill-slate-500'}
                 style={{ fontSize: 10, fontWeight: isHot ? 800 : 700 }}
               >
                 {d.label}
@@ -127,12 +128,12 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
         })}
         <defs>
           <linearGradient id="b2b-bar-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4338ca" stopOpacity="0.92" />
-            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#8DC63F" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#8DC63F" stopOpacity="0.4" />
           </linearGradient>
           <linearGradient id="b2b-bar-grad-hot" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#059669" stopOpacity="1" />
-            <stop offset="100%" stopColor="#4338ca" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="#187038" stopOpacity="1" />
+            <stop offset="100%" stopColor="#135A2D" stopOpacity="0.9" />
           </linearGradient>
         </defs>
       </svg>
@@ -140,15 +141,25 @@ const MonthlyBars: React.FC<{ data: { label: string; fullLabel: string; value: n
   );
 };
 
-const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang }) => {
+const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang, loading = false }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
 
   const stats = useMemo(() => {
     const paidBatches = bulkBatches.filter(b => b.status === 'PAID' || b.status === 'ISSUED');
     const openBatches = bulkBatches.filter(b => b.status === 'SUBMITTED' || b.status === 'INVOICED');
-    const premiumYtd = paidBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    // Tahun berjalan sungguhan (sebelumnya label "YTD" menjumlah semua waktu).
+    // Tanggal lunas tidak disimpan di batch; acuannya sama dengan grafik
+    // bulanan: tanggal terbit, lalu pembaruan terakhir, lalu tanggal dibuat.
+    const thisYear = new Date().getFullYear();
+    const paidDate = (b: SpB2BBatch) => b.issued_at ?? b.updated_at ?? b.created_at;
+    const paidYtdBatches = paidBatches.filter(b => {
+      const iso = paidDate(b);
+      return !!iso && new Date(iso).getFullYear() === thisYear;
+    });
+    const premiumYtd = paidYtdBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    const premiumAllTime = paidBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
     const openExposure = openBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
-    const avgPerBatch = paidBatches.length > 0 ? premiumYtd / paidBatches.length : 0;
+    const avgPerBatch = paidBatches.length > 0 ? premiumAllTime / paidBatches.length : 0;
     const totalUnits = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
 
     const now = new Date();
@@ -200,7 +211,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
 
     return {
       premiumYtd, openExposure, avgPerBatch, totalUnits,
-      paidCount: paidBatches.length, openCount: openBatches.length,
+      paidCount: paidBatches.length, paidYtdCount: paidYtdBatches.length, openCount: openBatches.length,
       monthly, lastMonth, growthPct,
       productCounts, topInsurers, statusCounts,
     };
@@ -224,19 +235,35 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
   const insurerMax = Math.max(1, ...stats.topInsurers.map(([, v]) => v));
   const statusMax = Math.max(1, ...Object.values(stats.statusCounts));
 
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto space-y-5 pb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+          <B2BKpiSkeleton />
+        </div>
+        <B2BGlass className="p-6">
+          <div className="h-44 w-full rounded-2xl b2b-skel" />
+        </B2BGlass>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-24">
+    <div className="max-w-7xl mx-auto space-y-5 pb-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
         <B2BKpi
-          label={t('Premium YTD', 'Premi Lunas YTD')}
+          label={t('Premium paid this year', 'Premi lunas tahun ini')}
           value={stats.premiumYtd}
-          hint={t(`${stats.paidCount} batch paid`, `${stats.paidCount} batch lunas`)}
+          hint={t(`${stats.paidYtdCount} batch paid this year`, `${stats.paidYtdCount} batch lunas tahun ini`)}
           tone="success"
           icon={Banknote}
           format={formatIDR}
         />
         <B2BKpi
-          label={t('Open exposure', 'Eksposur terbuka')}
+          label={t('Premium not yet paid', 'Premi belum lunas')}
           value={stats.openExposure}
           hint={t(`${stats.openCount} batch pending`, `${stats.openCount} batch berjalan`)}
           tone={stats.openCount > 0 ? 'warn' : 'default'}
@@ -292,7 +319,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
           ) : (
             <div className="space-y-3 pt-2">
               {Object.entries(stats.productCounts).sort((a, b) => b[1] - a[1]).map(([code, count]) => {
-                const meta = PRODUCT_LABEL[code] ?? { id: code, en: code, tone: '#64748b' };
+                const meta = PRODUCT_LABEL[code] ?? { id: code, en: code, tone: '#737373' };
                 return (
                   <HBar
                     key={code}
@@ -325,7 +352,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
                   label={name}
                   value={premium}
                   max={insurerMax}
-                  color={['#4338ca', '#8b5cf6', '#059669', '#f59e0b', '#64748b'][i] ?? '#64748b'}
+                  color={['#187038', '#8DC63F', '#149080', '#F5B335', '#737373'][i] ?? '#737373'}
                   valueLabel={formatIDR(premium)}
                 />
               ))}
@@ -351,7 +378,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang 
                   label={status}
                   value={count}
                   max={statusMax}
-                  color={STATUS_TONE[status] ?? '#64748b'}
+                  color={STATUS_TONE[status] ?? '#737373'}
                 />
               ))}
             </div>

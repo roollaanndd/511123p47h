@@ -94,8 +94,27 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
    baru.
 
 ### 5. OTP Email / Magic Link & Reset Password
-- Ditangani di `AuthGate.tsx`: `signInWithOtp` (shouldCreateUser=false), `verifyOtp`,
-  `resetPasswordForEmail` + mode `RESET_PASSWORD` via event `PASSWORD_RECOVERY`.
+- Email dikirim gateway lewat Resend (`register_with_email`, `resend_signup_verification`,
+  `request_email_login_link`, `request_password_reset`), bukan SMTP Supabase Auth.
+- v2.22.0: setiap email verifikasi, tautan masuk, dan atur ulang kata sandi membawa tautan
+  DAN kode cadangan (token GoTrue yang sama, sekali pakai). Layar "Cek email"
+  (`components/shared/EmailCodeEntry.tsx`) memanggil `supabase.auth.verifyOtp`
+  dengan type `signup` / `magiclink` / `recovery`, plus kirim ulang (jeda 60 detik)
+  dan ganti email. Dipakai di `AuthGate.tsx`, `AgentOnboarding.tsx`, `AdminLogin.tsx`,
+  `B2BLogin.tsx`.
+- Kode `recovery` selalu berakhir di form kata sandi baru: AuthGate lewat mode
+  `RESET_PASSWORD`, Admin dan B2B lewat `/?reset=1`.
+- v2.25.0: kode 6 digit diisi di `components/shared/CodeDigits.tsx` dan langsung
+  diverifikasi saat lengkap. Maksimal 5 kode salah per email (`MAX_WRONG_EMAIL_CODES`),
+  lalu pengguna harus kirim ulang. GoTrue sendiri juga membatasi verifikasi OTP.
+- v2.25.0 reset kata sandi (`services/passwordRecovery.ts`): `readRecoveryUrl` membaca
+  `?reset=1`, `#type=recovery`, dan `#error_code=otp_expired`. Tautan kedaluwarsa atau
+  sudah dipakai membuka form "Lupa kata sandi" dengan pesan, bukan layar kosong.
+  Form kata sandi baru menampilkan email akun, kolom ulangi, dan syarat minimal 8
+  karakter berisi huruf dan angka. Setelah `updateUser` berhasil: `signOut({scope:'others'})`,
+  hapus `?reset=1`, lalu `resolveAndLogin` mengarahkan ke aplikasi sesuai role.
+- Pengaturan Supabase yang diandalkan (tidak diubah dari kode): Email OTP Length = 6,
+  dan Redirect URLs berisi `https://myinsurepath.com?reset=1`.
 
 ### 6. Login Admin (`components/admin/AdminLogin.tsx`)
 - Supabase Auth dulu, fallback legacy IndexedDB (`db.users`) untuk akun lama.

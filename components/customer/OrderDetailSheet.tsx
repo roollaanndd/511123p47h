@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { X, CheckCircle, Circle, XCircle, Download } from 'lucide-react';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { buildStoredOrderLines } from '../../services/premiumLines';
 import { cancelMyOrder, type SpPolicyOrder } from '../../services/supabaseService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import { SecureDocLink } from '../shared/SecureDoc';
 
 interface Props {
   order: SpPolicyOrder;
@@ -99,7 +101,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
             return (
               <div key={s} className="flex items-center gap-3">
                 <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-ds-green' : 'bg-ds-border'}`}>
-                  {done ? <CheckCircle size={12} className="text-white" /> : <Circle size={10} className="text-ds-ink3" />}
+                  {done ? <CheckCircle size={12} className="text-ds-on-green" /> : <Circle size={10} className="text-ds-ink3" />}
                 </div>
                 <span className={`text-xs font-bold ${done ? 'text-ds-ink' : 'text-ds-ink3'}`}>
                   {policyStatusMap[s]?.label ?? s}
@@ -128,13 +130,13 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           return (
             <div key={s} className="flex items-center gap-3">
               <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-ds-green' : 'bg-ds-border'}`}>
-                {done ? <CheckCircle size={12} className="text-white" /> : <Circle size={10} className="text-ds-ink3" />}
+                {done ? <CheckCircle size={12} className="text-ds-on-green" /> : <Circle size={10} className="text-ds-ink3" />}
               </div>
               <span className={`text-xs font-bold ${current ? 'text-ds-green' : done ? 'text-ds-ink' : 'text-ds-ink3'}`}>
                 {policyStatusMap[s]?.label ?? s}
               </span>
               {current && (
-                <span className="text-[9px] font-black text-ds-green bg-ds-green-tint px-1.5 py-0.5 rounded-full uppercase tracking-widest">
+                <span className="text-2xs font-black text-ds-green bg-ds-green-tint px-1.5 py-0.5 rounded-full uppercase tracking-widest">
                   {t('Now', 'Sekarang')}
                 </span>
               )}
@@ -148,20 +150,25 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end">
       <button aria-label={t('Close', 'Tutup')} onClick={onClose} className="absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default" />
-      <div className="relative sp-glass-strong rounded-t-3xl overflow-y-auto max-h-[88vh] no-scrollbar">
+      <div className="relative max-w-2xl mx-auto w-full sp-glass-strong rounded-t-3xl overflow-y-auto max-h-[88vh] no-scrollbar">
         <div className="flex justify-center pt-3 pb-1">
           <div className="w-10 h-1 rounded-full bg-ds-border" />
         </div>
         <div className="flex items-start justify-between px-5 pt-2 pb-4 border-b border-ds-border">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-0.5">{t('Submission Detail', 'Detail Pengajuan')}</p>
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-0.5">{t('Submission Detail', 'Detail Pengajuan')}</p>
             <h3 className="text-lg font-black text-ds-ink tracking-tight">
               {order.policy_number ?? order.order_number ?? order.id.slice(0, 8).toUpperCase()}
             </h3>
-            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full inline-block mt-1 ${meta.cls}`}>{meta.label}</span>
+            <span className={`text-2xs font-black px-2 py-0.5 rounded-full inline-block mt-1 ${meta.cls}`}>{meta.label}</span>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform mt-1">
-            <X size={14} className="text-ds-ink3" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('Close detail sheet', 'Tutup detail pengajuan')}
+            className="w-9 h-9 rounded-full bg-ds-card2 flex items-center justify-center active:scale-90 transition-transform mt-1"
+          >
+            <X size={15} className="text-ds-ink3" />
           </button>
         </div>
 
@@ -174,6 +181,22 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
               <p className="mt-3 text-xs text-ds-ink3 italic bg-ds-card2 rounded-xl px-3 py-2 leading-relaxed">{order.reviewer_notes}</p>
             )}
           </div>
+
+          {/* e-Polis — diunggah penanggung, otomatis tersedia di sini */}
+          {order.policy_document_url && (
+            <SecureDocLink
+              url={order.policy_document_url}
+              className="w-full flex items-center justify-center gap-2 py-3.5 bg-ds-green text-white rounded-2xl font-bold text-xs active:scale-[0.99] transition-transform"
+            >
+              <Download size={15} />
+              {t('Download e-Policy', 'Unduh e-Polis')}{order.policy_number ? ` — ${order.policy_number}` : ''}
+            </SecureDocLink>
+          )}
+          {order.status === 'APPROVED' && !order.policy_document_url && (
+            <p className="rounded-2xl bg-ds-green-tint px-4 py-3 text-xs text-ds-ink2 leading-relaxed">
+              {t('Approved by the insurer. Your e-policy will appear here as soon as it is issued.', 'Disetujui penanggung. e-Polis Anda akan muncul di sini begitu diterbitkan.')}
+            </p>
+          )}
 
           {/* Kendaraan */}
           {order.vehicle_type && (
@@ -225,16 +248,18 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           <div className="sp-glass rounded-2xl p-4">
             <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-3">{t('Premium Breakdown', 'Rincian Premi')}</p>
             <div className="space-y-1.5">
-              <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Base Premium', 'Premi Dasar')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.base_premium ?? 0)}</span></div>
-              {(order.addon_premium ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Add-on', 'Tambahan')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.addon_premium ?? 0)}</span></div>
-              )}
-              {(order.admin_fee ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Admin Fee', 'Biaya Admin')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.admin_fee ?? 0)}</span></div>
-              )}
-              {(order.discount_amount ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Discount', 'Diskon')}</span><span className="text-xs font-bold text-ds-green">- {formatIDR(order.discount_amount ?? 0)}</span></div>
-              )}
+              {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+              {buildStoredOrderLines(order).lines.map((line) => (
+                <div key={line.key} className="flex justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-xs text-ds-ink3">{line.label}</span>
+                    {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                  </div>
+                  <span className={`shrink-0 text-xs font-bold ${line.amount < 0 ? 'text-ds-green' : 'text-ds-ink'}`}>
+                    {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                  </span>
+                </div>
+              ))}
               <div className="border-t border-ds-border mt-2 pt-2 flex justify-between">
                 <span className="text-sm font-black text-ds-ink">{t('Total Premium', 'Total Premi')}</span>
                 <span className="text-sm font-black text-ds-green">{formatIDR(order.total_premium ?? 0)}</span>
@@ -273,7 +298,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           </div>
 
           {/* Action buttons */}
-          <div className="space-y-2 pb-6">
+          <div className="space-y-2" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
             {/* Generate Quotation Slip — always available */}
             <button
               onClick={handleDownloadQuote}
@@ -282,7 +307,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
             >
               {downloadingQuote ? (
                 <>
-                  <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  <div className="w-4 h-4 rounded-full border-2 border-ds-on-green/30 border-t-ds-on-green animate-spin" />
                   {t('Generating...', 'Membuat...')}
                 </>
               ) : (

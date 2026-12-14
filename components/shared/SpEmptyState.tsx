@@ -74,7 +74,7 @@ export const SpEmptyClaimsIllustration: React.FC<SpEmptyIllustrationProps> = ({
 
     {/* Floating Peace Badge */}
     <rect x="96" y="34" width="34" height="20" rx="10" fill="#FFFDEE" stroke="#06231D" strokeWidth="2" />
-    <circle cx="106" cy="44" r="3.5" fill="#10B981" />
+    <circle cx="106" cy="44" r="3.5" fill="#4E9A3A" />
     <rect x="113" y="42" width="11" height="4" rx="2" fill="#075E55" />
 
     <circle cx="36" cy="68" r="4.5" fill="#FF6B2C" />

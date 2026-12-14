@@ -121,21 +121,25 @@ export const AdminStyles: React.FC = () => (
     /* Row hover accent — a left stripe that slides in on any <tr> inside
        a .adm-table tbody. Same vocabulary as the B2B dashboard, retuned
        to emerald. */
-    .adm-table tbody tr { position: relative; transition: background-color .18s ease }
-    .adm-table tbody tr::before {
+    .adm-table tbody tr { transition: background-color .18s ease }
+    /* Garis pada sel pertama, bukan pada <tr>: Chromium menjadikan ::before
+       di baris tabel sebagai sel anonim (walau absolute), sehingga seluruh
+       sel bergeser satu kolom dari header-nya. */
+    .adm-table tbody tr > td:first-child { position: relative }
+    .adm-table tbody tr > td:first-child::before {
       content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
       width: 3px; border-radius: 0 3px 3px 0;
       background: linear-gradient(180deg, #076653, #E3EF26);
       transform: translateX(-4px); opacity: 0;
       transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
     }
-    .adm-table tbody tr:hover::before,
-    .adm-table tbody tr[data-active="true"]::before { transform: translateX(0); opacity: 1 }
+    .adm-table tbody tr:hover > td:first-child::before,
+    .adm-table tbody tr[data-active="true"] > td:first-child::before { transform: translateX(0); opacity: 1 }
 
     @media (prefers-reduced-motion: reduce) {
       .adm-fade-up, .adm-skel, .adm-shake, .adm-ripple-dot { animation: none !important }
       .adm-press:active:not(:disabled) { transform: none !important }
-      .adm-table tbody tr::before { transition: none !important }
+      .adm-table tbody tr > td:first-child::before { transition: none !important }
     }
   `}</style>
 );
@@ -404,6 +408,7 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
   credit_approvals: 'list',
   b2b: 'list',
   user_mgmt: 'list',
+  account_deletions: 'list',
   contact_leads: 'list',
   vehicle_pricelist: 'list',
   activity_log: 'list',
@@ -478,8 +483,14 @@ export const AdminLiveDot: React.FC<{
   }, []);
   const ageSec = updatedAt ? Math.floor((now - updatedAt.getTime()) / 1000) : null;
   const stale = ageSec === null || ageSec > staleAfter;
-  const color = stale ? '#d97706' : '#34d399'; // amber-600 / emerald-400
-  const label = ageSec === null ? 'belum sinkron' : ageSec < 5 ? 'baru saja' : `sinkron ${ageSec < 60 ? `${ageSec}d` : `${Math.floor(ageSec / 60)}m`} lalu`;
+  const color = stale ? '#d97706' : '#7db843'; // amber-600 / emerald-400
+  // Kata utuh, bukan "8d"/"5m": label ini sering dikapitalkan ("8D LALU"
+  // terbaca 8 hari, "5M" terbaca 5 bulan).
+  const label = ageSec === null ? 'belum sinkron'
+    : ageSec < 5 ? 'baru saja'
+    : ageSec < 60 ? `sinkron ${ageSec} detik lalu`
+    : ageSec < 3600 ? `sinkron ${Math.floor(ageSec / 60)} menit lalu`
+    : `sinkron ${Math.floor(ageSec / 3600)} jam lalu`;
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`} title={label}>
       <span className="relative inline-block h-2 w-2">
@@ -750,7 +761,7 @@ export const AdminCommandPalette: React.FC<{
       className="fixed inset-0 z-[80] flex items-start justify-center pt-24"
       onClick={() => setOpen(false)}
     >
-      <div aria-hidden className="absolute inset-0" style={{ background: 'rgba(15,23,42,0.42)', backdropFilter: 'blur(3px)' }} />
+      <div aria-hidden className="absolute inset-0" style={{ background: 'rgba(28, 28, 28,0.42)', backdropFilter: 'blur(3px)' }} />
       <div
         role="dialog"
         aria-label="Cari halaman"
@@ -915,7 +926,7 @@ export const AdminSidePanel: React.FC<{
             onClick={onClose}
             aria-hidden
             className="absolute inset-0"
-            style={{ background: 'rgba(15,23,42,0.28)', backdropFilter: 'blur(2px)' }}
+            style={{ background: 'rgba(28, 28, 28,0.28)', backdropFilter: 'blur(2px)' }}
           />
           <motion.aside
             role="dialog"
@@ -928,7 +939,7 @@ export const AdminSidePanel: React.FC<{
             className="absolute right-0 top-0 bottom-0 w-full sm:w-[480px] flex flex-col bg-ds-card"
             style={{
               borderLeft: '1px solid var(--ds-border, #dce6df)',
-              boxShadow: '-20px 0 60px -30px rgba(15,23,42,0.4)',
+              boxShadow: '-20px 0 60px -30px rgba(28, 28, 28,0.4)',
             }}
           >
             <header className="flex items-start justify-between gap-3 p-5 border-b border-ds-border">

@@ -161,8 +161,8 @@ dari stderr padahal sukses — pegang bukti pada baris `..sha.. main -> main`.
   daftar ringkasan menyembunyikan tier default (`is_default`) — dipakai di
   `AgentLeaderboard.tsx` (Syarat Tier) dan `AgentNetwork.tsx` (Cara Kerja).
   Deteksi tier mitra sendiri tetap memakai daftar penuh.
-- Palet warna GOLD/SILVER/… di `AgentPartnerCard` adalah **palette saja**,
-  bukan daftar tier (jangan disalahartikan dua sistem berbeda).
+- `AgentPartnerCard` (palet GOLD/SILVER/…) dihapus di Des 2026 karena tidak
+  dipakai di mana pun; tier hanya dari `useTierDefinitions`.
 
 ### Workflow umum
 

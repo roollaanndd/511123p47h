@@ -54,7 +54,7 @@ const HERO_STYLE: Record<HeroVariant, { background: string; boxShadow: string }>
     boxShadow: '0 8px 32px rgba(0,59,47,0.5)',
   },
   navy: {
-    background: 'linear-gradient(120deg, #0B1120 0%, #0E3B2E 52%, #0B5E3B 100%)',
+    background: 'linear-gradient(120deg, #141414 0%, #0E3B2E 52%, #0B5E3B 100%)',
     boxShadow: '0 16px 44px -12px rgba(11,17,32,0.55)',
   },
 };

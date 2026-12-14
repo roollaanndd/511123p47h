@@ -4,9 +4,10 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { History, RefreshCw, User, Shield, FileText, Download as DownloadIcon, FileCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { getMyB2BActivity, type SpB2BActivityEntry } from '../../services/b2bBulk';
+import { getMyB2BActivity, b2bFriendlyError, type SpB2BActivityEntry } from '../../services/b2bBulk';
 import {
   B2BGlass, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
 
@@ -80,18 +81,25 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
   const [hasMore, setHasMore] = useState(true);
   const [category, setCategory] = useState<CategoryKey>('ALL');
   const [search, setSearch] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const PAGE_SIZE = 50;
 
   const load = useCallback(async (reset = false) => {
     setLoading(true);
+    setLoadError('');
     const nextOffset = reset ? 0 : offset;
-    const batch = await getMyB2BActivity({ limit: PAGE_SIZE, offset: nextOffset });
-    setEntries(prev => reset ? batch : [...prev, ...batch]);
-    setHasMore(batch.length === PAGE_SIZE);
-    setOffset(nextOffset + batch.length);
-    setLoading(false);
-  }, [offset]);
+    try {
+      const batch = await getMyB2BActivity({ limit: PAGE_SIZE, offset: nextOffset });
+      setEntries(prev => reset ? batch : [...prev, ...batch]);
+      setHasMore(batch.length === PAGE_SIZE);
+      setOffset(nextOffset + batch.length);
+    } catch (err) {
+      setLoadError(b2bFriendlyError(err, lang === Language.EN));
+    } finally {
+      setLoading(false);
+    }
+  }, [offset, lang]);
 
   useEffect(() => { void load(true); }, []);
 
@@ -139,7 +147,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                 onClick={() => void load(true)}
                 disabled={loading}
                 aria-label={t('Reload', 'Muat ulang')}
-                className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-2xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50 px-2 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors"
               >
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
                 {t('Reload', 'Muat ulang')}
@@ -158,6 +166,14 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
 
         {loading && entries.length === 0 ? (
           <B2BListSkeleton rows={5} />
+        ) : loadError && entries.length === 0 ? (
+          <B2BLoadErrorState
+            title={t('Activity could not be loaded', 'Riwayat aktivitas belum bisa dimuat')}
+            message={loadError}
+            retryLabel={t('Try again', 'Coba lagi')}
+            retrying={loading}
+            onRetry={() => void load(true)}
+          />
         ) : visible.length === 0 ? (
           <div className="py-14 text-center">
             <History size={28} className="mx-auto text-slate-400 mb-2" />
@@ -178,9 +194,9 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
                 <li key={e.id} className="flex items-start gap-3 p-3.5 rounded-xl hover:bg-white/60 transition-colors border border-slate-200/70">
                   <div
                     className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
-                    style={{ background: 'rgba(99,102,241,0.10)' }}
+                    style={{ background: 'rgba(24,112,56,0.10)' }}
                   >
-                    <Icon size={14} className="text-indigo-600" />
+                    <Icon size={14} className="text-emerald-600" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -208,13 +224,22 @@ const B2BAuditLog: React.FC<Props> = ({ lang }) => {
           </ol>
         )}
 
-        {hasMore && entries.length > 0 && (
+        {loadError && entries.length > 0 && (
+          <p role="alert" className="pt-4 text-center text-xs font-medium text-rose-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load(false)} className="font-bold underline underline-offset-2">
+              {t('Try again', 'Coba lagi')}
+            </button>
+          </p>
+        )}
+
+        {hasMore && entries.length > 0 && !loadError && (
           <div className="pt-4 flex justify-center">
             <button
               type="button"
               onClick={() => void load(false)}
               disabled={loading}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+              className="text-xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50"
             >
               {loading ? t('Loading…', 'Memuat…') : t('Load older', 'Muat lebih lama')}
             </button>

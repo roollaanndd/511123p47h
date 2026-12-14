@@ -9,7 +9,7 @@
 //   - Fixed Fleet Batches table & "Lihat semua" routing to 'batches' (was
 //     misrouted to 'submissions').
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
   TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
@@ -22,6 +22,7 @@ import {
   B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BTable, B2BButton,
   B2BKpiSkeleton, B2BSkeleton,
   type B2BColumn, type B2BPillTone,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -42,8 +43,8 @@ interface Props {
 
 const STATUS_PILL: Record<string, { tone: B2BPillTone; id: string; en: string }> = {
   SUBMITTED: { tone: 'warn',    id: 'Menunggu',       en: 'Awaiting' },
-  REVIEWING: { tone: 'info',    id: 'Dikaji',         en: 'Reviewing' },
-  QUOTED:    { tone: 'accent',  id: 'Ada Penawaran',  en: 'Quoted' },
+  REVIEWING: { tone: 'info',    id: 'Sedang ditinjau', en: 'Reviewing' },
+  QUOTED:    { tone: 'accent',  id: 'Ada penawaran',  en: 'Quoted' },
   ACCEPTED:  { tone: 'success', id: 'Diterima',       en: 'Accepted' },
   REJECTED:  { tone: 'danger',  id: 'Ditolak',        en: 'Rejected' },
 };
@@ -68,64 +69,85 @@ const fmtDate = (iso: string, lang: Language) =>
 
 const B2BDashboard: React.FC<Props> = ({
   client, submissions, quotes, bulkBatches, onNavigate, onNavigateBulk,
-  onPathyOpen, companyByClient, lang, loading = false, loadError, loadErrorDetail, onRetry,
+  onPathyOpen, companyByClient, lang, loading = false, loadError, onRetry,
 }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const reduce = useReducedMotion();
   const companyName = client?.company_name ?? client?.name ?? 'Perusahaan';
 
-  const pending          = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
-  const quoted           = quotes.filter(q => q.status === 'PENDING').length;
-  const accepted         = quotes.filter(q => q.status === 'ACCEPTED').length;
-  const invoicedBatches  = bulkBatches.filter(b => b.status === 'INVOICED');
-  const submittedBatches = bulkBatches.filter(b => b.status === 'SUBMITTED');
-  const batchOpen        = invoicedBatches.length + submittedBatches.length;
-  const batchTotalUnits  = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
-  const batchPaidAmount  = bulkBatches
-    .filter(b => b.status === 'PAID' || b.status === 'ISSUED')
-    .reduce((s, b) => s + (b.total_amount ?? 0), 0);
+  // Pluralise with the active locale's own rules — "1 batch" vs "2 batches"
+  // in English, but Indonesian stays invariant. Previously hardcoded.
+  const pl = (n: number, singularEN: string, pluralEN: string, invariantID: string) =>
+    lang === Language.EN
+      ? `${n} ${n === 1 ? singularEN : pluralEN}`
+      : `${n} ${invariantID}`;
 
-  const actionItems: Array<{ id: string; label: string; detail: string; tone: 'warn' | 'info' | 'accent'; target: string }> = [];
-  if (invoicedBatches.length > 0) {
-    const unpaidSum = invoicedBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
-    actionItems.push({
-      id: 'act-invoiced',
-      label: t(`${invoicedBatches.length} invoice awaiting payment`, `${invoicedBatches.length} invoice menunggu pembayaran`),
-      detail: formatIDR(unpaidSum),
-      tone: 'warn',
-      target: 'batches:INVOICED',
-    });
-  }
-  if (quoted > 0) {
-    actionItems.push({
-      id: 'act-quotes',
-      label: t(`${quoted} quote(s) ready for review`, `${quoted} penawaran menunggu keputusan`),
-      detail: t('Compare & decide', 'Bandingkan & putuskan'),
-      tone: 'accent',
-      target: 'quotes',
-    });
-  }
-  if (submittedBatches.length > 0) {
-    actionItems.push({
-      id: 'act-submitted',
-      label: t(`${submittedBatches.length} batch ready for invoice`, `${submittedBatches.length} batch siap dibuatkan invoice`),
-      detail: t('Create invoice to proceed', 'Buat invoice untuk lanjut'),
-      tone: 'info',
-      target: 'batches:SUBMITTED',
-    });
-  }
+  const {
+    pending, quoted, accepted, invoicedBatches, submittedBatches,
+    batchOpen, batchTotalUnits, batchPaidAmount, issuedBatchCount,
+  } = useMemo(() => {
+    const pending          = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
+    const quoted           = quotes.filter(q => q.status === 'PENDING').length;
+    const accepted         = quotes.filter(q => q.status === 'ACCEPTED').length;
+    const invoicedBatches  = bulkBatches.filter(b => b.status === 'INVOICED');
+    const submittedBatches = bulkBatches.filter(b => b.status === 'SUBMITTED');
+    const issuedBatchCount = bulkBatches.filter(b => b.status === 'ISSUED').length;
+    const batchOpen        = invoicedBatches.length + submittedBatches.length;
+    const batchTotalUnits  = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
+    const batchPaidAmount  = bulkBatches
+      .filter(b => b.status === 'PAID' || b.status === 'ISSUED')
+      .reduce((s, b) => s + (b.total_amount ?? 0), 0);
+    return {
+      pending, quoted, accepted, invoicedBatches, submittedBatches,
+      batchOpen, batchTotalUnits, batchPaidAmount, issuedBatchCount,
+    };
+  }, [submissions, quotes, bulkBatches]);
 
-  const recentSubs = submissions.slice()
+  const actionItems = useMemo(() => {
+    const items: Array<{ id: string; label: string; detail: string; tone: 'warn' | 'info' | 'accent'; target: string }> = [];
+    if (invoicedBatches.length > 0) {
+      const unpaidSum = invoicedBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0);
+      items.push({
+        id: 'act-invoiced',
+        label: pl(invoicedBatches.length, 'invoice awaiting payment', 'invoices awaiting payment', 'tagihan menunggu pembayaran'),
+        detail: formatIDR(unpaidSum),
+        tone: 'warn',
+        target: 'batches:INVOICED',
+      });
+    }
+    if (quoted > 0) {
+      items.push({
+        id: 'act-quotes',
+        label: pl(quoted, 'quote ready for review', 'quotes ready for review', 'penawaran menunggu keputusan'),
+        detail: t('Compare & decide', 'Bandingkan & putuskan'),
+        tone: 'accent',
+        target: 'quotes',
+      });
+    }
+    if (submittedBatches.length > 0) {
+      items.push({
+        id: 'act-submitted',
+        label: pl(submittedBatches.length, 'batch ready for invoice', 'batches ready for invoice', 'batch siap dibuatkan tagihan'),
+        detail: t('Create invoice to proceed', 'Buat tagihan untuk lanjut'),
+        tone: 'info',
+        target: 'batches:SUBMITTED',
+      });
+    }
+    return items;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `t`/`pl` stable per-render
+  }, [invoicedBatches, submittedBatches, quoted, lang]);
+
+  const recentSubs = useMemo(() => submissions.slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-  const recentBatches = bulkBatches.slice()
+    .slice(0, 5), [submissions]);
+  const recentBatches = useMemo(() => bulkBatches.slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 5);
-  const openQuotes = quotes
+    .slice(0, 5), [bulkBatches]);
+  const openQuotes = useMemo(() => quotes
     .filter(q => q.status === 'PENDING')
     .slice()
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 3);
+    .slice(0, 3), [quotes]);
 
   const subColumns: B2BColumn<SpB2BSubmission>[] = [
     {
@@ -144,7 +166,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (s) => {
-        const m = STATUS_PILL[s.status] ?? { tone: 'neutral', id: s.status, en: s.status };
+        const m = STATUS_PILL[s.status] ?? { tone: 'neutral', id: humanizeStatus(s.status), en: humanizeStatus(s.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -173,7 +195,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'amount', header: 'Nilai', align: 'right', hideBelow: 'md',
       render: (b) => (
-        <span className="font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
+        <span className="dt-num text-xs font-bold text-emerald-800 dark:text-emerald-300">
           {formatIDR(b.total_amount)}
         </span>
       ),
@@ -181,7 +203,7 @@ const B2BDashboard: React.FC<Props> = ({
     {
       key: 'status', header: 'Status', align: 'right',
       render: (b) => {
-        const m = BATCH_STATUS_PILL[b.status] ?? { tone: 'neutral', id: b.status, en: b.status };
+        const m = BATCH_STATUS_PILL[b.status] ?? { tone: 'neutral', id: humanizeStatus(b.status), en: humanizeStatus(b.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -189,64 +211,38 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Hero glassmorphism — theme-aware OKLCH + multiply ambient glow ── */}
-      <div className="relative overflow-hidden b2b-concentric-shell">
-        <div aria-hidden className="absolute inset-0 pointer-events-none b2b-concentric-shell overflow-hidden">
-          <div className="absolute inset-0" style={{
-            background: 'var(--b2b-hero-bg, linear-gradient(135deg, #f8fafc 0%, #ffffff 55%, #eef2ff 100%))',
-          }} />
-          <div className="b2b-blend-ambient absolute -right-24 -top-24 w-80 h-80 rounded-full" style={{
-            background: 'radial-gradient(circle at 60% 30%, var(--b2b-accent-soft, rgba(99,102,241,0.16)), transparent 65%)',
-          }} />
-        </div>
-        <div
-          className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 p-6 lg:p-8 b2b-concentric-shell transition-colors duration-200"
-          style={{
-            background: 'var(--b2b-hero-glass, linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(248,250,252,0.82) 100%))',
-            backdropFilter: 'blur(18px) saturate(145%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(145%)',
-            border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
-            boxShadow: 'var(--b2b-shadow-strong, 0 20px 60px -24px rgba(15, 23, 42, 0.14))',
-          }}
-        >
-          <div className="relative min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-70 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-              </span>
-              <span className="text-2xs font-black text-emerald-700 uppercase tracking-[0.2em]">
-                {t('B2B Dashboard', 'Dashboard B2B')}
-              </span>
-            </div>
-            <p className="text-xs font-bold text-slate-500">
-              {t('Welcome back,', 'Selamat datang kembali,')}
-            </p>
-            <h1 className="mt-0.5 text-2xl lg:text-3xl font-black tracking-tight text-slate-900 break-words">
-              {companyName}
-            </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-xl">
-              {t('Overview of your fleet policies, quotes, and bulk batches.',
-                 'Ringkasan polis armada, penawaran, dan batch massal Anda.')}
-            </p>
-          </div>
-
-          <div className="relative flex items-center gap-2 flex-wrap flex-shrink-0">
-            <B2BButton variant="ghost" icon={Calculator} onClick={() => onNavigate('new-quote')}>
-              {t('Calculator & Quote', 'Kalkulator & Penawaran')}
-            </B2BButton>
-            <B2BButton variant="primary" icon={Car} onClick={() => onNavigate('new-unit')}>
-              {t('Unit Order', 'Order Unit')}
-            </B2BButton>
-            <B2BButton variant="success" icon={Upload} onClick={() => onNavigateBulk?.('new-bulk')}>
-              {t('Bulk Import', 'Impor Massal')}
-            </B2BButton>
-            <B2BButton variant="ghost" icon={FilePlus} onClick={() => onNavigate('new-single')}>
-              {t('Other Request', 'Pengajuan Lain')}
-            </B2BButton>
+      {/* ── Pita kepala hutan (dash-terrace.css): sapaan + 4 alur kerja korporat.
+             Satu blok setinggi ~220px menggantikan HeroArt + kartu sapaan terpisah
+             (dulu ~760px) sehingga "Perlu Tindakan" dan KPI terlihat tanpa gulir. ── */}
+      <section className="dt-band" aria-labelledby="b2b-dash-title">
+        <div aria-hidden className="dt-band__art" style={{ backgroundImage: 'url(/art/b2b-hero.svg)' }} />
+        <div className="relative px-5 py-6 sm:px-7 sm:py-7 lg:px-8 lg:py-7 max-w-[48rem]">
+          <span className="dt-band__eyebrow">
+            <span className="dt-band__dot" aria-hidden />
+            {t('Corporate Portal', 'Portal Korporat')}
+          </span>
+          <p className="dt-band__kicker mt-3">{t('Welcome back,', 'Selamat datang kembali,')}</p>
+          <h1 id="b2b-dash-title" className="dt-band__title mt-0.5">{companyName}</h1>
+          <p className="dt-band__sub mt-1.5">
+            {t('Fleet policies, quotes and bulk batches in one place.',
+               'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button type="button" className="dt-band-btn dt-band-btn--solid" onClick={() => onNavigate('new-unit')}>
+              <Car size={15} strokeWidth={2.2} aria-hidden /> {t('Unit Order', 'Order Unit')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--sun" onClick={() => onNavigateBulk?.('new-bulk')}>
+              <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-quote')}>
+              <Calculator size={15} strokeWidth={2.2} aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
+            </button>
+            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-single')}>
+              <FilePlus size={15} strokeWidth={2.2} aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
+            </button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ── Banner gagal muat ──────────────────────────────────────────── */}
       {loadError && (
@@ -260,11 +256,9 @@ const B2BDashboard: React.FC<Props> = ({
             <p className="text-xs text-amber-700 mt-0.5">
               {t('Numbers below may be incomplete.', 'Angka di bawah bisa jadi tidak lengkap.')}
             </p>
-            {loadErrorDetail && (
-              <p className="mt-1 text-2xs font-mono text-amber-700/80 break-words">
-                Detail: {loadErrorDetail.slice(0, 180)}
-              </p>
-            )}
+            {/* Detail string from the gateway is intentionally NOT surfaced —
+                it can leak table/constraint names. Operator can trace via
+                the request_id in the gateway log using the user's timestamp. */}
           </div>
           {onRetry && (
             <B2BButton variant="primary" onClick={onRetry} className="flex-shrink-0">
@@ -274,42 +268,38 @@ const B2BDashboard: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ── Action Needed Strip — surfaces next high-priority steps ────── */}
+      {/* ── Action Needed Strip — surfaces next high-priority steps.
+             Grid cols match actual item count so 1-2 items don't leave
+             a lopsided empty slot on wide screens. ──────────────────── */}
       {!loading && actionItems.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 b2b-stagger">
-          {actionItems.map((act) => (
-            <motion.button
-              key={act.id}
-              type="button"
-              onClick={() => onNavigate(act.target)}
-              whileHover={reduce ? undefined : { y: -2 }}
-              whileTap={reduce ? undefined : { scale: 0.98 }}
-              className="group flex items-center gap-3 p-4 rounded-2xl text-left transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
-              style={{
-                background: act.tone === 'warn'
-                  ? 'rgba(245,158,11,0.09)'
-                  : act.tone === 'accent'
-                    ? 'rgba(79,70,229,0.08)'
-                    : 'rgba(14,165,233,0.08)',
-                borderColor: act.tone === 'warn'
-                  ? 'rgba(245,158,11,0.3)'
-                  : act.tone === 'accent'
-                    ? 'rgba(79,70,229,0.28)'
-                    : 'rgba(14,165,233,0.28)',
-              }}
-            >
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                act.tone === 'warn' ? 'bg-amber-100 text-amber-700' : act.tone === 'accent' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700'
-              }`}>
-                {act.tone === 'warn' ? <CreditCard size={15} /> : act.tone === 'accent' ? <BellRing size={15} /> : <Layers size={15} />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-black text-slate-900 truncate">{act.label}</p>
-                <p className="text-2xs font-bold text-slate-600 mt-0.5 tabular-nums truncate">{act.detail}</p>
-              </div>
-              <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
-            </motion.button>
-          ))}
+        <div
+          className="grid grid-cols-1 gap-3 b2b-stagger md:[grid-template-columns:repeat(var(--act-cols),minmax(0,1fr))]"
+          style={{ '--act-cols': Math.min(actionItems.length, 3) } as React.CSSProperties}
+        >
+          {actionItems.map((act) => {
+            // Nada Terrace: tagihan = matahari, penawaran = hutan, batch = jade.
+            // Dulu `grid-template-columns` inline memaksa 2–3 kolom juga di ponsel.
+            const tone = act.tone === 'warn' ? 'dt-tone-sun' : act.tone === 'accent' ? 'dt-tone-forest' : 'dt-tone-jade';
+            const ActIcon = act.tone === 'warn' ? CreditCard : act.tone === 'accent' ? BellRing : Layers;
+            return (
+              <motion.button
+                key={act.id}
+                type="button"
+                onClick={() => onNavigate(act.target)}
+                whileHover={reduce ? undefined : { y: -2 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+                className={`${tone} dt-glow group flex items-center gap-3 p-3.5 rounded-2xl text-left overflow-hidden transition-shadow border bg-white dark:bg-slate-900/70 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60`}
+                style={{ borderColor: 'color-mix(in srgb, var(--dt-ink) 22%, transparent)' }}
+              >
+                <span className={`${tone} dt-tile`}><ActIcon size={17} strokeWidth={2.2} aria-hidden /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50 line-clamp-2">{act.label}</p>
+                  <p className="text-xs font-semibold mt-0.5 dt-num truncate" style={{ color: 'var(--dt-ink)' }}>{act.detail}</p>
+                </div>
+                <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+              </motion.button>
+            );
+          })}
         </div>
       )}
 
@@ -324,7 +314,7 @@ const B2BDashboard: React.FC<Props> = ({
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
           <B2BKpi
-            label={t('Pending Review', 'Menunggu Review')}
+            label={t('Pending Review', 'Menunggu peninjauan')}
             value={pending}
             hint={t('awaiting insurer response', 'menunggu respon penanggung')}
             tone={pending > 0 ? 'warn' : 'default'}
@@ -341,7 +331,7 @@ const B2BDashboard: React.FC<Props> = ({
           />
           <B2BKpi
             label={t('Policies Issued', 'Polis Terbit')}
-            value={accepted + bulkBatches.filter(b => b.status === 'ISSUED').length}
+            value={accepted + issuedBatchCount}
             hint={t('this period', 'periode berjalan')}
             tone="success"
             icon={TrendingUp}
@@ -350,8 +340,11 @@ const B2BDashboard: React.FC<Props> = ({
           <B2BKpi
             label={t('Fleet Units', 'Unit Armada')}
             value={batchTotalUnits}
-            hint={t(`across ${bulkBatches.length} batches`, `di ${bulkBatches.length} batch`)}
-            tone="default"
+            hint={t(
+              `across ${bulkBatches.length} ${bulkBatches.length === 1 ? 'batch' : 'batches'}`,
+              `di ${bulkBatches.length} batch`,
+            )}
+            tone="jade"
             icon={Layers}
             onClick={() => onNavigateBulk?.('batches')}
           />
@@ -370,7 +363,7 @@ const B2BDashboard: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('submissions')}
-                    className="text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+                    className="text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 transition-colors"
                   >
                     {t('View all', 'Lihat semua')} <ArrowRight size={11} />
                   </button>
@@ -389,20 +382,13 @@ const B2BDashboard: React.FC<Props> = ({
         </div>
 
         <div className="space-y-4">
-          {/* Open quotes callout */}
-          <B2BGlass strong className="p-5"
-            style={{
-              background: openQuotes.length > 0
-                ? 'linear-gradient(135deg, rgba(67,56,202,0.08), rgba(5,150,105,0.04))'
-                : undefined,
-              borderColor: openQuotes.length > 0 ? 'rgba(67,56,202,0.25)' : undefined,
-            }}
-          >
+          {/* Open quotes callout — brand-green when active, plain glass when idle. */}
+          <B2BGlass strong className={`p-5 ${openQuotes.length > 0 ? 'dt-quotes-active' : ''}`}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center">
-                  <FileCheck size={13} className="text-indigo-600" strokeWidth={2.5} />
-                </div>
+                <span className="dt-tone-forest dt-tile !w-8 !h-8 !rounded-[10px]">
+                  <FileCheck size={15} strokeWidth={2.3} aria-hidden />
+                </span>
                 <h3 className="text-sm font-black text-slate-900">
                   {t('Open Quotes', 'Penawaran Aktif')}
                 </h3>
@@ -445,7 +431,7 @@ const B2BDashboard: React.FC<Props> = ({
                         <div className="text-xs font-bold text-slate-900 truncate">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
                         <div className="text-2xs text-slate-500 truncate">{fmtDate(q.created_at, lang)}</div>
                       </div>
-                      <span className="text-xs font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
+                      <span className="dt-num text-sm font-bold text-emerald-800 dark:text-emerald-300 flex-shrink-0">
                         {formatIDR(q.premium_amount ?? 0)}
                       </span>
                     </button>
@@ -454,7 +440,7 @@ const B2BDashboard: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('quotes')}
-                  className="w-full text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center justify-center gap-1 py-1 transition-colors"
+                  className="w-full text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center justify-center gap-1 py-1 transition-colors"
                 >
                   {t('Review all quotes', 'Tinjau semua penawaran')} <ArrowRight size={11} />
                 </button>
@@ -471,8 +457,8 @@ const B2BDashboard: React.FC<Props> = ({
               whileTap={reduce ? undefined : { scale: 0.98 }}
               className="w-full text-left p-5 rounded-2xl transition-shadow"
               style={{
-                background: 'linear-gradient(135deg, #062f28 0%, #07563f 60%, #087a58 100%)',
-                boxShadow: '0 12px 32px -16px rgba(5,150,105,0.55)',
+                background: 'var(--dt-band)',
+                boxShadow: '0 16px 32px -18px rgba(11,58,29,0.6)',
               }}
             >
               <div className="flex items-center gap-3 mb-2">
@@ -506,7 +492,7 @@ const B2BDashboard: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => onNavigateBulk?.('batches')}
-                className="text-2xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+                className="text-2xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 transition-colors"
               >
                 {t('View all', 'Lihat semua')} <ArrowRight size={11} />
               </button>

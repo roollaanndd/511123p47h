@@ -2,7 +2,6 @@ import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
 import PortalErrorBoundary from '../../routes/PortalErrorBoundary';
 import type { AppRouteProps } from '../routeHelpers';
-import PromoBanner from '../../../components/PromoBanner';
 import { InstallPrompt } from '../../../components/InstallPrompt';
 
 const CustomerPortal = lazy(() => import('../../../components/customer/CustomerPortal'));
@@ -21,7 +20,6 @@ export const CustomerRoutes: React.FC<AppRouteProps> = ({
   return (
     <>
       <InstallPrompt lang={lang} />
-      <PromoBanner />
       <PortalErrorBoundary onReset={onLogout}>
         <Suspense fallback={<PortalLoader />}>
           <CustomerPortal currentUser={currentUser} onLogout={onLogout} lang={lang} products={products} />

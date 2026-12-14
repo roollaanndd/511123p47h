@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, ChevronDown, Download, Link } from 'lucide-react';
+import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, uploadPolicyDocument,
-  addNotification, addCommission, getAgentProfile, getProductConfig, awardCoins,
+  addNotification, addCommission, awardCoins,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
   type SpPolicyOrder, type SpAdminNotification, type SpPayment, type SpCommission,
 } from '../../services/supabaseService';
 import { submitPolicyToInsurer } from '../../services/insurerApiService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { SecureDocLink } from '../shared/SecureDoc';
+import { SecureDocLink, SecureDocImage } from '../shared/SecureDoc';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast } from '../ui';
@@ -20,12 +20,21 @@ import { AdminEmptyState } from './adminUI';
 import ModuleIcon from '../shared/ModuleIcon';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
+import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
+import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { buildStoredOrderLines } from '../../services/premiumLines';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
 const STATUS_META = Object.fromEntries(
   Object.entries(ORDER_STATUS_META).map(([k, m]) => [k, { label: m.label, color: m.badgeClass, Icon: m.Icon }]),
 ) as Record<SpPolicyOrder['status'], { label: string; color: string; Icon: any }>;
+
+// Status yang tidak dikenal (data lama / status baru dari backend) dulu membuat
+// seluruh halaman crash ("reading 'color'"). Sekarang tampil sebagai label netral.
+const statusMetaFor = (status: string) =>
+  STATUS_META[status as SpPolicyOrder['status']]
+  ?? { label: String(status ?? '—').replace(/_/g, ' ').toLowerCase(), color: 'bg-neutral-100 text-neutral-700', Icon: Circle };
 
 const AI_SCORE_COLOR = (score?: number) => {
   if (!score) return 'text-ds-ink3';
@@ -41,9 +50,15 @@ interface DetailProps {
   onClose: () => void;
   onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => void;
   payment?: SpPayment | null;
+  onPhotoVerification?: (id: string, result: SurveyPhotoVerification) => void;
 }
 
-const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment }) => {
+/** Order yang foto survei-nya ditandai AI dan masih menunggu keputusan. */
+const needsPhotoReview = (o: SpPolicyOrder): boolean =>
+  (o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW')
+  && needsPhotoAttention(o.vehicle_details);
+
+const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment, onPhotoVerification }) => {
   const [notes, setNotes] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -123,23 +138,12 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       policy_document_url: docUrl,
     });
 
-    // Fetch product config for commission & coin rates
-    const productConfig = await getProductConfig(order.product_code);
-    const agentProfile = await getAgentProfile(order.agent_id);
-
-    // Commission: use order's stored rate if set, else product config, else agent default
-    const discountRate = order.discount_rate ?? 0;
-    const baseCommRate = productConfig?.base_commission_rate
-      ?? (agentProfile as any)?.commission_rate
-      ?? 0.10;
-    const effectiveCommRate = Math.max(0, baseCommRate - discountRate);
-    const commissionAmount = Math.round(order.total_premium * effectiveCommRate);
-
-    // Coin reward: use order's stored value if set, else calculate from product config
-    const coinRate = productConfig?.coin_rate ?? 0.05;
-    const coinReward = order.coin_reward && order.coin_reward > 0
-      ? order.coin_reward
-      : Math.floor(order.total_premium * coinRate / 1000);
+    // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
+    // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
+    // Tidak dihitung ulang di sini dan tidak ada tarif koin per produk.
+    const discountRate = Number(order.discount_rate ?? 0);
+    const commissionAmount = Math.max(0, Math.round(Number(order.commission_amount ?? 0)));
+    const coinReward = Math.max(0, Math.floor(Number(order.coin_reward ?? 0)));
 
     // FIX 2026-10-26 (cross-app audit #4): this used to hardcode
     // product_type: 'CAR' regardless of the order's real product, corrupting
@@ -153,7 +157,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       : order.coverage_type === 'LIFE' ? 'LIFE'
       : (order.vehicle_type ?? 'CAR');
 
-    await addCommission({
+    if (commissionAmount > 0) await addCommission({
       agent_id: order.agent_id,
       client_name: order.client_name,
       product_type: commissionProductType,
@@ -182,11 +186,11 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       type: 'SYSTEM',
       title: `Polis ${policyNumber} Telah Diterbitkan!`,
       body: `Order ${order.order_number} untuk ${order.client_name} telah disetujui dan polis dapat diunduh.`,
-      metadata: { link: 'quotes', order_id: order.id, policy_document_url: docUrl },
+      metadata: { link: `policy:order:${order.id}`, order_id: order.id, policy_document_url: docUrl },
     });
 
     // Notify agent — commission + coins earned
-    await addNotification({
+    if (commissionAmount > 0 || coinReward > 0) await addNotification({
       agent_id: order.agent_id,
       type: 'COMMISSION_EARNED',
       title: `Komisi & Koin Diperoleh!`,
@@ -209,7 +213,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     setTimeout(() => onClose(), 3000);
   };
 
-  const statusMeta = STATUS_META[order.status];
+  const statusMeta = statusMetaFor(order.status);
 
   return (
     <DetailDrawer
@@ -336,9 +340,10 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             {order.vehicle_image_url && (
               <div>
                 <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Foto Kendaraan</p>
-                <img
-                  src={order.vehicle_image_url}
-                  alt="Vehicle"
+                {/* Bucket order-documents privat: muat lewat signed URL. */}
+                <SecureDocImage
+                  url={order.vehicle_image_url}
+                  alt="Foto kendaraan"
                   className="rounded-2xl w-full object-cover max-h-40 border border-ds-border"
                 />
               </div>
@@ -363,6 +368,15 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             </div>
           </div>
 
+          {/* Verifikasi AI foto survei — rujukan untuk underwriter, bukan keputusan */}
+          {order.vehicle_type !== 'MOTORCYCLE' && order.order_number && (
+            <SurveyPhotoVerificationPanel
+              orderNumber={order.order_number}
+              vehicleDetails={order.vehicle_details}
+              onUpdated={(r) => onPhotoVerification?.(order.id, r)}
+            />
+          )}
+
           {/* Premium breakdown */}
           <div>
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Rincian Premi</p>
@@ -371,16 +385,26 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 ['Jenis Pertanggungan', order.coverage_type],
                 ['Harga Pertanggungan', formatIDR(order.sum_insured)],
                 ['OJK Rate', order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-                ['Premi Dasar', formatIDR(order.base_premium)],
-                ['Premi Add-on', formatIDR(order.addon_premium)],
-                ['Biaya Admin', formatIDR(order.admin_fee)],
-                ['Bea Materai', formatIDR(order.stamp_duty)],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between text-xs">
                   <span className="text-ds-ink3 font-medium">{k}</span>
                   <span className="font-bold">{val}</span>
                 </div>
               ))}
+              {/* v2.27.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
+              <div className="border-t border-ds-border pt-2 space-y-2">
+                {buildStoredOrderLines(order).lines.map((line) => (
+                  <div key={line.key} className="flex justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-ds-ink3 font-medium">{line.label}</span>
+                      {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                    </div>
+                    <span className={`shrink-0 font-bold ${line.amount < 0 ? 'text-ds-green' : ''}`}>
+                      {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="border-t border-ds-border pt-2 flex justify-between">
                 <span className="text-xs font-black uppercase tracking-widest text-ds-ink2">Total Premi</span>
                 <span className="font-black text-ds-green">{formatIDR(order.total_premium)}</span>
@@ -504,10 +528,20 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
     setSelected(prev => prev && prev.id === id ? { ...prev, status, ...extras } : prev);
   };
 
-  const FILTERS = ['ALL', 'PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'];
+  const FILTERS = ['ALL', 'PENDING', 'PHOTO_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'];
+
+  const handlePhotoVerification = (id: string, result: SurveyPhotoVerification) => {
+    const patch = (o: SpPolicyOrder) => o.id === id
+      ? { ...o, vehicle_details: { ...(o.vehicle_details ?? {}), photo_verification: result } }
+      : o;
+    setOrders(prev => prev.map(patch));
+    setSelected(prev => (prev ? patch(prev) : prev));
+  };
 
   const visible = orders.filter(o => {
-    if (filter === 'PENDING') {
+    if (filter === 'PHOTO_REVIEW') {
+      if (!needsPhotoReview(o)) return false;
+    } else if (filter === 'PENDING') {
       if (o.status !== 'SUBMITTED' && o.status !== 'UNDER_REVIEW') return false;
     } else if (filter !== 'ALL' && o.status !== filter) return false;
     const q = search.toLowerCase();
@@ -526,7 +560,9 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   FILTERS.slice(1).forEach(f => {
     counts[f] = f === 'PENDING'
       ? orders.filter(o => o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW').length
-      : orders.filter(o => o.status === f).length;
+      : f === 'PHOTO_REVIEW'
+        ? orders.filter(needsPhotoReview).length
+        : orders.filter(o => o.status === f).length;
   });
 
   return (
@@ -607,7 +643,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                 filter === f ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-ds-border bg-ds-card2 hover:border-ds-border'
               }`}
             >
-              <p className={`text-2xl font-black ${counts[f] > 0 && f === 'SUBMITTED' ? 'text-amber-800 dark:text-amber-400' : 'text-ds-ink'}`}>{counts[f]}</p>
+              <p className={`text-2xl font-black ${counts[f] > 0 && (f === 'SUBMITTED' || f === 'PHOTO_REVIEW') ? 'text-amber-800 dark:text-amber-400' : 'text-ds-ink'}`}>{counts[f]}</p>
               <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">{filterLabel(f)}</p>
             </div>
           );
@@ -639,7 +675,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       ) : (
         <div className="space-y-3">
           {visible.map(order => {
-            const m = STATUS_META[order.status];
+            const m = statusMetaFor(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
               <div
@@ -671,6 +707,13 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                         </span>
                       )}
                       {(() => {
+                        const pv = readSurveyPhotoVerification(order.vehicle_details);
+                        if (!pv) return null;
+                        if (pv.status === 'LOLOS') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos · {pv.score}</span>;
+                        if (pv.status === 'DITOLAK') return <span className="text-2xs font-black text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">Foto ditolak · {pv.score}</span>;
+                        return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto belum dapat dinilai</span>;
+                      })()}
+                      {(() => {
                         const pmt = payments[order.id];
                         if (pmt?.status === 'PAID') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">✓ Lunas</span>;
                         if (pmt?.status === 'PENDING') return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Invoice Aktif</span>;
@@ -696,6 +739,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
           onClose={() => setSelected(null)}
           onStatusChange={handleStatusChange}
           payment={payments[selected.id] ?? null}
+          onPhotoVerification={handlePhotoVerification}
         />
       )}
     </div>

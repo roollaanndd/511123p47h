@@ -17,7 +17,7 @@ export type SurePathGlyph =
 const GLYPH_BY_ID: Record<string, SurePathGlyph> = {
   home: 'home', dashboard: 'home', policy: 'document', quotes: 'quote',
   profile: 'people', notifications: 'bell', clients: 'people', users: 'people',
-  agents: 'network', insurers: 'bank', b2b: 'network', user_mgmt: 'people',
+  agents: 'network', insurers: 'bank', b2b: 'network', user_mgmt: 'people', account_deletions: 'people',
   claims: 'shield', claims_admin: 'shield', approvals: 'shield', payments: 'payment',
   withdraw: 'withdraw', withdrawals: 'withdraw', transactions: 'payment',
   activity_log: 'analytics', commission: 'wallet', commission_ledger: 'wallet',
@@ -27,8 +27,9 @@ const GLYPH_BY_ID: Record<string, SurePathGlyph> = {
   website_editor: 'library', tier_promo: 'trophy', pathy: 'pathy', ai_admin: 'pathy',
   ai_finance: 'pathy', pathy_logs: 'document', ops_console: 'analytics',
   security: 'shield', settings: 'gear', system: 'gear', product: 'box',
-  car_protection: 'car', travel_safe: 'travel', personal_safety: 'shield',
+  car_protection: 'car', moto_protection: 'car', travel_safe: 'travel', personal_safety: 'shield',
   item_shield: 'shield', family_health: 'health',
+  wallet: 'wallet', renewals: 'renewal', network: 'network', leaderboard: 'trophy', wa_crm: 'pathy',
 };
 
 type Props = {

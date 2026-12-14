@@ -1,13 +1,21 @@
-// B2BDocuments — pusat dokumen klien B2B dengan URL bertanda tangan (5 menit),
-// validasi protokol tautan (safeExternalUrl), dan dukungan dark mode.
+// B2BDocuments — pusat dokumen klien B2B. URL bertanda tangan (berlaku 5 menit)
+// diminta saat dokumen dibuka, bukan saat layar dimuat, sehingga tautan tidak
+// pernah sudah mati ketika dipilih. Validasi protokol tautan (safeExternalUrl).
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileText, Download, FolderOpen, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
+import { FileText, Download, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
 import { Language } from '../../types';
-import { getMyB2BBatchesWithDocuments, type SpB2BBatchWithSignedUrl } from '../../services/b2bBulk';
+import {
+  getMyB2BBatchesWithDocuments, getMyB2BMasterPolicyUrl, b2bFriendlyError,
+  type SpB2BBatchWithSignedUrl,
+} from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
-import { B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, B2BCardGridSkeleton, type B2BPillTone } from './dashboard/ui';
+import {
+  B2BGlass, B2BPill, B2BSectionHeader, B2BSearchInput, B2BCardGridSkeleton, B2BButton, B2BLoadErrorState,
+  useB2BToast, type B2BPillTone, humanizeStatus,
+} from './dashboard/ui';
+import { EmptyState } from '../ui/EmptyState';
 
 interface Props { lang: Language }
 
@@ -34,25 +42,61 @@ const fmtDate = (iso: string | null | undefined, lang: Language) =>
     day: '2-digit', month: 'short', year: 'numeric',
   }) : '—';
 
+/** Dokumen polis induk tersedia bila batch terbit dan path penyimpanannya ada (bukan URL lama). */
+const hasStoredDocument = (b: SpB2BBatchWithSignedUrl) =>
+  b.status === 'ISSUED' && !!b.master_policy_document_url && !b.master_policy_document_url.startsWith('http');
+
 const B2BDocuments: React.FC<Props> = ({ lang }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
+  const toast = useB2BToast();
   const [batches, setBatches] = useState<SpB2BBatchWithSignedUrl[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [onlyIssued, setOnlyIssued] = useState(true);
 
   const load = async () => {
     setLoading(true);
-    const data = await getMyB2BBatchesWithDocuments();
-    setBatches(data);
-    setLoading(false);
+    setLoadError('');
+    try {
+      const data = await getMyB2BBatchesWithDocuments();
+      setBatches(data);
+    } catch (err) {
+      setLoadError(b2bFriendlyError(err, lang === Language.EN));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { void load(); }, []);
 
+  // Tandatangani saat dibuka: jendela dibuka dulu secara sinkron (agar tidak
+  // diblokir pemblokir pop-up), lalu diarahkan ke URL segar dari server.
+  const openDocument = async (b: SpB2BBatchWithSignedUrl) => {
+    if (openingId) return;
+    setOpeningId(b.id);
+    const win = window.open('', '_blank');
+    try {
+      const url = safeExternalUrl(await getMyB2BMasterPolicyUrl(b.id));
+      if (!url) throw new Error('Dokumen belum tersedia.');
+      if (win) {
+        win.opener = null;
+        win.location.href = url;
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      win?.close();
+      toast.error(b2bFriendlyError(err, lang === Language.EN));
+    } finally {
+      setOpeningId(null);
+    }
+  };
+
   const filtered = useMemo(() => {
     let rows = batches;
-    if (onlyIssued) rows = rows.filter(b => b.status === 'ISSUED' && !!safeExternalUrl(b.master_policy_signed_url));
+    if (onlyIssued) rows = rows.filter(hasStoredDocument);
     const q = query.trim().toLowerCase();
     if (q) {
       rows = rows.filter(b =>
@@ -64,7 +108,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
     return rows;
   }, [batches, query, onlyIssued]);
 
-  const availableCount = batches.filter(b => b.status === 'ISSUED' && !!safeExternalUrl(b.master_policy_signed_url)).length;
+  const availableCount = batches.filter(hasStoredDocument).length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
@@ -81,10 +125,10 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
               onClick={load}
               disabled={loading}
               aria-label={t('Reload', 'Muat ulang')}
-              className="inline-flex items-center gap-1.5 text-2xs font-bold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+              className="inline-flex items-center gap-1.5 text-2xs font-bold text-emerald-600 hover:text-emerald-800 disabled:opacity-50 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-              {t('Refresh Signed Links', 'Perbarui Tautan')}
+              {t('Reload', 'Muat ulang')}
             </button>
           }
         />
@@ -101,7 +145,7 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
               type="checkbox"
               checked={onlyIssued}
               onChange={e => setOnlyIssued(e.target.checked)}
-              className="accent-indigo-600"
+              className="accent-emerald-600"
             />
             {t('Issued only', 'Hanya yang terbit')}
           </label>
@@ -110,24 +154,32 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
 
       {loading && batches.length === 0 ? (
         <B2BCardGridSkeleton count={4} />
+      ) : loadError && batches.length === 0 ? (
+        <B2BGlass className="p-6">
+          <B2BLoadErrorState
+            title={t('Documents could not be loaded', 'Dokumen belum bisa dimuat')}
+            message={loadError}
+            retryLabel={t('Try again', 'Coba lagi')}
+            retrying={loading}
+            onRetry={() => void load()}
+          />
+        </B2BGlass>
       ) : filtered.length === 0 ? (
-        <B2BGlass className="p-14 text-center">
-          <FolderOpen size={32} className="mx-auto text-slate-400 mb-3" />
-          <p className="text-sm text-slate-500">
-            {batches.length === 0
+        <B2BGlass className="p-6">
+          <EmptyState
+            title={batches.length === 0
               ? t('No batches yet.', 'Belum ada batch.')
               : onlyIssued && availableCount === 0
                 ? t('No issued master policies yet.', 'Belum ada polis induk yang terbit.')
                 : t('No documents match this filter.', 'Tidak ada dokumen sesuai filter.')}
-          </p>
+          />
         </B2BGlass>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 b2b-stagger">
           {filtered.map((b) => {
-            const label = STATUS_LABEL[b.status] ?? { id: b.status, en: b.status };
+            const label = STATUS_LABEL[b.status] ?? { id: humanizeStatus(b.status), en: humanizeStatus(b.status) };
             const tone = STATUS_TONE[b.status] ?? 'neutral';
-            const safeUrl = safeExternalUrl(b.master_policy_signed_url);
-            const canDownload = b.status === 'ISSUED' && !!safeUrl;
+            const canDownload = hasStoredDocument(b);
             const expired = !!b.master_policy_document_url && b.master_policy_document_url.startsWith('http');
             return (
               <B2BGlass key={b.id} className="p-5 flex flex-col gap-3">
@@ -146,8 +198,8 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                       {t('Items', 'Unit')}: {b.item_count} · {formatIDR(b.total_amount ?? 0)}
                     </p>
                   </div>
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.10)' }}>
-                    <FileText size={16} className="text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(24,112,56,0.10)' }}>
+                    <FileText size={16} className="text-emerald-600" />
                   </div>
                 </div>
 
@@ -171,16 +223,17 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
                       {b.issued_at && ` · ${fmtDate(b.issued_at, lang)}`}
                     </p>
                   </div>
-                  {canDownload && safeUrl ? (
-                    <a
-                      href={safeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-black uppercase tracking-widest text-white transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97]"
-                      style={{ background: 'linear-gradient(115deg, #4338ca 0%, #4f46e5 100%)' }}
+                  {canDownload ? (
+                    <B2BButton
+                      variant="primary"
+                      icon={Download}
+                      loading={openingId === b.id}
+                      disabled={!!openingId && openingId !== b.id}
+                      onClick={() => void openDocument(b)}
+                      className="flex-shrink-0 whitespace-nowrap"
                     >
-                      <Download size={12} /> {t('Download', 'Unduh')}
-                    </a>
+                      {t('Download', 'Unduh')}
+                    </B2BButton>
                   ) : expired ? (
                     <span className="flex-shrink-0 inline-flex items-center gap-1 text-2xs font-bold text-amber-700" title={t('Legacy URL; please re-request from SurePath.', 'URL lama; hubungi SurePath untuk terbitkan ulang.')}>
                       <AlertTriangle size={12} /> {t('Legacy', 'Lama')}
@@ -195,8 +248,8 @@ const B2BDocuments: React.FC<Props> = ({ lang }) => {
 
       <p className="text-2xs text-slate-500 leading-relaxed text-center">
         {t(
-          'Download links are encrypted, signed URLs valid for 5 minutes. Click "Refresh Signed Links" to renew them.',
-          'Tautan unduh adalah URL terenkripsi bertanda tangan yang berlaku 5 menit. Klik "Perbarui Tautan" untuk memperbarui.',
+          'Each download opens a fresh secure link that is valid for 5 minutes.',
+          'Setiap kali Anda memilih Unduh, kami membuat tautan aman baru yang berlaku 5 menit.',
         )}
       </p>
     </div>

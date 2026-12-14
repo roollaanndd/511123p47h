@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { AmbientBgVideo } from './site/siteKit';
 
 // Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
 // [allRisk%, tlo%]
@@ -47,7 +48,8 @@ interface Props {
   onBack: () => void;
 }
 
-const GREEN = 'hsl(119,99%,46%)';
+// Hijau daun logo (hex agar sufiks alpha `${GREEN}22` valid; dulu hsl() → CSS tidak valid).
+const GREEN = '#8DC63F';
 const BG = 'rgba(6,9,18,0.86)';
 const CARD_BG = 'rgba(255,255,255,0.06)';
 const CARD_BORDER = 'rgba(255,255,255,0.10)';
@@ -149,22 +151,20 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
   const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg4.mp4" type="video/mp4" />
-      </video>
-      {/* SurePath badge — covers Gemini watermark */}
-      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 7, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
-        <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" style={{ height: 13, width: 'auto', objectFit: 'contain' }}
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      {/* Fixed looping video background — zIndex: 0 above body, behind overlay & content */}
+      <AmbientBgVideo src="/bg4.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: BG, pointerEvents: 'none', zIndex: 1 }} />
+      {/* SurePath badge — crisp transparent emblem */}
+      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
+        <img loading="lazy" src="/logo.png" alt="SurePath" style={{ height: 14, width: 'auto', objectFit: 'contain' }}
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         <span style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '-0.01em', color: '#fff' }}>
-          Sure<span style={{ color: 'hsl(119 99% 46%)' }}>Path</span>
+          Sure<span style={{ color: GREEN }}>Path</span>
         </span>
       </div>
       {/* Top bar */}
-      <div style={{ maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
+      <div style={{ position: 'relative', zIndex: 10, maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
         <button
           onClick={onBack}
           style={{
@@ -186,8 +186,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               </h1>
               <span style={{
                 display: 'inline-block', marginTop: 6,
-                background: 'rgba(57,255,20,0.12)', color: GREEN,
-                border: `1px solid rgba(57,255,20,0.3)`,
+                background: 'rgba(141,198,63,0.14)', color: GREEN,
+                border: `1px solid rgba(141,198,63,0.3)`,
                 borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600, letterSpacing: 0.3,
               }}>
                 {t('Tarif Resmi OJK', 'Official OJK Rates')}
@@ -242,8 +242,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     style={{
                       display: 'flex', alignItems: 'flex-start', gap: 12,
                       padding: '12px 14px', borderRadius: 8, cursor: 'pointer',
-                      background: wilayah === opt.key ? 'rgba(57,255,20,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${wilayah === opt.key ? 'rgba(57,255,20,0.4)' : CARD_BORDER}`,
+                      background: wilayah === opt.key ? 'rgba(141,198,63,0.08)' : 'rgba(255,255,255,0.03)',
+                      border: `1px solid ${wilayah === opt.key ? 'rgba(141,198,63,0.4)' : CARD_BORDER}`,
                       transition: 'all 0.15s',
                     }}
                   >
@@ -269,7 +269,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               <label style={{ display: 'block', fontWeight: 600, marginBottom: 12, fontSize: 15 }}>
                 {t('Jenis Perlindungan', 'Coverage Type')}
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {([
                   {
                     key: 'allRisk' as Coverage,
@@ -291,8 +291,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     style={{
                       display: 'flex', flexDirection: 'column', gap: 8,
                       padding: '14px 14px', borderRadius: 10, cursor: 'pointer',
-                      background: coverage === opt.key ? 'rgba(57,255,20,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${coverage === opt.key ? 'rgba(57,255,20,0.4)' : CARD_BORDER}`,
+                      background: coverage === opt.key ? 'rgba(141,198,63,0.08)' : 'rgba(255,255,255,0.03)',
+                      border: `1px solid ${coverage === opt.key ? 'rgba(141,198,63,0.4)' : CARD_BORDER}`,
                       transition: 'all 0.15s',
                     }}
                   >
@@ -343,8 +343,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
             {/* Premium Result Card */}
             <div style={{
               ...cardStyle,
-              background: 'rgba(57,255,20,0.07)',
-              border: '1px solid rgba(57,255,20,0.25)',
+              background: 'rgba(141,198,63,0.07)',
+              border: '1px solid rgba(141,198,63,0.25)',
               textAlign: 'center', padding: '28px 24px',
             }}>
               <p style={{ margin: '0 0 4px', fontSize: 13, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 0.8 }}>

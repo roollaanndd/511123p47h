@@ -34,12 +34,30 @@ Origin yang diizinkan:
 | `update_my_profile` | Update field aman (name, phone, address, foto, KTP doc) |
 | `list_my_clients` | Klien milik agent sendiri |
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
-| `get_leaderboard` | Top 10 agent bulan ini |
-| `redeem_coins` | Tukar koin (cek saldo server-side) |
-| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien |
+| `get_leaderboard` | Top 10 agent bulan ini. v2.28.1: hanya AGENT dan admin (403 untuk peran lain) |
+| `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
+| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
+
+### Hapus akun mandiri (v2.28.0 — `actions/accountDeletion.ts`)
+
+Syarat toko aplikasi: nasabah dan mitra bisa menghapus akun dari dalam app, dan dari halaman web `/hapus-akun`.
+
+| Action | Siapa | Fungsi |
+|---|---|---|
+| `request_account_deletion` | pengguna sendiri, hanya CUSTOMER / AGENT | `confirm` harus `HAPUS`; `reason` (opsional, ≤500), `source` APP/WEB. Membuat satu baris PENDING di `sp_account_deletion_requests` (idempoten), mengisi `sp_users.deletion_requested_at`, dan memblokir login akun auth. Peran lain → 403 `ACCOUNT_DELETION_NOT_SELF_SERVICE`. Rate limit 5/jam. |
+| `admin_list_deletion_requests` | admin inti (MASTER_ADMIN / ADMIN) | `status` PENDING / COMPLETED / REJECTED. Menyertakan nama/email/telepon, saldo dompet dan jumlah penarikan terbuka (untuk mitra). |
+| `admin_process_deletion_request` | admin inti | `decision` APPROVE / REJECT, `note` wajib untuk REJECT. APPROVE: mitra dengan saldo > 0 (409 `ACCOUNT_DELETION_WALLET_BALANCE`) atau penarikan terbuka (409 `ACCOUNT_DELETION_OPEN_WITHDRAWAL`) ditolak; selain itu berkas pribadi dihapus lebih dulu (v2.30.2, `actions/accountFilePurge.ts`: folder `{userId}/` di bucket `agent-profiles`, `agent-docs`, `kyc-documents`, plus objek R2 dan baris `sp_documents` untuk entitas `agent` milik pengguna), lalu kolom pengenal di `sp_users` dianonimkan dan akun auth dihapus. Bila penghapusan berkas gagal → 502 `ACCOUNT_DELETION_FILES_FAILED`, tidak ada yang diubah, permintaan tetap PENDING dan aman diulang. Dokumen order, polis dan klaim tidak dihapus (catatan transaksi). Baris `sp_users` TIDAK dihapus (dompet, penarikan, polis, klaim dan komisi mengacu ke id-nya). REJECT: blokir login dicabut, `deletion_requested_at` dikosongkan. |
+
+Gerbang di `index.ts`: pengguna dengan `deletion_requested_at` terisi ditolak untuk semua action non-publik (403 `ACCOUNT_DELETION_PENDING`). Gerbang ini baru bekerja setelah migrasi `20261217_account_deletion_requests.sql` diterapkan.
+
+### B2B single-submission (v2.9.31 — `actions/misc.ts`)
+| Action | Fungsi |
+|---|---|
+| `b2b_create_submission` | B2B_CLIENT (atau admin) submit pengajuan tunggal (FLEET_MV / BONDING / GROUP_HEALTH). `client_id` dipaksa = pemanggil terverifikasi, `status` dipaksa = `SUBMITTED`. `submission_data` adalah JSONB bebas untuk field produk + `preferred_insurer_ids`. Rate-limit 20/jam/klien. Validasi: product_type di whitelist, company_name ≤ 240 chars, submission_data ≤ 64 KiB, preferred_insurer_ids = array UUID (maks 5) yang harus merujuk ke baris `sp_insurers.is_active=true`. Mengganti insert langsung dari browser di `services/website.ts:createB2BSubmission` (audit 2026-12-09). |
+| `b2b_update_draft_submission` | Patch draft milik sendiri selama `status === 'SUBMITTED'` (mendukung backtrack wizard). Admin bypass ownership check untuk recovery. Begitu status pindah ke `REVIEWING`/`QUOTED`/`ACCEPTED`/`REJECTED` → 409. Field patch: `company_name`, `pic_name`, `pic_phone`, `pic_email`, `submission_data` (validasi preferred_insurer_ids sama dengan di atas). |
 
 ### B2B Bulk Fleet TLO (v2.7.51 — `actions/b2bBulk.ts`)
 | Action | Fungsi |
@@ -55,11 +73,36 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 ### E-Quotation (v1.51.0 — runtime kanonik: edge function `quotations-gateway`)
 | Action | Fungsi |
 |---|---|
-| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate) |
+| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate). v2.28.1: rekening pembayaran di payload dipaksa ke rekening resmi SurePath (atau placeholder DOKU) untuk semua peran selain admin keuangan |
 | `get_public_quotation` (public) | Muat halaman `/q/{code}`; status jadi `EXPIRED` bila `valid_until` ATAU `link_expires_at` lewat |
 | `confirm_public_quotation` (public) | Konfirmasi intent nasabah; 410 bila link kedaluwarsa |
 
 > Client (`services/quotationService.ts`) memanggil **`quotations-gateway` DULU** untuk 3 action ini — data-gateway hanya fallback jaringan, karena bundle data-gateway production dideploy manual dan bisa tertinggal. Jaga `data-gateway/actions/quotations.ts` tetap sinkron dengan `quotations-gateway/index.ts`.
+
+### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit per email.
+
+| Action | Keterangan |
+|---|---|
+| `insurer_request_login_code` | `{email}`. Bila email = `pic_email`/`admin_email` insurer aktif, atau (sejak v2.18.6) email akun INSURANCE_ADMIN aktif yang tertaut lewat `app_metadata.insurer_id`, kirim kode 6 digit (berlaku 10 menit) ke email itu. Kode disimpan sebagai `sha256(salt:code)` di `sp_insurer_login_codes`, kode lama untuk email yang sama dibatalkan. Respons **selalu** `{sent:true}` dengan waktu minimum 1,2 dtk, jadi tidak membocorkan email mana yang terdaftar. Limit 5 permintaan/jam/email. |
+| `insurer_verify_login_code` | `{email, code}`. Maks 5 percobaan per kode, lalu kode terkunci. Kode dipakai secara atomik (`consumed_at is null`). Cek ulang insurer masih aktif dan email masih terdaftar, lalu terbitkan sesi 7 hari di `sp_insurer_auth_tokens` (hanya `token_hash`). Respons `{token, insurer_name, expires_at}`. Limit 20/jam/email. |
+
+Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diterapkan, `RESEND_KEY` ada di secret gateway, dan `pic_email`/`admin_email` insurer terisi.
+
+### Email CRM (v2.11.0 — `actions/emailCrm.ts`, admin inti saja: MASTER_ADMIN/ADMIN)
+
+| Action | Params → hasil |
+|---|---|
+| `admin_email_overview` | — → katalog template (digabung override), statistik 30 hari, kuota hari ini, segmen. |
+| `admin_email_save_template` | `{key, override}` — teks dan/atau `enabled` (diabaikan untuk template terkunci). Disimpan di `sp_website_config['email_crm_config']`. |
+| `admin_email_reset_template` | `{key}` — kembali ke teks bawaan (status aktif dipertahankan). |
+| `admin_email_set_global` | `{paused?, dailyCap?}` — jeda semua email non-keamanan; batas harian 1–3000. |
+| `admin_email_preview` | `{key, override?}` → `{subject, html, text}` (data contoh). |
+| `admin_email_send_test` | `{key, to?, override?}` — kirim draf ke alamat (bawaan: email admin), awalan `[Uji]`. Limit 10/jam. |
+| `admin_email_log` | `{status?, template_key?, campaign?, before?, limit?}` dari `sp_email_log`. |
+| `admin_email_audiences` | — → jumlah penerima per segmen + sisa kuota hari ini. |
+| `admin_email_send_campaign` | `{segment, name, subject, heading, intro, body[], ctaLabel?, ctaUrl?, note?, dryRun? , confirm, offset?}`. Penerima dihitung server; ditolak seluruhnya bila melebihi sisa kuota; dikirim per batch 20 (klien mengulang dengan `nextOffset`). `ctaUrl` wajib https myinsurepath.com. |
 
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
@@ -108,9 +151,14 @@ menyentuh kredensialnya bukan pekerjaan mereka.
 
 | Action | Peran | Keterangan |
 |---|---|---|
-| `admin_create_mitra` | ADMIN, MASTER_ADMIN | Buat pengguna auth **dan** profil `sp_users` dengan id yang sama. `mode: 'invite'` (bawaan) mengirim email undangan; `mode: 'temp'` (MASTER_ADMIN saja) mengembalikan kata sandi sementara. Role dipaksa `AGENT`; nilai bawaan sama dengan cabang AGENT di `ensure_profile`. Gagal menulis profil → pengguna auth dihapus kembali. |
-| `admin_create_internal_user` (v2.7.58) | ADMIN, MASTER_ADMIN | Buat pengguna internal (ADMIN/FINANCE/FINANCE_MANAGER/FINANCE_DIRECTOR/OPERATOR/INSURANCE_ADMIN/MASTER_ADMIN). Dua mode seperti `admin_create_mitra`: `invite` dan `password` (MASTER_ADMIN only, kata sandi dikembalikan sekali). Role MASTER_ADMIN/ADMIN hanya bisa dibuat oleh MASTER_ADMIN (anti-privilege-escalation). `verified = true` otomatis. |
-| `admin_send_mitra_reset` | ADMIN, MASTER_ADMIN | Dorong email setel ulang kata sandi lewat `POST /auth/v1/recover` (`redirect_to=…?reset=1`, dibaca `AuthGate`). MASTER_ADMIN juga menerima `recovery_link` sebagai cadangan bila email tidak sampai. Target harus `role = 'AGENT'`. |
+| `admin_create_mitra` | ADMIN, MASTER_ADMIN | Buat pengguna auth **dan** profil `sp_users` dengan id yang sama. `mode: 'invite'` (bawaan) mengirim email undangan (sejak v2.18.6 lewat Resend, template `account-invite`, bukan `inviteUserByEmail`); `mode: 'temp'` (MASTER_ADMIN saja) mengembalikan kata sandi sementara. Role dipaksa `AGENT`; nilai bawaan sama dengan cabang AGENT di `ensure_profile`. Gagal menulis profil → pengguna auth dihapus kembali. |
+| `admin_create_internal_user` (v2.7.58) | ADMIN, MASTER_ADMIN | Buat pengguna internal (ADMIN/FINANCE/FINANCE_MANAGER/FINANCE_DIRECTOR/OPERATOR/INSURANCE_ADMIN/MASTER_ADMIN). Dua mode seperti `admin_create_mitra`: `invite` dan `password` (MASTER_ADMIN only, kata sandi dikembalikan sekali). Role MASTER_ADMIN/ADMIN hanya bisa dibuat oleh MASTER_ADMIN (anti-privilege-escalation). `verified = true` otomatis. Sejak v2.18.3 INSURANCE_ADMIN selalu menerima email sambutan `welcome-insurance-admin` lewat Resend (tautan atur kata sandi; kata sandi manual tidak pernah ikut), dan respons memuat `welcome_email` (`sent`/`failed`/`no_auth_user`/`unavailable`/`not_applicable`). Sejak v2.18.6 INSURANCE_ADMIN menerima `insurer_id` (ditautkan lewat `app_metadata`, Insurer App menerima email akun ini) dan peran lain di mode `invite` menerima `account-invite`. |
+| `admin_send_mitra_reset` | ADMIN, MASTER_ADMIN | Sejak v2.18.3: buat SATU tautan pemulihan (`auth.admin.generateLink`, `redirectTo …?reset=1`) dan kirim lewat Resend (template `password-reset`); `/auth/v1/recover` hanya jalur cadangan. MASTER_ADMIN juga menerima `recovery_link` yang sama. Target: `AGENT` atau INSURANCE_ADMIN/OPERATOR/FINANCE/FINANCE_MANAGER/FINANCE_DIRECTOR (bukan ADMIN/MASTER_ADMIN). 409 `NO_AUTH_USER` bila tidak ada akun login; 502 bila email gagal (non-MASTER_ADMIN). |
+| `request_email_login_link` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms). Membuat magic-link lewat `auth.admin.generateLink` lalu mengirimnya lewat Resend (`login-magic-link`); tautan tidak pernah dikembalikan ke pemanggil. Batas 10/jam per IP, 5/jam per email. v2.18.5. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
+| `request_password_reset` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms) tanpa membocorkan apakah email terdaftar. Tautan dikirim lewat Resend (`password-reset`), tidak pernah dikembalikan. Batas 10/jam per IP, 3/jam per hash email. v2.18.3. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
+| `register_with_email` | **publik** | `{ email, password, data }` → selalu `{ sent: true }` (min. 900 ms). Membuat akun lewat `auth.admin.generateLink({type:'signup'})` dan mengirim `signup-verify` lewat Resend; email yang sudah terkonfirmasi menerima `login-magic-link`. `data` dibatasi: peran hanya CUSTOMER/AGENT, kolom name/phone/ktp/address/referral_code dipotong. Batas 10/jam per IP, 3/jam per hash email. v2.18.6. v2.22.0: email membawa kode cadangan (`kode`) untuk `verifyOtp` type `signup`. |
+| `resend_signup_verification` | **publik** | `{ email, role? }` → selalu `{ sent: true }`. `generateLink` signup TANPA kata sandi, jadi hanya akun yang menunggu verifikasi yang menerima surat (tidak membuat akun). v2.18.6. v2.22.0: email membawa kode cadangan (`kode`) untuk `verifyOtp` type `signup`. |
+| `admin_link_insurance_admin` | ADMIN, MASTER_ADMIN | `{ user_id, insurer_id \| null }` — tautkan akun INSURANCE_ADMIN ke insurer (`app_metadata.insurer_id`, juga `sp_users.company_name`) supaya bisa masuk Insurer App dengan kode email. `null` melepas tautan. v2.18.6. |
 | `admin_set_mitra_temp_password` | MASTER_ADMIN | Setel kata sandi sementara, dikembalikan **sekali** di respons. Menyetel `user_metadata.must_change_password`, yang memaksa layar ganti sandi di login berikutnya. Target harus `role = 'AGENT'`. |
 
 ### Kredit manual komisi & koin — four-eyes (v2.7.58)
@@ -144,6 +192,41 @@ pengguna auth, jadi mitranya tampil di CMS tapi tidak pernah bisa masuk. Ia
 dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 `admin_create_mitra`.
 
+### Pendapatan per asuransi untuk finance (v2.20.0 — `actions/financeRevenue.ts`)
+
+Aksi baca untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,
+FINANCE_DIRECTOR (`caller.isFinanceAdmin`); mengubah tarif hanya MASTER_ADMIN
+dan ADMIN (`caller.isCoreAdmin`, v2.22.1), dari Admin › Asuransi. Angka ini tidak pernah dikirim ke
+app agen, nasabah, atau B2B.
+
+| Action | Keterangan |
+|---|---|
+| `admin_list_insurer_finance_terms` | `{ insurers, terms }` dari `sp_insurer_finance_terms`. |
+| `admin_upsert_insurer_finance_terms` | `insurer_id`, `product_type` (bawaan `ALL`), `ojk_commission_pct` dan `additional_income_pct` (0–100), `effective_from` (bawaan hari ini WIB), `notes`. Upsert per (asuransi, jenis produk, tanggal berlaku); tercatat `FINANCE_TERMS_UPDATED`. |
+| `admin_policy_revenue_report` | `from`, `to` (YYYY-MM-DD WIB, maks. 366 hari), `insurer_id` opsional. Order + snapshot `sp_policy_revenue` (null bila belum tercatat), maks. 5.000 baris (`truncated`). |
+| `admin_capture_policy_revenue` | `order_ids` (1–500). Mencatat order yang belum punya snapshot dengan tarif yang berlaku pada tanggal order (`source = BACKFILL`); tidak menimpa catatan yang ada. |
+
+`create_policy_order` mencatat snapshot (`source = ORDER_CREATED`) setelah
+order tersimpan; kegagalan mencatat hanya di-log dan tidak menggagalkan order.
+
+### Produk asuransi dan tarif komisi (v2.22.1 — `actions/insurers.ts`)
+
+Tarif komisi dasar dan tarif koin per produk (`base_commission_rate`,
+`coin_rate` di `sp_insurer_products` dan `sp_product_configs`) tidak dibaca
+langsung dari tabel oleh aplikasi. Kolom itu dibuang dari jawaban kecuali
+pemanggil ber-role AGENT (butuh tarif komisinya sendiri) atau admin inti/finance.
+`max_discount_rate` tetap terbaca karena dipakai sebagai batas diskon di wizard.
+
+| Action | Keterangan |
+|---|---|
+| `list_purchasable_insurer_products` | Login wajib. `vehicle_type`, `coverage_type`. Produk aktif dari asuransi aktif; tarif komisi/koin dibuang untuk bukan agen. |
+| `get_product_config` | `product_code`. `null` untuk bukan agen/admin. |
+| `admin_list_insurer_products` | `insurer_id` opsional. Admin inti atau finance. |
+| `admin_list_product_configs` | Admin inti atau finance. |
+
+Migrasi `20261215_lock_product_commission_terms.sql` mencabut SELECT kolom tarif
+dari `anon`/`authenticated`. Terapkan hanya setelah kode v2.22.1 live.
+
 ### Marketing/Sales CRM (v2.6.0 — role `MARKETING`)
 
 Otorisasi di `actions/marketing.ts`. Seorang `MARKETING` hanya melihat agen di
@@ -169,6 +252,18 @@ Kolom **angka produksi** (premi, komisi, status bayar) sengaja belum disajikan:
 `sp_payments` 0 baris, `sp_commissions` 0 dari 13 tertaut order, `policy_number`
 0 dari 5 terisi (21 Okt 2026). Lihat `docs/MARKETING_CRM_PLAN.md` Fase 0.
 
+## Kode galat kesiapan produksi (v2.18.7)
+
+| Kode | Dari | Arti |
+|---|---|---|
+| `EMAIL_NOT_CONFIRMED` (409) | `ensure_profile` | Profil lama dengan email ini ada, tetapi email login belum dikonfirmasi. Profil tidak diambil alih. Pencarian email kini tepat (`eq`), bukan `ilike`. |
+| `LEDGER_MISMATCH` (409) | `doku-disburse`, `xendit-disburse` | Penarikan tidak punya tepat satu debit dompet yang cocok, atau sudah dibalik. Tidak dicairkan. |
+| `REVERSAL_FAILED` (500) | `admin_reject_withdrawal` | Status REJECTED tercatat tetapi pengembalian saldo gagal; cek manual. |
+
+v2.28.1 (audit 13 Des 2026): `create_policy_order` mengklaim kuota kode promo secara atomik lewat RPC `claim_promo_code` sebelum insert (400 "Kuota kode promo sudah habis"), dan melepasnya lagi (`release_promo_code`) bila insert gagal; dulu `used_count` tidak pernah bertambah. `admin_create_commission` tidak lagi menerima status `PAID` (komisi langsung lunas lewat Komisi Manual dengan persetujuan Master Admin), wajib `order_id` milik agen tersebut, dan agen harus ber-peran AGENT. `admin_*_b2b_user` kini membaca kolom `role` (dulu selalu 404).
+
+Perubahan perilaku lain: `admin_update_user` hanya MASTER_ADMIN yang boleh mengubah akun ADMIN/MASTER_ADMIN atau memberi peran itu, dan tak seorang pun mengubah perannya sendiri. `admin_update_claim` status `PAID` khusus peran keuangan. `admin_approve_tier_request` untuk tier tanpa `requires_approval` khusus admin inti. `admin_reject_withdrawal` mengembalikan saldo hanya bila buku besar cocok (`reversed:false, ledger_issue` bila tidak). `pin_hash`/`pin_salt` tidak pernah dikirim ke klien. Batas laju per-IP memakai `cf-connecting-ip` / `x-real-ip`, bukan hop pertama `x-forwarded-for` yang bisa dipalsukan.
+
 ## Cara Deploy (PENTING — tidak otomatis!)
 
 Edge function TIDAK ikut auto-deploy Vercel. Setelah mengubah `supabase/functions/data-gateway/index.ts`:
@@ -184,3 +279,11 @@ atau lewat Supabase Dashboard → Edge Functions → data-gateway → paste & de
 - v4 (10 Juni 2026): + `ensure_profile`, + CORS `https://localhost` & `capacitor://localhost`.
 - v8 (13 Juni 2026): + `admin_transaksi_overview`, `admin_financial_detail`, `admin_analytics_data`, `admin_list_commissions`, `admin_update_commission`, `admin_security_stats`, `admin_traffic_stats`.
 - v11 (15 Juni 2026): + `cancel_my_order` (customer self-service order cancellation, ownership enforced server-side).
+
+
+### Penyaringan data agen untuk Insurer (v2.12.0)
+`get_insurer_review` dan `insurer_upload_policy` mengembalikan order tanpa kolom
+`agent_id`, `agent_*`, `client_id`, `commission_*`, `coin_reward`, `reviewer_id`
+(`stripAgentFields` di `actions/insurers.ts`). `get_insurer_dashboard` memilih
+kolom secara eksplisit tanpa data agen. Keputusan insurer dan unggah e-polis
+memicu `dispatchOrderOutcomeEmails` (nasabah + agen) dari `_shared/emailNotify.ts`.

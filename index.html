@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
   <head>
@@ -7,8 +6,8 @@
          a11y + Lighthouse SEO/best-practices fail. viewport-fit=cover kept for notch. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Brand theme color — dark emerald for status bar when installed as PWA -->
-    <meta name="theme-color" content="#003B2F" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#080B12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0F4724" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
@@ -249,7 +248,7 @@
       html { scroll-behavior: smooth; }
 
       /* `body` reads the design tokens, like everything else. It used to hardcode
-         `background: #fafaf9; color: #1e293b` with no dark counterpart, so the one
+         `background: #fafaf9; color: #262626` with no dark counterpart, so the one
          surface behind every page was the one surface that never followed the
          theme: tokens on :root flipped, `body` stayed light.
 
@@ -259,13 +258,13 @@
       body {
         font-family: 'Inter', sans-serif;
         overflow-x: hidden;
-        background: var(--ds-bg, #F4F7FB);
-        color: var(--ds-text-primary, #0F172A);
+        background: var(--ds-bg, #FFFFFF);
+        color: var(--ds-text-primary, #1C1C1C);
       }
-      html.dark body { background: var(--ds-bg, #1A1D29); color: var(--ds-text-primary, #FFFFFF); }
+      html.dark body { background: var(--ds-bg, #141414); color: var(--ds-text-primary, #FFFFFF); }
 
       ::-webkit-scrollbar { width: 6px; }
-      ::-webkit-scrollbar-thumb { background: var(--ds-border-strong, #CBD5E1); border-radius: 10px; }
+      ::-webkit-scrollbar-thumb { background: var(--ds-border-strong, #CFCFCF); border-radius: 10px; }
       .tap-feedback:active { transform: scale(0.96); transition: transform 0.1s; }
     </style>
 
@@ -274,7 +273,22 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    // Review/dashboard links carry one-time tokens; never send them to GA4.
+    function spRedact(href) {
+      try {
+        var u = new URL(href);
+        u.pathname = u.pathname.split('/').map(function (s) {
+          return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{20,})$/i.test(s) ? ':id' : s;
+        }).join('/');
+        Array.from(u.searchParams.keys()).forEach(function (k) {
+          if (/^(token|t|code|key|access_token|refresh_token|review_token|otp|sig|signature)$/i.test(k)) u.searchParams.delete(k);
+        });
+        u.hash = '';
+        return u.toString();
+      } catch (e) { return ''; }
+    }
     gtag('config', '%VITE_GA4_ID%', {
+      page_location: spRedact(location.href),
       page_title: document.title,
       send_page_view: true,
       cookie_flags: 'SameSite=None;Secure',
@@ -288,7 +302,7 @@
     <script type="module" src="/index.tsx"></script>
 
     <noscript>
-      <div style="font-family:Inter,sans-serif;max-width:800px;margin:40px auto;padding:20px;color:#1e293b">
+      <div style="font-family:Inter,sans-serif;max-width:800px;margin:40px auto;padding:20px;color:#262626">
         <h1>SurePath – Asuransi Digital Indonesia</h1>
         <p>Platform asuransi digital terpercaya di Indonesia. Beli asuransi mobil, jiwa, perjalanan, dan properti secara online dengan mudah dan cepat.</p>
         <h2>Produk Asuransi</h2>

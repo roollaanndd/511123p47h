@@ -15,7 +15,7 @@ export const CLAY_ICON_OPTIONS = [
 ] as const;
 
 export const CLAY_ICON_KEYS: string[] = CLAY_ICON_OPTIONS.map(o => o.value);
-export const CLAY_ACCENT_DEFAULT = '#64748B';
+export const CLAY_ACCENT_DEFAULT = '#737373';
 
 export function normalizeAccent(value: unknown, fallback = CLAY_ACCENT_DEFAULT): string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim())

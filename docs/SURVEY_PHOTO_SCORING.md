@@ -1,0 +1,129 @@
+# Penilaian Foto Survei (skor-foto-v1, pathy-photo-v1)
+
+Status: v2.26.0. Tabel poin di bawah **menunggu persetujuan pemilik** sebelum PR digabung.
+
+Arahan pemilik (13 Des 2026): analisa foto survei harus akurat, terukur dan tidak berubah-ubah;
+setiap nilai punya dasar; skor di bawah 80 ditolak; hasil tampil detail; Pathy ketat dan konsisten;
+foto paling lama 5 hari sebelum diinput ke SurePath.
+
+## 1. Cara kerja
+
+1. **Klien** (wizard agen, wizard nasabah, B2B) membaca data berkas ASLI sebelum foto dikompres:
+   nama berkas, format asli, tanggal ambil (EXIF), aplikasi pembuat (EXIF Software), perangkat,
+   GPS, dan penanda AI di metadata (IPTC `trainedAlgorithmicMedia`, Midjourney, DALL-E,
+   Stable Diffusion, Adobe Firefly, parameter Stable Diffusion). Kode: `services/photoExif.ts`,
+   `services/surveyPhotoMeta.ts`.
+2. Foto dikompres sekali (`prepareSurveyPhoto`, memo per berkas) sehingga byte yang dinilai saat
+   pemeriksaan awal sama persis dengan byte yang diarsipkan.
+3. **Pathy membaca, tidak menilai.** Edge function `verify-survey-photos` mengirim tiap foto ke model
+   dengan panduan berversi (`pathyPhotoPrompt.ts`, suhu 0, jawaban JSON). Model hanya mengisi temuan
+   berupa pilihan tetap: TIDAK / MUNGKIN / JELAS, RINGAN / SEDANG / BERAT, kelompok warna. MUNGKIN atau
+   JELAS tanpa bukti tertulis otomatis diturunkan menjadi TIDAK. Model tidak diberi data STNK.
+4. **Kode yang menilai.** `scoring.ts` mulai dari 100 dan memotong poin menurut tabel di bawah.
+   Pembandingan plat, rangka, warna, merek, tanggal, GPS dan duplikat dilakukan kode, bukan model.
+5. **Konsisten.** Hasil baca model di-cache per SHA-256 isi foto + versi panduan
+   (`agent-docs/_pathy-cache/<versi>/`, objek penyimpanan privat, bukan tabel). Foto yang sama selalu
+   memberi temuan yang sama, dan tabel yang sama selalu memberi skor yang sama. Waktu acuan adalah
+   waktu foto diinput (bukan jam server saat dinilai ulang).
+
+## 2. Rumus
+
+- Skor = 100 + jumlah potongan, minimal 0.
+- Satu temuan **Tolak** membuat skor 0, apa pun sisanya.
+- Batas kelompok: total potongan kerusakan paling banyak 45 poin; potongan "tidak ada tanggal"
+  paling banyak 20 poin.
+- Satu bagian kerusakan dengan tingkat yang sama dihitung sekali walau terlihat di beberapa foto.
+- Tanggal: satu potongan per foto, dari sumber mana pun yang pertama melanggar (data berkas,
+  nama berkas seperti `IMG-20261210-WA0001.jpg`, atau cap tanggal tercetak di foto).
+  Hitungan hari memakai hari kalender WIB.
+
+## 3. Status
+
+| Status | Syarat | Akibat |
+|---|---|---|
+| **Lolos** | Skor ≥ 80, tanpa temuan Tolak, semua foto terbaca | Pengajuan bisa lanjut |
+| **Ditolak** | Ada temuan Tolak, atau skor < 80 | Wizard tidak bisa mengajukan; temuan `PHOTO_AI_REJECT` (DECLINE) di `uw_server` |
+| **Belum dapat dinilai** | Skor sementara ≥ 80 tetapi sebagian foto belum terbaca AI (atau AI sedang tidak tersedia) | Dirujuk ke underwriter (`PHOTO_AI_REVIEW`, REFER), seperti v2.24 |
+
+## 4. Tabel poin
+
+| Kelompok | Kode | Temuan | Dihitung | Poin |
+|---|---|---|---|---|
+| Tolak langsung | `DUP_OTHER_VEHICLE` | Foto sama dengan foto kendaraan lain (plat berbeda) yang pernah diunggah ke SurePath | per foto | **Tolak** (skor 0) |
+| Tolak langsung | `DUP_CLAIM` | Foto sama dengan foto klaim di SurePath | per foto | **Tolak** (skor 0) |
+| Tolak langsung | `PLATE_MISMATCH` | Plat nomor di foto berbeda dengan STNK | per pengajuan | **Tolak** (skor 0) |
+| Tolak langsung | `CHASSIS_MISMATCH` | Nomor rangka di foto berbeda dengan STNK | per pengajuan | **Tolak** (skor 0) |
+| Tolak langsung | `DIFFERENT_VEHICLE_CLEAR` | Foto jelas memperlihatkan kendaraan yang berbeda | per pengajuan | **Tolak** (skor 0) |
+| Tolak langsung | `AI_METADATA` | Data berkas menandai gambar dibuat atau diubah AI | per foto | **Tolak** (skor 0) |
+| Slot dan kualitas | `SLOT_MISSING` | Foto wajib tidak ada | per slot | −20 |
+| Slot dan kualitas | `WRONG_PHOTO` | Bukan foto kendaraan atau sudut tidak sesuai slot | per foto | −20 |
+| Slot dan kualitas | `UNUSABLE_CLEAR` | Foto tidak layak (buram, gelap, terpotong): jelas | per foto | −10 |
+| Slot dan kualitas | `UNUSABLE_POSSIBLE` | Foto kurang layak (buram, gelap, terpotong): mungkin | per foto | −3 |
+| Identitas kendaraan | `PLATE_NEAR` | Plat terbaca beda satu karakter dengan STNK | per pengajuan | −10 |
+| Identitas kendaraan | `PLATE_UNREADABLE` | Plat tidak terbaca di foto depan maupun belakang | per pengajuan | −15 |
+| Identitas kendaraan | `CHASSIS_UNREADABLE` | Nomor rangka tidak terbaca di foto nomor rangka | per pengajuan | −5 |
+| Identitas kendaraan | `COLOR_MISMATCH` | Warna bodi di foto berbeda dengan STNK | per pengajuan | −40 |
+| Identitas kendaraan | `MAKE_MISMATCH` | Merek di foto berbeda dengan STNK | per pengajuan | −40 |
+| Identitas kendaraan | `DIFFERENT_VEHICLE_POSSIBLE` | Foto mungkin memperlihatkan kendaraan yang berbeda | per pengajuan | −30 |
+| Kerusakan | `DAMAGE_LIGHT` | Kerusakan ringan (baret, lecet, penyok kecil) | per kerusakan | −2 |
+| Kerusakan | `DAMAGE_MEDIUM` | Kerusakan sedang (penyok jelas, retak) | per kerusakan | −5 |
+| Kerusakan | `DAMAGE_HEAVY` | Kerusakan berat (panel rusak parah, kaca pecah, bagian hilang) | per kerusakan | −15 |
+| Edit | `EDIT_SOFTWARE` | Data berkas mencatat aplikasi edit foto | per foto | −30 |
+| Edit | `EDITED_CLEAR` | Tanda foto diedit: jelas | per foto | −40 |
+| Edit | `EDITED_POSSIBLE` | Tanda foto diedit: mungkin | per foto | −15 |
+| Gambar AI | `AI_IMAGE_CLEAR` | Tanda gambar buatan AI: jelas | per foto | −60 |
+| Gambar AI | `AI_IMAGE_POSSIBLE` | Tanda gambar buatan AI: mungkin | per foto | −25 |
+| Sumber foto | `SCREEN_CLEAR` | Foto dari layar atau tangkapan layar: jelas | per foto | −60 |
+| Sumber foto | `SCREEN_POSSIBLE` | Foto dari layar atau tangkapan layar: mungkin | per foto | −25 |
+| Sumber foto | `SCREENSHOT_NAME` | Nama berkas menunjukkan tangkapan layar | per foto | −60 |
+| Sumber foto | `DOWNLOADED_CLEAR` | Foto unduhan internet (watermark, brosur): jelas | per foto | −60 |
+| Sumber foto | `DOWNLOADED_POSSIBLE` | Foto unduhan internet: mungkin | per foto | −25 |
+| Sumber foto | `NON_CAMERA_FORMAT` | Format berkas asli bukan foto kamera (PNG, WEBP, GIF) | per foto | −20 |
+| Tanggal | `PHOTO_TOO_OLD` | Tanggal foto lebih dari 5 hari sebelum diinput (data berkas, nama berkas, atau cap tanggal) | per foto | −25 |
+| Tanggal | `PHOTO_FUTURE_DATE` | Tanggal foto lebih dari 1 hari sesudah diinput | per foto | −25 |
+| Tanggal | `NO_TIMESTAMP` | Tidak ada tanggal foto sama sekali (data berkas, nama berkas, cap tanggal) | per foto | −5 |
+| Lokasi | `GPS_SPREAD` | Lokasi GPS antar foto berjauhan lebih dari 1 km | per pengajuan | −30 |
+| Lokasi | `LOCATION_CLEAR` | Latar antar foto jelas berbeda lokasi atau waktu | per pengajuan | −20 |
+| Lokasi | `LOCATION_POSSIBLE` | Latar antar foto mungkin berbeda lokasi atau waktu | per pengajuan | −10 |
+| Duplikat | `DUP_IN_SET` | Foto yang sama dipakai untuk dua slot | per foto | −30 |
+| Duplikat | `DUP_SAME_VEHICLE` | Foto sama dengan foto kendaraan yang sama di order lain (dicatat saja) | per foto | 0 (catatan) |
+
+Contoh: satu baret ringan (−2) dan satu foto tanpa tanggal (−5) = 93, **lolos**.
+Satu foto berumur 7 hari (−25) = 75, **ditolak**. Foto diedit "mungkin" (−15) dan lokasi "mungkin"
+berbeda (−10) = 75, **ditolak**.
+
+## 5. Panduan Pathy
+
+Teks lengkap ada di `supabase/functions/verify-survey-photos/pathyPhotoPrompt.ts` (konstanta
+`GUIDELINE`). Ringkasnya:
+
+- Peran: surveyor kendaraan dan auditor forensik foto. Tidak memberi nilai, tidak memutuskan, tidak menebak.
+- JELAS = terlihat nyata dan bisa ditunjuk. MUNGKIN = tanda cukup kuat tapi bisa dijelaskan lain.
+  TIDAK = tidak ada tanda atau ragu. Ragu selalu TIDAK. Setiap MUNGKIN/JELAS wajib ada bukti.
+- Ciri edit, ciri gambar AI, ciri foto layar dan ciri foto unduhan ditulis eksplisit.
+- Kerusakan hanya yang jelas terlihat, satu bagian satu baris, dengan definisi RINGAN/SEDANG/BERAT.
+- Plat dan rangka hanya ditulis bila semua karakter terbaca; warna dari daftar tetap; merek hanya
+  bila emblem terlihat; tanggal hanya bila tercetak di foto.
+- Pemeriksaan kedua membandingkan foto luar sekaligus: kendaraan sama atau tidak, lokasi dan waktu
+  sama atau tidak.
+
+## 6. Mengubah aturan
+
+- Mengubah teks panduan atau skema jawaban **wajib** menaikkan `PROMPT_VERSION`.
+- Mengubah tabel poin, batas, atau rumus **wajib** menaikkan `SCORING_VERSION` dan memperbarui
+  tabel di dokumen ini (tes `surveyPhotoScoring.test.ts` memastikan setiap kode ada di sini).
+- Perubahan tabel perlu persetujuan pemilik.
+
+## 7. Batasan yang harus diketahui
+
+- **Tidak ada sistem yang mendeteksi 100% kecurangan.** Penilaian ini memperkecil celah dan membuat
+  setiap keputusan bisa dijelaskan, tetapi tidak menjamin nol kecurangan.
+- Data berkas dikirim oleh perangkat pengguna. Data itu hanya bisa **menambah** potongan, tidak pernah
+  menaikkan skor. Orang yang curang bisa menghapusnya (WhatsApp, misalnya, menghapus EXIF dan GPS),
+  sehingga foto tanpa data berkas hanya terkena potongan kecil "tidak ada tanggal".
+- Deteksi gambar AI dan foto diedit oleh model bersifat perkiraan. Gambar AI yang sangat rapi bisa
+  lolos, dan foto asli dengan cahaya aneh bisa terbaca "mungkin". Karena itu temuan "mungkin" diberi
+  poin kecil dan hanya temuan yang terbukti (metadata AI, plat/rangka beda, duplikat) yang langsung menolak.
+- Risiko tolak keliru: foto yang diambil lebih dari 5 hari sebelum diinput selalu ditolak, walaupun
+  asli. Agen perlu memotret ulang.
+- Penanda C2PA saja tidak dianggap tanda AI, karena kamera dan ponsel modern juga menulisnya.

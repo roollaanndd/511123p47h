@@ -1,9 +1,14 @@
 
 import React, { useState, useEffect, useRef, useCallback, Component, lazy, Suspense } from 'react';
 import '../../src/styles/portal-modernization.css';
+import '../../src/styles/portal-clear.css';
 import '../../src/styles/admin-craft.css';
-import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Upload, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
+import '../../src/styles/admin-v4.css';
+import '../../src/styles/dash-terrace.css';
+import { IconStyleProvider } from '../shared/iconStyle';
+import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
+import InsurerAppShortcut from './InsurerAppShortcut';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
 // AdminPortal chunk was 724 KB (largest in the app). Each admin view is
 // 50-200 KB; loading all 17 eagerly bloated the initial bundle. Now they
@@ -42,6 +47,9 @@ const B2BAdminView = lazy(() => import('./B2BAdminView'));
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 const DocumentsAdminView = lazy(() => import('./DocumentsAdminView'));
 const TierPromoConfigAdmin = lazy(() => import('./TierPromoConfigAdmin'));
+const AdminWaCrmView = lazy(() => import('./AdminWaCrmView'));
+const AdminEmailCrmView = lazy(() => import('./AdminEmailCrmView'));
+const AccountDeletionQueue = lazy(() => import('./AccountDeletionQueue'));
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import { UserRole } from '../../types';
@@ -50,6 +58,7 @@ import { shouldAutoBackup, performBackup } from '../../services/backupService';
 import { SurePathLogo } from '../Navbar';
 import { PathyNavIcon } from '../shared/PathyNavIcon';
 import { buildVisibleNav, groupForSection, sectionForLeaf, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
+import { pathForLeaf, resolveAdminPath, isAdminPath, isPlainLeftClick, adminDocumentTitle } from './adminRoutes';
 // Workspace dashboards per peran (fitur branch redesign — role workspaces):
 // peran tertentu memperoleh dashboard khusus menggantikan DashboardView umum.
 import { getAdminWorkspace, type AdminWorkspaceKey } from '../../src/admin/roleConfig';
@@ -66,7 +75,7 @@ import PathyAiView from './PathyAiView';
 import ContactLeadsAdmin from './ContactLeadsAdmin';
 import AdminWorkspaceSwitcher from './AdminWorkspaceSwitcher';
 import ModuleIcon from '../shared/ModuleIcon';
-import { AdminToastProvider, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
+import { AdminToastProvider, AdminStyles, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 // v2.9.6 — Suspense fallback kini menampilkan skeleton sesuai bentuk konten
@@ -97,6 +106,7 @@ const formatRole = (role: string) =>
 const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
+  account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
   payments: 'Pembayaran premi via Xendit.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
@@ -126,6 +136,8 @@ const TAB_SUBTITLE: Record<string, string> = {
   ops_console: 'Konsol operasional harian lintas tim.',
   portal_icons: 'Kelola ikon ilustratif seluruh portal.',
   pathy_logs: 'Transkrip percakapan asisten Pathy.',
+  email_crm: 'Atur isi email otomatis (selamat datang, persetujuan polis, pembayaran, dan lainnya), kirim pengumuman, dan pantau riwayat kirim lewat Resend.',
+  wa_crm: 'Otomasi notifikasi WA ke Agen & Nasabah, sinkronisasi kontak, dan Shared Inbox wacrm.',
   activity_log: 'Riwayat aktivitas admin untuk audit.',
   security: 'Audit keamanan dan sesi pengguna.',
   settings: 'Pengaturan platform.',
@@ -186,7 +198,11 @@ const AdminPortal = ({
   userRole: UserRole;
   currentUser?: any;
 }) => {
-  const [activeTab, setActiveTab]     = useState('dashboard');
+  // v2.23.0 — view aktif dibaca dari alamat halaman (/admin/keuangan, dst.)
+  // supaya deep link, bookmark dan back/forward membuka layar yang benar.
+  const [activeTab, setActiveTab]     = useState(
+    () => resolveAdminPath(window.location.pathname).leafId ?? 'dashboard',
+  );
   // v2.8.0 — master admin boleh membuka workspace mana pun dari tab dashboard.
   const [wsOverride, setWsOverride]   = useState<AdminWorkspaceKey | null>(null);
   const [isMobile, setIsMobile]       = useState(window.innerWidth < 1024);
@@ -227,10 +243,38 @@ const AdminPortal = ({
   // return it to the top explicitly — otherwise a view opened from halfway down
   // a long table renders already scrolled.
   const contentRef = useRef<HTMLDivElement>(null);
+  // Pindah view = pindah alamat. History API dipakai langsung (bukan
+  // navigate() milik App) supaya ganti menu tidak memicu ulang transisi
+  // halaman level root; App tetap sinkron lewat popstate saat back/forward.
   const goToTab = useCallback((tab: string) => {
     setActiveTab(tab);
     scrollPortalToTop(contentRef.current);
+    const target = pathForLeaf(tab);
+    if (window.location.pathname !== target) {
+      window.history.pushState({ spAdminTab: tab }, '', target);
+    }
   }, []);
+  // Back/forward browser: ikuti alamat, tanpa menambah entri history baru.
+  useEffect(() => {
+    const onPopState = () => {
+      if (!isAdminPath(window.location.pathname)) return;
+      setActiveTab(resolveAdminPath(window.location.pathname).leafId ?? 'dashboard');
+      scrollPortalToTop(contentRef.current);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  // Klik biasa pada menu ditangani di dalam app; Ctrl/Cmd/Shift-klik dan
+  // klik tengah dibiarkan ke browser supaya "buka di tab baru" tetap jalan.
+  const menuLink = (id: string, after?: () => void) => ({
+    href: pathForLeaf(id),
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!isPlainLeftClick(event)) return;
+      event.preventDefault();
+      goToTab(id);
+      after?.();
+    },
+  });
   const [onlineUsers, setOnlineUsers] = useState<OnlineUsersResult | null>(null);
   const [notifications, setNotifications] = useState<SpAdminNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -450,7 +494,7 @@ const AdminPortal = ({
     return MENU_ITEMS.filter(m => m.roles.includes(userRole));
   })();
 
-  // Sidebar hanya menampilkan 17 section; view yang bertetangga menjadi tab.
+  // Sidebar hanya menampilkan 19 section; view yang bertetangga menjadi tab.
   // filteredMenu tetap berisi 29 leaf supaya izin per-role dan command palette
   // tidak berubah perilakunya.
   const visibleNav = buildVisibleNav(
@@ -462,6 +506,40 @@ const AdminPortal = ({
     ? activeSection.childIds.filter(id => allowedLeafIds.has(id))
     : [];
   const activeGroup = activeSection ? groupForSection(activeSection.id) : undefined;
+
+  // Jaga alamat tetap kanonik dan akses tetap sesuai peran:
+  //  • view yang tidak diizinkan untuk peran ini (mis. dari link yang dibagikan
+  //    admin lain) kembali ke Dashboard, alamatnya ikut diganti;
+  //  • alamat lama/varian (/admin/policy_orders, garis miring di akhir, huruf
+  //    besar) diganti ke bentuk kanonik tanpa menambah entri history.
+  const allowedKey = [...allowedLeafIds].sort().join(',');
+  useEffect(() => {
+    if (activeTab !== 'dashboard' && !allowedLeafIds.has(activeTab)) {
+      setActiveTab('dashboard');
+      if (isAdminPath(window.location.pathname)) {
+        window.history.replaceState(window.history.state, '', pathForLeaf('dashboard'));
+      }
+      return;
+    }
+    const here = window.location.pathname;
+    if (!isAdminPath(here)) return;
+    const canonical = pathForLeaf(activeTab);
+    if (here !== canonical) {
+      window.history.replaceState(
+        window.history.state, '', canonical + window.location.search + window.location.hash,
+      );
+    }
+    // allowedLeafIds dibangun ulang tiap render; allowedKey adalah versi stabilnya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, allowedKey]);
+
+  // Judul tab browser per menu. Ditunda satu tick karena App menulis judul
+  // SEO generik di effect induk yang berjalan setelah effect anak ini.
+  useEffect(() => {
+    const leaf = MENU_ITEMS.find(m => !m.isSeparator && m.id === activeTab) as { label?: string } | undefined;
+    const id = window.setTimeout(() => { document.title = adminDocumentTitle(activeTab, leaf?.label); }, 0);
+    return () => window.clearTimeout(id);
+  }, [activeTab]);
 
   // Kesegaran data: baris popover + agregat untuk pil header.
   const healthRows = (Object.keys(ADMIN_SOURCE_LABELS) as AdminSourceKey[])
@@ -555,124 +633,103 @@ const AdminPortal = ({
   // gradient, so white text is intentional there.
   const isRail = !isMobile && rail;
   const SidebarContent = () => (
-    <div className="sp-modern-app flex flex-col h-full min-h-0">
-      {/* Header sidebar: identitas + toggle collapse dalam satu baris bersih.
-          Logout cukup satu pintu (footer) — tombol "Kembali" duplikat dihapus.
-          Ganti logo tetap lewat klik logo (tooltip menjelaskan). */}
-      <div className={`mb-5 pb-4 border-b border-white/10 ${isRail ? 'flex flex-col items-center gap-2.5' : 'flex items-center justify-between gap-2'}`}>
-        <div className={`flex items-center gap-3 ${isRail ? '' : 'min-w-0'}`}>
-          <div className="relative group flex-shrink-0">
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleLogoUpload}
-            />
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/25 overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}
-              onClick={() => logoInputRef.current?.click()}
-              title="Klik untuk ganti logo"
-            >
-              {logoUploading ? (
-                <Loader2 size={16} className="text-white animate-spin" />
-              ) : logoUrl ? (
-                <img loading="lazy" src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
-              ) : (
-                <SurePathLogo className="w-6 h-6 text-white" />
-              )}
-            </div>
-            {!isRail && (
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center pointer-events-none">
-                <Upload size={8} className="text-white" />
-              </div>
+    <div className="flex flex-col h-full min-h-0">
+      {/* Identitas: logo (klik = ganti logo) + nama, toggle ciut di kanan. */}
+      <div className={`adm4-brand ${isRail ? 'flex flex-col items-center gap-3' : 'flex items-center justify-between gap-2'}`}>
+        <div className={`flex items-center gap-2.5 ${isRail ? '' : 'min-w-0'}`}>
+          <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+          <button
+            type="button"
+            className="adm4-logo"
+            onClick={() => logoInputRef.current?.click()}
+            title="Klik untuk ganti logo"
+            aria-label="Ganti logo"
+          >
+            {logoUploading ? (
+              <Loader2 size={16} className="animate-spin text-[#187038]" />
+            ) : logoUrl ? (
+              <img loading="lazy" src={logoUrl} alt="" className="w-full h-full object-contain" />
+            ) : (
+              <SurePathLogo className="w-6 h-6" />
             )}
-          </div>
+          </button>
           {!isRail && (
             <div className="min-w-0">
-              <h1 className="font-black text-lg tracking-tight leading-none text-white">
-                Sure<span className="text-[color:var(--sp-admin-green,#08784E)]">Path</span>
-              </h1>
-              <p className="text-2xs font-bold uppercase tracking-[0.3em] mt-1 text-emerald-100/60">
-                Admin Console
+              <p className="text-[15px] font-semibold tracking-tight leading-none text-[#161616]">
+                Sure<span className="text-[#187038]">Path</span>
               </p>
+              <p className="mt-1 text-xs text-neutral-500">Admin</p>
             </div>
           )}
         </div>
         {!isMobile && (
           <button
             onClick={toggleRail}
-            className="p-1.5 rounded-lg text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-all flex-shrink-0"
+            className="adm4-icon-btn"
             title={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
             aria-label={isRail ? 'Perlebar sidebar' : 'Ciutkan sidebar'}
           >
-            <AdminIconSwap swapKey={isRail ? 'open' : 'close'}>
-              {isRail ? <PanelLeftOpen size={15} strokeWidth={ADMIN_ICON_STROKE} /> : <PanelLeftClose size={15} strokeWidth={ADMIN_ICON_STROKE} />}
-            </AdminIconSwap>
+            {isRail ? <PanelLeftOpen size={16} strokeWidth={1.75} /> : <PanelLeftClose size={16} strokeWidth={1.75} />}
           </button>
         )}
       </div>
 
-      {/* Nav — scrollable with masked top/bottom edges */}
       <nav
         ref={setSidebarNavRef}
         onScroll={event => { sidebarScrollTop.current = event.currentTarget.scrollTop; }}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar space-y-0.5 pr-1"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar pr-0.5"
+        aria-label="Menu admin"
       >
         {visibleNav.map(({ group, sections }, groupIndex) => (
           <div key={group.id} className="sp-nav-group">
             {isRail ? (
-              <div className="mx-auto my-2.5 h-px w-6 bg-white/15 rounded-full" />
+              groupIndex > 0 ? <div className="mx-auto my-2 h-px w-6 bg-neutral-200" /> : null
             ) : (
-              <div className={`${groupIndex === 0 ? 'mt-1' : 'mt-5'} mb-1.5 px-2`}>
-                <p className="text-2xs font-black uppercase tracking-[0.24em] text-ds-ink3">{group.label}</p>
-              </div>
+              <p className={`adm4-group-label ${groupIndex === 0 ? 'mt-1' : 'mt-5'}`}>{group.label}</p>
             )}
-            {sections.map(section => (
-              <AdminSectionNavButton
-                key={section.id}
-                section={section}
-                badge={navBadgeForSection(section.children)}
-                active={section.children.includes(activeTab)}
-                isRail={isRail}
-                onClick={() => { goToTab(section.children[0]); setMobileOpen(false); }}
-              />
-            ))}
+            <div className="space-y-px">
+              {sections.map(section => (
+                <AdminSectionNavButton
+                  key={section.id}
+                  section={section}
+                  badge={navBadgeForSection(section.children)}
+                  active={section.children.includes(activeTab)}
+                  isRail={isRail}
+                  link={menuLink(section.children[0], () => setMobileOpen(false))}
+                />
+              ))}
+            </div>
           </div>
         ))}
       </nav>
 
-      {/* User footer — always visible */}
-      <div className={`mt-4 flex-shrink-0 border border-white/10 bg-white/[0.06] rounded-2xl ${isRail ? 'p-2 flex flex-col items-center gap-2' : 'p-4 space-y-3'}`}>
-        <div className={`min-w-0 ${isRail ? '' : 'flex items-center gap-2.5'}`}>
-          <div className="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs text-white flex-shrink-0 ring-2 ring-emerald-500/25"
-            style={{ background: 'linear-gradient(135deg, #00C16A, #047857)' }}
-            title={currentUser?.email ?? formatRole(userRole)}>
-            {(currentUser?.name ?? userRole)[0].toUpperCase()}
-          </div>
-          {!isRail && (
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-black truncate text-white">{formatRole(userRole)}</p>
-              <p className="text-2xs font-medium truncate text-ds-ink3">{currentUser?.email ?? 'Admin'}</p>
-            </div>
-          )}
+      {/* v2.18.4 — Master Admin bisa membuka dashboard Insurer App. */}
+      {userRole === UserRole.MASTER_ADMIN && (
+        <div className={`pt-2 ${isRail ? 'flex justify-center' : ''}`}>
+          <InsurerAppShortcut compact={isRail} />
         </div>
-        <button
-          onClick={onLogout}
-          title="Keluar"
-          className={`sp-admin-logout transition-all font-black uppercase tracking-widest flex items-center justify-center border border-ds-border bg-ds-card2 text-ds-ink2 hover:bg-rose-500 hover:text-white hover:border-rose-400/40 ${
-            isRail ? 'w-9 h-9 rounded-xl' : 'w-full py-2.5 rounded-xl text-2xs gap-2'
-          }`}
-        >
-          <LogOut size={13} /> {!isRail && 'Keluar'}
+      )}
+
+      {/* Akun: satu baris, keluar sebagai ikon. */}
+      <div className={`adm4-account ${isRail ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2.5'}`}>
+        <div className="adm4-avatar" title={currentUser?.email ?? formatRole(userRole)}>
+          {(currentUser?.name ?? currentUser?.email ?? userRole)[0].toUpperCase()}
+        </div>
+        {!isRail && (
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-medium truncate text-[#161616]">{currentUser?.name ?? formatRole(userRole)}</p>
+            <p className="text-xs truncate text-neutral-500">{formatRole(userRole)}</p>
+          </div>
+        )}
+        <button onClick={onLogout} title="Keluar" aria-label="Keluar" className="adm4-icon-btn adm4-logout">
+          <LogOut size={16} strokeWidth={1.75} />
         </button>
       </div>
     </div>
   );
 
   // ── Sidebar widths ─────────────────────────────────────────────────────────
-  const sidebarBg = 'bg-gradient-to-b from-[#073F37] via-[#06483D] to-[#052F2A] border-white/10 shadow-[8px_0_32px_-20px_rgba(3,30,25,0.7)]';
+  const sidebarBg = 'adm4-sidebar';
 
   // ── Dashboard content ──────────────────────────────────────────────────────
   // Dashboard baru: layout 3 kolom dengan data yang bisa ditelusuri.
@@ -751,6 +808,7 @@ const AdminPortal = ({
       // Pesanan Polis, lengkap dengan dokumen, pembayaran, dan riwayat.
       case 'approvals':        return <PolicyOrdersAdmin initialPending />;
       case 'user_mgmt':        return <UserManagementView />;
+      case 'account_deletions': return <AccountDeletionQueue />;
       case 'policy_orders':    return <PolicyOrdersAdmin />;
       case 'agents':           return <AgentManagementView />;
       case 'agent_agreements': return <AgentAgreementsAdmin />;
@@ -774,12 +832,14 @@ const AdminPortal = ({
       case 'product_config':   return <ProductConfigAdmin />;
       case 'tier_promo':       return <TierPromoConfigAdmin />;
       case 'website_editor':   return <WebsiteEditorAdmin />;
-      case 'portal_icons':     return <PortalIconManagerView />;
+      case 'portal_icons':     return <IconStyleProvider value="illustrated"><PortalIconManagerView /></IconStyleProvider>;
       case 'ai_admin':         return <AIAdminView />;
       case 'ai_finance':       return <AIFinanceView />;
       case 'ops_console':      return <OpsConsoleView />;
       case 'pathy_logs':       return <PathyTranscriptsView />;
       case 'pathy_ai':         return <PathyAiView currentUser={currentUser} />;
+      case 'wa_crm':           return <AdminWaCrmView />;
+      case 'email_crm':        return <AdminEmailCrmView />;
       case 'activity_log':     return <ActivityLogView />;
       case 'security':         return <SecurityView />;
       case 'settings':         return <SettingsErrorBoundary><SettingsView products={products} setProducts={setProducts} currentUserRole={userRole} /></SettingsErrorBoundary>;
@@ -790,30 +850,29 @@ const AdminPortal = ({
   // ── Layout vars ────────────────────────────────────────────────────────────
   const rootBg   = 'bg-ds-bg text-ds-ink';
   const headerBg = 'sp-glass-strong border-ds-border shadow-ds-sm transition-[background-color,border-color,box-shadow] duration-300';
-  const inputBg  = 'bg-ds-card2 border-ds-border text-ds-ink placeholder-ds-ink3';
 
   const reduce = useReducedMotion();
   const sectionTabs = activeSection && activeSectionChildren.length > 1 ? (
     <div
       role="tablist"
       aria-label={`Tab ${activeSection.label}`}
-      className="adm-mask-x flex gap-1 overflow-x-auto no-scrollbar p-1 adm-concentric-card adm-alpha-border bg-ds-card"
+      className="flex gap-6 overflow-x-auto no-scrollbar border-b border-[#EAEAEA]"
     >
       {activeSectionChildren.map(id => {
         const leaf = MENU_ITEMS.find(m => !m.isSeparator && m.id === id) as { label?: string } | undefined;
         const badge = navBadgeFor(id);
         const selected = id === activeTab;
         return (
-          <button
+          <a
             key={id}
-            type="button"
+            {...menuLink(id)}
             role="tab"
             aria-selected={selected}
-            onClick={() => goToTab(id)}
-            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors active:scale-[0.98] ${
+            aria-current={selected ? 'page' : undefined}
+            className={`relative flex items-center gap-1.5 pb-2.5 pt-1 text-[13.5px] font-medium whitespace-nowrap transition-colors ${
               selected
-                ? 'text-ds-green'
-                : 'text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2'
+                ? 'text-[#161616]'
+                : 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
             {selected && (
@@ -821,16 +880,16 @@ const AdminPortal = ({
                 layoutId="admin-section-tab-pill"
                 transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
                 aria-hidden
-                className="absolute inset-0 rounded-xl bg-ds-green-tint shadow-ds-sm border border-ds-green/20"
+                className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#187038]"
               />
             )}
             <span className="relative z-10">{leaf?.label ?? id}</span>
             {badge > 0 && (
-              <span className="relative z-10 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-2xs font-black text-emerald-950 flex items-center justify-center">
+              <span className="relative z-10 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F1F1F1] text-[11px] font-semibold text-neutral-700 flex items-center justify-center tabular-nums">
                 {badge > 99 ? '99+' : badge}
               </span>
             )}
-          </button>
+          </a>
         );
       })}
     </div>
@@ -838,7 +897,9 @@ const AdminPortal = ({
 
   return (
     <AdminToastProvider>
-    <div className={`sp-modern-app sp-admin-root flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
+    <AdminStyles />
+    <IconStyleProvider value="line">
+    <div className={`sp-modern-app sp-admin-root adm4 flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
       {/* ── Animated background ───────────────────────────────────────────── */}
       <style>{`
         @keyframes orb1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(60px,-40px) scale(1.15)} }
@@ -870,17 +931,13 @@ const AdminPortal = ({
           .sp-nav-group, .sp-accent-bar, .sp-badge-pop { animation: none; }
         }
       `}</style>
-      <div className="adm-blend-ambient" style={{ position:'fixed', top:'10%', left:'5%', width:600, height:600, borderRadius:'50%', background:'rgba(16,185,129,0.07)', filter:'blur(120px)', animation:'orb1 18s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
-      <div className="adm-blend-ambient" style={{ position:'fixed', top:'30%', right:'8%', width:500, height:500, borderRadius:'50%', background:'rgba(59,130,246,0.05)', filter:'blur(120px)', animation:'orb2 24s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
-      <div className="adm-blend-ambient" style={{ position:'fixed', bottom:'10%', left:'40%', width:700, height:700, borderRadius:'50%', background:'rgba(245,158,11,0.05)', filter:'blur(120px)', animation:'orb3 20s ease-in-out infinite', pointerEvents:'none', zIndex:0 }} />
 
       {/* ── Watermark SurePath (v2.8.8) — penanda kepemilikan layar admin.
           Non-interaktif dan transparan, selalu di atas konten (di bawah modal),
           mengikuti logo kustom yang diunggah admin di Pengaturan. ─────────── */}
-      <div aria-hidden className="sp-admin-watermark pointer-events-none select-none fixed inset-0 z-40 flex items-center justify-center overflow-hidden">
-        <div className="flex flex-col items-center opacity-[0.05] dark:opacity-[0.08]">
-          <SurePathLogo className="w-52 h-auto" />
-          <span className="mt-1 text-2xl font-black uppercase tracking-[0.35em] text-ds-ink dark:text-white">SurePath</span>
+      <div aria-hidden className="sp-admin-watermark pointer-events-none select-none fixed inset-0 z-[5] flex items-center justify-center overflow-hidden">
+        <div className="flex flex-col items-center opacity-[0.014] dark:opacity-[0.04]">
+          <SurePathLogo className="w-44 h-auto grayscale" />
         </div>
       </div>
 
@@ -895,7 +952,7 @@ const AdminPortal = ({
 
       {/* ── Desktop sidebar ────────────────────────────────────────────────── */}
       {!isMobile && (
-        <aside className={`sp-admin-sidebar border-r flex flex-col flex-shrink-0 z-20 sp-glass-strong transition-[width,padding] duration-300 ease-out ${isRail ? 'w-[76px] p-3' : 'w-64 p-6'} ${sidebarBg}`}>
+        <aside className={`flex flex-col flex-shrink-0 z-20 transition-[width] duration-300 ease-out ${isRail ? 'w-[72px] px-3 py-4' : 'w-[248px] px-4 py-5'} ${sidebarBg}`}>
           {SidebarContent()}
         </aside>
       )}
@@ -904,7 +961,7 @@ const AdminPortal = ({
       {isMobile && mobileMenuOpen && (
         <div className="fixed inset-0 z-[1000]">
           <div className="absolute inset-0 bg-black/80 backdrop-blur-md sp-fade-in" onClick={() => setMobileOpen(false)} />
-          <aside className={`sp-admin-sidebar absolute top-0 left-0 bottom-0 w-64 border-r flex flex-col p-6 z-10 sp-glass-strong ${sidebarBg} shadow-ds-sm sp-drawer-in`} style={{ paddingTop: "calc(1.5rem + env(safe-area-inset-top, 0px))" }}>
+          <aside className={`absolute top-0 left-0 bottom-0 w-[272px] flex flex-col px-4 py-5 z-10 ${sidebarBg} shadow-xl sp-drawer-in`} style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top, 0px))" }}>
             {SidebarContent()}
           </aside>
         </div>
@@ -1000,12 +1057,12 @@ const AdminPortal = ({
       )}
 
       {/* ── Main ───────────────────────────────────────────────────────────── */}
-      <main className="flex-1 flex flex-col min-w-0 relative z-10">
+      <main className="flex-1 flex flex-col min-w-0 relative">
         {/* Header */}
-        <header className={`min-h-16 border-b flex items-center justify-between px-4 sm:px-6 lg:px-8 z-10 flex-shrink-0 ${headerBg}`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", minHeight: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+        <header className={`adm4-header flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 relative z-30 flex-shrink-0`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", minHeight: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {isMobile && (
-              <button onClick={() => setMobileOpen(o => !o)} className="p-2 rounded-xl bg-ds-card2 text-ds-ink3" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}>
+              <button onClick={() => setMobileOpen(o => !o)} className="adm4-icon-btn" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}>
                 <AdminIconSwap swapKey={mobileMenuOpen ? 'close' : 'menu'}>
                   {mobileMenuOpen ? <X size={20} strokeWidth={ADMIN_ICON_STROKE} /> : <Menu size={20} strokeWidth={ADMIN_ICON_STROKE} />}
                 </AdminIconSwap>
@@ -1014,25 +1071,17 @@ const AdminPortal = ({
             <button
               onClick={() => setPaletteOpen(true)}
               title="Cari menu (Ctrl+K)"
-              className={`flex items-center gap-2 flex-1 min-w-0 max-w-xs rounded-xl py-2 px-3 text-xs font-medium outline-none adm-alpha-border transition-all hover:border-ds-green/50 focus:border-ds-green/60 ${inputBg}`}
+              className="adm4-search"
             >
-              <Search size={15} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-ink3 flex-shrink-0" />
-              <span className="text-ds-ink3 truncate">Cari menu…</span>
-              <span className="ml-auto hidden sm:flex items-center flex-shrink-0 px-1.5 py-0.5 rounded-md bg-ds-bg/60 adm-alpha-border text-2xs font-black text-ds-ink3 tracking-wider">
+              <Search size={16} strokeWidth={1.75} className="text-neutral-400 flex-shrink-0" />
+              <span className="truncate">Cari menu atau aksi</span>
+              <span className="adm4-kbd ml-auto hidden sm:inline-flex">
                 {/Mac/i.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}
               </span>
             </button>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {currentUser?.email && (
-              <span className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl text-2xs font-bold uppercase tracking-wider adm-alpha-border bg-ds-card2 text-ds-ink3">
-                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 flex items-center justify-center font-black text-badge">
-                  {(currentUser.name ?? currentUser.email)[0].toUpperCase()}
-                </span>
-                {currentUser.email}
-              </span>
-            )}
             {/* Kesegaran data per sumber: klik membuka rincian tiap sumber. */}
             <div className="relative hidden md:block">
               <button
@@ -1040,7 +1089,7 @@ const AdminPortal = ({
                 onClick={() => { setHealthOpen(v => !v); refreshStats(); }}
                 title="Kesegaran data per sumber — klik untuk rincian"
                 aria-label={`Kesegaran data: ${syncState === 'partial' ? `${failedSourceCount} sumber gagal dimuat` : 'tersinkron'}`}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl adm-alpha-border text-2xs font-bold whitespace-nowrap shrink-0 transition-colors bg-ds-card2 text-ds-ink3 hover:border-ds-green/50"
+                className="adm4-ghost-btn"
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${syncState === 'partial' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                 <span>
@@ -1050,7 +1099,7 @@ const AdminPortal = ({
                       ? `Tersinkron ${lastSyncAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`
                       : 'Menyinkronkan…'}
                 </span>
-                <RefreshCw size={11} className={syncState === 'syncing' ? 'animate-spin' : ''} />
+                <RefreshCw size={13} strokeWidth={1.75} className={syncState === 'syncing' ? 'animate-spin' : 'text-neutral-400'} />
               </button>
               {healthOpen && (
                 <>
@@ -1082,15 +1131,6 @@ const AdminPortal = ({
                 </>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setShortcutsOpen(true)}
-              title="Bantuan shortcut (tekan ?)"
-              aria-label="Bantuan shortcut keyboard"
-              className="hidden lg:flex items-center p-2 rounded-xl adm-alpha-border text-ds-ink3 transition-colors bg-ds-card2 hover:border-ds-green/50"
-            >
-              <Keyboard size={15} strokeWidth={ADMIN_ICON_STROKE} />
-            </button>
             {/* Auto-backup status indicator.
                 Hidden below `sm` on purpose: the header already carries the
                 search field and four controls, and at 390px this badge was the
@@ -1099,13 +1139,11 @@ const AdminPortal = ({
                 was pushed off the edge. `whitespace-nowrap shrink-0` stops it
                 shattering at any width where it does show. */}
             {backupStatus !== 'idle' && (
-              <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-2xs font-black uppercase tracking-wider border whitespace-nowrap shrink-0 ${
-                backupStatus === 'running' ? 'bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-300' :
-                backupStatus === 'ok'      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300' :
-                                             'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-200'
+              <div role="status" className={`hidden sm:flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 ${
+                backupStatus === 'fail' ? 'text-rose-700' : 'text-neutral-500'
               }`}>
-                {backupStatus === 'running' && <Loader2 size={10} className="animate-spin" />}
-                {backupStatus === 'ok'      && <CheckCircle size={10} />}
+                {backupStatus === 'running' && <Loader2 size={13} className="animate-spin" />}
+                {backupStatus === 'ok'      && <CheckCircle size={13} className="text-[#187038]" />}
                 {backupStatus === 'running' ? 'Backup berjalan...' : backupStatus === 'ok' ? 'Backup selesai' : 'Backup gagal'}
               </div>
             )}
@@ -1114,16 +1152,16 @@ const AdminPortal = ({
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(v => !v)}
-                className="relative p-2 rounded-xl adm-alpha-border bg-ds-card2 text-ds-ink3"
+                className="adm4-icon-btn relative"
                 aria-label={`Notifikasi${unreadNotifCount > 0 ? `, ${unreadNotifCount} belum dibaca` : ''}`}
               >
                 <AdminIconSwap swapKey={unreadNotifCount > 0 ? 'bell-active' : 'bell-idle'}>
                   {unreadNotifCount > 0
-                    ? <BellRing size={17} strokeWidth={ADMIN_ICON_STROKE} className="text-ds-green" />
-                    : <Bell size={17} strokeWidth={ADMIN_ICON_STROKE} />}
+                    ? <BellRing size={18} strokeWidth={1.75} className="text-[#187038]" />
+                    : <Bell size={18} strokeWidth={1.75} />}
                 </AdminIconSwap>
                 {unreadNotifCount > 0 && (
-                  <span style={{ color: '#FFFFFF' }} className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-2xs font-black flex items-center justify-center border-2 border-ds-bg">
+                  <span style={{ color: '#FFFFFF' }} className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9363B] text-[11px] font-semibold flex items-center justify-center ring-2 ring-white">
                     {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                   </span>
                 )}
@@ -1134,7 +1172,7 @@ const AdminPortal = ({
                     onMouseLeave, yang membuat panel menempel terbuka). */}
                 <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} aria-hidden />
                 <div
-                  className="absolute right-0 top-full mt-2 w-80 adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg"
+                  className="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] adm-concentric-card adm-alpha-border-strong shadow-2xl z-50 overflow-hidden sp-pop-in bg-ds-card shadow-ds-lg"
                 >
                   <div className="px-4 py-3 border-b adm-alpha-divider flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -1210,42 +1248,42 @@ const AdminPortal = ({
                 </>
               )}
             </div>
-            {/* Mobile close */}
+            {/* Mobile logout */}
             {isMobile && (
               <button
+                type="button"
                 onClick={onLogout}
-                className="p-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white transition-all"
+                className="adm4-icon-btn adm4-logout"
                 title="Keluar"
+                aria-label="Keluar"
               >
-                <X size={17} />
+                <LogOut size={17} />
               </button>
             )}
           </div>
         </header>
 
         {/* Content */}
-        <div ref={contentRef} className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 no-scrollbar ${'bg-ds-card2'}`}>
+        <div ref={contentRef} className="adm4-content flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8 no-scrollbar">
           <div className="max-w-7xl mx-auto">
             {activeTab === 'dashboard' && sectionTabs && (
-              <div className="mb-4">{sectionTabs}</div>
+              <div className="mb-6">{sectionTabs}</div>
             )}
 
             {activeTab !== 'dashboard' && activeSection && (
               <div className="mb-6">
                 {activeGroup && (
-                  <p className={`text-2xs font-black uppercase tracking-[0.22em] mb-1 ${'text-ds-ink3'}`}>
-                    {activeGroup.label}
-                  </p>
+                  <p className="text-[13px] text-neutral-500 mb-1">{activeGroup.label}</p>
                 )}
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h1 className={`text-xl sm:text-2xl font-black tracking-tight ${'text-ds-ink'}`}>
+                  <h1 className="text-[22px] sm:text-2xl font-semibold tracking-[-0.02em] text-[#161616]">
                     {activeSection.label}
                   </h1>
                   {TAB_SUBTITLE[activeTab] && (
-                    <p className="text-xs text-ds-ink3">{TAB_SUBTITLE[activeTab]}</p>
+                    <p className="text-[13px] text-neutral-500">{TAB_SUBTITLE[activeTab]}</p>
                   )}
                 </div>
-                {sectionTabs && <div className="mt-3">{sectionTabs}</div>}
+                {sectionTabs && <div className="mt-4">{sectionTabs}</div>}
               </div>
             )}
 
@@ -1277,9 +1315,9 @@ const AdminPortal = ({
               .map(item => {
                 const active = activeTab === item.id;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    onClick={() => goToTab(item.id)}
+                    {...menuLink(item.id)}
                     aria-current={active ? 'page' : undefined}
                     className={`relative flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-2xs font-black uppercase tracking-wider transition-colors ${
                       active ? 'text-ds-green' : 'text-ds-ink3'
@@ -1295,7 +1333,7 @@ const AdminPortal = ({
                     />
                     <ModuleIcon id={item.id} size={26} />
                     <span>{item.label}</span>
-                  </button>
+                  </a>
                 );
               })}
             <button
@@ -1310,6 +1348,7 @@ const AdminPortal = ({
         )}
       </main>
     </div>
+    </IconStyleProvider>
     </AdminToastProvider>
   );
 };
@@ -1326,76 +1365,37 @@ const AdminSectionNavButton: React.FC<{
   badge: number;
   active: boolean;
   isRail: boolean;
-  onClick: () => void;
-}> = ({ section, badge, active, isRail, onClick }) => {
+  link: { href: string; onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void };
+}> = ({ section, badge, active, isRail, link }) => {
   const reduce = useReducedMotion();
   const first = section.children[0];
-  const base = `relative w-full flex items-center rounded-2xl transition-colors text-left sp-interactive-surface group/nav ${
-    isRail ? 'justify-center px-0 py-3' : 'gap-3 px-4 py-2.5'
-  } ${
-    active
-      ? 'text-ds-green'
-      : 'text-ds-ink2 hover:text-ds-ink'
-  }`;
   return (
-    <motion.button
-      type="button"
-      onClick={onClick}
+    <a
+      href={link.href}
+      onClick={link.onClick}
       title={isRail ? section.label : undefined}
       aria-current={active ? 'page' : undefined}
-      whileHover={reduce ? undefined : (active ? undefined : (isRail ? { scale: 1.05 } : { x: 2 }))}
-      whileTap={reduce ? undefined : { scale: 0.97 }}
-      className={base}
+      className={`adm4-nav ${active ? 'is-active' : ''} ${isRail ? 'is-rail' : ''}`}
     >
-      {/* Pil highlight aktif — meluncur antar section via layoutId */}
       {active && (
         <motion.span
           layoutId="admin-nav-pill"
-          className="absolute inset-0 rounded-2xl border border-ds-green/25 bg-ds-green-tint shadow-sm"
-          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+          className="adm4-nav-pill"
+          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 }}
           aria-hidden
         />
       )}
-      {/* Garis aksen kiri — meluncur antar section via layoutId */}
-      {active && (
-        <motion.span
-          layoutId="admin-nav-bar"
-          aria-hidden
-          className={`absolute rounded-full bg-emerald-300 ${isRail ? 'left-0 top-1/2 -translate-y-1/2 w-[3px] h-7' : 'left-0 top-1/2 -translate-y-1/2 w-1 h-6'}`}
-          transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 36 }}
-        />
-      )}
-      <motion.span
-        className={`relative flex-shrink-0 z-10 ${active ? 'drop-shadow-sm' : ''}`}
-        animate={active && !reduce ? { rotate: [0, -4, 0], scale: [1, 1.04, 1] } : {}}
-        transition={{ duration: 0.45, ease: 'easeOut' }}
-      >
-        <PathyNavIcon id={first} size={isRail ? 30 : 28} active={active} />
-        {isRail && badge > 0 && (
-          <motion.span
-            className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-2xs font-black text-emerald-950 flex items-center justify-center shadow"
-            animate={reduce ? {} : { scale: [1, 1.08, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            {badge > 99 ? '99+' : badge}
-          </motion.span>
-        )}
-      </motion.span>
+      <span className="relative z-10 flex-shrink-0 flex items-center">
+        <PathyNavIcon id={first} size={28} active={active} />
+        {isRail && badge > 0 && <span className="adm4-dot" aria-label={`${badge} menunggu`} />}
+      </span>
       {!isRail && (
         <>
-          <span className="relative z-10 text-2xs font-bold tracking-wide flex-1 min-w-0 truncate">{section.label}</span>
-          {badge > 0 && (
-            <motion.span
-              className="relative z-10 flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400/90 text-2xs font-black text-emerald-950 flex items-center justify-center shadow-sm"
-              animate={reduce ? {} : { scale: [1, 1.08, 1] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              {badge > 99 ? '99+' : badge}
-            </motion.span>
-          )}
+          <span className="relative z-10 flex-1 min-w-0 truncate">{section.label}</span>
+          {badge > 0 && <span className="adm4-count relative z-10">{badge > 99 ? '99+' : badge}</span>}
         </>
       )}
-    </motion.button>
+    </a>
   );
 };
 

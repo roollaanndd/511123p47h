@@ -170,7 +170,7 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
                     <p className="text-sm font-black text-ds-ink truncate">{s.company_name}</p>
                     <p className="text-2xs text-ds-ink3 mt-0.5">{s.product_type.replace(/_/g, ' ')} · {new Date(s.created_at).toLocaleDateString('id-ID')}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-2xs font-black uppercase tracking-wider ${item.status === 'QUOTED' ? 'bg-emerald-100 text-emerald-700' : item.status === 'DECLINED' ? 'bg-rose-100 text-rose-700' : item.status === 'REQUEST_INFO' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>{item.status.replace(/_/g, ' ')}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-2xs font-black uppercase tracking-wider ${item.status === 'QUOTED' ? 'bg-emerald-100 text-emerald-700' : item.status === 'DECLINED' ? 'bg-rose-100 text-rose-700' : item.status === 'REQUEST_INFO' ? 'bg-amber-100 text-amber-700' : 'bg-ds-admin-lime-tint text-ds-admin-forest'}`}>{item.status.replace(/_/g, ' ')}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div><p className="text-2xs uppercase tracking-wider text-ds-ink3">PIC</p><p className="font-semibold text-ds-ink">{s.pic_name || '—'}</p></div>

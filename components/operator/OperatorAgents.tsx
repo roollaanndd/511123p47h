@@ -31,7 +31,7 @@ const STATUS_TABS = [
 const SHEET_BG = 'bg-white dark:bg-[#0F1829]';
 const SHEET_TEXT = 'text-gray-900 dark:text-white';
 const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
-const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
+const SHEET_BORDER = 'border-gray-200 dark:border-[#262626]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
 
 const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
@@ -386,7 +386,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                       <img loading="lazy" src={safeDetailPhoto} alt="Foto profil" className="w-10 h-10 rounded-full object-cover" />
                       <div className="flex-1 text-left">
                         <p className={`text-xs font-bold ${SHEET_TEXT}`}>Foto Profil</p>
-                        <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Klik untuk perbesar</p>
+                        <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Pilih untuk memperbesar</p>
                       </div>
                       <Eye size={12} className={SHEET_TEXT_MUTED} />
                     </button>

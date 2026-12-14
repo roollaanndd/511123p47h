@@ -21,6 +21,7 @@ import { AdminEmptyState, AdminErrorBanner, AdminPageHeader, AdminStatusBadge } 
 import { FilterBar } from './shared/FilterBar';
 import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
+import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
@@ -163,7 +164,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
                     <Field label="Kode Mitra" value={user.agent_code} mono />
                     <Field label="Kode Referral" value={user.referral_code} mono />
                     <Field label="Tier" value={user.tier ?? 'Standard'} />
-                    <Field label="Komisi Rate" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
+                    <Field label="Komisi cadangan (produk tanpa tarif)" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
                     <Field label="Target Bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
                     <Field label="Trust Score" value={user.trust_score != null ? String(user.trust_score) : null} />
                     {user.upline_id && <Field label="Upline ID" value={user.upline_id} mono />}
@@ -226,9 +227,9 @@ const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: (
                   const safeUrl = safeAdminUrl(url);
                   if (!safeUrl) return null;
                   return (
-                    <a key={i} href={safeUrl} target="_blank" rel="noopener noreferrer">
-                      <img src={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
-                    </a>
+                    <SecureDocLink key={i} url={safeUrl} className="block w-full">
+                      <SecureDocImage url={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
+                    </SecureDocLink>
                   );
                 })}
               </div>
@@ -568,7 +569,7 @@ export const SecurityView = () => {
                           style={{
                             height: `${Math.max(pct, 2)}%`,
                             opacity: 0.15 + (i / 24) * 0.85,
-                            boxShadow: pct > 70 ? '0 0 15px rgba(16,185,129,0.3)' : 'none',
+                            boxShadow: pct > 70 ? '0 0 15px rgba(78,154,58,0.3)' : 'none',
                           }}
                           title={`${s.hour}:00 — ${s.count} sesi`}
                         />
@@ -1177,7 +1178,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5">
       <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={importing ? undefined : onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(15,23,42,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
+      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-3">
@@ -1651,9 +1652,11 @@ export const AgentManagementView = () => {
             ) : (
               <button
                 onClick={() => setEditRate(prev => ({ ...prev, [a.id]: String(rate) }))}
+                title="Komisi agen diambil dari tarif produk di menu Asuransi dan Konfigurasi Produk. Tarif cadangan ini hanya dipakai untuk produk yang belum punya tarif di sana (mis. PA, perjalanan)."
+                aria-label={`Tarif komisi cadangan ${(rate * 100).toFixed(0)}%. Dipakai hanya untuk produk tanpa tarif di menu Asuransi.`}
                 className="px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
               >
-                Rate: {(rate * 100).toFixed(0)}%
+                Cadangan: {(rate * 100).toFixed(0)}%
               </button>
             )}
           </div>
@@ -2124,6 +2127,52 @@ export const UserManagementView = () => {
     }
   };
 
+  // v2.18.3 — pemulihan kata sandi staf internal non-admin (mis. admin
+  // perusahaan asuransi). Sebelumnya tidak ada jalan sama sekali: gateway
+  // menolak target selain AGENT. ADMIN/MASTER_ADMIN sengaja tidak termasuk —
+  // daftar ini harus sama dengan RESETTABLE_INTERNAL_ROLES di mitraAccounts.ts.
+  const RESETTABLE_ROLES: string[] = [
+    UserRole.INSURANCE_ADMIN, UserRole.OPERATOR, UserRole.FINANCE,
+    UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR,
+  ];
+  const [pwBusyId, setPwBusyId] = useState<string | null>(null);
+  // v2.18.6 — tautkan Admin Perusahaan Asuransi ke insurer (akses Insurer App).
+  const [linkingUser, setLinkingUser] = useState<UserWithActive | null>(null);
+
+  const handleSendResetInternal = async (u: UserWithActive) => {
+    setOpenMenuId(null);
+    setPwBusyId(u.id);
+    const res = await sendMitraPasswordReset(u.id);
+    setPwBusyId(null);
+    if (res.error) { toast.error(res.error); return; }
+    if (res.recoveryLink) {
+      setCredential({
+        name: u.name, email: u.email, link: res.recoveryLink,
+        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+      });
+    } else {
+      toast.success(`Email setel ulang kata sandi dikirim ke ${u.email}`);
+    }
+  };
+
+  const handleTempPasswordInternal = async (u: UserWithActive) => {
+    setOpenMenuId(null);
+    const ok = window.confirm(
+      `Setel kata sandi sementara untuk ${u.name}?\n\n` +
+      `Kata sandi lamanya langsung tidak berlaku, dan ${u.name} wajib membuat ` +
+      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+    );
+    if (!ok) return;
+    setPwBusyId(u.id);
+    const res = await setMitraTempPassword(u.id, true);
+    setPwBusyId(null);
+    if (res.error) { toast.error(res.error); return; }
+    setCredential({
+      name: u.name, email: u.email, password: res.tempPassword,
+      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login berikutnya.',
+    });
+  };
+
   const handleSaveEdit = async (
     userId: string,
     updates: { name: string; phone: string; address: string },
@@ -2384,7 +2433,7 @@ export const UserManagementView = () => {
                             <div
                               onClick={(e) => e.stopPropagation()}
                               role="menu"
-                              className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-ds-border bg-ds-card shadow-[0_20px_50px_-20px_rgba(15,23,42,0.5)] backdrop-blur-xl py-1 animate-fade-in"
+                              className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-ds-border bg-ds-card shadow-[0_20px_50px_-20px_rgba(28, 28, 28,0.5)] backdrop-blur-xl py-1 animate-fade-in"
                             >
                               <button
                                 role="menuitem"
@@ -2400,6 +2449,35 @@ export const UserManagementView = () => {
                               >
                                 <FileText size={12} /> Lihat detail
                               </button>
+                              {canDeleteUsers && RESETTABLE_ROLES.includes(String(u.role)) && (
+                                <button
+                                  role="menuitem"
+                                  disabled={pwBusyId === u.id}
+                                  onClick={() => handleSendResetInternal(u)}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left disabled:opacity-50"
+                                >
+                                  <MailCheck size={12} /> Kirim reset kata sandi
+                                </button>
+                              )}
+                              {canDeleteUsers && String(u.role) === UserRole.INSURANCE_ADMIN && (
+                                <button
+                                  role="menuitem"
+                                  onClick={() => { setLinkingUser(u); setOpenMenuId(null); }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left"
+                                >
+                                  <Globe size={12} /> Tautkan ke asuransi
+                                </button>
+                              )}
+                              {callerIsMasterAdmin && RESETTABLE_ROLES.includes(String(u.role)) && (
+                                <button
+                                  role="menuitem"
+                                  disabled={pwBusyId === u.id}
+                                  onClick={() => handleTempPasswordInternal(u)}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-ds-card2 transition-colors text-left disabled:opacity-50"
+                                >
+                                  <KeyRound size={12} /> Kata sandi sementara
+                                </button>
+                              )}
                               {canDeleteUsers && (
                                 <>
                                   <div className="my-1 border-t border-ds-border" />
@@ -2456,6 +2534,25 @@ export const UserManagementView = () => {
       />
       {credential && <CredentialModal {...credential} onClose={() => setCredential(null)} />}
 
+      {linkingUser && (
+        <LinkInsurerModal
+          user={{
+            id: linkingUser.id,
+            name: linkingUser.name,
+            email: linkingUser.email,
+            company_name: (linkingUser as { company_name?: string | null }).company_name ?? null,
+          }}
+          onClose={() => setLinkingUser(null)}
+          onLinked={(ins) => {
+            toast.success(ins
+              ? `${linkingUser.name} kini bisa masuk Insurer App untuk ${ins.name}.`
+              : `Tautan asuransi ${linkingUser.name} dilepas.`);
+            setLinkingUser(null);
+            load();
+          }}
+        />
+      )}
+
       {editingUser && (
         <EditUserProfileModal
           user={editingUser}
@@ -2508,7 +2605,7 @@ const DialogShell: React.FC<{
         onClick={() => !busy && onClose()}
         className="absolute inset-0 animate-fade-in"
         style={{
-          background: 'linear-gradient(135deg, rgba(15,23,42,0.28) 0%, rgba(16,185,129,0.12) 100%)',
+          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(78,154,58,0.12) 100%)',
           backdropFilter: 'blur(14px) saturate(140%)',
           WebkitBackdropFilter: 'blur(14px) saturate(140%)',
         }}
@@ -2516,7 +2613,7 @@ const DialogShell: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(15,23,42,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
+        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">
@@ -2922,6 +3019,8 @@ export const WithdrawalsAdminView: React.FC = () => {
   const handleApprove = async (wd: Withdrawal & { agent_name?: string }) => {
     const level = approvalLevelForUser(adminUser.role ?? '');
     if (!level) return;
+    // Konfirmasi sebelum menyetujui: persetujuan final langsung memicu pencairan uang.
+    if (!window.confirm(`Setujui penarikan ${IDR(wd.amount)}${wd.agent_name ? ` untuk ${wd.agent_name}` : ''}?`)) return;
     setActionLoading(wd.id);
     const res = await approveWithdrawal(wd.id, level);
     if (!res.success) {
@@ -2936,8 +3035,8 @@ export const WithdrawalsAdminView: React.FC = () => {
 
       if (nextStatus === 'APPROVED' && !wd.scheduled_disburse_at) {
         const disb = await triggerDisbursement(wd.id);
-        if (disb && (disb as any).error) {
-          toast.error(`Disetujui, namun pencairan gagal: ${(disb as any).error}`);
+        if (!disb.success) {
+          toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
         } else if (nextStatus === 'APPROVED') {
           toast.success('Penarikan disetujui.');
         }
@@ -2953,7 +3052,13 @@ export const WithdrawalsAdminView: React.FC = () => {
     if (!rejectModal || !rejectReason.trim()) return;
     setActionLoading(rejectModal.id);
     try {
-      await rejectWithdrawal(rejectModal.id, rejectReason.trim());
+      // FIX audit 13 Des 2026: rejectWithdrawal mengembalikan {success:false}
+      // dan tidak melempar — dulu toast sukses tetap muncul saat gagal.
+      const res = await rejectWithdrawal(rejectModal.id, rejectReason.trim());
+      if (!res.success) {
+        toast.error(`Gagal menolak penarikan: ${res.error ?? 'coba lagi.'}`);
+        return;
+      }
       toast.success('Penarikan ditolak — saldo dikembalikan ke mitra.');
       setRejectModal(null);
       setRejectReason('');
@@ -2968,7 +3073,10 @@ export const WithdrawalsAdminView: React.FC = () => {
   const handleDisburse = async (id: string) => {
     setActionLoading(id);
     try {
-      await triggerDisbursement(id);
+      // FIX audit 13 Des 2026: hasil pencairan dulu diabaikan (gagal = diam).
+      const res = await triggerDisbursement(id);
+      if (!res.success) toast.error(`Pencairan gagal: ${res.error ?? 'coba lagi.'}`);
+      else toast.success('Pencairan diproses.');
       await load();
     } catch (e: any) {
       toast.error(`Pencairan gagal: ${e?.message ?? e}`);

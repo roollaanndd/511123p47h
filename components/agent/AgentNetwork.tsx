@@ -12,7 +12,8 @@ import {
   type SpAgentTier,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotNetwork } from './AgentArt';
+import { AgentArtKeyframes, AgentHero } from './AgentArt';
+import { AgArt } from './ui/art';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -40,7 +41,7 @@ function TierBadge({ tier, tiers }: { tier?: string | null; tiers: SpAgentTier[]
   if (!cfg || cfg.is_default) return null;
   return (
     <span
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[0.5rem] font-black uppercase tracking-widest"
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-bold"
       style={{ background: cfg.color + '22', color: cfg.color, border: `1px solid ${cfg.color}44` }}
     >
       {cfg.emoji} {cfg.name}
@@ -105,7 +106,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!referralCode) { setQrDataUrl(null); return; }
-    QRCode.toDataURL(referralLink, { width: 512, margin: 2, color: { dark: '#07362C', light: '#FFFFFF' } })
+    QRCode.toDataURL(referralLink, { width: 512, margin: 2, color: { dark: '#12161C', light: '#FFFFFF' } })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(null));
   }, [referralCode, referralLink]);
@@ -145,27 +146,28 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       <div className="flex items-center justify-center py-24">
         <div
           className="w-10 h-10 rounded-full border-4 animate-spin motion-reduce:animate-none"
-          style={{ borderColor: 'rgba(0,200,150,0.2)', borderTopColor: '#00C896' }}
+          style={{ borderColor: 'var(--spc-accent-tint)', borderTopColor: 'var(--spc-accent)' }}
         />
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-6 space-y-6 max-w-lg mx-auto font-sora">
+    <div className="px-4 pt-4 pb-6 space-y-6 max-w-lg mx-auto font-sora">
 
       {/* ── Hero banner ─────────────────────────────────────────────────── */}
       <AgentArtKeyframes />
       <AgentHero
         title={t('Partner Network', 'Jaringan Mitra')}
         subtitle={t('Grow your team and earn override commission.', 'Kembangkan tim Anda dan dapatkan komisi override.')}
-        art={<SpotNetwork size={80} />}
+        art={<AgArt name="hero-network" width={156} className="ag-herocard__art" />}
+        tone="forest"
       />
 
       {/* ── My Tier Card ─────────────────────────────────────────────────── */}
       {tierCfg && !isDefaultTier ? (
         <div
-          className="rounded-[2rem] p-5 border"
+          className="rounded-[20px] p-4 border"
           style={{
             background: `linear-gradient(135deg, ${tierCfg.color}14, ${tierCfg.color}08)`,
             borderColor: tierCfg.color + '33',
@@ -174,7 +176,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           <div className="flex items-center gap-3 mb-4">
             {tierCfg.emoji && <span className="text-3xl">{tierCfg.emoji}</span>}
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-0.5">
+              <p className="text-2xs font-black opacity-50 mb-0.5">
                 {t('Your Tier', 'Tier Anda')}
               </p>
               <p className="font-black text-lg" style={{ color: tierCfg.color }}>{tierCfg.name}</p>
@@ -182,7 +184,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: t('Coin Bonus', 'Bonus Koin'), value: `+${(tierCfg.coin_bonus_rate * 100).toFixed(0)}%` },
+              { label: t('Coins', 'Koin'), value: `${(tierCfg.coin_bonus_rate * 100).toFixed(0)}% premi` },
               { label: t('L1 Override', 'Override L1'), value: `${(tierCfg.l1_override_rate * 100).toFixed(0)}%` },
               { label: t('L2 Override', 'Override L2'), value: tierCfg.l2_override_rate > 0 ? `${(tierCfg.l2_override_rate * 100).toFixed(0)}%` : '—' },
             ].map(({ label, value }) => (
@@ -192,25 +194,25 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                 style={{ background: tierCfg.color + '14', border: `1px solid ${tierCfg.color}22` }}
               >
                 <p className="font-black text-sm" style={{ color: tierCfg.color }}>{value}</p>
-                <p className="text-[0.55rem] font-bold opacity-50 mt-0.5 uppercase tracking-widest">{label}</p>
+                <p className="text-2xs font-bold opacity-50 mt-0.5">{label}</p>
               </div>
             ))}
           </div>
-          <p className="text-[0.6rem] mt-3 opacity-40 text-center">
+          <p className="text-2xs mt-3 opacity-40 text-center">
             {t(
-              'Override is % of downline\'s commission. Coin bonus applied per sale.',
-              'Override adalah % dari komisi downline. Bonus koin dihitung per penjualan.',
+              'Override is % of downline\'s commission. Coins are a % of premium set by your tier.',
+              'Override adalah % dari komisi downline. Koin = % dari premi sesuai tier Anda.',
             )}
           </p>
         </div>
       ) : (
-        <div className="sp-glass rounded-[2rem] p-4 flex items-center gap-3">
+        <div className="sp-glass rounded-[20px] p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-ds-card2 flex items-center justify-center text-ds-ink3 flex-shrink-0">
             <ModuleIcon id="network" glyph="network" size={26} />
           </div>
           <div>
             <p className="text-xs font-black text-ds-ink">{tierCfg?.name ?? 'Standard'}</p>
-            <p className="text-[0.6rem] text-ds-ink3">
+            <p className="text-2xs text-ds-ink3">
               {t(
                 `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override on L1 downline commission.`,
                 `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override dari komisi downline L1.`,
@@ -221,11 +223,11 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       )}
 
       {/* ── Referral Code Card ──────────────────────────────────────────── */}
-      <div className="bg-ds-navy rounded-[2rem] p-6 text-white shadow-ds-navy">
-        <p className="text-[10px] font-black uppercase tracking-widest opacity-70 mb-1">
+      <div className="bg-ds-navy rounded-[20px] p-5 text-white shadow-ds-navy">
+        <p className="text-sm font-bold opacity-80 mb-1">
           {t('Your Referral Code', 'Kode Referral Anda')}
         </p>
-        <div className="text-4xl font-black tracking-widest my-3 bg-white/10 rounded-2xl py-3 px-4 text-center">
+        <div className="text-3xl font-black tracking-wide my-3 bg-white/10 rounded-2xl py-3 px-4 text-center">
           {referralCode ?? '—'}
         </div>
 
@@ -234,12 +236,12 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             <img src={qrDataUrl} alt={t('Referral QR code', 'Kode QR referral')} width={92} height={92}
               className="rounded-xl bg-white p-1.5 shrink-0" draggable={false} />
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-70 m-0">
+              <p className="text-2xs font-black opacity-70 m-0">
                 {t('Scan to register', 'Scan untuk daftar')}
               </p>
-              <p className="text-[10px] opacity-60 m-0 break-all leading-snug">{referralLink}</p>
+              <p className="text-2xs opacity-60 m-0 break-all leading-snug">{referralLink}</p>
               <a href={qrDataUrl} download={`SurePath-QR-${referralCode}.png`}
-                className="inline-flex items-center gap-1.5 mt-2 py-1.5 px-3 bg-white/20 hover:bg-white/30 rounded-lg font-black text-[10px] uppercase tracking-widest transition-all">
+                className="inline-flex items-center gap-1.5 mt-2 py-1.5 px-3 bg-white/20 hover:bg-white/30 rounded-xl font-bold text-xs transition-all">
                 {t('Save QR', 'Simpan QR')}
               </a>
             </div>
@@ -249,14 +251,14 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         <div className="flex gap-2 mt-3">
           <button
             onClick={copyCode}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs uppercase tracking-widest transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition-all"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
             {copied ? t('Copied!', 'Tersalin!') : t('Copy Code', 'Salin Kode')}
           </button>
           <button
             onClick={shareWhatsApp}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs uppercase tracking-widest transition-all"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition-all"
           >
             <Share2 size={14} />
             {t('Share via WA', 'Bagikan WA')}
@@ -266,27 +268,27 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         <div className="flex justify-between mt-4 pt-4 border-t border-white/20">
           <div className="text-center">
             <p className="text-2xl font-black">{l1Count}</p>
-            <p className="text-[9px] uppercase tracking-widest opacity-70">{t('L1 Downlines', 'Downline L1')}</p>
+            <p className="text-2xs opacity-70">{t('L1 Downlines', 'Downline L1')}</p>
           </div>
           <div className="text-center">
             <p className="text-2xl font-black">{l2Count}</p>
-            <p className="text-[9px] uppercase tracking-widest opacity-70">{t('L2 Downlines', 'Downline L2')}</p>
+            <p className="text-2xs opacity-70">{t('L2 Downlines', 'Downline L2')}</p>
           </div>
           <div className="text-center">
-            <p className="text-lg font-black">{formatIDR(totalOverride)}</p>
-            <p className="text-[9px] uppercase tracking-widest opacity-70">{t('Override Earned', 'Override Diperoleh')}</p>
+            <p className="ag-num text-lg font-black">{formatIDR(totalOverride)}</p>
+            <p className="text-2xs opacity-70">{t('Override Earned', 'Override Diperoleh')}</p>
           </div>
         </div>
       </div>
 
       {/* ── Downline Tree (2 levels) ────────────────────────────────────── */}
       <div>
-        <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink3 mb-3 px-1">
+        <h3 className="text-[0.9375rem] font-bold text-ds-ink mb-3">
           {t('My Network', 'Jaringan Saya')} ({l1Count + l2Count} {t('agents', 'agen')})
         </h3>
 
         {downlines.length === 0 ? (
-          <div className="bg-ds-card2 border border-ds-border rounded-[2rem] p-8 text-center">
+          <div className="bg-ds-card2 border border-ds-border rounded-[20px] p-6 text-center">
             <ModuleIcon id="network" glyph="network" size={56} className="mx-auto mb-3" />
             <p className="text-sm font-bold text-ds-ink2">
               {t('No downlines yet', 'Belum ada downline')}
@@ -312,7 +314,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                   <div className="sp-glass rounded-2xl p-4">
                     <div className="flex items-center gap-3">
                       {/* Avatar */}
-                      <div className="w-10 h-10 rounded-full bg-ds-green-tint flex items-center justify-center font-black text-ds-green text-sm flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-sm flex-shrink-0">
                         {getInitials(dl.name)}
                       </div>
 
@@ -322,8 +324,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                           <p className="font-black text-sm text-ds-ink truncate">{dl.name}</p>
                           <TierBadge tier={dl.tier} tiers={tiers} />
                         </div>
-                        <p className="text-[10px] font-bold text-ds-green">{dl.agent_code ?? '—'}</p>
-                        <p className="text-[9px] text-ds-ink3">
+                        <p className="text-2xs font-bold text-ds-ink3">{dl.agent_code ?? '—'}</p>
+                        <p className="text-2xs text-ds-ink3">
                           {t('Joined', 'Bergabung')} {fmtDate(dl.created_at)}
                         </p>
                       </div>
@@ -331,8 +333,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       {/* Stats */}
                       <div className="text-right flex-shrink-0">
                         <p className="text-xs font-black text-ds-ink">{l1Orders.length} {t('policies', 'polis')}</p>
-                        <p className="text-[9px] text-ds-green font-bold">{formatIDR(l1GWP)}</p>
-                        <p className="text-[8px] text-ds-ink3">{t('GWP this month', 'GWP bulan ini')}</p>
+                        <p className="text-2xs text-ds-ink font-bold ag-num">{formatIDR(l1GWP)}</p>
+                        <p className="text-2xs text-ds-ink3">{t('GWP this month', 'GWP bulan ini')}</p>
                       </div>
 
                       {/* Expand toggle (only if has L2) */}
@@ -359,19 +361,19 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                             <div key={l2.id} className="flex items-center gap-2">
                               <ChevronRight size={10} className="text-ds-ink3 flex-shrink-0" />
                               <div className="flex-1 flex items-center gap-2.5 bg-ds-card2 rounded-xl p-2.5">
-                                <div className="w-7 h-7 rounded-full bg-ds-purple-lt flex items-center justify-center font-black text-ds-purple text-[0.6rem] flex-shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-2xs flex-shrink-0">
                                   {getInitials(l2.name)}
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-1 flex-wrap">
-                                    <p className="font-black text-[0.7rem] text-ds-ink truncate">{l2.name}</p>
+                                    <p className="font-bold text-xs text-ds-ink truncate">{l2.name}</p>
                                     <TierBadge tier={l2.tier} tiers={tiers} />
                                   </div>
-                                  <p className="text-[0.55rem] text-ds-ink3">{l2.agent_code ?? '—'} · {t('Joined', 'Bergabung')} {fmtDate(l2.created_at)}</p>
+                                  <p className="text-2xs text-ds-ink3">{l2.agent_code ?? '—'} · {t('Joined', 'Bergabung')} {fmtDate(l2.created_at)}</p>
                                 </div>
                                 <div className="text-right flex-shrink-0">
-                                  <p className="text-[0.65rem] font-black text-ds-ink">{l2Orders.length} {t('polis', 'polis')}</p>
-                                  <p className="text-[0.55rem] text-ds-green font-bold">{formatIDR(l2GWP)}</p>
+                                  <p className="text-2xs font-bold text-ds-ink">{l2Orders.length} {t('polis', 'polis')}</p>
+                                  <p className="text-2xs text-ds-ink font-bold ag-num">{formatIDR(l2GWP)}</p>
                                 </div>
                               </div>
                             </div>
@@ -382,7 +384,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
                     {/* L2 count hint */}
                     {dl2Count > 0 && !isOpen && (
-                      <p className="mt-2 ml-13 text-[0.58rem] text-ds-ink3 pl-1">
+                      <p className="mt-2 ml-13 text-2xs text-ds-ink3 pl-1">
                         +{dl2Count} {t('indirect downline', 'downline tidak langsung')}
                       </p>
                     )}
@@ -396,12 +398,12 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
       {/* ── Override Commission History ─────────────────────────────────── */}
       <div>
-        <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink3 mb-3 px-1">
+        <h3 className="text-[0.9375rem] font-bold text-ds-ink mb-3">
           {t('Override Commission History', 'Riwayat Komisi Override')}
         </h3>
 
         {overrideTxns.length === 0 ? (
-          <div className="bg-ds-card2 border border-ds-border rounded-[2rem] p-6 text-center">
+          <div className="bg-ds-card2 border border-ds-border rounded-[20px] p-5 text-center">
             <ModuleIcon id="commission" size={48} className="mx-auto mb-2" />
             <p className="text-xs text-ds-ink3">{t('No override commissions yet', 'Belum ada komisi override')}</p>
           </div>
@@ -416,9 +418,9 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                   <p className="text-xs font-bold text-ds-ink">
                     {tx.description ?? t('Override commission', 'Komisi override')}
                   </p>
-                  <p className="text-[9px] text-ds-ink3">{fmtDate(tx.created_at)}</p>
+                  <p className="text-2xs text-ds-ink3">{fmtDate(tx.created_at)}</p>
                 </div>
-                <span className="text-sm font-black text-ds-green">+{formatIDR(tx.amount)}</span>
+                <span className="ag-num text-sm font-bold text-brand-700 dark:text-brand-300">+{formatIDR(tx.amount)}</span>
               </div>
             ))}
           </div>
@@ -426,26 +428,26 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       </div>
 
       {/* ── How It Works ────────────────────────────────────────────────── */}
-      <div className="sp-glass rounded-[2rem] overflow-hidden">
+      <div className="sp-glass rounded-[20px] overflow-hidden">
         <button
           onClick={() => setHowOpen(!howOpen)}
-          className="w-full flex items-center justify-between px-5 py-4"
+          className="w-full flex items-center justify-between px-4 py-4"
         >
-          <span className="text-xs font-black uppercase tracking-widest text-ds-ink">
+          <span className="text-[0.9375rem] font-bold text-ds-ink">
             {t('How It Works', 'Cara Kerja')}
           </span>
           {howOpen ? <ChevronUp size={16} className="text-ds-ink3" /> : <ChevronDown size={16} className="text-ds-ink3" />}
         </button>
 
         {howOpen && (
-          <div className="px-5 pb-5 space-y-4 border-t border-ds-border pt-4">
+          <div className="px-4 pb-4 space-y-4 border-t border-ds-border pt-4">
             {/* Tier comparison table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-[0.65rem]">
+              <table className="w-full text-xs">
                 <thead>
                   <tr>
                     <th className="text-left text-ds-ink3 font-bold pb-2 pr-3">{t('Tier', 'Tier')}</th>
-                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Coin Bonus', 'Bonus Koin')}</th>
+                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Coins', 'Koin')}</th>
                     <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L1 Override', 'Override L1')}</th>
                     <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L2 Override', 'Override L2')}</th>
                   </tr>
@@ -459,7 +461,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       <td className="py-2 pr-3 font-black" style={{ color: row.color }}>
                         {row.emoji} {row.name}
                       </td>
-                      <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.coin_bonus_rate > 0 ? `+${(row.coin_bonus_rate * 100).toFixed(0)}%` : '—'}</td>
+                      <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.coin_bonus_rate > 0 ? `${(row.coin_bonus_rate * 100).toFixed(0)}%` : '—'}</td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.l1_override_rate > 0 ? `${(row.l1_override_rate * 100).toFixed(0)}%` : '—'}</td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.l2_override_rate > 0 ? `${(row.l2_override_rate * 100).toFixed(0)}%` : '—'}</td>
                     </tr>
@@ -468,10 +470,10 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
               </table>
             </div>
 
-            <div className="text-[0.65rem] text-ds-ink3 space-y-1.5 pt-1">
+            <div className="text-xs text-ds-ink3 space-y-1.5 pt-1">
               <p>• {t('Override is calculated from downline\'s commission amount (not from premium).', 'Override dihitung dari jumlah komisi downline (bukan dari premi).')}</p>
               <p>• {t('Max 2 downline layers. L3 and beyond receive no override.', 'Maksimal 2 lapisan downline. L3 ke bawah tidak mendapat override.')}</p>
-              <p>• {t('Coin bonus is extra coins on top of the base reward per sale.', 'Bonus koin adalah koin tambahan di atas reward dasar per penjualan.')}</p>
+              <p>• {t('Coins per sale are a % of premium set by your tier (1 coin = Rp1,000).', 'Koin per penjualan = % dari premi sesuai tier Anda (1 koin = Rp1.000).')}</p>
               <p>• {t('Tiers are assigned by SurePath business managers.', 'Tier ditetapkan oleh manajer bisnis SurePath.')}</p>
             </div>
           </div>

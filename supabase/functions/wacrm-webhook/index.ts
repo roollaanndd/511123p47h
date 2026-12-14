@@ -17,7 +17,7 @@
 // because this edge function already authenticates via HMAC before
 // forwarding. No user JWT is required.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 
 const CORS = { 'Content-Type': 'application/json' };
 
@@ -53,11 +53,10 @@ Deno.serve(async (req) => {
   // wacrm signs with: X-Wacrm-Signature: t=<unix_seconds>,v1=<hex>
   // v1 = HMAC-SHA256(secret, "${t}.${rawBody}")
   const signature = req.headers.get('x-wacrm-signature') ?? '';
-  const wacrmEvent = req.headers.get('x-wacrm-event') ?? '';
 
   const rawBody = await req.text();
 
-  const match = signature.match(/t=(\d+),v1=([0-9a-f]+)/);
+  const match = signature.match(/t=(\d+),v1=([0-9a-f]+)/i);
   if (!match) {
     console.warn('wacrm-webhook: missing or malformed signature');
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -70,7 +69,7 @@ Deno.serve(async (req) => {
   const timestamp = Number(timestampHex);
   const now = Date.now() / 1000;
   // Replay protection: reject timestamps more than 5 minutes old
-  if (Math.abs(now - timestamp) > 300) {
+  if (!Number.isFinite(timestamp) || Math.abs(now - timestamp) > 300) {
     console.warn('wacrm-webhook: timestamp too old', { timestamp, now });
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
@@ -95,10 +94,7 @@ Deno.serve(async (req) => {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 
-  if (!crypto.timingSafeEqual(
-    new TextEncoder().encode(expectedHex),
-    new TextEncoder().encode(v1Hex.toLowerCase()),
-  )) {
+  if (!(await timingSafeEqualStr(expectedHex, v1Hex.toLowerCase()))) {
     console.warn('wacrm-webhook: signature mismatch');
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
@@ -128,17 +124,15 @@ Deno.serve(async (req) => {
   });
 
   // ─── Forward to SurePath data-gateway ───────────────────────────────────
-  // `wacrm_webhook_event` is a PUBLIC_ACTION — no user JWT needed because
-  // this edge function already authenticated via HMAC above.
-  const db = createClient(SUPABASE_URL, SERVICE_KEY);
-
+  // `wacrm_webhook_event` is an INTERNAL_SERVICE_ACTION — authenticates with
+  // the Supabase service-role key so external callers cannot spoof it.
   const gatewayRes = await fetch(
     `${SUPABASE_URL}/functions/v1/data-gateway`,
     {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // No Authorization header needed for public actions.
+        Authorization: `Bearer ${SERVICE_KEY}`,
       },
       body: JSON.stringify({
         action: 'wacrm_webhook_event',
@@ -149,7 +143,7 @@ Deno.serve(async (req) => {
           wacrm_account_id: account_id,
           data,
         },
-      },
+      }),
     },
   );
 
@@ -158,7 +152,7 @@ Deno.serve(async (req) => {
   if (!gatewayRes.ok) {
     console.error('wacrm-webhook: data-gateway error', gatewayRes.status, gatewayBody);
     return new Response(
-      JSON.stringify({ error: 'Upstream error', detail: gatewayBody }),
+      JSON.stringify({ error: 'Upstream error' }),
       { status: 502, headers: { ...CORS, 'Content-Type': 'application/json' } },
     );
   }

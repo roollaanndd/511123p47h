@@ -23,6 +23,8 @@ import { sanitizeReferralCode, pickUplineMatch, generateUniqueUserCode } from '.
 import { logB2BActivity } from '../../_shared/b2bActivityLog.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { generateRecoveryLink, sendRecoveryEmail, type MailOutcome } from './passwordReset.ts';
+import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Per-kapabilitas, bukan `caller.isAdmin`. ADMIN_ROLES di index.ts memuat
@@ -31,12 +33,21 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // FINANCE_ROLES: begitu satu aksi digerbang `isAdmin`, gerbangnya hilang.
 const CAN_MANAGE_MITRA_ACCOUNT = ['MASTER_ADMIN', 'ADMIN'];
 const CAN_SET_MITRA_PASSWORD = ['MASTER_ADMIN'];
+// v2.18.3 — akun internal non-admin yang kata sandinya boleh disetel ulang
+// dari panel. ADMIN/MASTER_ADMIN sengaja tidak termasuk: menyetel ulang sandi
+// sesama admin adalah jalan pengambilalihan akun.
+const RESETTABLE_INTERNAL_ROLES = ['INSURANCE_ADMIN', 'OPERATOR', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 // v2.9.17 — kelola pengguna B2B. Hard delete sengaja lebih sempit: menghapus
 // akun korporat bisa menghanguskan batch polis lewat FK ON DELETE CASCADE.
 const CAN_MANAGE_B2B_USER = ['MASTER_ADMIN', 'ADMIN'];
 const CAN_HARD_DELETE_B2B_USER = ['MASTER_ADMIN'];
 
 const APP_ORIGIN = 'https://myinsurepath.com';
+
+function firstName(full: unknown, fallback = 'Kak'): string {
+  const n = String(full ?? '').trim().split(/\s+/)[0] ?? '';
+  return n.slice(0, 40) || fallback;
+}
 // AuthGate memakai `?reset=1` untuk tetap di formulir setel ulang alih-alih
 // menyelesaikan sesi pemulihan sebagai login biasa (components/AuthGate.tsx).
 const RESET_REDIRECT = `${APP_ORIGIN}?reset=1`;
@@ -77,7 +88,7 @@ const B2B_EDITABLE_FIELDS = [
 type B2BEditableField = (typeof B2B_EDITABLE_FIELDS)[number];
 
 const B2B_PROFILE_SELECT = [
-  'id', 'email', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
+  'id', 'email', 'role', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
   'company_npwp', 'company_address', 'pic_ktp', 'verified', 'b2b_deactivated_at',
   'b2b_deactivated_by', 'b2b_profile_version', 'created_at',
 ].join(', ');
@@ -229,12 +240,12 @@ export async function handleMitraAccountsAction(
         if (createErr) { const _err = safeError(createErr); return json(_err.body, _err.status); }
         authUserId = created.user?.id ?? null;
       } else {
-        const { data: invited, error: inviteErr } = await db.auth.admin.inviteUserByEmail(email, {
-          redirectTo: `${APP_ORIGIN}/agapps`,
-          data: authMeta,
-        });
-        if (inviteErr) { const _err = safeError(inviteErr); return json(_err.body, _err.status); }
-        authUserId = invited.user?.id ?? null;
+        // v2.18.6 — bukan inviteUserByEmail (SMTP bawaan Supabase, surat
+        // tidak sampai). Akun dibuat tanpa surat; undangan dikirim lewat
+        // Resend (`account-invite`) setelah profil tersimpan.
+        const invited = await createInvitedAuthUser(db, email, authMeta);
+        if (invited.error) { const _err = safeError(invited.error); return json(_err.body, _err.status); }
+        authUserId = invited.id;
       }
       if (!authUserId) return json({ error: 'Gagal membuat akun auth' }, 500);
 
@@ -308,6 +319,9 @@ export async function handleMitraAccountsAction(
         `Mode: ${mode === 'temp' ? 'kata sandi sementara' : 'email undangan'}`,
       );
 
+      const inviteEmail: MailOutcome | 'not_applicable' = mode === 'temp' ? 'not_applicable'
+        : await sendAccountInvite(ctx, { email, name, role: 'AGENT', idempotencyKey: `account-invite:${profile.id}` });
+
       return json({
         data: profile,
         mode,
@@ -315,6 +329,7 @@ export async function handleMitraAccountsAction(
         // tabel mana pun — sp_activity_log pun hanya menyimpan NAMA kunci
         // parameter, bukan nilainya (lihat recordActivity di index.ts).
         temp_password: tempPassword,
+        invite_email: inviteEmail,
       });
     }
 
@@ -418,12 +433,12 @@ export async function handleMitraAccountsAction(
         if (createErr) { const _err = safeError(createErr); return json(_err.body, _err.status); }
         authUserId = created.user?.id ?? null;
       } else {
-        const { data: invited, error: inviteErr } = await db.auth.admin.inviteUserByEmail(email, {
-          redirectTo: `${APP_ORIGIN}/b2bapps`,
-          data: authMeta,
-        });
-        if (inviteErr) { const _err = safeError(inviteErr); return json(_err.body, _err.status); }
-        authUserId = invited.user?.id ?? null;
+        // v2.18.6 — bukan inviteUserByEmail (SMTP bawaan Supabase, surat
+        // tidak sampai). Akun dibuat tanpa surat; undangan dikirim lewat
+        // Resend (`account-invite`) setelah profil tersimpan.
+        const invited = await createInvitedAuthUser(db, email, authMeta);
+        if (invited.error) { const _err = safeError(invited.error); return json(_err.body, _err.status); }
+        authUserId = invited.id;
       }
       if (!authUserId) return json({ error: 'Gagal membuat akun auth' }, 500);
 
@@ -458,7 +473,8 @@ export async function handleMitraAccountsAction(
         // Pengguna auth tanpa profil akan di-addBack ensure_profile sebagai
         // CUSTOMER — hapus agar tidak ada akun setengah jadi.
         await db.auth.admin.deleteUser(authUserId).catch(() => {});
-        return json({ error: profileErr?.message ?? 'Gagal membuat profil' }, 400);
+        if (profileErr) console.error('[data-gateway] mitra profile insert failed:', profileErr.message);
+        return json({ error: 'Gagal membuat profil' }, 400);
       }
 
       db.from('sp_admin_notifications').insert({
@@ -483,6 +499,8 @@ export async function handleMitraAccountsAction(
         // disimpan di tabel mana pun. v2.8.8: sandi ini berlaku permanen —
         // pengguna langsung login dengannya tanpa wajib ganti.
         temp_password: mode === 'password' ? manualPassword : null,
+        invite_email: mode === 'password' ? 'not_applicable'
+          : await sendAccountInvite(ctx, { email, name, role: 'B2B_CLIENT', idempotencyKey: `account-invite:${profile.id}` }),
       });
     }
 
@@ -776,6 +794,19 @@ export async function handleMitraAccountsAction(
         }, 409);
       }
 
+      // v2.18.6 — Admin Perusahaan Asuransi wajib ditautkan ke satu insurer.
+      // Dulu wizard meminta "Penanggung Penugasan" sebagai teks bebas lalu
+      // membuangnya, sehingga akun itu tidak bisa masuk ke Insurer App.
+      // Tautan disimpan di app_metadata (hanya bisa ditulis service role,
+      // tidak bisa diubah pemilik akun lewat updateUser).
+      let linkedInsurer: { id: string; name: string } | null = null;
+      if (role === 'INSURANCE_ADMIN' && params.insurer_id) {
+        const { data: ins } = await db.from('sp_insurers')
+          .select('id, name').eq('id', String(params.insurer_id)).maybeSingle();
+        if (!ins) return json({ error: 'Perusahaan asuransi tidak ditemukan.', code: 'INSURER_NOT_FOUND' }, 400);
+        linkedInsurer = { id: String(ins.id), name: String(ins.name ?? '') };
+      }
+
       const mode = params.mode === 'password' ? 'password' : 'invite';
       let manualPassword: string | null = null;
       if (mode === 'password') {
@@ -810,14 +841,24 @@ export async function handleMitraAccountsAction(
         if (createErr) { const _err = safeError(createErr); return json(_err.body, _err.status); }
         authUserId = created.user?.id ?? null;
       } else {
-        const { data: invited, error: inviteErr } = await db.auth.admin.inviteUserByEmail(email, {
-          redirectTo: `${APP_ORIGIN}/admin`,
-          data: authMeta,
-        });
-        if (inviteErr) { const _err = safeError(inviteErr); return json(_err.body, _err.status); }
-        authUserId = invited.user?.id ?? null;
+        // v2.18.6 — bukan inviteUserByEmail (SMTP bawaan Supabase, surat
+        // tidak sampai). Akun dibuat tanpa surat; undangan dikirim lewat
+        // Resend (`account-invite`) setelah profil tersimpan.
+        const invited = await createInvitedAuthUser(db, email, authMeta);
+        if (invited.error) { const _err = safeError(invited.error); return json(_err.body, _err.status); }
+        authUserId = invited.id;
       }
       if (!authUserId) return json({ error: 'Gagal membuat akun auth' }, 500);
+
+      if (linkedInsurer) {
+        const { error: linkErr } = await db.auth.admin.updateUserById(authUserId, {
+          app_metadata: { insurer_id: linkedInsurer.id },
+        });
+        if (linkErr) {
+          await db.auth.admin.deleteUser(authUserId).catch(() => {});
+          const _err = safeError(linkErr); return json(_err.body, _err.status);
+        }
+      }
 
       const insertRow: Record<string, unknown> = {
         id: authUserId,
@@ -825,6 +866,7 @@ export async function handleMitraAccountsAction(
         name,
         role,
         ...(phone ? { phone } : {}),
+        ...(linkedInsurer ? { company_name: linkedInsurer.name } : {}),
         verified: true, // staf internal tidak melalui verifikasi dokumen
       };
 
@@ -852,14 +894,70 @@ export async function handleMitraAccountsAction(
         `Mode: ${mode === 'password' ? 'kata sandi manual' : 'email undangan'}`,
       );
 
+      // v2.18.3 — admin perusahaan asuransi selalu menerima email sambutan
+      // lewat Resend, termasuk pada mode kata sandi manual (yang sebelumnya
+      // tidak mengirim apa pun). Isinya tautan atur kata sandi milik sendiri;
+      // kata sandi manual tidak pernah ditulis ke email.
+      let welcomeEmail: MailOutcome | 'not_applicable' = 'not_applicable';
+      if (role === 'INSURANCE_ADMIN') {
+        welcomeEmail = await sendRecoveryEmail(ctx, {
+          email,
+          key: 'welcome-insurance-admin',
+          linkVar: 'setup_url',
+          // Tertaut ke insurer → Insurer App (masuk dengan kode email, tanpa
+          // kata sandi). Tanpa tautan → panel admin seperti sebelumnya.
+          vars: { nama: firstName(name), email, login_url: linkedInsurer ? `${APP_ORIGIN}/insurerapp` : `${APP_ORIGIN}/admin` },
+          idempotencyKey: `welcome-insurance-admin:${profile.id}`,
+        });
+      } else if (mode === 'invite') {
+        welcomeEmail = await sendAccountInvite(ctx, {
+          email, name, role, idempotencyKey: `account-invite:${profile.id}`,
+        });
+      }
+
       return json({
         data: profile,
         mode,
         temp_password: mode === 'password' ? manualPassword : null,
+        welcome_email: welcomeEmail,
+        insurer: linkedInsurer,
       });
     }
 
     // ── Dorong setel ulang kata sandi ─────────────────────────────────────
+    // ── v2.18.6: tautkan Admin Perusahaan Asuransi ke satu insurer ─────────
+    // Untuk akun yang dibuat sebelum wizard menautkan insurer (mis. admin
+    // OONA, 11 Des 2026). Tautan di app_metadata membuat email akun ini bisa
+    // meminta kode masuk Insurer App. insurer_id null = lepas tautan.
+    case 'admin_link_insurance_admin': {
+      if (!CAN_MANAGE_MITRA_ACCOUNT.includes(caller.role ?? '')) {
+        return json({ error: 'Forbidden: hanya ADMIN atau MASTER_ADMIN' }, 403);
+      }
+      const userId = String(params.user_id ?? '').trim();
+      if (!userId) return json({ error: 'user_id wajib diisi' }, 400);
+      const { data: target } = await db.from('sp_users')
+        .select('id, email, name, role').eq('id', userId).maybeSingle();
+      if (!target) return json({ error: 'Pengguna tidak ditemukan' }, 404);
+      if (target.role !== 'INSURANCE_ADMIN') {
+        return json({ error: 'Hanya akun Admin Perusahaan Asuransi yang bisa ditautkan.', code: 'NOT_INSURANCE_ADMIN' }, 400);
+      }
+      const insurerId = params.insurer_id ? String(params.insurer_id) : null;
+      let insurer: { id: string; name: string } | null = null;
+      if (insurerId) {
+        const { data: ins } = await db.from('sp_insurers')
+          .select('id, name').eq('id', insurerId).maybeSingle();
+        if (!ins) return json({ error: 'Perusahaan asuransi tidak ditemukan.', code: 'INSURER_NOT_FOUND' }, 400);
+        insurer = { id: String(ins.id), name: String(ins.name ?? '') };
+      }
+      const { error: linkErr } = await db.auth.admin.updateUserById(userId, {
+        app_metadata: { insurer_id: insurer?.id ?? null },
+      });
+      if (linkErr) { const _err = safeError(linkErr); return json(_err.body, _err.status); }
+      await db.from('sp_users').update({ company_name: insurer?.name ?? null }).eq('id', userId);
+      ctx.logActivity(insurer?.id ?? null, null, 'INSURANCE_ADMIN_LINKED', { user_id: userId, by: caller.email });
+      return json({ data: { user_id: userId, insurer } });
+    }
+
     case 'admin_send_mitra_reset': {
       if (!CAN_MANAGE_MITRA_ACCOUNT.includes(caller.role ?? '')) {
         return json({ error: 'Forbidden: hanya ADMIN atau MASTER_ADMIN' }, 403);
@@ -870,10 +968,38 @@ export async function handleMitraAccountsAction(
         .select('id, email, name, role').eq('id', String(params.user_id)).maybeSingle();
       if (targetErr) { const _err = safeError(targetErr); return json(_err.body, _err.status); }
       if (!target) return json({ error: 'Mitra tidak ditemukan' }, 404);
-      // Aksi ini hidup di layar Manajemen Mitra; membiarkannya menyentuh
-      // MASTER_ADMIN atau ADMIN lain menjadikannya alat pengambilalihan akun.
-      if (target.role !== 'AGENT') {
-        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT)', code: 'NOT_AN_AGENT' }, 400);
+      // Membiarkan aksi ini menyentuh MASTER_ADMIN atau ADMIN lain
+      // menjadikannya alat pengambilalihan akun. v2.18.3: akun internal
+      // non-admin (mis. INSURANCE_ADMIN) kini ikut, karena sebelumnya tidak
+      // ada jalan sama sekali untuk memulihkan sandi mereka.
+      if (target.role !== 'AGENT' && !RESETTABLE_INTERNAL_ROLES.includes(String(target.role))) {
+        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT) dan akun internal non-admin', code: 'NOT_AN_AGENT' }, 400);
+      }
+
+      // v2.18.3 — kirim lewat Resend. `/auth/v1/recover` memakai SMTP Supabase
+      // Auth yang tidak andal (audit email 11 Des 2026: surat tidak sampai).
+      // SATU tautan dibuat: membuat tautan kedua untuk MASTER_ADMIN akan
+      // membatalkan tautan yang baru dikirim lewat email.
+      if (ctx.sendCatalogEmail) {
+        const link = await generateRecoveryLink(db, String(target.email));
+        if (!link) {
+          return json({
+            error: 'Pengguna ini belum punya akun login (hanya baris profil).',
+            code: 'NO_AUTH_USER',
+          }, 409);
+        }
+        const sent = await ctx.sendCatalogEmail({
+          key: 'password-reset',
+          to: String(target.email),
+          vars: { nama: firstName(target.name), reset_url: link },
+        });
+        if (!sent.ok && caller.role !== 'MASTER_ADMIN') {
+          return json({ error: 'Email setel ulang belum terkirim. Coba lagi sebentar lagi.' }, 502);
+        }
+        return json({
+          data: { email: target.email, name: target.name, email_sent: sent.ok },
+          recovery_link: caller.role === 'MASTER_ADMIN' ? link : null,
+        });
       }
 
       // GoTrue /auth/v1/recover adalah satu-satunya panggilan yang benar-benar
@@ -935,8 +1061,9 @@ export async function handleMitraAccountsAction(
       // v2.8.8 — klien korporat ikut didukung: MASTER_ADMIN bisa menyetel
       // ulang kata sandi B2B_CLIENT secara manual, dan sandi itu berlaku
       // permanen (tanpa wajib ganti) kecuali diminta eksplisit.
-      if (target.role !== 'AGENT' && target.role !== 'B2B_CLIENT') {
-        return json({ error: 'Aksi ini hanya untuk akun mitra (AGENT) atau klien korporat (B2B_CLIENT)', code: 'NOT_AN_AGENT' }, 400);
+      if (target.role !== 'AGENT' && target.role !== 'B2B_CLIENT'
+          && !RESETTABLE_INTERNAL_ROLES.includes(String(target.role))) {
+        return json({ error: 'Aksi ini hanya untuk akun mitra, klien korporat, atau akun internal non-admin', code: 'NOT_AN_AGENT' }, 400);
       }
 
       // Kata sandi kustom opsional — tanpa parameter, generator sementara
@@ -1089,7 +1216,7 @@ export async function handleMitraAccountsAction(
       const { error: uploadErr } = await db.storage
         .from('kyc-documents')
         .upload(path, bytes, { contentType: mime, upsert: false });
-      if (uploadErr) return json({ error: `Upload gagal: ${uploadErr.message}` }, 500);
+      if (uploadErr) { console.error('[data-gateway] kyc upload failed:', uploadErr.message); return json({ error: 'Upload gagal. Coba lagi.' }, 500); }
 
       // Merge entry baru ke kyc_docs jsonb. Dokumen lama dengan doc_type
       // yang sama di-overwrite — path lama tetap di bucket (bisa dibersihkan
@@ -1111,7 +1238,8 @@ export async function handleMitraAccountsAction(
       if (updErr) {
         // Rollback upload: hapus file yang baru saja tersimpan.
         await db.storage.from('kyc-documents').remove([path]).catch(() => {});
-        return json({ error: `Gagal menyimpan referensi: ${updErr.message}` }, 500);
+        console.error('[data-gateway] kyc reference update failed:', updErr.message);
+        return json({ error: 'Gagal menyimpan referensi dokumen.' }, 500);
       }
 
       return json({

@@ -11,7 +11,7 @@ export const RevampedPortalLoader: React.FC<{ lang?: Language }> = ({ lang = Lan
   return (
     <main role="status" aria-live="polite" aria-label={copy.loading}
       className="fixed inset-0 z-[9999] flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden"
-      style={{ background:'#ffffff', color:'#064e3b' }}>
+      style={{ background:'#ffffff', color:'#0f4724' }}>
       <style>{`
         @keyframes sp-loader-spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
         @keyframes sp-loader-pulse { 0%,100% { opacity:.5; transform:scale(.96); } 50% { opacity:1; transform:scale(1.03); } }
@@ -30,7 +30,7 @@ export const RevampedPortalLoader: React.FC<{ lang?: Language }> = ({ lang = Lan
           <img src="/logo-sm.png" alt="SurePath" width="76" height="86" className="relative z-10 object-contain" />
           <span className="absolute right-1 top-5 h-2.5 w-2.5 rounded-full" style={{background:'#F28C28',boxShadow:'0 0 0 4px rgba(242,140,40,.10)'}} />
         </div>
-        <div className="mt-6 text-base font-bold tracking-[.18em]" style={{fontFamily:"'Sora',sans-serif",color:'#064e3b'}}>SurePath</div>
+        <div className="mt-6 text-base font-bold tracking-[.18em]" style={{fontFamily:"'Sora',sans-serif",color:'#0f4724'}}>SurePath</div>
         <p className="mt-2 text-sm" style={{color:'#638276'}}>{copy.detail}</p>
         <div className="mt-7 h-1.5 w-44 overflow-hidden rounded-full" style={{background:'#edf4ef'}}>
           <span className="block h-full w-2/5 rounded-full" style={{background:'linear-gradient(90deg,#08784E,#00A85B,#B7D84B,#F28C28)',animation:'sp-loader-sweep 1.5s ease-in-out infinite'}} />

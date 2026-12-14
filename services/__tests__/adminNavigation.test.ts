@@ -13,16 +13,27 @@ import {
 } from '../../components/admin/navigation';
 
 describe('navigasi Admin CMS', () => {
-  it('6 grup, 18 section — konsolidasi dari 29 item lama (+2 sejak v2.7.51: tnc_admin, b2b_fleet_rates; +2 sejak v2.7.58: manual_credit, credit_approvals; +1 sejak v2.9.19: workshops)', () => {
+  it('6 grup, 19 section — konsolidasi dari 29 item lama (+2 sejak v2.7.51: tnc_admin, b2b_fleet_rates; +2 sejak v2.7.58: manual_credit, credit_approvals; +1 sejak v2.9.19: workshops; +1 sejak v2.23.0: Komunikasi)', () => {
     expect(ADMIN_NAV).toHaveLength(6);
-    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(18);
+    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(19);
+  });
+
+  it('v2.23.0 — grup diurutkan dari yang paling sering dibuka', () => {
+    expect(ADMIN_NAV.map(g => g.id)).toEqual(['today', 'policies', 'money', 'partners', 'catalog', 'platform']);
+  });
+
+  it('v2.23.0 — WA & Email CRM ada di Komunikasi, bukan di AI & Pathy', () => {
+    expect(sectionForLeaf('wa_crm')?.id).toBe('comms');
+    expect(sectionForLeaf('email_crm')?.id).toBe('comms');
+    expect(sectionForLeaf('pathy_ai')?.id).toBe('ai');
+    expect(groupForSection('comms')?.id).toBe('platform');
   });
 
   it('tidak ada view lama yang hilang atau terdaftar dua kali', () => {
     expect(new Set(ALL_CHILD_IDS).size).toBe(ALL_CHILD_IDS.length);
     expect([...ALL_CHILD_IDS].sort()).toEqual([...LEGACY_LEAF_IDS].sort());
 
-    expect(ALL_CHILD_IDS).toHaveLength(37); // +b2b_plans (v2.9.1), +workshops (v2.9.19)
+    expect(ALL_CHILD_IDS).toHaveLength(40); // +account_deletions (v2.28.0), +email_crm (v2.11.0), +b2b_plans (v2.9.1), +workshops (v2.9.19), +wa_crm (v2.9.30)
   });
 
   it('setiap section punya minimal satu view', () => {

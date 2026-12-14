@@ -48,7 +48,7 @@ These actions use token-based auth (review token or insurer auth token) passed i
 | `get_agent_stats` | `agent_id?` | `{ commissions, clientCount, activePolicies }` | Get agent stats |
 | `get_user_profile` | `user_id?` | `sp_users row` | Get user profile (self or admin) |
 | `update_fcm_token` | `token` | `{ ok }` | Store FCM push token |
-| `award_coins` | `agent_id, coins, order_id, description` | `{ ok }` | Award coins (admin only) |
+| `award_coins` | `agent_id, coins, order_id, description` | `{ ok }` | Award coins (admin only). Idempoten per (agent_id, order_id): order yang sudah dapat koin mengembalikan `already_awarded` |
 | `redeem_coins` | `coins, description` | `{ ok }` | Redeem coins (self) |
 | `get_leaderboard` | — | `leaderboard[]` | Get agent leaderboard |
 | `create_policy_order` | `order data...` | `sp_policy_orders row` | Create new policy order |
@@ -138,7 +138,7 @@ field itu hanya tersedia lewat `admin_get_b2b_user` saat modal edit dibuka.
 | `admin_create_insurer` | `name, code, ...` | Create insurer |
 | `admin_update_insurer` | `insurer_id, ...` | Update insurer |
 | `admin_delete_insurer` | `insurer_id` | Delete insurer |
-| `admin_save_insurer_product` | `insurer_id, ...` | Create/update insurer product |
+| `admin_save_insurer_product` | `insurer_id, ..., uw_rules?` | Create/update insurer product. `uw_rules` (v2.19.0) disanitasi server; `null` menghapus aturan |
 | `admin_delete_insurer_product` | `product_id` | Delete insurer product |
 | `admin_save_ojk_rate_set` | `version, ...` | Create OJK rate set |
 | `admin_activate_ojk_rate_set` | `rate_set_id` | Activate rate set |
