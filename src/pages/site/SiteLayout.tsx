@@ -75,9 +75,8 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
 
   const go = (path: string) => { setMenuOpen(false); navigate(path); };
   const isActive = (id: string) => active === id;
-  // Home hero is always full-bleed dark video; ensure crisp light nav contrast before scroll
-  // Home hero is now light editorial (no dark video), so the nav never sits on a dark hero.
-  const overDarkHero = false;
+  // Home hero renders full-bleed dark video; keep crisp light nav contrast before scroll
+  const overDarkHero = active === 'home' && !scrolled;
   const navTextMain = overDarkHero ? '#fafafa' : th.textMain;
   const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
   const navAccent = overDarkHero ? 'var(--sp-logo-leaf)' : th.accent;
