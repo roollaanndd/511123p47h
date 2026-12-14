@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
+import { checkWithdrawalLedger } from '../_shared/withdrawalIntegrity.ts';
 
 // ─── Doku Disburse ────────────────────────────────────────────────────────────
 //
@@ -162,6 +163,19 @@ Deno.serve(async (req) => {
       });
     }
 
+    // v2.18.6 (audit): pay only a withdrawal the wallet was actually debited
+    // for. A row inserted straight through the REST API has no debit, and its
+    // later "reversal" would credit money that was never taken.
+    {
+      const ledger = await checkWithdrawalLedger(supabase, withdrawal_id, wd.amount);
+      if (!ledger.ok) {
+        console.error('doku-disburse: ledger check failed', { withdrawal_id, reason: ledger.reason });
+        return new Response(JSON.stringify({ error: 'Penarikan tidak cocok dengan catatan dompet; perlu rekonsiliasi', code: 'LEDGER_MISMATCH', reason: ledger.reason }), {
+          status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
     if (wd.scheduled_disburse_at && new Date(wd.scheduled_disburse_at).getTime() > Date.now()) {
       return new Response(JSON.stringify({ error: 'Pencairan dijadwalkan lebih lambat (delay 24 jam untuk >= Rp 25 juta)' }), {
         status: 409, headers: { ...CORS, 'Content-Type': 'application/json' }
@@ -269,12 +283,24 @@ Deno.serve(async (req) => {
         });
       }
 
-      await supabase.rpc('reverse_withdrawal', {
+      const { error: reverseErr } = await supabase.rpc('reverse_withdrawal', {
         p_withdrawal_id: withdrawal_id,
         p_agent_id:      wd.agent_id,
         p_amount:        wd.amount,
         p_reason:        `Disbursement rejected by provider (HTTP ${providerStatus})`,
       });
+      if (reverseErr) {
+        // v2.18.6 (audit): never tell the agent the money is back when the
+        // credit failed — leave the row in PROCESSING for reconciliation.
+        console.error('doku-disburse: reverse_withdrawal failed', reverseErr.code ?? 'unknown');
+        await supabase.from('sp_withdrawals').update({
+          failure_reason: `Provider rejected (HTTP ${providerStatus}); wallet reversal failed, reconciliation required`,
+          updated_at: new Date().toISOString(),
+        }).eq('id', withdrawal_id).eq('status', 'PROCESSING');
+        return new Response(JSON.stringify({ error: 'Disbursement rejected and wallet reversal failed; reconciliation required' }), {
+          status: 502, headers: { ...CORS, 'Content-Type': 'application/json' }
+        });
+      }
 
       await supabase.from('sp_withdrawals').update({
         status:         'FAILED',

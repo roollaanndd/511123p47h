@@ -3,6 +3,10 @@ import { FileText, Image, User, Eye, Filter, Search, FileImage, Shield, Clipboar
 import { getAllOrders, getAllAgreements, callGateway, supabase, resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
+import { SecureDocImage, SecureDocLink } from '../shared/SecureDoc';
+
+// Objek di bucket privat dibuka lewat signed URL berumur pendek.
+const PRIVATE_STORAGE_URL = /\/storage\/v1\/object\/(?:public\/)?(?:claim-photos|agent-docs|policy-documents)\//;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -72,7 +76,9 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
     <div className="group rounded-2xl border border-ds-border bg-ds-card2 hover:border-ds-border hover:bg-ds-card2 overflow-hidden transition-all flex flex-col">
       {/* Thumbnail / icon area */}
       <div className="h-40 bg-ds-card2 flex items-center justify-center relative overflow-hidden">
-        {thumbSrc ? (
+        {thumbSrc && PRIVATE_STORAGE_URL.test(thumbSrc) ? (
+          <SecureDocImage url={thumbSrc} alt={meta.label} className="w-full h-full object-cover" />
+        ) : thumbSrc ? (
           <img
             src={thumbSrc}
             alt={meta.label}
@@ -116,7 +122,14 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
           </span>
         </div>
         {/* Open button */}
-        {safeHref ? (
+        {safeHref && PRIVATE_STORAGE_URL.test(safeHref) ? (
+          <SecureDocLink
+            url={safeHref}
+            className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-ds-card2 hover:bg-ds-card border border-ds-border hover:border-ds-green/40 transition-all text-2xs font-black uppercase tracking-widest text-ds-ink2 hover:text-ds-ink"
+          >
+            <Eye size={11} /> Buka
+          </SecureDocLink>
+        ) : safeHref ? (
           <a
             href={safeHref}
             target="_blank"

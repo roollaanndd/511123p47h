@@ -20,6 +20,8 @@ import {
 } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
+import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import HeroArt from '../shared/HeroArt';
 
 interface Props {
   authToken: string;
@@ -137,7 +139,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
   const kpis: Array<{ label: string; value: number; dot: string; sub: string; tab: string }> = [
     { label: 'PENDING',    value: data.kpi.pending,      dot: 'bg-amber-500',   sub: 'butuh keputusan',  tab: 'orders:SUBMITTED' },
     { label: 'APPROVED',   value: data.kpi.approved,     dot: 'bg-emerald-500', sub: 'siap terbit polis', tab: 'orders:APPROVED' },
-    { label: 'PERLU INFO', value: data.kpi.request_info, dot: 'bg-blue-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
+    { label: 'PERLU INFO', value: data.kpi.request_info, dot: 'bg-lime-500',    sub: 'menunggu revisi',  tab: 'orders:UNDER_REVIEW' },
     { label: 'DECLINED',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
   ];
 
@@ -182,7 +184,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
               aria-pressed={hideAmounts}
               title={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -191,7 +193,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               onClick={handleExportSnapshot}
               aria-label="Ekspor ringkasan CSV"
               title="Ekspor ringkasan CSV"
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               <Download size={14} />
             </button>
@@ -200,7 +202,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               onClick={(e) => { triggerAdminRipple(e); void load(); }}
               aria-label="Muat ulang dashboard"
               title="Muat ulang dashboard"
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/20 bg-slate-100/90 dark:bg-white/10 text-slate-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -231,7 +233,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         }
       >
         {/* Total Premi + AVG Circular Completion Ring + Full-Pill Emerald CTA */}
-        <div className="mt-4 pt-4 border-t border-slate-200/80 dark:border-white/15 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-4 pt-4 border-t border-neutral-200/80 dark:border-white/15 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative h-16 w-16 shrink-0 flex items-center justify-center" aria-label={`Penyelesaian underwriting ${progressPct}%`}>
               <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
@@ -242,7 +244,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="5"
-                  className="text-slate-200 dark:text-white/15"
+                  className="text-neutral-200 dark:text-white/15"
                 />
                 <circle
                   cx="32"
@@ -257,22 +259,22 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                   style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                 />
               </svg>
-              <span className="absolute text-xs font-black tabular-nums text-slate-900 dark:text-white">
+              <span className="absolute text-xs font-black tabular-nums text-neutral-900 dark:text-white">
                 {progressPct}%
               </span>
             </div>
             <div className="min-w-0">
-              <p className="text-2xs font-bold uppercase tracking-widest text-slate-500 dark:text-white/65">
+              <p className="text-2xs font-bold uppercase tracking-widest text-neutral-500 dark:text-white/65">
                 Total Premi Portfolio
               </p>
-              <p className="mt-0.5 text-2xl sm:text-3xl font-black tracking-tight tabular-nums truncate text-slate-900 dark:text-white">
+              <p className="mt-0.5 text-2xl sm:text-3xl font-black tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
                 {hideAmounts ? (
                   maskAmount(fmtIdr(totalPremium), true)
                 ) : (
                   <AdminCountUp value={totalPremium} format={fmtIdr} />
                 )}
               </p>
-              <p className="text-2xs font-semibold text-slate-500 dark:text-white/70 mt-0.5">
+              <p className="text-2xs font-semibold text-neutral-500 dark:text-white/70 mt-0.5">
                 {handledCount} dari {data.kpi.total} pengajuan telah diputuskan
               </p>
             </div>
@@ -311,6 +313,10 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
           </button>
         ))}
       </div>
+
+      <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
+
+      <InsurerWorkflowBoard orders={data.orders} hideAmounts={hideAmounts} onNavigate={onNavigate} />
 
       {/* KPI grid — crisp Polished White 2x2 / 4-col cards + deep-link */}
       <section>

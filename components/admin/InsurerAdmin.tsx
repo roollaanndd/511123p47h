@@ -7,7 +7,10 @@ import {
   NON_VEHICLE_RATES,
 } from '../../services/ojkRates';
 import ModuleIcon from '../shared/ModuleIcon';
+import InsurerRevenueSection from './InsurerRevenueSection';
 import InsurerApiConfig from './InsurerApiConfig';
+import UnderwritingRulesEditor from './UnderwritingRulesEditor';
+import type { UwRules } from '../../supabase/functions/_shared/underwriting';
 import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
 import { OFFICIAL_INSURER_LOGOS, type OfficialInsurerLogoPreset } from '../../services/insurerLogoPresets';
 import {
@@ -52,6 +55,8 @@ interface SpInsurerProduct {
   is_active: boolean;
   notes?: string;
   ojk_rate_band?: 'MIN' | 'MID' | 'MAX';
+  /** v2.19.0 — aturan underwriting & T&C (migration 20261213). */
+  uw_rules?: UwRules | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -538,7 +543,7 @@ const defaultProductForm = (): ProductFormData => ({
   max_vehicle_age_years: 0,
   base_commission_rate: 0.15,
   max_discount_rate: 0.05,
-  coin_rate: 0.10,
+  coin_rate: 0, // v2.22.1 — tidak dipakai; koin dari tier agen
   stamp_duty: 10000,
   policy_cost: 50000,
   authorized_garage_rate: 0.002,
@@ -572,6 +577,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           is_active: initial.is_active,
           notes: initial.notes ?? '',
           ojk_rate_band: (initial.ojk_rate_band ?? 'MID') as 'MIN' | 'MID' | 'MAX',
+          // Hanya dikirim bila produk sudah punya aturan atau admin mengubahnya,
+          // supaya simpan produk tetap jalan di database yang belum dimigrasi.
+          ...(initial.uw_rules ? { uw_rules: initial.uw_rules } : {}),
         }
       : defaultProductForm()
   );
@@ -723,6 +731,15 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           </div>
         )}
 
+        {/* v2.19.0 — aturan underwriting & T&C, dibaca wizard pembelian Agent App */}
+        {form.product_type === 'CAR' && (
+          <UnderwritingRulesEditor
+            value={form.uw_rules}
+            onChange={next => set('uw_rules', next)}
+            coverage={form.vehicle_coverage}
+          />
+        )}
+
         {/* Tarif & Komisi header */}
         <div className="pt-2 border-t border-ds-border">
           <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-4">Tarif & Komisi</p>
@@ -734,29 +751,38 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
           value={form.base_commission_rate}
           minPct={0}
           maxPct={25}
-          onChange={v => set('base_commission_rate', v)}
+          onChange={v => setForm(f => ({
+            ...f,
+            base_commission_rate: v,
+            // Diskon dibiayai dari komisi: tidak boleh melebihi komisi.
+            max_discount_rate: Math.min(f.max_discount_rate, v),
+          }))}
           accentClass="accent-emerald-500"
         />
 
-        {/* Max Discount */}
+        {/* Max Discount — v2.22.2: maks. sama dengan komisi, untuk semua asuransi */}
         <RateSlider
-          label="Maks. Diskon"
+          label="Maks. Diskon (≤ Komisi)"
           value={form.max_discount_rate}
           minPct={0}
-          maxPct={15}
-          onChange={v => set('max_discount_rate', v)}
+          maxPct={form.base_commission_rate * 100}
+          onChange={v => set('max_discount_rate', Math.min(v, form.base_commission_rate))}
           accentClass="accent-amber-500"
         />
+        {form.max_discount_rate < form.base_commission_rate && (
+          <button
+            type="button"
+            onClick={() => set('max_discount_rate', form.base_commission_rate)}
+            className="text-xs font-bold text-ds-green hover:underline"
+          >
+            Samakan maks. diskon dengan komisi ({Math.round(form.base_commission_rate * 100)}%)
+          </button>
+        )}
 
-        {/* Coin Rate */}
-        <RateSlider
-          label="Rate Koin"
-          value={form.coin_rate}
-          minPct={0}
-          maxPct={25}
-          onChange={v => set('coin_rate', v)}
-          accentClass="accent-yellow-500"
-        />
+        {/* v2.22.1 — koin SurePath tidak diatur per produk lagi. */}
+        <p className="rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs text-ds-ink3">
+          Koin agen mengikuti tarif koin di <span className="font-bold text-ds-ink">Tier & Promo</span>, tidak diatur per produk. Diskon ke nasabah memotong komisi agen.
+        </p>
 
         {/* Authorized Garage Rate — CAR only */}
         {form.product_type === 'CAR' && (
@@ -870,10 +896,8 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('sp_insurer_products')
-      .select('*, sp_insurers(name, code)')
-      .eq('insurer_id', insurerId);
+    // v2.22.1 — lewat gateway; tarif komisi tidak lagi dibaca langsung dari tabel.
+    const { data } = await callGateway('admin_list_insurer_products', { insurer_id: insurerId });
     setProducts((data ?? []) as ProductWithInsurer[]);
     setLoading(false);
   }, [insurerId]);
@@ -944,7 +968,6 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
                 <th className="text-left py-2 pr-4">Maks. Usia</th>
                 <th className="text-right py-2 pr-4">Komisi</th>
                 <th className="text-right py-2 pr-4">Diskon Maks</th>
-                <th className="text-right py-2 pr-4">Koin</th>
                 <th className="text-right py-2 pr-4">Biaya Admin</th>
                 <th className="text-center py-2 pr-4">Status</th>
                 <th className="text-right py-2">Aksi</th>
@@ -965,9 +988,6 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
                   </td>
                   <td className="py-2.5 pr-4 text-right text-amber-800 dark:text-amber-400 font-black">
                     {pct(p.max_discount_rate)}
-                  </td>
-                  <td className="py-2.5 pr-4 text-right text-yellow-800 dark:text-yellow-400 font-black">
-                    {pct(p.coin_rate)}
                   </td>
                   <td className="py-2.5 pr-4 text-right text-ds-ink3">
                     {fmtIDR(p.policy_cost)}
@@ -1171,7 +1191,7 @@ const InsurerAdmin: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [editTarget, setEditTarget] = useState<SpInsurer | null>(null);
-  const [activeTab, setActiveTab] = useState<'insurers' | 'tokens' | 'review-links'>('insurers');
+  const [activeTab, setActiveTab] = useState<'insurers' | 'revenue' | 'tokens' | 'review-links'>('insurers');
 
   const fetchInsurers = useCallback(async () => {
     setLoading(true);
@@ -1296,6 +1316,7 @@ const InsurerAdmin: React.FC = () => {
       <div className="adm-mask-x flex items-center gap-1 border-b adm-alpha-divider overflow-x-auto no-scrollbar">
         {([
           { id: 'insurers',      label: 'Perusahaan',    iconId: 'insurers' },
+          { id: 'revenue',       label: 'Pendapatan SurePath', iconId: 'financial' },
           { id: 'tokens',        label: 'Token Akses',   iconId: 'security' },
           { id: 'review-links',  label: 'Link Review',   iconId: 'documents' },
         ] as const).map(tab => {
@@ -1361,6 +1382,7 @@ const InsurerAdmin: React.FC = () => {
       )}
 
       {activeTab === 'tokens' && <InsurerTokenManagement insurers={insurers} />}
+      {activeTab === 'revenue' && <InsurerRevenueSection mode="config" />}
       {activeTab === 'review-links' && <ReviewLinkManagement />}
     </div>
   );
@@ -1371,7 +1393,7 @@ const InsurerAdmin: React.FC = () => {
 interface InsurerToken {
   id: string;
   insurer_id: string;
-  token: string;
+  token?: string | null; // v2.10.2: tidak lagi dikembalikan (hash saja)
   email: string;
   expires_at: string;
   used_at: string | null;
@@ -1533,13 +1555,9 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => handleCopy(`https://myinsurepath.com/insurerapp?token=${t.token}`, t.id)}
-                        className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-emerald-400 hover:bg-ds-card2 transition-colors"
-                        title="Copy magic link"
-                      >
-                        {copiedId === t.id ? <Check size={12} /> : <Copy size={12} />}
-                      </button>
+                      {/* v2.10.2: token hanya disimpan sebagai hash, jadi link lama tidak
+                          bisa disalin ulang. Insurer kini bisa masuk dengan email
+                          terdaftar; buat token baru bila tetap perlu link. */}
                       <button
                         onClick={() => handleRevoke(t.id, t.insurer_name ?? 'insurer')}
                         className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-rose-400 hover:bg-ds-card2 transition-colors"

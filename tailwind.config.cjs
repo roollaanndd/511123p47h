@@ -1,4 +1,36 @@
 /** @type {import('tailwindcss').Config} */
+// ── Palet tanpa biru (aturan owner 10 & 12 Des 2026) ─────────────────────────
+// Aplikasi SurePath tidak memakai biru, dan abu-abu tidak boleh kebiruan.
+// Tailwind bawaan punya `slate`/`gray`/`zinc` yang bernuansa biru serta
+// `blue`/`sky`/`cyan`/`indigo`. Di sini nama-nama itu DIALIHKAN di tingkat sistem:
+//   - slate/gray/zinc  → neutral (abu netral; neutral-700 = #404040 = charcoal logo)
+//   - blue/sky/cyan    → jade (hijau-toska, hue ±170°) — dipakai untuk status "info"
+//   - indigo/violet    → plum (ungu) — pemisah kategori di grafik
+// Sehingga ±400 kelas lama langsung patuh tanpa sentuhan per file. Kode BARU
+// wajib memakai nama aslinya (`jade-*`, `plum-*`, `neutral-*`, `brand-*`);
+// `scripts/check-design-polish.mjs` menolak bertambahnya nama lama.
+// Panduan: docs/DESIGN_SYSTEM.md §12.
+const twColors = require('tailwindcss/colors');
+const jade = {
+  50: '#EEF8F6', 100: '#D3EFEA', 200: '#A8DED5', 300: '#73C6B9', 400: '#3FA898',
+  500: '#1F8F80', 600: '#14776B', 700: '#115F57', 800: '#0F4C46', 900: '#0C3D39', 950: '#062523',
+};
+const plum = {
+  50: '#F6F1FA', 100: '#EADFF4', 200: '#D5BFE9', 300: '#B898D8', 400: '#9A70C4',
+  500: '#8155AE', 600: '#6B4296', 700: '#57357A', 800: '#452B61', 900: '#36224C', 950: '#21142F',
+};
+const neutral = twColors.neutral;
+// Logo greens as a static scale (same stops as --spc-brand-*, plus 950) so
+// the many existing `emerald-*` classes render in the logo's own hue instead
+// of Tailwind's minty #10b981. Owner rule 12 Dec 2026: colours from the logo.
+const forest = {
+  50: '#F2F8EE', 100: '#E1F0D6', 200: '#C3E2AC', 300: '#9FCF78', 400: '#7DB843',
+  500: '#4E9A3A', 600: '#2B8040', 700: '#187038', 800: '#135A2D', 900: '#0F4724', 950: '#0A2E18',
+};
+// Bayangan lembut & menyebar (aturan polish #1): satu lapisan dekat yang sangat
+// tipis + satu lapisan jauh yang lebar. Warna netral (bukan hitam pekat, bukan
+// hijau) — warna `shadow-<warna>` tetap menimpa warnanya (aturan #19).
+const soft = (a, b) => `${a}, ${b}`;
 module.exports = {
   content: [
     './index.html',
@@ -34,6 +66,12 @@ module.exports = {
       // is that primitive, so the size lives in one place like every other.
       'badge': ['0.55rem', { lineHeight: '1' }],
       },
+      // Layar penuh memakai small viewport height (aturan polish #18): di HP,
+      // 100vh lebih tinggi dari layar saat bilah alamat tampil, sehingga tombol
+      // bawah tertutup. Fallback 100vh untuk WebView lama ada di styles.css.
+      height: { screen: '100svh' },
+      minHeight: { screen: '100svh' },
+      maxHeight: { screen: '100svh' },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
@@ -53,6 +91,17 @@ module.exports = {
         'ds-amber-on-dark': 'var(--ds-amber-on-dark)',
       },
       colors: {
+        jade, plum,
+        forest, emerald: forest,
+        blue: jade, sky: jade, cyan: jade,
+        indigo: plum, violet: plum,
+        gray: neutral, zinc: neutral,
+        // SurePath Clear (design system v3, docs/DESIGN_SYSTEM.md): the logo
+        // green, driven by CSS variables in src/styles/sp-clear.css so alpha
+        // modifiers work (bg-brand-500/10). 700 = logo forest green (primary).
+        brand: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(n => [n, `rgb(var(--spc-brand-${n}) / <alpha-value>)`]),
+        ),
         'hero-bg':      'hsl(0 0% 8%)',
         'nav-button':   'hsl(0 0% 18%)',
         'lp-bg':        'hsl(0 0% 10%)',
@@ -72,28 +121,8 @@ module.exports = {
           600: '#ea580c',
           700: '#c2410c',
         },
-        brand: {
-          50:  '#ecfccb',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-        },
-        'sp-emerald': {
-          50:  '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          900: '#064e3b',
-        },
-        'sp-blue': {
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          900: '#1e3a8a',
-        },
+        // Dulu biru; kini jade (lihat catatan di atas).
+        'sp-blue': { 400: jade[400], 500: jade[500], 600: jade[600], 900: jade[900] },
         'sp-amber': {
           400: '#fbbf24',
           500: '#f59e0b',
@@ -110,10 +139,7 @@ module.exports = {
           700: '#C2410C',
           900: '#7C2D12',
         },
-        slate: {
-          900: '#0f172a',
-          950: '#020617',
-        },
+        slate: neutral,
         // ── SurePath Design System v2 ─────────────────────────────────────────
         // Colors use CSS variables — dark mode switches automatically via .dark class
         // Backgrounds
@@ -132,9 +158,9 @@ module.exports = {
         // surface. It flips to the bright value in dark mode on its own.
         'ds-green-text': 'var(--ds-green-text)',
         // Dark surfaces (hero sections — always dark in both modes)
-        'ds-navy':       '#0B1120',
-        'ds-navy2':      '#162032',
-        'ds-navy3':      '#1E2D3D',
+        'ds-navy':       '#141414',
+        'ds-navy2':      '#1C1C1C',
+        'ds-navy3':      '#262626',
         // Text
         'ds-ink':        'var(--ds-ink)',
         'ds-ink2':       'var(--ds-ink2)',
@@ -160,14 +186,14 @@ module.exports = {
         'ds-amber-lt':   'var(--ds-warning-tint)',
         'ds-red-lt':     'var(--ds-danger-tint)',
         // SurePath brand — always-on values (not mode-switched)
-        'sp-green':      '#00C16A',
-        'sp-emerald':    '#003B2F',
-        'sp-graphite':   '#1A1A1A',
+        'sp-green':      '#2B8040',
+        'sp-emerald':    '#0F4724',
+        'sp-graphite':   '#1C1C1C',
         // Dark mode explicit aliases (for opacity-modifier usage in header/nav)
-        'ds-dk-bg':      '#080B12',
-        'ds-dk-s1':      '#0F1829',
-        'ds-dk-s2':      '#162035',
-        'ds-dk-bd':      '#1E2D3D',
+        'ds-dk-bg':      '#0D0D0D',
+        'ds-dk-s1':      '#161616',
+        'ds-dk-s2':      '#1F1F1F',
+        'ds-dk-bd':      '#2B2B2B',
       },
       animation: {
         'fade-up':       'fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards',
@@ -237,9 +263,16 @@ module.exports = {
         },
       },
       boxShadow: {
+        // Skala bawaan Tailwind dilunakkan (dipakai ±600 kali di seluruh apps).
+        sm: '0 1px 2px rgb(28 28 28 / 0.05)',
+        DEFAULT: soft('0 1px 2px rgb(28 28 28 / 0.05)', '0 2px 8px -2px rgb(28 28 28 / 0.06)'),
+        md: soft('0 1px 2px rgb(28 28 28 / 0.04)', '0 6px 16px -6px rgb(28 28 28 / 0.10)'),
+        lg: soft('0 2px 4px rgb(28 28 28 / 0.04)', '0 12px 28px -10px rgb(28 28 28 / 0.12)'),
+        xl: soft('0 2px 6px rgb(28 28 28 / 0.05)', '0 20px 40px -16px rgb(28 28 28 / 0.14)'),
+        '2xl': soft('0 4px 10px rgb(28 28 28 / 0.05)', '0 32px 64px -24px rgb(28 28 28 / 0.18)'),
         'sp-card':   '0 1px 3px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.02)',
-        'sp-hero':   '0 8px 32px rgba(16,185,129,0.20)',
-        'sp-modal':  '0 25px 50px rgba(0,0,0,0.25)',
+        'sp-hero':   '0 12px 32px -12px rgba(24,112,56,0.28)',
+        'sp-modal':  '0 4px 12px rgb(28 28 28 / 0.06), 0 32px 64px -24px rgb(28 28 28 / 0.22)',
         // DS v2 shadows
         'ds-xs':     '0 1px 2px 0 rgb(0 0 0 / 0.02)',
         'ds-sm':     '0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04)',
@@ -248,8 +281,8 @@ module.exports = {
         'ds-xl':     '0 20px 25px -5px rgb(0 0 0 / 0.07), 0 8px 10px -6px rgb(0 0 0 / 0.07)',
         'ds-card':   '0 1px 3px 0 rgb(0 0 0 / 0.02), 0 1px 2px 0 rgb(0 0 0 / 0.02)',
         'ds-card-hover': '0 4px 12px -2px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.06)',
-        'ds-green':  '0 4px 20px rgba(0,193,106,0.30)',
-        'ds-navy':   '0 8px 32px rgba(11,17,32,0.30)',
+        'ds-green':  '0 10px 24px -10px rgba(24,112,56,0.35)',
+        'ds-navy':   '0 12px 32px -12px rgb(28 28 28 / 0.30)',
       },
     },
   },

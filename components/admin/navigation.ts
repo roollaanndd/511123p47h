@@ -1,7 +1,7 @@
 // Model navigasi Admin CMS.
 //
 // 29 view lama tetap hidup dan tetap punya id sendiri — yang berubah hanya
-// cara mencapainya: sidebar menampilkan 17 section dalam 6 grup, dan view
+// cara mencapainya: sidebar menampilkan 19 section dalam 6 grup, dan view
 // yang saling berhubungan menjadi tab di dalam section. Dengan begitu tidak
 // ada kapabilitas yang hilang, deep link lama tetap bekerja, dan badge
 // antrean cukup dijumlahkan di level section.
@@ -28,6 +28,10 @@ export interface NavGroup {
 }
 
 export const ADMIN_NAV: NavGroup[] = [
+  // v2.23.0 — urutan grup mengikuti seberapa sering dibuka: kerja harian
+  // (ringkasan, antrean polis & klaim, uang masuk/keluar) di atas, katalog
+  // dan platform yang jarang diubah di bawah. Setiap view punya alamat
+  // halaman sendiri — lihat adminRoutes.ts.
   {
     id: 'today',
     label: 'Hari Ini',
@@ -45,22 +49,22 @@ export const ADMIN_NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'partners',
-    label: 'Mitra',
-    sections: [
-      { id: 'agents', label: 'Manajemen Mitra', childIds: ['agents', 'agent_agreements', 'tnc_admin'] },
-      { id: 'b2b', label: 'B2B', childIds: ['b2b'] },
-      { id: 'workshops', label: 'Direktori Bengkel', childIds: ['workshops'] },
-      { id: 'users', label: 'Pengguna & Akses', childIds: ['user_mgmt'] },
-    ],
-  },
-  {
     id: 'money',
     label: 'Keuangan',
     sections: [
       { id: 'cash', label: 'Pembayaran & Penarikan', childIds: ['payments', 'withdrawals'] },
       { id: 'commission', label: 'Komisi', childIds: ['commission_ledger', 'manual_credit', 'credit_approvals'] },
-      { id: 'finance', label: 'Keuangan & Laporan', childIds: ['financial'] },
+      { id: 'finance', label: 'Laporan Keuangan', childIds: ['financial'] },
+    ],
+  },
+  {
+    id: 'partners',
+    label: 'Mitra & Pengguna',
+    sections: [
+      { id: 'agents', label: 'Manajemen Mitra', childIds: ['agents', 'agent_agreements', 'tnc_admin'] },
+      { id: 'b2b', label: 'Klien B2B', childIds: ['b2b'] },
+      { id: 'workshops', label: 'Bengkel Rekanan', childIds: ['workshops'] },
+      { id: 'users', label: 'Pengguna & Akses', childIds: ['user_mgmt', 'account_deletions'] },
     ],
   },
   {
@@ -77,7 +81,10 @@ export const ADMIN_NAV: NavGroup[] = [
     label: 'Platform',
     sections: [
       { id: 'content', label: 'Konten Web', childIds: ['website_editor', 'portal_icons'] },
-      { id: 'ai', label: 'AI & Pathy', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs', 'wa_crm'] },
+      // v2.23.0 — WA & Email CRM dipisah dari "AI & Pathy": keduanya kanal
+      // pesan ke mitra/nasabah, bukan asisten AI.
+      { id: 'comms', label: 'Komunikasi', childIds: ['wa_crm', 'email_crm'] },
+      { id: 'ai', label: 'AI & Pathy', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs'] },
       { id: 'audit', label: 'Jejak & Keamanan', childIds: ['activity_log', 'security'] },
       { id: 'settings', label: 'Pengaturan', childIds: ['settings'] },
     ],
@@ -97,12 +104,12 @@ export interface VisibleGroup {
 /** Semua id view yang pernah ada di menu lama + leaf baru v2.8.0 — dipakai test cakupan. */
 export const LEGACY_LEAF_IDS = [
   'dashboard', 'ops_console', 'analytics', 'contact_leads',
-  'user_mgmt', 'payments', 'withdrawals',
+  'user_mgmt', 'account_deletions', 'payments', 'withdrawals',
   'policy_orders', 'approvals', 'claims_admin', 'endorsements', 'documents',
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
   'vehicle_pricelist', 'website_editor', 'portal_icons', 'ai_admin', 'ai_finance',
-  'pathy_logs', 'pathy_ai', 'wa_crm', 'activity_log', 'security', 'settings',
+  'pathy_logs', 'pathy_ai', 'wa_crm', 'email_crm', 'activity_log', 'security', 'settings',
 ] as const;
 
 export const ALL_SECTION_IDS = ADMIN_NAV.flatMap(g => g.sections.map(s => s.id));
@@ -157,7 +164,7 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: '_sep1', isSeparator: true, groupLabel: 'Overview',           roles: ALL_ROLES },
   { id: 'dashboard',        label: 'Dashboard', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.INSURANCE_ADMIN] },
   { id: 'ops_console',      label: 'Konsol Operasi',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.INSURANCE_ADMIN] },
-  { id: 'analytics',        label: 'Analytics',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
+  { id: 'analytics',        label: 'Analitik',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
   // v2.8.0 — antrean prospek form kontak publik (gap analysis: fitur operator
   // yang belum tercermin di admin; backend list/update_contact_leads sudah ada).
   { id: 'contact_leads',    label: 'Prospek Kontak',            roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
@@ -170,7 +177,10 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //  - 'reports' merged into 'financial' as its "Laporan Periode" tab.
   { id: '_sep2', isSeparator: true, groupLabel: 'Nasabah & Transaksi', roles: ALL_ROLES },
   { id: 'user_mgmt',        label: 'Pengguna & Akses',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'payments',         label: 'Pembayaran Xendit',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
+  // v2.28.0 — antrean hapus akun nasabah/mitra. Peran sama dengan gate
+  // isCoreAdmin di data-gateway/actions/accountDeletion.ts.
+  { id: 'account_deletions', label: 'Hapus Akun',              roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'payments',         label: 'Pembayaran Premi',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
   { id: 'withdrawals',      label: 'Penarikan Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.ADMIN] },
   // POLIS & KLAIM
   //  - 'inventory' (honest "module not connected" stub) removed from nav — a
@@ -186,13 +196,13 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: 'agents',           label: 'Manajemen Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'agent_agreements', label: 'Perjanjian Mitra',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
   { id: 'tnc_admin',        label: 'Syarat & Ketentuan',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'commission_ledger',label: 'Komisi',           roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
+  { id: 'commission_ledger',label: 'Buku Komisi',           roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
   // v2.7.58 — kredit manual untuk polis offline (two-person rule).
   // `manual_credit`: Finance/Admin/MASTER_ADMIN bisa mengajukan.
   // `credit_approvals`: hanya MASTER_ADMIN yang menyetujui / menolak.
   { id: 'manual_credit',    label: 'Kredit Manual',    roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.ADMIN] },
   { id: 'credit_approvals', label: 'Approval Kredit Manual', roles: [UserRole.MASTER_ADMIN] },
-  { id: 'b2b',              label: 'B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'b2b',              label: 'Pengajuan B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
   // v2.9.19 — direktori bengkel rekanan. Peran harus sama persis dengan
   // WORKSHOP_DIRECTORY_ROLES di data-gateway/actions/workshopPartners.ts
   // (dikecuali B2B_CLIENT yang punya portal sendiri).
@@ -207,18 +217,21 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: 'b2b_plans',        label: 'Paket B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE_MANAGER] },
   // 'financial' absorbs the former 'reports' menu; ADMIN gains access to match
   // the reports audience it replaces.
-  { id: 'financial',        label: 'Keuangan & Laporan',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
+  { id: 'financial',        label: 'Laporan Keuangan',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
   // PLATFORM
   { id: '_sep6', isSeparator: true, groupLabel: 'Platform',           roles: ALL_ROLES },
   { id: 'vehicle_pricelist',label: 'Database Kendaraan',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'website_editor',   label: 'Editor Website',         roles: [UserRole.MASTER_ADMIN] },
   { id: 'portal_icons',     label: 'Icon Manager',       roles: [UserRole.MASTER_ADMIN] },
-  { id: 'ai_admin',         label: 'AI Admin Agent',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
-  { id: 'ai_finance',       label: 'AI Finance Agent',             roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE] },
+  { id: 'ai_admin',         label: 'Asisten AI Admin',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'ai_finance',       label: 'Asisten AI Keuangan',             roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE] },
   { id: 'pathy_logs',       label: 'Rekaman Pathy',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // v2.8.0 — Pathy sebagai asisten operasional admin (toolset read-only).
   { id: 'pathy_ai',         label: 'Tanya Pathy',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'wa_crm',           label: 'WA CRM & Otomasi',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  // v2.11.0 — Email CRM (Resend): template, kampanye, riwayat. Admin inti saja:
+  // kampanye menjangkau seluruh pengguna dan riwayat memuat alamat email.
+  { id: 'email_crm',        label: 'Email CRM',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'activity_log',     label: 'Jejak Aktivitas',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'security',         label: 'Keamanan',     roles: [UserRole.MASTER_ADMIN] },
   { id: 'settings',         label: 'Pengaturan',    roles: [UserRole.MASTER_ADMIN] },

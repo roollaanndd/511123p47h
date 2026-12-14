@@ -6,11 +6,11 @@
 //   - Adds animated urgency filter tabs + search on the 90-day batch renewal
 //     radar, plus direct CSV export of expiring batch units.
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Download, AlertTriangle, ShieldCheck, Truck } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CalendarDays, Download, AlertTriangle, ShieldCheck, Truck, RefreshCw } from 'lucide-react';
 import { Language } from '../../types';
 import {
-  getCustomerOrders, getMyB2BFleetRenewals, type B2BFleetRenewalItem,
+  getCustomerOrders, getMyB2BFleetRenewals, b2bFriendlyError, type B2BFleetRenewalItem,
 } from '../../services/supabaseService';
 import {
   buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN,
@@ -19,8 +19,10 @@ import {
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
 import {
   B2BGlass, B2BKpi, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
+import { EmptyState } from '../ui/EmptyState';
 
 /** Deterministic, formula-safe CSV (finance-calendar paste). */
 export function fleetCsv(queue: RenewalCandidate[]): string {
@@ -68,25 +70,48 @@ const RENEWAL_LABEL: Record<B2BFleetRenewalItem['urgency'], { en: string; id: st
   PLANNED:  { en: 'Planned',  id: 'Terjadwal' },
 };
 
-interface Props { lang: Language }
+interface Props {
+  lang: Language;
+  /** id akun klien B2B (sp_users.id). Hanya polis yang dipegang akun ini yang dihitung. */
+  clientId?: string;
+}
 
-const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
+const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const [orders, setOrders] = useState<Awaited<ReturnType<typeof getCustomerOrders>>>([]);
   const [loading, setLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
   const [renewals, setRenewals] = useState<B2BFleetRenewalItem[]>([]);
-  const [renewalError, setRenewalError] = useState(false);
+  const [renewalError, setRenewalError] = useState('');
+  const [renewalLoading, setRenewalLoading] = useState(true);
   const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'SOON' | 'PLANNED'>('ALL');
   const [renewalSearch, setRenewalSearch] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey(k => k + 1), []);
 
   useEffect(() => {
     let alive = true;
-    getCustomerOrders('').then(o => { if (alive) setOrders(o); }).finally(() => { if (alive) setLoading(false); });
+    const en = lang === Language.EN;
+    setLoading(true); setOrdersError('');
+    setRenewalLoading(true); setRenewalError('');
+    // get_my_orders mengembalikan order di mana akun ini agen ATAU pemegang
+    // polis (maks. 100, semua kanal). Kalender armada hanya menghitung polis
+    // yang dipegang akun klien B2B ini (client_id = akun ini) — definisi yang
+    // sama dengan b2b_my_payments — bukan order ritel yang dijual akun ini
+    // sebagai agen.
+    getCustomerOrders(clientId ?? '', true)
+      .then(o => {
+        if (!alive) return;
+        setOrders(clientId ? o.filter(x => x.client_id === clientId) : []);
+      })
+      .catch(err => { if (alive) setOrdersError(b2bFriendlyError(err, en)); })
+      .finally(() => { if (alive) setLoading(false); });
     getMyB2BFleetRenewals(90)
       .then(items => { if (alive) setRenewals(items); })
-      .catch(() => { if (alive) setRenewalError(true); });
+      .catch(err => { if (alive) setRenewalError(b2bFriendlyError(err, en)); })
+      .finally(() => { if (alive) setRenewalLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [clientId, reloadKey, lang]);
 
   const queue = useMemo(() => buildRenewalQueue(orders), [orders]);
   const dueSoon = queue.filter(q => q.tier === 'CRITICAL' || q.tier === 'SOON').length;
@@ -200,8 +225,8 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
       <B2BGlass className="p-5 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(79,70,229,0.08)' }}>
-              <Truck size={16} className="text-indigo-600" />
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(4,120,87,0.08)' }}>
+              <Truck size={16} className="text-emerald-700" />
             </div>
             <div>
               <p className="text-sm font-black text-slate-900">{t('Renewal radar — batch units', 'Radar perpanjangan — unit batch')}</p>
@@ -234,12 +259,21 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
           />
         )}
 
-        {renewalError ? (
-          <p className="text-xs text-amber-700 flex items-center gap-1.5">
-            <AlertTriangle size={13} />
-            {t('Renewal radar could not load. This list may be incomplete.',
-               'Radar perpanjangan gagal dimuat. Daftar ini mungkin tidak lengkap.')}
-          </p>
+        {renewalLoading && renewals.length === 0 ? (
+          <B2BListSkeleton rows={3} />
+        ) : renewalError ? (
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+            <AlertTriangle size={14} className="text-amber-700 flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-amber-900">
+                {t('Renewal radar could not load.', 'Radar perpanjangan belum bisa dimuat.')}
+              </p>
+              <p className="text-xs text-amber-800 mt-0.5">{renewalError}</p>
+            </div>
+            <B2BButton variant="ghost" icon={RefreshCw} onClick={reload} loading={renewalLoading} className="flex-shrink-0">
+              {t('Try again', 'Coba lagi')}
+            </B2BButton>
+          </div>
         ) : filteredRenewals.length === 0 ? (
           <p className="text-xs text-slate-500 py-2">
             {renewals.length === 0
@@ -279,9 +313,18 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang }) => {
         <B2BGlass className="p-5">
           <B2BListSkeleton rows={4} />
         </B2BGlass>
+      ) : ordersError ? (
+        <B2BGlass className="p-5">
+          <B2BLoadErrorState
+            title={t('Unit policies could not be loaded', 'Polis unit belum bisa dimuat')}
+            message={ordersError}
+            retryLabel={t('Try again', 'Coba lagi')}
+            onRetry={reload}
+          />
+        </B2BGlass>
       ) : months.length === 0 ? (
-        <B2BGlass className="p-10 text-center text-sm text-slate-500">
-          {t('No issued unit policies yet.', 'Belum ada polis unit yang diterbitkan.')}
+        <B2BGlass className="p-5">
+          <EmptyState size="sm" title={t('No issued unit policies yet.', 'Belum ada polis unit yang diterbitkan.')} />
         </B2BGlass>
       ) : months.map(([key, units]) => (
         <section key={key} className="space-y-2">

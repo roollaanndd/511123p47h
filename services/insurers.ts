@@ -2,6 +2,7 @@
 // vehicle market-value overrides.
 
 import { supabase, callGateway } from './db';
+import { sanitizeUwRules } from '../supabase/functions/_shared/underwriting';
 import type {
   SpInsurer,
   SpInsurerProduct,
@@ -13,22 +14,16 @@ import type {
 
 // ─── Product Commission & Coin Configs ───────────────────────────────────────
 
+// v2.22.1 — tarif komisi/diskon/koin dibaca lewat gateway: hanya agen, admin
+// inti dan finance yang menerimanya. Peran lain mendapat null / tanpa tarif.
 export async function getProductConfigs(): Promise<SpProductConfig[]> {
-  const { data, error } = await supabase
-    .from('sp_product_configs')
-    .select('*')
-    .order('product_code');
+  const { data, error } = await callGateway('admin_list_product_configs', {});
   if (error) { console.error('getProductConfigs:', error); return []; }
   return (data ?? []) as SpProductConfig[];
 }
 
 export async function getProductConfig(productCode: string): Promise<SpProductConfig | null> {
-  const { data, error } = await supabase
-    .from('sp_product_configs')
-    .select('*')
-    .eq('product_code', productCode)
-    .eq('is_active', true)
-    .maybeSingle();
+  const { data, error } = await callGateway('get_product_config', { product_code: productCode });
   if (error) { console.error('getProductConfig:', error); return null; }
   return data as SpProductConfig | null;
 }
@@ -109,11 +104,7 @@ export async function getActiveInsurerIdsForProduct(productType: string): Promis
 }
 
 export async function getInsurerProducts(insurer_id?: string): Promise<SpInsurerProduct[]> {
-  let q = supabase
-    .from('sp_insurer_products')
-    .select('*, sp_insurers(name, code)');
-  if (insurer_id) q = q.eq('insurer_id', insurer_id);
-  const { data, error } = await q.order('product_type').order('vehicle_coverage');
+  const { data, error } = await callGateway('admin_list_insurer_products', insurer_id ? { insurer_id } : {});
   if (error) { console.error('getInsurerProducts:', error); return []; }
   return (data ?? []).map((r: any) => ({
     ...r,
@@ -127,14 +118,9 @@ export async function getAvailableInsurerProducts(
   coverageType: string,
   vehicleAgeYears: number,
 ): Promise<AvailableInsurerProductsResult> {
-  const { data, error } = await supabase
-    .from('sp_insurer_products')
-    .select('*, sp_insurers!inner(name, code, is_active, logo_url)')
-    .eq('product_type', vehicleType)
-    .eq('is_active', true)
-    .or(`vehicle_coverage.eq.${coverageType},vehicle_coverage.eq.ALL`);
+  const { data, error } = await callGateway('list_purchasable_insurer_products', { vehicle_type: vehicleType, coverage_type: coverageType });
   if (error) { console.error('getAvailableInsurerProducts:', error); return { products: [], excludedByAgeCount: 0 }; }
-  const activeRows = (data ?? []).filter((r: any) => r.sp_insurers?.is_active);
+  const activeRows = ((data ?? []) as any[]).filter((r: any) => r.sp_insurers?.is_active);
   const products = activeRows
     .filter((r: any) => !r.max_vehicle_age_years || vehicleAgeYears <= r.max_vehicle_age_years)
     .map((r: any) => ({
@@ -144,6 +130,43 @@ export async function getAvailableInsurerProducts(
       insurer_logo_url: r.sp_insurers?.logo_url,
     })) as SpInsurerProduct[];
   return { products, excludedByAgeCount: activeRows.length - products.length };
+}
+
+/**
+ * v2.19.0 — semua produk aktif dari asuransi aktif untuk satu jenis kendaraan
+ * dan cakupan, TANPA menyaring usia kendaraan. Wizard pembelian menilai sendiri
+ * kelayakan tiap produk (batas usia lama + aturan underwriting uw_rules) dan
+ * menampilkan yang tidak memenuhi syarat beserta alasannya, bukan
+ * menyembunyikannya. Bila satu asuransi punya baris cakupan persis dan baris
+ * 'ALL', baris yang persis dipakai.
+ */
+export async function listPurchasableInsurerProducts(
+  vehicleType: string,
+  coverageType: string,
+): Promise<SpInsurerProduct[]> {
+  const { data, error } = await callGateway('list_purchasable_insurer_products', { vehicle_type: vehicleType, coverage_type: coverageType });
+  if (error) { console.error('listPurchasableInsurerProducts:', error); throw new Error(String(error)); }
+  const byInsurer = new Map<string, any>();
+  for (const r of (data ?? []) as any[]) {
+    if (!r.sp_insurers?.is_active) continue;
+    const prev = byInsurer.get(r.insurer_id);
+    if (!prev || (prev.vehicle_coverage === 'ALL' && r.vehicle_coverage === coverageType)) {
+      byInsurer.set(r.insurer_id, r);
+    }
+  }
+  return [...byInsurer.values()]
+    .map((r: any) => ({
+      ...r,
+      insurer_name: r.sp_insurers?.name,
+      insurer_code: r.sp_insurers?.code,
+      insurer_logo_url: r.sp_insurers?.logo_url,
+      insurer_sort_order: Number(r.sp_insurers?.sort_order ?? 0),
+      // Bentuk data dijamin konsisten (array selalu ada) walau JSON di DB
+      // diubah manual; engine yang sama juga dipakai server.
+      uw_rules: r.uw_rules ? sanitizeUwRules(r.uw_rules) : null,
+    }) as SpInsurerProduct)
+    .sort((a, b) => (a.insurer_sort_order ?? 0) - (b.insurer_sort_order ?? 0)
+      || String(a.insurer_name ?? '').localeCompare(String(b.insurer_name ?? ''), 'id'));
 }
 
 export async function createInsurerProduct(payload: Omit<SpInsurerProduct, 'id' | 'created_at' | 'updated_at' | 'insurer_name' | 'insurer_code'>): Promise<boolean> {

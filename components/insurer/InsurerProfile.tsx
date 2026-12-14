@@ -83,8 +83,8 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
     <div className="px-5 pt-5 space-y-6 pb-4">
       {/* Profile card — AVG Polished White hero with dark-mode twin */}
       <div
-        className="relative overflow-hidden rounded-[1.75rem] border border-slate-200/80 dark:border-emerald-900/60 p-6 text-slate-900 dark:text-white shadow-ds-sm"
-        style={{ background: 'var(--ds-admin-hero, linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%))' }}
+        className="relative overflow-hidden rounded-[1.75rem] border border-neutral-200/80 dark:border-emerald-900/60 p-6 text-neutral-900 dark:text-white shadow-ds-sm"
+        style={{ background: 'var(--ds-admin-hero, #ffffff)' }}
       >
         <div
           aria-hidden
@@ -101,16 +101,16 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-2xs font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-ds-admin-lime">Mitra Asuransi</p>
-            <p className="text-lg font-black tracking-tight truncate mt-0.5 text-slate-900 dark:text-white">{profile?.name ?? insurerName}</p>
+            <p className="text-lg font-black tracking-tight truncate mt-0.5 text-neutral-900 dark:text-white">{profile?.name ?? insurerName}</p>
             {profile?.pic_name && (
-              <p className="text-xs text-slate-600 dark:text-white/80 truncate mt-0.5">PIC: {profile.pic_name}</p>
+              <p className="text-xs text-neutral-600 dark:text-white/80 truncate mt-0.5">PIC: {profile.pic_name}</p>
             )}
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-ds-admin-lime/20 dark:border-ds-admin-lime/30 dark:text-ds-admin-lime px-2.5 py-0.5 rounded-full text-2xs font-bold">
                 Active
               </span>
               {tokenExpiry && (
-                <span className="bg-slate-100 border border-slate-200 text-slate-700 dark:bg-white/15 dark:border-white/15 dark:text-white px-2.5 py-0.5 rounded-full text-2xs font-bold">
+                <span className="bg-neutral-100 border border-neutral-200 text-neutral-700 dark:bg-white/15 dark:border-white/15 dark:text-white px-2.5 py-0.5 rounded-full text-2xs font-bold">
                   Token: {new Date(tokenExpiry).toLocaleDateString('id-ID')}
                 </span>
               )}

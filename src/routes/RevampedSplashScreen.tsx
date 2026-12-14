@@ -45,7 +45,7 @@ export const RevampedSplashScreen: React.FC<Props> = ({ lang, setLang, darkMode,
 
   const copy = COPY[lang];
   const bg = darkMode ? '#071a13' : '#ffffff';
-  const fg = darkMode ? '#e8fff3' : '#064e3b';
+  const fg = darkMode ? '#e8fff3' : '#0f4724';
   const muted = darkMode ? '#9ac8b5' : '#638276';
 
   return (
@@ -90,7 +90,7 @@ export const RevampedSplashScreen: React.FC<Props> = ({ lang, setLang, darkMode,
       <div className="absolute bottom-7 flex items-center gap-3">
         <span className="text-2xs font-semibold tracking-[.12em]" style={{ color:muted }}>{copy.ready}</span>
         <span style={{ color:muted }}>·</span>
-        {(['ID', 'EN'] as const).map(l => <button key={l} onClick={() => setLang(l as Language)} className="rounded-full px-2 py-1 text-2xs font-bold" style={{ color:lang===l?'#064e3b':muted, background:lang===l?'#e8f5ec':'transparent', borderBottom:lang===l?'2px solid #F28C28':'2px solid transparent' }}>{l}</button>)}
+        {(['ID', 'EN'] as const).map(l => <button key={l} onClick={() => setLang(l as Language)} className="rounded-full px-2 py-1 text-2xs font-bold" style={{ color:lang===l?'#0f4724':muted, background:lang===l?'#e8f5ec':'transparent', borderBottom:lang===l?'2px solid #F28C28':'2px solid transparent' }}>{l}</button>)}
       </div>
     </main>
   );
@@ -107,7 +107,7 @@ export const RevampedAppEntryScreen: React.FC<EntryProps> = ({ name, onDone, lan
   }, []);
   const copy = COPY[lang === Language.EN ? 'EN' : 'ID'];
   const bg = darkMode ? '#071a13' : '#ffffff';
-  const fg = darkMode ? '#e8fff3' : '#064e3b';
+  const fg = darkMode ? '#e8fff3' : '#0f4724';
   return (
     <main className="fixed inset-0 z-[4999] flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-5 text-center"
       style={{ background:bg, color:fg, fontFamily:"'Sora',sans-serif" }}>
@@ -120,7 +120,7 @@ export const RevampedAppEntryScreen: React.FC<EntryProps> = ({ name, onDone, lan
         <BrandMark size={96} />
         <p className="mt-5 text-sm font-semibold" style={{ color:'#078451' }}>{copy.back}</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">{name}</h1>
-        <p className="mt-3 rounded-full px-4 py-2 text-xs font-semibold" style={{ background:darkMode?'#123b2b':'#f1f8f3', color:darkMode?'#a7f3d0':'#08764d', border:'1px solid rgba(0,168,91,.12)' }}>✓ {copy.verified}</p>
+        <p className="mt-3 rounded-full px-4 py-2 text-xs font-semibold" style={{ background:darkMode?'#123b2b':'#f1f8f3', color:darkMode?'#c3e2ac':'#08764d', border:'1px solid rgba(0,168,91,.12)' }}>✓ {copy.verified}</p>
         <div className="mt-7 h-1.5 w-36 overflow-hidden rounded-full" style={{ background:darkMode?'#17392c':'#edf4ef' }}>
           <div className="h-full w-2/3 rounded-full" style={{ background:'linear-gradient(90deg,#00A85B,#B7D84B,#F28C28)', animation:'sp-entry-arrive 1s ease-out both' }} />
         </div>

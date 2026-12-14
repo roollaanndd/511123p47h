@@ -35,7 +35,7 @@ import {
   type WacrmBroadcast,
 } from '../../services/wacrmService';
 import {
-  B2BGlass, B2BSectionHeader, B2BPill, B2B_ICON_STROKE, useB2BToast,
+  B2BGlass, B2BSectionHeader, B2BPill, B2B_ICON_STROKE, useB2BToast, humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -52,6 +52,20 @@ interface Props {
 
 type WaCrmTab = 'inbox' | 'contacts' | 'compose' | 'broadcast';
 type ConvStatusFilter = 'all' | 'open' | 'pending' | 'closed';
+
+/** Pill labels for wacrm's lowercase status codes (sentence case, ID/EN). */
+const CONV_STATUS_LABEL: Record<string, { en: string; id: string }> = {
+  open:    { en: 'Open',    id: 'Terbuka' },
+  pending: { en: 'Pending', id: 'Menunggu' },
+  closed:  { en: 'Closed',  id: 'Selesai' },
+};
+const BROADCAST_STATUS_LABEL: Record<string, { en: string; id: string }> = {
+  draft:     { en: 'Draft',     id: 'Draf' },
+  scheduled: { en: 'Scheduled', id: 'Terjadwal' },
+  sending:   { en: 'Sending',   id: 'Mengirim' },
+  sent:      { en: 'Sent',      id: 'Terkirim' },
+  failed:    { en: 'Failed',    id: 'Gagal' },
+};
 
 const WACRM_FORK_URL = 'https://github.com/roollaanndd/wacrm';
 
@@ -97,6 +111,10 @@ function getMessageText(m: WacrmMessage): string {
 
 const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
   const t = useCallback((en: string, id: string) => (lang === Language.EN ? en : id), [lang]);
+  const statusText = (labels: Record<string, { en: string; id: string }>, code: string | undefined) => {
+    const l = code ? labels[code] : undefined;
+    return l ? t(l.en, l.id) : humanizeStatus(code);
+  };
   const toast = useB2BToast();
 
   const [tab, setTab] = useState<WaCrmTab>('inbox');
@@ -495,12 +513,12 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
               style={{
                 background: connected
-                  ? 'linear-gradient(135deg, rgba(16,185,129,0.16), rgba(5,150,105,0.24))'
-                  : 'linear-gradient(135deg, rgba(79,70,229,0.14), rgba(16,185,129,0.14))',
-                border: connected ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(99,102,241,0.25)',
+                  ? 'linear-gradient(135deg, rgba(78,154,58,0.16), rgba(5,150,105,0.24))'
+                  : 'linear-gradient(135deg, rgba(24,112,56,0.14), rgba(78,154,58,0.14))',
+                border: connected ? '1px solid rgba(78,154,58,0.35)' : '1px solid rgba(24,112,56,0.25)',
               }}
             >
-              <MessageSquare size={20} strokeWidth={B2B_ICON_STROKE} className={connected ? 'text-emerald-600' : 'text-indigo-600'} />
+              <MessageSquare size={20} strokeWidth={B2B_ICON_STROKE} className={connected ? 'text-emerald-600' : 'text-emerald-600'} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -517,7 +535,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   </B2BPill>
                 ) : (
                   <B2BPill tone="warn">
-                    <AlertTriangle size={11} /> {configured ? t('Offline / Auth Error', 'Offline / Gagal Auth') : t('Setup Required', 'Perlu Konfigurasi')}
+                    <AlertTriangle size={11} /> {configured ? t('Offline / auth error', 'Offline / gagal autentikasi') : t('Setup required', 'Perlu konfigurasi')}
                   </B2BPill>
                 )}
               </div>
@@ -557,7 +575,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               onClick={() => { void checkConnection(); }}
               disabled={checking}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-white transition-all active:scale-95 disabled:opacity-60"
-              style={{ background: 'linear-gradient(115deg, #087a58 0%, #059669 100%)' }}
+              style={{ background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)' }}
             >
               <RefreshCw size={13} className={checking ? 'animate-spin' : ''} />
               {t('Test Connection', 'Uji Koneksi')}
@@ -588,7 +606,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-1.5">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-black">1</span>
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black">1</span>
               <p className="text-xs font-black text-slate-900">
                 {t('Deploy Forked wacrm', 'Deploy Fork wacrm')}
               </p>
@@ -602,14 +620,14 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                 href={WACRM_FORK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline pt-1"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:underline pt-1"
               >
                 {t('Open GitHub Fork', 'Buka Repo Fork')} <ArrowUpRight size={12} />
               </a>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-1.5">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-black">2</span>
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black">2</span>
               <p className="text-xs font-black text-slate-900">
                 {t('Create Scoped API Key', 'Buat API Key di wacrm')}
               </p>
@@ -658,7 +676,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 active
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                  ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                   : 'bg-white/80 text-slate-600 border border-slate-200/80 hover:bg-white'
               }`}
             >
@@ -685,13 +703,15 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       setConvStatus(st);
                       if (connected) void loadConversations(st);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                       convStatus === st
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                     }`}
                   >
-                    {st === 'all' ? t('All', 'Semua') : st}
+                    {st === 'all'
+                      ? t('All', 'Semua')
+                      : t(CONV_STATUS_LABEL[st].en, CONV_STATUS_LABEL[st].id)}
                   </button>
                 ))}
               </div>
@@ -733,7 +753,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       onClick={() => setSelectedConvId(conv.id)}
                       className={`w-full text-left p-3 rounded-xl border transition-all ${
                         isSel
-                          ? 'bg-indigo-50/90 border-indigo-300 shadow-sm'
+                          ? 'bg-emerald-50/90 border-emerald-300 shadow-sm'
                           : 'bg-white/70 border-slate-200/70 hover:bg-white'
                       }`}
                     >
@@ -757,7 +777,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                             </span>
                           )}
                           <B2BPill tone={conv.status === 'open' ? 'success' : conv.status === 'pending' ? 'warn' : 'neutral'}>
-                            {conv.status}
+                            {statusText(CONV_STATUS_LABEL, conv.status)}
                           </B2BPill>
                         </div>
                       </div>
@@ -783,7 +803,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                     </p>
                   </div>
                   <B2BPill tone={selectedConv.status === 'open' ? 'success' : 'neutral'}>
-                    {selectedConv.status}
+                    {statusText(CONV_STATUS_LABEL, selectedConv.status)}
                   </B2BPill>
                 </div>
 
@@ -874,7 +894,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                 <button
                   type="button"
                   onClick={() => setShowAddContact((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700"
                 >
                   <Plus size={13} />
                   {t('Add Contact', 'Tambah Kontak')}
@@ -978,7 +998,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-slate-400">
                       {connected
-                        ? t('No contacts found. Add one or click Sync B2B PICs.', 'Belum ada kontak. Tambah baru atau klik Sinkron PIC B2B.')
+                        ? t('No contacts found. Add one or click Sync B2B PICs.', 'Belum ada kontak. Tambah baru atau pilih Sinkron PIC B2B.')
                         : t('Connect wacrm to list and sync contacts.', 'Hubungkan wacrm untuk melihat & menyinkronkan kontak.')}
                     </td>
                   </tr>
@@ -991,7 +1011,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap gap-1">
                           {(c.tags ?? []).map((tg) => (
-                            <span key={tg.id} className="px-2 py-0.5 rounded-full text-2xs font-bold bg-indigo-50 text-indigo-700">
+                            <span key={tg.id} className="px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700">
                               {tg.name}
                             </span>
                           ))}
@@ -1046,7 +1066,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               aria-pressed={composeMode === 'template'}
               onClick={() => setComposeMode('template')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
-                composeMode === 'template' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                composeMode === 'template' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
               }`}
             >
               {t('Meta Template', 'Template Meta Resmi')}
@@ -1111,7 +1131,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       onClick={() => { setTplName(pr.key); setTplLang(pr.language); }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                         tplName === pr.key
-                          ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                           : 'bg-white border-slate-200 text-slate-600'
                       }`}
                     >
@@ -1235,7 +1255,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                           contacts.map((c) => `${c.phone}${c.name ? `, ${c.name}` : ''}`).join('\n'),
                         );
                       }}
-                      className="text-[11px] font-bold text-indigo-600 hover:underline"
+                      className="text-[11px] font-bold text-emerald-600 hover:underline"
                     >
                       {t(`Fill from Contacts (${contacts.length})`, `Isi dari Kontak (${contacts.length})`)}
                     </button>
@@ -1253,7 +1273,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
               <button
                 type="submit"
                 disabled={!connected || launchingBc}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
               >
                 {launchingBc ? <Loader2 size={14} className="animate-spin" /> : <Megaphone size={14} />}
                 {t('Launch Broadcast', 'Jalankan Broadcast')}
@@ -1288,7 +1308,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                       ID: {activeBroadcast.broadcast_id || activeBroadcast.id}
                     </span>
                     <B2BPill tone={activeBroadcast.status === 'sent' ? 'success' : activeBroadcast.status === 'failed' ? 'danger' : 'info'}>
-                      {activeBroadcast.status}
+                      {statusText(BROADCAST_STATUS_LABEL, activeBroadcast.status)}
                     </B2BPill>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -1325,7 +1345,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
             </div>
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2 text-[11px] text-slate-500">
-              <Clock size={13} className="text-indigo-500 flex-shrink-0" />
+              <Clock size={13} className="text-emerald-500 flex-shrink-0" />
               <span>
                 {t(
                   'Rate limit: 300 proxy req/hour per user · Max 1,000 recipients per broadcast.',

@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { X, CheckCircle, Circle, XCircle, Download } from 'lucide-react';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { buildStoredOrderLines } from '../../services/premiumLines';
 import { cancelMyOrder, type SpPolicyOrder } from '../../services/supabaseService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import { SecureDocLink } from '../shared/SecureDoc';
 
 interface Props {
   order: SpPolicyOrder;
@@ -180,6 +182,22 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
             )}
           </div>
 
+          {/* e-Polis — diunggah penanggung, otomatis tersedia di sini */}
+          {order.policy_document_url && (
+            <SecureDocLink
+              url={order.policy_document_url}
+              className="w-full flex items-center justify-center gap-2 py-3.5 bg-ds-green text-white rounded-2xl font-bold text-xs active:scale-[0.99] transition-transform"
+            >
+              <Download size={15} />
+              {t('Download e-Policy', 'Unduh e-Polis')}{order.policy_number ? ` — ${order.policy_number}` : ''}
+            </SecureDocLink>
+          )}
+          {order.status === 'APPROVED' && !order.policy_document_url && (
+            <p className="rounded-2xl bg-ds-green-tint px-4 py-3 text-xs text-ds-ink2 leading-relaxed">
+              {t('Approved by the insurer. Your e-policy will appear here as soon as it is issued.', 'Disetujui penanggung. e-Polis Anda akan muncul di sini begitu diterbitkan.')}
+            </p>
+          )}
+
           {/* Kendaraan */}
           {order.vehicle_type && (
             <div className="sp-glass rounded-2xl p-4">
@@ -230,16 +248,18 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           <div className="sp-glass rounded-2xl p-4">
             <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-3">{t('Premium Breakdown', 'Rincian Premi')}</p>
             <div className="space-y-1.5">
-              <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Base Premium', 'Premi Dasar')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.base_premium ?? 0)}</span></div>
-              {(order.addon_premium ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Add-on', 'Tambahan')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.addon_premium ?? 0)}</span></div>
-              )}
-              {(order.admin_fee ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Admin Fee', 'Biaya Admin')}</span><span className="text-xs font-bold text-ds-ink">{formatIDR(order.admin_fee ?? 0)}</span></div>
-              )}
-              {(order.discount_amount ?? 0) > 0 && (
-                <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Discount', 'Diskon')}</span><span className="text-xs font-bold text-ds-green">- {formatIDR(order.discount_amount ?? 0)}</span></div>
-              )}
+              {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+              {buildStoredOrderLines(order).lines.map((line) => (
+                <div key={line.key} className="flex justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-xs text-ds-ink3">{line.label}</span>
+                    {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                  </div>
+                  <span className={`shrink-0 text-xs font-bold ${line.amount < 0 ? 'text-ds-green' : 'text-ds-ink'}`}>
+                    {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                  </span>
+                </div>
+              ))}
               <div className="border-t border-ds-border mt-2 pt-2 flex justify-between">
                 <span className="text-sm font-black text-ds-ink">{t('Total Premium', 'Total Premi')}</span>
                 <span className="text-sm font-black text-ds-green">{formatIDR(order.total_premium ?? 0)}</span>

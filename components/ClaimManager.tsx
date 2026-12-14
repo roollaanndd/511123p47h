@@ -11,6 +11,7 @@ import { dataUrlToBlob } from '../services/orderDocuments';
 import ClaimSensePanel from './shared/ClaimSensePanel';
 import { consumeClaimPrefill } from '../services/claimHandoff';
 import ModuleIcon from './shared/ModuleIcon';
+import { SecureDocImage } from './shared/SecureDoc';
 
 const MAX_CLAIM_PHOTOS = 5;
 
@@ -447,7 +448,7 @@ const ClaimManager = ({ onComplete, lang, currentUser: currentUserProp }: { onCo
             if (url) {
               return (
                 <div key={i} className="relative aspect-square rounded-3xl overflow-hidden border-2 border-emerald-500/30 shadow-md group">
-                  <img src={url} alt={`photo-${i}`} className="w-full h-full object-cover" />
+                  <SecureDocImage url={url} alt={`photo-${i}`} className="w-full h-full object-cover" />
                   <button
                     onClick={() => handleRemovePhoto(i)}
                     className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center backdrop-blur"
@@ -625,7 +626,7 @@ const ClaimManager = ({ onComplete, lang, currentUser: currentUserProp }: { onCo
                       const meta = PHOTO_VERDICT_META[r.verdict] ?? PHOTO_VERDICT_META.CLEAN;
                       return (
                          <div key={r.photoIndex} className="p-4 bg-white dark:bg-white/5 rounded-[2rem] border border-black/5 flex gap-4 shadow-sm">
-                            <img src={r.photoUrl} alt={`verify-${r.photoIndex}`} className="w-16 h-16 rounded-2xl object-cover shrink-0" />
+                            <SecureDocImage url={r.photoUrl} alt={`verify-${r.photoIndex}`} className="w-16 h-16 rounded-2xl object-cover shrink-0" />
                             <div className="flex-1 min-w-0">
                                <div className="flex items-center gap-2 mb-1">
                                   <p className="text-[0.65rem] font-black uppercase text-slate-800 dark:text-white">{t(`Photo ${r.photoIndex + 1}`, `Foto ${r.photoIndex + 1}`)}</p>
@@ -778,7 +779,7 @@ const ClaimManager = ({ onComplete, lang, currentUser: currentUserProp }: { onCo
   if (step === 'success') {
     return (
       <div className="text-center space-y-10 py-10 animate-pop-in flex flex-col h-full justify-center items-center">
-        <div className="w-32 h-32 bg-emerald-500 rounded-[3rem] flex items-center justify-center text-white shadow-2xl border-4 border-white dark:border-[#0f172a] animate-pop-in">
+        <div className="w-32 h-32 bg-emerald-500 rounded-[3rem] flex items-center justify-center text-white shadow-2xl border-4 border-white dark:border-[#171717] animate-pop-in">
            <CheckCircle2 size={72} strokeWidth={2.5} />
         </div>
         <div className="space-y-4 px-8">

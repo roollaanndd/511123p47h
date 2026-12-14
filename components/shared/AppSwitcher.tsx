@@ -46,13 +46,17 @@ export const AppSwitcher: React.FC<Props> = ({ pathname, navigate, lang }) => {
     pathname === a.path || pathname.startsWith(a.path + '/'),
   );
 
+  // Di Admin CMS tombol ini dulu menutupi baris akun di kaki sidebar.
+  // Di sana ia pindah ke kanan bawah dengan gaya terang.
+  const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+
   return (
-    <div ref={rootRef} className="fixed bottom-4 left-4 z-[70] print:hidden">
+    <div ref={rootRef} className={`fixed bottom-4 z-[70] print:hidden ${inAdmin ? 'right-4 bottom-[5.5rem] lg:right-5 lg:bottom-5' : 'left-4'}`}>
       {open && (
         <div
           role="menu"
-          aria-label={t('Pindah aplikasi', 'Switch app')}
-          className="absolute bottom-14 left-0 w-60 rounded-2xl bg-white dark:bg-slate-900 shadow-2xl ring-1 ring-slate-200 dark:ring-slate-700 overflow-hidden"
+          aria-label={t('Switch app', 'Pindah aplikasi')}
+          className={`absolute bottom-14 ${inAdmin ? 'right-0' : 'left-0'} w-60 rounded-2xl bg-white dark:bg-slate-900 shadow-2xl ring-1 ring-slate-200 dark:ring-slate-700 overflow-hidden`}
         >
           <div className="flex items-center justify-between px-4 pt-3 pb-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -84,9 +88,13 @@ export const AppSwitcher: React.FC<Props> = ({ pathname, navigate, lang }) => {
       )}
       <button
         onClick={() => setOpen(v => !v)}
-        aria-label={t('Pindah aplikasi', 'Switch app')}
+        aria-label={t('Switch app', 'Pindah aplikasi')}
         aria-expanded={open}
-        className="w-11 h-11 rounded-full bg-slate-900/85 dark:bg-slate-800/90 text-white shadow-lg ring-1 ring-white/20 flex items-center justify-center active:scale-90 transition-transform duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/50"
+        className={`w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/50 ${
+          inAdmin
+            ? 'bg-white text-neutral-700 border border-[#E5E5E5] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.3)] hover:text-[#187038]'
+            : 'bg-slate-900/85 dark:bg-slate-800/90 text-white shadow-lg ring-1 ring-white/20'
+        }`}
       >
         {open ? <X size={18} /> : <LayoutGrid size={18} />}
       </button>

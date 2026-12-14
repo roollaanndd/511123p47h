@@ -29,14 +29,14 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
 
     // Mobile CTA uses AA emerald instead of text-white on th.textMain (#f8fafc in dark mode)
     expect(layout).not.toContain('style={{ background: th.textMain }}>{t(\'Masuk\'');
-    expect(layout).toContain("background: '#047857', color: '#ffffff'");
+    expect(layout).toContain("background: '#187038', color: '#ffffff'");
     // Redundant fixed watermark no longer covers FloatingWhatsApp FAB
     expect(layout).not.toContain('bottom: 12, right: 12, zIndex: 49');
 
     // Trusted Partner card is high-contrast emerald instead of invisible white-on-lavender
     expect(kit).not.toContain('rgba(124,58,237,0.08)');
     expect(kit).toContain('bg-emerald-950 text-white');
-    expect(kit).toContain("textSubtle:  darkMode ? '#94a3b8'");
+    expect(kit).toContain("textSubtle:  darkMode ? '#a3a3a3'");
 
     // Public E-Quotation protected from global .dark .bg-white override
     expect(equote).toContain('sp-equote-light');
@@ -65,14 +65,18 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(adminPortal).toContain('<main className="flex-1 flex flex-col min-w-0 relative">');
     expect(adminPortal).toContain('relative z-30 flex-shrink-0');
     expect(adminPortal).toContain('w-[min(20rem,calc(100vw-2rem))]');
-    expect(adminPortal).toContain('Sure<span className="text-emerald-300">Path</span>');
-    expect(adminPortal).toContain('bg-emerald-400/20');
+    // v2.10.3 — sidebar putih + ikon garis (IconStyleProvider "line"), wordmark hijau hutan
+    expect(adminPortal).toContain('<IconStyleProvider value="line">');
+    expect(adminPortal).toContain('Sure<span className="text-[#187038]">Path</span>');
 
-    // Workspace switcher uses high-contrast forest pill + accent dot instead of white on yellow/cyan
-    expect(switcher).toContain('bg-ds-admin-forest text-white');
+    // Workspace switcher: kontrol segmen, pil aktif hijau hutan dengan teks putih
+    expect(switcher).toContain('bg-[#187038]');
+    expect(switcher).toContain("active ? 'text-white'");
 
-    // CommandDashboard hero deltaBadge readable on dark green gradient
-    expect(cmd).toContain('bg-emerald-400/20 text-emerald-100');
+    // v2.16.0 — ringkasan premi CommandDashboard pindah ke pita hutan (dash-terrace.css):
+    // delta tetap lencana tint terang ber-teks gelap (bukan teks putih polos) agar AA di #187038
+    expect(cmd).toContain('className="dt-band p-5 sm:p-7"');
+    expect(cmd).toContain("bg-[#D9F0C2] text-[#11552A]");
 
     // Tugas Saya converts ageDays to hours (* 24)
     expect(dash).toContain('task.ageDays ?? 0) * 24');
@@ -90,10 +94,10 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(opPortal).not.toContain('<main className="relative z-10');
     expect(opPortal).not.toContain("filter: 'blur(4px)'");
 
-    // Avatar white text protected under Polished White hero CSS; hero CTA upgraded to AA #047857
+    // Avatar white text protected under Polished White hero CSS; hero CTA upgraded to AA #187038 (hijau logo)
     expect(portalCss).toContain('.text-white:not(.sp-keep-white-text)');
     expect(opProfile).toContain('sp-keep-white-text');
-    expect(portalCss).toContain('background-color: #047857 !important;');
+    expect(portalCss).toContain('background-color: #187038 !important;');
 
     // Dark-mode icon plates & Lihat semua readable in dark mode
     expect(opDash).not.toContain('dark:bg-ds-admin-lime-tint text-emerald-700 dark:text-ds-admin-forest');
@@ -154,14 +158,14 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(portalCss).toContain(':not(tr):not(g)');
 
     // Emerald unified accent + sRGB dark fallback + colocated b2b-shimmer keyframes
-    expect(b2bCraft).toContain('--b2b-accent: #047857;');
+    expect(b2bCraft).toContain('--b2b-accent: #187038;');
     expect(b2bCraft).toContain('@keyframes b2b-shimmer');
 
     // Mobile accordion opens parent group without auto-navigating & closing drawer
     expect(b2bUi).not.toContain('if (!open && item.children[0]) onSelect(item.children[0].id);');
     expect(b2bUi).toContain('md:pr-6');
     expect(b2bUi).toContain('aria-modal="true"');
-    expect(b2bUi).toContain('#047857 0%, #059669 100%');
+    expect(b2bUi).toContain('#187038 0%, #2B8040 100%');
 
     // PageTransition no longer uses blur layer hazard; B2BAnalytics receives loading prop
     expect(b2bPortal).not.toContain("filter: 'blur(3px)'");

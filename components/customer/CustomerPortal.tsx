@@ -142,10 +142,32 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
     return t('Good Evening', 'Selamat Malam');
   }, [lang]);
 
+  // Order yang dibuka dari notifikasi ('history:order:<id>', mis. e-polis terbit).
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const navigate = (page: string) => {
+    if (page.startsWith('history:order:')) {
+      setFocusOrderId(page.slice('history:order:'.length) || null);
+      page = 'history';
+    }
     setActivePage(page);
     scrollPortalToTop(scrollRef.current);
   };
+  useEffect(() => {
+    if (!focusOrderId || !currentUser?.id) return;
+    let cancelled = false;
+    // Ambil data segar: notifikasi bisa datang sebelum daftar di layar diperbarui,
+    // dan e-polis harus langsung bisa diunduh dari lembar yang terbuka.
+    getCustomerOrders(currentUser.id, true)
+      .then(list => {
+        if (cancelled) return;
+        setCustomerPolicies(list);
+        const match = list.find(o => o.id === focusOrderId);
+        if (match) setSelectedOrder(match);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setFocusOrderId(null); });
+    return () => { cancelled = true; };
+  }, [focusOrderId, currentUser?.id]);
 
   // The drawer marks notifications read on its own — resync the header badge
   // when it closes.
@@ -213,7 +235,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                       {currentUser?.name?.split(' ')[0]}
                     </h3>
 {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && (
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#047857' }}>
+                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#187038' }}>
                       {Math.max(0, Math.min(100, currentUser.trustScore))}
                     </span>
                     )}
@@ -233,7 +255,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
               </div>
 
               {/* AVG-Style Polished White Protection Hub (no dark slab in light mode) */}
-              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(15,23,42,0.12)]">
+              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(28, 28, 28,0.12)]">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#00C16A] to-transparent opacity-80" />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_top,rgba(0,193,106,0.10),transparent_70%)]" />
 
@@ -254,7 +276,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <div className="relative h-[116px] w-[116px]">
                     <div aria-hidden="true" className="absolute inset-2 rounded-full bg-emerald-50/75 dark:bg-emerald-500/10" />
                     <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" role="img" aria-label={t('Protection score meter', 'Meter skor proteksi')}>
-                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(15,23,42,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(28, 28, 28,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
                       {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
                         <circle
                           cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
@@ -296,7 +318,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   </h4>
                   <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     {latestPolicy
-                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap diakses dalam 1 ketukan.')
+                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap Anda buka kapan saja.')
                       : t('Choose vehicle, travel, or personal protection with instant OJK pricing.', 'Pilih proteksi kendaraan, perjalanan, atau diri dengan tarif resmi OJK.')}
                   </p>
 
@@ -314,7 +336,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <button
                     type="button"
                     onClick={() => navigate(latestPolicy ? 'history' : 'products')}
-                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#059669] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
+                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
                   >
                     <span>{latestPolicy ? t('View My Policies', 'Lihat Riwayat Polis') : t('Explore Protection Plans', 'Mulai Proteksi Sekarang')}</span>
                     <ArrowRight size={15} />
@@ -362,7 +384,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                             parkRenewalPrefill({ order_number: src.order_number, product_name: src.product_name, vehicle: src.vehicle_details });
                             navigate('buy-car');
                           }}
-                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#059669] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
+                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#2B8040] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
                         >
                           {t('Renew', 'Perpanjang')}
                         </button>
@@ -421,7 +443,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                         key={mod.id}
                         type="button"
                         onClick={mod.onClick}
-                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(15,23,42,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(28, 28, 28,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
                       >
                         <span className={`grid h-11 w-11 place-items-center rounded-2xl ${mod.tint}`}>
                           <Icon size={26} />
@@ -548,7 +570,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     </div>
                     {/* hover glow */}
                     <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="absolute top-0 right-8 w-36 h-36 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)' }} />
+                      <div className="absolute top-0 right-8 w-36 h-36 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(78,154,58,0.10) 0%, transparent 70%)' }} />
                     </div>
                     {/* icon tile — gradient ring, lifts on hover */}
                     <div className={`relative z-10 w-14 h-14 rounded-[1.15rem] flex items-center justify-center flex-shrink-0 ${p.bg ?? 'bg-ds-card2'} ${p.color ?? 'text-ds-ink3'} shadow-ds-sm ring-1 ring-black/5 group-hover:scale-110 group-hover:-rotate-6 group-hover:shadow-lg transition-all duration-300`}>

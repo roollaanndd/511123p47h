@@ -4,7 +4,9 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -106,10 +108,22 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
 
         if (updates.status === 'APPROVED' && (wd as any).agent_id) {
           db.from('sp_users')
-            .select('name, phone')
+            .select('name, phone, email')
             .eq('id', String((wd as any).agent_id))
             .maybeSingle()
-            .then(({ data: ag }: { data: { name?: string; phone?: string } | null }) => {
+            .then(({ data: ag }: { data: { name?: string; phone?: string; email?: string } | null }) => {
+              // v2.11.0 Email CRM: kabar pencairan lewat email (dapat diatur admin).
+              if (ag?.email) {
+                void sendCatalogEmail({
+                  db, resendKey: ctx.RESEND_KEY, key: 'withdrawal-approved', to: ag.email,
+                  vars: {
+                    nama: firstName(ag.name, 'Mitra'),
+                    jumlah: `Rp ${Number(wd.amount ?? 0).toLocaleString('id-ID')}`,
+                    portal_url: 'https://myinsurepath.com/agapps',
+                  },
+                  idempotencyKey: `withdrawal-approved:${params.withdrawal_id}`,
+                });
+              }
               if (!ag?.phone) return;
               const amtFmt = `Rp ${Number(wd.amount ?? 0).toLocaleString('id-ID')}`;
               dispatchAutomatedWhatsApp({
@@ -157,11 +171,25 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           .maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
         if (!claimed) return json({ error: 'Withdrawal state changed, please retry' }, 409);
-        await db.rpc('reverse_withdrawal', {
+        // v2.18.6 (audit): credit back only what was actually debited. A row
+        // with no matching WITHDRAWAL_DEBIT (inserted outside the gateway)
+        // stays REJECTED with no wallet credit.
+        const ledger = await checkWithdrawalLedger(db, String(params.withdrawal_id), wd.amount);
+        if (!ledger.ok) {
+          console.error('admin_reject_withdrawal: ledger check failed, no reversal', { id: params.withdrawal_id, reason: ledger.reason });
+          return json({ data: { success: true, reversed: false, ledger_issue: ledger.reason } });
+        }
+        const { error: revErr } = await db.rpc('reverse_withdrawal', {
           p_withdrawal_id: params.withdrawal_id, p_agent_id: wd.agent_id,
           p_amount: wd.amount, p_reason: 'Penarikan ditolak: ' + String(params.reason),
         });
-        return json({ data: { success: true } });
+        if (revErr) {
+          // The row is already REJECTED; surface the failure so finance can
+          // reconcile instead of reporting success with the money still held.
+          console.error('admin_reject_withdrawal: reverse_withdrawal failed', revErr.code ?? 'unknown');
+          return json({ error: 'Penarikan ditolak, tetapi pengembalian dana ke dompet gagal. Perlu rekonsiliasi.', code: 'REVERSAL_FAILED' }, 500);
+        }
+        return json({ data: { success: true, reversed: true } });
       }
 
     case 'award_coins': {
@@ -170,6 +198,16 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance only' }, 403);
         if (!params.agent_id || !params.coins || !params.order_id) return json({ error: 'agent_id, coins, order_id required' }, 400);
         const coins = Number(params.coins);
+        if (!Number.isFinite(coins) || coins <= 0 || !Number.isInteger(coins)) return json({ error: 'Jumlah koin tidak valid' }, 400);
+        // v2.22.1 — koin SurePath hanya untuk agen.
+        const { data: recipient } = await db.from('sp_users').select('role').eq('id', String(params.agent_id)).maybeSingle();
+        if (recipient?.role !== 'AGENT') return json({ error: 'Koin hanya untuk akun agen' }, 400);
+        // v2.22.1 — koin untuk satu order hanya sekali (penerbitan ulang atau
+        // klik ganda tidak mencetak koin lagi).
+        const { data: already } = await db.from('sp_coin_ledger')
+          .select('id').eq('agent_id', String(params.agent_id)).eq('order_id', String(params.order_id)).eq('type', 'EARNED')
+          .limit(1).maybeSingle();
+        if (already) return json({ data: { success: true, already_awarded: true } });
         const { error } = await db.from('sp_coin_ledger').insert({
           agent_id: params.agent_id,
           type: 'EARNED',
@@ -185,8 +223,9 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
 
     case 'redeem_coins': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        if (caller.spUser.role !== 'AGENT') return json({ error: 'Hanya agen yang dapat menukar koin' }, 403);
         // FIX v1.42.0: add verified check (consistent with create_policy_order + agent_request_withdrawal)
-        if (caller.spUser.role === 'AGENT' && caller.spUser.verified === false) {
+        if (caller.spUser.verified === false) {
           return json({ error: 'Akun agen Anda belum diverifikasi.' }, 403);
         }
         if (!(await checkRateLimit(`coins-redeem:${caller.spUser.id}`, 10))) {
@@ -196,23 +235,27 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!Number.isInteger(coins) || coins <= 0 || coins > 10_000_000) {
           return json({ error: 'Jumlah koin harus berupa bilangan bulat positif.' }, 400);
         }
-        const { data: ledger } = await db.from('sp_coin_ledger').select('type, coins').eq('agent_id', caller.spUser.id);
-        const balance = (ledger ?? []).reduce((s: number, r: any) => s + (r.type === 'REDEEMED' ? -Math.abs(Number(r.coins) || 0) : Number(r.coins) || 0), 0);
-        if (balance < coins) return json({ error: 'Insufficient balance' }, 400);
-        const { error } = await db.from('sp_coin_ledger').insert({
-          agent_id: caller.spUser.id,
-          type: 'REDEEMED',
-          coins: -Math.abs(coins),
-          rp_value: -(coins * 1000),
-          description: String(params.description ?? 'Pencairan koin').slice(0, 200),
+        // Audit 2026-12-13: saldo dicek dan dipotong dalam satu transaksi
+        // terkunci (redeem_agent_coins). Versi lama membaca ledger lalu
+        // menyisipkan baris terpisah, sehingga dua permintaan bersamaan bisa
+        // menukar koin yang sama dua kali.
+        const { data: redeemRes, error: redeemErr } = await db.rpc('redeem_agent_coins', {
+          p_agent_id: caller.spUser.id,
+          p_coins: coins,
+          p_description: String(params.description ?? 'Pencairan koin').slice(0, 200),
         });
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        await db.rpc('increment_coins_balance', { p_agent_id: caller.spUser.id, p_delta: -coins });
+        if (redeemErr) { const _err = safeError(redeemErr); return json(_err.body, _err.status); }
+        if (!(redeemRes as any)?.ok) return json({ error: 'Saldo koin tidak cukup' }, 400);
         return json({ data: { success: true } });
       }
 
     case 'get_leaderboard': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        // Audit 2026-12-13: papan peringkat memuat total komisi agen, jadi
+        // hanya agen dan admin yang boleh membacanya (bukan nasabah/B2B).
+        if (caller.spUser.role !== 'AGENT' && !caller.isAdmin) {
+          return json({ error: 'Forbidden' }, 403);
+        }
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         const { data: commData, error: commErr } = await db.from('sp_commissions')

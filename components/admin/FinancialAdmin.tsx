@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { callGateway, getAdminFinancialReports } from '../../services/supabaseService';
 import { sanitizeAdminCsvCell } from '../../services/adminSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
+import InsurerRevenueSection from './InsurerRevenueSection';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -310,7 +311,7 @@ const PeriodicReportSection: React.FC = () => {
 };
 
 const FinancialAdmin: React.FC = () => {
-  const [tab, setTab] = useState<'overview' | 'periodic'>('overview');
+  const [tab, setTab] = useState<'overview' | 'periodic' | 'insurer_revenue'>('overview');
   const [range, setRange] = useState<DateRange>('THIS_MONTH');
   const [kpi, setKpi] = useState<KpiData>({
     gwp: 0,
@@ -400,10 +401,11 @@ const FinancialAdmin: React.FC = () => {
             Data real-time dari Supabase
           </p>
         </div>
-        <div className="flex bg-ds-card2 p-1 rounded-2xl border border-ds-border gap-1">
+        <div className="flex bg-ds-card2 p-1 rounded-2xl border border-ds-border gap-1 flex-wrap">
           {([
             { id: 'overview', label: 'Ikhtisar' },
             { id: 'periodic', label: 'Laporan Periode' },
+            { id: 'insurer_revenue', label: 'Pendapatan Asuransi' },
           ] as const).map(t => (
             <button
               key={t.id}
@@ -420,7 +422,9 @@ const FinancialAdmin: React.FC = () => {
         </div>
       </div>
 
-      {tab === 'periodic' ? (
+      {tab === 'insurer_revenue' ? (
+        <InsurerRevenueSection />
+      ) : tab === 'periodic' ? (
         <PeriodicReportSection />
       ) : (
       <>

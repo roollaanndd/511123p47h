@@ -4,6 +4,8 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripUserSecrets } from '../../_shared/identity.ts';
+import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -58,7 +60,8 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
           .select('id, agreement_no, doc_version, full_name, ktp_number, accepted_at, user_agent')
           .eq('agent_id', String(params.agent_id))
           .order('accepted_at', { ascending: false });
-        return json({ data: { agent, agreements: agrHistory ?? [] } });
+        // Hash/salt PIN tidak pernah keluar server — OPERATOR pun tidak butuh.
+        return json({ data: { agent: stripUserSecrets(agent), agreements: agrHistory ?? [] } });
       }
 
     case 'admin_verify_agent': {
@@ -131,6 +134,15 @@ export async function handleAgentsAction(action: string, ctx: GatewayContext): P
           metadata: { agent_id: params.agent_id, approved: approve, reviewer_id: caller.authId },
         }).then(() => {}, () => {});
         // Automated WA CRM notification when agent account is approved
+        // v2.11.0 Email CRM: kabar verifikasi lewat email (dapat diatur admin).
+        const verifiedEmail = String((data as any)?.email ?? '').trim();
+        if (approve && verifiedEmail) {
+          void sendCatalogEmail({
+            db, resendKey: ctx.RESEND_KEY, key: 'agent-verified', to: verifiedEmail,
+            vars: { nama: firstName((data as any)?.name, 'Mitra'), portal_url: 'https://myinsurepath.com/agapps' },
+            idempotencyKey: `agent-verified:${params.agent_id}`,
+          });
+        }
         const verifiedPhone = String((data as any)?.phone ?? '').trim();
         if (approve && verifiedPhone) {
           const agentName = String((data as any)?.name ?? 'Mitra SurePath');

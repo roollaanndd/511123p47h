@@ -506,6 +506,25 @@ describe('app viewport lock', () => {
     expect(m.isAppMode()).toBe(true);
   });
 
+  it('locks a portal mounted inside the website document, and releases it on unmount', async () => {
+    // v2.17.0: login on "/" then pushState to /agapps keeps index.html (no data-sp-app).
+    stubMedia(false);
+    const m = await load();
+    m.initAppViewport();
+    const meta = () => document.querySelector('meta[name=viewport]')?.getAttribute('content') ?? '';
+    expect(meta()).not.toMatch(/user-scalable=no/);
+    const release = m.claimPortalViewportLock();
+    expect(meta()).toMatch(/user-scalable=no/);
+    expect(document.documentElement.classList.contains('sp-app-locked')).toBe(true);
+    const release2 = m.claimPortalViewportLock();
+    release();
+    release(); // idempotent: must not release the second claim
+    expect(meta()).toMatch(/user-scalable=no/);
+    release2();
+    expect(meta()).not.toMatch(/user-scalable=no/);
+    expect(document.documentElement.classList.contains('sp-app-locked')).toBe(false);
+  });
+
   it('blocks the iOS pinch gesture only while locked', async () => {
     stubMedia(true);
     const m = await load();

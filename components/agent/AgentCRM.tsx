@@ -10,7 +10,8 @@ import {
 } from '../../services/supabaseService';
 import { safeWhatsAppUrl, sanitizeCsvCell } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, SpotClients, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgArt } from './ui/art';
 import { AgBottomSheet, AgButton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 
 interface Props {
@@ -23,8 +24,8 @@ interface Props {
 type FilterStatus = 'ALL' | 'PROSPECT' | 'ACTIVE' | 'INACTIVE';
 
 const statusColors: Record<string, string> = {
-  ACTIVE: 'bg-ds-green-tint text-ds-green',
-  PROSPECT: 'bg-blue-50 text-ds-blue dark:bg-blue-500/15',
+  ACTIVE: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
+  PROSPECT: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300',
   INACTIVE: 'bg-ds-card2 text-ds-ink3',
 };
 
@@ -174,7 +175,8 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
 
   const initials = (name: string) => name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
-  const avatarColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500'];
+  // SurePath Clear: one neutral ink avatar instead of a rainbow palette.
+  const avatarColors = ['bg-slate-700 dark:bg-white/15'];
   const avatarColor = (name: string) => avatarColors[name.charCodeAt(0) % avatarColors.length];
 
   const selectedWaUrl = selectedClient
@@ -186,17 +188,18 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     <div className="sp-agent-crm min-h-screen pb-28">
 
       {/* Hero banner */}
-      <div className="px-5 pt-5">
+      <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Client Book', 'Buku Klien')}
-          subtitle={t('Your relationships, organized like a private banker.', 'Kelola relasi klien Anda serapi private banker.')}
-          art={<SpotClients size={76} />}
+          subtitle={t('Contacts, status, and policy history for every client.', 'Kontak, status, dan riwayat polis setiap klien.')}
+          art={<AgArt name="hero-clients" width={152} className="ag-herocard__art" />}
+          tone="jade"
         />
       </div>
 
       {/* Header */}
-      <div className="bg-ds-card px-5 pt-4 pb-4 border-b border-ds-border mt-4">
+      <div className="px-4 mt-5">
         {/* Search */}
         <AgSearchInput
           value={search}
@@ -221,11 +224,11 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
           </p>
           <div className="flex items-center gap-2">
             {filtered.length > 0 && (
-              <button type="button" onClick={exportClientsCsv} className="ag-press flex items-center gap-1 text-xs font-bold text-ds-green hover:opacity-80">
+              <button type="button" onClick={exportClientsCsv} className="ag-press flex items-center gap-1 text-xs font-bold text-brand-700 dark:text-brand-300 hover:opacity-80">
                 <Download size={12} /> CSV
               </button>
             )}
-            <button type="button" onClick={loadData} className="ag-press flex items-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-ds-green transition-colors">
+            <button type="button" onClick={loadData} className="ag-press flex items-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">
               <RefreshCw size={12} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
               {t('Refresh', 'Perbarui')}
             </button>
@@ -239,14 +242,15 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
       </div>
 
       {/* Client List */}
-      <div className="px-4 py-3 space-y-2">
+      <div className="px-4 pt-4 pb-3 space-y-3">
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="sp-glass rounded-2xl p-4 animate-pulse h-20" />
           ))
         ) : filtered.length === 0 ? (
-          <div className="bg-ds-card2 rounded-2xl border border-ds-border mt-4">
+          <div className="bg-ds-card2 rounded-[20px] border border-ds-border">
             <AgentEmpty
+              art={<AgArt name="hero-clients" width={136} className="ag-empty-art" />}
               title={t('No clients found', 'Klien tidak ditemukan')}
               desc={t('Try adjusting your search or add a new client.', 'Coba ubah pencarian atau tambah klien baru.')}
             />
@@ -264,7 +268,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedClient(client); onSelectClient?.(client); } }}
                 className="ag-press sp-glass rounded-2xl p-4 flex items-center gap-3 transition-all cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-full bg-ds-green-tint flex items-center justify-center text-ds-green font-bold text-sm flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
                   {initials(client.name)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -277,7 +281,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                   <p className="text-xs text-ds-ink3 mt-0.5">{client.phone}</p>
                   <div className="flex items-center gap-3 mt-1">
                     <span className="text-2xs text-ds-ink3 font-bold">{pols.length} {t('pols', 'polis')}</span>
-                    {total > 0 && <span className="text-2xs text-ds-green font-bold">{formatIDR(total)}</span>}
+                    {total > 0 && <span className="text-2xs text-ds-ink font-bold">{formatIDR(total)}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
@@ -285,7 +289,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                     type="button"
                     aria-label={t('Edit client', 'Edit klien')}
                     onClick={(e) => openEdit(client, e)}
-                    className="ag-press w-8 h-8 rounded-xl bg-ds-card2 flex items-center justify-center hover:bg-ds-green-tint transition-colors"
+                    className="ag-press w-8 h-8 rounded-xl bg-ds-card2 flex items-center justify-center hover:bg-brand-50 dark:hover:bg-brand-500/15 transition-colors"
                   >
                     <Pencil size={13} className="text-ds-ink3" />
                   </button>
@@ -379,7 +383,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
 
             {/* Policies */}
             <div>
-              <p className="text-2xs font-bold text-ds-ink3 mb-2">
+              <p className="text-xs font-semibold text-ds-ink2 mb-2">
                 {t('Policies', 'Polis')} ({clientPolicies(selectedClient.id).length})
               </p>
               {clientPolicies(selectedClient.id).length === 0 ? (
@@ -394,7 +398,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                         <p className="font-bold text-sm text-ds-ink">{pol.policy_number ?? pol.type}</p>
                         <p className="text-xs text-ds-ink3">{pol.type} · {pol.status}</p>
                       </div>
-                      <p className="font-bold text-sm text-ds-green">{formatIDR(pol.premium)}</p>
+                      <p className="font-bold text-sm text-ds-ink">{formatIDR(pol.premium)}</p>
                     </div>
                   ))}
                 </div>
@@ -465,21 +469,21 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
               { key: 'occupation', label: t('Occupation', 'Pekerjaan'), type: 'text', required: false },
             ].map(field => (
               <div key={field.key}>
-                <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+                <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                   {field.label}
                 </label>
                 <input
                   type={field.type}
                   value={(form as any)[field.key]}
                   onChange={e => setForm(f => ({ ...f, [field.key]: e.target.value }))}
-                  className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3 text-sm font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-ds-green/40"
+                  className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-base font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
               </div>
             ))}
 
             {/* Status */}
             <div>
-              <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+              <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                 {t('Status', 'Status')}
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -490,9 +494,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                     onClick={() => setForm(f => ({ ...f, status: s }))}
                     className={`ag-press py-2.5 rounded-2xl text-xs font-bold transition-all ${
                       form.status === s
-                        ? s === 'ACTIVE'
-                          ? 'bg-ds-green text-ds-on-green shadow-ds-sm'
-                          : 'bg-ds-blue text-white shadow-ds-sm'
+                        ? 'bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 shadow-ds-sm'
                         : 'bg-ds-card2 border border-ds-border text-ds-ink3'
                     }`}
                   >
@@ -504,14 +506,14 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
 
             {/* Notes */}
             <div>
-              <label className="text-2xs font-bold text-ds-ink3 mb-1 block">
+              <label className="text-xs font-semibold text-ds-ink2 mb-1.5 block">
                 {t('Notes', 'Catatan')}
               </label>
               <textarea
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                 rows={3}
-                className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3 text-sm font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-ds-green/40 resize-none"
+                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-base font-medium text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"
               />
             </div>
           </div>

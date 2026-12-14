@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { dispatchPaymentEmails, dispatchInsurerReviewEmail } from '../_shared/emailNotify.ts';
 
 // ─── Doku Webhook ─────────────────────────────────────────────────────────────
 //
@@ -109,6 +110,15 @@ Deno.serve(async (req) => {
     const external_id   = payload?.referenceNo ?? payload?.partnerReferenceNo ?? payload?.externalId;
     const status        = typeof payload?.status === 'string' ? payload.status.toUpperCase() : 'PENDING';
     const paidAmount    = payload?.paidAmount ?? payload?.amount ?? null;
+    // Audit 2026-12-13: DOKU SNAP sends amounts as { value: "10000.00", currency }.
+    // Number(object) is NaN and NaN never exceeded the mismatch tolerance, so an
+    // unreadable amount used to count as fully paid. Parse every shape, and
+    // treat anything unreadable as a mismatch for manual review.
+    const parsePaid = (v: unknown): number => {
+      const raw = v && typeof v === 'object' ? (v as Record<string, unknown>).value : v;
+      if (raw == null || raw === '') return NaN;
+      return Number(String(raw).replace(/,/g, ''));
+    };
     const paymentMethod = payload?.paymentMethod ?? payload?.paymentChannel ?? null;
     const paidAt        = payload?.paidAt ?? payload?.transactionDate ?? null;
 
@@ -158,13 +168,13 @@ Deno.serve(async (req) => {
     if (status === 'PAID' && payment.order_id) {
       const { data: order } = await supabase
         .from('sp_policy_orders')
-        .select('status, agent_id, insurer_id, ai_score, ai_verdict, order_number, client_name, client_phone, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
+        .select('status, agent_id, insurer_id, ai_score, ai_verdict, order_number, client_name, client_phone, client_email, product_name, product_code, total_premium, insurer_name, commission_amount, commission_rate, coin_reward')
         .eq('id', payment.order_id)
         .single();
 
       const expectedAmount = Number(order?.total_premium ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
-      const amountMismatch = order && Math.abs(actualPaid - expectedAmount) > 100;
+      const actualPaid = parsePaid(paidAmount);
+      const amountMismatch = order && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for order ${payment.order_id}: expected ${expectedAmount}, paid ${actualPaid}`);
@@ -234,6 +244,9 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Pengajuan baru butuh approval → PIC penanggung yang dipilih langsung diemail.
+        dispatchInsurerReviewEmail({ orderId: String(payment.order_id), reviewUrl });
+
         await supabase.from('sp_admin_notifications').insert({
           type:       'PAYMENT_CONFIRMED',
           title:      `Pembayaran Diterima – ${order.order_number ?? ''}`,
@@ -256,6 +269,13 @@ Deno.serve(async (req) => {
         }
 
         const paidFmt = `Rp ${actualPaid.toLocaleString('id-ID')}`;
+
+        // v2.11.0 Email CRM: tanda terima ke nasabah + kabar ke agen (dapat diatur admin).
+        dispatchPaymentEmails({
+          orderId: String(payment.order_id), orderNumber: order.order_number, clientName: order.client_name,
+          clientEmail: order.client_email, productName: order.product_name, agentId: order.agent_id,
+          amount: actualPaid,
+        });
 
         // Operations Autopilot Phase 2 — (1) Automated WA to Agent
         if (order.agent_id) {
@@ -317,7 +337,13 @@ Deno.serve(async (req) => {
         if (order.agent_id) {
           const orderDetails = order;
 
-          if (orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
+          // v2.22.1 — komisi hanya untuk penjual ber-role AGENT. Order nasabah
+          // menyimpan id nasabah di agent_id sebagai pemilik order; itu bukan
+          // agen dan tidak pernah dibayar komisi, walau order lama mencatatnya.
+          const { data: sellerRow } = await supabase
+            .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
+          const sellerIsAgent = sellerRow?.role === 'AGENT';
+          if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
             const maxCommission = Math.round(actualPaid * 0.30);
             const safeCommissionAmount = Math.min(Math.round(Number(orderDetails.commission_amount)), maxCommission);
             if (safeCommissionAmount > 0) {
@@ -346,7 +372,9 @@ Deno.serve(async (req) => {
                 p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
               });
 
-              const { error: commErr } = await supabase.from('sp_commissions').insert({
+              // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
+              // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
+              const commRow = {
                 agent_id:          order.agent_id,
                 order_id:          payment.order_id,
                 order_number:      orderDetails.order_number ?? null,
@@ -358,24 +386,18 @@ Deno.serve(async (req) => {
                 status:            'PAID',
                 paid_at:           new Date().toISOString(),
                 coin_reward:       orderDetails.coin_reward ?? 0,
-              });
+              };
+              const { data: existingComm } = await supabase.from('sp_commissions')
+                .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
+                .limit(1).maybeSingle();
+              const { error: commErr } = existingComm
+                ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
+                : await supabase.from('sp_commissions').insert(commRow);
               if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
 
-              const agentTierCfg = agentRow?.tier ? (TIER_CFG[agentRow.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-              if (orderDetails.coin_reward && orderDetails.coin_reward > 0 && agentTierCfg.coinBonusRate > 0) {
-                const bonusCoins = Math.round(orderDetails.coin_reward * agentTierCfg.coinBonusRate);
-                if (bonusCoins > 0) {
-                  const { error: coinErr } = await supabase.from('sp_coin_ledger').insert({
-                    agent_id:    order.agent_id,
-                    coins:       bonusCoins,
-                    rp_value:    bonusCoins * 1000,
-                    type:        'EARNED',
-                    order_id:    payment.order_id,
-                    description: `Bonus koin tier ${agentRow?.tier} – order ${orderDetails.order_number ?? ''}`,
-                  });
-                  if (coinErr) console.error('Tier coin bonus credit failed:', coinErr.code ?? 'unknown');
-                }
-              }
+              // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
+              //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
+              //    dan diberikan sekali saat polis diterbitkan.
 
               if (agentRow?.upline_id) {
                 const { data: l1Row } = await supabase
@@ -498,7 +520,7 @@ Deno.serve(async (req) => {
         .single();
 
       const expectedAmount = Number(batch?.total_amount ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
+      const actualPaid = parsePaid(paidAmount);
 
       if (batch?.status === 'CANCELLED') {
         await supabase.from('sp_admin_notifications').insert({
@@ -510,7 +532,7 @@ Deno.serve(async (req) => {
         });
         return new Response('ok', { status: 200, headers: CORS });
       }
-      const amountMismatch = batch && Math.abs(actualPaid - expectedAmount) > 100;
+      const amountMismatch = batch && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for batch ${payment.batch_id}: expected ${expectedAmount}, paid ${actualPaid}`);

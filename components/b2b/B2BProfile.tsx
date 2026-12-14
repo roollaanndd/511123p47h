@@ -14,7 +14,7 @@ import {
 import { Language } from '../../types';
 import { getB2BProfile, updateB2BProfile, type SpUser } from '../../services/supabaseService';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
-import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, B2BPageSkeleton, useB2BToast } from './dashboard/ui';
+import { B2BGlass, B2BSectionHeader, B2BPill, B2BButton, B2BPageSkeleton, B2BAvatar, useB2BToast } from './dashboard/ui';
 
 interface Props {
   client: any;
@@ -99,19 +99,11 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
       <div className="max-w-3xl mx-auto space-y-4">
         <B2BGlass className="p-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div
-              className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-xl font-black flex-shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, #4338ca, #4f46e5)',
-                boxShadow: '0 12px 32px -12px rgba(67,56,202,0.5)',
-              }}
-            >
-              {adminInitials}
-            </div>
+            <B2BAvatar initials={adminInitials} size="lg" tone="brand" />
             <div className="flex-1 min-w-0">
               <h2 className="font-black text-xl text-slate-900" style={{ letterSpacing: '-0.02em' }}>{adminName}</h2>
               <p className="text-sm text-slate-500 mt-0.5">{client?.email ?? ''}</p>
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
                 <ShieldCheck size={12} />
                 {t('Master Admin · Monitor', 'Master Admin · Mode Pantau')}
               </div>
@@ -144,7 +136,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   }
 
   /* ── Client view — full form + security center ────────────────────────── */
-  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-indigo-500/35';
+  const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-slate-900 outline-none transition-all focus:ring-2 focus:ring-emerald-500/35';
   const inputStyle: React.CSSProperties = {
     background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
     border: '1px solid var(--b2b-border, rgba(67,56,202,0.14))',
@@ -156,15 +148,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
       {/* Identity + Security sidebar */}
       <aside className="lg:col-span-1 lg:order-last space-y-4">
         <B2BGlass className="p-6 text-center">
-          <div
-            className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center text-white text-xl font-black mb-4"
-            style={{
-              background: 'linear-gradient(135deg, #059669, #10b981)',
-              boxShadow: '0 12px 32px -12px rgba(5,150,105,0.5)',
-            }}
-          >
-            {initials}
-          </div>
+          <B2BAvatar initials={initials} size="lg" tone="forest" className="mx-auto mb-4" />
           <h2 className="font-black text-base text-slate-900" style={{ letterSpacing: '-0.015em' }}>
             {companyName ?? '—'}
           </h2>
@@ -259,8 +243,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className={labelClass}>{t('Company Name', 'Nama Perusahaan')}</label>
+              <label htmlFor="b2b-profile-company-name" className={labelClass}>{t('Company Name', 'Nama Perusahaan')}</label>
               <input
+                id="b2b-profile-company-name"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_name ?? ''}
@@ -268,8 +253,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('Company Reg No', 'No. Registrasi')}</label>
+              <label htmlFor="b2b-profile-reg-no" className={labelClass}>{t('Company Reg No', 'No. Registrasi')}</label>
               <input
+                id="b2b-profile-reg-no"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_reg_no ?? ''}
@@ -277,8 +263,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('Industry', 'Industri')}</label>
+              <label htmlFor="b2b-profile-industry" className={labelClass}>{t('Industry', 'Industri')}</label>
               <input
+                id="b2b-profile-industry"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.company_industry ?? ''}
@@ -293,8 +280,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
             </div>
 
             <div>
-              <label className={labelClass}>{t('PIC Name', 'Nama PIC')}</label>
+              <label htmlFor="b2b-profile-pic-name" className={labelClass}>{t('PIC Name', 'Nama PIC')}</label>
               <input
+                id="b2b-profile-pic-name"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.name ?? ''}
@@ -302,8 +290,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div>
-              <label className={labelClass}>{t('PIC Phone', 'Telepon PIC')}</label>
+              <label htmlFor="b2b-profile-pic-phone" className={labelClass}>{t('PIC Phone', 'Telepon PIC')}</label>
               <input
+                id="b2b-profile-pic-phone"
                 className={inputClass}
                 style={inputStyle}
                 value={profile?.phone ?? ''}
@@ -311,8 +300,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={labelClass}>{t('Email (read-only)', 'Email (tidak dapat diubah)')}</label>
+              <label htmlFor="b2b-profile-email" className={labelClass}>{t('Email (read-only)', 'Email (tidak dapat diubah)')}</label>
               <input
+                id="b2b-profile-email"
                 className={`${inputClass} opacity-60 cursor-not-allowed`}
                 style={inputStyle}
                 value={profile?.email ?? ''}

@@ -252,6 +252,11 @@ Deno.serve(async (req) => {
     if (!storageHost) {
       return json({ success: false, error: 'Storage not configured' }, 500, CORS);
     }
+    // Bucket claim-photos privat. URL hanya penanda lokasi objek;
+    // foto diunduh dengan service role setelah kepemilikan dicek (folder
+    // pertama = auth id pemanggil, kecuali admin), lalu model vision menerima
+    // signed URL berumur pendek. Foto orang lain tidak bisa dianalisa.
+    const photoPaths: string[] = [];
     for (const url of photo_urls) {
       if (typeof url !== 'string' || url.length > 2048) {
         return json({ success: false, error: 'Invalid photo URL' }, 400, CORS);
@@ -260,10 +265,22 @@ Deno.serve(async (req) => {
       try { u = new URL(url); } catch {
         return json({ success: false, error: 'Invalid photo URL' }, 400, CORS);
       }
-      if (u.protocol !== 'https:' || u.host !== storageHost ||
-          !u.pathname.startsWith('/storage/v1/object/public/claim-photos/')) {
+      const m = u.pathname.match(/^\/storage\/v1\/object\/(?:public\/|sign\/)?claim-photos\/(.+)$/);
+      if (u.protocol !== 'https:' || u.host !== storageHost || !m) {
         return json({ success: false, error: 'Invalid photo URL' }, 400, CORS);
       }
+      let path: string;
+      try { path = decodeURIComponent(m[1]); } catch {
+        return json({ success: false, error: 'Invalid photo URL' }, 400, CORS);
+      }
+      const segments = path.split('/');
+      if (segments.some((seg) => seg === '' || seg === '.' || seg === '..')) {
+        return json({ success: false, error: 'Invalid photo URL' }, 400, CORS);
+      }
+      if (!caller.isAdmin && segments[0] !== caller.authId) {
+        return json({ success: false, error: 'Foto bukan milik Anda' }, 403, CORS);
+      }
+      photoPaths.push(path);
     }
 
     const providerCfg = await resolveAiProvider(db);
@@ -277,20 +294,26 @@ Deno.serve(async (req) => {
 
     for (let i = 0; i < photo_urls.length; i++) {
       const photoUrl = photo_urls[i];
+      const photoPath = photoPaths[i];
 
       let bytes: Uint8Array | null = null;
       try {
-        // FIX v2.7.56 (audit): redirect dilarang (mencegah gerbang dilewati via
-        // 30x ke host lain) dan byte respons dibatasi — tidak ada buffering
-        // tak terbatas dari URL eksternal.
-        const res = await fetch(photoUrl, { redirect: 'error' });
-        const len = Number(res.headers.get('content-length') ?? 0);
-        if (res.ok && len <= MAX_PHOTO_BYTES) {
-          const buf = await res.arrayBuffer();
-          if (buf.byteLength <= MAX_PHOTO_BYTES) bytes = new Uint8Array(buf);
-        }
+        // Unduh langsung dari storage (service role) — bukan fetch URL bebas,
+        // jadi tidak ada SSRF; byte tetap dibatasi.
+        const { data: blob, error: dlErr } = await db.storage.from('claim-photos').download(photoPath);
+        if (dlErr) throw dlErr;
+        if (blob && blob.size <= MAX_PHOTO_BYTES) bytes = new Uint8Array(await blob.arrayBuffer());
       } catch (e) {
-        console.error('fetch photo failed:', e);
+        console.error('download photo failed:', e);
+      }
+
+      // Model vision mengambil gambar sendiri: beri signed URL 5 menit.
+      let visionUrl: string | null = null;
+      try {
+        const { data: signed } = await db.storage.from('claim-photos').createSignedUrl(photoPath, 300);
+        visionUrl = signed?.signedUrl ?? null;
+      } catch (e) {
+        console.error('sign photo failed:', e);
       }
 
       const exif: ForensicExif = bytes ? await extractExif(bytes) : { hasExif: false };
@@ -336,7 +359,8 @@ Deno.serve(async (req) => {
         // v2.8.0 — panggilan vision lewat SATU mesin vision Pathy
         // (_shared/pathyVision.ts), sesuai arahan pemilik: semua fitur AI foto
         // memakai Pathy. Kegagalan tetap ditandai UNANALYZED — tidak fail-open.
-        const parsed = await inspectWithPrompt(providerCfg, photoUrl, DAMAGE_FRAUD_PROMPT);
+        if (!visionUrl) throw new Error('photo not available');
+        const parsed = await inspectWithPrompt(providerCfg, visionUrl, DAMAGE_FRAUD_PROMPT);
         if (parsed) {
           // FIX v2.7.56 (audit): damageAssessment di-clamp sebelum dipersist —
           // jumlah item, panjang string, dan nominal tetap terkendali.

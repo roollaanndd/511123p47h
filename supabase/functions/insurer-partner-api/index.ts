@@ -249,6 +249,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!order) return json({ error: 'Order not found for this insurer' }, 404);
+    // Audit 2026-12-13: same lifecycle as the insurer portal — a decision is
+    // only possible while the order is waiting for review. Before, a partner
+    // key could flip an ISSUED/PAID/CANCELLED order back to APPROVED.
+    const DECIDABLE = ['SUBMITTED', 'UNDER_REVIEW'];
+    if (!DECIDABLE.includes(String(order.status))) {
+      return json({ error: `Order status ${order.status} cannot receive a decision` }, 409);
+    }
 
     const nextStatus = decision === 'REQUEST_INFO' ? 'UNDER_REVIEW' : decision;
     const nowIso = new Date().toISOString();
@@ -265,6 +272,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
+      .in('status', DECIDABLE)
       .select('id, order_number, status, insurer_decision, reviewed_at')
       .maybeSingle();
 
@@ -334,6 +342,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!order) return json({ error: 'Order not found for this insurer' }, 404);
+    // Audit 2026-12-13: a policy can only be issued for an approved order
+    // (or re-sent for one already issued), as in the insurer portal.
+    const ISSUABLE = ['APPROVED', 'ISSUED'];
+    if (!ISSUABLE.includes(String(order.status))) {
+      return json({ error: `Order status ${order.status} cannot be issued` }, 409);
+    }
 
     const nowIso = new Date().toISOString();
     const { data: updated, error: updErr } = await db
@@ -347,6 +361,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
+      .in('status', ISSUABLE)
       .select('id, order_number, status, policy_number, policy_document_url, issued_at')
       .maybeSingle();
 

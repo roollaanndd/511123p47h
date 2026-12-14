@@ -181,7 +181,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
       const { setUserId, track } = await import('./services/analytics');
       setUserId(enrichedUser.id ?? enrichedUser.supabaseId ?? '', {
         role: enrichedUser.role,
-        email: enrichedUser.email,
       });
       track('login', { role: enrichedUser.role, method: enrichedUser.method ?? 'email' });
     } catch { /* analytics is non-blocking */ }
@@ -193,8 +192,13 @@ const App = ({ initialRoute }: AppProps = {}) => {
       setAppMode(true);
       if (!isPublicStandalonePath(window.location.pathname)) {
         const entryPath = window.location.pathname;
+        // v2.23.0 — staf admin yang login dari alamat menu admin
+        // (/admin/komisi, dst.) tetap di menu itu, tidak dilempar ke /admin.
+        if (ADMIN_ROLES.includes(userWithVersion.role) && entryPath.startsWith('/admin/')) return;
         const b2bEntryEligible = userWithVersion.role === UserRole.B2B_CLIENT ||
                                  userWithVersion.role === UserRole.MASTER_ADMIN;
+        // Sama untuk Portal B2B: /b2bapps/quotes tetap di Penawaran.
+        if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
         navigate(entryPath === '/b2bapps' && b2bEntryEligible
           ? '/b2bapps'
           : rolePath(userWithVersion));
@@ -367,7 +371,12 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const previousPathRef = useRef(currentPath);
   useEffect(() => {
     if (previousPathRef.current === currentPath) return;
+    const previousPath = previousPathRef.current;
     previousPathRef.current = currentPath;
+    // Pindah menu di dalam Admin CMS (/admin → /admin/komisi) bukan pindah
+    // halaman: portal punya transisi kontennya sendiri.
+    const within = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
+    if (['/admin', '/b2bapps'].some(base => within(base)(previousPath) && within(base)(currentPath))) return;
     const root = document.getElementById('root');
     if (!root) return;
     root.classList.remove('sp-page-enter');

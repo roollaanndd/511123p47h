@@ -6,11 +6,26 @@ import { Language } from '../../types';
 
 vi.mock('../supabaseService', () => ({
   saveQuote: vi.fn().mockResolvedValue({ id: 'q-1' }),
+  getMyTierProgress: vi.fn().mockResolvedValue({ currentTier: { code: 'ELITE' } }),
   addClient: vi.fn().mockResolvedValue({ id: 'c-new', name: 'Sari', phone: '081299998888' }),
   listActiveInsurers: vi.fn().mockResolvedValue([
     { id: 'ins-1', code: 'ACX', name: 'Asuransi Prima', logo_url: 'https://example.com/prima.png' },
   ]),
   getActiveInsurerIdsForProduct: vi.fn().mockResolvedValue(['ins-1']),
+  listPurchasableInsurerProducts: vi.fn().mockResolvedValue([{
+    id: 'prod-1',
+    insurer_id: 'ins-1',
+    insurer_code: 'ACX',
+    insurer_name: 'Asuransi Prima',
+    product_type: 'CAR',
+    vehicle_coverage: 'COMPREHENSIVE',
+    base_commission_rate: 0.15,
+    max_discount_rate: 0.1,
+    coin_rate: 0.05,
+    policy_cost: 50000,
+    stamp_duty: 10000,
+    uw_rules: null,
+  }]),
   getAvailableInsurerProducts: vi.fn().mockResolvedValue({
     products: [{
       id: 'prod-1',
@@ -80,7 +95,7 @@ describe('Agent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Inp
 
   it('VehicleUnderwritingWizard enforces 5-step vehicle-first architecture with 1-tap auto-advance, shimmer skeletons, and tactile motion', () => {
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
-    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'Foto & AI', 'Nasabah', 'Bayar'];");
+    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];");
     expect(src).toContain('FlowCardSkeleton');
     expect(src).toContain('handleSelectInsurer');
     expect(src).toContain('whileTap=');

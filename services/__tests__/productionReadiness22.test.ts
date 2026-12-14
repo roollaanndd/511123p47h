@@ -46,10 +46,8 @@ describe('SurePath 22-Point Production Readiness & Security Checks', () => {
     expect(migration).toMatch(/DROP POLICY IF EXISTS "sp_quotes_anon_insert" ON public\.sp_quotes/i);
 
     const usersAction = read('supabase/functions/data-gateway/actions/users.ts');
-    expect(usersAction).toContain('delete safeProfile.pin_hash');
-    expect(usersAction).toContain('delete safeProfile.pin_salt');
-    expect(usersAction).toContain('stripPinSecrets');
-    expect(usersAction).toContain('const { pin_hash, pin_salt: _pinSalt, ...safe } = data');
+    expect(usersAction).toContain('stripUserSecrets');
+    expect(usersAction).toContain('return json({ data: stripUserSecrets(data) })');
   });
 
   // #3 Never trust the price the browser sends

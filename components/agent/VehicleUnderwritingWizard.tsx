@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, Coins, ShieldCheck, Star, Send, Sparkles, Car, Bike } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Sparkles, Car, Bike, Info } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
 import { validateVehiclePhoto, SurveyAnalysisResult } from '../../services/geminiService';
@@ -11,7 +11,7 @@ import { lookupPlate } from '../../services/plateCodes';
 import {
   calcPremium, getZone, getVehicleCategory, PROVINCES,
   VEHICLE_USAGES, TPL_OPTIONS, ZONE_LABELS,
-  type VehicleType, type CoverageType, type Zone, type PremiumBreakdown, type AddOns,
+  type VehicleType, type CoverageType, type Zone, type AddOns,
 } from '../../services/ojkRates';
 import {
   CAR_BRANDS, getModelsForBrand, getMarketValue,
@@ -19,15 +19,25 @@ import {
 } from '../../services/vehicleDatabase';
 import {
   createPolicyOrder, addNotification, getProductConfig,
-  getAvailableInsurerProducts, addClient,
+  listPurchasableInsurerProducts, addClient,
   type SpClient, type SpProductConfig, type SpInsurerProduct,
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { InsurerLogo, INSURER_BRANDS } from '../shared/InsurerLogos';
+import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { buildPremiumLines } from '../../services/premiumLines';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
+import UnderwritingProfileCard, {
+  DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
+} from './purchase/UnderwritingProfileCard';
+import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
+import { applyInsurerFees } from '../../services/insurerFees';
+import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
+import { premiumBase } from '../../supabase/functions/_shared/agentEarnings';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -156,22 +166,12 @@ const YEARS: number[] = [];
 for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
 const todayISO = new Date().toISOString().slice(0, 10);
+/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
+const AGENT_APPLICATION_FEE = 6000;
 const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1))
   .toISOString()
   .slice(0, 10);
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      // strip data:image/...;base64, prefix
-      resolve(result.split(',')[1] ?? result);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
   const typeLabel = vehicleType === 'CAR' ? 'Roda 4' : 'Roda 2';
@@ -193,9 +193,9 @@ function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
 
 const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => {
   const colors: Record<Zone, string> = {
-    1: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
-    2: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
-    3: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    1: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
+    2: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
+    3: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
   };
   return (
     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${colors[zone]}`}>
@@ -205,19 +205,35 @@ const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => {
 };
 
 const SectionCard: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`bg-white dark:bg-white/5 rounded-2xl border border-slate-200/80 dark:border-white/10 p-4 sm:p-5 shadow-xs ${className}`}>
+  <div className={`bg-white/85 dark:bg-white/[0.04] backdrop-blur-xl rounded-[20px] border border-white/70 dark:border-white/10 p-4 sm:p-5 shadow-[0_10px_30px_-20px_rgb(var(--spc-brand-900)/0.35)] ${className}`}>
     {children}
   </div>
 );
 
-const Label: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+/** Label kolom (Footnote 13/18, berat 500). `inline` = tanpa jarak bawah, untuk baris label + aksi. */
+const Label: React.FC<{ children: React.ReactNode; inline?: boolean }> = ({ children, inline }) => (
+  <label className={`block text-[13px] leading-[18px] font-medium text-neutral-600 dark:text-neutral-300 ${inline ? '' : 'mb-1.5'}`}>
     {children}
   </label>
 );
 
+/** Judul seksi dalam kartu: nomor urut kecil + Headline 17/24 + petunjuk 13/18. */
+const SectionHeading: React.FC<{ index?: number; title: string; hint?: string }> = ({ index, title, hint }) => (
+  <div className="mb-4 flex items-start gap-3">
+    {index !== undefined && (
+      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold tabular-nums text-neutral-700 dark:bg-white/10 dark:text-neutral-200">
+        {index}
+      </span>
+    )}
+    <div className="min-w-0">
+      <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">{title}</h3>
+      {hint && <p className="mt-0.5 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">{hint}</p>}
+    </div>
+  </div>
+);
+
 const inputCls =
-  'w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-3 py-2 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-ds-green text-xs sm:text-sm transition';
+  'w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-3 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition';
 
 const PrimaryBtn: React.FC<{
   children: React.ReactNode;
@@ -229,7 +245,7 @@ const PrimaryBtn: React.FC<{
     type={type}
     onClick={onClick}
     disabled={disabled}
-    className="bg-ds-green hover:bg-ds-green-dk disabled:opacity-40 text-ds-on-green rounded-xl font-black uppercase tracking-widest px-5 py-2.5 transition text-xs"
+    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-black px-5 py-2.5 transition text-xs"
   >
     {children}
   </button>
@@ -336,9 +352,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   });
 
   // ── Step 2: Insurer Selection ──
+  // v2.19.0 — semua produk aktif dimuat; kelayakan dihitung per produk dari
+  // aturan underwriting (uw_rules) supaya agen melihat seluruh rekanan beserta
+  // alasan bila satu asuransi tidak bisa dipilih.
   const [availableProducts, setAvailableProducts] = useState<SpInsurerProduct[]>([]);
-  const [excludedByAgeCount, setExcludedByAgeCount] = useState(0);
+  const [productsError, setProductsError] = useState(false);
+  const [productsReloadKey, setProductsReloadKey] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(false);
+  const [uwProfile, setUwProfile] = useState<UwProfile>(DEFAULT_UW_PROFILE);
   const [selectedInsurerProduct, setSelectedInsurerProduct] = useState<SpInsurerProduct | null>(null);
 
   // ── Step 3: Photo + AI ──
@@ -351,8 +372,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ── Step 4: Discount & Delivery ──
   const [productConfig, setProductConfig] = useState<SpProductConfig | null>(null);
   // Hanya dapat diisi dari konversi quotation; tidak ada kontrol di layar ini
-  // (lihat catatan pada panel "Rincian Biaya & Kebijakan Diskon" di step 4).
+  // (lihat catatan pada panel "Rincian premi & diskon" di step 4).
   const [discountRate] = useState(initialQuote?.discountRate ?? 0); // 0.00 – max_discount_rate
+  // v2.22.1 — koin hanya dari tarif tier agen (estimasi; server yang menentukan).
+  const tierCoinRate = useMyTierCoinRate();
   const [deliveryMethod, setDeliveryMethod] = useState<'DIGITAL' | 'POS_STANDARD' | 'POS_OVERNIGHT'>('DIGITAL');
   const [deliveryRegion, setDeliveryRegion] = useState<'JABODETABEK' | 'OUTSIDE'>('JABODETABEK');
 
@@ -417,10 +440,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [stnkOcrResult, setStnkOcrResult] = useState<StnkOcrResult | null>(null);
   // Target gulir untuk tautan "Isi Data Kendaraan Manual" di kartu pindai.
   const stnkFieldsRef = useRef<HTMLDivElement>(null);
+  const [stnkIdentityNote, setStnkIdentityNote] = useState('');
+  const [showIdentityScan, setShowIdentityScan] = useState(false);
 
-  const handleStnkScan = useCallback(async (file: File) => {
+  /**
+   * Pindai STNK. Mode 'full' (langkah 1) mengisi semua data, termasuk yang
+   * menentukan harga. Mode 'identity' (langkah 3, setelah asuransi dipilih)
+   * hanya mengisi plat, rangka, mesin dan warna supaya premi dan kelayakan
+   * yang sudah dilihat agen tidak berubah diam-diam; bila merek di STNK
+   * berbeda, agen diberi tahu untuk memeriksa langkah 1.
+   */
+  const handleStnkScan = useCallback(async (file: File, mode: 'full' | 'identity' = 'full') => {
     setStnkScanning(true);
     setStnkOcrResult(null);
+    setStnkIdentityNote('');
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const r = new FileReader();
@@ -444,8 +477,16 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       const matchedBrand = result.brand && brandList.some(b => b.toUpperCase() === result.brand!.toUpperCase())
         ? result.brand
         : '';
+      const identityOnly = mode === 'identity';
 
-      if (matchedBrand) {
+      if (identityOnly && result.brand && vehicleDetails.make
+        && result.brand.toUpperCase() !== vehicleDetails.make.toUpperCase()) {
+        setStnkIdentityNote(
+          `Merek di STNK terbaca ${result.brand}, sedangkan di langkah 1 ${vehicleDetails.make}. Periksa langkah 1 supaya premi sesuai.`,
+        );
+      }
+
+      if (matchedBrand && !identityOnly) {
         handleVehicleDetailChange('make', matchedBrand);
         // Model — match against the brand's known models for the vehicle type
         const knownModels = isCar
@@ -468,7 +509,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       }
 
       // Year
-      if (result.year) handleVehicleDetailChange('year', result.year);
+      if (result.year && !identityOnly) handleVehicleDetailChange('year', result.year);
 
       // Color
       if (result.color) handleVehicleDetailChange('color', result.color);
@@ -483,8 +524,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           handleVehicleDetailChange('plateSuffix', m[3]);
           handleVehicleDetailChange('plate', result.plate);
           // Resolve province from plate code for the zone calculation
+          // (langkah 1 saja; di langkah 3 provinsi sudah menentukan premi).
           const entry = lookupPlate(result.plate);
-          if (entry) {
+          if (entry && !identityOnly) {
             setProvince(entry.province);
           }
         }
@@ -498,7 +540,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     } finally {
       setStnkScanning(false);
     }
-  }, [vehicleType, handleVehicleDetailChange, applyRecommendedSumInsured]);
+  }, [vehicleType, vehicleDetails.make, handleVehicleDetailChange, applyRecommendedSumInsured]);
 
   const handlePlatePartChange = useCallback((field: 'plateCode' | 'plateNum' | 'plateSuffix', value: string) => {
     setVehicleDetails(prev => {
@@ -545,34 +587,46 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   }, []);
 
   const handleRunAI = useCallback(async () => {
-    const entries = Object.entries(photoFiles);
+    const entries = Object.entries(photoFiles) as Array<[string, File]>;
     if (entries.length < 3) return;
     setAiScoring(true);
     setAiResult(null);
     try {
-      const images = await Promise.all(
-        entries.map(async ([id, file]: [string, File]) => ({ id, data: await fileToBase64(file) }))
-      );
+      // v2.26.0 — berkas asli dikirim apa adanya: nama berkas, tanggal ambil,
+      // GPS dan penanda AI dibaca dari berkas itu sebelum dikompres.
+      const images = entries.map(([id, file]) => ({ id, file }));
       const result = await pathyAnalyzeVehiclePhotos(images, {
         brand: vehicleDetails.make,
         model: vehicleDetails.model,
         color: vehicleDetails.color,
         plate: vehicleDetails.plate,
+        chassis: vehicleDetails.chassis,
       });
       setAiResult(result);
     } finally {
       setAiScoring(false);
     }
-  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate]);
+  }, [photoFiles, vehicleDetails.make, vehicleDetails.model, vehicleDetails.color, vehicleDetails.plate, vehicleDetails.chassis]);
 
   // ─── Auto-run AI when all 5 photos are uploaded ───────────────────────────
 
   const photoCount = Object.keys(photoFiles).length;
+  // v2.23.1 — identitas kendaraan (plat, rangka, mesin, warna) kini diisi di
+  // langkah 3 bersama foto. Pathy AI mencocokkan foto dengan warna dan plat,
+  // jadi analisa otomatis menunggu identitas lengkap.
+  const identityComplete = Boolean(
+    vehicleDetails.plateCode &&
+    vehicleDetails.plateNum &&
+    vehicleDetails.plateSuffix &&
+    vehicleDetails.chassis &&
+    vehicleDetails.engine &&
+    vehicleDetails.color,
+  );
   useEffect(() => {
-    if (photoCount === PHOTO_SLOTS.length && !aiScoring && !aiResult) {
+    if (photoCount === PHOTO_SLOTS.length && identityComplete && !aiScoring && !aiResult) {
       handleRunAI();
     }
-  }, [photoCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photoCount, identityComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Fetch product config when step 4 (Nasabah & Ringkasan) is reached ────
 
@@ -584,21 +638,27 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   useEffect(() => {
     if (!province || !sumInsured || !coverageType) return;
-    setSelectedInsurerProduct(null);
+    let cancelled = false;
     setLoadingProducts(true);
-    const vehicleAge = currentYear - vehicleDetails.year;
-    getAvailableInsurerProducts(vehicleType, coverageType, vehicleAge)
-      .then(({ products, excludedByAgeCount }) => {
+    setProductsError(false);
+    listPurchasableInsurerProducts(vehicleType, coverageType)
+      .then(products => {
+        if (cancelled) return;
         setAvailableProducts(products);
-        setExcludedByAgeCount(excludedByAgeCount);
+        // Pilihan lama tetap dipertahankan bila produknya masih ada; kelayakan
+        // dicek ulang di bawah (eligibilityRows) setiap data kendaraan berubah.
+        setSelectedInsurerProduct(prev => (prev && products.some(p => p.id === prev.id) ? prev : null));
       })
       .catch(error => {
+        if (cancelled) return;
         console.error('Unable to load insurer products:', error);
         setAvailableProducts([]);
-        setExcludedByAgeCount(0);
+        setSelectedInsurerProduct(null);
+        setProductsError(true);
       })
-      .finally(() => setLoadingProducts(false));
-  }, [province, sumInsured, coverageType, vehicleDetails.year, vehicleType]);
+      .finally(() => { if (!cancelled) setLoadingProducts(false); });
+    return () => { cancelled = true; };
+  }, [province, sumInsured, coverageType, vehicleType, productsReloadKey]);
 
   // ─── Step 5: Submit on mount ───────────────────────────────────────────────
 
@@ -631,27 +691,41 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           }
         }
 
-        const breakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+        const breakdown = pricedBreakdown();
         const { code: productCode, name: productName } = productInfo(vehicleType, coverageType);
 
         // Commission & coin calculations — insurer product rates take priority
-        const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-          ?? productConfig?.base_commission_rate ?? 0.10);
-        const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
-          ?? productConfig?.max_discount_rate ?? 0;
-        const safeMaxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
-        const cappedDiscountRate = Math.min(discountRate, safeMaxDiscount);
-        const effectiveCommRate = Math.max(0, baseCommRate - cappedDiscountRate);
-        const discountAmount = Math.round(breakdown.total * cappedDiscountRate);
+        const priced = agentPricing(breakdown);
+        const cappedDiscountRate = priced.discountRateApplied;
+        const effectiveCommRate = priced.effectiveCommRate;
+        const discountAmount = priced.discountAmount;
         // The client discount is funded from commission; keep the premium breakdown intact
         // for insurer accounting, while the displayed client net is reduced by the same amount.
         const netPremium = breakdown.total - discountAmount;
-        const commissionAmount = Math.round(breakdown.total * effectiveCommRate);
-        const coinRate = selectedInsurerProduct?.coin_rate ?? productConfig?.coin_rate ?? 0.05;
-        const coinReward = Math.floor(breakdown.total * coinRate / 1000);
+        // v2.29.0 — komisi & koin dari premi saja (premi pokok + perluasan).
+        const commissionAmount = Math.round(priced.premiumBase * effectiveCommRate);
+        const coinReward = Math.floor(priced.premiumBase * tierCoinRate / 1000);
 
+        const uwDecision = selectedEvaluation;
         const vehicleDetailsWithAI = {
           ...vehicleDetails,
+          ...(vehicleType === 'CAR' ? {
+            usage: legacyUsageFor(uwProfile.useCategory),
+            uw: {
+              vehicle_class: uwProfile.vehicleClass,
+              use_category: uwProfile.useCategory,
+              is_brand_new: uwProfile.isBrandNew,
+              bstk_date: uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+              is_ev: uwProfile.isEv,
+              is_sport_car: uwProfile.isSportCar,
+              leasing_company: uwProfile.onLeasing ? uwProfile.leasingCompany.trim() : null,
+              decision: uwDecision?.decision ?? null,
+              loading_pct: uwDecision?.loadingPct ?? 0,
+              survey: uwDecision?.survey ?? 'PHOTOS',
+              findings: uwDecision?.findings ?? [],
+            },
+            ...(uwDecision?.decision === 'REFER' ? { uw_manual_review: 'UNDERWRITING_REFER' } : {}),
+          } : {}),
           ...(aiResult ? {
             ai_report: aiResult.underwritingReport,
             ai_fraud_analysis: aiResult.fraudAnalysis,
@@ -659,7 +733,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           } : {
             // v2.7.50 — penanda untuk admin: foto tidak dapat dianalisa AI,
             // order masuk antrean persetujuan manual (PolicyOrdersAdmin).
-            ai_manual_review: 'PHOTO_ANALYSIS_UNAVAILABLE',
+            // v2.19.0 — mobil baru non-survei (BSTK) juga lewat jalur ini.
+            ai_manual_review: nonSurvey && photoCount === 0 ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
           }),
         };
 
@@ -685,7 +760,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           addon_premium: breakdown.addonPremium,
           admin_fee: breakdown.adminFee,
           stamp_duty: breakdown.stampDuty,
-          total_premium: breakdown.total + 26000 + deliveryFee,
+          // v2.27.0 — sama dengan total di layar; server menghitung ulang
+          // dari komponen yang sama, termasuk biaya aplikasi.
+          total_premium: priced.payable,
+          application_fee: AGENT_APPLICATION_FEE,
           delivery_method: deliveryMethod,
           delivery_region: deliveryMethod !== 'DIGITAL' ? deliveryRegion : undefined,
           delivery_fee: deliveryFee,
@@ -734,7 +812,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${aiUnavailable ? ' karena foto kendaraan tidak dapat dianalisa AI' : ' karena skor AI di bawah ambang'}. Pembayaran akan dibuka setelah foto dan data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -750,48 +828,136 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // ─── Step Validators (5-Step Vehicle-First) ────────────────────────────────
 
-  // Step 1: Kendaraan & Premi (vehicle specs + province + UP + coverage)
+  // Step 1: Kendaraan & Premi (hanya data yang menentukan harga). Identitas
+  // kendaraan (plat, rangka, mesin, warna) wajib di langkah 3.
   const canProceedStep1 = Boolean(
     vehicleDetails.make &&
     vehicleDetails.model &&
-    vehicleDetails.plateCode &&
-    vehicleDetails.plateNum &&
-    vehicleDetails.plateSuffix &&
-    vehicleDetails.chassis &&
-    vehicleDetails.engine &&
-    vehicleDetails.color &&
     province &&
     sumInsured > 0 &&
-    coverageType,
+    coverageType &&
+    (vehicleType !== 'CAR' || isUwProfileComplete(uwProfile)),
   );
+
+  // ── v2.19.0 — kelayakan underwriting per asuransi ──
+  const uwInput = useMemo(() => ({
+    make: vehicleDetails.make,
+    year: Number(vehicleDetails.year) || currentYear,
+    sumInsured,
+    vehicleClass: vehicleType === 'CAR' ? uwProfile.vehicleClass : 'PASSENGER' as const,
+    useCategory: vehicleType === 'CAR'
+      ? uwProfile.useCategory
+      : (vehicleDetails.usage === 'COMMERCIAL' ? 'COMMERCIAL' as const : 'PRIVATE' as const),
+    isBrandNew: vehicleType === 'CAR' && uwProfile.isBrandNew,
+    bstkDate: vehicleType === 'CAR' && uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+    isEv: vehicleType === 'CAR' && uwProfile.isEv,
+    isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
+    leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
+    paPassengerSeats: addons.paPassengerSeats,
+  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats, currentYear]);
+
+  const baseBreakdown = useMemo(
+    () => (province && sumInsured > 0 ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
+    [province, sumInsured, vehicleType, coverageType, zone, addons],
+  );
+
+  const eligibilityRows: InsurerChoiceRow[] = useMemo(() => sortByEligibility(
+    availableProducts.map(product => {
+      const evaluation = assessInsurerProduct(product, uwInput);
+      return {
+        product,
+        evaluation,
+        breakdown: baseBreakdown ? applyUwLoading(baseBreakdown, evaluation.loadingPct) : null,
+      };
+    }),
+  ), [availableProducts, uwInput, baseBreakdown]);
+
+  const selectedRow = eligibilityRows.find(r => r.product.id === selectedInsurerProduct?.id) ?? null;
+  const selectedEvaluation = selectedRow?.evaluation ?? null;
+  const selectedLoadingPct = selectedEvaluation?.loadingPct ?? 0;
+  const uwRefer = selectedEvaluation?.decision === 'REFER';
+  const nonSurvey = selectedEvaluation?.survey === 'NON_SURVEY';
+  const selectedDeductibles = selectedInsurerProduct?.uw_rules?.deductibles ?? [];
+  const selectedClauses = selectedInsurerProduct?.uw_rules?.clauses ?? [];
+  const selectedSubjectivities = selectedInsurerProduct?.uw_rules?.subjectivities ?? [];
+
+  // Data kendaraan berubah sehingga asuransi yang dipilih tidak lagi memenuhi
+  // syarat: lepaskan pilihannya supaya agen memilih ulang.
+  useEffect(() => {
+    if (selectedEvaluation?.decision === 'DECLINE') setSelectedInsurerProduct(null);
+  }, [selectedEvaluation?.decision]);
+
+  /**
+   * Rincian premi final: tarif OJK + loading usia dari asuransi terpilih, lalu
+   * biaya polis & materai produk asuransi menggantikan bawaan OJK (v2.20.0) —
+   * aturan yang sama dipakai server saat order dibuat, jadi nominal yang dilihat
+   * agen sama dengan yang ditagihkan (OONA: Rp 45.000 + Rp 10.000).
+   */
+  const pricedBreakdown = () => applyInsurerFees(
+    applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
+    selectedInsurerProduct,
+  );
+
+  /**
+   * v2.27.0 — diskon, komisi dan total bayar dihitung di satu tempat dengan
+   * rumus yang sama seperti server (data-gateway create_policy_order):
+   * total = premi + perluasan + biaya polis + materai + biaya aplikasi +
+   * ongkos kirim − diskon. Diskon maks. = komisi produk (maks. 25%) dan
+   * mengurangi komisi agen.
+   * v2.29.0 — diskon, komisi dan koin dihitung dari premi saja (premi pokok
+   * + perluasan), sama dengan server; biaya tidak ikut.
+   */
+  const agentPricing = (breakdown: { total: number; basePremium: number; addonPremium: number }) => {
+    const base = premiumBase(breakdown);
+    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
+      ?? productConfig?.base_commission_rate ?? 0.10);
+    const configuredMaxDiscount = selectedInsurerProduct?.max_discount_rate
+      ?? productConfig?.max_discount_rate ?? 0;
+    const maxDiscount = Math.max(0, Math.min(configuredMaxDiscount, baseCommRate));
+    const discountRateApplied = Math.min(discountRate, maxDiscount);
+    const discountAmount = Math.round(base * discountRateApplied);
+    return {
+      premiumBase: base,
+      baseCommRate,
+      maxDiscount,
+      discountRateApplied,
+      discountAmount,
+      effectiveCommRate: Math.max(0, baseCommRate - discountRateApplied),
+      payable: breakdown.total - discountAmount + AGENT_APPLICATION_FEE + deliveryFee,
+    };
+  };
 
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
   const canProceedStep2 = Boolean(
     !loadingProducts &&
-    availableProducts.length > 0 &&
-    selectedInsurerProduct,
+    selectedRow &&
+    selectedRow.evaluation.decision !== 'DECLINE',
   );
 
-  const aiScore = aiResult?.score ?? 0;
   const aiVerdict = aiResult?.auditVerdict ?? '';
-  // Allow proceeding if AI ran (verdict set) and not REJECTED
-  // CLEAN (>=80): normal flow → payment in step 5
-  // REVIEW_REQUIRED (score<80): proceed → order created with SUBMITTED, payment gated pending approval
-  // v2.7.50 — AI TIDAK dapat menganalisa (analisa gagal / foto < 5 slot terisi)
-  // bukan lagi jalan buntu: order tetap bisa diajukan dan otomatis masuk
-  // proses persetujuan manual admin sebelum pembayaran dibuka.
-  const aiUnavailable = aiResult === null && !aiScoring && photoCount >= 1;
+  // v2.26.0 — foto survei WAJIB dinilai sebelum lanjut. Sebelumnya order
+  // boleh diajukan tanpa penilaian sama sekali (mis. foto dihapus setelah
+  // ditolak), yang membuka celah melewati penolakan. Kini hanya kegagalan
+  // teknis penilaian (layanan AI tidak bisa dihubungi) yang dirujuk ke admin.
   const aiFailed = Boolean(aiResult && !aiResult.success);
-  const needsManualReview = (aiResult !== null && aiScore < 80 && aiVerdict !== 'REJECTED') || aiUnavailable || aiFailed;
-  const canProceedStep3 = aiVerdict !== 'REJECTED' && (aiResult !== null || aiUnavailable);
-  const isPendingApprovalAgent = aiResult !== null && aiResult.success && aiScore < 80 && aiVerdict !== 'REJECTED';
+  // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
+  // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
+  const nonSurveySkip = nonSurvey && photoCount === 0;
+  // v2.26.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
+  // (atau temuan tolak langsung) = DITOLAK: order tidak bisa diajukan sampai
+  // foto diganti dan dinilai ulang. "Belum dapat dinilai" (AI tidak bisa
+  // membaca sebagian foto) tetap dirujuk ke review manual seperti sebelumnya.
+  const aiRejected = Boolean(aiResult?.success && aiVerdict === 'REJECTED');
+  const aiNeedsReview = Boolean(aiResult?.success && aiVerdict === 'REVIEW_REQUIRED');
+  const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
+  const canProceedStep3 = identityComplete && !aiScoring && (nonSurveySkip || (aiResult !== null && !aiRejected));
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
 
   const liveBreakdown = useMemo(
-    () => (province && sumInsured > 0 ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
-    [province, sumInsured, vehicleType, coverageType, zone, addons],
+    () => (baseBreakdown ? applyUwLoading(baseBreakdown, selectedLoadingPct) : null),
+    [baseBreakdown, selectedLoadingPct],
   );
 
   // ─── Helpers for Step 1..5 ─────────────────────────────────────────────────
@@ -865,77 +1031,89 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats}k`,
     ].filter(Boolean).join(', ');
 
+    const coverageLabel = coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO';
+    const ratePct = liveBreakdown ? `${(liveBreakdown.rate * 100).toFixed(2).replace('.', ',')}%` : '';
+    const missingForQuote = [
+      !vehicleDetails.make && 'merek',
+      !vehicleDetails.model && 'model',
+      !province && 'provinsi',
+      !(sumInsured > 0) && 'nilai pertanggungan',
+    ].filter(Boolean) as string[];
+
     return (
-      <div className="space-y-3">
-        {/* Compact Vehicle Type Toggle (Mobil / Motor) */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-1.5 shadow-xs">
-          {([
-            { type: 'CAR' as VehicleType, label: 'Mobil (Roda 4)', icon: Car },
-            { type: 'MOTORCYCLE' as VehicleType, label: 'Motor (Roda 2)', icon: Bike },
-          ]).map(({ type, label, icon: Icon }) => {
-            const active = vehicleType === type;
-            return (
-              <motion.button
-                key={type}
+      <div className="space-y-6">
+        {/* Jenis kendaraan + pindai STNK: cara tercepat mengisi semua data */}
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-1.5 shadow-xs">
+            {([
+              { type: 'CAR' as VehicleType, label: 'Mobil (Roda 4)', icon: Car },
+              { type: 'MOTORCYCLE' as VehicleType, label: 'Motor (Roda 2)', icon: Bike },
+            ]).map(({ type, label, icon: Icon }) => {
+              const active = vehicleType === type;
+              return (
+                <motion.button
+                  key={type}
+                  type="button"
+                  aria-pressed={active}
+                  whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+                  onClick={() => handleSwitchVehicleType(type)}
+                  className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl py-2.5 px-3 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 shadow-sm'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Icon size={16} strokeWidth={1.75} />
+                  <span>{label}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {showStnkCard ? (
+            <StepInfoDrawer
+              title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai STNK untuk isi otomatis'}
+              summary="Opsional. Merek, tahun, plat, rangka dan mesin terisi sendiri."
+              defaultOpen={!stnkPrefilled && !vehicleDetails.make}
+            >
+              <div className="pt-1 space-y-2">
+                <StnkCaptureCard
+                  onPick={(file: File) => handleStnkScan(file, 'full')}
+                  scanning={stnkScanning}
+                  secondaryAction={stnkOcrResult || stnkScanning ? undefined : {
+                    label: 'Isi Manual',
+                    onClick: () => stnkFieldsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                  }}
+                />
+                <StnkOcrNotice result={stnkOcrResult} />
+              </div>
+            </StepInfoDrawer>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
+              <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300 min-w-0">
+                <CheckCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <p className="text-[13px] leading-[18px] font-medium truncate">
+                  Data kendaraan sudah terisi dari Penawaran.
+                </p>
+              </div>
+              <button
                 type="button"
-                whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => handleSwitchVehicleType(type)}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs font-black transition-all ${
-                  active
-                    ? 'bg-emerald-700 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
-                }`}
+                onClick={() => setShowStnkCard(true)}
+                className="shrink-0 whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
               >
-                <Icon size={15} />
-                <span>{label}</span>
-              </motion.button>
-            );
-          })}
+                Pindai STNK
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Compact STNK OCR drawer/banner so vehicle form stays in 1 screen */}
-        {showStnkCard ? (
-          <StepInfoDrawer
-            title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai Foto STNK (Auto-Isi)'}
-            summary="Opsional — foto STNK untuk isi plat, rangka & mesin otomatis"
-            defaultOpen={!stnkPrefilled && !vehicleDetails.make}
-          >
-            <div className="pt-1 space-y-2">
-              <StnkCaptureCard
-                onPick={handleStnkScan}
-                scanning={stnkScanning}
-                secondaryAction={stnkOcrResult || stnkScanning ? undefined : {
-                  label: 'Isi Manual di Bawah',
-                  onClick: () => stnkFieldsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                }}
-              />
-              <StnkOcrNotice result={stnkOcrResult} />
-            </div>
-          </StepInfoDrawer>
-        ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-500/30 dark:bg-emerald-950/30">
-            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 min-w-0">
-              <CheckCircle className="h-4 w-4 shrink-0" />
-              <p className="text-2xs font-bold truncate">
-                Data kendaraan sudah terisi dari Penawaran. Lengkapi plat, rangka & mesin.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowStnkCard(true)}
-              className="shrink-0 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-2xs font-bold text-emerald-700 dark:border-emerald-500/40 dark:bg-transparent dark:text-emerald-300"
-            >
-              Pindai STNK
-            </button>
-          </div>
-        )}
-
-        {/* Vehicle Identity Card */}
-        <div ref={stnkFieldsRef}>
+        {/* 1. Kendaraan */}
+        <div ref={stnkFieldsRef} className="scroll-mt-4">
           <SectionCard>
-            <div className="grid grid-cols-2 gap-2.5">
+            <SectionHeading index={1} title="Kendaraan" hint="Menentukan nilai pasar dan tarif." />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
               <div>
-                <Label>Merek *</Label>
+                <Label>Merek</Label>
                 <SearchableSelect
                   value={vehicleDetails.make}
                   options={brandList}
@@ -944,7 +1122,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 />
               </div>
               <div>
-                <Label>Model *</Label>
+                <Label>Model</Label>
                 <SearchableSelect
                   value={vehicleDetails.model}
                   options={modelOptions}
@@ -953,14 +1131,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   disabled={!vehicleDetails.make}
                   allowCustom
                 />
-                {autoValue && autoValue > 0 && (
-                  <p className="text-[11px] text-ds-green dark:text-emerald-400 font-bold mt-0.5 truncate">
-                    Pasar: Rp {autoValue.toLocaleString('id-ID')}
-                  </p>
-                )}
               </div>
               <div>
-                <Label>Tahun *</Label>
+                <Label>Tahun</Label>
                 <select
                   value={vehicleDetails.year}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -970,97 +1143,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 >
                   {YEARS.map((y) => (
                     <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <Label>Warna *</Label>
-                <input
-                  type="text"
-                  value={vehicleDetails.color}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('color', e.target.value)
-                  }
-                  className={inputCls}
-                  placeholder="Hitam, Putih, dll"
-                />
-              </div>
-              <div className="col-span-2">
-                <Label>Nomor Polisi * (Kode – Nomor – Huruf)</Label>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-28 flex-shrink-0">
-                    <SearchableSelect
-                      value={vehicleDetails.plateCode}
-                      options={PLATE_CODES.map(p => p.code)}
-                      onChange={handlePlateCodeChange}
-                      placeholder="Kode"
-                    />
-                  </div>
-                  <span className="text-slate-400 font-black">–</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={vehicleDetails.plateNum}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
-                    }
-                    className={`${inputCls} w-24 text-center font-black tracking-widest`}
-                    placeholder="1234"
-                  />
-                  <span className="text-slate-400 font-black">–</span>
-                  <input
-                    type="text"
-                    maxLength={3}
-                    value={vehicleDetails.plateSuffix}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
-                    }
-                    className={`${inputCls} w-20 text-center font-black tracking-widest`}
-                    placeholder="XYZ"
-                  />
-                  {vehicleDetails.plateCode && (
-                    <span className="hidden sm:inline text-[11px] font-bold text-emerald-700 dark:text-emerald-400 ml-1 truncate">
-                      Zona {getZone(PLATE_CODES.find(p => p.code === vehicleDetails.plateCode)?.province ?? '')}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div>
-                <Label>Nomor Rangka *</Label>
-                <input
-                  type="text"
-                  value={vehicleDetails.chassis}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('chassis', e.target.value.toUpperCase())
-                  }
-                  className={inputCls}
-                  placeholder="MHF..."
-                />
-              </div>
-              <div>
-                <Label>Nomor Mesin *</Label>
-                <input
-                  type="text"
-                  value={vehicleDetails.engine}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('engine', e.target.value.toUpperCase())
-                  }
-                  className={inputCls}
-                  placeholder="..."
-                />
-              </div>
-              <div>
-                <Label>Penggunaan *</Label>
-                <select
-                  value={vehicleDetails.usage}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                    handleVehicleDetailChange('usage', e.target.value)
-                  }
-                  className={inputCls}
-                >
-                  {VEHICLE_USAGES.map((u) => (
-                    <option key={u.value} value={u.value}>{u.label}</option>
                   ))}
                 </select>
               </div>
@@ -1076,16 +1158,45 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   placeholder="1.5 G CVT"
                 />
               </div>
+              {!isCar && (
+                <div className="col-span-2">
+                  <Label>Penggunaan</Label>
+                  <select
+                    value={vehicleDetails.usage}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                      handleVehicleDetailChange('usage', e.target.value)
+                    }
+                    className={inputCls}
+                  >
+                    {VEHICLE_USAGES.map((u) => (
+                      <option key={u.value} value={u.value}>{u.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
+            {autoValue && autoValue > 0 ? (
+              <p className="mt-3 flex items-center justify-between rounded-xl bg-neutral-50 px-3 py-2 text-[13px] leading-[18px] font-medium text-neutral-600 dark:bg-white/5 dark:text-neutral-300">
+                <span>Nilai pasar</span>
+                <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
+              </p>
+            ) : null}
           </SectionCard>
         </div>
 
-        {/* Wilayah, Uang Pertanggungan & Jenis Jaminan — live OJK premium calculation */}
-        <SectionCard className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {isCar && (
+          <SectionCard>
+            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} />
+          </SectionCard>
+        )}
+
+        {/* 2. Wilayah & nilai pertanggungan */}
+        <SectionCard>
+          <SectionHeading index={2} title="Wilayah dan nilai" hint="Provinsi menentukan zona tarif OJK." />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <Label>Provinsi Registrasi *</Label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <Label inline>Provinsi registrasi</Label>
                 {province && <ZoneBadge zone={zone} />}
               </div>
               <select
@@ -1101,267 +1212,346 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <Label>Uang Pertanggungan (IDR) *</Label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <Label inline>Uang pertanggungan</Label>
                 {vehicleType === 'CAR' && vehicleDetails.make && vehicleDetails.model && (() => {
                   const dbVal = getMarketValue(vehicleDetails.make, vehicleDetails.model);
-                  return dbVal ? (
+                  return dbVal && dbVal !== sumInsured ? (
                     <button
                       type="button"
                       onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
-                      className="text-[11px] font-black text-ds-green dark:text-emerald-400 uppercase hover:underline"
+                      className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline"
                     >
-                      Pasar Rp {(dbVal / 1_000_000).toFixed(0)}jt
+                      Pakai nilai pasar
                     </button>
                   ) : null;
                 })()}
               </div>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">Rp</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm font-medium">Rp</span>
                 <input
                   type="text"
                   value={sumInsuredDisplay}
                   onChange={handleSumInsuredChange}
-                  className={`${inputCls} pl-9`}
+                  className={`${inputCls} pl-10 tabular-nums`}
                   placeholder="0"
                   inputMode="numeric"
+                  aria-label="Uang pertanggungan dalam rupiah"
                 />
               </div>
               {vehicleType === 'CAR' && sumInsured > 0 && (
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">
-                  Kat. OJK {getVehicleCategory(sumInsured)} · {['','≤125jt','125–200jt','200–400jt','400–800jt','>800jt'][getVehicleCategory(sumInsured)]}
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mt-1.5">
+                  Kategori OJK {getVehicleCategory(sumInsured)} · {['','sampai 125 jt','125 sampai 200 jt','200 sampai 400 jt','400 sampai 800 jt','di atas 800 jt'][getVehicleCategory(sumInsured)]}
                 </p>
               )}
             </div>
           </div>
+        </SectionCard>
 
-          <div>
-            <Label>Jenis Jaminan *</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['COMPREHENSIVE', 'TLO'] as CoverageType[]).map((ct) => (
+        {/* 3. Jaminan + perluasan */}
+        <SectionCard>
+          <SectionHeading index={3} title="Jaminan" />
+          <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Jenis jaminan">
+            {(['COMPREHENSIVE', 'TLO'] as CoverageType[]).map((ct) => {
+              const active = coverageType === ct;
+              return (
                 <motion.button
                   key={ct}
                   type="button"
+                  role="radio"
+                  aria-checked={active}
                   whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                   onClick={() => setCoverageType(ct)}
-                  className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
-                    coverageType === ct
-                      ? 'border-ds-green bg-ds-green/10 shadow-xs'
-                      : 'border-slate-200 dark:border-white/10 hover:border-ds-green'
+                  className={`rounded-2xl border-2 px-3.5 py-3 text-left transition-colors ${
+                    active
+                      ? 'border-brand-600 bg-brand-50 dark:bg-brand-500/15'
+                      : 'border-neutral-200 dark:border-white/10 hover:border-brand-300'
                   }`}
                 >
-                  <p className={`font-black text-xs ${coverageType === ct ? 'text-ds-green' : 'text-slate-700 dark:text-slate-200'}`}>
-                    {ct === 'COMPREHENSIVE' ? 'All Risk (Komprehensif)' : 'TLO (Total Loss)'}
+                  <p className={`text-[15px] leading-[22px] font-semibold ${active ? 'text-brand-800 dark:text-brand-200' : 'text-neutral-800 dark:text-neutral-100'}`}>
+                    {ct === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                    {ct === 'COMPREHENSIVE' ? 'Lecet, tabrakan, hingga hilang' : 'Kerusakan >75% atau hilang'}
+                  <p className="text-xs leading-4 font-medium text-neutral-500 dark:text-neutral-400 mt-1">
+                    {ct === 'COMPREHENSIVE' ? 'Lecet, tabrakan, hingga hilang' : 'Rusak di atas 75% atau hilang'}
                   </p>
                 </motion.button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+
+          {coverageType === 'COMPREHENSIVE' && (
+            <div className="mt-4">
+              <StepInfoDrawer
+                title="Perluasan jaminan (opsional)"
+                summary={activeAddonSummary || 'Banjir, gempa, huru-hara, TPL dan PA'}
+              >
+                <div className="space-y-4 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {([
+                      ['flood', 'Banjir', '+0,15%'],
+                      ['earthquake', 'Gempa/Tsunami', '+0,12%'],
+                      ['riot', 'Huru-Hara (SRCC)', '+0,07%'],
+                      ['paDriver', 'PA Pengemudi', 'Rp 50rb'],
+                    ] as const).map(([key, label, hint]) => {
+                      const active = addons[key];
+                      return (
+                        <motion.button
+                          key={key}
+                          type="button"
+                          aria-pressed={active}
+                          whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                          onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
+                          className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            active
+                              ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
+                              : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
+                          }`}
+                        >
+                          <p className="text-[13px] font-semibold leading-tight">{label}</p>
+                          <p className={`text-xs font-medium mt-1 ${active ? 'text-white/80' : 'text-neutral-500'}`}>{hint}</p>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>TPL (pihak ketiga)</Label>
+                      <select
+                        value={addons.tplLimit}
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                          setAddons((p) => ({ ...p, tplLimit: parseInt(e.target.value, 10) }))
+                        }
+                        className={inputCls}
+                      >
+                        {TPL_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label>PA penumpang (0–7 kursi)</Label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={7}
+                        value={addons.paPassengerSeats}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          setAddons((p) => ({
+                            ...p,
+                            paPassengerSeats: Math.min(7, Math.max(0, parseInt(e.target.value, 10) || 0)),
+                          }))
+                        }
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </StepInfoDrawer>
+            </div>
+          )}
         </SectionCard>
 
-        {/* Collapsible Perluasan Jaminan so Step 1 stays compact */}
-        {coverageType === 'COMPREHENSIVE' && (
-          <StepInfoDrawer
-            title="Perluasan Jaminan (Opsional)"
-            summary={activeAddonSummary || 'Banjir, Gempa, Huru-Hara, TPL & PA'}
-          >
-            <div className="space-y-2.5 pt-1">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {([
-                  ['flood', 'Banjir', '+0.15%'],
-                  ['earthquake', 'Gempa/Tsunami', '+0.12%'],
-                  ['riot', 'Huru-Hara (SRCC)', '+0.07%'],
-                  ['paDriver', 'PA Pengemudi', 'Rp 50rb'],
-                ] as const).map(([key, label, hint]) => {
-                  const active = addons[key];
-                  return (
-                    <motion.button
-                      key={key}
-                      type="button"
-                      whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                      onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
-                      className={`rounded-xl border px-2.5 py-2 text-left transition ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
-                      }`}
-                    >
-                      <p className="text-xs font-bold leading-tight">{label}</p>
-                      <p className={`text-[11px] mt-0.5 ${active ? 'text-white/80' : 'text-slate-400'}`}>{hint}</p>
-                    </motion.button>
-                  );
-                })}
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <Label>TPL (Pihak Ketiga)</Label>
-                  <select
-                    value={addons.tplLimit}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                      setAddons((p) => ({ ...p, tplLimit: parseInt(e.target.value, 10) }))
-                    }
-                    className={inputCls}
-                  >
-                    {TPL_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label>PA Penumpang (0–7 kursi)</Label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={7}
-                    value={addons.paPassengerSeats}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      setAddons((p) => ({
-                        ...p,
-                        paPassengerSeats: Math.min(7, Math.max(0, parseInt(e.target.value, 10) || 0)),
-                      }))
-                    }
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-            </div>
-          </StepInfoDrawer>
-        )}
+        {/* Hasil: estimasi premi, fungsi utama layar ini */}
+        <section
+          aria-live="polite"
+          aria-label="Estimasi premi"
+          className="rounded-[28px] border border-brand-200/80 bg-white p-5 shadow-lg dark:border-brand-500/25 dark:bg-white/[0.05]"
+        >
+          <p className="text-2xs font-semibold tracking-[0.02em] text-neutral-500 dark:text-neutral-400">
+            Estimasi premi per tahun
+          </p>
+          {liveBreakdown ? (
+            <>
+              <p className="mt-1 text-[36px] leading-10 font-bold tracking-[-0.03em] tabular-nums text-neutral-900 dark:text-white">
+                {formatIDR(liveBreakdown.total)}
+              </p>
+              <p className="mt-2 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
+                {coverageLabel} · tarif OJK {ratePct} · Zona {zone}
+              </p>
+              <p className="mt-3 border-t border-neutral-100 pt-3 text-xs leading-4 font-medium text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+                Sudah termasuk biaya polis dan materai. Harga akhir mengikuti asuransi yang Anda pilih berikutnya.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-[36px] leading-10 font-bold tracking-[-0.03em] tabular-nums text-neutral-300 dark:text-neutral-600">
+                Rp –
+              </p>
+              <p className="mt-2 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
+                Lengkapi {missingForQuote.join(', ') || 'data kendaraan'} untuk melihat premi.
+              </p>
+            </>
+          )}
+        </section>
       </div>
     );
   };
 
-  // Step 2: Pilih Asuransi — 1-Tap Auto-Advance + Shimmer Loading Skeleton
+  // Step 2: Pilih Asuransi — semua rekanan aktif + kelayakan underwriting per produk
   const renderStep2 = () => (
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Ketuk kartu asuransi untuk langsung lanjut ke survei foto —{' '}
-          <strong className="text-slate-800 dark:text-white">
-            {coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}
-          </strong>{' '}
-          ({vehicleDetails.make} {vehicleDetails.model} {vehicleDetails.year}).
+          Pilih asuransi yang memenuhi syarat untuk lanjut ke survei foto.
         </p>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-2xs font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-          <ShieldCheck size={12} /> 1-Tap Lanjut
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
+          <ShieldCheck size={12} /> Cek syarat otomatis
         </span>
       </div>
-
-      {!loadingProducts && excludedByAgeCount > 0 && (
-        <p className="text-2xs text-ds-amber dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2">
-          {excludedByAgeCount} mitra asuransi tidak ditampilkan karena melebihi batas usia kendaraan.
-        </p>
-      )}
-
-      {loadingProducts ? (
-        <div className="space-y-2">
-          <p className="text-2xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-            <Sparkles size={13} className="animate-pulse" />
-            Mencari mitra asuransi terbaik sesuai profil kendaraan…
-          </p>
-          <FlowCardSkeleton count={4} columns={2} />
-        </div>
-      ) : availableProducts.length === 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 px-4 py-4 space-y-1">
-          <p className="text-sm font-bold text-amber-800 dark:text-amber-300">Belum ada pilihan yang cocok</p>
-          <p className="text-2xs leading-relaxed text-amber-700 dark:text-amber-200">
-            Daftar menyaring perusahaan aktif, coverage, jenis kendaraan, dan batas usia. Kembali ke langkah Kendaraan untuk mengubah jaminan atau periksa pemetaan produk di Admin.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {availableProducts.map(p => {
-            const selected = selectedInsurerProduct?.id === p.id;
-            const breakdown = liveBreakdown;
-            const estCoins = breakdown ? Math.floor(breakdown.total * (p.coin_rate ?? 0.05) / 1000) : null;
-            const estComm = breakdown ? Math.round(breakdown.total * p.base_commission_rate) : null;
-            const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
-            return (
-              <motion.button
-                key={p.id}
-                type="button"
-                aria-pressed={selected}
-                whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => handleSelectInsurer(p)}
-                className={`group relative text-left rounded-xl border p-3.5 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  selected
-                    ? 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/20 dark:bg-emerald-500/10'
-                    : 'border-slate-200 bg-white hover:border-emerald-400 hover:shadow-xs dark:border-white/10 dark:bg-white/[0.03]'
-                }`}
-              >
-                {selected && (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                    <CheckCircle size={11} /> Dipilih
-                  </span>
-                )}
-                <div className="flex items-center gap-2.5 mb-2.5 pr-16">
-                  <span
-                    className="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center p-1 flex-shrink-0 shadow-xs"
-                    style={{ background: INSURER_BRANDS[p.insurer_code ?? '']?.bg ?? '#ffffff' }}
-                  >
-                    {p.insurer_logo_url ? (
-                      <img loading="lazy" src={p.insurer_logo_url} alt={p.insurer_name ?? p.insurer_code} className="w-full h-full object-contain" />
-                    ) : (
-                      <InsurerLogo id={p.insurer_code ?? p.id} size={24} />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p className={`font-black text-xs sm:text-sm truncate ${selected ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'}`}>
-                      {p.insurer_name ?? p.insurer_code}
-                    </p>
-                    <div className="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">
-                      <Star size={11} className="fill-amber-400 text-amber-400" />
-                      <span className="font-bold">{p.rating ? `${p.rating}/5` : '—'}</span>
-                      {(p as any).is_recommended === true && (
-                        <span className="text-emerald-700 dark:text-emerald-300">· Rekomendasi</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 mb-2">
-                  <div className="rounded-lg bg-slate-50 dark:bg-white/5 px-2.5 py-1.5">
-                    <p className="text-[11px] text-slate-500">Est. premi</p>
-                    <p className="text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
-                      {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1.5">
-                    <p className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1">
-                      <Coins size={10} /> Koin
-                    </p>
-                    <p className="text-xs font-black text-amber-800 dark:text-amber-200 tabular-nums">
-                      {estCoins !== null ? estCoins.toLocaleString('id-ID') : '—'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  {estComm !== null && <span>Komisi {(p.base_commission_rate * 100).toFixed(1)}% · {formatIDR(estComm)}</span>}
-                  <span>Maks diskon {(Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0))) * 100).toFixed(1)}%</span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
+      <InsurerChoiceList
+        rows={eligibilityRows}
+        loading={loadingProducts}
+        error={productsError}
+        selectedId={selectedInsurerProduct?.id ?? null}
+        onSelect={handleSelectInsurer}
+        onRetry={() => setProductsReloadKey(k => k + 1)}
+        tierCoinRate={tierCoinRate}
+        contextLabel={`${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim()}
+      />
     </SectionCard>
   );
 
   // Step 3: Foto & Survei AI (Guidelines collapsed into StepInfoDrawer + Shimmer AI Loader)
   const renderStep3 = () => {
-    const score = aiResult?.score ?? 0;
-    const scoreBadge =
-      score >= 80
-        ? { label: 'LAYAK', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
-        : score >= 60
-        ? { label: 'PERLU REVIEW', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
-        : { label: 'TIDAK MEMENUHI SYARAT', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-    const scoreColor = score >= 80 ? 'text-ds-green' : score >= 60 ? 'text-ds-amber' : 'text-rose-500';
+    const plateEntry = PLATE_CODES.find(p => p.code === vehicleDetails.plateCode);
+    const plateZone = plateEntry ? getZone(plateEntry.province) : null;
+    const plateZoneMismatch = plateZone !== null && Boolean(province) && plateZone !== zone;
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
+        {selectedEvaluation && (nonSurvey || uwRefer) && (
+          <div className={`rounded-[20px] border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
+            <p className={`flex items-center gap-1.5 text-xs font-bold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
+              <Info className="w-4 h-4 shrink-0" />
+              {nonSurvey ? 'Mobil baru: survei foto boleh dilewati' : 'Order ini akan direview underwriter'}
+            </p>
+            <p className={`text-2xs leading-relaxed ${nonSurvey ? 'text-brand-800/80 dark:text-brand-200/80' : 'text-amber-700 dark:text-amber-300'}`}>
+              {nonSurvey
+                ? `BSTK masih dalam batas ${selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days ?? 7} hari kerja. Anda bisa langsung lanjut; order diperiksa admin bersama salinan BSTK sebelum pembayaran dibuka.`
+                : 'Pembayaran dibuka setelah underwriter menyetujui. Unggah foto selengkapnya supaya proses lebih cepat.'}
+            </p>
+          </div>
+        )}
+        {/* Identitas kendaraan: data administrasi, diisi setelah agen melihat harga dan memilih asuransi */}
+        <SectionCard>
+          <div className="flex items-start justify-between gap-3">
+            <SectionHeading
+              title="Identitas kendaraan"
+              hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
+            />
+            <button
+              type="button"
+              onClick={() => setShowIdentityScan(v => !v)}
+              aria-expanded={showIdentityScan}
+              className="shrink-0 whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
+            >
+              {showIdentityScan ? 'Tutup' : 'Pindai STNK'}
+            </button>
+          </div>
+
+          {showIdentityScan && (
+            <div className="mb-4 space-y-2">
+              <StnkCaptureCard
+                onPick={(file: File) => handleStnkScan(file, 'identity')}
+                scanning={stnkScanning}
+              />
+              <StnkOcrNotice result={stnkOcrResult} />
+            </div>
+          )}
+
+          {stnkIdentityNote && (
+            <p role="status" className="mb-4 flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] leading-[18px] font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+              <AlertTriangle size={16} strokeWidth={1.75} className="mt-px shrink-0" />
+              {stnkIdentityNote}
+            </p>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <Label>Nomor polisi</Label>
+              {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
+                <div className="min-w-0">
+                  <SearchableSelect
+                    value={vehicleDetails.plateCode}
+                    options={PLATE_CODES.map(p => p.code)}
+                    onChange={handlePlateCodeChange}
+                    placeholder="Kode"
+                  />
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={vehicleDetails.plateNum}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
+                  }
+                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                  placeholder="1234"
+                  aria-label="Nomor plat"
+                />
+                <input
+                  type="text"
+                  maxLength={3}
+                  value={vehicleDetails.plateSuffix}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
+                  }
+                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                  placeholder="XYZ"
+                  aria-label="Huruf akhir plat"
+                />
+              </div>
+              {plateZoneMismatch && (
+                <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  Plat {vehicleDetails.plateCode} termasuk Zona {plateZone}, sedangkan premi dihitung dengan Zona {zone}. Periksa provinsi di langkah 1.
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+              {/* Nomor rangka 17 karakter: satu baris penuh agar terbaca utuh di ponsel. */}
+              <div className="col-span-2">
+                <Label>Nomor rangka</Label>
+                <input
+                  type="text"
+                  value={vehicleDetails.chassis}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handleVehicleDetailChange('chassis', e.target.value.toUpperCase())
+                  }
+                  className={`${inputCls} font-mono`}
+                  placeholder="MHF..."
+                />
+              </div>
+              <div>
+                <Label>Nomor mesin</Label>
+                <input
+                  type="text"
+                  data-field="engine"
+                  value={vehicleDetails.engine}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handleVehicleDetailChange('engine', e.target.value.toUpperCase())
+                  }
+                  className={`${inputCls} font-mono`}
+                  placeholder="..."
+                />
+              </div>
+              <div>
+                <Label>Warna</Label>
+                <input
+                  type="text"
+                  value={vehicleDetails.color}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handleVehicleDetailChange('color', e.target.value)
+                  }
+                  className={inputCls}
+                  placeholder="Hitam, Putih, dll"
+                />
+              </div>
+            </div>
+          </div>
+        </SectionCard>
+
         <StepInfoDrawer
           title="Panduan Pengambilan Foto (7 poin)"
           summary="Bersih, terang, plat terlihat, langsung dari kamera"
@@ -1369,7 +1559,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <ul className="flex flex-col gap-1.5 pt-1">
             {PHOTO_GUIDELINES.map((g, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                <CheckCircle className="w-3.5 h-3.5 text-ds-green flex-shrink-0 mt-0.5" />
+                <CheckCircle className="w-3.5 h-3.5 text-brand-500 flex-shrink-0 mt-0.5" />
                 {g}
               </li>
             ))}
@@ -1378,8 +1568,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         <SectionCard>
           <div className="flex items-center justify-between mb-2.5">
-            <p className="text-2xs font-black uppercase text-slate-500 tracking-wider">Foto Kendaraan</p>
-            <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500'}`}>
+            <p className="text-2xs font-black text-slate-500">Foto Kendaraan</p>
+            <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' : 'bg-slate-100 text-slate-500'}`}>
               {photoCount}/5 foto
             </span>
           </div>
@@ -1398,8 +1588,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     preview
                       ? isInvalid
                         ? 'border-rose-400 border-solid'
-                        : 'border-emerald-400 border-solid bg-emerald-500/5'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] hover:border-emerald-400'
+                        : 'border-brand-400 border-solid bg-brand-500/5'
+                      : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] hover:border-brand-300'
                   }`}
                 >
                   {preview ? (
@@ -1409,15 +1599,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-10">
                           {isLoading && <Loader2 className="w-5 h-5 text-white animate-spin" />}
                           {isInvalid && (
-                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-500/90 rounded-lg">
+                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-500/90 rounded-xl">
                               <AlertTriangle className="w-3.5 h-3.5 text-white" />
-                              <span className="text-[10px] font-black text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
+                              <span className="text-2xs font-black text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
                             </div>
                           )}
                         </div>
                       )}
                       {isValid && (
-                        <div className="absolute top-1.5 right-1.5 bg-emerald-500 rounded-full p-0.5 z-10">
+                        <div className="absolute top-1.5 right-1.5 bg-green-600 rounded-full p-0.5 z-10">
                           <CheckCircle className="w-3 h-3 text-white" />
                         </div>
                       )}
@@ -1433,12 +1623,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       >
                         <XCircle className="w-5 h-5" />
                       </button>
-                      <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 text-white rounded text-[10px] font-black uppercase z-10">{slot.label}</div>
+                      <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 text-white rounded-full text-2xs font-black z-10">{slot.label}</div>
                     </>
                   ) : (
                     <label className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer p-2 text-center active:scale-95 transition-transform">
-                      <Upload className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                      <span className="text-[11px] font-black uppercase text-slate-600 dark:text-slate-300 group-hover:text-ds-green">{slot.label}</span>
+                      <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
+                      <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1460,112 +1650,78 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <div className="mt-3">
               {aiScoring ? (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-300">
+                  <div className="flex items-center justify-center gap-2 text-brand-700 dark:text-brand-300">
                     <Sparkles className="w-4 h-4 animate-pulse" />
                     <p className="text-xs font-bold">Pathy AI sedang memeriksa kondisi bodi & keaslian foto…</p>
                   </div>
                   <FlowCardSkeleton count={1} columns={1} />
                 </div>
               ) : (
-                <div className="flex justify-center">
-                  <PrimaryBtn onClick={handleRunAI}>
+                <div className="flex flex-col items-center gap-2">
+                  <PrimaryBtn onClick={handleRunAI} disabled={!identityComplete}>
                     <Upload className="inline w-3.5 h-3.5 mr-1.5" />
                     Analisa AI ({photoCount} foto)
                   </PrimaryBtn>
+                  {!identityComplete && (
+                    <p className="text-center text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                      Lengkapi identitas kendaraan dulu. Pathy mencocokkan warna dan plat di foto.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
           )}
           {photoCount < 3 && (
             <p className="mt-2.5 text-center text-2xs text-slate-400">
-              Unggah min. 3 foto untuk analisa AI (5 foto memicu analisa otomatis).
+              Unggah kelima foto. Pathy menilai otomatis begitu semua foto dan identitas kendaraan lengkap.
             </p>
           )}
         </SectionCard>
 
         {aiResult && (
           <SectionCard className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className={`text-3xl font-black tabular-nums ${scoreColor}`}>{score}</span>
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-2xs font-black uppercase ${scoreBadge.cls}`}>
-                    {scoreBadge.label}
-                  </span>
-                  <p className="text-2xs text-slate-400 mt-0.5">Skor Kelayakan Kendaraan</p>
-                </div>
-              </div>
-              {photoCount >= 3 && (
-                <SecondaryBtn onClick={handleRunAI}>
-                  Coba Analisa Ulang ({photoCount} foto)
-                </SecondaryBtn>
-              )}
-            </div>
+            {aiResult.success && aiResult.scoreDetail ? (
+              <SurveyScoreBreakdown score={aiResult.scoreDetail} />
+            ) : null}
 
-            {aiResult.summary && (
-              <p className="text-xs text-slate-600 dark:text-slate-300">{aiResult.summary}</p>
-            )}
-
-            {aiResult.underwritingReport && (
-              <StepInfoDrawer title="Laporan Lengkap Surveyor AI" summary="Ketuk untuk melihat temuan detail">
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                  {aiResult.underwritingReport}
+            {aiRejected && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/30 dark:bg-rose-900/20 flex flex-col gap-2">
+                <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                  Order belum bisa diajukan dengan foto ini.
+                  {aiResult.rejectionReason ? ` ${aiResult.rejectionReason}` : ''}
                 </p>
-                {aiResult.detailedIssues && aiResult.detailedIssues.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    {aiResult.detailedIssues.map((issue, i) => (
-                      <div
-                        key={i}
-                        className={`flex items-start gap-2 rounded-lg p-2 text-xs ${
-                          issue.severity === 'Severe' ? 'bg-rose-50 dark:bg-rose-900/20' :
-                          issue.severity === 'Moderate' ? 'bg-amber-50 dark:bg-amber-900/20' :
-                          'bg-slate-50 dark:bg-white/5'
-                        }`}
-                      >
-                        <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 mt-0.5 ${issue.severity === 'Severe' ? 'text-rose-500' : issue.severity === 'Moderate' ? 'text-ds-amber' : 'text-slate-400'}`} />
-                        <div>
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">{issue.part}</span>
-                          <span className="text-slate-500 dark:text-slate-400 ml-1">— {issue.description}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </StepInfoDrawer>
-            )}
-
-            {aiVerdict === 'REJECTED' && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-500/30 p-3 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-black text-xs">
-                  <XCircle className="w-4 h-4" />
-                  Kendaraan Tidak Memenuhi Syarat — Ditolak
-                </div>
-                {aiResult.rejectionReason && (
-                  <p className="text-xs text-rose-700 dark:text-rose-300">{aiResult.rejectionReason}</p>
-                )}
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  Ganti foto yang bermasalah dengan foto baru dari kamera, lalu nilai ulang.
+                </p>
                 <SecondaryBtn onClick={() => setAiResult(null)}>
-                  Ganti Foto & Analisa Ulang
+                  Ganti foto dan nilai ulang
                 </SecondaryBtn>
               </div>
             )}
 
-            {(isPendingApprovalAgent || aiUnavailable || aiFailed) && (
+            {(aiNeedsReview || aiFailed) && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
                   <AlertTriangle className="w-4 h-4" />
-                  {(aiUnavailable || aiFailed) ? 'Analisa AI Tidak Tersedia — Verifikasi Manual' : 'Perlu Persetujuan Manual Admin'}
+                  {aiFailed ? 'Penilaian foto belum berhasil' : 'Sebagian foto belum terbaca'}
                 </div>
                 <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {isPendingApprovalAgent
-                    ? 'Skor AI di bawah 80. Order akan dibuat dengan status SUBMITTED untuk tinjauan admin sebelum pembayaran dibuka.'
-                    : 'Analisa foto AI belum berhasil diproses. Anda dapat mencoba analisa ulang atau lanjut dengan verifikasi manual.'}
+                  {aiNeedsReview
+                    ? 'Pathy belum bisa membaca semua foto. Coba nilai ulang. Bila tetap belum terbaca, order diperiksa admin sebelum pembayaran dibuka.'
+                    : 'Coba nilai ulang. Bila tetap gagal, order bisa diajukan dan diperiksa admin sebelum pembayaran dibuka.'}
                 </p>
-                {(aiUnavailable || aiFailed) && aiResult.error && (
-                  <p role="alert" className="rounded-lg bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
+                {aiFailed && aiResult.error && (
+                  <p role="alert" className="rounded-xl bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1.5 text-2xs font-semibold text-amber-900 dark:text-amber-200">
                     {aiResult.error}
                   </p>
                 )}
               </div>
+            )}
+
+            {photoCount >= 3 && !aiRejected && (
+              <SecondaryBtn onClick={handleRunAI}>
+                Nilai ulang ({photoCount} foto)
+              </SecondaryBtn>
             )}
           </SectionCard>
         )}
@@ -1575,43 +1731,44 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 4: Nasabah (Unified Input, No Old/New Split) + Ringkasan & Pengiriman
   const renderStep4 = () => {
-    const breakdown: PremiumBreakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+    const breakdown = pricedBreakdown();
     const { code, name } = productInfo(vehicleType, coverageType);
     const cat = vehicleType === 'CAR' ? getVehicleCategory(sumInsured) : null;
 
-    const addonRows: { label: string; amount: number }[] = [
-      { label: 'Banjir / Bencana Alam', amount: breakdown.addonsDetail.flood },
-      { label: 'Gempa Bumi / Tsunami', amount: breakdown.addonsDetail.earthquake },
-      { label: 'Kerusuhan (SRCC)', amount: breakdown.addonsDetail.riot },
-      { label: 'TPL', amount: breakdown.addonsDetail.tpl },
-      { label: 'PA Pengemudi', amount: breakdown.addonsDetail.paDriver },
-      { label: `PA Penumpang (${addons.paPassengerSeats} kursi)`, amount: breakdown.addonsDetail.paPassenger },
-    ].filter((r) => r.amount > 0);
-
-    const baseCommRate = Math.min(0.25, selectedInsurerProduct?.base_commission_rate
-      ?? productConfig?.base_commission_rate ?? 0.10);
-    const configuredMaxDisc = selectedInsurerProduct?.max_discount_rate
-      ?? productConfig?.max_discount_rate ?? 0;
-    const maxDisc = Math.max(0, Math.min(configuredMaxDisc, baseCommRate));
-    const cappedDisc = Math.min(discountRate, maxDisc);
-    const effectiveComm = Math.max(0, baseCommRate - cappedDisc);
-    const discountAmt = Math.round(breakdown.total * cappedDisc);
-    const netPrem = breakdown.total - discountAmt;
-    const commAmt = Math.round(breakdown.total * effectiveComm);
-    const coinRate = selectedInsurerProduct?.coin_rate ?? productConfig?.coin_rate ?? 0.05;
-    const coins = Math.floor(breakdown.total * coinRate / 1000);
-    const grandTotal = breakdown.total + 26000 + deliveryFee;
+    const priced = agentPricing(breakdown);
+    const maxDisc = priced.maxDiscount;
+    const discountAmt = priced.discountAmount;
+    const commAmt = Math.round(priced.premiumBase * priced.effectiveCommRate);
+    const coins = Math.floor(priced.premiumBase * tierCoinRate / 1000);
+    const grandTotal = priced.payable;
+    const premiumLines = buildPremiumLines({
+      sumInsured,
+      coverage: coverageType,
+      baseRate: breakdown.rate,
+      basePremium: breakdown.basePremium - breakdown.loadingAmount,
+      loadingPct: breakdown.loadingPct,
+      loadingAmount: breakdown.loadingAmount,
+      addonsDetail: breakdown.addonsDetail,
+      tplLimit: addons.tplLimit,
+      paPassengerSeats: addons.paPassengerSeats,
+      adminFee: breakdown.adminFee,
+      stampDuty: breakdown.stampDuty,
+      applicationFee: AGENT_APPLICATION_FEE,
+      deliveryFee,
+      discountAmount: discountAmt,
+      discountRate: priced.discountRateApplied,
+    }).lines;
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         {/* Unified Customer Input Card — NO old/new customer split */}
-        <SectionCard className="space-y-3">
+        <SectionCard className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <User size={15} className="text-ds-green" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                Data Pemegang Polis
-              </p>
+              <User size={18} strokeWidth={1.75} className="text-neutral-500 dark:text-neutral-400" />
+              <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">
+                Data pemegang polis
+              </h3>
             </div>
             {selectedClient && (
               <button
@@ -1620,7 +1777,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   setSelectedClient(null);
                   setCustomerInput({ name: '', phone: '', ktp: '' });
                 }}
-                className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="text-[11px] font-bold text-brand-700 dark:text-brand-300 hover:underline"
               >
                 Klien CRM terpilih · Ganti
               </button>
@@ -1640,9 +1797,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     type="button"
                     whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                     onClick={() => handleSelectCrmClient(c)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
                   >
-                    <span className="w-4 h-4 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-black">
+                    <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-2xs font-black">
                       {c.name.charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate max-w-[130px]">{c.name}</span>
@@ -1653,9 +1810,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label>Nama Lengkap *</Label>
+              <Label>Nama lengkap</Label>
               <input
                 type="text"
                 value={customerInput.name}
@@ -1669,7 +1826,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               />
             </div>
             <div>
-              <Label>Nomor HP / WhatsApp *</Label>
+              <Label>Nomor HP / WhatsApp</Label>
               <input
                 type="tel"
                 value={customerInput.phone}
@@ -1697,7 +1854,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </div>
 
-          <p className="text-2xs text-ds-green font-semibold flex items-center gap-1.5">
+          <p className="text-2xs text-green-600 dark:text-green-400 font-semibold flex items-center gap-1.5">
             <CheckCircle className="w-3.5 h-3.5 shrink-0" />
             {selectedClient
               ? 'Terhubung dengan data CRM Anda — siap terbitkan polis.'
@@ -1708,11 +1865,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         {/* Compact Total + Agent Earnings Hero */}
         <SectionCard className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 bg-ds-green/10 text-ds-green-dk dark:text-ds-green font-bold text-2xs px-2.5 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200 font-bold text-2xs px-2.5 py-0.5 rounded-full">
               <FileText className="w-3 h-3" /> {code} — {name}
             </span>
             {selectedInsurerProduct && (
-              <span className="inline-flex items-center bg-emerald-500/10 text-ds-green dark:text-emerald-400 font-bold text-2xs px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold text-2xs px-2.5 py-0.5 rounded-full">
                 {selectedInsurerProduct.insurer_name ?? selectedInsurerProduct.insurer_code}
               </span>
             )}
@@ -1721,15 +1878,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
           <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
-              <p className="text-2xs font-bold uppercase tracking-wider text-slate-400">
-                Total Premi ({todayISO} s/d {oneYearLater})
+              <p className="text-2xs font-bold text-slate-400">
+                Total bayar ({todayISO} s/d {oneYearLater})
               </p>
               <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
               </p>
-              {discountRate > 0 && (
-                <p className="text-2xs text-emerald-700 font-bold">
-                  Net Premi Klien: {formatIDR(netPrem)} (Diskon {(discountRate * 100).toFixed(1)}%)
+              {discountAmt > 0 && (
+                <p className="text-2xs text-brand-700 dark:text-brand-300 font-bold">
+                  Sudah dipotong diskon {(priced.discountRateApplied * 100).toFixed(1)}% ({formatIDR(discountAmt)})
                 </p>
               )}
             </div>
@@ -1739,21 +1896,82 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-emerald-50 dark:bg-emerald-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black uppercase text-ds-green">Komisi ({(effectiveComm * 100).toFixed(1)}%)</span>
-              <span className="text-sm font-black text-ds-green dark:text-emerald-400 tabular-nums">{formatIDR(commAmt)}</span>
+          {breakdown.loadingAmount > 0 && (
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
+              <span className="text-2xs font-bold text-amber-800 dark:text-amber-200">
+                Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
+              </span>
+              <span className="text-xs font-black text-amber-800 dark:text-amber-200 ag-num">+{formatIDR(breakdown.loadingAmount)}</span>
             </div>
-            <div className="bg-amber-50 dark:bg-amber-500/10 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-black uppercase text-ds-amber">Reward Koin</span>
-              <span className="text-sm font-black text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</span>
+          )}
+
+          {selectedEvaluation && selectedEvaluation.findings.length > 0 && (
+            <ul className="space-y-1">
+              {selectedEvaluation.findings.map(f => (
+                <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-slate-600 dark:text-slate-300">
+                  {f.severity === 'REFER'
+                    ? <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-500" />
+                    : <Info size={12} className="mt-0.5 shrink-0 text-brand-500" />}
+                  {f.message}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {(selectedDeductibles.length > 0 || selectedClauses.length > 0) && (
+            <StepInfoDrawer
+              title="Syarat & ketentuan polis"
+              summary={`${selectedDeductibles.length} risiko sendiri · ${selectedClauses.length} klausula`}
+            >
+              <div className="space-y-3 pt-1">
+                {selectedDeductibles.length > 0 && (
+                  <dl className="divide-y divide-slate-100 dark:divide-white/5">
+                    {selectedDeductibles.map(d => (
+                      <div key={d.label} className="flex items-start justify-between gap-3 py-1.5">
+                        <dt className="text-2xs text-slate-600 dark:text-slate-300">{d.label}</dt>
+                        <dd className="text-right text-2xs font-semibold text-slate-800 dark:text-slate-100">{d.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {selectedClauses.length > 0 && (
+                  <div>
+                    <p className="text-2xs font-bold text-slate-500 mb-1">Klausula</p>
+                    <p className="text-2xs leading-relaxed text-slate-600 dark:text-slate-300">{selectedClauses.join(' · ')}</p>
+                  </div>
+                )}
+                {selectedSubjectivities.length > 0 && (
+                  <div>
+                    <p className="text-2xs font-bold text-slate-500 mb-1">Syarat penerimaan</p>
+                    <ul className="space-y-1">
+                      {selectedSubjectivities.map(x => (
+                        <li key={x} className="text-2xs leading-snug text-slate-600 dark:text-slate-300">• {x}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </StepInfoDrawer>
+          )}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
+            <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
+              <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
+                Komisi {(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+              </p>
+              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
+            </div>
+            <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-500/10">
+              <p className="text-[13px] leading-[18px] font-medium text-ds-amber">Reward koin</p>
+              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</p>
             </div>
           </div>
         </SectionCard>
 
         {/* Compact Delivery Options */}
-        <SectionCard className="space-y-2.5">
-          <p className="text-2xs font-black uppercase tracking-wider text-slate-500">Pengiriman Polis</p>
+        <SectionCard className="space-y-3">
+          <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">Pengiriman polis</h3>
           <div className="grid grid-cols-3 gap-2">
             {([
               { id: 'DIGITAL', label: 'Polis Digital', sub: 'GRATIS', icon: Smartphone },
@@ -1769,10 +1987,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryMethod(opt.id)}
                   className={`rounded-xl border-2 p-2.5 text-left transition ${
-                    active ? 'border-ds-green bg-ds-green/10' : 'border-slate-200 dark:border-white/10'
+                    active ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10'
                   }`}
                 >
-                  <Icon size={15} className={active ? 'text-ds-green' : 'text-slate-400'} />
+                  <Icon size={15} className={active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400'} />
                   <p className="text-xs font-black text-slate-800 dark:text-white mt-1 leading-tight">{opt.label}</p>
                   <p className="text-[11px] text-slate-400">{opt.sub}</p>
                 </motion.button>
@@ -1788,9 +2006,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   type="button"
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryRegion(r)}
-                  className={`py-2 rounded-xl border text-2xs font-black uppercase tracking-wider transition ${
+                  className={`py-2 rounded-xl border text-2xs font-black transition ${
                     deliveryRegion === r
-                      ? 'border-ds-green bg-ds-green/10 text-ds-green-dk dark:text-ds-green'
+                      ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
                       : 'border-slate-200 dark:border-white/10 text-slate-400'
                   }`}
                 >
@@ -1803,38 +2021,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* Collapsible full fee breakdown & discount policy note */}
         <StepInfoDrawer
-          title="Rincian Biaya & Kebijakan Diskon"
-          summary={`Premi dasar ${formatIDR(breakdown.basePremium)} + biaya polis`}
+          title="Rincian premi & diskon"
+          summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
         >
-          <div className="divide-y divide-slate-100 dark:divide-white/10 text-xs">
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Premi Dasar</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(breakdown.basePremium)}</span>
-            </div>
-            {addonRows.map((row) => (
-              <div key={row.label} className="flex justify-between py-1.5">
-                <span className="text-slate-500">{row.label}</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(row.amount)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between py-1.5">
-              <span className="text-slate-500">Biaya Admin + Materai + Aplikasi</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {formatIDR(breakdown.adminFee + breakdown.stampDuty + 6000)}
-              </span>
-            </div>
-            {deliveryFee > 0 && (
-              <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Biaya Kirim Polis</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{formatIDR(deliveryFee)}</span>
-              </div>
-            )}
-          </div>
-          {/* Diskon klien: gateway menolak discount_rate tanpa kode promo tervalidasi */}
+          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
+              dan jumlahnya sama dengan Total Premi di atas. */}
+          <PremiumLinesList lines={premiumLines} total={grandTotal} />
+          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
           <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-500">
             {maxDisc > 0
-              ? `Plafon diskon hingga ${(maxDisc * 100).toFixed(0)}% berlaku lewat kode promo resmi SurePath.`
-              : 'Produk ini tidak mendukung diskon.'}
+              ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
+              : 'Produk ini belum bisa diberi diskon.'}
           </p>
         </StepInfoDrawer>
       </div>
@@ -1849,7 +2046,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const clientPhone = customerInput.phone.trim();
     const clientEmail = selectedClient?.email ?? undefined;
     const { name: productName } = productInfo(vehicleType, coverageType);
-    const breakdown = calcPremium(vehicleType, coverageType, sumInsured, zone, addons);
+    const breakdown = pricedBreakdown();
     const result = await createXenditInvoice({
       order_id: orderId,
       order_number: orderNumber,
@@ -1857,7 +2054,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       client_email: clientEmail,
       client_phone: clientPhone || undefined,
       product_name: productName,
-      total_premium: breakdown.total + 26000 + deliveryFee,
+      total_premium: agentPricing(breakdown).payable,
     });
     setPayLoading(false);
     const safeInvoice = safeAgentUrl(result?.invoice_url);
@@ -1872,7 +2069,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const buildPaymentShareWaUrl = () => {
     const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
     const breakdown = liveBreakdown;
-    const totalStr = breakdown ? formatIDR(breakdown.total + 26000 + deliveryFee) : '';
+    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
     const msg = encodeURIComponent(
       `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${invoiceUrl}\n\nTerima kasih.`
     );
@@ -1884,7 +2081,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     <div className="flex flex-col items-center gap-4 py-2">
       {submitting && (
         <SectionCard className="w-full space-y-3">
-          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
             <Sparkles className="w-4 h-4 animate-pulse" />
             <p className="text-xs font-bold">Mengajukan order & mengarsipkan foto survei…</p>
           </div>
@@ -1903,7 +2100,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
       {!submitting && orderNumber && (
         <SectionCard className="w-full max-w-md text-center space-y-4">
-          <CheckCircle className="w-14 h-14 text-ds-green mx-auto" />
+          <CheckCircle className="w-14 h-14 text-green-600 dark:text-green-400 mx-auto" />
           <div>
             <h3 className="text-lg font-black text-slate-800 dark:text-white">Order Berhasil Diajukan!</h3>
             <p className="text-slate-400 text-xs mt-1">
@@ -1911,8 +2108,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </p>
           </div>
           <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-5 py-3">
-            <p className="text-2xs text-slate-400 uppercase tracking-widest">Nomor Order</p>
-            <p className="text-xl font-black text-ds-green mt-0.5">{orderNumber}</p>
+            <p className="text-2xs text-slate-400">Nomor Order</p>
+            <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{orderNumber}</p>
           </div>
 
           {needsManualReview ? (
@@ -1936,9 +2133,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               {payError && <p className="text-xs text-rose-500">{payError}</p>}
             </div>
           ) : (
-            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl text-center space-y-2.5">
-              <CheckCircle className="w-7 h-7 text-ds-green mx-auto" />
-              <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">Invoice Pembayaran Siap</p>
+            <div className="p-3.5 bg-white border border-slate-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
+              <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto" />
+              <p className="text-xs font-bold text-green-600 dark:text-green-400">Invoice Pembayaran Siap</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
                 <button
                   type="button"
@@ -1946,7 +2143,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     const safe = safeAgentUrl(invoiceUrl);
                     if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition"
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 text-xs font-bold hover:bg-brand-800 dark:hover:bg-brand-300 transition"
                 >
                   Buka Link Pembayaran
                 </button>
@@ -1954,7 +2151,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   href={buildPaymentShareWaUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50 transition"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-bold hover:bg-slate-50 dark:hover:bg-white/10 transition"
                 >
                   <Send size={13} /> Kirim Link via WA
                 </a>
@@ -1977,32 +2174,34 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // ─── StepFlowShell configuration (5 Crisp Vehicle-First Steps) ─────────────
 
-  const visibleSteps = ['Kendaraan', 'Asuransi', 'Foto & AI', 'Nasabah', 'Bayar'];
+  const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];
 
   const stepMeta: Record<number, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean }> = {
     1: {
       title: 'Kendaraan & Hitung Premi',
-      subtitle: 'Isi data kendaraan & jaminan — estimasi premi OJK muncul langsung di bawah.',
+      subtitle: 'Isi data yang menentukan harga. Premi langsung terlihat di bawah.',
       nextLabel: 'Pilih Asuransi',
       canNext: canProceedStep1,
     },
     2: {
       title: 'Pilih Perusahaan Asuransi',
-      subtitle: 'Ketuk salah satu mitra asuransi untuk langsung lanjut ke Survei Foto.',
-      nextLabel: 'Lanjut ke Foto & AI',
+      subtitle: 'Semua rekanan aktif tampil; syarat underwriting tiap asuransi dicek otomatis.',
+      nextLabel: 'Lanjut ke Foto',
       canNext: canProceedStep2,
     },
     3: {
-      title: 'Foto & Survei AI',
-      subtitle: 'Unggah 5 sudut kendaraan untuk penilaian otomatis Pathy AI.',
+      title: 'STNK & Foto Kendaraan',
+      subtitle: nonSurveySkip
+        ? 'Isi identitas sesuai STNK. Mobil baru dengan BSTK: survei foto opsional.'
+        : 'Isi identitas sesuai STNK, lalu unggah 5 sudut kendaraan untuk dinilai Pathy AI.',
       nextLabel: needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
     4: {
       title: 'Nasabah & Ringkasan',
-      subtitle: 'Ketik data pemegang polis atau ketuk kontak CRM — nasabah baru tersimpan otomatis.',
+      subtitle: 'Ketik data pemegang polis atau pilih kontak CRM — nasabah baru tersimpan otomatis.',
       nextLabel: 'Ajukan & Lanjut Bayar',
-      canNext: canProceedStep4,
+      canNext: canProceedStep4 && identityComplete,
     },
     5: {
       title: 'Konfirmasi & Pembayaran',
@@ -2038,7 +2237,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   };
 
   return (
-    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-3 sm:px-4 pt-3">
+    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-4 pt-3">
       <StepFlowShell
         intentLabel={vehicleType === 'CAR' ? 'Beli Polis · Mobil' : 'Beli Polis · Motor'}
         intentTone="emerald"
@@ -2055,7 +2254,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? liveBreakdown.total + 26000 + deliveryFee : liveBreakdown.total)
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : liveBreakdown.total)
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}

@@ -8,7 +8,10 @@ import { formatIDR } from './car-wizard/WizardUI';
 import { getTncRecord, type TncRecord } from '../services/supabaseService';
 import AccessibilitySettings from './customer/AccessibilitySettings';
 import ChangePasswordModal from './shared/ChangePasswordModal';
+import DeleteAccountSheet from './shared/DeleteAccountSheet';
+import { canSelfDelete } from '../services/accountDeletion';
 import ModuleIcon from './shared/ModuleIcon';
+import { SecureDocImage } from './shared/SecureDoc';
 import { moduleIcon } from './shared/ModuleIcon';
 
 interface UserProfileProps {
@@ -41,7 +44,7 @@ const PolicyDetailModal = ({ policy, onClose }: { policy: Policy, onClose: () =>
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/95 backdrop-blur-2xl animate-fade-in overflow-hidden">
-       <div className="bg-white dark:bg-[#0f172a] w-full max-w-3xl max-h-[90vh] rounded-[3.5rem] shadow-2xl flex flex-col relative overflow-hidden border border-white/10">
+       <div className="bg-white dark:bg-[#171717] w-full max-w-3xl max-h-[90vh] rounded-[3.5rem] shadow-2xl flex flex-col relative overflow-hidden border border-white/10">
           <div className="p-8 border-b border-black/5 dark:border-white/5 flex justify-between items-center bg-gray-50 dark:bg-white/5">
              <div className="flex items-center gap-5">
                 <div className="w-14 h-14 bg-ds-green rounded-2xl flex items-center justify-center text-ds-on-green shadow-ds-green">
@@ -195,6 +198,9 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  // v2.28.0 — hapus akun mandiri (syarat Play Store & App Store).
+  const showDelete = currentUser?.role == null || canSelfDelete(currentUser?.role);
   const [tncRecord, setTncRecord] = useState<TncRecord | null>(null);
 
   const t = (en: string, idn: string) => lang === Language.EN ? en : idn;
@@ -352,7 +358,7 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
                   <div className="flex -space-x-2">
                      {c.photos?.slice(0, 3).map((p, i) => (
                         <div key={i} className="w-8 h-8 rounded-lg border-2 border-ds-card bg-ds-card2 overflow-hidden">
-                           <img loading="lazy" src={p} className="w-full h-full object-cover" alt="claim" />
+                           <SecureDocImage url={p} className="w-full h-full object-cover" alt="claim" />
                         </div>
                      ))}
                   </div>
@@ -437,6 +443,14 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
     <div className="bg-ds-bg min-h-screen pb-28">
       {selectedPolicy && <PolicyDetailModal policy={selectedPolicy} onClose={() => setSelectedPolicy(null)} />}
       {isResetModalOpen && <ChangePasswordModal email={currentUser?.email || ''} onClose={() => setIsResetModalOpen(false)} lang={lang} />}
+      {isDeleteOpen && (
+        <DeleteAccountSheet
+          role="CUSTOMER"
+          lang={lang}
+          onClose={() => setIsDeleteOpen(false)}
+          onDeleted={() => { setIsDeleteOpen(false); if (onLogout) onLogout(); }}
+        />
+      )}
 
       {/* Profile Header */}
       <div className="px-4 pt-4 pb-4 space-y-4">
@@ -512,6 +526,15 @@ const UserProfile: React.FC<UserProfileProps> = ({ currentUser, lang = Language.
         >
           <LogOut size={16}/> {t('Sign Out', 'Keluar')}
         </button>
+        {showDelete && (
+          <button
+            type="button"
+            onClick={() => setIsDeleteOpen(true)}
+            className="mt-3 w-full min-h-[44px] text-sm font-semibold text-ds-ink3 underline underline-offset-4 hover:text-ds-red"
+          >
+            {t('Delete account', 'Hapus akun')}
+          </button>
+        )}
         <p className="text-center text-[10px] font-bold uppercase tracking-[0.25em] text-gray-400 mt-4">
           SurePath · v{APP_VERSION}
         </p>

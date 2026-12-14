@@ -35,7 +35,7 @@ export const InsurerLiaisonDashboard: React.FC<Props> = ({ userRole, currentUser
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="Menunggu Review" value="—" sublabel="Butuh tindak lanjut" iconId="approvals" accent="#F59E0B" />
-          <KpiCard label="Review Terkirim" value="—" sublabel="Token aktif" iconId="insurers" accent="#3B82F6" />
+          <KpiCard label="Review Terkirim" value="—" sublabel="Token aktif" iconId="insurers" accent="#1F8F80" />
           <KpiCard label="Siap Terbit" value="—" sublabel="Disetujui, menunggu polis" iconId="policy" accent="#22C55E" />
           <KpiCard label="Lewat SLA" value="—" sublabel="Perlu eskalasi" iconId="security" accent="#EF4444" />
         </div>

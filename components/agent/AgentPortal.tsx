@@ -4,8 +4,19 @@ import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
 // dan permukaan lama di bawah .ag-app.
 import '../../src/styles/agent-glass.css';
+import '../../src/styles/nav-patterns.css';
+// Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
+import '../../src/styles/agent-terrace.css';
 import { Language } from '../../types';
-import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem } from './ui/shell';
+import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
+import {
+  PushDrawer,
+  SwipeEdgeIndicator,
+  neighbourTab,
+  useNavHistory,
+  useSwipeNavigation,
+  type ShortcutItem,
+} from '../shared/nav';
 import { AgHomeSkeleton, AgIcon } from './ui/kit';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import {
@@ -38,8 +49,11 @@ import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
-import { SectionLabel } from '../shared/cards';
-import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
+import { needsOnboarding } from '../onboardingState';
+import AgentWelcomeTour from './AgentWelcomeTour';
+import { AgentInstallNudge } from './AgentInstallNudge';
+import { recordAsk } from '../../services/agentInstall';
+import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -65,6 +79,13 @@ const TABS: AgDockTab[] = [
 // dari kanan, sebaliknya dari kiri.
 const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'commission', 'wallet', 'profile'];
 
+// #4 Geser antar tab: hanya tab dock tingkat atas. "Buat" sengaja dilewati —
+// itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
+// pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
+// turunan: di sana geser ke kanan berarti kembali (#10).
+const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
+const SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile']);
+
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
 // (agent_request_withdrawal). Lihat AgentVerificationPending.tsx untuk sebabnya.
@@ -75,11 +96,28 @@ const LOCKED_WHILE_PENDING: Record<string, string> = {
 };
 
 // Polis tab: order tracking + quote builder toggle
+/**
+ * Layar yang dibuka dari menu atas tidak punya tab sendiri di dock. Seperti
+ * aplikasi native, indikator dock tetap menunjuk tab induknya supaya mitra
+ * selalu tahu sedang berada di bagian mana (v2.17.1).
+ */
+const DOCK_PARENT: Record<string, string> = {
+  clients: 'home',
+  claims: 'home',
+  renewals: 'home',
+  network: 'home',
+  leaderboard: 'home',
+  endorsements: 'home',
+  wallet: 'commission',
+};
+
 const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
   /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */
   pendingVerification?: boolean;
-}> = ({ agentId, agent, clients, lang, pendingVerification = false }) => {
+  /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */
+  focusOrderId?: string | null;
+}> = ({ agentId, agent, clients, lang, pendingVerification = false, focusOrderId = null }) => {
   const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);
   if (showQuoteBuilder) {
     return (
@@ -94,14 +132,22 @@ const PolicyAndQuotes: React.FC<{
     );
   }
   return (
-    <div className="space-y-4 pb-8">
-      <div className="px-5 pt-5">
-        <SectionLabel action={pendingVerification ? undefined : { label: '+ Buat Penawaran', onClick: () => setShowQuoteBuilder(true) }}>
-          Polis &amp; Penawaran
-        </SectionLabel>
-      </div>
-      <div className="px-5">
-        <AgentOrderStatus agentId={agentId} lang={lang} />
+    <div className="space-y-3 pb-8 pt-4">
+      {/* Judul "Polis & Penawaran" sudah ada di bilah atas; di sini cukup aksinya. */}
+      {!pendingVerification && (
+        <div className="flex justify-end px-4">
+          <button
+            type="button"
+            onClick={() => setShowQuoteBuilder(true)}
+            className="ag-btn ag-btn--primary ag-btn--sm ag-press"
+          >
+            <AgIcon name="plus" size={16} strokeWidth={2.4} />
+            Buat Penawaran
+          </button>
+        </div>
+      )}
+      <div className="px-4">
+        <AgentOrderStatus agentId={agentId} lang={lang} focusOrderId={focusOrderId} />
       </div>
     </div>
   );
@@ -126,6 +172,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
   const seenNotificationIds = useRef<Set<string>>(new Set());
+  // #7 Laci akun push-over (dibuka dari avatar).
+  const [accountOpen, setAccountOpen] = useState(false);
+  // #10 Tumpukan "kembali" untuk geser-kembali di mana saja.
+  const { popBack } = useNavHistory(activeTab);
+  const mainRef = useRef<HTMLElement>(null);
+  const swipeBackRef = useRef<HTMLDivElement>(null);
+  const swipeNextRef = useRef<HTMLDivElement>(null);
 
   const [agentTier, setAgentTier] = useState<string | null>(() => (agent as any)?.tier ?? null);
   const { tiers } = useTierDefinitions();
@@ -243,6 +296,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     }
   };
 
+  // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,
+  // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
+  useEffect(() => claimPortalViewportLock(), []);
+
   useEffect(() => { loadData(); }, [agent?.id]);
 
   // ── Tier freshness (fixes "admin changed my tier but the app still shows
@@ -313,14 +370,21 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
     seenNotificationIds.current = new Set();
     void refreshNotifications();
-    const interval = window.setInterval(() => { void refreshNotifications(); }, 30000);
+    // Background tabs don't poll; returning to the tab catches up at once.
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshNotifications();
+    }, 30000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshNotifications(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
       seenNotificationIds.current = new Set();
     };
   }, [agent?.id]);
 
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const [quoteDeepLink, setQuoteDeepLink] = useState<{
     intent?: 'calculator' | 'quote' | 'buy' | null;
     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
@@ -329,6 +393,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   const handleTabChange = (rawTarget: string) => {
     let tab = rawTarget;
+    if (!rawTarget.startsWith('policy:order:')) setFocusOrderId(null);
     if (rawTarget === 'quotes:calc' || rawTarget === 'quotes:calculator') {
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'calculator', product: null, clientId: null });
@@ -342,6 +407,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       const cid = rawTarget.slice('quotes:client:'.length);
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'quote', clientId: cid || null, product: null });
+    } else if (rawTarget.startsWith('policy:order:')) {
+      // Notifikasi order (mis. e-polis terbit) membuka order itu langsung.
+      tab = 'policy';
+      setFocusOrderId(rawTarget.slice('policy:order:'.length) || null);
+      setQuoteDeepLink({});
     } else if (rawTarget.startsWith('quotes:')) {
       const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
       tab = 'quotes';
@@ -349,6 +419,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     } else {
       setQuoteDeepLink({});
     }
+    // FIX audit 13 Des 2026: notifikasi renewal menautkan 'policies' (tidak ada
+    // case-nya → layar kosong). Petakan alias, dan tujuan tak dikenal → Beranda.
+    if (tab === 'policies') tab = 'policy';
+    if (!SCREEN_ORDER.includes(tab)) tab = 'home';
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
@@ -390,6 +464,79 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     : t('Good night', 'Selamat malam');
   const firstName = (agent?.name ?? 'Mitra').split(' ')[0];
   const openNotifications = () => { setNotificationPopup(null); setShowNotifications(true); };
+  const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
+
+  // #3 + #6 Isi lembar menu yang tumbuh dari dock: semua tujuan, dicari dari
+  // kolom di dasarnya. Nama untuk tujuan dock dibuat berbeda dari label dock
+  // ("Polis & Penawaran", bukan "Polis") — dan tidak ada "Beranda" — supaya
+  // teks dock tetap unik di layar.
+  const dockMenu: AgMenuItem[] = [
+    menu[0],
+    { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },
+    { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'plus',       managedId: 'quotes' },
+    { id: 'commission', label: t('Commission', 'Komisi'),                   icon: 'commission', managedId: 'commission' },
+    ...menu.slice(1, -1),
+    { id: 'profile',    label: t('Profile & account', 'Profil & Akun'),     icon: 'profile',    managedId: 'profile' },
+    menu[menu.length - 1],
+  ];
+
+  // #8 Tahan ikon dock untuk pintasan.
+  const sc = (id: string, label: string, icon: React.ComponentProps<typeof AgIcon>['name'], run: () => void): ShortcutItem => ({
+    id, label, icon: <AgIcon name={icon} size={17} strokeWidth={1.9} />, onSelect: run,
+  });
+  const dockShortcuts: Partial<Record<string, ShortcutItem[]>> = {
+    home: [
+      sc('sc-pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy),
+      sc('sc-notif', t('Notifications', 'Notifikasi'), 'bell', openNotifications),
+      sc('sc-clients', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),
+    ],
+    policy: [
+      sc('sc-claims', t('Claims', 'Klaim'), 'claims', () => handleTabChange('claims')),
+      sc('sc-renewals', t('Renewals', 'Perpanjangan'), 'renewals', () => handleTabChange('renewals')),
+      sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),
+    ],
+    quotes: [
+      sc('sc-car', t('Car quote', 'Penawaran mobil'), 'car', () => handleTabChange('quotes:CAR')),
+      sc('sc-motor', t('Motorcycle quote', 'Penawaran motor'), 'motor', () => handleTabChange('quotes:MOTORCYCLE')),
+      sc('sc-travel', t('Travel quote', 'Penawaran perjalanan'), 'travel', () => handleTabChange('quotes:TRAVEL')),
+      sc('sc-pa', t('Personal accident quote', 'Penawaran kecelakaan diri'), 'health', () => handleTabChange('quotes:PA')),
+    ],
+    commission: [
+      sc('sc-commission', t('Commission', 'Komisi'), 'commission', () => handleTabChange('commission')),
+      sc('sc-withdraw', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')),
+      sc('sc-rank', t('Ranking', 'Peringkat'), 'rank', () => handleTabChange('leaderboard')),
+    ],
+    profile: [
+      sc('sc-account', t('Account menu', 'Menu akun'), 'settings', () => setAccountOpen(true)),
+      sc('sc-network', t('Network', 'Jaringan'), 'network', () => handleTabChange('network')),
+      sc('sc-clients-2', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),
+    ],
+  };
+  const dockLabels: AgDockLabels = {
+    shortcutsTitle: (label) => t(`${label} shortcuts`, `Pintasan ${label}`),
+    allFeatures: t('All features', 'Semua fitur'),
+    close: t('Close', 'Tutup'),
+    search: t('Search features', 'Cari fitur'),
+    searchPlaceholder: t('Search features…', 'Cari fitur…'),
+    empty: t('No feature matches that search.', 'Tidak ada fitur yang cocok.'),
+    hint: t('Tip: hold a dock icon for shortcuts.', 'Tips: tahan ikon dock untuk pintasan.'),
+  };
+
+  // #4 Geser antar tab dock tingkat atas · #10 geser ke kanan di layar turunan
+  // = kembali. Di tab paling kiri, geser ke kanan membuka laci akun (#7).
+  const onSwipeTab = (SWIPE_TABS as readonly string[]).includes(activeTab);
+  const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;
+  const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;
+  useSwipeNavigation(mainRef, {
+    // Screens with inline forms (new quote, bank account / withdrawal amount,
+    // profile edit) never swipe away — matches B2B's SWIPE_EXCLUDE.
+    enabled: !SWIPE_EXCLUDE.has(activeTab) && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,
+    onSwipeLeft: nextTab ? () => handleTabChange(nextTab) : null,
+    onSwipeRight: onSwipeTab
+      ? (prevTab ? () => handleTabChange(prevTab) : () => setAccountOpen(true))
+      : () => handleTabChange(popBack() ?? 'home'),
+    indicators: { left: swipeBackRef, right: swipeNextRef },
+  });
 
   const renderTab = () => {
     const lockedLabel = pendingVerification ? LOCKED_WHILE_PENDING[activeTab] : undefined;
@@ -425,6 +572,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             onNavigate={handleTabChange}
             pendingVerification={pendingVerification}
+            focusOrderId={focusOrderId}
           />
         );
       case 'clients':
@@ -512,22 +660,34 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   return (
     <div
       data-screen={activeTab}
-      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sora"
+      className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
-      {/* Kanopi lengkung premium bergaya OVO — variasi nuansa per layar */}
+      {/* Pita kepala per layar (agent-terrace.css): hutan di Beranda, nada muda di layar lain */}
       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
-        <OnboardingFlow role="AGENT" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
+        <AgentWelcomeTour
+          lang={lang === Language.EN ? 'EN' : 'ID'}
+          agentName={agent?.name}
+          pendingVerification={pendingVerification}
+          onComplete={(target) => {
+            setShowOnboarding(false);
+            // Tur sudah punya langkah pasang: hitung sebagai ajakan pertama,
+            // supaya lembar AgentInstallNudge tidak langsung bertanya lagi.
+            recordAsk();
+            if (target) handleTabChange(target);
+          }}
+        />
       )}
+      {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
+      {agreementOk && !showOnboarding && <AgentInstallNudge userId={agent?.id} lang={lang} />}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
         eyebrow={activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`}
         title={activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName)}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
-        heroStage
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? (
           <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>
@@ -538,11 +698,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         darkMode={darkMode}
         onBellClick={openNotifications}
         onToggleDark={() => setDarkMode(!darkMode)}
-        onAvatarClick={() => handleTabChange('profile')}
+        onAvatarClick={() => setAccountOpen(true)}
+        heroStage={activeTab === 'home'}
+        avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
           theme: t('Toggle theme', 'Ganti tema'),
-          profile: t('Profile', 'Profil'),
+          profile: t('Account menu', 'Menu akun'),
           menu: t('Feature menu', 'Menu fitur'),
         }}
         menu={menu}
@@ -552,7 +714,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {/* Main Content */}
       <main
-        className="relative z-10 pb-36 min-h-screen"
+        ref={mainRef}
+        className="relative z-10 pb-36 min-h-screen nav-push-layer"
         style={{ paddingTop: 'calc(6.35rem + env(safe-area-inset-top, 0px))' }}
       >
         {loading && activeTab === 'home' ? (
@@ -598,10 +761,78 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       <AgDock
         tabs={TABS}
         activeId={activeTab}
+        indicatorId={DOCK_PARENT[activeTab]}
         onSelect={handleTabChange}
         lockedIds={pendingVerification ? Object.keys(LOCKED_WHILE_PENDING) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}
+        shortcuts={dockShortcuts}
+        menu={dockMenu}
+        labels={dockLabels}
       />
+
+      {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}
+      <SwipeEdgeIndicator ref={swipeBackRef} side="left" />
+      <SwipeEdgeIndicator ref={swipeNextRef} side="right" />
+
+      {/* #7 Laci akun push-over — mendorong seluruh app ke kanan. */}
+      <PushDrawer
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        label={t('Account menu', 'Menu akun')}
+        closeLabel={t('Close account menu', 'Tutup menu akun')}
+        className="ag-account-drawer"
+      >
+        <div className="flex items-start gap-3 px-5 pt-6 pb-5">
+          <span className="ag-avatar shrink-0" aria-hidden="true" style={{ width: 52, height: 52, fontSize: '1.25rem' }}>
+            {(agent?.name?.[0] ?? 'M').toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-bold tracking-[-0.02em]">{agent?.name ?? t('Partner', 'Mitra')}</p>
+            <p className="ag-caption mt-0.5 truncate">{agent?.agent_code ?? 'SP-AGT'}</p>
+            {myTierDef && !myTierDef.is_default && (
+              <span className="ag-chip mt-2 inline-flex" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>
+                <span aria-hidden="true">{myTierDef.emoji}</span> {myTierDef.name}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setAccountOpen(false)}
+            aria-label={t('Close', 'Tutup')}
+            className="ag-iconbtn ag-press shrink-0"
+          >
+            <AgIcon name="close" size={17} />
+          </button>
+        </div>
+        <div className="flex-1 space-y-1 px-3">
+          {([
+            ['profile', t('My profile', 'Profil saya'), 'profile', () => handleTabChange('profile')],
+            ['commission', t('Commission & wallet', 'Komisi & dompet'), 'wallet', () => handleTabChange('commission')],
+            ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],
+            ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],
+            ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],
+            ['theme', darkMode ? t('Light mode', 'Mode terang') : t('Dark mode', 'Mode gelap'), darkMode ? 'sun' : 'moon', () => setDarkMode(!darkMode)],
+          ] as const).map(([id, label, icon, run]) => (
+            <button
+              key={id}
+              type="button"
+              className="ag-account-drawer__row"
+              onClick={() => { setAccountOpen(false); run(); }}
+            >
+              <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name={icon} size={18} /></span>
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              <AgIcon name="chevron" size={16} className="opacity-40" />
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 border-t px-3 pt-3 pb-5" style={{ borderColor: 'var(--ag-hairline)' }}>
+          <button type="button" className="ag-account-drawer__row" onClick={() => { setAccountOpen(false); onLogout(); }}>
+            <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name="logout" size={18} /></span>
+            <span className="min-w-0 flex-1 truncate">{t('Log out', 'Keluar')}</span>
+          </button>
+          <p className="ag-caption mt-3 px-3">{t('Swipe left to close.', 'Geser ke kiri untuk menutup.')}</p>
+        </div>
+      </PushDrawer>
 
       {/* Notification drawer */}
       {showNotifications && (
@@ -645,7 +876,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       )}
 
       {/* Floating Pathy assistant */}
-      <PathyChat lang={lang} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
+      {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain. */}
+      <PathyChat lang={lang} hideLauncher={activeTab === 'home'} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
   );
 };

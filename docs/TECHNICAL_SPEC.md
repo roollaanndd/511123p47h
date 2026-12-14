@@ -134,8 +134,8 @@ get_wallet_balance(agent_id)                          -- read balance
 | `verify-otp` | Browser (auth) | Verify SMS OTP |
 | `submit-policy-insurer` | InsuranceReviewPage | Insurer submits review decision |
 | `notify-admin` | Various | Send Telegram/admin notification |
-| `backup-daily` | Cron (00:00 WIB) | DB backup to storage |
-| `generate-daily-renungan` | Cron (06:00 WIB) | Daily devotional content |
+
+Not SurePath: `backup-daily`, `generate-daily-renungan`, `admin-auth`, `push-notify` and `signup-member` run in the same Supabase project but belong to YPPK (repo `roollaanndd/yppkbd`). See `docs/DATABASE_STATE.md`.
 
 ---
 

@@ -193,6 +193,12 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
           }
         }
 
+        // Foto survei berubah → hasil verifikasi AI lama tidak berlaku lagi.
+        // verify-survey-photos dijalankan ulang oleh klien/admin setelahnya.
+        if (rows.some((r) => r.doc_type === 'SURVEY_PHOTO' || r.doc_type === 'VEHICLE_PHOTO')) {
+          delete vd.photo_verification;
+        }
+
         const update: Record<string, unknown> = {
           vehicle_details: vd,
           updated_at: new Date().toISOString(),
@@ -260,7 +266,8 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
         if (!allowed) return json({ error: 'Forbidden' }, 403);
 
         const { data, error } = await db.storage.from(bucket).createSignedUrl(path, SIGNED_URL_TTL);
-        if (error || !data) return json({ error: error?.message ?? 'Gagal menerbitkan signed URL' }, 400);
+        // Pesan storage mentah tidak dikirim ke klien (bisa memuat path/bucket internal).
+        if (error || !data) { const _err = safeError(error ?? new Error('Gagal menerbitkan signed URL')); return json(_err.body, _err.status); }
         return json({ data: { signed_url: data.signedUrl, expires_in: SIGNED_URL_TTL } });
       }
 

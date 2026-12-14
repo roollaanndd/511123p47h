@@ -77,11 +77,11 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
   const isActive = (id: string) => active === id;
   // Home hero is always full-bleed dark video; ensure crisp light nav contrast before scroll
   const overDarkHero = active === 'home' && !scrolled;
-  const navTextMain = overDarkHero ? '#f8fafc' : th.textMain;
+  const navTextMain = overDarkHero ? '#fafafa' : th.textMain;
   const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
-  const navAccent = overDarkHero ? '#4ade80' : th.accent;
+  const navAccent = overDarkHero ? 'var(--sp-logo-leaf)' : th.accent;
   const navBtnBg = overDarkHero ? 'rgba(255,255,255,0.10)' : th.navBtnBg;
-  const navBtnColor = overDarkHero ? '#f8fafc' : th.navBtnColor;
+  const navBtnColor = overDarkHero ? '#fafafa' : th.navBtnColor;
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-14 py-4 transition-all duration-300 ${scrolled ? 'backdrop-blur-md' : ''}`}
@@ -92,7 +92,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
         <img src="/logo.png" alt="SurePath" className="h-7 w-auto object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.32)] transition-transform duration-300 group-hover:scale-105"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         <span className="text-xl font-semibold tracking-tight" style={{ color: navTextMain }}>
-          Sure<span style={{ color: overDarkHero ? '#4ade80' : ACCENT }}>Path</span>
+          Sure<span style={{ color: overDarkHero ? 'var(--sp-logo-leaf)' : ACCENT }}>Path</span>
         </span>
       </a>
 
@@ -129,7 +129,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
         </button>
         <button onClick={onSignIn}
           className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all active:scale-[0.97] hover:opacity-90"
-          style={{ background: overDarkHero ? '#22c55e' : th.textMain, color: overDarkHero ? '#052e16' : (darkMode ? '#0f172a' : '#ffffff') }}>
+          style={{ background: overDarkHero ? 'var(--sp-logo-leaf)' : th.textMain, color: overDarkHero ? '#0a0a0a' : (darkMode ? '#171717' : '#ffffff') }}>
           {t('Masuk', 'Get Started')}
         </button>
         <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"
@@ -156,7 +156,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
             <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
             <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white shadow-sm"
-              style={{ background: '#047857', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
+              style={{ background: '#187038', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
           </div>
           <button onClick={() => { setLang(lang === Language.EN ? Language.ID : Language.EN); localStorage.setItem('SUREPATH_LANG', lang === Language.EN ? 'ID' : 'EN'); }}
             className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold border transition-all"
@@ -242,7 +242,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
   ];
 
   return (
-    <footer style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+    <footer style={{ background: '#171717', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
       <div className="max-w-7xl mx-auto px-6 py-16">
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand column */}

@@ -18,6 +18,7 @@ import {
   type FleetAddOns,
 } from '../../_shared/b2bFleetRating.ts';
 import { safeError } from '../../_shared/errorMap.ts';
+import { assessFleetUnits, describeDeclinedUnits, type FleetProductRules, type FleetUnitForUw } from '../../_shared/fleetUnderwriting.ts';
 import { loadActiveBulkRateConfig } from './b2bSettings.ts';
 import { logB2BActivity } from '../../_shared/b2bActivityLog.ts';
 import {
@@ -25,10 +26,38 @@ import {
   normalizePolicyNumber, reconcileBatchTotal, type PolicyNumberRow, type UnitPolicyAssignment,
 } from '../../_shared/b2bBatchIntegrity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
 const err = (message: string, status = 400): ActionResult => json({ error: message }, status);
+
+// v2.20.0 — produk CAR aktif sebuah asuransi untuk penilaian unit B2B.
+// Kolom uw_rules dibaca terpisah: bila migration 20261213 belum diapply,
+// query gagal dan penilaian dilewati (sama seperti create_policy_order).
+async function loadFleetUwProduct(db: GatewayContext['db'], insurerId: string): Promise<FleetProductRules | null> {
+  const { data, error } = await db.from('sp_insurer_products')
+    .select('vehicle_coverage, uw_rules, max_vehicle_age_years')
+    .eq('insurer_id', insurerId)
+    .eq('product_type', 'CAR')
+    .eq('is_active', true);
+  if (error || !data || data.length === 0) return null;
+  return (data as any[]).find(r => r.vehicle_coverage === 'COMPREHENSIVE') ?? data[0];
+}
+
+function fleetUnitForUw(it: ClientItemInput): FleetUnitForUw {
+  return {
+    rowNo: it.rowNo,
+    vehicleClass: it.vehicleClass,
+    make: it.make ?? null,
+    modelYear: it.modelYear ?? null,
+    otr: it.otr ?? null,
+    financingValue: it.financingValue,
+    commercialBody: it.commercialBody ?? null,
+    vehicleCondition: it.vehicleCondition ?? null,
+    paPassengerSeats: it.addons?.paPassengerSeats ?? 0,
+  };
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
@@ -293,7 +322,11 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
 }
 
 export async function handleB2BBulkAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller } = ctx;
+  const { db, params } = ctx;
+  // v2.28.2: di modul B2B, "admin" berarti staf SurePath. Akun asuransi yang
+  // ditautkan (INSURANCE_ADMIN + app_metadata.insurer_id) tidak boleh membuka
+  // data B2B lintas klien, jadi isAdmin-nya dimatikan di sini.
+  const caller = { ...ctx.caller, isAdmin: isB2BStaff(ctx.caller) };
 
   switch (action) {
     // ── Client: create a batch from reviewed rows ──────────────────────────
@@ -350,6 +383,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // disimpan (ke kolom notes yang sudah ada) sehingga admin melihatnya
       // waktu meng-assign insurer. Status insurer harus aktif.
       let preferredInsurerNote: string | null = null;
+      let preferredInsurerId: string | null = null;
       if (params.preferred_insurer_id) {
         const { data: insurer } = await db
           .from('sp_insurers')
@@ -358,6 +392,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
           .maybeSingle();
         if (insurer && insurer.is_active) {
           preferredInsurerNote = `Pilihan asuransi klien: ${insurer.name}`;
+          preferredInsurerId = insurer.id;
         }
       }
 
@@ -366,6 +401,18 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         const v = validateItem(rawItems[i], i);
         if ('error' in v && !('item' in v)) return err(v.error, 400);
         validated.push((v as { item: ClientItemInput }).item);
+      }
+
+      // v2.20.0 — bila klien memilih asuransi, unit mobil dinilai dengan aturan
+      // underwriting produk asuransi itu (engine yang sama dengan Agent App).
+      // Unit yang ditolak menghentikan batch dengan alasan per baris; klien bisa
+      // menghapus baris itu atau mengosongkan pilihan asuransi.
+      if (preferredInsurerId) {
+        const product = await loadFleetUwProduct(db, preferredInsurerId);
+        const declined = describeDeclinedUnits(assessFleetUnits(product, validated.map(fleetUnitForUw)));
+        if (declined.count > 0) {
+          return json({ error: `${declined.count} unit tidak memenuhi syarat asuransi pilihan. ${declined.message}`, code: 'UW_DECLINED' }, 400);
+        }
       }
 
       // Authoritative recompute — never trust client-supplied money figures.
@@ -899,6 +946,27 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         .eq('id', insurerId)
         .maybeSingle();
       if (!insurer) return err('Insurer not found', 404);
+      // v2.20.0 — nilai unit mobil dengan aturan underwriting asuransi ini.
+      // Tidak memblokir (penugasan bisa mengikuti kesepakatan khusus armada),
+      // tapi jumlah dan alasan unit yang ditolak dikembalikan ke admin dan
+      // dicatat di log aktivitas.
+      const { data: uwItems } = await db.from('sp_b2b_batch_items')
+        .select('row_no, vehicle_class, make, model_year, otr, financing_value, commercial_body, vehicle_condition, addons')
+        .eq('batch_id', batchId);
+      const uwWarning = describeDeclinedUnits(assessFleetUnits(
+        await loadFleetUwProduct(db, insurerId),
+        (uwItems ?? []).map((r: any) => ({
+          rowNo: Number(r.row_no ?? 0),
+          vehicleClass: String(r.vehicle_class ?? ''),
+          make: r.make,
+          modelYear: r.model_year,
+          otr: r.otr,
+          financingValue: r.financing_value,
+          commercialBody: r.commercial_body,
+          vehicleCondition: r.vehicle_condition,
+          paPassengerSeats: Number(r.addons?.paPassengerSeats ?? 0),
+        })),
+      ));
       const { data, error } = await db.from('sp_b2b_batches').update({
         insurer_id: insurerId, insurer_name: insurer.name, updated_at: new Date().toISOString(),
       }).eq('id', batchId).select().maybeSingle();
@@ -935,12 +1003,17 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         actorEmail: caller.email,
         action: 'bulk_insurer_assigned',
         summary: `Admin menugaskan ${insurer.name} menerbitkan polis untuk ${data.batch_number}.`,
-        detail: { insurer_id: insurerId, insurer_name: insurer.name, batch_status: data.status },
+        detail: {
+          insurer_id: insurerId, insurer_name: insurer.name, batch_status: data.status,
+          ...(uwWarning.count > 0 ? { uw_declined_count: uwWarning.count, uw_declined: uwWarning.message } : {}),
+        },
         ip: ctx.reqIp,
         userAgent: ctx.reqUserAgent,
       });
 
-      return ok(data);
+      return ok(uwWarning.count > 0
+        ? { ...data, uw_declined_count: uwWarning.count, uw_declined_message: uwWarning.message }
+        : data);
     }
 
     // ── Insurer (token-authed): batches assigned to them ────────────────────
@@ -1279,7 +1352,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       ].filter(Boolean).join(',');
       const { data: payments, error: pErr } = await db
         .from('sp_payments')
-        .select('id, batch_id, order_id, invoice_url, status, paid_amount, xendit_fee, created_at, paid_at, expired_at')
+        // v2.28.2: xendit_fee adalah biaya internal SurePath, tidak dikirim ke klien.
+        .select('id, batch_id, order_id, invoice_url, status, paid_amount, created_at, paid_at, expired_at')
         .or(orFilter)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })

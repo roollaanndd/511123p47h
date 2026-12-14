@@ -58,10 +58,10 @@ describe('Pillar 1 — Modern Polished White Onboarding + Swipe Left/Right UX', 
   });
 
   it('supports touch swipe left/right, pointer drag swipe, arrow buttons, and keyboard ArrowLeft/ArrowRight', () => {
-    const { container } = render(<OnboardingFlow role="AGENT" lang="ID" onComplete={vi.fn()} />);
+    const { container } = render(<OnboardingFlow role="OPERATOR" lang="ID" onComplete={vi.fn()} />);
 
     // Slide 1 initial state + swipe cue
-    expect(screen.getByText('Kantor asuransi di genggaman')).toBeTruthy();
+    expect(screen.getByText('Pusat kendali operasional')).toBeTruthy();
     expect(screen.getByText('Geser kiri / kanan')).toBeTruthy();
 
     const main = container.querySelector('main') as HTMLElement;
@@ -70,28 +70,28 @@ describe('Pillar 1 — Modern Polished White Onboarding + Swipe Left/Right UX', 
     fireEvent.touchStart(main, { changedTouches: [{ clientX: 280, clientY: 200 }] });
     fireEvent.touchMove(main, { changedTouches: [{ clientX: 160, clientY: 204 }] });
     fireEvent.touchEnd(main, { changedTouches: [{ clientX: 140, clientY: 204 }] });
-    expect(screen.getByText('Buat penawaran dalam hitungan detik')).toBeTruthy();
+    expect(screen.getByText('Review cepat, keputusan tepat')).toBeTruthy();
 
     // 2. Pointer/mouse drag left -> advances to Slide 3
     fireEvent.pointerDown(main, { button: 0, pointerType: 'mouse', clientX: 300, clientY: 180 });
     fireEvent.pointerMove(main, { pointerType: 'mouse', clientX: 200, clientY: 182 });
     fireEvent.pointerUp(main, { pointerType: 'mouse', clientX: 180, clientY: 182 });
-    expect(screen.getByText('Komisi transparan, cair cepat')).toBeTruthy();
+    expect(screen.getByText('Pencairan dana yang aman')).toBeTruthy();
 
     // 3. Touch swipe right -> returns to Slide 2
     fireEvent.touchStart(main, { changedTouches: [{ clientX: 120, clientY: 200 }] });
     fireEvent.touchEnd(main, { changedTouches: [{ clientX: 240, clientY: 202 }] });
-    expect(screen.getByText('Buat penawaran dalam hitungan detik')).toBeTruthy();
+    expect(screen.getByText('Review cepat, keputusan tepat')).toBeTruthy();
 
     // 4. Keyboard ArrowRight / ArrowLeft
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByText('Komisi transparan, cair cepat')).toBeTruthy();
+    expect(screen.getByText('Pencairan dana yang aman')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByText('Buat penawaran dalam hitungan detik')).toBeTruthy();
+    expect(screen.getByText('Review cepat, keputusan tepat')).toBeTruthy();
 
     // 5. Scene Prev button returns to Slide 1
     fireEvent.click(screen.getByRole('button', { name: 'Slide sebelumnya' }));
-    expect(screen.getByText('Kantor asuransi di genggaman')).toBeTruthy();
+    expect(screen.getByText('Pusat kendali operasional')).toBeTruthy();
   });
 });
 
