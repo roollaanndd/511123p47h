@@ -228,6 +228,32 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
+      {(savedDraftProduct || pendingCommissionCount > 0) && (
+        <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
+          <div className="px-4">
+            <AgGlass strong className="overflow-hidden">
+              {savedDraftProduct && (
+                <AgRow
+                  icon="quote"
+                  title={t('Continue your saved quote', 'Lanjutkan draf penawaran')}
+                  subtitle={t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}
+                  onClick={() => onNavigate('quotes')}
+                />
+              )}
+              {pendingCommissionCount > 0 && (
+                <AgRow
+                  icon="commission"
+                  title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
+                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
+                  onClick={() => onNavigate('commission')}
+                />
+              )}
+            </AgGlass>
+          </div>
+        </AgSection>
+      )}
+
       {/* ── Jual sekarang: rel produk ─────────────────────────────────────── */}
       <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={3}>
         <div className="flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity', scrollPaddingInline: '1rem' }}>
@@ -256,32 +282,6 @@ const AgentHome: React.FC<Props> = ({
           ))}
         </div>
       </AgSection>
-
-      {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
-      {(savedDraftProduct || pendingCommissionCount > 0) && (
-        <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
-          <div className="px-4">
-            <AgGlass strong className="overflow-hidden">
-              {savedDraftProduct && (
-                <AgRow
-                  icon="quote"
-                  title={t('Continue your saved quote', 'Lanjutkan draf penawaran')}
-                  subtitle={t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}
-                  onClick={() => onNavigate('quotes')}
-                />
-              )}
-              {pendingCommissionCount > 0 && (
-                <AgRow
-                  icon="commission"
-                  title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
-                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
-                  onClick={() => onNavigate('commission')}
-                />
-              )}
-            </AgGlass>
-          </div>
-        </AgSection>
-      )}
 
       {/* ── Pasang Apps Mitra (hanya ponsel, hilang setelah terpasang) ───── */}
       <AgentInstallCard userId={agentId} lang={lang} />
@@ -327,7 +327,7 @@ const AgentHome: React.FC<Props> = ({
       <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
         <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
           <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
-          <li>2. {t('Your client pays through Xendit.', 'Klien membayar lewat Xendit.')}</li>
+          <li>2. {t('Your client pays through DOKU.', 'Klien membayar lewat DOKU.')}</li>
           <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
           <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
         </ol>
