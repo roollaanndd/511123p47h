@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, Menu, X, Globe, Lock, Mail, Building2 } from 'lucide-react';
+import { ChevronRight, Menu, X, Globe, Mail, Building2 } from 'lucide-react';
 import { Language } from '../../../types';
 import { SurePathLogo } from '../../../components/Navbar';
 import {
@@ -76,7 +76,8 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
   const go = (path: string) => { setMenuOpen(false); navigate(path); };
   const isActive = (id: string) => active === id;
   // Home hero is always full-bleed dark video; ensure crisp light nav contrast before scroll
-  const overDarkHero = active === 'home' && !scrolled;
+  // Home hero is now light editorial (no dark video), so the nav never sits on a dark hero.
+  const overDarkHero = false;
   const navTextMain = overDarkHero ? '#fafafa' : th.textMain;
   const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
   const navAccent = overDarkHero ? 'var(--sp-logo-leaf)' : th.accent;
@@ -122,11 +123,6 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
           style={{ background: navBtnBg, color: navBtnColor }}>
           <Building2 size={12} /> {t('Portal B2B', 'B2B Portal')}
         </button>
-        <button onClick={() => go('/admin')}
-          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
-          style={{ background: navBtnBg, color: navBtnColor }}>
-          <Lock size={12} /> Admin
-        </button>
         <button onClick={onSignIn}
           className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold transition-[opacity,transform] active:scale-[0.98] hover:opacity-90"
           style={{ background: overDarkHero ? 'var(--sp-logo-leaf)' : th.textMain, color: overDarkHero ? '#0a0a0a' : (darkMode ? '#171717' : '#ffffff') }}>
@@ -153,8 +149,6 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
           <div className="flex gap-2 mt-2">
             <button onClick={() => go('/b2bapps')} className="flex-1 py-2.5 rounded-xl text-xs font-semibold border"
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>B2B</button>
-            <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-semibold border"
-              style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
             <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white shadow-sm"
               style={{ background: '#187038', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
           </div>
@@ -261,7 +255,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               </span>
             </div>
             <p className="text-sm leading-relaxed max-w-xs" style={{ color: 'rgba(255,255,255,0.85)' }}>
-              {t('Platform asuransi digital yang transparan, manusiawi, dan beneran berpihak ke kamu.', 'A transparent, human-centered digital insurance platform built around your real needs.')}
+              {t('Platform asuransi digital yang transparan dan berpihak pada kebutuhan Anda.', 'A transparent, human-centered digital insurance platform built around your real needs.')}
             </p>
             <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>Your Path to Protection</p>
 
@@ -357,11 +351,6 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               className="flex items-center gap-1 text-2xs transition-colors hover:text-white"
               style={{ color: 'rgba(255,255,255,0.65)' }}>
               <Building2 size={9} /> B2B
-            </button>
-            <button onClick={() => navigate('/admin')} aria-label="Admin"
-              className="flex items-center gap-1 text-2xs transition-colors hover:text-white"
-              style={{ color: 'rgba(255,255,255,0.65)' }}>
-              <Lock size={9} /> Admin
             </button>
           </div>
         </div>
