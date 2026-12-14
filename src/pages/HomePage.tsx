@@ -8,8 +8,8 @@ import SiteLayout from './site/SiteLayout';
 import { trackEvent } from '../analytics';
 import PremiumCalcWidget from './site/PremiumCalcWidget';
 import {
-  SitePageProps, useT, useSiteTheme, Reveal, 
-  PRODUCTS, SectionLabel, useWebsiteConfig,
+  SitePageProps, useT, useSiteTheme, Reveal,
+  HeroVideo, PRODUCTS, SectionLabel, useWebsiteConfig,
 } from './site/siteKit';
 
 const HomePage: React.FC<SitePageProps> = (props) => {
@@ -43,30 +43,51 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   ];
 
   return (
-    <SiteLayout {...props} active="home">
+    <SiteLayout {...props} active="home" bgVideo="/promo.mp4">
 
-      {/* ═══════════════ HERO — light editorial: copy + live calculator ═══════════════ */}
-      <section className="relative overflow-hidden pt-28 md:pt-32 pb-16 md:pb-24 px-6" style={{ background: videoBg2 }}>
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <div className="lg:col-span-6 lg:pt-6">
-            <SectionLabel darkMode={props.darkMode}>{t('Asuransi digital berizin OJK', 'OJK-licensed digital insurance')}</SectionLabel>
+      {/* ═══════════════ HERO — full-bleed background video + live calculator ═══════════════ */}
+      <section className="relative min-h-[100dvh] flex items-center overflow-hidden pt-28 md:pt-32 pb-16 md:pb-24 px-6"
+        style={{ background: 'linear-gradient(135deg, hsl(130 60% 4%) 0%, hsl(0 0% 5%) 50%, hsl(140 28% 7%) 100%)' }}>
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <HeroVideo desktopPosition="78% center" />
+        </div>
+        {/* Desktop left scrim + top/bottom legibility gradient over the video */}
+        <div className="absolute inset-0 pointer-events-none hidden lg:block"
+          style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.74) 0%, rgba(0,0,0,0.52) 45%, rgba(0,0,0,0.28) 100%)', zIndex: 1 }} />
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.22) 25%, rgba(0,0,0,0.34) 65%, rgba(0,0,0,0.68) 100%)', zIndex: 1 }} />
+
+        <div className="relative max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" style={{ zIndex: 2 }}>
+          <div className="lg:col-span-6">
+            <span className="inline-block text-2xs font-black uppercase tracking-[0.26em] px-3 py-1.5 rounded-full mb-5"
+              style={{ background: 'rgba(125,184,67,0.16)', border: '1px solid rgba(125,184,67,0.38)', color: 'var(--sp-logo-leaf)' }}>
+              {t('Asuransi digital berizin OJK', 'OJK-licensed digital insurance')}
+            </span>
             <h1 className="font-bold leading-[1.05] tracking-[-0.03em] mb-5 opacity-0 animate-fade-up"
-              style={{ fontSize: 'clamp(2.25rem,5.5vw,4rem)', color: textMain, animationDelay: '0.1s' }}>
+              style={{ fontSize: 'clamp(2.25rem,5.5vw,4rem)', color: 'hsl(0 0% 96%)', animationDelay: '0.1s' }}>
               {heroHeadline.split('\n')[0]}
-              {heroHeadline.includes('\n') && <><br /><span style={{ color: accent }}>{heroHeadline.split('\n').slice(1).join('\n')}</span></>}
+              {heroHeadline.includes('\n') && (
+                <>
+                  <br />
+                  <span style={{ color: 'var(--sp-logo-leaf)', textShadow: '0 2px 18px rgba(0,0,0,0.35)' }}>
+                    {heroHeadline.split('\n').slice(1).join('\n')}
+                  </span>
+                </>
+              )}
             </h1>
-            <p className="mb-8 max-w-lg opacity-0 animate-fade-up" style={{ fontSize: 'clamp(1rem,1.6vw,1.1875rem)', color: textMuted, lineHeight: 1.7, animationDelay: '0.25s' }}>
+            <p className="mb-8 max-w-lg opacity-0 animate-fade-up"
+              style={{ fontSize: 'clamp(1rem,1.6vw,1.1875rem)', color: 'rgba(255,255,255,0.84)', lineHeight: 1.7, textShadow: '0 1px 3px rgba(0,0,0,0.55)', animationDelay: '0.25s' }}>
               {heroConfig?.subtitle || t('Bandingkan penawaran dari perusahaan asuransi berizin OJK, hitung premi tanpa daftar, dan beli dengan pendampingan agen. Semua biaya ditampilkan di muka.', 'Compare offers from OJK-licensed insurers, calculate a premium without signing up, and buy with an agent beside you. Every cost is shown upfront.')}
             </p>
             <div className="flex flex-wrap gap-3 mb-8 opacity-0 animate-fade-up" style={{ animationDelay: '0.4s' }}>
               <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }}
-                className="px-7 py-3.5 text-sm font-semibold text-white cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.98] hover:brightness-110"
-                style={{ background: accent, borderRadius: 12 }}>
+                className="px-7 py-3.5 text-sm font-semibold cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.98] hover:brightness-105"
+                style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: 12 }}>
                 {heroCta}
               </button>
               <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }}
-                className="px-7 py-3.5 text-sm font-semibold cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98]"
-                style={{ background: cardBg, border: `1px solid ${cardBorder}`, color: textMain, borderRadius: 12 }}>
+                className="px-7 py-3.5 text-sm font-semibold text-white cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98] hover:bg-white/15"
+                style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.28)', borderRadius: 12 }}>
                 {heroCtaSec}
               </button>
             </div>
@@ -77,11 +98,11 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                 { href: '/b2bapps', Icon: BarChart2, title: t('Untuk Perusahaan', 'For companies'), sub: t('Kelola armada', 'Manage fleets') },
               ].map(a => (
                 <a key={a.href} href={a.href} onClick={e => { e.preventDefault(); navigate(a.href); }}
-                  className="rounded-xl p-3.5 transition-colors hover:brightness-[0.98]"
-                  style={{ background: cardBg, border: `1px solid ${cardBorder}`, textDecoration: 'none' }}>
-                  <a.Icon size={16} style={{ color: accent, marginBottom: 6 }} />
-                  <p className="text-xs font-bold" style={{ color: textMain }}>{a.title}</p>
-                  <p className="text-2xs mt-0.5" style={{ color: textMuted }}>{a.sub}</p>
+                  className="rounded-xl p-3.5 transition-colors hover:bg-black/65"
+                  style={{ background: 'rgba(10,20,14,0.56)', border: '1px solid rgba(255,255,255,0.18)', backdropFilter: 'blur(12px)', textDecoration: 'none' }}>
+                  <a.Icon size={16} style={{ color: 'var(--sp-logo-leaf)', marginBottom: 6 }} />
+                  <p className="text-xs font-bold text-white">{a.title}</p>
+                  <p className="text-2xs mt-0.5" style={{ color: 'rgba(255,255,255,0.74)' }}>{a.sub}</p>
                 </a>
               ))}
             </div>
