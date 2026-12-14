@@ -15,7 +15,7 @@ export const B2B_SECTIONS = [
   'dashboard', 'fleet',
   'new-quote', 'new-unit', 'new-single', 'new-bulk',
   'submissions', 'batches', 'quotes', 'workshops',
-  'payments', 'audit', 'analytics', 'documents', 'profile',
+  'payments', 'audit', 'analytics', 'documents', 'faq', 'profile',
 ] as const;
 
 export type B2BSection = typeof B2B_SECTIONS[number];

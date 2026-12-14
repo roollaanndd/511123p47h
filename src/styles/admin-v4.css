@@ -13,84 +13,99 @@
   --adm4-ink: #161616;
   --adm4-ink-2: #4A4A4A;
   --adm4-ink-3: #737373;
-  --adm4-line: #EAEAEA;
-  --adm4-line-2: #F2F2F2;
-  --adm4-canvas: #FAFAFA;
-  --adm4-card: #FFFFFF;
+  --adm4-line: rgba(20, 40, 28, 0.08);
+  --adm4-line-2: rgba(20, 40, 28, 0.05);
+  --adm4-canvas: #F5F7F5;
+  --adm4-card: rgba(255, 255, 255, 0.84);
+  --adm4-glass: rgba(255, 255, 255, 0.78);
+  --adm4-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
   --adm4-forest: #187038;
   --adm4-forest-ink: #11552A;
-  --adm4-tint: #EEF6EA;
+  --adm4-tint: rgba(24, 112, 56, 0.09);
   --adm4-leaf: #8DC63F;
-  --adm4-shadow: 0 1px 2px rgba(16, 24, 16, 0.04), 0 1px 1px rgba(16, 24, 16, 0.02);
-  --adm4-shadow-hover: 0 1px 2px rgba(16, 24, 16, 0.05), 0 8px 24px -12px rgba(16, 24, 16, 0.18);
+  --adm4-shadow: var(--adm4-glass-highlight), 0 1px 2px rgba(16, 24, 16, 0.04), 0 8px 24px -16px rgba(16, 24, 16, 0.12);
+  --adm4-shadow-hover: var(--adm4-glass-highlight), 0 2px 6px rgba(16, 24, 16, 0.06), 0 14px 30px -16px rgba(24, 112, 56, 0.16);
 
   /* token ds-* yang dipakai seluruh view admin */
   --ds-bg: var(--adm4-canvas);
-  --ds-card: var(--adm4-card);
-  --ds-card2: #F5F5F5;
-  --ds-border: var(--adm4-line);
+  --ds-card: #FFFFFF;
+  --ds-card2: #F4F6F4;
+  --ds-border: #E5EAE6;
   --ds-ink: var(--adm4-ink);
   --ds-ink2: var(--adm4-ink-2);
   --ds-ink3: var(--adm4-ink-3);
   --ds-green: var(--adm4-forest);
-  --ds-green-tint: var(--adm4-tint);
+  --ds-green-tint: #EEF6EA;
   --ds-admin-forest: var(--adm4-forest);
-  --ds-admin-hero: var(--adm4-card);
+  --ds-admin-hero: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 249, 244, 0.86) 100%);
   --ds-admin-lime: var(--adm4-forest);
-  --ds-admin-lime-tint: var(--adm4-tint);
+  --ds-admin-lime-tint: #EEF6EA;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Shell ─────────────────────────────────────────────────────────────── */
+/* ── Shell (Frosted Glossy Glass) ──────────────────────────────────────── */
 :root:not(.dark) .adm4 > aside.adm4-sidebar,
 :root:not(.dark) .adm4 .fixed > aside.adm4-sidebar {
-  background: #FFFFFF !important;
+  background: var(--adm4-glass) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
   border-right: 1px solid var(--adm4-line) !important;
-  box-shadow: none !important;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.7), 6px 0 24px -18px rgba(16, 24, 16, 0.14) !important;
 }
-.adm4 .adm4-brand { padding: 2px 4px 18px; }
+.adm4 .adm4-brand { padding: 2px 4px 16px; }
 .adm4 .adm4-logo {
   width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
-  background: #FFFFFF; border: 1px solid var(--adm4-line);
+  background: rgba(255, 255, 255, 0.92); border: 1px solid var(--adm4-line);
+  box-shadow: var(--adm4-glass-highlight), 0 2px 8px -4px rgba(16, 24, 16, 0.12);
   transition: border-color .15s ease, transform .15s ease;
 }
-.adm4 .adm4-logo:hover { border-color: #D4D4D4; }
-.adm4 .adm4-logo:active { transform: scale(.96); }
+.adm4 .adm4-logo:hover { border-color: rgba(24, 112, 56, 0.28); }
+.adm4 .adm4-logo:active { transform: scale(.95); }
 
 .adm4 .adm4-group-label {
   padding: 0 10px; margin-bottom: 4px;
-  font-size: 12px; font-weight: 500; color: #8A8A8A; letter-spacing: 0;
+  font-size: 11.5px; font-weight: 600; color: #737373; letter-spacing: 0.01em;
 }
+.adm4 .adm4-group-toggle {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 10px; margin-bottom: 3px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 600; color: #6B726E;
+  transition: background-color .14s ease, color .14s ease, transform .12s ease;
+}
+.adm4 .adm4-group-toggle:hover { background: rgba(24, 112, 56, 0.06); color: var(--adm4-forest-ink); }
+.adm4 .adm4-group-toggle:active { transform: scale(0.985); }
 
 .adm4 .adm4-nav {
   position: relative; width: 100%;
   display: flex; align-items: center; gap: 10px;
-  height: 36px; padding: 0 10px; border-radius: 8px;
+  height: 36px; padding: 0 10px; border-radius: 10px;
   font-size: 13.5px; font-weight: 500; color: #3F3F3F; text-align: left;
-  transition: background-color .12s ease, color .12s ease;
+  transition: background-color .14s ease, color .14s ease, transform .12s ease;
 }
-.adm4 .adm4-nav svg { color: #8A8A8A; transition: color .12s ease; }
-.adm4 .adm4-nav:hover { background: #F5F5F5; color: var(--adm4-ink); }
-.adm4 .adm4-nav:hover svg { color: #525252; }
+.adm4 .adm4-nav:active { transform: scale(0.98); }
+.adm4 .adm4-nav svg { color: #7D8580; transition: color .14s ease; }
+.adm4 .adm4-nav:hover { background: rgba(24, 112, 56, 0.06); color: var(--adm4-ink); }
+.adm4 .adm4-nav:hover svg { color: var(--adm4-forest); }
 .adm4 .adm4-nav.is-active { color: var(--adm4-forest-ink); font-weight: 600; }
 .adm4 .adm4-nav.is-active svg { color: var(--adm4-forest); }
 .adm4 .adm4-nav.is-active:hover { background: transparent; }
 .adm4 .adm4-nav.is-rail { justify-content: center; padding: 0; height: 40px; }
 .adm4 .adm4-nav-pill {
-  position: absolute; inset: 0; border-radius: 8px;
-  background: var(--adm4-tint);
-  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.10);
+  position: absolute; inset: 0; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(24, 112, 56, 0.12) 0%, rgba(141, 198, 63, 0.14) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1px rgba(24, 112, 56, 0.16);
 }
 .adm4 .adm4-nav:focus-visible { outline: 2px solid var(--adm4-forest); outline-offset: 1px; }
 .adm4 .adm4-count {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
-  background: #F1F1F1; color: #3F3F3F;
+  background: rgba(20, 40, 28, 0.06); color: #3F3F3F;
 }
-.adm4 .adm4-nav.is-active .adm4-count { background: #FFFFFF; color: var(--adm4-forest-ink); }
+.adm4 .adm4-nav.is-active .adm4-count { background: #FFFFFF; color: var(--adm4-forest-ink); box-shadow: 0 1px 3px rgba(16, 24, 16, 0.08); }
 .adm4 .adm4-dot {
   position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border-radius: 999px;
   background: #D97706; box-shadow: 0 0 0 2px #FFFFFF;
@@ -102,52 +117,59 @@
 .adm4 .adm4-avatar {
   width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 600; color: var(--adm4-forest-ink); background: var(--adm4-tint);
+  font-size: 13px; font-weight: 600; color: var(--adm4-forest-ink); background: #E7F3EA;
+  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.16);
 }
 
 .adm4 .adm4-icon-btn {
-  width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  color: #6B6B6B; background: transparent;
-  transition: background-color .12s ease, color .12s ease, transform .12s ease;
+  color: #5C645F; background: transparent;
+  transition: background-color .14s ease, color .14s ease, transform .12s ease;
 }
-.adm4 .adm4-icon-btn:hover { background: #F2F2F2; color: var(--adm4-ink); }
-.adm4 .adm4-icon-btn:active { transform: scale(.94); }
+.adm4 .adm4-icon-btn:hover { background: rgba(24, 112, 56, 0.07); color: var(--adm4-ink); }
+.adm4 .adm4-icon-btn:active { transform: scale(.93); }
 .adm4 .adm4-logout:hover { background: #FDEDED; color: #B42318; }
 
 :root:not(.dark) .adm4 .adm4-header {
   height: calc(60px + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
-  background: rgba(255, 255, 255, 0.92) !important;
-  -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+  background: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--adm4-line) !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.65), 0 6px 20px -16px rgba(16, 24, 16, 0.14) !important;
 }
 .adm4 .adm4-search {
   display: flex; align-items: center; gap: 8px;
   flex: 1 1 auto; min-width: 0; max-width: 380px; height: 36px; padding: 0 10px 0 12px;
-  border-radius: 8px; border: 1px solid var(--adm4-line); background: #FAFAFA;
-  font-size: 13.5px; color: #8A8A8A; text-align: left;
-  transition: border-color .12s ease, background-color .12s ease;
+  border-radius: 10px; border: 1px solid var(--adm4-line); background: rgba(255, 255, 255, 0.72);
+  font-size: 13.5px; color: #7A827D; text-align: left;
+  transition: border-color .14s ease, background-color .14s ease, transform .12s ease;
 }
-.adm4 .adm4-search:hover { border-color: #D9D9D9; background: #FFFFFF; }
+.adm4 .adm4-search:hover { border-color: rgba(24, 112, 56, 0.25); background: #FFFFFF; }
+.adm4 .adm4-search:active { transform: scale(0.99); }
 .adm4 .adm4-kbd {
   align-items: center; height: 20px; padding: 0 6px; border-radius: 5px;
-  border: 1px solid var(--adm4-line); background: #FFFFFF;
-  font-size: 11px; font-weight: 500; color: #8A8A8A; letter-spacing: 0;
+  border: 1px solid var(--adm4-line); background: rgba(255, 255, 255, 0.9);
+  font-size: 11px; font-weight: 500; color: #7A827D; letter-spacing: 0;
 }
 .adm4 .adm4-ghost-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
-  border-radius: 8px; font-size: 12.5px; font-weight: 500; color: #6B6B6B; white-space: nowrap;
-  transition: background-color .12s ease, color .12s ease;
+  border-radius: 9px; font-size: 12.5px; font-weight: 500; color: #5C645F; white-space: nowrap;
+  transition: background-color .14s ease, color .14s ease, transform .12s ease;
 }
-.adm4 .adm4-ghost-btn:hover { background: #F2F2F2; color: var(--adm4-ink); }
+.adm4 .adm4-ghost-btn:hover { background: rgba(24, 112, 56, 0.07); color: var(--adm4-ink); }
+.adm4 .adm4-ghost-btn:active { transform: scale(0.96); }
 
-:root:not(.dark) .adm4 .adm4-content { background: var(--adm4-canvas); }
+:root:not(.dark) .adm4 .adm4-content {
+  background:
+    radial-gradient(48% 36% at 8% 0%, rgba(24, 112, 56, 0.045), transparent 72%),
+    radial-gradient(40% 34% at 96% 100%, rgba(141, 198, 63, 0.045), transparent 70%),
+    var(--adm4-canvas);
+}
 
 /* ── Tipografi di seluruh area kerja admin ─────────────────────────────── */
-/* Label kecil ALL-CAPS berjarak lebar + font-black adalah sumber utama kesan
-   "murahan". Di admin semua jadi kalimat biasa, bobot sedang. */
 :root:not(.dark) .adm4 main .uppercase:not(.adm4-keep-caps),
 :root:not(.dark) .adm4 .fixed .uppercase:not(.adm4-keep-caps) {
   text-transform: none !important;
@@ -158,36 +180,41 @@
 :root:not(.dark) .adm4 main .text-2xs { font-size: 12px; line-height: 1.45; }
 :root:not(.dark) .adm4 main :where(h1, h2, h3) { letter-spacing: -0.015em; }
 
-/* ── Permukaan: kartu, panel, chip ─────────────────────────────────────── */
+/* ── Permukaan: kartu kaca buram mengilap (Frosted Glossy Glass) ────────── */
 :root:not(.dark) .adm4 main :where(.rounded-2xl, .rounded-3xl, .rounded-\[28px\], .rounded-\[24px\], .adm-concentric-card, .adm-concentric-shell):where(.bg-ds-card, .bg-white, [class*="bg-white/"]) {
+  background-color: var(--adm4-card) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
   border-color: var(--adm4-line) !important;
   box-shadow: var(--adm4-shadow) !important;
 }
-:root:not(.dark) .adm4 main :where(.rounded-3xl, [class*="rounded-[1.5"], [class*="rounded-[1.75"], [class*="rounded-[2"], [class*="rounded-[3"], .rounded-\[28px\], .rounded-\[24px\]) { border-radius: 14px !important; }
-:root:not(.dark) .adm4 main :where(.rounded-2xl) { border-radius: 12px; }
-:root:not(.dark) .adm4 main .cursor-pointer.bg-ds-card2:hover { border-color: #D6D6D6 !important; box-shadow: var(--adm4-shadow-hover) !important; }
+:root:not(.dark) .adm4 main :where(.rounded-3xl, [class*="rounded-[1.5"], [class*="rounded-[1.75"], [class*="rounded-[2"], [class*="rounded-[3"], .rounded-\[28px\], .rounded-\[24px\]) { border-radius: 18px !important; }
+:root:not(.dark) .adm4 main :where(.rounded-2xl) { border-radius: 14px; }
+:root:not(.dark) .adm4 main .cursor-pointer.bg-ds-card2:hover { border-color: rgba(24, 112, 56, 0.22) !important; box-shadow: var(--adm4-shadow-hover) !important; }
 :root:not(.dark) .adm4 main :where(button, a).adm-ripple:hover,
 :root:not(.dark) .adm4 main :where(button, a)[class*="hover:-translate-y"]:hover {
-  transform: none !important;
+  transform: translateY(-1px) !important;
   box-shadow: var(--adm4-shadow-hover) !important;
-  border-color: #DCDCDC !important;
+  border-color: rgba(24, 112, 56, 0.24) !important;
 }
-/* Kartu/baris abu besar → kartu putih bergaris (abu tetap untuk chip & input). */
+/* Kartu/baris abu besar → kartu kaca buram bergaris (abu tetap untuk chip & input). */
 :root:not(.dark) .adm4 main :where(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"], [class*="rounded-[3"]).bg-ds-card2:where(.p-3, .p-4, .p-5, .p-6, [class*="px-4"], [class*="px-5"]):not(input):not(select):not(textarea) {
-  background-color: #FFFFFF !important;
+  background-color: var(--adm4-card) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
   border: 1px solid var(--adm4-line) !important;
   box-shadow: var(--adm4-shadow);
 }
-/* Kotak ikon berwarna-warni di kartu → kotak netral, ikon hijau hutan. */
+/* Kotak ikon berwarna-warni di kartu → kotak kaca netral, ikon hijau hutan. */
 :root:not(.dark) .adm4 main :where(.bg-ds-green-tint, .bg-ds-amber-lt, .bg-ds-blue-lt, .bg-ds-purple-lt, .bg-lime-50, .bg-rose-50, .bg-emerald-50, .bg-amber-50, .bg-blue-50, .bg-violet-50, .bg-sky-50):where(.w-8, .w-9, .w-10, .w-11, .w-12) {
-  background: #F4F6F3 !important;
+  background: rgba(24, 112, 56, 0.08) !important;
   color: var(--adm4-forest) !important;
-  box-shadow: inset 0 0 0 1px #E8ECE6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(24, 112, 56, 0.14);
 }
 
 /* Ripple klik tetap ada tapi lebih lembut. */
-.adm4 .adm-ripple-ink, .adm4 .sp-ripple { opacity: .18 !important; }
+.adm4 .adm-ripple-ink, .adm4 .sp-ripple { opacity: .20 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .adm4 .adm4-nav, .adm4 .adm4-icon-btn, .adm4 .adm4-search { transition: none; }
+  .adm4 .adm4-nav, .adm4 .adm4-icon-btn, .adm4 .adm4-search, .adm4 .adm4-group-toggle { transition: none; }
 }

@@ -18,6 +18,7 @@ import InsurerAIPanel from '../shared/InsurerAIPanel';
 import InsurerBulkBatches from './InsurerBulkBatches';
 import InsurerB2BRequests from './InsurerB2BRequests';
 import ModuleIcon from '../shared/ModuleIcon';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
   authToken: string;
@@ -262,6 +263,43 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         eyebrow="Underwriting & Penerbitan"
         title="Pengajuan Polis"
         description="Review, putuskan, dan terbitkan polis dari penempatan SurePath."
+        actions={
+          viewMode === 'individual' ? (
+            <PolicyReportExportMenu
+              getSpec={() => ({
+                filenameBase: 'SurePath-Daftar-Polis-Insurer',
+                title: `Daftar Polis — ${insurerName || 'Insurer'}`,
+                subtitle: `Filter: ${activeStatus} · ${filtered.length} data`,
+                sheetName: 'Daftar Polis',
+                summary: [
+                  { label: 'Filter Aktif', value: activeStatus },
+                  { label: 'Jumlah Polis', value: String(filtered.length) },
+                  {
+                    label: 'Total Premi',
+                    value: fmtIdr(filtered.reduce((s, o) => s + (o.total_premium ?? 0), 0)),
+                  },
+                ],
+                columns: [
+                  { header: 'No. Order', width: 18, value: (o: InsurerOrder) => o.order_number ?? o.id.slice(0, 8) },
+                  { header: 'No. Polis', width: 18, value: (o: InsurerOrder) => o.policy_number ?? '-' },
+                  { header: 'Nasabah', width: 22, value: (o: InsurerOrder) => o.client_name ?? '-' },
+                  { header: 'Produk', width: 22, value: (o: InsurerOrder) => o.product_name ?? '-' },
+                  { header: 'Jaminan', width: 14, value: (o: InsurerOrder) => o.coverage_type ?? '-' },
+                  { header: 'Premi (IDR)', width: 18, align: 'right', value: (o: InsurerOrder) => o.total_premium ?? 0 },
+                  { header: 'Status', width: 14, value: (o: InsurerOrder) => o.status },
+                  { header: 'Keputusan', width: 14, value: (o: InsurerOrder) => o.insurer_decision ?? '-' },
+                  { header: 'Tanggal', width: 14, value: (o: InsurerOrder) => new Date(o.created_at).toLocaleDateString('id-ID') },
+                ],
+                rows: filtered,
+              })}
+              label="Laporan"
+              variant="compact"
+              disabled={filtered.length === 0}
+              onExported={(fmt) => toast.success(`Laporan polis ${fmt.toUpperCase()} berhasil diunduh`)}
+              onError={() => toast.error('Gagal mengekspor laporan polis')}
+            />
+          ) : undefined
+        }
       />
 
       {/* Individual / Batch B2B / Corporate B2B toggle */}
@@ -413,7 +451,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     />
                   </div>
                   <div>
-                    <label className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED} block mb-2`}>File PDF Polis (maks 10MB)</label>
+                    <label className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED} block mb-2`}>File PDF Polis (maks 15MB)</label>
                     <input
                       type="file"
                       accept="application/pdf"
@@ -427,7 +465,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   <button
                     onClick={handlePolicyUpload}
                     disabled={submitting || !file || !policyNumber.trim()}
-                    className="w-full py-3 rounded-xl text-sm font-bold bg-emerald-500 text-white active:scale-95 transition-transform disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="adm-ripple adm-press w-full py-3 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {submitting ? <><div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> Mengupload…</> : <><Upload size={14} /> Upload & Terbitkan Polis</>}
                   </button>
@@ -573,8 +611,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {/* Dokumen pelengkap: STNK, foto survey, laporan audit (audit 28 Okt 2026) */}
                   <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Pelengkap Pengajuan" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     {orderDocsLoading ? (
-                      <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
-                        Memuat dokumen pengajuan…
+                      <div className="space-y-2" role="status" aria-label="Memuat dokumen pengajuan…">
+                        <div className="h-14 rounded-xl bg-neutral-100 dark:bg-white/5 animate-pulse" />
+                        <div className="h-14 rounded-xl bg-neutral-100 dark:bg-white/5 animate-pulse" />
                       </div>
                     ) : orderDocsError ? (
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
@@ -603,15 +642,22 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             : d.doc_type === 'VEHICLE_PHOTO'
                             ? 'Foto Kendaraan'
                             : d.doc_type;
-                          const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT';
+                          const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT' || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
                           const safeSignedUrl = safeExternalUrl(d.signed_url);
                           return (
                             <button
                               key={d.id}
                               type="button"
                               disabled={!safeSignedUrl}
-                              onClick={() => safeSignedUrl && setLightboxUrl(safeSignedUrl)}
-                              className={`adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
+                              onClick={() => {
+                                if (!safeSignedUrl) return;
+                                if (isReport) {
+                                  window.open(safeSignedUrl, '_blank', 'noopener,noreferrer');
+                                } else {
+                                  setLightboxUrl(safeSignedUrl);
+                                }
+                              }}
+                              className={`adm-ripple adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
                             >
                               <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}>
                                 <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'} />

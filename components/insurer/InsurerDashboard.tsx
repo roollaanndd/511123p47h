@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   TrendingUp, ShieldCheck, Clock, ChevronRight,
-  Eye, EyeOff, Download, RefreshCw, Search, X,
+  Eye, EyeOff, RefreshCw, Search, X,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { SkeletonCard, useToast } from '../ui';
@@ -22,6 +22,9 @@ import ModuleIcon from '../shared/ModuleIcon';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
 import HeroArt from '../shared/HeroArt';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
+import type { PolicyReportSpec } from '../../services/policyReportExport';
+import type { InsurerOrder } from '../../services/insurerService';
 
 interface Props {
   authToken: string;
@@ -76,29 +79,35 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
     });
   };
 
-  const handleExportSnapshot = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerAdminRipple(e);
-    if (!data) return;
-    const headers = ['No. Order', 'Nasabah', 'Produk', 'Status', 'Keputusan Insurer', 'Total Premi', 'Tanggal'];
-    const rows = data.orders.map(o => [
-      o.order_number ?? o.id.slice(0, 8),
-      o.client_name ?? '-',
-      o.product_name ?? '-',
-      o.status,
-      o.insurer_decision ?? '-',
-      o.total_premium ?? 0,
-      new Date(o.created_at).toLocaleDateString('id-ID'),
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(sanitizeCsvCell).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `insurer-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`Diekspor ${rows.length} order ke CSV`);
+  const buildOrderReportSpec = (): PolicyReportSpec<InsurerOrder> => {
+    const orders = data?.orders ?? [];
+    const totalPrem = orders.reduce((s, o) => s + (o.total_premium ?? 0), 0);
+    return {
+      filenameBase: 'SurePath-Laporan-Polis-Insurer',
+      title: `Laporan Polis — ${data?.insurer.name ?? 'Insurer'}`,
+      subtitle: 'Ringkasan pengajuan & polis terdaftar di portal insurer',
+      sheetName: 'Laporan Polis',
+      summary: [
+        { label: 'Total Pengajuan', value: String(data?.kpi.total ?? orders.length) },
+        { label: 'Polis Terbit', value: String(data?.kpi.issued ?? 0) },
+        { label: 'Menunggu Review', value: String(data?.kpi.pending ?? 0) },
+        { label: 'Total Premi', value: fmtIdr(totalPrem) },
+      ],
+      columns: [
+        { header: 'No. Order', width: 18, value: (o) => o.order_number ?? o.id.slice(0, 8) },
+        { header: 'No. Polis', width: 18, value: (o) => o.policy_number ?? '-' },
+        { header: 'Nasabah', width: 22, value: (o) => o.client_name ?? '-' },
+        { header: 'Produk', width: 22, value: (o) => o.product_name ?? '-' },
+        { header: 'Jaminan', width: 14, value: (o) => o.coverage_type ?? '-' },
+        { header: 'Total Premi (IDR)', width: 18, align: 'right', value: (o) => o.total_premium ?? 0 },
+        { header: 'Status', width: 14, value: (o) => o.status },
+        { header: 'Keputusan', width: 14, value: (o) => o.insurer_decision ?? '-' },
+        { header: 'Tanggal', width: 14, value: (o) => new Date(o.created_at).toLocaleDateString('id-ID') },
+      ],
+      rows: orders,
+    };
   };
+  void sanitizeCsvCell;
 
   const recentOrders = useMemo(() => {
     if (!data) return [];
@@ -122,7 +131,23 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="px-5 pt-5">
+        <div role="alert" className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/90 dark:bg-amber-950/30 p-5 space-y-2.5">
+          <p className="text-sm font-bold text-amber-900 dark:text-amber-200">Dashboard insurer belum dapat dimuat</p>
+          <p className="text-xs text-amber-800/90 dark:text-amber-300/90">Periksa koneksi internet Anda lalu muat ulang data.</p>
+          <button
+            type="button"
+            onClick={(e) => { triggerAdminRipple(e); void load(); }}
+            className="adm-ripple adm-press inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+          >
+            <RefreshCw size={13} /> Coba lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const totalPremium = data.orders.reduce((sum, o) => sum + (o.total_premium ?? 0), 0);
   const greeting = shiftGreeting(currentShift(updatedAt ?? new Date()));
@@ -188,15 +213,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
             >
               {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
-            <button
-              type="button"
-              onClick={handleExportSnapshot}
-              aria-label="Ekspor ringkasan CSV"
-              title="Ekspor ringkasan CSV"
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
-            >
-              <Download size={14} />
-            </button>
+            <PolicyReportExportMenu
+              getSpec={buildOrderReportSpec}
+              label="Laporan"
+              variant="compact"
+              disabled={data.orders.length === 0}
+              onExported={(fmt) => toast.success(`Laporan polis ${fmt.toUpperCase()} berhasil diunduh`)}
+              onError={() => toast.error('Gagal mengekspor laporan polis')}
+            />
             <button
               type="button"
               onClick={(e) => { triggerAdminRipple(e); void load(); }}

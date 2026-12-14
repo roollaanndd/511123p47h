@@ -31,6 +31,7 @@ import {
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
   clientId: string;
@@ -648,10 +649,40 @@ const B2BBulkBatches: React.FC<Props> = ({
               action={
                 <div className="flex items-center gap-2 flex-wrap">
                   <B2BSearchInput value={search} onChange={setSearch} placeholder={t('Search batch or policy…', 'Cari batch atau polis…')} className="w-44 lg:w-56" />
+                  <PolicyReportExportMenu
+                    getSpec={() => ({
+                      filenameBase: 'SurePath-Laporan-Polis-B2B',
+                      title: 'Laporan Polis & Batch Armada B2B',
+                      subtitle: `Filter: ${statusFilter} · ${filteredBatches.length} batch`,
+                      sheetName: 'Laporan Polis B2B',
+                      summary: [
+                        { label: 'Total Batch / Order', value: String(filteredBatches.length) },
+                        { label: 'Total Unit', value: String(filteredBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
+                        { label: 'Total Nilai Premi', value: formatIDR(filteredBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
+                        { label: 'Polis Terbit (Issued)', value: String(filteredBatches.filter(b => b.status === 'ISSUED').length) },
+                      ],
+                      columns: [
+                        { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
+                        { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
+                        { header: 'Perusahaan', width: 22, value: (b: SpB2BBatch) => b.company_name ?? '-' },
+                        { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
+                        { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
+                        { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
+                        { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
+                        { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
+                      ],
+                      rows: filteredBatches,
+                    })}
+                    label={t('Report', 'Laporan')}
+                    variant="compact"
+                    disabled={filteredBatches.length === 0}
+                    onExported={(fmt) => toast.success(t(`Policy report (${fmt.toUpperCase()}) downloaded`, `Laporan polis ${fmt.toUpperCase()} berhasil diunduh`))}
+                    onError={() => toast.error(t('Failed to export report', 'Gagal mengekspor laporan'))}
+                  />
                   <button
                     type="button"
                     onClick={load}
-                    className="p-2 rounded-xl text-neutral-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                    className="p-2 rounded-xl text-neutral-500 hover:text-emerald-700 hover:bg-emerald-50 active:scale-95 transition-transform"
                     aria-label={t('Refresh', 'Muat ulang')}
                   >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />

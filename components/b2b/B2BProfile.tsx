@@ -139,7 +139,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   const inputClass = 'w-full px-4 py-2.5 rounded-xl text-sm text-neutral-900 outline-none transition-all focus:ring-2 focus:ring-emerald-500/35';
   const inputStyle: React.CSSProperties = {
     background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
-    border: '1px solid var(--b2b-border, rgba(67,56,202,0.14))',
+    border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.10))',
   };
   const labelClass = 'block text-2xs font-bold text-neutral-500 mb-1.5 uppercase tracking-widest';
 

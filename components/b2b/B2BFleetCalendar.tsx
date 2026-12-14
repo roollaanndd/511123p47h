@@ -18,7 +18,7 @@ import {
 } from '../../services/renewalEngine';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
 import {
-  B2BGlass, B2BKpi, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BGlass, B2BKpi, B2BKpiSkeleton, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
   B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
 } from './dashboard/ui';
@@ -177,26 +177,30 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
       {/* KPI row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 b2b-stagger">
-        <B2BKpi
-          label={t('Covered units', 'Unit terlindungi')}
-          value={queue.length}
-          tone="success"
-          icon={ShieldCheck}
-        />
-        <B2BKpi
-          label={t('Due ≤30 days', 'Tempo ≤30 hari')}
-          value={dueSoon + renewals.filter(r => r.days_remaining <= 30).length}
-          tone={(dueSoon + renewals.filter(r => r.days_remaining <= 30).length) > 0 ? 'warn' : 'default'}
-          icon={CalendarDays}
-        />
-        <B2BKpi
-          label={t('Expired', 'Kedaluwarsa')}
-          value={expired}
-          tone={expired > 0 ? 'spark' : 'default'}
-          icon={AlertTriangle}
-        />
-      </div>
+      {loading ? (
+        <B2BKpiSkeleton />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 b2b-stagger">
+          <B2BKpi
+            label={t('Covered units', 'Unit terlindungi')}
+            value={queue.length}
+            tone="success"
+            icon={ShieldCheck}
+          />
+          <B2BKpi
+            label={t('Due ≤30 days', 'Tempo ≤30 hari')}
+            value={dueSoon + renewals.filter(r => r.days_remaining <= 30).length}
+            tone={(dueSoon + renewals.filter(r => r.days_remaining <= 30).length) > 0 ? 'warn' : 'default'}
+            icon={CalendarDays}
+          />
+          <B2BKpi
+            label={t('Expired', 'Kedaluwarsa')}
+            value={expired}
+            tone={expired > 0 ? 'spark' : 'default'}
+            icon={AlertTriangle}
+          />
+        </div>
+      )}
 
       {/* CSV export bar */}
       <B2BGlass className="p-5 flex items-center justify-between gap-3 flex-wrap">
