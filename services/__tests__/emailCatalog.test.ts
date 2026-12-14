@@ -36,10 +36,12 @@ describe('katalog', () => {
     expect(r.html).toContain('PT Ruang Proteksi Indonesia');
     expect(r.html).not.toMatch(/\{\{|\}\}/);      // tidak ada variabel tersisa
     expect(r.html).not.toMatch(/gradient|<script/i);
-    // Satu-satunya gambar yang diizinkan: ilustrasi header dari domain SurePath sendiri.
+    // Gambar yang diizinkan hanya dari domain SurePath sendiri (hero + maskot Pathy pada email non-OTP).
     const imgs = r.html.match(/<img\b[^>]*>/gi) ?? [];
-    expect(imgs.length).toBe(def.hero ? 1 : 0);
-    for (const tag of imgs) expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/email\/hero-[a-z]+\.png"/);
+    expect(imgs.length).toBe((def.hero ? 1 : 0) + (def.locked ? 0 : 1));
+    for (const tag of imgs) {
+      expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/(?:email\/hero-[a-z]+|art\/mascot\/pathy-(?:wave|celebrate))\.png"/);
+    }
     expect(r.text).not.toMatch(/\{\{|\}\}/);
     expect(r.text).toContain('Tim SurePath');
   });
@@ -56,8 +58,8 @@ describe('keamanan render', () => {
   it('teks admin di-escape, hanya **tebal** yang jadi <strong>', () => {
     const def = get('campaign');
     const r = renderCatalogEmail(def, { intro: '<img src=x onerror=alert(1)> **penting**' }, { nama: 'A', cta_url: '' });
-    expect(r.html).not.toContain('<img');
-    expect(r.html).toContain('&lt;img');
+    expect(r.html).not.toContain('<img src=x');
+    expect(r.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(r.html).toContain('<strong>penting</strong>');
   });
 

@@ -728,6 +728,15 @@ export function renderCatalogEmail(
     note: t.note ? rich(t.note, vars) : undefined,
     signoff: def.signoff,
     hero: def.hero ? HERO_FILES[def.hero] : undefined,
+    // Maskot Pathy hadir di semua email otomatis non-keamanan (email OTP/kode tetap minimalis).
+    mascot: def.locked
+      ? undefined
+      : {
+          src: /welcome|issued|paid|approved|confirmed/i.test(def.key)
+            ? 'https://myinsurepath.com/art/mascot/pathy-celebrate.png'
+            : 'https://myinsurepath.com/art/mascot/pathy-wave.png',
+          alt: 'Pathy SurePath',
+        },
   });
 
   const lines = [

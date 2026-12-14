@@ -9,6 +9,7 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
 | Aset | Generator |
 |---|---|
 | `mascot/pathy-{wave,think,celebrate,search,oops}.svg` | `scripts/art/build-brand-art.mjs` |
+| `mascot/pathy-{wave,celebrate}.png` | Rasterisasi langsung dari SVG asli di atas (untuk klien email) |
 | `brand/{customer,operator,admin}-hero.svg` | `scripts/art/build-brand-art.mjs` |
 | `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
 

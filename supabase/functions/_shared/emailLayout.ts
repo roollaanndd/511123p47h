@@ -39,6 +39,8 @@ export interface EmailLayoutOptions {
    * email memblokir gambar. Tanpa gradient.
    */
   hero?: { src: string; alt: string };
+  /** Maskot Pathy opsional (PNG statis dari domain sendiri) di sudut kanan header. */
+  mascot?: { src: string; alt: string };
 }
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
@@ -53,6 +55,20 @@ export function renderEmail(o: EmailLayoutOptions): string {
   const note = o.note
     ? `<p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:${MUTED};border-top:1px solid ${LINE};padding-top:16px;">${o.note}</p>`
     : '';
+  const headerContent = o.mascot
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="middle">
+                  <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px;color:${INK};">Sure<span style="color:${BRAND};">Path</span></span>
+                  <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>
+                </td>
+                <td width="52" align="right" valign="middle">
+                  <img src="${o.mascot.src}" width="44" height="44" alt="${o.mascot.alt}" style="display:block;width:44px;height:44px;border:0;">
+                </td>
+              </tr>
+            </table>`
+    : `<span style="font-size:18px;font-weight:800;letter-spacing:-0.4px;color:${INK};">Sure<span style="color:${BRAND};">Path</span></span>
+            <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>`;
 
   return `<!doctype html>
 <html lang="id" dir="ltr">
@@ -70,8 +86,7 @@ export function renderEmail(o: EmailLayoutOptions): string {
       <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e6e8eb;border-radius:14px;font-family:${FONT};">
         <tr>
           <td style="padding:24px 28px;border-bottom:1px solid ${LINE};">
-            <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px;color:${INK};">Sure<span style="color:${BRAND};">Path</span></span>
-            <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>
+            ${headerContent}
           </td>
         </tr>
 ${o.hero ? `        <tr>

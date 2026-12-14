@@ -8,7 +8,7 @@ import {
 import { isWeakPin } from '../../services/agentSecurity';
 import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
 import PinKeypad from '../shared/PinKeypad';
-import { AnimatedCheck } from '../ui/motion';
+import { Mascot } from '../ui/Mascot';
 import { useHaptic } from '../ui/useHaptic';
 
 interface Props {
@@ -267,8 +267,8 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           >
             <AnimatePresence mode="wait" initial={false}>
               {success ? (
-                <motion.span key="ok" initial={false} className="flex">
-                  <AnimatedCheck size={36} tone="white" />
+                <motion.span key="ok" initial={false} className="flex items-center justify-center">
+                  <Mascot pose="celebrate" size={58} eager />
                 </motion.span>
               ) : (
                 <motion.span
