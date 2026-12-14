@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import SurePathPremiumIcon from './SurePathPremiumIcon';
 import SurePathBrandIcon, { hasBrandArt } from './SurePathBrandIcon';
+import { useIconStyle, LineIcon } from './iconStyle';
 
 type Props = { id: string; size?: number; active?: boolean; className?: string };
 
@@ -16,12 +17,15 @@ type Props = { id: string; size?: number; active?: boolean; className?: string }
  * Manager) always overrides both.
  */
 export const PathyNavIcon: React.FC<Props> = ({ id, size = 30, active = false, className = '' }) => {
+  const style = useIconStyle();
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
   useEffect(() => {
+    if (style === 'line') return;
     const unsubscribeIcons = subscribePortalIcons(setImageMap);
     getPortalIconMap().catch(() => {});
     return () => { unsubscribeIcons(); };
-  }, []);
+  }, [style]);
+  if (style === 'line') return <LineIcon id={id} size={Math.max(16, Math.min(20, Math.round(size * 0.64)))} className={className} />;
   const imageUrl = imageMap[id];
   if (imageUrl) return <img src={imageUrl} width={size} height={size} alt="" aria-hidden="true" draggable={false} className={className} style={{ objectFit: 'contain', display: 'block', flexShrink: 0 }} />;
   if (hasBrandArt(id)) return <SurePathBrandIcon id={id} size={size} className={className} />;

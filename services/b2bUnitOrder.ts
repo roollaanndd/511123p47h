@@ -11,6 +11,10 @@
 
 import type { BuiltLineItem, BulkTotals, FleetAddOns, FleetCoverage, RawBulkRow, VehicleClass } from './b2bFleetRating';
 import type { QuotationSlipData } from './quotationSlipPdf';
+import {
+  resolveQuotationPayment,
+  type QuotationPaymentSelection,
+} from './quotationPayment';
 
 export type VehicleCondition = 'BARU' | 'BEKAS';
 
@@ -169,6 +173,8 @@ export interface B2BUnitQuoteSource {
   discountShown?: boolean;
   line: BuiltLineItem;
   attachments?: B2BAttachment[];
+  /** Selectable payment routing (SurePath Bank / DOKU Payment Gateway / Insurer Bank). */
+  payment?: QuotationPaymentSelection;
 }
 
 const ADDON_NAMES: Array<[keyof FleetAddOns, string]> = [
@@ -306,10 +312,17 @@ export function fromB2BUnitOrder(o: B2BUnitQuoteSource): QuotationSlipData {
     closingAccent: 'Sekarang Juga.',
     closingDesc: 'Konfirmasi penutupan ke Tim B2B SurePath, lengkapi dokumen, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.',
 
-    bankName: 'BANK BCA',
-    bankNameShort: 'BCA',
-    bankAccount: '5730 - 807 - 807',
-    bankAccountName: 'PT. Ruang Proteksi Indonesia',
+    ...(() => {
+      const resolved = resolveQuotationPayment(o.payment, insurerName);
+      return {
+        paymentMethod: resolved.paymentMethod,
+        paymentNote: resolved.paymentNote,
+        bankName: resolved.bankName,
+        bankNameShort: resolved.bankNameShort,
+        bankAccount: resolved.bankAccount,
+        bankAccountName: resolved.bankAccountName,
+      };
+    })(),
     paymentDueDate: fmtDateShortID(o.coverageStartDate),
     transferMemo: `${o.contractNo || 'QS/B2B'} — ${vehicleSummary} ${o.nasabahName}`.trim(),
   };

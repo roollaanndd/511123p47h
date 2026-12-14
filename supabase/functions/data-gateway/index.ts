@@ -20,11 +20,13 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { GatewayContext, ActionResult } from './actions/types.ts';
 import { evaluateTrust } from '../_shared/trust.ts';
+import { clientIpFromHeaders, canUseEmailIdentity } from '../_shared/identity.ts';
 import { handleUsersAction } from './actions/users.ts';
 import { handleOrdersAction } from './actions/orders.ts';
 import { handleClaimsAction } from './actions/claims.ts';
 import { handleWalletAction } from './actions/wallet.ts';
 import { handleInsurersAction } from './actions/insurers.ts';
+import { handleInsurerLoginAction } from './actions/insurerLogin.ts';
 import { handleAgentsAction } from './actions/agents.ts';
 import { handleNotificationsAction } from './actions/notifications.ts';
 import { handleAdminAction } from './actions/admin.ts';
@@ -41,13 +43,21 @@ import { handleMarketingAction } from './actions/marketing.ts';
 import { handleMitraAccountsAction } from './actions/mitraAccounts.ts';
 import { handleDocumentsAction } from './actions/documents.ts';
 import { handleB2BBulkAction } from './actions/b2bBulk.ts';
+import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
+import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
 import { handleAgentPinAction } from './actions/agentPin.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
+import { handleEmailCrmAction } from './actions/emailCrm.ts';
+import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
+import { handleSignupEmailAction } from './actions/signupEmail.ts';
+import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
+import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 
 // Decoy routes — rute palsu yang tidak pernah digunakan aplikasi sah.
 // Sering dicoba attacker untuk mencari backdoor / bypass auth.
@@ -80,9 +90,16 @@ const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'INSURANCE_ADMIN'];
 // which gave them full financial access via admin_create_commission.
 const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 
-interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
+interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; insurerId: string | null; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote']);
+
+// FIX v2.9.18 (security audit): internal server-to-server actions (such as
+// wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
+// PUBLIC_ACTIONS. They require a constant-time verified service-role bearer
+// token so unauthenticated callers cannot spoof webhook events or spam admin
+// notifications.
+const INTERNAL_SERVICE_ACTIONS = new Set(['wacrm_webhook_event']);
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -141,7 +158,7 @@ Deno.serve(async (req) => {
 
     // Activity log helper
     const logActivity = (insurerId: string | null, orderId: string | null, logAction: string, details: Record<string, unknown> = {}): void => {
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? null;
+      const ip = clientIpFromHeaders((h) => req.headers.get(h));
       const userAgent = req.headers.get('user-agent')?.slice(0, 255) ?? null;
       db.from('sp_insurer_activity_log').insert({ insurer_id: insurerId, order_id: orderId, action: logAction, details: { ...details, ip, user_agent: userAgent }, ip_address: ip, user_agent: userAgent }).then(() => {}, () => {});
     };
@@ -163,8 +180,7 @@ Deno.serve(async (req) => {
     // tiap 30–60 detik dari setiap portal terbuka) tidak ditulis sama sekali —
     // ratusan baris per jam menenggelamkan jejak yang bermakna di CMS.
     const reqStartedAt = Date.now();
-    const reqIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      ?? req.headers.get('x-real-ip') ?? null;
+    const reqIp = clientIpFromHeaders((h) => req.headers.get(h));
     const reqUserAgent = req.headers.get('user-agent')?.slice(0, 255) ?? null;
 
     const recordActivity = (
@@ -200,13 +216,23 @@ Deno.serve(async (req) => {
     // Dipakai gerbang kepercayaan di bawah. Diambil dari sesi yang sudah
     // diverifikasi, jadi tidak menambah satu pun query.
     let emailConfirmedAt: string | null = null;
-    if (PUBLIC_ACTIONS.has(action)) {
+    if (INTERNAL_SERVICE_ACTIONS.has(action)) {
+      const authHeader = req.headers.get('authorization') ?? '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!token || !(await timingSafeEqualStr(token, SERVICE_KEY))) {
+        recordActivity(null, 'DENIED', 401);
+        return json({ error: 'Unauthorized: internal service action' }, 401);
+      }
+      caller = { authId: 'service_role', email: 'service@internal', spUser: null, role: 'SERVICE_ROLE', isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
+    } else if (PUBLIC_ACTIONS.has(action)) {
       if (action.startsWith('get_insurer_') || action.startsWith('insurer_') || action.startsWith('submit_insurer_') || action.endsWith('_public_quotation')) {
-        const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.headers.get('x-real-ip') ?? 'unknown';
+        // v2.18.6: platform-set client IP — the first x-forwarded-for hop is
+        // client-controlled and let one caller rotate past the IP limit.
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
         const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
       }
-      caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
+      caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else {
       const authHeader = req.headers.get('authorization') ?? '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
@@ -217,6 +243,9 @@ Deno.serve(async (req) => {
       const authId = userData.user.id;
       const email = (userData.user.email ?? '').toLowerCase();
       const userMetadata = (userData.user.user_metadata ?? null) as Record<string, any> | null;
+      // v2.28.2: app_metadata hanya bisa ditulis server; dipakai untuk
+      // membedakan staf asuransi (INSURANCE_ADMIN yang ditautkan) dari staf SurePath.
+      const insurerId = insurerIdFromAppMetadata(userData.user.app_metadata);
       emailConfirmedAt = (userData.user.email_confirmed_at ?? null) as string | null;
       // FIX v2.6.18 (audit 2026-10-23, C1): resolve identity with parameterized
       // equality filters. This previously interpolated the JWT email into
@@ -231,7 +260,10 @@ Deno.serve(async (req) => {
       // database is stored lower-case, so .eq() is equivalent to the previous
       // case-insensitive match without the pattern-matching semantics.
       let { data: spUser } = await db.from('sp_users').select('*').eq('id', authId).maybeSingle();
-      if (!spUser && email) {
+      // v2.18.6: the email fallback (legacy rows keyed by an old auth id)
+      // only applies to a CONFIRMED address — an unconfirmed sign-up must
+      // never resolve to someone else's profile and inherit its role.
+      if (!spUser && email && canUseEmailIdentity(emailConfirmedAt)) {
         ({ data: spUser } = await db.from('sp_users').select('*').eq('email', email).maybeSingle());
       }
       // FIX v1.50.0: canonical owner id. Orders/quotes/notifications are written
@@ -241,7 +273,7 @@ Deno.serve(async (req) => {
       // reads that must also match legacy rows keyed by auth id.
       const ownerId = spUser?.id ?? authId;
       const ownerIds = [...new Set([ownerId, authId].filter(Boolean))];
-      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), userMetadata, ownerId, ownerIds, emailConfirmedAt };
+      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), insurerId, userMetadata, ownerId, ownerIds, emailConfirmedAt };
     }
 
     // ── v2.9.17: akun B2B yang dinonaktifkan admin ─────────────────────────
@@ -256,6 +288,19 @@ Deno.serve(async (req) => {
       return json({
         error: 'Akun korporat ini dinonaktifkan. Hubungi administrator Anda.',
         code: 'B2B_ACCOUNT_DEACTIVATED',
+      }, 403);
+    }
+
+    // ── v2.28.0: akun yang meminta dihapus ─────────────────────────────────
+    // Begitu pengguna meminta hapus akun (actions/accountDeletion.ts), akun
+    // langsung nonaktif sampai admin memproses. Akun auth juga diblokir, tapi
+    // sesi yang sudah terbuka masih membawa token valid; gerbang ini yang
+    // menutupnya. Satu tempat, sama seperti gerbang B2B di atas.
+    if (!PUBLIC_ACTIONS.has(action) && caller.spUser?.deletion_requested_at) {
+      recordActivity(caller, 'DENIED', 403);
+      return json({
+        error: 'Akun ini sedang dalam proses penghapusan dan tidak bisa dipakai lagi.',
+        code: 'ACCOUNT_DELETION_PENDING',
       }, 403);
     }
 
@@ -291,7 +336,10 @@ Deno.serve(async (req) => {
     }
 
     // Build context for modules
-    const ctx: GatewayContext = { db, params, caller, reqIp, reqUserAgent, sendTelegram, logActivity, checkRateLimit, RESEND_KEY };
+    const ctx: GatewayContext = {
+      db, params, caller, reqIp, reqUserAgent, sendTelegram, logActivity, checkRateLimit, RESEND_KEY,
+      sendCatalogEmail: (o) => sendCatalogEmailShared({ db, resendKey: RESEND_KEY, ...o }),
+    };
 
     // Dispatch to domain modules (first non-null result wins)
     const result: ActionResult | null =
@@ -299,6 +347,7 @@ Deno.serve(async (req) => {
       await handleOrdersAction(action, ctx) ??
       await handleClaimsAction(action, ctx) ??
       await handleWalletAction(action, ctx) ??
+      await handleInsurerLoginAction(action, ctx) ??
       await handleInsurersAction(action, ctx) ??
       await handleAgentsAction(action, ctx) ??
       await handleNotificationsAction(action, ctx) ??
@@ -310,10 +359,16 @@ Deno.serve(async (req) => {
       await handleDocumentsAction(action, ctx) ??
       await handleR2Action(action, ctx) ??
       await handleWelcomeAction(action, ctx) ??
+      await handlePasswordResetAction(action, ctx) ??
+      await handleEmailMagicLinkAction(action, ctx) ??
+      await handleSignupEmailAction(action, ctx) ??
+      await handleEmailCrmAction(action, ctx) ??
       await handleB2BBulkAction(action, ctx) ??
       await handleB2BSettingsAction(action, ctx) ??
       await handleManualCommissionAction(action, ctx) ??
+      await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
+      await handleAccountDeletionAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
       await handleContactLeadsAction(action, ctx) ??
       await handleMiscAction(action, ctx);

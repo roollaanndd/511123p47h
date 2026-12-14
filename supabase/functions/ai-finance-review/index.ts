@@ -53,6 +53,14 @@ Deno.serve(async (req) => {
   if (errorResponse) return errorResponse;
   const denied = adminOnly(caller!, CORS);
   if (denied) return denied;
+  // Audit 2026-12-13: adminOnly also lets INSURANCE_ADMIN through (insurer
+  // staff). Company-wide revenue/commission figures are finance data.
+  const FINANCE_REVIEW_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
+  if (!FINANCE_REVIEW_ROLES.includes(caller!.role ?? '')) {
+    return new Response(JSON.stringify({ error: 'Forbidden: finance only' }), {
+      status: 403, headers: { ...CORS, 'Content-Type': 'application/json' },
+    });
+  }
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';

@@ -5,7 +5,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, submitInsurerDecisionAuthed, uploadInsurerPolicy, listInsurerOrderDocuments, type InsurerOrder, type InsurerOrderDocument } from '../../services/insurerService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
@@ -61,11 +61,11 @@ const canDecideOrder = (o: { status: string; insurer_decision?: string | null })
 
 
 // Explicit dark mode (matches operator app pattern)
-const SHEET_BG = 'bg-white dark:bg-[#0F1829]';
-const SHEET_TEXT = 'text-gray-900 dark:text-white';
-const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
-const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
-const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
+const SHEET_BG = 'bg-white dark:bg-ds-card';
+const SHEET_TEXT = 'text-neutral-900 dark:text-white';
+const SHEET_TEXT_MUTED = 'text-neutral-500 dark:text-neutral-400';
+const SHEET_BORDER = 'border-neutral-200 dark:border-neutral-800';
+const SHEET_INSET = 'bg-neutral-50 dark:bg-ds-card2';
 
 const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
@@ -89,6 +89,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   const [decisionMode, setDecisionMode] = useState<'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null>(null);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmKey, setConfirmKey] = useState(0);
+  const notesShake = useShake<HTMLTextAreaElement>();
   const [uploadMode, setUploadMode] = useState(false);
   const [policyNumber, setPolicyNumber] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -99,6 +101,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   // laporan audit foto — signed URL server-side, TTL 5 menit.
   const [orderDocs, setOrderDocs] = useState<InsurerOrderDocument[]>([]);
   const [orderDocsLoading, setOrderDocsLoading] = useState(false);
+  const [orderDocsError, setOrderDocsError] = useState(false);
+  const [policySignedUrl, setPolicySignedUrl] = useState<string | null>(null);
+  const [docsReloadTick, setDocsReloadTick] = useState(0);
 
   useEffect(() => {
     if (!initialFilter) return;
@@ -143,15 +148,18 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
   // Ambil dokumen pelengkap saat detail order dibuka
   useEffect(() => {
+    setPolicySignedUrl(null);
+    setOrderDocsError(false);
     if (!selectedOrder?.order_number) { setOrderDocs([]); return; }
     let cancelled = false;
     setOrderDocsLoading(true);
     listInsurerOrderDocuments(authToken, selectedOrder.order_number)
-      .then(docs => { if (!cancelled) setOrderDocs(docs); })
-      .catch(e => { if (!cancelled) { console.warn('listInsurerOrderDocuments:', e); setOrderDocs([]); } })
+      .then(res => { if (!cancelled) { setOrderDocs(res.documents); setPolicySignedUrl(res.policySignedUrl); } })
+      // Gagal memuat ≠ tidak ada dokumen: tampilkan pesan + tombol coba lagi.
+      .catch(() => { if (!cancelled) { setOrderDocs([]); setOrderDocsError(true); } })
       .finally(() => { if (!cancelled) setOrderDocsLoading(false); });
     return () => { cancelled = true; };
-  }, [authToken, selectedOrder?.order_number]);
+  }, [authToken, selectedOrder?.order_number, selectedOrder?.policy_document_url, docsReloadTick]);
 
   const filtered = allOrders.filter(o => {
     const matchStatus = activeStatus === 'ALL' || o.status === activeStatus;
@@ -167,6 +175,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     if (!selectedOrder || !decisionMode) return;
     if ((decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') && notes.trim().length < 5) {
       toast.error('Catatan wajib diisi (min 5 karakter) untuk Minta Info dan Tolak');
+      notesShake.shake();
+      setConfirmKey(k => k + 1);
       return;
     }
     setSubmitting(true);
@@ -182,6 +192,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
       load();
     } catch (e: any) {
       toast.error(`Gagal: ${e.message}`);
+      notesShake.shake();
+      setConfirmKey(k => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -231,7 +243,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   };
 
   const safeVehicleUrl = selectedOrder ? safeExternalUrl(selectedOrder.vehicle_image_url) : null;
-  const safePolicyUrl = selectedOrder ? safeExternalUrl(selectedOrder.policy_document_url) : null;
+  // Bucket polis privat: hanya signed URL dari gateway yang bisa dibuka insurer.
+  const safePolicyUrl = selectedOrder?.policy_document_url ? safeExternalUrl(policySignedUrl) : null;
 
   if (loading) {
     return (
@@ -368,7 +381,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
           >
             {/* Header */}
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
-              <div className="w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-3" />
+              <div className="w-12 h-1 bg-neutral-300 dark:bg-neutral-600 rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between px-5">
                 <h3 className={`text-lg font-black ${SHEET_TEXT}`}>
                   {uploadMode ? 'Upload Polis PDF' : decisionMode ? `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}` : 'Detail Pengajuan'}
@@ -432,6 +445,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       Catatan {(decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') ? '(wajib — min 5 karakter)' : '(opsional)'}
                     </label>
                     <textarea
+                      ref={notesShake.ref}
                       value={notes}
                       onChange={e => setNotes(e.target.value)}
                       rows={4}
@@ -443,17 +457,22 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       className={`w-full px-3 py-2.5 rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-sm outline-none focus:border-emerald-500 resize-none`}
                     />
                   </div>
-                  <button
-                    onClick={handleDecisionSubmit}
-                    disabled={submitting}
-                    className={`w-full py-3 rounded-xl text-sm font-bold text-white active:scale-95 transition-transform disabled:opacity-50 flex items-center justify-center gap-2 ${
-                      decisionMode === 'APPROVED' ? 'bg-emerald-500'
-                      : decisionMode === 'REQUEST_INFO' ? 'bg-amber-500'
-                      : 'bg-rose-500'
-                    }`}
-                  >
-                    {submitting ? <><div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> Mengirim…</> : `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}`}
-                  </button>
+                  {submitting ? (
+                    <div className="flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral-100 dark:bg-neutral-900/60 py-3.5 text-sm font-bold text-neutral-600 dark:text-neutral-300" role="status">
+                      <Spinner size={18} label="Mengirim" /> Mengirim…
+                    </div>
+                  ) : decisionMode === 'APPROVED' ? (
+                    <SlideToConfirm key={confirmKey} label="Geser untuk menyetujui" doneLabel="Disetujui" onConfirm={handleDecisionSubmit} />
+                  ) : decisionMode === 'DECLINED' ? (
+                    <HoldToFill key={confirmKey} tone="danger" label="Tahan untuk menolak" doneLabel="Ditolak" disabled={notes.trim().length < 5} onComplete={handleDecisionSubmit} />
+                  ) : (
+                    <button
+                      onClick={handleDecisionSubmit}
+                      className="w-full py-3 rounded-xl text-sm font-bold text-white bg-amber-500 active:scale-95 transition-transform flex items-center justify-center gap-2"
+                    >
+                      Konfirmasi Permintaan Info
+                    </button>
+                  )}
                 </div>
               ) : (
                 /* Detail view */
@@ -557,6 +576,17 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
                         Memuat dokumen pengajuan…
                       </div>
+                    ) : orderDocsError ? (
+                      <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
+                        <p>Dokumen pengajuan belum bisa dimuat.</p>
+                        <button
+                          type="button"
+                          onClick={() => setDocsReloadTick(n => n + 1)}
+                          className="adm-press mt-2 font-bold text-ds-green dark:text-emerald-400 underline-offset-2 hover:underline"
+                        >
+                          Coba lagi
+                        </button>
+                      </div>
                     ) : orderDocs.length === 0 ? (
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
                         Belum ada dokumen pelengkap terdaftar untuk order ini.
@@ -583,8 +613,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                               onClick={() => safeSignedUrl && setLightboxUrl(safeSignedUrl)}
                               className={`adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
                             >
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-cyan-100 dark:bg-cyan-950/40' : 'bg-slate-100 dark:bg-slate-900/60'}`}>
-                                <FileText size={16} className={isReport ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-400'} />
+                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}>
+                                <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'} />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>
@@ -616,8 +646,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     disabled={downloadingSlip}
                     className={`w-full flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform disabled:opacity-50`}
                   >
-                    <div className="w-9 h-9 rounded-lg bg-sky-100 dark:bg-sky-950/40 flex items-center justify-center">
-                      <Download size={16} className="text-sky-600 dark:text-sky-400" />
+                    <div className="w-9 h-9 rounded-lg bg-ds-admin-lime-tint dark:bg-lime-950/40 flex items-center justify-center">
+                      <Download size={16} className="text-ds-admin-forest dark:text-lime-300" />
                     </div>
                     <div className="flex-1 min-w-0 text-left">
                       <p className={`text-sm font-bold ${SHEET_TEXT}`}>{downloadingSlip ? 'Menyiapkan PDF…' : 'Unduh Quotation Slip (PDF)'}</p>
@@ -666,8 +696,6 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     totalPremium: selectedOrder.total_premium ?? 0,
                     coverageType: selectedOrder.coverage_type ?? 'COMPREHENSIVE',
                     insurerName: (selectedOrder as any).insurer_name ?? 'Insurer',
-                    agentName: (selectedOrder as any).agent_name ?? 'Agent',
-                    agentVerified: true,
                     promoCode: (selectedOrder as any).promo_code,
                     discountRate: (selectedOrder as any).discount_rate,
                     previousClaims: 0,
@@ -776,7 +804,7 @@ const DetailRow: React.FC<{
   sheetText: string;
   sheetMuted: string;
 }> = ({ label, value, icon, sheetText, sheetMuted }) => (
-  <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-[#0F1829]">
+  <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-ds-card">
     <span className={`text-2xs font-bold uppercase tracking-wider ${sheetMuted} flex items-center gap-1.5`}>
       {icon}{label}
     </span>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
+import { formatIDR } from '../../src/i18n';
 import {
   getB2BBulkBatches, getB2BBulkBatch, createB2BBulkInvoice, cancelMyB2BBatch,
   type SpB2BBatch, type SpB2BBatchItem,
@@ -28,6 +29,7 @@ import {
   B2BGlass, B2BTable, B2BPill, B2BSectionHeader, B2BSearchInput, B2BButton,
   B2BFilterTabs, B2BListSkeleton, useB2BToast,
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
+  humanizeStatus,
 } from './dashboard/ui';
 
 interface Props {
@@ -40,10 +42,10 @@ interface Props {
 
 const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> = {
   DRAFT:     { tone: 'neutral', en: 'Draft',             id: 'Draf' },
-  SUBMITTED: { tone: 'info',    en: 'Awaiting Invoice',  id: 'Menunggu Invoice' },
-  INVOICED:  { tone: 'warn',    en: 'Awaiting Payment',  id: 'Menunggu Bayar' },
+  SUBMITTED: { tone: 'info',    en: 'Awaiting invoice',  id: 'Menunggu invoice' },
+  INVOICED:  { tone: 'warn',    en: 'Awaiting payment',  id: 'Menunggu bayar' },
   PAID:      { tone: 'success', en: 'Paid',              id: 'Lunas' },
-  ISSUED:    { tone: 'success', en: 'Policy Issued',     id: 'Polis Terbit' },
+  ISSUED:    { tone: 'success', en: 'Policy issued',     id: 'Polis terbit' },
   CANCELLED: { tone: 'danger',  en: 'Cancelled',         id: 'Dibatalkan' },
 };
 
@@ -57,7 +59,6 @@ const STEP_ORDER: Record<string, number> = {
   DRAFT: -1, SUBMITTED: 0, INVOICED: 1, PAID: 2, ISSUED: 3, CANCELLED: -1,
 };
 
-const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
@@ -157,7 +158,7 @@ const B2BBulkBatches: React.FC<Props> = ({
         `Batch ${reserve} akan dibatalkan dan tidak bisa ditagih atau diterbitkan lagi. Tindakan ini tidak bisa dibatalkan.`,
       ),
       confirmLabel: t('Cancel batch', 'Batalkan batch'),
-      cancelLabel: t('Keep batch', 'Simpan batch'),
+      cancelLabel: t('Keep batch', 'Jangan batalkan'),
       variant: 'danger',
       input: {
         label: t('Reason (optional)', 'Alasan (opsional)'),
@@ -281,14 +282,14 @@ const B2BBulkBatches: React.FC<Props> = ({
       key: 'amount', header: 'Nilai', align: 'right',
       render: (b) => (
         <span className="font-black text-emerald-700 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
-          {fmtIDR(b.total_amount)}
+          {formatIDR(b.total_amount)}
         </span>
       ),
     },
     {
       key: 'status', header: 'Status', align: 'right',
       render: (b) => {
-        const m = STATUS_MAP[b.status] ?? { tone: 'neutral' as B2BPillTone, en: b.status, id: b.status };
+        const m = STATUS_MAP[b.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(b.status), id: humanizeStatus(b.status) };
         return <B2BPill tone={m.tone}>{lang === Language.EN ? m.en : m.id}</B2BPill>;
       },
     },
@@ -297,7 +298,7 @@ const B2BBulkBatches: React.FC<Props> = ({
   const renderDetail = () => {
     if (!selected) return null;
     const { batch, items, payment } = selected;
-    const status = STATUS_MAP[batch.status] ?? { tone: 'neutral' as B2BPillTone, en: batch.status, id: batch.status };
+    const status = STATUS_MAP[batch.status] ?? { tone: 'neutral' as B2BPillTone, en: humanizeStatus(batch.status), id: humanizeStatus(batch.status) };
     const safeInvoiceUrl = safeExternalUrl(payment?.invoice_url);
     const safeMasterPolicyUrl = safeExternalUrl(batch.master_policy_signed_url);
     const currentStepIdx = STEP_ORDER[batch.status] ?? -1;
@@ -321,7 +322,7 @@ const B2BBulkBatches: React.FC<Props> = ({
         <button
           type="button"
           onClick={() => setSelected(null)}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-700 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-700 transition-colors"
         >
           <ChevronLeft size={14} /> {t('Back to batches', 'Kembali ke daftar batch')}
         </button>
@@ -336,7 +337,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => void copyValue('batch', batch.batch_number)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
                   aria-label={t('Copy batch number', 'Salin nomor batch')}
                   title={t('Copy batch number', 'Salin nomor batch')}
                 >
@@ -364,11 +365,23 @@ const B2BBulkBatches: React.FC<Props> = ({
                   {t('Cancel batch', 'Batalkan batch')}
                 </B2BButton>
               )}
+              {batch.status === 'INVOICED' && !safeInvoiceUrl && !allClients && (
+                // Ditagih tetapi tautan bayar belum ada: jangan biarkan tanpa aksi.
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p role="status" className="text-xs font-medium text-amber-800">
+                    {t('Your bill is being prepared. Contact the SurePath team if it does not appear soon.',
+                       'Tagihan sedang disiapkan, hubungi tim SurePath bila belum muncul.')}
+                  </p>
+                  <B2BButton variant="ghost" icon={RefreshCw} loading={detailLoading} onClick={() => void openBatch(batch.id)}>
+                    {t('Refresh', 'Muat ulang')}
+                  </B2BButton>
+                </div>
+              )}
               {batch.status === 'INVOICED' && safeInvoiceUrl && !allClients && (
                 <a
                   href={safeInvoiceUrl} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97]"
-                  style={{ background: 'linear-gradient(115deg, #059669 0%, #10b981 100%)' }}
+                  style={{ background: 'linear-gradient(115deg, #2B8040 0%, #4e9a3a 100%)' }}
                 >
                   {t('Pay Now', 'Bayar Sekarang')} <ExternalLink size={13} />
                 </a>
@@ -406,13 +419,13 @@ const B2BBulkBatches: React.FC<Props> = ({
                           done
                             ? 'bg-emerald-600 text-white'
                             : active
-                              ? 'bg-indigo-600 text-white ring-4 ring-indigo-500/20'
+                              ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
                               : 'bg-slate-200 text-slate-500'
                         }`}>
                           {done ? <Check size={12} strokeWidth={3} /> : idx + 1}
                         </span>
                         <span className={`text-2xs font-bold truncate hidden sm:inline ${
-                          done ? 'text-emerald-700' : active ? 'text-indigo-700' : 'text-slate-400'
+                          done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-slate-400'
                         }`}>
                           {lang === Language.EN ? st.en : st.id}
                         </span>
@@ -470,10 +483,10 @@ const B2BBulkBatches: React.FC<Props> = ({
 
           {/* Totals grid */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <TotalCard label={t('Gross Premium', 'Premi Gross')} value={fmtIDR(batch.total_premium_gross)} />
-            <TotalCard label={t('Discount', 'Diskon')} value={`- ${fmtIDR(batch.total_discount)}`} />
-            <TotalCard label={t('Admin Fee', 'Biaya Admin')} value={fmtIDR(batch.total_admin_fee)} />
-            <TotalCard label={t('Total', 'Total')} value={fmtIDR(batch.total_amount)} accent />
+            <TotalCard label={t('Gross Premium', 'Premi Gross')} value={formatIDR(batch.total_premium_gross)} />
+            <TotalCard label={t('Discount', 'Diskon')} value={`- ${formatIDR(batch.total_discount)}`} />
+            <TotalCard label={t('Admin Fee', 'Biaya Admin')} value={formatIDR(batch.total_admin_fee)} />
+            <TotalCard label={t('Total', 'Total')} value={formatIDR(batch.total_amount)} accent />
           </div>
         </B2BGlass>
 
@@ -488,7 +501,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                   value={itemSearch}
                   onChange={setItemSearch}
                   placeholder={t('Search name, plate, vehicle…', 'Cari nama, plat, kendaraan…')}
-                  className="w-48 sm:w-56"
+                  className="w-full sm:w-56"
                 />
                 {flaggedItemsCount > 0 && (
                   <button
@@ -496,8 +509,8 @@ const B2BBulkBatches: React.FC<Props> = ({
                     onClick={() => setOnlyFlagged(v => !v)}
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-bold uppercase tracking-wider border transition-colors ${
                       onlyFlagged
-                        ? 'bg-amber-500 text-white border-amber-500'
-                        : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                        ? 'bg-amber-700 text-white border-amber-700'
+                        : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                     }`}
                   >
                     <Filter size={11} /> {t(`Flagged (${flaggedItemsCount})`, `Catatan (${flaggedItemsCount})`)}
@@ -530,7 +543,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                     </td>
                   </tr>
                 ) : visibleItems.map(it => (
-                  <tr key={it.id} className="border-b border-slate-100/70 last:border-0 hover:bg-indigo-50/40 transition-colors">
+                  <tr key={it.id} className="border-b border-slate-100/70 last:border-0 hover:bg-emerald-50/40 transition-colors">
                     <td className="py-2.5 px-3 text-slate-400 tabular-nums">{it.row_no}</td>
                     <td className="py-2.5 px-3 font-bold text-slate-900 max-w-[200px] truncate">
                       {it.nasabah_name}
@@ -540,7 +553,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                     </td>
                     <td className="py-2.5 px-3 text-slate-600 hidden md:table-cell">
                       {[it.make, it.model].filter(Boolean).join(' ') || '—'}
-                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-indigo-700' : 'text-slate-500'}`}>
+                      <span className={`block text-2xs font-bold mt-0.5 ${it.coverage_type === 'COMPREHENSIVE' ? 'text-emerald-700' : 'text-slate-500'}`}>
                         {it.coverage_type === 'COMPREHENSIVE' ? 'Comprehensive' : 'TLO'}
                       </span>
                     </td>
@@ -560,7 +573,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                                 href={safePhoto}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-2xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-2xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
                               >
                                 {p.slot}
                               </a>
@@ -584,7 +597,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                           : `${it.tenor_months} ${t('mo', 'bln')}`}
                       </span>
                       {it.depreciation_rate > 0 && (
-                        <span className="block text-2xs text-sky-700 font-bold mt-0.5">
+                        <span className="block text-2xs text-jade-700 font-bold mt-0.5">
                           {t('Sum insured decreases', 'Nilai pertanggungan turun')} {Number((it.depreciation_rate * 100).toFixed(2))}%{t('/yr', '/thn')}
                         </span>
                       )}
@@ -595,7 +608,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums" style={{ fontFamily: '"JetBrains Mono",monospace' }}>
-                      {fmtIDR(it.total_premium)}
+                      {formatIDR(it.total_premium)}
                     </td>
                   </tr>
                 ))}
@@ -638,7 +651,7 @@ const B2BBulkBatches: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={load}
-                    className="p-2 rounded-xl text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors"
+                    className="p-2 rounded-xl text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
                     aria-label={t('Refresh', 'Muat ulang')}
                   >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />

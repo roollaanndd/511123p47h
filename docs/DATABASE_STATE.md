@@ -3,6 +3,41 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Hapus akun mandiri (v2.28.0, migrasi `20261217_account_deletion_requests.sql`, diterapkan ke produksi 2026-12-13)
+
+- Kolom baru `sp_users.deletion_requested_at` (`timestamptz`, null). Terisi = akun nonaktif. Trigger `trg_guard_sp_users_deletion_state` menolak perubahan kolom ini dari klien (policy `sp_users_self_update`); hanya service role (data-gateway) dan admin yang boleh.
+- Tabel baru `sp_account_deletion_requests`: satu baris per permintaan (`status` PENDING / COMPLETED / REJECTED, `source` APP / WEB, `reason`, `admin_note` ≤500). Satu PENDING per pengguna (unique index parsial). RLS aktif tanpa policy klien; hanya lewat data-gateway. Tidak menyimpan nama atau email.
+- Diterapkan 2026-12-13 sebelum merge PR-nya (edge function ikut ter-deploy saat merge dan butuh tabel ini). Rollback ada di kepala file migrasi.
+- File yang diunggah (foto KTP, foto profil) di storage belum ikut dihapus: anonimisasi hanya mengosongkan URL-nya. Lanjutan berikutnya.
+
+## Pendapatan per asuransi untuk finance (v2.20.0, migrasi `20261213_oona_underwriting_rules.sql` + `20261214_insurer_finance_revenue.sql`, **SUDAH DITERAPKAN 13 Des 2026**)
+
+- `sp_insurer_finance_terms`: tarif komisi OJK dan pendapatan tambahan per asuransi (`product_type` `ALL` atau jenis produk), berlaku mulai `effective_from`. Unik per (insurer_id, product_type, effective_from). RLS aktif tanpa policy klien; dibaca/ditulis hanya lewat data-gateway (role finance). Seed: OONA `ALL` 25% + 25%, berlaku 13 Des 2026.
+- `sp_policy_revenue`: satu snapshot per order (`order_id` unik), dikunci saat order dibuat atau dicatat ulang (`source` ORDER_CREATED / BACKFILL): dasar premi, tarif dan nominal komisi OJK, pendapatan tambahan, diskon agen, komisi agen. Insert-only; RLS tanpa policy klien.
+- `20261213` juga mengisi angka OONA: komisi 25%, maks. diskon 25%, koin 0,10, materai 10.000, biaya polis 45.000.
+## Kesiapan produksi (v2.18.7, migrasi `20261213_production_readiness_rls_money.sql`, **SUDAH DITERAPKAN 2026-12-12**)
+
+- Menutup jalur uang palsu lewat REST: policy `wd_agent_insert` (`sp_withdrawals`),
+  `b2b_quote_client_upd` (`sp_b2b_quotes`), `b2b_sub_client_ins` (`sp_b2b_submissions`)
+  dihapus. `b2b_doc_client_all` (`sp_b2b_documents`) diganti `b2b_doc_client_sel`
+  + `b2b_doc_client_ins` (klien tetap bisa unggah dan lihat dokumennya, tidak bisa
+  ubah/hapus). Semua penulisan lain sudah lewat gateway (service_role).
+- `reverse_withdrawal` mengunci baris dompet dan menolak bila tidak ada tepat satu
+  debit `WITHDRAWAL_DEBIT` yang cocok (agen + nominal) atau sudah pernah dibalik.
+- `request_withdrawal_deduct` / `reverse_withdrawal`: `EXECUTE` dicabut dari
+  `PUBLIC`, `anon`, `authenticated`; hanya `service_role`. Klien tidak memanggil `.rpc(`.
+- Fungsi baru `prune_rate_limits(interval)` (service_role saja, belum dijadwalkan).
+- Diuji pada Postgres 16 lokal dengan skema tiruan (debit/balik sah, balik ganda,
+  balik palsu, insert langsung, panggilan RPC dari klien). Rollback ada di kepala file.
+- Diterapkan 2026-12-12 sekitar 19:38 UTC atas persetujuan pemilik, setelah edge
+  function versi v2.18.7 ter-deploy otomatis oleh workflow "Deploy Edge Functions"
+  saat merge ke `main`.
+- Verifikasi produksi setelah diterapkan: hanya policy baru yang tersisa di empat
+  tabel; `authenticated` tidak punya `EXECUTE` pada kedua RPC uang; simulasi sebagai
+  `authenticated` (dalam transaksi yang dibatalkan) ditolak saat INSERT ke
+  `sp_withdrawals` dan saat memanggil `reverse_withdrawal` (42501); `reverse_withdrawal`
+  tanpa debit yang cocok ditolak. Tidak ada galat Postgres atau Vercel sesudahnya.
+
 ## Direktori bengkel rekanan (v2.9.19) — **TIDAK ADA MIGRASI DB**
 
 - Fitur ini **tidak menambah tabel, kolom, fungsi, atau kebijakan RLS baru**.
@@ -16,6 +51,30 @@
 - Jangan menganggap direktori sudah hidup di produksi hanya karena CI hijau atau
   bundle frontend sudah memuat menu — keduanya tidak membuktikan edge function
   produksi menjalankan kode baru.
+
+## Email CRM (v2.11.0, migrasi `20261211_email_crm.sql`, **SUDAH DITERAPKAN 11 Des 2026**)
+
+- Tabel baru `sp_email_log` (riwayat kirim Resend; RLS aktif, tanpa policy = deny-all,
+  hak anon/authenticated dicabut). Tanpa tabel ini email tetap terkirim; hanya
+  riwayat dan penghitung kuota harian yang kosong.
+- Diterapkan lewat Supabase MCP `apply_migration` (11 Des 2026). Rollback:
+  `DROP TABLE public.sp_email_log;`.
+
+## Jadwal pg_cron email (diperbaiki 11 Des 2026)
+
+| Job | Jadwal (UTC) | Auth ke function |
+|---|---|---|
+| `daily-report` | `0 0 * * *` (07:00 WIB) | `Authorization: Bearer <CRON_SECRET>` |
+| `insurer-reminder-cron` | `0 */4 * * *` | header `x-cron-secret` |
+| `renewal-reminder-cron` | `0 1 * * *` (08:00 WIB), **baru** | header `x-cron-secret` |
+
+- Sebelumnya `daily-report` hanya mengirim `x-supabase-cron: 1`, sehingga function
+  selalu membalas 401 dan laporan harian (email/WA) tidak pernah terkirim.
+- `renewal-reminder-cron` sudah di-deploy tetapi belum punya job sampai 11 Des 2026.
+- Ketiganya memakai nilai `CRON_SECRET` yang sama dengan secret edge function, dan
+  `timeout_milliseconds := 30000` (bawaan pg_net 5 detik terlalu pendek).
+- Notifikasi admin dari trigger `notify_admin_telegram` hanya mengirim email bila
+  `sp_bot_config.admin_email` diisi (masih kosong per 11 Des 2026).
 
 ## Kelola pengguna B2B (v2.9.17, migrasi `20261119000000`, **SUDAH DITERAPKAN 19 Nov 2026**)
 
@@ -192,6 +251,7 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 | `sp_insurer_activity_log` | v1.23.0 | Audit trail aksi insurer (login, decision, payment, policy upload) — append-only | **deny-all** → hanya service_role insert via gateway; admin read via `admin_list_insurer_activity` |
 | `sp_insurer_api_configs` | v1.23.0 | Config integrasi API per-insurer (endpoint, key, headers, updated_by) | **deny-all** → hanya gateway; admin edit via `admin_get_insurer_api_config` / `admin_save_insurer_api_config` |
 | `sp_insurer_auth_tokens` | v1.21.0 | Bearer token untuk login Insurer app (token hash, insurer_id, expires_at, last_used_at, revoked_at) | **deny-all** → hanya gateway; admin manage via `admin_list_insurer_tokens` / `admin_generate_insurer_token` / `admin_revoke_insurer_token` |
+| `sp_insurer_login_codes` | v2.10.2 | Kode login email insurer sekali pakai (hash+salt, 10 menit, maks 5 percobaan) | **deny-all** → hanya gateway (`insurer_request_login_code` / `insurer_verify_login_code`) |
 | `sp_rate_limits` | v1.23.0 | Counter rate-limit per key (`ip:<addr>` / `insurer:<token_id>`), window 1 jam, hit_count + window_start | **deny-all** → hanya service_role via `increment_rate_limit()` RPC |
 | `sp_review_tokens` | v1.20.0 | UUID token untuk halaman `/review/:uuid` (7-day expiry, submitted_at, reminder_count, last_reminded_at) | **deny-all** → gateway-only; admin manage via `admin_list_review_tokens` / `admin_send_insurer_review_link` |
 
@@ -212,6 +272,7 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 | `sp_review_tokens` | `reminder_count` (`int default 0`) | v1.22.0 | Counter email pengingat yang sudah dikirim |
 | `sp_review_tokens` | `last_reminded_at` (`timestamptz`) | v1.22.0 | Timestamp email pengingat terakhir (anti-spam, 24h cooldown) |
 | `sp_insurers` | `pic_email` (`text`) | v1.21.1 | Email PIC insurer — penerima default review-link + reminder |
+| `sp_insurer_products` | `uw_rules` (`jsonb`, check `version = 1`) | v2.19.0 | Aturan underwriting & T&C per produk (lihat `supabase/functions/_shared/underwriting.ts`). **Belum diapply ke prod**: migration `20261213_oona_underwriting_rules.sql` juga menambah OONA + 2 produk mobil |
 
 ## Status RLS live (per 15 Juni 2026)
 
@@ -228,7 +289,14 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 - Tabel `public.profiles` + trigger `on_auth_user_created` → `handle_new_user()` di
   `auth.users` (mengisi `profiles` setiap signup — milik app lain, JANGAN dihapus
   sembarangan; kalau rusak, semua signup gagal dengan "Database error saving new user").
-- Edge functions `generate-daily-renungan`, `backup-daily`.
+- Edge functions `generate-daily-renungan`, `backup-daily`, `admin-auth`, `push-notify`,
+  `signup-member` (sumber di repo `roollaanndd/yppkbd`).
+- Tabel YPPK: `site_settings`, `yppk_admin_users`, `admin_sessions`, `admin_audit_logs`,
+  `backups`, `prayer_requests`, `donations`, `member_donations`, `member_notifications`,
+  `push_subscriptions`, `dg_src_tmp`; bucket storage `media`; cron job `generate-daily-renungan`
+  dan `backup-daily`; fungsi `yppk_*`.
+- Aplikasi itu adalah **YPPK** (yppkbd.org). Rencananya dipindah ke project Supabase sendiri;
+  sampai itu terjadi, jangan ubah atau hapus objek di atas dari repo SurePath.
 
 ## Linkage auth.users ↔ sp_users
 

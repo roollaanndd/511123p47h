@@ -234,18 +234,33 @@ export interface CreateInternalUserInput {
   mode?: 'invite' | 'password';
   /** Wajib saat mode='password'; tidak dibaca saat mode='invite'. */
   password?: string;
+  /** v2.18.6 — INSURANCE_ADMIN: insurer yang ditautkan ke akun ini. */
+  insurer_id?: string | null;
 }
 
 export async function createInternalUser(
   input: CreateInternalUserInput,
-): Promise<{ user?: SpUser; tempPassword?: string | null; mode?: string; error?: string }> {
+): Promise<{ user?: SpUser; tempPassword?: string | null; mode?: string; welcomeEmail?: string; error?: string }> {
   const res = await callGateway('admin_create_internal_user', input as unknown as Record<string, unknown>);
   if (res.error) return { error: res.error };
   return {
     user: res.data as SpUser,
     tempPassword: (res.temp_password as string | null) ?? null,
     mode: res.mode as string | undefined,
+    // v2.18.3 — status email sambutan admin perusahaan asuransi.
+    welcomeEmail: res.welcome_email as string | undefined,
   };
+}
+
+/** v2.18.6 — tautkan (atau lepas, insurerId null) akun Admin Perusahaan
+ *  Asuransi ke satu insurer, supaya bisa masuk Insurer App. */
+export async function linkInsuranceAdmin(
+  userId: string,
+  insurerId: string | null,
+): Promise<{ insurer?: { id: string; name: string } | null; error?: string }> {
+  const res = await callGateway('admin_link_insurance_admin', { user_id: userId, insurer_id: insurerId });
+  if (res.error) return { error: res.error };
+  return { insurer: (res.data?.insurer as { id: string; name: string } | null) ?? null };
 }
 
 export async function sendMitraPasswordReset(

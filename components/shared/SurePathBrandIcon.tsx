@@ -384,6 +384,7 @@ type BrandIconProps = { id: string; size?: number; className?: string; active?: 
  */
 const BRAND_ICON_BY_ID: Record<string, React.FC<SpIllustrationProps>> = {
   car_protection: SpCarProtectionIcon,
+  moto_protection: SpMotoProtectionIcon,
   travel_safe: SpTravelSafeIcon,
   personal_safety: SpPersonalSafetyIcon,
   item_shield: SpItemShieldIcon,
@@ -393,6 +394,7 @@ const BRAND_ICON_BY_ID: Record<string, React.FC<SpIllustrationProps>> = {
   claims_admin: SpFastClaimIcon,
   commission: SpWalletCommissionIcon,
   commission_ledger: SpWalletCommissionIcon,
+  wallet: SpWalletCommissionIcon,
   withdraw: SpWalletCommissionIcon,
   withdrawals: SpWalletCommissionIcon,
   security: SpVerifiedSecurityIcon,

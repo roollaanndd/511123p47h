@@ -76,10 +76,10 @@ export const OnboardingProtection: React.FC<IllustrationProps> = ({ size = 200, 
 
     {/* Rain drops */}
     <g opacity="0.4">
-      <line x1="60" y1="50" x2="55" y2="65" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
-      <line x1="180" y1="50" x2="175" y2="65" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
-      <line x1="90" y1="40" x2="85" y2="55" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
-      <line x1="150" y1="40" x2="145" y2="55" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
+      <line x1="60" y1="50" x2="55" y2="65" stroke="#1F8F80" strokeWidth="2" strokeLinecap="round" />
+      <line x1="180" y1="50" x2="175" y2="65" stroke="#1F8F80" strokeWidth="2" strokeLinecap="round" />
+      <line x1="90" y1="40" x2="85" y2="55" stroke="#1F8F80" strokeWidth="2" strokeLinecap="round" />
+      <line x1="150" y1="40" x2="145" y2="55" stroke="#1F8F80" strokeWidth="2" strokeLinecap="round" />
     </g>
 
     {/* Character under umbrella */}
@@ -93,7 +93,7 @@ export const OnboardingProtection: React.FC<IllustrationProps> = ({ size = 200, 
     {/* Smile */}
     <path d="M114 126c3 2 6 2 9 0" stroke="#1a1a1a" strokeWidth="1.5" strokeLinecap="round" fill="none" />
     {/* Body */}
-    <path d="M100 140c-4 4-6 12-6 20v25h52v-25c0-8-2-16-6-20l-8-4-12 4-12-4z" fill="#3B82F6" />
+    <path d="M100 140c-4 4-6 12-6 20v25h52v-25c0-8-2-16-6-20l-8-4-12 4-12-4z" fill="#1F8F80" />
     {/* Arms holding umbrella handle */}
     <path d="M115 140c0 8 2 15 5 20" stroke="#F4D4B8" strokeWidth="6" strokeLinecap="round" fill="none" />
 
@@ -208,7 +208,7 @@ export const EmptyStateSearch: React.FC<IllustrationProps> = ({ size = 120, clas
     {/* Mouth (small 'o' of curiosity) */}
     <circle cx="60" cy="78" r="2" fill="#1a1a1a" />
     {/* Body */}
-    <path d="M44 88c-3 3-5 10-5 18v22h42v-22c0-8-2-15-5-18l-8-4-8 4-8-4z" fill="#3B82F6" />
+    <path d="M44 88c-3 3-5 10-5 18v22h42v-22c0-8-2-15-5-18l-8-4-8 4-8-4z" fill="#1F8F80" />
     {/* Arm holding magnifying glass */}
     <path d="M75 95c10 0 20 5 25 12" stroke="#F4D4B8" strokeWidth="6" strokeLinecap="round" fill="none" />
 
@@ -249,7 +249,7 @@ export const SuccessCheck: React.FC<IllustrationProps> = ({ size = 120, classNam
       <rect x="130" y="30" width="3" height="6" rx="1" transform="rotate(-15 130 30)" />
       <circle cx="15" cy="60" r="2" />
       <circle cx="140" cy="80" r="2" fill="#7C3AED" />
-      <rect x="135" y="110" width="3" height="5" rx="1" fill="#3B82F6" transform="rotate(30 135 110)" />
+      <rect x="135" y="110" width="3" height="5" rx="1" fill="#1F8F80" transform="rotate(30 135 110)" />
     </g>
   </svg>
 );

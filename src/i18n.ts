@@ -56,8 +56,11 @@ export function formatIDR(amount: number, lang?: Language): string {
  *
  * Indonesian short forms: rb (ribu), jt (juta), M (miliar), T (triliun).
  */
-export function formatIDRCompact(amount: number, lang?: Language): string {
+export function formatIDRCompact(rawAmount: number, lang?: Language): string {
   const en = lang === Language.EN;
+  // A missing stat (undefined/null/NaN from a partial gateway payload) used to
+  // render as "RpNaN" on admin KPI cards. Treat anything non-finite as 0.
+  const amount = Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : 0;
   const n = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
   // One decimal at most, and never a trailing zero: "Rp 2 jt", not "Rp 2,0 jt".

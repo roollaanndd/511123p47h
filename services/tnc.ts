@@ -2,7 +2,43 @@
 // (components/admin/TncAdmin.tsx), read by the agent agreement gate
 // (accept_agreement / get_my_agreement in actions/users.ts read the active
 // version through getActiveTncVersion(), actions/b2bSettings.ts).
+// Also hosts the per-user localStorage T&C acceptance cache helpers used by
+// App.tsx, services/agreements.ts, and services/wallet.ts.
 import { callGateway } from './db';
+
+export const TC_ACCEPTED_KEY = 'sp_tc_accepted_ids';
+
+export function getCachedTcAcceptedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(TC_ACCEPTED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function cacheTcAcceptedId(userId: string): void {
+  if (!userId) return;
+  try {
+    const ids = getCachedTcAcceptedIds();
+    if (!ids.includes(userId)) {
+      ids.push(userId);
+      localStorage.setItem(TC_ACCEPTED_KEY, JSON.stringify(ids));
+    }
+  } catch {
+    // localStorage may be blocked in private browsing — ignore silently
+  }
+}
+
+/** Alias kept for backward compatibility with App.tsx callers. */
+export const cacheTcLocally = cacheTcAcceptedId;
+
+export function isTcCachedLocally(userId: string): boolean {
+  if (!userId) return false;
+  return getCachedTcAcceptedIds().includes(userId);
+}
 
 export interface SpTncDocument {
   id: string;

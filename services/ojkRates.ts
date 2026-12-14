@@ -201,6 +201,11 @@ let activeMeta: { version: string; sourceReference: string; effectiveDate: strin
   effectiveDate: '2017-01-01',
 };
 
+/** Salinan tarif perluasan yang sedang aktif, dipakai label rincian premi. */
+export function getActiveAddonRates(): AddonRates {
+  return { ...ADDON_RATES };
+}
+
 export function getActiveOjkRateMeta() {
   return activeMeta;
 }

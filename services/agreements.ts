@@ -4,6 +4,7 @@
 import { supabase, callGateway } from './db';
 import { TNC_VERSION, buildTncText } from '../src/tnc-content';
 import type { AcceptAgreementResult, TncRecord } from './dbTypes';
+import { cacheTcAcceptedId, isTcCachedLocally } from './tnc';
 
 // ─── Agent Legal Agreement (sp_agent_agreements) ────────────────────────────
 export const AGREEMENT_DOC_VERSION = 'v1.0-2026';
@@ -153,13 +154,20 @@ export async function recordTcAcceptance(userId: string): Promise<string> {
     }).eq('id', userId),
   ]);
 
+  cacheTcAcceptedId(userId);
   return refNumber;
 }
 
 export async function getUserTcStatus(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  if (isTcCachedLocally(userId)) return true;
+
   // Primary: sp_users flag
-  const { data } = await supabase.from('sp_users').select('tc_accepted').eq('id', userId).single();
-  if (data?.tc_accepted === true) return true;
+  const { data } = await supabase.from('sp_users').select('tc_accepted').eq('id', userId).maybeSingle();
+  if (data?.tc_accepted === true) {
+    cacheTcAcceptedId(userId);
+    return true;
+  }
   // Fallback: a row in sp_tnc_records means they accepted even if sp_users update
   // failed silently due to RLS (common when policies restrict self-UPDATE).
   const { data: rec } = await supabase
@@ -168,7 +176,11 @@ export async function getUserTcStatus(userId: string): Promise<boolean> {
     .eq('user_id', userId)
     .limit(1)
     .maybeSingle();
-  return !!rec;
+  if (rec) {
+    cacheTcAcceptedId(userId);
+    return true;
+  }
+  return false;
 }
 
 export async function getTncRecord(userId: string): Promise<TncRecord | null> {
@@ -178,6 +190,6 @@ export async function getTncRecord(userId: string): Promise<TncRecord | null> {
     .eq('user_id', userId)
     .order('accepted_at', { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
   return data ?? null;
 }

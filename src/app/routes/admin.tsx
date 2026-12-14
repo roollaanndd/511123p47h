@@ -28,7 +28,13 @@ export const AdminRoutes: React.FC<AppRouteProps> = ({
           <InstallPrompt lang={lang} />
           <Suspense fallback={<PortalLoader lang={lang} />}>
             <AdminLogin
-              onLoginSuccess={user => { onAuthSuccess(user); navigate('/admin'); }}
+              onLoginSuccess={user => {
+                // v2.23.0 — deep link (/admin/keuangan, dst.) dipertahankan
+                // setelah login; hanya alamat lain yang dibawa ke /admin.
+                const here = window.location.pathname;
+                onAuthSuccess(user);
+                if (!here.startsWith('/admin/')) navigate('/admin');
+              }}
               onBack={() => navigate('/')}
             />
           </Suspense>

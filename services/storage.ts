@@ -4,6 +4,7 @@
 // private buckets.
 
 import { supabase, callGateway } from './db';
+import { uploadToR2, getR2DownloadUrl, isR2Ref, r2Accepts } from './r2Upload';
 
 const ALLOWED_IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'heic'];
 const ALLOWED_PDF_TYPES   = ['pdf'];
@@ -33,6 +34,8 @@ export async function uploadClaimPhoto(file: File, userId: string, index: number
     .from('claim-photos')
     .upload(path, file, { upsert: true });
   if (error) { console.error('uploadClaimPhoto:', error); return null; }
+  // Bucket privat: URL bergaya publik ini hanya penanda lokasi objek. Tampilkan
+  // lewat resolveDocumentUrl / SecureDocImage (signed URL berumur pendek).
   const { data } = supabase.storage.from('claim-photos').getPublicUrl(path);
   return data.publicUrl;
 }
@@ -99,11 +102,31 @@ export async function uploadAgentAgreementPdfBlob(
 // (admin/owner boleh menandatangani dari browser). order-documents justru
 // TANPA policy SELECT klien — signed URL-nya diterbitkan data-gateway
 // (documents_signed_url) setelah pemeriksaan kepemilikan order server-side.
-const SIGNED_URL_BUCKETS = new Set(['policy-documents', 'agent-docs']);
+const SIGNED_URL_BUCKETS = new Set(['policy-documents', 'agent-docs', 'claim-photos']);
 const GATEWAY_SIGNED_BUCKETS = new Set(['order-documents']);
+// e-polis: policy storage mencocokkan client_id/agent_id order dengan auth.uid(),
+// padahal sebagian akun punya id sp_users yang berbeda dari id auth-nya. Gateway
+// memeriksa kedua id (caller.ownerIds), jadi unduhan e-polis lewat gateway dulu
+// — untuk URL publik maupun privat, karena unggahan insurer menyimpan bentuk publik.
+const GATEWAY_FIRST_BUCKETS = new Set(['policy-documents']);
+
+async function signViaGateway(bucket: string, path: string, expiresIn: number): Promise<string | null> {
+  const { data, error } = await callGateway('documents_signed_url', {
+    bucket,
+    path,
+    expires_in: expiresIn,
+  });
+  const signedUrl = (data as any)?.signed_url as string | undefined;
+  if (error || !signedUrl) {
+    console.warn('resolveDocumentUrl(gateway):', error ?? 'no signed_url');
+    return null;
+  }
+  return signedUrl;
+}
 
 export async function resolveDocumentUrl(rawUrl: string | null | undefined, expiresIn = 300): Promise<string | null> {
   if (!rawUrl) return null;
+  if (isR2Ref(rawUrl)) return getR2DownloadUrl(rawUrl);
   // Cocokkan URL objek publik maupun privat: /object/{bucket}/... dan
   // /object/public/{bucket}/...
   const match = rawUrl.match(/\/storage\/v1\/object\/(?:public\/)?([^/]+)\/(.+)$/);
@@ -112,18 +135,13 @@ export async function resolveDocumentUrl(rawUrl: string | null | undefined, expi
   const isPrivate = !rawUrl.includes('/storage/v1/object/public/');
   if (isPrivate && GATEWAY_SIGNED_BUCKETS.has(bucket)) {
     // Unduhan order-documents hanya lewat gateway (validasi kepemilikan).
-    const path = decodeURIComponent(encodedPath).split('?')[0];
-    const { data, error } = await callGateway('documents_signed_url', {
-      bucket,
-      path,
-      expires_in: expiresIn,
-    });
-    const signedUrl = (data as any)?.signed_url as string | undefined;
-    if (error || !signedUrl) {
-      console.warn('resolveDocumentUrl(gateway):', error ?? 'no signed_url');
-      return null;
-    }
-    return signedUrl;
+    return signViaGateway(bucket, decodeURIComponent(encodedPath).split('?')[0], expiresIn);
+  }
+  if (GATEWAY_FIRST_BUCKETS.has(bucket)) {
+    const viaGateway = await signViaGateway(bucket, decodeURIComponent(encodedPath).split('?')[0], expiresIn);
+    if (viaGateway) return viaGateway;
+    // Gateway menolak/tidak tersedia: coba tanda tangan langsung (admin & pemilik
+    // yang id-nya cocok tetap bisa), tanpa pernah mengembalikan URL mentah.
   }
   if (!SIGNED_URL_BUCKETS.has(bucket)) return rawUrl;
   const { data, error } = await supabase.storage
@@ -208,6 +226,15 @@ export async function uploadAgentAvatar(agentId: string, base64: string): Promis
 }
 
 export async function uploadAgentKtp(agentId: string, file: File): Promise<string | null> {
+  // R2 lebih dulu bila aktif; jatuh ke Supabase Storage bila belum dikonfigurasi.
+  if (r2Accepts('agent-document', file)) {
+    const r2 = await uploadToR2({ purpose: 'agent-document', entityId: agentId, docType: 'KTP', file });
+    if (r2.ok) {
+      await callGateway('update_my_profile', { ktp_document_url: r2.ref }).catch(() => {});
+      return r2.ref;
+    }
+    if ('error' in r2) console.warn('uploadAgentKtp(R2):', r2.error);
+  }
   const rawExt = file.name.split('.').pop() ?? 'jpg';
   // Hanya ekstensi huruf, tanpa path traversal
   const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'jpg';
@@ -275,7 +302,7 @@ export async function uploadB2BDocument(
 
   const { error: upErr } = await supabase.storage
     .from('b2b-documents')
-    .upload(path, prepared.file, { upsert: true, contentType: prepared.file.type });
+    .upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
   if (upErr) {
     console.error('uploadB2BDocument storage:', upErr);
     lastB2BUploadError = `Unggah ditolak server: ${upErr.message}`;

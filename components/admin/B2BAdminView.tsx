@@ -703,7 +703,12 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
     setAssigningInsurer(true);
     const result = await adminAssignB2BBulkInsurer(batch.id, insurerId);
     setAssigningInsurer(false);
-    if (result) { onToast('Insurer ditugaskan — batch kini terlihat di dashboard mereka.'); onUpdated(); }
+    if (result) {
+      onToast(result.uw_declined_count
+        ? `Insurer ditugaskan, tapi ${result.uw_declined_count} unit tidak memenuhi syarat underwriting asuransi ini. ${result.uw_declined_message ?? ''}`
+        : 'Insurer ditugaskan — batch kini terlihat di dashboard mereka.');
+      onUpdated();
+    }
     else onToast('Gagal menugaskan insurer.');
   };
 

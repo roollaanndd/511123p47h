@@ -8,6 +8,7 @@
 const FILTER_LABELS: Record<string, string> = {
   ALL: 'Semua',
   PENDING: 'Perlu Keputusan',
+  PHOTO_REVIEW: 'Foto Ditolak / Belum Dinilai',
   SUBMITTED: 'Submitted',
   UNDER_REVIEW: 'Under Review',
   APPROVED: 'Approved',

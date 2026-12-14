@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff,
-  BarChart3, ShieldCheck, SlidersHorizontal, ShieldAlert,
+  BarChart3, ShieldCheck, SlidersHorizontal, ShieldAlert, MailCheck,
 } from 'lucide-react';
 import { supabase } from '../../services/supabaseService';
-import { googleAuthErrorMessage, initializeGoogleButton } from '../../services/googleAuth';
+import { callPublicGateway } from '../../services/db';
+import { googleAuthErrorMessage, initializeGoogleButton, isGoogleSignInConfigured } from '../../services/googleAuth';
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '../../services/authService';
 import { UserRole } from '../../types';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
+import EmailCodeEntry from '../shared/EmailCodeEntry';
 import { triggerAdminRipple } from './dashboard/ui';
 
 const ADMIN_ROLES = [
@@ -32,6 +34,9 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
   const [capsLockOn, setCapsLockOn]     = useState(false);
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState<string | null>(null);
+  // v2.18.3 — "Lupa kata sandi?" untuk staf internal. Dulu halaman ini tidak
+  // punya jalan pemulihan sama sekali; tautannya kini dikirim lewat Resend.
+  const [forgot, setForgot]             = useState<'off' | 'form' | 'sent'>('off');
 
   const authorizeAdminSession = async (authUser: any, session: any, attemptedEmail?: string) => {
     const normalEmail = String(authUser?.email ?? attemptedEmail ?? '').trim().toLowerCase();
@@ -72,6 +77,14 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
       }
 
       clearRateLimit(normalEmail);
+      // v2.18.3 — kata sandi yang disetel admin (mode manual / sandi
+      // sementara) diketahui orang lain. Sebelumnya halaman ini melewatkan
+      // bendera must_change_password; kini pengguna dibawa ke formulir ganti
+      // sandi milik AuthGate dengan sesi yang sama, lalu masuk seperti biasa.
+      if (authUser.user_metadata?.must_change_password === true) {
+        window.location.assign('/?reset=1');
+        return true;
+      }
       onLoginSuccess({
         id: spUser.id,
         name: spUser.name,
@@ -158,6 +171,24 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
     }
   };
 
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalEmail = email.trim().toLowerCase();
+    if (!normalEmail) { setError('Masukkan email akun Anda dulu.'); return; }
+    setLoading(true);
+    setError(null);
+    const { error: e2 } = await callPublicGateway('request_password_reset', { email: normalEmail });
+    setLoading(false);
+    if (e2) { setError(e2); return; }
+    setForgot('sent');
+  };
+
+  /** Kirim ulang tautan + kode atur ulang (v2.22.0); batas per email tetap dijaga server. */
+  const resendForgot = async (): Promise<string | null> => {
+    const { error: e3 } = await callPublicGateway('request_password_reset', { email: email.trim().toLowerCase() });
+    return e3 ?? null;
+  };
+
   const handleCapsCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
     setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')));
   };
@@ -215,6 +246,77 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
         )}
 
+        {forgot === 'sent' ? (
+          <div className="space-y-4" role="status">
+            <div className="p-4 rounded-2xl flex items-start gap-2.5 bg-emerald-50 border border-emerald-200/80">
+              <MailCheck className="shrink-0 mt-0.5 text-emerald-600" size={16} />
+              <p className="text-xs font-semibold text-emerald-800 leading-relaxed">
+                Jika <span className="font-mono">{email.trim().toLowerCase()}</span> terdaftar, tautan dan kode untuk membuat
+                kata sandi baru sudah kami kirim dari security@myinsurepath.com. Cek juga folder Spam atau Promosi.
+              </p>
+            </div>
+            {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
+            <EmailCodeEntry
+              email={email.trim().toLowerCase()}
+              type="recovery"
+              onResend={resendForgot}
+              onChangeEmail={() => { setForgot('form'); setError(null); }}
+              onVerified={() => { window.location.assign('/?reset=1'); }}
+            />
+            <button
+              type="button"
+              onClick={() => { setForgot('off'); setError(null); }}
+              className="adm-press w-full h-11 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 hover:border-ds-admin-forest hover:text-ds-admin-forest"
+            >
+              Kembali ke halaman masuk
+            </button>
+          </div>
+        ) : forgot === 'form' ? (
+          <form className="space-y-4" onSubmit={handleForgot}>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.
+            </p>
+            <div>
+              <label
+                htmlFor="admin-forgot-email"
+                className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500 mb-1.5"
+              >
+                Email
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-ds-admin-forest" size={15} />
+                <input
+                  id="admin-forgot-email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="nama@perusahaan.co.id"
+                  className={`${LOGIN_INPUT_CLS} pl-10 pr-4 font-mono text-xs`}
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="adm-press w-full h-12 flex justify-center items-center gap-2.5 rounded-2xl font-bold text-xs uppercase tracking-[0.16em] disabled:opacity-45 hover:brightness-110"
+              style={LOGIN_CTA_STYLE}
+            >
+              {loading
+                ? <><div className="w-4 h-4 rounded-full border-2 border-white/25 border-t-white animate-spin" /> Mengirim…</>
+                : <>Kirim tautan <ArrowRight size={15} /></>}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setForgot('off'); setError(null); }}
+              className="w-full text-xs font-bold text-slate-500 hover:text-ds-admin-forest"
+            >
+              Kembali ke halaman masuk
+            </button>
+          </form>
+        ) : (
+        <>
         <form className="space-y-4" onSubmit={handleLogin}>
           <div>
             <label
@@ -274,6 +376,15 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
                 <ShieldAlert size={12} /> Caps Lock sedang aktif
               </p>
             )}
+            <div className="mt-2 text-right">
+              <button
+                type="button"
+                onClick={() => { setForgot('form'); setError(null); }}
+                className="text-2xs font-bold text-ds-admin-forest hover:underline"
+              >
+                Lupa kata sandi?
+              </button>
+            </div>
           </div>
 
           <button
@@ -294,20 +405,19 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
           </button>
         </form>
 
-        <div className="flex items-center gap-3 pt-1">
-          <div className="h-px flex-1 bg-emerald-950/10" />
-          <span className="text-2xs font-bold uppercase tracking-[0.16em] text-slate-400 whitespace-nowrap">
-            Atau lanjutkan dengan
-          </span>
-          <div className="h-px flex-1 bg-emerald-950/10" />
-        </div>
-
-        {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
-        <div
-          ref={googleButtonRef}
-          className="w-full h-12 flex items-center justify-center"
-          aria-label="Lanjutkan dengan Google"
-        />
+        {isGoogleSignInConfigured() && (
+          <>
+            <div className="sp-login-divider"><span>atau</span></div>
+            {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
+            <div
+              ref={googleButtonRef}
+              className="w-full h-12 flex items-center justify-center"
+              aria-label="Lanjutkan dengan Google"
+            />
+          </>
+        )}
+        </>
+        )}
       </div>
     </LoginSplitShell>
   );

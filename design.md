@@ -40,18 +40,22 @@ everywhere.
 
 ### 2.1 Core light tokens (`--ds-*`, verified values)
 
+> Updated 12 Dec 2026 (owner: no blue, white canvas without mint tint, colours
+> from the logo). Full polish rules: `docs/DESIGN_SYSTEM.md` §12, mascot and
+> assets: §13. `npm run lint` runs `scripts/check-design-polish.mjs`.
+
 | Token | Value | Use |
 |---|---|---|
 | `--ds-bg` / `--ds-surface` | `#FFFFFF` | Canvas / cards & sheets |
-| `--ds-surface-2` | `#F3FAF6` | Subtle mint inset surface |
-| `--ds-surface-hero` | gradient `#003B2F → #005240 → #003B2F` | Dark-emerald hero cards |
-| `--ds-border` / `--ds-border-strong` | `#E0EEE5` / `#B9D9C5` | Borders / focused inputs, dividers |
-| `--ds-text-primary` / `secondary` / `muted` | `#0F172A` / `#4B5563` / `#616875` | Type hierarchy |
+| `--ds-surface-2` | `#F6F6F6` | Neutral inset surface (no mint, no blue-grey) |
+| `--ds-surface-hero` | gradient `#0F4724 → #135A2D → #0F4724` | Logo forest hero cards |
+| `--ds-border` / `--ds-border-strong` | `#E8E8E8` / `#CFCFCF` | Borders / focused inputs, dividers |
+| `--ds-text-primary` / `secondary` / `muted` | `#1C1C1C` / `#525252` / `#666666` | Type hierarchy (neutral, from logo charcoal) |
 | `--ds-text-inverse` | `#FFFFFF` | On dark/hero surfaces |
-| `--ds-primary` / `--ds-primary-hover` | `#00C16A` / `#009E52` | Primary action (SurePath green) |
-| `--ds-primary-tint` | `#E6FAF0` | Tinted backgrounds |
-| `--ds-primary-hero` / `--ds-primary-on-dark` | `#003B2F` / `#00E07A` | Dark-emerald / on-dark greens |
-| `--ds-success` / warning / danger / info | `#00C16A` / `#F59E0B` / `#EF4444` / `#3B82F6` (+ tints `#E6FAF0` / `#FEF3C7` / `#FEE2E2` / `#DBEAFE`) | Status semantics only |
+| `--ds-primary` / `--ds-primary-hover` | `#187038` / `#135A2D` | Primary action (logo forest green, 6.4:1 with white) |
+| `--ds-primary-tint` | `#F2F8EE` | Tinted backgrounds |
+| `--ds-primary-hero` / `--ds-primary-on-dark` | `#0F4724` / `#8DC63F` | Deep forest / logo leaf on dark |
+| `--ds-success` / warning / danger / info | `#2B8040` / `#F59E0B` / `#EF4444` / `#14776B` (+ tints `#EEF6EA` / `#FEF3C7` / `#FEE2E2` / `#EEF8F6`) | Status semantics only. Info is jade, never blue |
 | Text on status tints | e.g. warning-text `--ds-warning-text #B45309` — each tint ships with its own on-tint text token | Text on tint chips |
 
 ### 2.2 Cross-app brand tokens (`--sp-*`, verified values)

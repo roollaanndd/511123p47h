@@ -16,13 +16,14 @@
 // user account is still created (don't lose data) but the operator sees
 // which docs failed and can retry.
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   UserPlus, ArrowLeft, ArrowRight, Check, AlertCircle,
   KeyRound, Mail, FileText, Shield, Sparkles,
 } from 'lucide-react';
 import { UserRole } from '../../types';
 import { createMitra, createInternalUser } from '../../services/users';
+import { listActiveInsurers } from '../../services/insurers';
 import { adminCreateB2BUser } from '../../services/b2bBulk';
 import { uploadKycFile, KYC_FILE_MAX_BYTES } from '../../services/kyc';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -77,6 +78,21 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [navDir, setNavDir] = useState<'forward' | 'back'>('forward');
+
+  // v2.18.6 — daftar insurer aktif untuk kolom "Perusahaan Asuransi".
+  const [insurerOptions, setInsurerOptions] = useState<Array<{ value: string; label: string }>>([]);
+  useEffect(() => {
+    if (!open || role !== 'INSURANCE_ADMIN' || insurerOptions.length) return;
+    let alive = true;
+    void listActiveInsurers().then(list => {
+      if (!alive) return;
+      setInsurerOptions(list
+        .filter(i => i.is_active !== false)
+        .map(i => ({ value: String(i.id), label: i.name })));
+    });
+    return () => { alive = false; };
+  }, [open, role, insurerOptions.length]);
+  const selectOptions = useMemo(() => ({ insurer_id: insurerOptions }), [insurerOptions]);
 
   const availableRoles = useMemo(() => rolesAvailableFor(callerRole), [callerRole]);
   const meta = role ? ROLE_META[role] : null;
@@ -164,6 +180,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
       let createdName = '';
       let createdEmail = '';
       let tempPassword: string | null = null;
+      let welcomeEmail: string | undefined;
 
       const createAction = ROLE_META[role].createAction;
 
@@ -197,12 +214,14 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
           phone: fields.phone?.trim() || null,
           mode,
           ...(mode === 'password' ? { password } : {}),
+          ...(role === 'INSURANCE_ADMIN' && fields.insurer_id ? { insurer_id: fields.insurer_id } : {}),
         });
         if (res.error || !res.user) throw new Error(res.error ?? 'Gagal membuat pengguna internal.');
         createdUserId = res.user.id;
         createdName = res.user.name;
         createdEmail = res.user.email;
         tempPassword = res.tempPassword ?? null;
+        welcomeEmail = res.welcomeEmail;
       } else {
         // B2B client — adminCreateB2BUser expects a flat shape with mode/password.
         const res = await adminCreateB2BUser({
@@ -251,7 +270,11 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         password: tempPassword,
         note: role === 'B2B_CLIENT'
           ? 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Kata sandi ini berlaku permanen: pengguna bisa langsung login dengannya.'
-          : 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.',
+          : role === 'INSURANCE_ADMIN'
+            ? `Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama. Untuk Insurer App (myinsurepath.com/insurerapp), cukup masukkan email ini dan kode yang dikirim ke email. ${welcomeEmail === 'sent'
+              ? 'Email sambutan untuk perusahaan asuransi (berisi tautan atur kata sandi, tanpa kata sandi ini) sudah terkirim.'
+              : 'Email sambutan belum terkirim — pakai menu "Kirim reset kata sandi" di daftar pengguna.'}`
+            : 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.',
       } : null;
 
       onCreated(
@@ -340,7 +363,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
               <StepRole availableRoles={availableRoles} value={role} onChange={setRole} />
             )}
             {step === 1 && role && (
-              <StepIdentitas role={role} fields={fields} setFields={setFields} />
+              <StepIdentitas role={role} fields={fields} setFields={setFields} selectOptions={selectOptions} />
             )}
             {step === 2 && role && (
               <StepDokumen
@@ -369,6 +392,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
                 files={files}
                 mode={mode}
                 password={password}
+                selectOptions={selectOptions}
               />
             )}
           </div>
@@ -418,7 +442,9 @@ const StepIdentitas: React.FC<{
   role: WizardRole;
   fields: Record<string, string>;
   setFields: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-}> = ({ role, fields, setFields }) => {
+  /** Opsi runtime untuk kolom select yang opsinya tidak statis. */
+  selectOptions?: Record<string, Array<{ value: string; label: string }>>;
+}> = ({ role, fields, setFields, selectOptions }) => {
   const matrix = FIELD_MATRIX[role];
   const inputCls = 'w-full min-w-0 bg-white dark:bg-ds-card2 border border-slate-200 dark:border-ds-border rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all';
   return (
@@ -451,7 +477,7 @@ const StepIdentitas: React.FC<{
                 onChange={(e) => onChange(e.target.value)}
               >
                 <option value="">— Pilih —</option>
-                {f.options?.map(o => (
+                {(selectOptions?.[f.key] ?? f.options)?.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
@@ -590,7 +616,8 @@ const StepReview: React.FC<{
   files: Record<string, File | null>;
   mode: 'invite' | 'password';
   password: string;
-}> = ({ role, fields, files, mode, password }) => {
+  selectOptions?: Record<string, Array<{ value: string; label: string }>>;
+}> = ({ role, fields, files, mode, password, selectOptions }) => {
   const meta = ROLE_META[role];
   const matrix = FIELD_MATRIX[role];
   const docs = DOC_MATRIX[role];
@@ -619,7 +646,9 @@ const StepReview: React.FC<{
           <div key={f.key} className="flex items-start justify-between gap-3 text-xs">
             <span className="text-slate-500 dark:text-ds-ink3 flex-shrink-0">{f.label}</span>
             <span className="font-bold text-slate-900 dark:text-white text-right truncate max-w-[55%]">
-              {fields[f.key]?.trim() || '—'}
+              {(f.type === 'select'
+                ? (selectOptions?.[f.key] ?? f.options)?.find(o => o.value === fields[f.key])?.label
+                : null) || fields[f.key]?.trim() || '—'}
             </span>
           </div>
         ))}

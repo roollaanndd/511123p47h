@@ -1,4 +1,4 @@
--- ═══════════════════════════════════════════════════════════════════════════
+-- ════════════════════════════════════════════════════════════════════════════
 -- LOCKDOWN: move sensitive tables behind the data-gateway edge function.
 --
 --  ⚠️  DO NOT APPLY THIS MIGRATION WHOLESALE TO PRODUCTION YET.  ⚠️

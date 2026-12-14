@@ -1,3 +1,4 @@
+import type { UwRules } from '../supabase/functions/_shared/underwriting';
 // Shared TypeScript types for the Supabase data layer.
 //
 // All interfaces that used to live in supabaseService.ts are gathered here so
@@ -453,6 +454,10 @@ export interface SpInsurerProduct {
   benefits?: string[];
   advantages?: string[];
   disadvantages?: string[];
+  /** v2.19.0 — aturan underwriting & T&C (kolom jsonb, migration 20261213). Null = tanpa aturan. */
+  uw_rules?: UwRules | null;
+  /** joined dari sp_insurers untuk urutan tampil di wizard. */
+  insurer_sort_order?: number;
 }
 
 export interface AvailableInsurerProductsResult {

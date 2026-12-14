@@ -135,7 +135,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({ coverage, setCoverage, prem
              <div className="w-10 h-10 bg-amber-500/10 text-amber-500 rounded-xl flex items-center justify-center"><Ticket size={20}/></div>
              <div>
                 <p className="text-[0.6rem] font-black uppercase tracking-widest text-gray-500">Punya Kode Promo?</p>
-                <p className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest opacity-80">Maks. diskon {discountCap}% · komisi mitra</p>
+                <p className="text-[0.5rem] font-bold text-gray-400 uppercase tracking-widest opacity-80">Maks. diskon {discountCap}%</p>
              </div>
           </div>
 

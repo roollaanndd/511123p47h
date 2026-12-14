@@ -116,7 +116,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         initial={reduce ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 32 }}
-        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white adm-alpha-border-strong adm-concentric-shell shadow-[0_24px_80px_rgba(15,23,42,0.22)] overflow-hidden`}
+        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white adm-alpha-border-strong adm-concentric-shell shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] overflow-hidden`}
       >
         {/* Header: non-scroll, dengan close button */}
         <div className="flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 pb-3">

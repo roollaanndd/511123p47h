@@ -77,7 +77,7 @@ export const CollectionsDashboard: React.FC<Props> = ({ userRole, currentUser, o
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="Tagihan Terbuka" value={overdue.length} sublabel="Belum dibayar" iconId="payments" accent="#F59E0B" />
-          <KpiCard label="Nilai Piutang" value={formatIDR(total)} sublabel="Total outstanding" iconId="financial" accent="#3B82F6" />
+          <KpiCard label="Nilai Piutang" value={formatIDR(total)} sublabel="Total outstanding" iconId="financial" accent="#1F8F80" />
           <KpiCard label="Lewat 30 Hari" value={over30.length} sublabel="Perlu eskalasi" iconId="transactions" accent="#EF4444" />
           <KpiCard label="Follow-up Hari Ini" value={overdue.filter(o => o.days > 0).length} sublabel="Siap dihubungi" iconId="clients" accent="#22C55E" />
         </div>

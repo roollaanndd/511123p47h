@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Clock, Calendar } from 'lucide-react';
+import { AmbientBgVideo } from './site/siteKit';
 
 interface Props { slug?: string; onBack: () => void; onSignIn: () => void; navigate: (path: string) => void; }
 
@@ -11,7 +12,8 @@ interface Article {
   sections: { h: string; p: string }[];
 }
 
-const GREEN = 'hsl(119,99%,46%)';
+// Hijau daun logo (hex agar sufiks alpha `${GREEN}22` valid; dulu hsl() → CSS tidak valid).
+const GREEN = '#8DC63F';
 
 /* ── Illustrated SVG covers (self-contained, no external images) ─────────────── */
 const Illo: React.FC<{ kind: IlloKey; tint: string }> = ({ kind, tint }) => {
@@ -90,7 +92,7 @@ const ARTICLES: Article[] = [
   {
     slug: 'cara-klaim-asuransi-mobil',
     title: 'Cara Klaim Asuransi Mobil yang Cepat dan Mudah',
-    category: 'Panduan', readTime: '4 menit', date: '20 Mei 2025', illo: 'claim', tint: 'rgba(16,185,129,0.32)',
+    category: 'Panduan', readTime: '4 menit', date: '20 Mei 2025', illo: 'claim', tint: 'rgba(78,154,58,0.32)',
     excerpt: 'Klaim asuransi tidak harus ribet. Ikuti 7 langkah ini dan klaim kamu bisa selesai lebih cepat dari yang kamu kira.',
     sections: [
       { h: '7 Langkah Klaim', p: '1) Foto kejadian dari berbagai sudut. 2) Buat laporan polisi jika ada pihak ketiga atau pencurian. 3) Hubungi insurer dalam 3×24 jam. 4) Isi formulir klaim digital. 5) Survei kendaraan dijadwalkan. 6) Perbaikan di bengkel rekanan resmi. 7) Kendaraan selesai diperbaiki & diserahkan.' },
@@ -140,7 +142,7 @@ const ARTICLES: Article[] = [
 const BLOG_CSS = `
 @keyframes blogfade { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
 .blog-card { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease, border-color .35s ease; }
-.blog-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -24px rgba(1,235,2,0.35); border-color: rgba(1,235,2,0.4) !important; }
+.blog-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -24px rgba(141,198,63,0.35); border-color: rgba(141,198,63,0.4) !important; }
 .blog-card:hover .blog-illo { transform: scale(1.06); }
 .blog-illo { transition: transform .5s cubic-bezier(.22,1,.36,1); }
 .blog-readmore { transition: gap .25s ease; }
@@ -155,7 +157,7 @@ const BLOG_CSS = `
 
 function CategoryBadge({ cat }: { cat: string }) {
   return (
-    <span style={{ background: 'rgba(1,235,2,0.12)', color: GREEN, border: `1px solid rgba(1,235,2,0.3)`, borderRadius: 6, padding: '3px 11px', fontSize: 11, fontWeight: 700, letterSpacing: 0.3, textTransform: 'uppercase' }}>
+    <span style={{ background: 'rgba(141,198,63,0.12)', color: GREEN, border: `1px solid rgba(141,198,63,0.3)`, borderRadius: 6, padding: '3px 11px', fontSize: 11, fontWeight: 700, letterSpacing: 0.3, textTransform: 'uppercase' }}>
       {cat}
     </span>
   );
@@ -177,18 +179,14 @@ function SchemaScript({ a }: { a: Article }) {
 /* ── Article Detail ───────────────────────────────────────────────────────── */
 function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; onSignIn: () => void }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'rgba(6,9,18,0.86)', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background — matches the rest of the site. These two
-          pages sit outside SiteLayout, so they carry their own copy, the same way
-          PremiumCalculatorPage already does. */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg2.mp4" type="video/mp4" />
-      </video>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      <AmbientBgVideo src="/bg2.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
 
       <style>{BLOG_CSS}</style>
       <SchemaScript a={a} />
 
+      <div style={{ position: 'relative', zIndex: 10 }}>
       {/* Illustrated hero banner */}
       <div style={{ position: 'relative', height: 260, overflow: 'hidden' }}>
         <Illo kind={a.illo} tint={a.tint} />
@@ -213,20 +211,21 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
         {a.sections.map((s, i) => (
           <div key={i} style={{ marginBottom: 30 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-              <span style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, background: 'rgba(1,235,2,0.12)', color: GREEN, border: '1px solid rgba(1,235,2,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{i + 1}</span>
+              <span style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, background: 'rgba(141,198,63,0.12)', color: GREEN, border: '1px solid rgba(141,198,63,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{i + 1}</span>
               <h2 style={{ fontSize: 20, fontWeight: 700, color: '#fff', margin: 0 }}>{s.h}</h2>
             </div>
             <p style={{ color: '#d1d5db', lineHeight: 1.78, fontSize: 15, paddingLeft: 36 }}>{s.p}</p>
           </div>
         ))}
         {/* CTA */}
-        <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(1,235,2,0.14),rgba(1,235,2,0.04))', border: '1px solid rgba(1,235,2,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
+        <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(141,198,63,0.14),rgba(141,198,63,0.04))', border: '1px solid rgba(141,198,63,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
           <h3 style={{ color: '#fff', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
           <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan dari 10+ insurer terpercaya — gratis, cepat, dan langsung dapat harga terbaik.</p>
           <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: GREEN, color: '#000', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             Hitung Sekarang <ArrowRight size={16} />
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -284,17 +283,12 @@ function ArticleCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
 function BlogListing({ onBack, onSelect }: { onBack: () => void; onSelect: (slug: string) => void }) {
   const [featured, ...rest] = ARTICLES;
   return (
-    <div style={{ minHeight: '100vh', background: 'rgba(6,9,18,0.86)', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative' }}>
-      {/* Fixed looping video background — matches the rest of the site. These two
-          pages sit outside SiteLayout, so they carry their own copy, the same way
-          PremiumCalculatorPage already does. */}
-      <video autoPlay muted loop playsInline preload="auto"
-        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none', userSelect: 'none', zIndex: -1 }}>
-        <source src="/bg2.mp4" type="video/mp4" />
-      </video>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
+      <AmbientBgVideo src="/bg2.mp4" />
+      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
 
       <style>{BLOG_CSS}</style>
-      <div style={{ maxWidth: 1040, margin: '0 auto', padding: '48px 24px 80px' }}>
+      <div style={{ position: 'relative', zIndex: 10, maxWidth: 1040, margin: '0 auto', padding: '48px 24px 80px' }}>
         <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, color: GREEN, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, marginBottom: 36, fontSize: 15 }}>
           <ArrowLeft size={16} /> Kembali
         </button>

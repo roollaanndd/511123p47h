@@ -1,5 +1,72 @@
 # SurePath Session Context
-**Updated:** 2026-11-23 (gerbang Perjanjian Mitra: hanya untuk AGENT, tidak diulang bila sudah setuju)
+**Updated:** 2026-12-14 (v2.23.0 alamat halaman per menu Admin dan B2B)
+
+## 14 Des 2026 — v2.23.0 alamat halaman per menu
+
+- Owner setuju "pakai alamat halaman" (bukan subdomain). Admin: `/admin/<bagian>/<tab>` dari `components/admin/adminRoutes.ts`; B2B: `/b2bapps/<menu>` dari `components/b2b/b2bRoutes.ts`. Aturan di `docs/DESIGN_SYSTEM.md` §15.
+- `admin.html` di-boot dengan `initialRoute='/admin'`, jadi `AdminPortal` membaca `window.location.pathname` sendiri, bukan `currentPath` App.
+- Login menjaga tautan dalam di dua tempat: `src/app/routes/admin.tsx` (AdminLogin) dan `handleAuthSuccess` di `App.tsx`.
+- Menu admin baru: 6 grup, 19 bagian (Komunikasi = WA CRM + Email CRM). Role per menu tidak berubah.
+- Apps HP (agen, nasabah, operator, insurer) memakai tab bawah dan tidak diubah.
+
+## 14 Des 2026 — v2.21.0 panduan desain dan polish
+
+- Acuan UI: `docs/DESIGN_SYSTEM.md` §12–§13. Penjaga `npm run check:design`; baseline di `scripts/design-polish-baseline.json` hanya boleh turun (`--update` setelah membersihkan).
+- Tailwind: blue/sky/cyan → jade, indigo/violet → plum, slate/gray/zinc → neutral, emerald → forest (hijau logo). Kode baru pakai token ds atau neutral/forest/jade langsung.
+- Maskot: `components/ui/Mascot.tsx`, `EmptyState` (prop `mascot`), SVG di `public/art/mascot/`, generator `scripts/art/build-brand-art.mjs`.
+- Sisa: teks di bawah 11px, emoji di UI, kelas abu lama (baseline 3.173 setelah v2.20.0), kunci GCP lama di riwayat git perlu dibatasi pemilik.
+
+## 13 Des 2026 — v2.19.0 underwriting per asuransi + OONA
+
+- Engine tunggal `supabase/functions/_shared/underwriting.ts` (diimpor frontend tanpa `.ts`, Deno dengan `.ts`). Tes: `services/__tests__/underwriting.test.ts` (ada tes paritas preset ↔ migration; ubah preset = ubah migration).
+- `sp_insurer_products.uw_rules` jsonb; migration `20261213_oona_underwriting_rules.sql` menambah OONA. Komisi/diskon/koin OONA masih placeholder menunggu angka dari owner.
+- Wizard: `components/agent/purchase/` (UnderwritingProfileCard, InsurerChoiceList), `services/purchaseEligibility.ts`. Admin: `components/admin/UnderwritingRulesEditor.tsx`.
+- Tafsiran binder: loading 5% per tahun mulai usia 6 (kumulatif). Bisa diubah jadi flat di admin.
+- Logo OONA belum ada: situs resminya tidak terjangkau dari lingkungan kerja; unggah lewat Admin → Asuransi.
+
+## 10 Des 2026 — v2.17.1 Apps Mitra rasa aplikasi HP
+
+- Zoom: kunci viewport dulu hanya dari `<html data-sp-app>` (agent.html). Login di `/` lalu pushState ke `/agapps` = index.html = masih bisa di-zoom. Kini `AgentPortal` memanggil `claimPortalViewportLock()`.
+- Profil dirombak (satu kartu Kinerja, Status Dokumen menggabungkan KTP/foto/rekening). `AgentPartnerCard.tsx` kini tidak dipakai (kandidat hapus).
+- Dock: pil tint di belakang ikon; `DOCK_PARENT` + prop `indicatorId` di `AgDock`.
+- Onboarding bergambar dan ajakan pasang aplikasi ada di PR #458/#459 (thread lain), bukan di PR ini (#460).
+
+## 10 Des 2026 — v2.16.0 dashboard B2B & Admin
+
+Lanjutan v2.15.0 (PR #453, sudah di-merge). Owner: "continue with b2b dashboard and admin dashboard".
+
+- **Lapisan** `src/styles/dash-terrace.css` (diimpor B2BPortal + AdminPortal): `.dt-band` pita hutan,
+  `.dt-tile` + `.dt-tone-*`, `.dt-glow`, `.dt-num`.
+- **Bug tabel**: `tr::before` membuat sel anonim di Chromium → isi bergeser 1 kolom. Diperbaiki di
+  `components/b2b/dashboard/ui.tsx` dan `components/admin/dashboard/ui.tsx` (`td:first-child::before`).
+  Jangan pakai pseudo-elemen pada `<tr>`.
+- B2BDashboard: HeroArt + kartu sapaan → satu `.dt-band`. B2BKpi bernada (nada `jade` baru).
+  Indigo dihapus dari `components/b2b/`.
+- CommandDashboard (MASTER_ADMIN "Ringkasan") hero → `.dt-band`, metrik bernada. Admin tetap terang-saja.
+- **Backlog**: dua bar tab bertumpuk di admin (perlu keputusan navigasi); workspace admin lain masih
+  putih polos; "Pertumbuhan MoM −100%" B2B menyesatkan saat bulan berjalan kosong.
+  Detail: `docs/design/DASHBOARD_VISUAL_REFRESH.md`.
+
+## 10 Des 2026 — v2.15.0 penyegaran visual Apps Mitra ("Terrace")
+
+Permintaan owner: tampilan lebih kaya, premium, hierarki jelas, latar tidak polos
+(pola Gojek/DANA), mulai dari ilustrasi dan aset; fokus seluruh layar Apps Mitra.
+
+- **Aset**: 19 SVG di `public/art/agent/` dari `scripts/art/build-agent-art.mjs`
+  (jalankan ulang setelah mengubah gambar). Komponen `AgArt` (`components/agent/ui/art.tsx`)
+  menerima `managedId` sehingga unggahan Icon Manager admin tetap menang.
+- **Latar & nada**: `src/styles/agent-terrace.css` (diimpor terakhir di AgentPortal).
+  Kanvas `#F5F5F3`, pita hutan di Beranda/Profil, pita muda bernada per layar.
+  Keputusan lama "latar tetap putih" sengaja diganti; R8 di `AGENT_APP_STANDARD.md` diperbarui.
+- **Komponen**: `AgTile` terima `tone`/`solid`, `AgRow` terima `tone`, `AgEmpty` terima `art`;
+  `AgentHero` kini kartu bernada (`forest|night|jade|plum|sun|clay`).
+- Dokumen lead: `docs/design/AGENT_VISUAL_REFRESH.md` (audit, inventaris aset, fase 2).
+- **Backlog**: "Estimasi GWP" = komisi×8 (angka karangan, perlu keputusan owner);
+  `AgentOrderStatus` crash pada status tak dikenal; 18 pemakaian `bg-ds-card2/NN` tidak
+  dihasilkan Tailwind (mode gelap jadi putih); aset fase 2 (onboarding, lencana tier, notifikasi).
+- Lingkungan cloud: `cdn.sheetjs.com` diblokir proxy, jadi `xlsx` tidak bisa dipasang;
+  10 uji Excel B2B gagal hanya karena itu.
+
 
 ## 23 Nov 2026 — Perjanjian Mitra muncul di admin & diulang setelah ditandatangani
 

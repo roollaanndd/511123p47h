@@ -140,6 +140,15 @@ const FIELD = {
     hint: 'Untuk Operator/Insurance Admin: insurer yang menjadi tanggung jawabnya',
   } as WizardField,
 
+  // v2.18.6 — Admin Perusahaan Asuransi wajib ditautkan ke satu insurer
+  // (dulu teks bebas yang dibuang saat simpan, sehingga akun tidak bisa
+  // masuk Insurer App). Opsi diisi saat wizard dibuka.
+  insurer_id: {
+    key: 'insurer_id', label: 'Perusahaan Asuransi', type: 'select', required: true,
+    width: 'full',
+    hint: 'Akun ini bisa masuk ke Insurer App untuk asuransi yang dipilih, cukup dengan kode dari email.',
+  } as WizardField,
+
   /* ── B2B PIC fields ─────────────────────────────────────────────────── */
   pic_name: {
     key: 'pic_name', label: 'Nama PIC', type: 'text', required: true,
@@ -222,7 +231,7 @@ export const FIELD_MATRIX: Record<WizardRole, WizardField[]> = {
     FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.assigned_insurer,
   ],
   INSURANCE_ADMIN: [
-    FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.assigned_insurer,
+    FIELD.name, FIELD.email, FIELD.phone, FIELD.nip, FIELD.insurer_id,
   ],
   B2B_CLIENT: [
     FIELD.company_name, FIELD.company_reg_no, FIELD.company_npwp,
@@ -342,7 +351,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
     label: 'Mitra (Agent)',
     description: 'Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.',
     iconId: 'agents',
-    accent: '#059669',
+    accent: '#2B8040',
     portal: '/agapps',
     createAction: 'admin_create_mitra',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
@@ -359,7 +368,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   ADMIN: {
     label: 'Admin',
     description: 'Akses CMS tanpa setting sensitif. Buat master/role lain.',
-    iconId: 'user_mgmt', accent: '#4338CA', portal: '/admin',
+    iconId: 'user_mgmt', accent: '#57357A', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -367,7 +376,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE: {
     label: 'Finance L1',
     description: 'Approve penarikan ≤ batas. Review pembayaran.',
-    iconId: 'withdrawals', accent: '#0891B2', portal: '/admin',
+    iconId: 'withdrawals', accent: '#14776B', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -375,7 +384,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE_MANAGER: {
     label: 'Finance L2',
     description: 'Approve penarikan 10jt-25jt. Eskalasi dari L1.',
-    iconId: 'withdrawals', accent: '#0369A1', portal: '/admin',
+    iconId: 'withdrawals', accent: '#115F57', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
@@ -383,7 +392,7 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   FINANCE_DIRECTOR: {
     label: 'Finance L3',
     description: 'Approve penarikan ≥25jt. Final authority keuangan.',
-    iconId: 'withdrawals', accent: '#1E40AF', portal: '/admin',
+    iconId: 'withdrawals', accent: '#0F4C46', portal: '/admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,

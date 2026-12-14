@@ -39,7 +39,7 @@
   --adm-lime: #c8db21;
   --adm-amber: #d97706;
   --adm-rose: #e11d48;
-  --adm-blue: #2563eb;
+  --adm-blue: #14776b; /* name kept for compat; jade, not blue */
   --adm-skel-base: rgba(7, 102, 83, 0.07);
   --adm-skel-peak: rgba(7, 102, 83, 0.16);
   --adm-logo-plate: #f7faf8;
@@ -57,7 +57,7 @@
     --adm-lime: oklch(0.89 0.19 112);
     --adm-amber: oklch(0.68 0.16 74);
     --adm-rose: oklch(0.58 0.22 14);
-    --adm-blue: oklch(0.56 0.19 258);
+    --adm-blue: oklch(0.52 0.09 180);
     --adm-skel-base: oklch(0.50 0.08 168 / 0.075);
     --adm-skel-peak: oklch(0.52 0.11 168 / 0.175);
     --adm-logo-plate: oklch(0.982 0.006 164);
@@ -74,7 +74,7 @@
     --adm-lime: oklch(0.91 0.18 112);
     --adm-amber: oklch(0.80 0.15 76);
     --adm-rose: oklch(0.72 0.19 16);
-    --adm-blue: oklch(0.72 0.16 254);
+    --adm-blue: oklch(0.70 0.10 180);
     --adm-skel-base: oklch(0.72 0.08 168 / 0.10);
     --adm-skel-peak: oklch(0.74 0.12 166 / 0.22);
     --adm-logo-plate: oklch(0.968 0.006 164);

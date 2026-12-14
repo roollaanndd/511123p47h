@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, RefreshCw, X, Save, Car, Bike, ShieldCheck, ShieldHalf, Coins, Percent, ToggleLeft, ToggleRight } from 'lucide-react';
-import { supabase, callGateway } from '../../services/supabaseService';
+import { callGateway } from '../../services/supabaseService';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,10 +25,7 @@ type NewProductConfig = Omit<SpProductConfig, 'id' | 'created_at' | 'updated_at'
 // ─── Inline Supabase helpers ──────────────────────────────────────────────────
 
 async function getProductConfigs(): Promise<SpProductConfig[]> {
-  const { data, error } = await supabase
-    .from('sp_product_configs')
-    .select('*')
-    .order('product_code', { ascending: true });
+  const { data, error } = await callGateway('admin_list_product_configs', {});
   if (error) {
     console.error('getProductConfigs error:', error);
     return [];
@@ -63,11 +60,10 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 const PREVIEW_PREMIUM = 5_000_000;
 
-function calcPreview(cfg: Pick<SpProductConfig, 'base_commission_rate' | 'coin_rate'>) {
+// v2.22.1 — koin agen tidak lagi per produk; mengikuti tarif tier (Tier & Promo).
+function calcPreview(cfg: Pick<SpProductConfig, 'base_commission_rate'>) {
   const commission = Math.round(PREVIEW_PREMIUM * cfg.base_commission_rate);
-  const coins = Math.floor((PREVIEW_PREMIUM * cfg.coin_rate) / 1000);
-  const coinValue = coins * 1000;
-  return { commission, coins, coinValue };
+  return { commission };
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -195,9 +191,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const { commission, coins, coinValue } = calcPreview(draft);
-  // Company margin: must stay ≥ 5% of premium after commission + coin cost
-  const companyMargin = 1 - draft.base_commission_rate - draft.coin_rate;
+  const { commission } = calcPreview(draft);
+  // Company margin: must stay ≥ 5% of premium after agent commission.
+  // (Biaya koin kini mengikuti tier agen, tidak per produk.)
+  const companyMargin = 1 - draft.base_commission_rate;
   const marginOk = companyMargin >= 0.05;
 
   const vehicleBadge =
@@ -300,14 +297,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
           onChange={setRate('max_discount_rate')}
           accent="accent-blue-500"
         />
-        <RateSlider
-          label="Reward Koin"
-          value={draft.coin_rate}
-          min={0.05}
-          max={0.25}
-          onChange={setRate('coin_rate')}
-          accent="accent-amber-500"
-        />
       </div>
 
       {/* Business rule summary */}
@@ -329,10 +318,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-ds-border mt-1">
           <span className="flex items-center gap-1 text-ds-ink3">
-            <Coins size={10} className="text-amber-800 dark:text-amber-400" /> Rumus koin
+            <Coins size={10} className="text-amber-800 dark:text-amber-400" /> Koin agen
           </span>
-          <span className="text-amber-800 dark:text-amber-400 font-black font-mono text-2xs">
-            floor(premi × {pct(draft.coin_rate)} / 1000)
+          <span className="text-amber-800 dark:text-amber-400 font-black text-2xs">
+            Mengikuti tarif koin tier (Tier &amp; Promo)
           </span>
         </div>
         <div className={`flex items-center justify-between pt-1 border-t mt-1 ${marginOk ? 'border-emerald-500/20' : 'border-rose-500/30'}`}>
@@ -354,11 +343,6 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
           <span className="text-2xs font-black">
             <Percent size={9} className="inline text-emerald-700 dark:text-emerald-400 mr-0.5" />
             Komisi <span className="text-emerald-700 dark:text-emerald-400">{formatIDR(commission)}</span>
-          </span>
-          <span className="text-2xs font-black">
-            <Coins size={9} className="inline text-amber-800 dark:text-amber-400 mr-0.5" />
-            Koin <span className="text-amber-800 dark:text-amber-400">{coins.toLocaleString('id-ID')} koin</span>
-            <span className="text-ds-ink3"> ({formatIDR(coinValue)})</span>
           </span>
         </div>
       </div>
@@ -452,12 +436,12 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
     onCreated(result.data);
   };
 
-  const { commission, coins, coinValue } = calcPreview(form);
+  const { commission } = calcPreview(form);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-8 px-4">
       <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={onClose} aria-hidden="true" />
-      <div className="relative bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-[0_24px_80px_rgba(15,23,42,0.22)]">
+      <div className="relative bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-[0_24px_80px_rgba(28, 28, 28,0.22)]">
         {/* Header */}
         <div className="flex items-center justify-between px-7 py-5 border-b border-ds-border">
           <div>
@@ -550,7 +534,6 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
           <div className="space-y-5 pt-1">
             <RateSlider label="Komisi Dasar" value={form.base_commission_rate} min={0} max={0.25} onChange={setRate('base_commission_rate')} />
             <RateSlider label="Max Diskon (≤ Komisi)" value={form.max_discount_rate} min={0} max={form.base_commission_rate} onChange={setRate('max_discount_rate')} accent="accent-blue-500" />
-            <RateSlider label="Reward Koin" value={form.coin_rate} min={0.05} max={0.25} onChange={setRate('coin_rate')} accent="accent-amber-500" />
           </div>
 
           {/* Preview */}
@@ -561,10 +544,6 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <span className="text-2xs font-black">
                 Komisi <span className="text-emerald-700 dark:text-emerald-400">{formatIDR(commission)}</span>
-              </span>
-              <span className="text-2xs font-black">
-                <span className="text-amber-800 dark:text-amber-400">{coins.toLocaleString('id-ID')} koin</span>
-                <span className="text-ds-ink3"> ({formatIDR(coinValue)})</span>
               </span>
             </div>
           </div>

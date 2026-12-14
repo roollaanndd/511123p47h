@@ -46,9 +46,9 @@ export const useWebsiteConfig = (sectionKey: string): SpWebsiteConfig | null => 
 // Setiap "Lihat Semua / Pelajari / Pelajari Teknologinya" dan tiap kata
 // beraksen di judul halaman marketing kena. #166534 memberi 6,73:1 pada hue
 // hijau yang sama.
-export const ACCENT = '#16a34a';            // signature green (hero/dark mode)
-export const DAY_ACCENT = '#166534';        // dense green for text on cream, AA ✓
-export const LP_GREEN = 'hsl(119 99% 46%)'; // kept for hero dark-bg neon glow only
+export const ACCENT = '#2B8040';            // SurePath emerald (dark mode)
+export const DAY_ACCENT = '#187038';        // high-contrast SurePath emerald on white/cream (5.48:1 AA ✓)
+export const LP_GREEN = '#8DC63F'; // logo leaf green — hero accents on dark video
 
 // Mode-aware accent — use this everywhere a highlight/CTA must adapt to the mode.
 export const accentFor = (darkMode: boolean) => (darkMode ? ACCENT : DAY_ACCENT);
@@ -57,10 +57,10 @@ export const useSiteTheme = (darkMode: boolean) => ({
   accent:      accentFor(darkMode),
   lpGreen:     LP_GREEN,
 
-  // Text — warm stone tones in day, cool slate in night
-  textMain:    darkMode ? '#f8fafc'                  : '#1c1917',
-  textMuted:   darkMode ? '#94a3b8'                  : '#78716c',
-  textSubtle:  darkMode ? '#475569'                  : '#a8a29e',
+  // Text — warm stone tones in day, cool slate in night (all WCAG AA ≥ 4.5:1)
+  textMain:    darkMode ? '#fafafa'                  : '#1c1917',
+  textMuted:   darkMode ? '#d4d4d4'                  : '#57534e',
+  textSubtle:  darkMode ? '#a3a3a3'                  : '#57534e',
 
   // Cards — warm pearl surfaces with a soft warm shadow in day
   cardBg:      darkMode ? 'hsl(215 28% 17%)'         : '#ffffff',
@@ -76,20 +76,20 @@ export const useSiteTheme = (darkMode: boolean) => ({
 
   // Semi-transparent section backgrounds for pages with a fixed video background
   // (allow ~12–18% of the underlying video to show through)
-  videoBg1:    darkMode ? 'rgba(15,23,42,0.84)'       : 'rgba(250,248,245,0.90)',
+  videoBg1:    darkMode ? 'rgba(28, 28, 28,0.84)'       : 'rgba(250,248,245,0.90)',
   videoBg2:    darkMode ? 'rgba(18,26,44,0.82)'       : 'rgba(255,255,255,0.88)',
   videoBg3:    darkMode ? 'rgba(22,30,50,0.84)'       : 'rgba(245,242,237,0.90)',
 
   // Nav — warm translucent white in day
-  navBg:          darkMode ? 'rgba(15,23,42,0.92)'   : 'rgba(250,248,245,0.92)',
+  navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(250,248,245,0.92)',
   navBorder:      darkMode ? 'rgba(255,255,255,0.06)': 'rgba(28,25,23,0.07)',
   navBtnBg:       darkMode ? 'hsl(215 28% 20%)'      : '#f0ece4',
-  navBtnColor:    darkMode ? '#f8fafc'                : '#44403c',
+  navBtnColor:    darkMode ? '#fafafa'                : '#44403c',
   mobilMenuBg:    darkMode ? 'hsl(222 47% 11%)'      : '#faf8f5',
   mobileMenuBorder: darkMode ? 'hsl(215 28% 24%)'    : '#ece9e3',
 
   // Footer always dark navy
-  footerBg:    '#0f172a',
+  footerBg:    '#171717',
 });
 
 export type SiteTheme = ReturnType<typeof useSiteTheme>;
@@ -102,10 +102,10 @@ const SECTION_CSS = `
 @keyframes fade-up { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
 @keyframes chevron-bounce { 0%,100% { transform: translateY(0); opacity: 0.9; } 50% { transform: translateY(5px); opacity: 0.4; } }
 @keyframes chevron-bounce-delayed { 0%,100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(5px); opacity: 0.9; } }
-@keyframes trust-pulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(1,235,2,0.5); } 50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(1,235,2,0); } }
+@keyframes trust-pulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(141,198,63,0.5); } 50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(141,198,63,0); } }
 @keyframes glow-pulse {
-  0%,100% { box-shadow: 0 0 20px rgba(1,235,2,0.2); }
-  50%     { box-shadow: 0 0 40px rgba(1,235,2,0.45), 0 0 80px rgba(1,235,2,0.15); }
+  0%,100% { box-shadow: 0 0 20px rgba(141,198,63,0.2); }
+  50%     { box-shadow: 0 0 40px rgba(141,198,63,0.45), 0 0 80px rgba(141,198,63,0.15); }
 }
 .animate-ticker      { animation: ticker-scroll 28s linear infinite; will-change: transform; }
 .animate-float       { animation: float 4s ease-out infinite; will-change: transform; }
@@ -243,14 +243,103 @@ export const AnimatedCounter: React.FC<{ target: number; suffix: string; duratio
   return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
 };
 
+// ─── Shared autoplay helper ──────────────────────────────────────────────────
+// React does not always mirror the JSX `muted` prop onto the DOM `muted`
+// attribute before first paint/hydration, causing Safari/iOS/Chrome autoplay
+// policies to silently block playback (`NotAllowedError`). Setting the DOM
+// properties imperatively and retrying on `canplay`, `loadeddata`,
+// `visibilitychange`, and first pointer/touch guarantees smooth autoplay.
+function useReliableAutoplay(ref: React.RefObject<HTMLVideoElement | null>, src?: string) {
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !src) return;
+
+    v.defaultMuted = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+
+    let disposed = false;
+    const tryPlay = () => {
+      if (disposed || !v.paused) return;
+      v.muted = true;
+      const p = v.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { /* retry on canplay / visibility / first interaction */ });
+      }
+    };
+
+    const onReady = () => tryPlay();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tryPlay();
+    };
+    const onGesture = () => {
+      tryPlay();
+      if (!v.paused) {
+        window.removeEventListener('pointerdown', onGesture);
+        window.removeEventListener('touchstart', onGesture);
+      }
+    };
+
+    v.addEventListener('loadedmetadata', onReady);
+    v.addEventListener('loadeddata', onReady);
+    v.addEventListener('canplay', onReady);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('touchstart', onGesture, { passive: true });
+
+    // Trigger load when src changes and kick off playback immediately
+    if (v.readyState === 0) v.load();
+    tryPlay();
+
+    return () => {
+      disposed = true;
+      v.removeEventListener('loadedmetadata', onReady);
+      v.removeEventListener('loadeddata', onReady);
+      v.removeEventListener('canplay', onReady);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
+    };
+  }, [ref, src]);
+}
+
+// ─── Fixed ambient background video (sits at zIndex: 0 inside an isolated root) ─
+export const AmbientBgVideo: React.FC<{ src: string; opacity?: number }> = ({ src, opacity = 1 }) => {
+  const ref = useRef<HTMLVideoElement>(null);
+  useReliableAutoplay(ref, src);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        zIndex: 0,
+        opacity,
+      }}
+    />
+  );
+};
+
 // ─── Hero video ───────────────────────────────────────────────────────────────
-// Mounted ONCE per page. The poster paints immediately (LCP); the 1.1 MB mp4 is
-// attached only after the element is on screen, so it never blocks first load —
-// and never downloads twice for hidden desktop/mobile variants.
-// `desktopPosition` applies object-position at ≥1024px without a second <video>.
+// Mounted ONCE per page. Poster paints immediately (LCP); mp4 starts buffering
+// right away with reliable muted autoplay across desktop & mobile browsers.
 export const HeroVideo: React.FC<{ position?: string; desktopPosition?: string }> = ({ position, desktopPosition }) => {
   const ref = useRef<HTMLVideoElement>(null);
-  const [srcReady, setSrcReady] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
   );
@@ -262,30 +351,20 @@ export const HeroVideo: React.FC<{ position?: string; desktopPosition?: string }
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
-    const v = ref.current; if (!v) return;
-    const obs = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setSrcReady(true); obs.disconnect(); }
-    }, { rootMargin: '200px' });
-    obs.observe(v);
-    return () => obs.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!srcReady) return;
-    const v = ref.current; if (!v) return;
-    // Some browsers silently block autoplay even with muted. Retry once on visibility.
-    const tryPlay = () => { v.play().catch(() => {}); };
-    tryPlay();
-    document.addEventListener('visibilitychange', tryPlay);
-    return () => document.removeEventListener('visibilitychange', tryPlay);
-  }, [srcReady]);
+  useReliableAutoplay(ref, '/hero.mp4');
 
   const objectPosition = (isDesktop && desktopPosition) ? desktopPosition : position;
   return (
-    <video ref={ref} autoPlay muted loop playsInline preload="none"
+    <video
+      ref={ref}
+      src="/hero.mp4"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
       poster="/promo-poster.jpg"
-      src={srcReady ? '/hero.mp4' : undefined}
+      aria-hidden="true"
       className="absolute inset-0 w-full h-full object-cover"
       style={objectPosition ? { objectPosition } : undefined}
     />
@@ -315,7 +394,7 @@ const IconVehicle: React.FC<{ color?: string; size?: number; className?: string 
     <path d="M33.5 14.5 L34 16 L35.5 16 L34.3 17 L34.8 18.5 L33.5 17.5 L32.2 18.5 L32.7 17 L31.5 16 L33 16 Z" fill={color}/>
   </svg>
 );
-const IconTravel: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#3b82f6', size = 28, className }) => (
+const IconTravel: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#1f8f80', size = 28, className }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="20" cy="21" r="13" stroke={color} strokeWidth="1.6" fill={`${color}10`}/>
     <path d="M14 21 Q20 13 26 21 Q20 29 14 21" stroke={color} strokeWidth="1.2" fill="none" opacity="0.6"/>
@@ -353,7 +432,7 @@ const IconHealth: React.FC<{ color?: string; size?: number; className?: string }
   </svg>
 );
 
-const IconClimate: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#0891b2', size = 28, className }) => (
+const IconClimate: React.FC<{ color?: string; size?: number; className?: string }> = ({ color = '#14776b', size = 28, className }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M11 20 Q6 20 6 15.5 Q6 11 10.5 11 Q11.5 6 16.5 6 Q21.5 6 22.5 10.5 Q27 9.5 29.5 12.5 Q34 13 34 17 Q34 20 30 20 Z" stroke={color} strokeWidth="1.5" fill={`${color}15`} strokeLinejoin="round"/>
     <path d="M13 24 L11 29 M20 24 L18 29 M27 24 L25 29" stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity="0.75"/>
@@ -374,17 +453,17 @@ export interface SiteProduct {
 
 export const PRODUCTS: SiteProduct[] = [
   { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#16a34a', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#2563eb', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu' },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#14776b', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu' },
   { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#7c3aed', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup' },
   { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#d97706', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan' },
   { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#dc2626', desc: 'Akses layanan kesehatan terbaik tanpa khawatir biaya' },
-  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#0891b2', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
+  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#14776b', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
 // ─── Promo banners ────────────────────────────────────────────────────────────
 const BANNERS = [
-  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #064e3b 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
-  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', accent: '#818cf8', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#a5b4fc' },
+  { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #0f4724 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
+  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #36224c 100%)', accent: '#9a70c4', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#b898d8' },
   { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)', accent: '#c084fc', badgeBg: 'rgba(192,132,252,0.15)', badgeColor: '#e879f9' },
 ];
 
@@ -419,21 +498,23 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
             <Icon size={28} style={{ color: b.accent }} />
           </div>
         </div>
-        <div className="flex gap-1.5 mt-5">
-          {BANNERS.map((_, i) => (
-            <button key={i} onClick={() => setActive(i)} className="h-1 rounded-full transition-all"
-              style={{ width: i === active ? '24px' : '6px', background: i === active ? b.accent : 'rgba(255,255,255,0.2)' }} />
+        <div className="flex gap-2 mt-5">
+          {BANNERS.map((banner, i) => (
+            <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Slide promo ${i + 1}: ${banner.title}`}
+              className="py-2 flex items-center">
+              <span className="block h-1.5 rounded-full transition-all"
+                style={{ width: i === active ? '24px' : '8px', background: i === active ? b.accent : 'rgba(255,255,255,0.35)' }} />
+            </button>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3">
-        <div className="relative overflow-hidden rounded-2xl p-4"
-          style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.08), rgba(109,40,217,0.04))', border: '1px solid rgba(124,58,237,0.15)' }}>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2" style={{ background: 'rgba(124,58,237,0.12)' }}>
-            <Award size={16} style={{ color: '#7c3aed' }} />
+        <div className="relative overflow-hidden rounded-2xl p-4 bg-emerald-950 text-white border border-emerald-800/60 shadow-sm">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2 bg-emerald-400/15 border border-emerald-400/25">
+            <Award size={16} className="text-emerald-300" />
           </div>
-          <p className="text-xs font-black text-white leading-tight">Trusted<br />Partner</p>
-          <p className="text-2xs text-gray-500 mt-1">18+ Insurer</p>
+          <p className="text-xs font-black text-white leading-tight">Mitra<br />Terpercaya</p>
+          <p className="text-2xs text-emerald-200/85 mt-1">Berizin &amp; Diawasi OJK</p>
         </div>
       </div>
     </div>
@@ -444,11 +525,11 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
 export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }> = ({ onDismiss, onInstall }) => (
   <div className="fixed bottom-0 left-0 right-0 z-[200] p-4 animate-banner">
     <div className="max-w-md mx-auto rounded-3xl border border-white/10 backdrop-blur-xl overflow-hidden"
-      style={{ background: 'rgba(15,23,42,0.97)', boxShadow: '0 -8px 60px rgba(22,163,74,0.15)' }}>
+      style={{ background: 'rgba(28, 28, 28,0.97)', boxShadow: '0 -8px 60px rgba(22,163,74,0.15)' }}>
       <div className="relative p-5 flex items-center gap-4">
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 animate-glow"
           style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)' }}>
-          <img loading="lazy" src="/surepath-logo-sm.png" alt="SurePath" className="w-10 h-10 object-contain" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
+          <img loading="lazy" src="/logo.png" alt="SurePath" className="w-8 h-8 object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.35)]" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-white font-black text-sm">Install SurePath</p>

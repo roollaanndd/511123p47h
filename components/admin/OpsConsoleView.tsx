@@ -336,7 +336,7 @@ const OpsConsoleView: React.FC = () => {
       </section>
 
       {/* ── Antrean bertindak ───────────────────────────────────────────────── */}
-      <section className="bg-ds-card border border-ds-border rounded-2xl p-5">
+      <section className="adm-craft-card bg-ds-card border border-ds-border rounded-2xl p-5">
         <div className="flex items-baseline justify-between gap-3 flex-wrap mb-1">
           <h3 className="font-semibold text-ds-ink">Antrean bertindak</h3>
           <span className="text-ds-sm text-ds-ink3">
@@ -363,8 +363,8 @@ const OpsConsoleView: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto -mx-5 px-5">
-            <table className="w-full text-ds-sm border-collapse">
+          <div className="overflow-x-auto adm-mask-r -mx-5 px-5">
+            <table className="adm-table w-full text-ds-sm border-collapse">
               <thead>
                 <tr className="text-left text-ds-ink3 border-b border-ds-border">
                   <th className="py-2 pr-4 font-medium whitespace-nowrap">Umur</th>
@@ -379,22 +379,22 @@ const OpsConsoleView: React.FC = () => {
                 {tasks.map(t => {
                   const meta = TASK_META[t.kind];
                   return (
-                    <tr key={t.order.id} className="border-b border-ds-border/60 last:border-0">
+                    <tr key={t.order.id} className="border-b border-ds-border/60 last:border-0 hover:bg-ds-card2/70 transition-colors">
                       <td className={`py-2.5 pr-4 whitespace-nowrap tabular-nums ${ageTone(t.days)}`}>
                         {fmtAge(t.days)}
                       </td>
                       <td className="py-2.5 pr-4 whitespace-nowrap">
-                        <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-medium ${meta.chip}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded-md text-2xs font-medium ${meta.chip}`}>
                           {meta.label}
                         </span>
-                        <span className="block text-[11px] text-ds-ink3 mt-0.5">{meta.hint}</span>
+                        <span className="block text-2xs text-ds-ink3 mt-0.5">{meta.hint}</span>
                       </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap text-ds-ink2 font-mono text-[12px]">
+                      <td className="py-2.5 pr-4 whitespace-nowrap text-ds-ink2 font-mono text-xs">
                         {t.order.order_number ?? t.order.id.slice(0, 8)}
                       </td>
                       <td className="py-2.5 pr-4 text-ds-ink2">
                         {t.order.client_name || '—'}
-                        <span className="block text-[11px] text-ds-ink3">{t.order.product_name}</span>
+                        <span className="block text-2xs text-ds-ink3">{t.order.product_name}</span>
                       </td>
                       <td className="py-2.5 pr-4 whitespace-nowrap text-ds-ink2 tabular-nums">
                         {fmtRp(t.order.total_premium)}

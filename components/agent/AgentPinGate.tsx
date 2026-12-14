@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowLeft, KeyRound, Loader2, LogOut, MailCheck, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { AlertCircle, ArrowLeft, KeyRound, Loader2, LogOut, MailCheck, ShieldCheck } from 'lucide-react';
 import {
-  AgentPinError, PIN_LENGTH, cachePinConfigured, isSixDigits, requestPinReset,
+  AgentPinError, PIN_LENGTH, cachePinConfigured, requestPinReset,
   resetAgentPin, setAgentPin, verifyAgentPin,
 } from '../../services/agentPin';
 import { isWeakPin } from '../../services/agentSecurity';
+import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
+import PinKeypad from '../shared/PinKeypad';
+import { AnimatedCheck } from '../ui/motion';
+import { useHaptic } from '../ui/useHaptic';
 
 interface Props {
   /** 'setup' = PIN belum ada; 'unlock' = PIN sudah dibuat / layar idle. */
@@ -17,34 +21,58 @@ interface Props {
   onLogout: () => void;
 }
 
-type Step = 'pin' | 'forgot' | 'reset';
+/**
+ * Fase layar. Setiap fase punya satu kolom 6 digit; begitu 6 digit terisi,
+ * langkah berikutnya jalan sendiri tanpa tombol (v2.25.0).
+ *   setup  : enter → confirm → simpan
+ *   unlock : pin → verifikasi
+ *   lupa   : forgot → code → newPin → confirmNew → simpan
+ */
+type Phase = 'enter' | 'confirm' | 'pin' | 'forgot' | 'code' | 'newPin' | 'confirmNew';
+
+const WEAK_PIN_MSG = 'PIN ini terlalu mudah ditebak (angka sama, berurutan atau berulang). Pilih kombinasi lain.';
 
 const errMessage = (e: unknown): string =>
-  e instanceof AgentPinError ? e.message : 'Something went wrong. Coba lagi.';
+  e instanceof AgentPinError ? e.message : 'Koneksi bermasalah. Coba lagi.';
 
 const fmtCountdown = (ms: number): string => {
   const total = Math.ceil(ms / 1000);
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
+const COPY: Record<Phase, { title: string; subtitle: string; label: string; masked: boolean }> = {
+  enter: { title: 'Buat PIN Agen', subtitle: '6 digit angka untuk mengunci portal agen kamu.', label: 'PIN baru 6 digit', masked: true },
+  confirm: { title: 'Ulangi PIN', subtitle: 'Masukkan PIN yang sama sekali lagi.', label: 'Ulangi PIN 6 digit', masked: true },
+  pin: { title: 'Masukkan PIN', subtitle: 'Portal terbuka otomatis begitu PIN benar.', label: 'PIN 6 digit', masked: true },
+  forgot: { title: 'Lupa PIN', subtitle: 'Kami kirim kode reset ke email akun kamu.', label: '', masked: false },
+  code: { title: 'Kode dari Email', subtitle: 'Masukkan 6 digit kode reset yang kami kirim.', label: 'Kode reset 6 digit', masked: false },
+  newPin: { title: 'PIN Baru', subtitle: 'Buat 6 digit PIN baru.', label: 'PIN baru 6 digit', masked: true },
+  confirmNew: { title: 'Ulangi PIN Baru', subtitle: 'Masukkan PIN baru sekali lagi.', label: 'Ulangi PIN baru 6 digit', masked: true },
+};
+
 /**
- * Full-screen blocking gate untuk portal agen. PIN mentah hanya hidup di state
- * input dan dikirim langsung ke data-gateway — tidak ditulis ke storage/audit.
+ * Full-screen blocking gate untuk portal agen. PIN mentah hanya hidup di memori
+ * komponen dan dikirim langsung ke data-gateway — tidak ditulis ke storage/audit.
+ * Batas percobaan dijaga server (5 salah → kunci 15 menit); layar ini menampilkan
+ * pesan sisa percobaan dan hitung mundurnya.
  */
 const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, onLogout }) => {
   const reduce = useReducedMotion();
-  const [step, setStep] = useState<Step>('pin');
-  const [pin, setPin] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [code, setCode] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmNewPin, setConfirmNewPin] = useState('');
+  const [phase, setPhase] = useState<Phase>(mode === 'setup' ? 'enter' : 'pin');
+  const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
+  const [errorKey, setErrorKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const digitsRef = useRef<CodeDigitsHandle>(null);
+  const haptic = useHaptic();
+  const busy = useRef(false);
+  // PIN pertama dan kode reset dari fase sebelumnya — hanya di memori.
+  const firstPin = useRef('');
+  const resetCode = useRef('');
 
   useEffect(() => {
     if (!lockedUntil) return;
@@ -59,88 +87,134 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   }, [lockedUntil, now]);
   const isLocked = remainingLock > 0;
 
-  const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, PIN_LENGTH);
+  // Hitung mundur selesai: buka lagi kolomnya.
+  useEffect(() => {
+    if (lockedUntil && !isLocked) { setLockedUntil(null); setError(null); }
+  }, [lockedUntil, isLocked]);
 
-  const resetFields = () => {
-    setPin(''); setConfirm(''); setCode(''); setNewPin(''); setConfirmNewPin('');
-  };
-
-  const goStep = (next: Step) => {
-    setError(null); setNotice(null); resetFields(); setStep(next);
-  };
-
-  const weakPinWarning =
-    (mode === 'setup' && isWeakPin(pin)) ||
-    (mode === 'unlock' && step === 'reset' && isWeakPin(newPin));
-
-  const handleSubmit = async (ev: React.FormEvent) => {
-    ev.preventDefault();
-    if (loading || isLocked) return;
+  const go = (next: Phase) => {
+    setValue('');
     setError(null);
+    setPhase(next);
+    window.setTimeout(() => digitsRef.current?.focus(), 30);
+  };
 
+  const fail = (message: string, back?: Phase) => {
+    setError(message);
+    setErrorKey(k => k + 1);
+    haptic.error();
+    // Kotak merah + getar terlihat sebentar, lalu kolom dikosongkan.
+    window.setTimeout(() => {
+      setValue('');
+      if (back) setPhase(back);
+      digitsRef.current?.focus();
+    }, 380);
+  };
+
+  const finish = () => {
+    cachePinConfigured(userId, true);
+    firstPin.current = '';
+    resetCode.current = '';
+    setSuccess(true);
+    haptic.success();
+    // Beri waktu centang + kilau kotak selesai sebelum portal terbuka.
+    window.setTimeout(onUnlocked, reduce ? 0 : 650);
+  };
+
+  const complete = useCallback(async (v: string) => {
+    if (busy.current || isLocked || success) return;
+    busy.current = true;
     try {
-      if (mode === 'setup') {
-        if (!isSixDigits(pin)) throw new AgentPinError('PIN harus tepat 6 digit angka.');
-        if (pin !== confirm) throw new AgentPinError('Konfirmasi PIN belum sama.');
-        setLoading(true);
-        await setAgentPin(pin);
-        cachePinConfigured(userId, true);
-        resetFields();
-        onUnlocked();
+      if (phase === 'enter' || phase === 'newPin') {
+        if (isWeakPin(v)) { fail(WEAK_PIN_MSG); return; }
+        firstPin.current = v;
+        go(phase === 'enter' ? 'confirm' : 'confirmNew');
         return;
       }
 
-      if (step === 'pin') {
-        if (!isSixDigits(pin)) throw new AgentPinError('PIN harus tepat 6 digit angka.');
+      if (phase === 'confirm' || phase === 'confirmNew') {
+        if (v !== firstPin.current) {
+          firstPin.current = '';
+          fail('PIN tidak sama. Ulangi dari awal.', phase === 'confirm' ? 'enter' : 'newPin');
+          return;
+        }
         setLoading(true);
-        await verifyAgentPin(pin);
-        cachePinConfigured(userId, true);
-        resetFields();
-        onUnlocked();
+        if (phase === 'confirm') await setAgentPin(v);
+        else await resetAgentPin(resetCode.current, v);
+        finish();
         return;
       }
 
-      if (step === 'forgot') {
-        setLoading(true);
-        const res = await requestPinReset();
-        setNotice(`Kode reset dikirim ke ${res.email}. Berlaku 10 menit.`);
-        setStep('reset');
-        setPin('');
+      if (phase === 'code') {
+        resetCode.current = v;
+        go('newPin');
         return;
       }
 
-      // step === 'reset'
-      if (!isSixDigits(code)) throw new AgentPinError('Kode reset harus 6 digit angka.');
-      if (!isSixDigits(newPin)) throw new AgentPinError('PIN baru harus 6 digit angka.');
-      if (newPin !== confirmNewPin) throw new AgentPinError('Konfirmasi PIN baru belum sama.');
+      // phase === 'pin'
       setLoading(true);
-      await resetAgentPin(code, newPin);
-      cachePinConfigured(userId, true);
-      resetFields();
-      onUnlocked();
+      await verifyAgentPin(v);
+      finish();
     } catch (e) {
-      setError(errMessage(e));
-      setShakeKey(k => k + 1);
       if (e instanceof AgentPinError && e.lockedUntil) setLockedUntil(e.lockedUntil);
+      // Kode reset yang salah/kedaluwarsa baru ketahuan saat disimpan: kembali ke kolom kode.
+      const back: Phase | undefined =
+        phase === 'confirmNew' ? 'code' : phase === 'confirm' ? 'enter' : undefined;
+      if (back) { firstPin.current = ''; resetCode.current = ''; }
+      fail(errMessage(e), back);
     } finally {
       setLoading(false);
+      busy.current = false;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, isLocked, success]);
+
+  const update = (next: string) => {
+    if (busy.current || isLocked || success) return;
+    const clean = next.replace(/\D/g, '').slice(0, PIN_LENGTH);
+    if (error && clean.length > 0) setError(null);
+    setValue(clean);
+    if (clean.length === PIN_LENGTH) void complete(clean);
+  };
+
+  const sendResetCode = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await requestPinReset();
+      setNotice(`Kode reset dikirim ke ${res.email}. Berlaku 10 menit.`);
+      setLockedUntil(null);
+      go('code');
+    } catch (e) {
+      setError(errMessage(e));
+      setErrorKey(k => k + 1);
+    } finally {
+      setLoading(false);
+      busy.current = false;
     }
   };
 
-  const title = mode === 'setup'
-    ? 'Buat PIN Agen'
-    : step === 'forgot' ? 'Reset PIN' : step === 'reset' ? 'Masukkan Kode Reset' : 'Masukkan PIN';
-  const subtitle = mode === 'setup'
-    ? '6 digit angka untuk mengunci portal agen kamu.'
-    : step === 'forgot'
-      ? 'Kami akan mengirim kode reset ke email akun kamu.'
-      : step === 'reset'
-        ? 'Gunakan kode dari email, lalu buat PIN baru.'
-        : 'Demi keamanan, PIN diminta lagi setelah 30 menit tidak aktif.';
+  const backToPin = () => {
+    firstPin.current = '';
+    resetCode.current = '';
+    setNotice(null);
+    go('pin');
+  };
+
+  const copy = COPY[phase];
+  const inputDisabled = loading || isLocked || success;
+  const stepDots: Phase[] = mode === 'setup'
+    ? ['enter', 'confirm']
+    : phase === 'code' || phase === 'newPin' || phase === 'confirmNew'
+      ? ['code', 'newPin', 'confirmNew']
+      : [];
+  const savedPin = mode === 'setup' || phase === 'confirmNew';
 
   return (
     <div
-      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-8 bg-[#f6faf7] dark:bg-[#0d1512] transition-colors"
+      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-8 bg-[var(--spc-canvas)] transition-colors overflow-y-auto"
       style={{ paddingTop: 'max(2rem, env(safe-area-inset-top))', paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
     >
       <motion.div
@@ -149,123 +223,174 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
         transition={reduce ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
         className="w-full max-w-sm"
       >
-        <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-[22px] bg-white dark:bg-[#14201b] shadow-[0_10px_28px_rgba(6,78,59,0.12)] ring-1 ring-emerald-900/10 dark:ring-white/10 flex items-center justify-center mb-4">
-            {mode === 'setup' ? <KeyRound size={28} className="text-ds-green" /> : <ShieldCheck size={28} className="text-ds-green" />}
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ds-ink">{title}</h1>
-          <p className="text-xs text-ds-ink3 mt-1.5 leading-relaxed">{subtitle}</p>
+        <div className="text-center mb-5">
+          <motion.div
+            animate={success && !reduce ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className={`w-16 h-16 mx-auto rounded-[22px] flex items-center justify-center mb-4 shadow-[0_12px_30px_rgba(18,22,28,0.12)] ring-1 transition-colors duration-300 ${
+              success
+                ? 'bg-emerald-500 text-white ring-emerald-500/30'
+                : 'bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-brand-900/10 dark:from-brand-400 dark:to-brand-600'
+            }`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {success ? (
+                <motion.span key="ok" initial={false} className="flex">
+                  <AnimatedCheck size={36} tone="white" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="icon"
+                  className="flex"
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -20 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {mode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={success ? 'success' : phase}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={reduce ? { duration: 0 } : { duration: 0.18 }}
+            >
+              <h1 className="text-xl font-bold tracking-tight text-ds-ink">
+                {success ? (savedPin ? 'PIN tersimpan' : 'PIN benar') : copy.title}
+              </h1>
+              <p className="text-xs text-ds-ink3 mt-1.5 leading-relaxed">
+                {success ? 'Membuka portal agen…' : copy.subtitle}
+              </p>
+            </motion.div>
+          </AnimatePresence>
           {(name || email) && (
-            <p className="text-2xs font-bold text-ds-green mt-3">
-              {name || email}
-            </p>
+            <p className="text-2xs font-bold text-brand-700 dark:text-brand-300 mt-3 truncate">{name || email}</p>
+          )}
+          {stepDots.length > 0 && (
+            <div className="flex justify-center gap-1.5 mt-3" aria-hidden>
+              {stepDots.map(p => (
+                <span
+                  key={p}
+                  className={`h-1.5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    p === phase ? 'w-6 bg-brand-600 dark:bg-brand-400' : 'w-1.5 bg-neutral-300 dark:bg-white/20'
+                  }`}
+                />
+              ))}
+            </div>
           )}
         </div>
 
-        <form
-          key={shakeKey}
-          onSubmit={handleSubmit}
-          className={`sp-glass rounded-3xl p-6 space-y-4 ${shakeKey > 0 ? 'ag-shake' : ''}`}
-        >
-          {notice && (
-            <div className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 px-3 py-2.5">
+        <div className="sp-glass rounded-3xl p-5 sm:p-6 space-y-4">
+          {notice && !error && (
+            <div className="flex items-start gap-2 rounded-2xl bg-brand-50 text-brand-800 dark:bg-white/10 dark:text-brand-200 px-3 py-2.5">
               <MailCheck size={15} className="mt-0.5 shrink-0" />
               <p className="text-2xs leading-relaxed">{notice}</p>
             </div>
           )}
 
-          {error && (
-            <div className="flex items-start gap-2 rounded-2xl bg-rose-500/10 text-rose-700 dark:text-rose-300 px-3 py-2.5" role="alert">
-              <AlertCircle size={15} className="mt-0.5 shrink-0" />
-              <p className="text-2xs leading-relaxed">{error}</p>
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={phase}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 28 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, x: -28 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-4"
+          >
+          {phase === 'forgot' ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-ds-card2 border border-ds-border px-4 py-3">
+                <p className="text-2xs font-bold text-ds-ink3">Email akun</p>
+                <p className="text-sm font-bold text-ds-ink mt-1 break-all">{email || 'Akun ini'}</p>
+              </div>
+              {error && <ErrorLine id="pin-error" message={error} />}
+              <button
+                type="button"
+                onClick={() => void sendResetCode()}
+                disabled={loading}
+                className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-50 transition-all"
+              >
+                {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Kirim kode reset'}
+              </button>
             </div>
+          ) : (
+            <>
+              <CodeDigits
+                ref={digitsRef}
+                id="agent-pin-digits"
+                value={value}
+                onChange={update}
+                length={PIN_LENGTH}
+                masked={copy.masked}
+                disabled={inputDisabled}
+                invalid={!!error}
+                errorKey={errorKey}
+                checking={loading}
+                success={success}
+                autoFocus
+                label={copy.label}
+                describedBy={error ? 'pin-error' : undefined}
+                oneTimeCode={phase === 'code'}
+              />
+
+              <div className="min-h-[2.25rem] flex items-center justify-center" aria-live="polite">
+                {loading ? (
+                  <span className="inline-flex items-center gap-2 text-xs font-bold text-ds-ink3">
+                    <Loader2 size={15} className="animate-spin" /> Memeriksa…
+                  </span>
+                ) : isLocked ? (
+                  <div className="w-full rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2 text-center" role="alert">
+                    <p className="text-2xs font-bold">Terlalu banyak PIN salah. Coba lagi dalam</p>
+                    <p className="font-mono text-lg font-black tracking-widest">{fmtCountdown(remainingLock)}</p>
+                  </div>
+                ) : error ? (
+                  <ErrorLine id="pin-error" message={error} />
+                ) : null}
+              </div>
+
+              <PinKeypad
+                disabled={inputDisabled}
+                onDigit={d => update(value + d)}
+                onBackspace={() => update(value.slice(0, -1))}
+                extra={phase === 'pin' ? (
+                  <button
+                    type="button"
+                    onClick={() => go('forgot')}
+                    className="ag-press text-2xs font-bold text-brand-700 dark:text-brand-300 hover:underline px-1 leading-tight"
+                  >
+                    Lupa PIN?
+                  </button>
+                ) : undefined}
+              />
+            </>
           )}
-
-          {weakPinWarning && (
-            <div className="flex items-start gap-2 rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2.5">
-              <ShieldAlert size={15} className="mt-0.5 shrink-0" />
-              <p className="text-2xs leading-relaxed">
-                PIN ini mudah ditebak (berulang/berurutan). Pertimbangkan kombinasi angka acak agar saldo lebih aman.
-              </p>
-            </div>
-          )}
-
-          {isLocked && (
-            <div className="rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2.5 text-center">
-              <p className="text-2xs font-bold">Terlalu banyak PIN salah. Coba lagi dalam</p>
-              <p className="font-mono text-lg font-black tracking-widest mt-0.5">{fmtCountdown(remainingLock)}</p>
-            </div>
-          )}
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${mode}-${step}`}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={reduce ? { duration: 0 } : { duration: 0.2 }}
-              className="space-y-4"
-            >
-              {mode === 'setup' && (
-                <>
-                  <PinField label="PIN baru" value={pin} onChange={v => setPin(digitsOnly(v))} disabled={loading} autoFocus />
-                  <PinField label="Ulangi PIN" value={confirm} onChange={v => setConfirm(digitsOnly(v))} disabled={loading} />
-                </>
-              )}
-
-              {mode === 'unlock' && step === 'pin' && (
-                <PinField label="PIN 6 digit" value={pin} onChange={v => setPin(digitsOnly(v))} disabled={loading || isLocked} autoFocus />
-              )}
-
-              {mode === 'unlock' && step === 'forgot' && (
-                <div className="rounded-2xl bg-ds-card2 border border-ds-border px-4 py-3">
-                  <p className="text-2xs font-bold text-ds-ink3">Email akun</p>
-                  <p className="text-sm font-bold text-ds-ink mt-1 break-all">{email || 'Akun ini'}</p>
-                </div>
-              )}
-
-              {mode === 'unlock' && step === 'reset' && (
-                <>
-                  <PinField label="Kode dari email" value={code} onChange={v => setCode(digitsOnly(v))} disabled={loading} autoFocus />
-                  <PinField label="PIN baru" value={newPin} onChange={v => setNewPin(digitsOnly(v))} disabled={loading} />
-                  <PinField label="Ulangi PIN baru" value={confirmNewPin} onChange={v => setConfirmNewPin(digitsOnly(v))} disabled={loading} />
-                </>
-              )}
-            </motion.div>
+          </motion.div>
           </AnimatePresence>
 
-          <button
-            type="submit"
-            disabled={loading || isLocked}
-            className="ag-press w-full py-3.5 rounded-2xl bg-ds-green text-white text-sm font-bold tracking-wide shadow-[0_8px_20px_rgba(6,78,59,0.22)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-          >
-            {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> :
-              mode === 'setup' ? 'Simpan PIN' :
-                step === 'forgot' ? 'Kirim kode reset' :
-                  step === 'reset' ? 'Reset PIN' : 'Buka Portal'}
-          </button>
-
-          {mode === 'unlock' && step === 'pin' && (
+          {mode === 'unlock' && phase !== 'pin' && (
             <button
               type="button"
-              onClick={() => goStep('forgot')}
-              className="ag-press w-full text-center text-xs font-bold text-ds-green hover:underline"
-            >
-              Lupa PIN?
-            </button>
-          )}
-
-          {(step === 'forgot' || step === 'reset') && (
-            <button
-              type="button"
-              onClick={() => goStep('pin')}
+              onClick={backToPin}
               className="ag-press w-full flex items-center justify-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-ds-ink"
             >
-              <ArrowLeft size={14} /> Kembali
+              <ArrowLeft size={14} /> Kembali ke PIN
             </button>
           )}
 
-          <div className="pt-1 border-t border-ds-border text-center">
+          {isLocked && phase === 'pin' && (
+            <button
+              type="button"
+              onClick={() => go('forgot')}
+              className="ag-press w-full text-center text-xs font-bold text-brand-700 dark:text-brand-300 hover:underline"
+            >
+              Reset PIN lewat email
+            </button>
+          )}
+
+          <div className="pt-3 border-t border-ds-border text-center">
             <button
               type="button"
               onClick={onLogout}
@@ -274,7 +399,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               <LogOut size={14} /> Keluar dari akun ini
             </button>
           </div>
-        </form>
+        </div>
 
         <p className="text-center text-2xs text-ds-ink3 mt-5 leading-relaxed">
           PIN kamu hanya tersimpan sebagai hash di server. SurePath tidak pernah meminta PIN lewat email atau pesan.
@@ -284,41 +409,11 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   );
 };
 
-const PinField: React.FC<{
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  autoFocus?: boolean;
-}> = ({ label, value, onChange, disabled, autoFocus }) => (
-  <label className="block">
-    <div className="flex items-center justify-between mb-2">
-      <span className="block text-2xs font-bold text-ds-ink3">{label}</span>
-      <span className="inline-flex items-center gap-1.5" aria-hidden="true">
-        {Array.from({ length: PIN_LENGTH }).map((_, i) => (
-          <span
-            key={i}
-            className={`w-2 h-2 rounded-full transition-all duration-150 ${
-              i < value.length ? 'bg-ds-green scale-110' : 'bg-slate-300 dark:bg-white/20'
-            }`}
-          />
-        ))}
-      </span>
-    </div>
-    <input
-      type="password"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      autoComplete="off"
-      maxLength={PIN_LENGTH}
-      autoFocus={autoFocus}
-      disabled={disabled}
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder="000000"
-      className="w-full text-center font-mono text-2xl font-black tracking-[0.45em] py-3 rounded-2xl bg-ds-card2 border border-ds-border text-ds-ink outline-none focus:border-ds-green focus:ring-2 focus:ring-ds-green/15 disabled:opacity-50"
-    />
-  </label>
+const ErrorLine: React.FC<{ id: string; message: string }> = ({ id, message }) => (
+  <p id={id} role="alert" className="flex items-start justify-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-300 text-center">
+    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+    <span>{message}</span>
+  </p>
 );
 
 export default AgentPinGate;

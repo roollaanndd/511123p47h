@@ -4,6 +4,9 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
+import { redactBackupRows } from '../../_shared/fieldFilter.ts';
+import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleAdminAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -116,7 +119,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.user_id) return json({ error: 'user_id required' }, 400);
         const { data, error } = await db.from('sp_users').select('*').eq('id', String(params.user_id)).maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: stripUserSecrets(data) });
       }
 
     case 'admin_register_agent': {
@@ -163,20 +166,26 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           return json({ error: `Peran tidak valid: ${invRole}` }, 400);
         }
         const invName = params.name ? String(params.name).trim().slice(0, 120) : invEmail.split('@')[0];
-        const { data: inv, error: invErr } = await db.auth.admin.inviteUserByEmail(invEmail, {
-          redirectTo: 'https://myinsurepath.com/admin',
-        });
-        if (invErr) { const _err = safeError(invErr); return json(_err.body, _err.status); }
-        if (inv.user?.id) {
-          await db.from('sp_users').upsert({
-            id: inv.user.id,
-            email: invEmail,
-            name: invName,
-            role: invRole,
-          }, { onConflict: 'id' });
+        // v2.18.6 — bukan inviteUserByEmail: surat undangan Supabase memakai
+        // SMTP bawaan (tanpa SMTP kustom) dan tidak sampai. Akun dibuat
+        // terkonfirmasi, lalu tautan buat-kata-sandi dikirim lewat Resend.
+        const created = await createInvitedAuthUser(db, invEmail, { name: invName, role: invRole });
+        if (created.error || !created.id) {
+          const _err = safeError(created.error ?? new Error('Gagal membuat akun'));
+          return json(_err.body, _err.status);
         }
-        logActivity(null, null, 'admin_invite_user', { target_id: inv.user?.id ?? null, email: invEmail, role: invRole });
-        return json({ data: { id: inv.user?.id, email: inv.user?.email } });
+        await db.from('sp_users').upsert({
+          id: created.id,
+          email: invEmail,
+          name: invName,
+          role: invRole,
+        }, { onConflict: 'id' });
+        const inviteEmail = await sendAccountInvite(ctx, {
+          email: invEmail, name: invName, role: invRole,
+          idempotencyKey: `account-invite:${created.id}`,
+        });
+        logActivity(null, null, 'admin_invite_user', { target_id: created.id, email: invEmail, role: invRole, invite_email: inviteEmail });
+        return json({ data: { id: created.id, email: invEmail, invite_email: inviteEmail } });
       }
 
     case 'admin_update_user': {
@@ -195,26 +204,26 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           'OPERATOR', 'ADMIN', 'MASTER_ADMIN',
         ]);
 
-        if ('role' in params) {
-          const newRole = String(params.role);
-          if (!VALID_ROLES.has(newRole)) {
-            return json({ error: `Invalid role: ${newRole}` }, 400);
-          }
-          // Self-escalation check
-          if (params.user_id === caller.authId) {
-            return json({ error: 'Cannot change your own role' }, 403);
-          }
-          // Role hierarchy check
-          const callerRole = caller.role ?? '';
-          const PROTECTED_ROLES = ['MASTER_ADMIN', 'ADMIN'];
-          if (PROTECTED_ROLES.includes(newRole) && callerRole !== 'MASTER_ADMIN') {
-            return json({ error: 'Only MASTER_ADMIN can assign ADMIN or MASTER_ADMIN roles' }, 403);
-          }
-          // FINANCE* and INSURANCE_ADMIN cannot change roles at all
-          const ROLE_CHANGE_ALLOWED = ['MASTER_ADMIN', 'ADMIN'];
-          if (!ROLE_CHANGE_ALLOWED.includes(callerRole)) {
-            return json({ error: 'Your role is not permitted to change user roles' }, 403);
-          }
+        if ('role' in params && !VALID_ROLES.has(String(params.role))) {
+          return json({ error: `Invalid role: ${String(params.role)}` }, 400);
+        }
+        // v2.18.6 (audit): the checks used to look only at the NEW role, so an
+        // ADMIN could demote the MASTER_ADMIN (or another ADMIN) to CUSTOMER,
+        // and the self-check compared only the auth id (legacy rows have a
+        // different sp_users id). Rules now in _shared/identity.ts.
+        {
+          const { data: target, error: targetErr } = await db.from('sp_users')
+            .select('id, role').eq('id', String(params.user_id)).maybeSingle();
+          if (targetErr) { const _err = safeError(targetErr); return json(_err.body, _err.status); }
+          if (!target) return json({ error: 'User not found' }, 404);
+          const verdict = checkUserUpdateAuthority({
+            callerRole: caller.role,
+            callerIds: [caller.authId, ...(caller.ownerIds ?? [])],
+            targetId: String(params.user_id),
+            targetRole: target.role,
+            newRole: 'role' in params ? String(params.role) : undefined,
+          });
+          if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
         }
 
         // Tier changes go through the dedicated 'admin_assign_agent_tier' action
@@ -239,7 +248,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (Object.keys(updates).length === 1) return json({ error: 'No valid fields to update' }, 400);
         const { data, error } = await db.from('sp_users').update(updates).eq('id', params.user_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: stripUserSecrets(data) });
       }
 
     // Hapus pengguna — MASTER_ADMIN & ADMIN saja. Menghapus baris sp_users
@@ -351,13 +360,18 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.commission_id || !params.status) return json({ error: 'commission_id and status required' }, 400);
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
+        // v2.22.1 — status lama dibaca dulu supaya menandai PAID dua kali
+        // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
+        // mengkreditkan dompet agen dua kali.
+        const { data: before } = await db.from('sp_commissions').select('status').eq('id', params.commission_id).maybeSingle();
+        const wasPaid = String((before as any)?.status ?? '') === 'PAID';
         const updates: Record<string, unknown> = { status: params.status, updated_at: new Date().toISOString() };
-        if (params.status === 'PAID') updates.paid_at = new Date().toISOString();
+        if (params.status === 'PAID' && !wasPaid) updates.paid_at = new Date().toISOString();
         const { data, error } = await db.from('sp_commissions').update(updates).eq('id', params.commission_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
 
         // FIX: when admin marks commission as PAID, also credit the agent wallet (previously skipped)
-        if (params.status === 'PAID' && data) {
+        if (params.status === 'PAID' && !wasPaid && data) {
           const c = data as any;
           if (c.agent_id && c.commission_amount) {
             db.rpc('credit_agent_wallet', {
@@ -386,10 +400,30 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!Number.isFinite(commAmount) || commAmount <= 0 || commAmount > 5_000_000_000) {
           return json({ error: 'Nominal komisi tidak valid' }, 400);
         }
-        const VALID_COMM_STATUS = ['PENDING', 'PAID', 'CANCELLED'];
+        // Audit 2026-12-13: a single finance user used to be able to create a
+        // PAID commission for any id (instant wallet credit) and then approve
+        // the withdrawal. Commissions created here are now always tied to a
+        // real order of an AGENT and start PENDING; money only moves through
+        // the payment webhook or the four-eyes manual-commission flow
+        // (finance_request_manual_commission → MASTER_ADMIN).
+        const VALID_COMM_STATUS = ['PENDING', 'CANCELLED'];
         const commStatus = String(params.status ?? 'PENDING').trim().toUpperCase();
+        if (commStatus === 'PAID') {
+          return json({ error: 'Komisi langsung lunas tidak diizinkan. Gunakan Komisi Manual (persetujuan Master Admin).' }, 400);
+        }
         if (!VALID_COMM_STATUS.includes(commStatus)) {
           return json({ error: 'Status komisi tidak valid' }, 400);
+        }
+        if (!params.order_id) return json({ error: 'order_id required' }, 400);
+        const { data: commOrder } = await db.from('sp_policy_orders')
+          .select('id, agent_id').eq('id', String(params.order_id)).maybeSingle();
+        if (!commOrder || !commOrder.agent_id || String(commOrder.agent_id) !== String(params.agent_id)) {
+          return json({ error: 'Order tidak ditemukan untuk agen ini' }, 404);
+        }
+        const { data: commAgent } = await db.from('sp_users')
+          .select('role').eq('id', String(commOrder.agent_id)).maybeSingle();
+        if (!commAgent || commAgent.role !== 'AGENT') {
+          return json({ error: 'Komisi hanya untuk akun agen' }, 400);
         }
         const premAmount = Number(params.premium_amount ?? 0);
         const commRate = Number(params.commission_rate ?? 0);
@@ -402,6 +436,16 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           !Number.isFinite(coinReward) || coinReward < 0
         ) {
           return json({ error: 'Parameter numerik komisi tidak valid' }, 400);
+        }
+
+        // v2.22.1 — satu baris komisi per order. Bila webhook pembayaran
+        // (atau penerbitan sebelumnya) sudah mencatat komisi order ini,
+        // kembalikan baris itu tanpa membuat baris kedua.
+        if (params.order_id) {
+          const { data: existing } = await db.from('sp_commissions')
+            .select('*').eq('order_id', String(params.order_id)).neq('status', 'CANCELLED')
+            .limit(1).maybeSingle();
+          if (existing) return json({ data: existing, already_recorded: true });
         }
 
         const insertRow: Record<string, unknown> = {
@@ -421,7 +465,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           created_at:       new Date().toISOString(),
           updated_at:       new Date().toISOString(),
         };
-        if (commStatus === 'PAID') insertRow.paid_at = new Date().toISOString();
 
         const { data, error } = await db.from('sp_commissions').insert(insertRow).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -432,18 +475,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           status: commStatus,
         });
 
-        // If status PAID, credit the wallet
-        if (commStatus === 'PAID' && data) {
-          const c = data as any;
-          db.rpc('credit_agent_wallet', {
-            p_agent_id: c.agent_id,
-            p_amount: Number(c.commission_amount),
-            p_reference_id: String(c.id),
-            p_reference_type: 'COMMISSION',
-            p_description: `Komisi ${c.product_type ?? ''} — ${c.client_name ?? 'Nasabah'}`,
-          }).then(() => {}, (e: any) => console.warn('credit_agent_wallet failed:', e?.message));
-        }
-
         // Notify the agent
         if (data) {
           const c = data as any;
@@ -451,7 +482,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
             agent_id: String(c.agent_id),
             type: 'COMMISSION_EARNED',
             title: 'Komisi Diperoleh',
-            body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} telah ditambahkan ke dompet Anda.`,
+            body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} tercatat dan akan masuk ke dompet setelah pembayaran nasabah dikonfirmasi.`,
             read: false,
             metadata: { commission_id: c.id, amount: c.commission_amount, status: c.status },
           }).then(() => {}, () => {});
@@ -564,7 +595,8 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         for (const t of tables) {
           try {
             const { data, error } = await db.from(t).select('*').order('created_at', { ascending: false }).limit(5000);
-            if (!error) result[t] = data ?? [];
+            // Rahasia (hash PIN, kredensial API insurer) tidak ikut arsip.
+            if (!error) result[t] = redactBackupRows(t, data);
             else console.warn(`backup_export: skip ${t}:`, error.message);
           } catch (e) {
             console.warn(`backup_export: error on ${t}:`, e);
@@ -581,6 +613,19 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           details: { actor_email: caller.email, tables: Object.keys(result), row_counts: rowCounts, exported_at: exportedAt },
         }).then(() => {}, (e: unknown) => console.warn('backup_export: audit write failed:', (e as { message?: string })?.message ?? e));
         return json({ data: { tables: result, exportedAt } });
+      }
+
+    case 'admin_list_wa_logs': {
+        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        const rawLim = Number(params.limit ?? 50);
+        const safeLim = Number.isFinite(rawLim) ? Math.max(1, Math.min(Math.trunc(rawLim), 100)) : 50;
+        const { data, error } = await db
+          .from('sp_wa_logs')
+          .select('id, phone, message, event_type, status, response, sent_at')
+          .order('sent_at', { ascending: false })
+          .limit(safeLim);
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        return json({ data: data ?? [] });
       }
 
     default:

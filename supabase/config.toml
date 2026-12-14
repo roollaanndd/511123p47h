@@ -48,6 +48,9 @@ verify_jwt = false
 [functions.insurer-reminder-cron]
 verify_jwt = false
 
+[functions.renewal-reminder-cron]
+verify_jwt = false
+
 # ── Selebihnya: JWT diverifikasi platform lebih dulu ──────────────────────────
 
 [functions.pathy-agent]
@@ -72,6 +75,9 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.analyze-claim-photos]
+verify_jwt = true
+
+[functions.verify-survey-photos]
 verify_jwt = true
 
 [functions.stnk-ocr]
@@ -99,9 +105,21 @@ verify_jwt = true
 [functions.doku-webhook]
 verify_jwt = false
 
-# #!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
-# #!undeclared xendit-disburse — digantikan oleh doku-disburse.
-# #!undeclared xendit-webhook — digantikan oleh doku-webhook.
+#!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
+#!undeclared xendit-disburse — digantikan oleh doku-disburse.
+#!undeclared xendit-webhook — digantikan oleh doku-webhook.
+#!undeclared wacrm-webhook — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
+
+# wacrm-proxy — server-side proxy terautentikasi untuk ArnasDon/wacrm (/api/v1).
+# Membaca WACRM_BASE_URL & WACRM_API_KEY hanya dari Supabase Secrets (tidak pernah di browser).
+[functions.wacrm-proxy]
+verify_jwt = true
+
+# insurer-partner-api — REST API link khusus perusahaan asuransi mitra (/openapi.json,
+# /orders, /orders/:id/decision, /orders/:id/policy). verify_jwt = false karena
+# mengautentikasi Bearer key khusus insurer (`sp_ins_live_...`) via SHA-256 hash di DB.
+[functions.insurer-partner-api]
+verify_jwt = false
 
 [functions.financing-api]
 verify_jwt = true

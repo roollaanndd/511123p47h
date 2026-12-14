@@ -38,6 +38,7 @@
 | [PLATFORM_DOCS.md](PLATFORM_DOCS.md) | Catatan per platform (PWA/Android/Capacitor) |
 | [SEO.md](SEO.md) | strategi & implementasi SEO |
 | [SECURITY_LAYERING.md](SECURITY_LAYERING.md) | Lapisan keamanan (edge/frontend/db) |
+| [SURVEY_PHOTO_SCORING.md](SURVEY_PHOTO_SCORING.md) | Skor foto survei: tabel poin tetap, ambang 80, panduan Pathy, batasan |
 | [SECURITY_POLICY.md](SECURITY_POLICY.md) | Kebijakan keamanan proyek |
 
 ## Desain & UI/UX
@@ -113,3 +114,4 @@
 Catatan: deskripsi di atas diturunkan dari judul berkas; bila isi berkas
 berubah, mutakhirkan baris terkait. Dokumen baru WAJIB didaftarkan di sini dan
 diberi lokasi pas salah satu kelompok di atas.
+- [Agent App Standard](design/AGENT_APP_STANDARD.md) — persyaratan minimum dan urutan Beranda Apps Mitra

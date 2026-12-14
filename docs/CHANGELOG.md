@@ -1,5 +1,594 @@
 # SurePath - Changelog
 
+## v2.30.2 - 2026-12-14
+
+### Hapus akun: foto dan dokumen pribadi ikut terhapus
+
+- **Berkasnya kini benar-benar dihapus**: sejak v2.28.0 persetujuan hapus akun baru mengosongkan tautan foto; berkasnya masih tersimpan, padahal halaman `/hapus-akun` menjanjikan foto dan dokumen ikut dihapus. Sekarang saat admin menyetujui, server menghapus foto profil, foto KTP mitra dan dokumen KYC milik akun itu dari penyimpanan (Supabase Storage dan Cloudflare R2), lalu baru menganonimkan profilnya.
+- **Aman diulang**: bila penghapusan berkas gagal, akun belum diproses, admin melihat pesan "Foto dan dokumen pengguna belum bisa dihapus" dan bisa mencoba lagi.
+- Hanya folder milik akun itu yang disentuh. Dokumen order, polis dan klaim tetap disimpan sebagai catatan transaksi.
+- Tidak ada tabel atau kolom database baru.
+
+## v2.30.1 - 2026-12-13
+
+### Audit B2B Apps: kebocoran data ditutup dan portal dirapikan
+
+**Keamanan**
+- **WA CRM dicabut dari portal B2B.** Menu, palet perintah dan pintasan mobile dihapus, dan `wacrm-proxy` menolak akun B2B_CLIENT. Sebelumnya setiap klien korporat bisa membaca kotak masuk, kontak dan percakapan WhatsApp SurePath serta mengirim pesan atau broadcast atas nama SurePath, karena proxy memakai satu API key bersama. Staf asuransi yang ditautkan juga ditolak.
+- **Staf perusahaan asuransi tidak lagi melihat data B2B semua klien.** INSURANCE_ADMIN yang ditautkan ke insurer (`app_metadata.insurer_id`) tidak lagi dianggap admin di aksi B2B (daftar dan detail batch berisi KTP, telepon dan alamat nasabah, berkas sumber, log aktivitas, penugasan, penerbitan, tagihan). Staf SurePath tidak berubah.
+- **Insurer hanya menerima tautan dokumen milik pengajuannya.** Jalur dokumen dari baris yang ditulis klien diperiksa sebelum ditandatangani server.
+- **Biaya Xendit tidak dikirim ke klien** di riwayat pembayaran B2B.
+- **Tagihan massal**: akun klien lama (sp_users.id beda dari auth id) kini dikenali sebagai pemilik batch.
+- Unggahan dokumen pengajuan dan berkas sumber tidak lagi menimpa berkas yang ada (`upsert: false`).
+- Migrasi baru `20261218_b2b_access_hardening.sql` (**belum diterapkan, perlu persetujuan**): menghapus kebijakan storage yang membolehkan semua akun login menulis ke folder klien B2B mana pun, mengecualikan staf asuransi yang ditautkan dari kebijakan admin B2B, mewajibkan dokumen klien berada di folder pengajuannya, dan mengunci berkas sumber impor massal.
+
+**Fungsi dan tampilan portal B2B**
+- PDF sebelum tagihan ada kini berjudul **Penawaran** (bukan Invoice) dan tidak memuat rekening transfer.
+- Galat memuat pembayaran, dokumen, log aktivitas dan kalender armada tidak lagi tampil sebagai daftar kosong; ada pesan dan tombol "Coba lagi".
+- Pengajuan tidak berkedip setiap 30 detik; pembaruan berjalan diam-diam.
+- Meninggalkan wizard order unit yang sudah diisi meminta konfirmasi.
+- Tautan dokumen polis dibuat saat dibuka (sebelumnya mati setelah 5 menit).
+- Kalender armada hanya menghitung data akun B2B ini, bukan order ritel.
+- Analitik: "Premi lunas tahun ini" benar-benar dihitung tahun berjalan.
+- Batch INVOICED tanpa tautan bayar menampilkan keterangan dan tombol muat ulang; tombol batal di dialog pembatalan berbunyi "Jangan batalkan".
+- Notifikasi yang tipenya belum dikenal membuka halaman yang sesuai.
+- Status, label dan pesan galat berbahasa Indonesia; warna biru diganti jade; teks minimal 11px; tanpa emoji; format rupiah seragam; EmptyState di daftar kosong; label formulir profil tertaut ke isiannya; baris tabel punya fokus keyboard yang terlihat.
+- Membuka dokumen polis kini tercatat di log aktivitas ("bulk_batch_viewed").
+
+## v2.30.0 - 2026-12-13
+
+### Navigasi bawah: kaca, menyingkir saat menggulir, indikator yang bergeser
+
+- **Menyingkir saat menggulir turun, kembali saat menggulir naik**: di layar HP dan tablet (di bawah 1024 px) navigasi bawah meluncur keluar layar setelah jari menggulir turun sekitar 28 px, dan kembali begitu menggulir naik sedikit, saat sampai di ujung halaman, atau saat pindah menu. Berlaku sama di Nasabah, Operator, Insurer, Marketing, Mitra (`/agapps`) dan B2B lewat satu hook bersama `useAutoHideNav`.
+- **Tidak mengganggu isian dan aksesibilitas**: navigasi tidak menyingkir ketika kolom isian mendapat fokus dan halaman bergulir sendiri, tidak menyingkir saat lembar menu atau pintasan terbuka, dan langsung muncul lagi bila tab dijangkau dengan keyboard. Dengan `prefers-reduced-motion` hanya memudar, tanpa meluncur. Jarak aman bawah (notch) ikut dihitung.
+- **Indikator menu yang bergeser**: di portal Nasabah, Operator, Insurer dan Marketing, kapsul hijau tint dengan garis hijau di atasnya kini bergeser halus ke menu yang dipilih (sebelumnya langsung berpindah), dan ikon memantul kecil saat dipilih. Mitra dan B2B sudah memakai pil bergeser; kini Mitra kembali sebagai pil ringkas saat menggulir naik di tengah halaman, dan penuh lagi di puncak.
+- Gaya: `.nav-autohide` di `styles.css` memakai properti `translate` sehingga tidak bentrok dengan `transform` push drawer.
+## v2.29.0 - 2026-12-14
+
+### Komisi, koin dan diskon agen dihitung dari premi saja
+
+- **Dasar hitung baru = premi pokok + perluasan.** Biaya polis, materai, biaya aplikasi dan ongkos kirim tidak lagi ikut dihitung untuk komisi agen, koin SurePath, dan batas diskon agen. Sebelumnya server menghitung dari total tagihan termasuk biaya-biaya itu. Keputusan pemilik: "Premi saja".
+- **Satu sumber**: `premiumBase()` di `supabase/functions/_shared/agentEarnings.ts`, dipakai `create_policy_order`, wizard agen (ringkasan dan daftar pilihan asuransi) dan Quick Quote. Angka di layar agen sama dengan yang dicatat server.
+- **Dampak**: komisi dan koin agen turun sebesar tarif × biaya (contoh OONA: 25% × Rp55.000 = Rp13.750 per polis). Diskon agen dihitung dari premi saja, jadi pada diskon yang sama tagihan nasabah sedikit lebih tinggi. Biaya tidak pernah didiskon.
+- Pendapatan SurePath di Keuangan sudah memakai premi pokok + perluasan, jadi kini searah. Order lama tidak dihitung ulang.
+- Tidak ada tabel atau kolom database baru.
+
+## v2.28.3 - 2026-12-13
+
+### E-polis terbit: bisa diunduh semua akun, notifikasi membuka ordernya
+
+- **E-polis bisa diunduh agen dan nasabah yang id akunnya berbeda dari id login**: izin folder polis hanya mencocokkan id login, padahal 18 dari 59 akun punya id profil yang berbeda, sehingga tombol "Unduh Polis" gagal untuk mereka. Unduhan e-polis kini lewat server, yang memeriksa kedua id terhadap agen dan nasabah di order itu (admin tetap boleh). Bila server tidak menjawab, aplikasi mencoba tanda tangan langsung seperti sebelumnya.
+- **Ketuk notifikasi "Polis Diterbitkan" langsung membuka order-nya**: agen masuk ke Polis dengan detail order terbuka, nasabah ke Riwayat dengan detail order terbuka, dan datanya diambil ulang supaya status Terbit dan tombol e-polis sudah muncul. Berlaku untuk polis yang diunggah Insurer, diterbitkan admin, maupun perubahan status order oleh admin.
+
+## v2.28.2 - 2026-12-13
+
+### Audit portal Insurer: unggah polis, dokumen, pembaruan otomatis, tampilan
+
+- **Unggah e-polis kini berhasil**: sebelumnya selalu ditolak karena portal Insurer tidak punya sesi Supabase, sedangkan folder polis hanya boleh diisi admin. Sekarang server memberi tautan unggah khusus untuk satu file di folder nomor order (seperti alur master polis B2B). Hanya PDF, hanya order milik insurer itu yang sudah APPROVED/ISSUED, dan server menolak tautan polis yang bukan dari folder order tersebut.
+- **Dokumen pelengkap (STNK, foto survei, laporan audit) tampil lagi**: aksi daftarnya belum terdaftar sebagai aksi token Insurer, jadi selalu gagal dan layar menulis "belum ada dokumen". Kini terdaftar, dan bila gagal dimuat tampil pesan jelas dengan tombol "Coba lagi".
+- **Tombol "Polis PDF" bisa dibuka**: tautan polis di bucket privat ditukar jadi tautan bertanda tangan 5 menit oleh server.
+- **Pembaruan otomatis yang benar-benar jalan**: Realtime tidak pernah sampai ke Insurer (tanpa sesi, tabel menolak akses langsung). Portal kini memeriksa lewat gateway tiap 5 menit selama tab terbuka dan saat tab dibuka kembali, memuat ulang tab aktif hanya bila ada perubahan, dan memunculkan notifikasi pengajuan baru serta penugasan B2B.
+- **Konsisten dengan desain SurePath**: warna abu slate/gray di semua layar Insurer diganti `neutral-*`, border gelap hex diganti token, dan teks notifikasi B2B menunjuk tab yang benar ("tab Polis, lalu Corporate B2B").
+
+## v2.28.1 - 2026-12-13
+
+### Audit keamanan dan fungsi menyeluruh
+
+- **Celah identitas Pathy ditutup**: akun dengan email yang belum dikonfirmasi tidak bisa lagi dipetakan ke profil SurePath orang lain lewat email yang sama (`pathy-agent`, `pathy-agent-proxy`).
+- **Rekening pembayaran di penawaran**: nomor rekening pada quotation kini selalu rekening resmi PT. Ruang Proteksi Indonesia, apa pun yang dikirim klien (cegah penawaran dengan rekening palsu).
+- **Komisi**: admin tidak bisa lagi membuat komisi berstatus "Lunas" yang langsung masuk dompet tanpa pembayaran nasabah; komisi baru wajib terkait order milik agen tersebut.
+- **Kode promo**: kuota pemakaian kini benar-benar dihitung (dulu tak terbatas) dan diklaim atomik.
+- **Tukar koin**: hanya agen, dan saldo dicek serta dikurangi atomik sehingga koin tidak bisa ditukar dua kali.
+- **Webhook pembayaran DOKU**: jumlah bayar kosong atau tidak valid tidak lagi dianggap lunas.
+- **API mitra asuransi**: keputusan dan penerbitan polis hanya dari status yang sah (tidak bisa membalik polis yang sudah terbit).
+- **Lainnya**: perbandingan secret cron waktu-konstan; escape HTML di notifikasi Telegram; subjek dan tautan email ke insurer dibersihkan; AI review keuangan hanya untuk peran keuangan; pesan error database tidak lagi bocor ke klien; Google Analytics tidak lagi menerima email pengguna atau token di URL.
+- **Perbaikan fungsi**: admin Mitra B2B (blokir/aktifkan/hapus) selalu 404 kini jalan; tolak dan cairkan penarikan menampilkan error bila gagal (dulu tampil sukses) dan persetujuan meminta konfirmasi; tombol "Bayar Nanti" tidak bisa diklik dua kali; notifikasi renewal agen membuka layar polis (dulu kosong); teks error login Google tertukar bahasa.
+- **Database**: migrasi `20261217_audit_atomic_promo_coins.sql` (RPC `claim_promo_code`, `release_promo_code`, `redeem_agent_coins`; hapus policy insert klaim langsung dari klien).
+- **Perlu deploy edge function**: `data-gateway`, `pathy-agent`, `pathy-agent-proxy`, `quotations-gateway`, `doku-webhook`, `insurer-partner-api`, `daily-report`, `insurer-reminder-cron`, `notify-admin`, `ai-finance-review`, `send-insurer-email`.
+
+## v2.28.0 - 2026-12-14
+
+### Siap toko aplikasi, Fase A: hapus akun dan isi app toko
+
+- **Hapus akun dari dalam app**: di Profil Nasabah dan Profil Mitra ada "Hapus akun". Pengguna mengetik HAPUS untuk konfirmasi, boleh menulis alasan, lalu akun langsung nonaktif dan keluar. Halaman publik `/hapus-akun` menjelaskan caranya, data yang dihapus dan disimpan, serta tenggat 30 hari (syarat Google Play dan App Store).
+- **Admin › Pengguna & Akses › Hapus Akun**: antrean permintaan dengan tenggat, saldo dan penarikan mitra. Setujui menganonimkan nama, kontak, NIK, alamat, foto dan dokumen lalu menghapus akun login; catatan polis, klaim, pembayaran dan komisi tetap ada tanpa data pengenal. Mitra yang masih punya saldo komisi atau penarikan berjalan tidak bisa disetujui sampai uangnya selesai. Tolak wajib beralasan dan mengaktifkan akun kembali.
+- **App Android/iOS hanya berisi Nasabah dan Mitra**: dibuka langsung ke pilihan Nasabah atau Mitra (bukan website marketing). Admin, Operator, Marketing, B2B, Insurer dan Financing tetap di web; akun tim yang masuk lewat app diminta memakai versi web. Pembayaran, tautan penawaran QR dan halaman legal tetap terbuka.
+- **Login Google disembunyikan di app** (Google memblokir login di WebView); email + kata sandi dan kode email tetap ada. Tautan Portal B2B di layar login juga disembunyikan di app.
+- Migrasi baru `20261217_account_deletion_requests.sql` (kolom `sp_users.deletion_requested_at` + tabel `sp_account_deletion_requests`). Harus diterapkan sebelum atau bersamaan dengan rilis ini.
+
+## v2.27.0 - 2026-12-14
+
+### Rincian premi transparan dan total bayar sama dengan tagihan
+
+- **Rincian premi per baris** di wizard agen, wizard nasabah (layar dan PDF penawaran), detail pesanan nasabah, Admin › Order Polis dan Penawaran Agen. Premi dasar, tambahan usia mobil, bengkel resmi, banjir, gempa, huru-hara, terorisme, TPL, kecelakaan diri, biaya polis, materai, biaya aplikasi, ongkos kirim dan diskon tampil terpisah dengan dasar hitungnya. Order lama dipecah ulang dari data tersimpan; bila hasilnya tidak cocok, ditampilkan baris "Penyesuaian hitungan sistem" agar total tetap sama.
+- **Total di layar sama dengan tagihan.** Wizard agen sebelumnya menampilkan Rp26.000 biaya tambahan dan tidak memotong diskon, sementara tagihan tidak memuat biaya aplikasi. Wizard nasabah menampilkan biaya aplikasi dan ongkos kirim tetapi tidak mengirimnya. Kini biaya yang tampil ikut dikirim ke `create_policy_order`, dan diskon memotong total di layar.
+- **Diskon dan komisi**: drawer agen menjelaskan "Diskon maksimal X%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda." Rumus server tidak berubah.
+- **Bahasa lebih manusiawi**: "ketuk" dan "klik" diganti "pilih", "buka" atau "lihat" di aplikasi agen, nasabah, B2B, Pathy, panduan pasang aplikasi, admin dan operator. Layar verifikasi email dan portal asuransi tidak diubah.
+- Tidak ada tabel atau kolom database baru.
+
+## v2.26.0 - 2026-12-14
+
+### Skor foto survei yang ketat dan tidak berubah-ubah
+
+- **Skor 0 sampai 100 dari tabel poin tetap**, dihitung kode di server. Pathy hanya melaporkan temuan per foto (temperature 0, prompt berversi `pathy-photo-v1`); kode yang memotong poin (`skor-foto-v1`). Foto yang sama selalu mendapat skor yang sama.
+- **Di bawah 80 ditolak otomatis**, dan beberapa temuan langsung ditolak: foto sudah dipakai di order atau klaim lain, plat atau nomor rangka beda dengan STNK, kendaraan jelas beda, penanda gambar AI di metadata. Setiap potongan ditampilkan dengan alasan dan poinnya.
+- **Yang diperiksa**: foto diedit (software edit, tanda olahan), gambar buatan AI, foto dari layar atau tangkapan layar, foto unduhan, beda lokasi (GPS antar-foto lebih dari 1 km), beda mobil (plat, rangka, warna, merek), kerusakan dan baret, tidak ada tanggal, dan **umur foto**: lebih dari 5 hari sebelum diunggah (dari EXIF, kode tanggal di nama berkas seperti `IMG_20261201`, atau cap tanggal di foto) dipotong 25 poin.
+- **Wizard agen, nasabah dan B2B**: order dengan foto yang ditolak tidak bisa diajukan sampai fotonya diganti dan dinilai ulang. Ini membalik aturan v2.24.0 ("AI tidak pernah menolak"), sesuai permintaan pemilik. Celah lama ditutup: lanjut tanpa penilaian, mengganti foto setelah lolos, dan mengajukan order B2B dengan foto ditolak.
+- **Admin › Order Polis**: panel "Penilaian Foto Survei" dengan rincian skor, potongan dan bacaan per foto; lencana "Foto lolos · 92" / "Foto ditolak · 70"; filter "Foto Ditolak / Belum Dinilai".
+- Dokumen aturan: `docs/SURVEY_PHOTO_SCORING.md`. Tidak ada tabel atau kolom database baru.
+
+## v2.25.1 - 2026-12-14
+
+### Animasi layar PIN dan kode 6 digit
+
+- **Digit muncul halus**: angka atau titik PIN "meletup" kecil ke dalam kotak, kotak yang terisi sedikit terangkat, dan kursor berpindah dengan lembut.
+- **Keypad terasa ditekan**: tombol mengecil dengan efek pegas, riak hijau muncul dari titik jari, dan HP bergetar ringan (angka = getar pendek, hapus = lebih halus). Getar tetap bisa dimatikan lewat pengaturan getar yang sudah ada; iPhone di browser tidak mendukung getar.
+- **Saat memeriksa**: kotak bergelombang pelan selagi PIN atau kode dicek server.
+- **Saat benar**: kotak berubah hijau berurutan, memantul dan berkilau; ikon perisai berganti centang beranimasi dengan getar sukses, lalu portal terbuka.
+- **Transisi langkah**: pindah antara Buat PIN, Ulangi PIN, Lupa PIN dan kode reset kini bergeser halus, titik langkah memanjang lembut.
+- Berlaku di layar PIN agen, kode 6 digit "Cek email", dan login Insurer. Semua animasi dimatikan bila pengguna memilih "kurangi gerakan". Tidak ada perubahan server atau database.
+
+## v2.25.0 - 2026-12-14
+
+### Layar PIN dan kode 6 digit, reset kata sandi, pengiriman email
+
+- **Layar PIN agen dirombak**: 6 kotak besar dengan keypad angka, langsung diperiksa begitu digit ke-6 diisi (tanpa tombol lagi). PIN salah memunculkan "PIN salah. Sisa N percobaan.", kotak bergetar lalu kosong lagi. Setelah 5 kali salah, portal terkunci 15 menit dengan hitung mundur dan tombol "Reset PIN lewat email". PIN yang terlalu mudah ditebak (mis. 123456) ditolak saat membuat PIN.
+- **Kode 6 digit di layar "Cek email" dan login Insurer** memakai kotak yang sama dan langsung diverifikasi saat lengkap. Kode email salah menampilkan sisa percobaan; setelah 5 kali salah, kolom dikunci sampai pengguna kirim ulang email.
+- **Reset kata sandi**: tautan unik per akun membuka form "Kata sandi baru" yang menampilkan email akun, kolom ulangi kata sandi, dan daftar syarat (minimal 8 karakter, huruf dan angka, keduanya sama). Setelah disimpan, perangkat lain dikeluarkan dari akun dan pengguna langsung masuk ke aplikasinya sesuai role. Tautan kedaluwarsa atau sudah dipakai kini menampilkan pesan jelas dan form minta tautan baru, bukan layar kosong.
+- **Perbaikan bug**: satu PIN atau kode reset yang salah bisa terhitung dua kali karena gateway mengulang permintaan 401; kini hanya sesi kedaluwarsa yang diulang. Sisa percobaan dan waktu kunci dari server kini sampai ke layar.
+- Semua email aplikasi (21 jenis) tetap lewat Resend dari `data-gateway`; tidak ada perubahan database.
+
+## v2.24.0 - 2026-12-14
+
+### Verifikasi AI untuk foto survei mobil
+
+- **Cek otomatis setiap foto survei** setelah agen mengunggahnya: sudut wajib ada, foto cukup tajam, terang, dan tidak terpotong; plat dan nomor rangka di foto dicocokkan dengan data STNK; kerusakan yang terlihat dicatat.
+- **Tanda kecurangan**: foto yang sama sudah dipakai di order lain, foto dari layar atau tangkapan layar, tanggal pengambilan (EXIF) jauh dari tanggal order, dan jejak software edit. EXIF dibaca di HP sebelum foto dikompres.
+- **Hasil per foto dan keseluruhan**: "Lolos" atau "Perlu dicek underwriter", lengkap dengan alasannya. AI tidak pernah menolak nasabah; temuan menjadi rujukan underwriting (`PHOTO_AI_REVIEW`, REFER) dan notifikasi admin.
+- **Admin › Order Polis**: panel "Verifikasi AI Foto Survei" di detail order (foto, alasan, plat dan rangka STNK vs foto, kerusakan, duplikat, tanggal dan perangkat), tombol ulangi verifikasi, lencana di daftar, dan filter "Foto Perlu Dicek".
+- **Wizard agen**: hasil "Ditolak" dari analisa Pathy kini "Perlu Dicek Underwriter", dan agen tetap bisa mengajukan order untuk persetujuan.
+- Foto tetap privat (signed URL 5 menit). Tidak ada tabel atau kolom database baru; hasil disimpan di `vehicle_details.photo_verification`.
+
+## v2.23.2 - 2026-12-14
+
+### Pathy digambar ulang
+
+- **Maskot Pathy baru**: perisai lembut dengan bahu bulat (sebelumnya perisai bersudut tajam), wajah di panel terang dengan mata gelap berkilau, tunas dua daun, tanda centang kecil di perut dan kaki kecil. Wajah kini tetap terbaca di 32px.
+- **Lima pose konsisten** (lambai, berpikir, rayakan, cari, ups): badan, wajah dasar, lengan dan tebal garis sama; hanya tangan, ekspresi dan properti yang berubah. Tangan di pose berpikir dan cari kini menyambung ke badan, kaca pembesar tidak lagi menutupi wajah.
+- Hero Nasabah ikut memakai Pathy baru. Hanya warna brand, karya orisinal (`scripts/art/build-brand-art.mjs`). Tidak ada perubahan kode aplikasi atau database.
+
+## v2.23.1 - 2026-12-14
+
+### Agen › Beli polis roda 4: harga dulu, data administrasi belakangan
+
+- **Langkah 1 hanya berisi data yang menentukan harga**: merek, model, tahun, profil underwriting, provinsi, uang pertanggungan, jaminan dan perluasan. Plat, nomor rangka, nomor mesin dan warna pindah ke langkah 3 ("STNK & Foto"), jadi agen bisa melihat premi dan memilih asuransi tanpa mengisi data STNK lebih dulu.
+- **Kartu estimasi premi** di akhir langkah 1: angka besar, jenis jaminan, tarif OJK dan zona, dan petunjuk data yang masih kurang. Angkanya sama dengan bilah bawah; rumus premi, komisi, diskon, koin dan underwriting tidak berubah.
+- **Hirarki dan jarak**: seksi bernomor (Kendaraan, Wilayah dan nilai, Jaminan) dengan judul 17/24, label 13/18, kolom setinggi 48 px, jarak antar-seksi 24 px, warna `neutral-*`.
+- **Langkah 3 wajib identitas lengkap** sebelum lanjut; analisa Pathy AI (yang mencocokkan warna dan plat) menunggu identitas lengkap. Pindai STNK di langkah 3 hanya mengisi plat, rangka, mesin dan warna, tidak mengubah harga; bila merek di STNK atau zona plat berbeda dari langkah 1, agen diberi peringatan.
+- Tes Playwright `tests/carBuyJourney.spec.ts` memotret alur di lebar ponsel (390 px); CI mengunggahnya sebagai artefak `car-buy-journey-screens`.
+
+## v2.23.0 - 2026-12-14
+
+### Alamat halaman per menu Admin dan B2B, menu samping dirapikan
+
+- **Setiap menu Admin punya alamat sendiri** di domain yang sama, bukan subdomain: `/admin/<bagian>` untuk tab pertama dan `/admin/<bagian>/<tab>` untuk tab lain, mis. `/admin/keuangan`, `/admin/komisi/kredit-manual`, `/admin/asuransi/rate-ojk`. Dashboard tetap `/admin`. Peta alamat ada di `components/admin/adminRoutes.ts`.
+- **Bisa disimpan dan dibagikan**: menu samping, tab bagian dan menu bawah HP kini tautan `<a href>` sungguhan, jadi Ctrl/Cmd+klik membuka tab baru. Tombol kembali dan maju browser berpindah menu. Judul tab browser mengikuti menu yang dibuka.
+- **Tautan bertahan saat login**: membuka `/admin/keuangan` saat belum masuk menampilkan login Admin, lalu kembali ke halaman itu, tidak ke `/admin`. Hal yang sama untuk `/b2bapps/<menu>`.
+- **Alamat lama dialihkan**: `/admin/<id_lama>` (mis. `/admin/commission_ledger`) diganti ke alamat baru tanpa menambah riwayat. Menu yang tidak boleh dibuka role kembali ke `/admin`.
+- **Menu samping Admin dirapikan**: 6 grup diurutkan menurut seberapa sering dipakai (Hari Ini, Polis & Klaim, Keuangan, Mitra & Pengguna, Katalog & Harga, Platform), 19 bagian. Bagian baru **Komunikasi** menyatukan WA CRM dan Email CRM. Label lebih jelas: Analitik, Pembayaran Premi, Buku Komisi, Pengajuan B2B, Laporan Keuangan, Klien B2B, Bengkel Rekanan, Asisten AI Admin/Keuangan. Hak akses per role tidak berubah.
+- **Portal B2B**: setiap menu punya alamat `/b2bapps/<menu>` (mis. `/b2bapps/fleet`, `/b2bapps/payments`), kembali dan maju berfungsi.
+- `vercel.json` dan `server.ts` kini menyajikan `admin.html` untuk `/admin/*`, sebelumnya jatuh ke shell publik. Isi layar Keuangan dan konfigurasi asuransi tidak diubah. Tidak ada perubahan database.
+
+## v2.22.2 - 2026-12-12
+
+### Aturan komisi, diskon, dan koin sama untuk semua asuransi
+
+- **Admin › Asuransi**: batas diskon produk tidak bisa melebihi komisinya (slider dan gateway `admin_save_insurer_product`), dengan tombol untuk menyamakan diskon dengan komisi. Tarif koin per produk selalu disimpan 0.
+- **Order tanpa produk per asuransi** (mis. motor) memakai tarif Admin › Konfigurasi Produk, bukan tarif 10% di profil agen. Tarif profil agen kini berlabel "Cadangan" dan hanya dipakai untuk produk yang belum punya tarif (mis. PA, perjalanan).
+- Data tarif lama belum diubah: migrasi `20261216_discount_cap_equals_commission.sql` menyamakan batas diskon semua produk dengan komisinya (maks. 25%) dan menunggu persetujuan.
+
+## v2.22.1 - 2026-12-14
+
+### Komisi dipotong diskon, koin hanya dari tier, pendapatan SurePath hanya untuk admin
+
+- **Komisi agen** kini tarif komisi produk × total premi dikurangi semua diskon ke nasabah (diskon agen dan kode promo), minimal 0. Sebelumnya tarif 10% di profil agen menimpa tarif produk (mis. ZAI/Tugu/OONA 25%) dan diskon kode promo tidak memotong komisi.
+- **Koin SurePath** hanya dari tarif koin tier agen (Admin › Tier & Promo), % dari total premi. Tarif koin per produk dihapus dari Admin › Asuransi dan Konfigurasi Produk; bonus koin tier di webhook pembayaran dihapus agar tidak dobel.
+- **Hanya role AGENT** yang mendapat komisi dan koin. Upload polis memakai angka yang dikunci saat order, tidak menghitung ulang.
+- **Idempoten**: `award_coins` dan `admin_create_commission` tidak mencatat dua kali untuk order yang sama; webhook Xendit/DOKU memperbarui baris komisi yang ada; `admin_update_commission` hanya mengkredit dompet sekali.
+- **Pendapatan SurePath** (komisi OJK, pendapatan tambahan) diatur di tab baru Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN). Keuangan › Pendapatan Asuransi kini hanya menampilkan tarif dan laporan.
+- **Nasabah yang membeli sendiri** tidak lagi mendapat komisi atau koin: webhook Xendit/DOKU dan `award_coins` kini memeriksa role penjual harus AGENT.
+- **Tarif komisi dan koin produk tidak lagi terbaca publik**: aplikasi membaca produk lewat aksi gateway baru (`list_purchasable_insurer_products`, `get_product_config`, `admin_list_insurer_products`, `admin_list_product_configs`) yang membuang kolom tarif untuk bukan agen/admin. Migrasi `20261215_lock_product_commission_terms.sql` (mencabut akses kolom di database) belum diterapkan; tunggu persetujuan dan terapkan setelah kode ini live.
+- Order lama tidak diubah.
+## v2.22.0 - 2026-12-14
+
+### Email verifikasi membawa kode 6 digit, layar "Cek email" baru
+
+- **Tautan + kode dalam satu email.** Email verifikasi pendaftaran (`signup-verify`), tautan masuk (`login-magic-link`), dan atur ulang kata sandi (`password-reset`) kini menampilkan kode cadangan di bawah tombol. Kode diambil dari `email_otp` hasil `auth.admin.generateLink` yang sama dengan tautan, jadi keduanya sekali pakai, masa berlakunya sama (setelan Supabase Auth "Email OTP Expiration"), dan memakai salah satu menghabiskan yang lain. Kode tidak pernah dikembalikan ke pemanggil publik.
+- **Layar "Cek email" dengan kolom kode** (`components/shared/EmailCodeEntry.tsx`, `services/emailCode.ts`): kolom kode (keyboard angka, isi otomatis dari SMS/email di perangkat yang mendukung), tombol kirim ulang dengan jeda 60 detik, dan tombol ganti email. Dipakai di pendaftaran Nasabah dan Mitra, tautan masuk email, serta lupa kata sandi di AuthGate, Admin Portal, dan B2B. Kode atur ulang membawa ke form kata sandi baru, tidak langsung masuk.
+- Batas kirim ulang tetap dijaga server per email dan per IP; percobaan kode dibatasi GoTrue per IP. Pesan galat tidak membocorkan apakah email terdaftar.
+- Undangan akun (Mitra, B2B, staf) tetap hanya tautan. Bila dibuka di perangkat lain, penerima memakai "Lupa kata sandi?" yang kini punya kode.
+- Edge function `data-gateway` perlu di-deploy (otomatis saat merge ke main). Tidak ada migration.
+
+## v2.21.0 - 2026-12-14
+
+### Panduan desain dan polish di semua apps
+
+- **Panduan desain** di `docs/DESIGN_SYSTEM.md` §12 (22 aturan polish, pemetaan warna, daftar cek sebelum PR) dan §13 (maskot Pathy, ilustrasi, aset, lisensi). `CLAUDE.md`, `AGENTS.md` dan `design.md` menunjuk ke sana.
+- **Penjaga `scripts/check-design-polish.mjs`** masuk `npm run lint`: biru di hex nol, kelas lama (biru, abu, teks di bawah 11px, `vh`, `toLocaleString` tanpa format, bayangan berat, emoji) tidak boleh bertambah dari `scripts/design-polish-baseline.json`, meta HTML wajib lengkap.
+- **Warna**: tanpa biru (biru/sky/cyan jadi jade, indigo/violet jadi plum), abu jadi netral tanpa rona, hijau emerald jadi hijau logo (skala `forest`). Bayangan lebih lembut, tinggi layar pakai `svh`, cincin fokus seragam. Logo asuransi tetap warna aslinya.
+- **Maskot Pathy** 5 pose (`public/art/mascot/`), ilustrasi portal (`public/art/brand/`), komponen `Mascot` dan `EmptyState` bermaskot. Semua SVG buatan sendiri; asal aset tercatat di `public/art/LICENSE.md`.
+- **Perbaikan**: daftar order agen tidak lagi crash saat status order belum dikenal; notifikasi versi baru tidak lagi menutupi tombol WhatsApp (di HP tampil di atas, di desktop di kiri bawah); `AgentPartnerCard` yang tidak terpakai dihapus.
+- **Mikro interaksi tombol** (`DESIGN_SYSTEM.md` §14): semua tombol di semua apps kini punya transisi 180ms, efek tekan 0.97 yang tidak dobel dengan skala lama, kursor nonaktif/memuat, `aria-busy` pada `<Button loading>`, dan mati saat pengguna memilih gerak dikurangi.
+- **Keamanan API** (aturan tetap baru di `docs/SECURITY_POLICY.md` §0): hash/salt PIN dan kredensial API insurer tidak lagi ikut detail agen dan ekspor backup; komisi dan koin agen tidak lagi terlihat nasabah di daftar ordernya; `save_quotation` hanya memakai email yang sudah dikonfirmasi; pesan error DB tidak lagi dikirim mentah; nama dan telepon dari form publik di-escape sebelum masuk Telegram admin. `.gitignore` kini menutup `.env.*`, kunci, keystore dan file kredensial.
+- **Repo**: hasil build Android lama (termasuk 3 PDF internal) dan favicon tak terpakai dikeluarkan dari repo. Masih ada di riwayat git.
+
+## v2.20.0 - 2026-12-14
+
+### Angka OONA, pencatatan pendapatan per asuransi, underwriting di semua app
+
+- **OONA**: komisi agen 25% dan maks. diskon 25% (diskon dipotong dari komisi agen: "komisi = diskon"), biaya polis Rp 45.000 + materai Rp 10.000 = Rp 55.000, koin dasar 10 per Rp 1.000 premi (bawaan Admin) ditambah bonus tier agen saat pembayaran. Menggantikan placeholder v2.19.0.
+- **Satu aturan biaya polis & materai** (`services/insurerFees.ts`): biaya yang diisi di produk asuransi MENGGANTIKAN biaya admin & materai tarif OJK, tidak ditambahkan. Sama di wizard agen, Quick Quote, wizard Nasabah, dan `create_policy_order`. Sebelumnya Quick Quote menjumlah keduanya dan wizard agen mengabaikan biaya produk.
+- **Diskon agen tanpa kode promo** kini diterima server untuk role AGENT, dibatasi `min(max_discount_rate produk, komisi agen)`; komisi tersimpan = komisi − diskon. Sebelumnya server membuang diskon ini.
+- **Keuangan › Pendapatan Asuransi** (role finance): tarif komisi OJK dan pendapatan tambahan per asuransi, bisa diubah dengan tanggal berlaku; laporan per polis dengan total, penanda order yang belum tercatat + tombol catat, dan ekspor CSV. Tabel baru `sp_insurer_finance_terms` dan `sp_policy_revenue` (migration `20261214_insurer_finance_revenue.sql`, RLS tanpa akses klien). Nominal dikunci saat order dibuat, jadi perubahan tarif tidak mengubah laporan lama. Dasar perhitungan: premi dasar + perluasan (termasuk loading), sebelum diskon, tanpa biaya. OONA 25% + 25%.
+- **Quick Quote agen**: semua asuransi aktif dinilai dengan aturan underwriting yang sama; yang ditolak menampilkan alasan dan tidak bisa dicetak/disimpan; loading usia masuk premi dan PDF (baris terpisah).
+- **Wizard Nasabah dan perpanjangan polis** memakai aturan underwriting, loading usia, dan biaya produk yang sama.
+- **B2B**: order unit menilai unit mobil terhadap asuransi pilihan (peringatan + blokir bila ditolak); `b2b_bulk_create_batch` menolak batch dengan unit yang ditolak asuransi pilihan (`UW_DECLINED`, per baris); `admin_b2b_bulk_assign_insurer` mengembalikan jumlah dan alasan unit yang ditolak (tidak memblokir) ke Admin dan Operator.
+- Migration `20261213` dan `20261214` sudah diterapkan di produksi (13 Des 2026). Edge function `data-gateway` perlu di-deploy (otomatis saat merge ke main).
+
+## v2.19.0 - 2026-12-13
+
+### Beli asuransi mobil: aturan underwriting per asuransi, OONA, tampilan baru
+
+- **Semua rekanan aktif tampil** di langkah Pilih Asuransi (`listPurchasableInsurerProducts`). Dulu asuransi yang melewati batas usia disembunyikan dan agen hanya melihat "X tidak ditampilkan". Kini tiap kartu menunjukkan status "Memenuhi syarat", "Perlu review underwriter", atau "Tidak memenuhi syarat" beserta alasannya; yang ditolak tidak bisa dipilih.
+- **Aturan underwriting dari data, bukan kode**: kolom baru `sp_insurer_products.uw_rules` (jsonb, migration `20261213_oona_underwriting_rules.sql`). Engine tunggal `supabase/functions/_shared/underwriting.ts` dipakai wizard dan `create_policy_order`, jadi produk yang ditolak tidak bisa diajukan lewat gateway (`UW_DECLINED`). Isi: batas harga pertanggungan, batas usia per kelas kendaraan, loading usia, merek/penggunaan/leasing yang dikecualikan, mobil sport, EV, BSTK mobil baru (tanpa survei), minimal foto, kursi PA, risiko sendiri, klausula, pengecualian, syarat penerimaan.
+- **Admin → Asuransi → Produk**: editor "Aturan Underwriting & T&C" dengan tombol "Isi dari binder OONA".
+- **OONA Insurance** (PT Asuransi Bina Dana Arta Tbk) ditambahkan lewat migration dengan produk Comprehensive (maks. 12 tahun, loading 5% per tahun mulai tahun ke-6) dan TLO (maks. 15 tahun) dari binder. Komisi, maks. diskon, dan rate koin masih placeholder (10% / 5% / 5%) karena tidak ada di binder.
+- **Wizard**: kartu "Profil risiko kendaraan" (kelas, penggunaan, mobil baru + tanggal BSTK, EV, sport, leasing) menggantikan pilihan Penggunaan untuk mobil. Loading usia masuk ke premi dasar di ringkasan, order, dan invoice. Mobil baru dalam batas BSTK boleh lanjut tanpa foto dan masuk review manual; hasil "Perlu review" juga masuk review manual sebelum pembayaran.
+- Kartu asuransi baru (kaca, radius 20px, animasi masuk bertahap, tetap menghormati reduced motion), panel risiko sendiri & pengecualian per asuransi, S&K polis di ringkasan.
+- **Akurasi dijaga**: penggunaan "Sosial & keagamaan" tetap ada (disimpan sebagai `usage: SOCIAL` seperti sebelumnya); rating dan tanda Rekomendasi tetap tampil di kartu; rincian biaya memisahkan premi dasar tarif OJK dan loading usia sehingga setiap baris menjumlah ke Total Premi.
+- Perlu: apply migration, deploy edge function `data-gateway`.
+## v2.18.7 - 2026-12-13
+
+### Kesiapan produksi untuk 5.000 pengguna: audit keamanan dan uang
+
+- **Pengambilalihan akun lewat email ditutup.** `ensure_profile` mencari profil lama dengan `ilike`, sehingga `_` dan `%` di email bertindak sebagai wildcard (contoh `john_doe@…` cocok dengan `john.doe@…`) dan akun baru bisa mewarisi profil serta peran orang lain. Kini pencarian tepat, dan hanya untuk email yang sudah dikonfirmasi. Fallback email di gateway dan `_shared/auth.ts` juga mensyaratkan email terkonfirmasi.
+- **PIN tidak lagi bocor.** `pin_hash`/`pin_salt` dibuang dari jawaban `ensure_profile`, `update_profile`, `admin_get_user`, `admin_update_user`.
+- **Hak admin dipertegas.** ADMIN tidak bisa lagi menurunkan atau mengubah MASTER_ADMIN; hanya MASTER_ADMIN yang memberi peran ADMIN/MASTER_ADMIN; tidak ada yang mengubah perannya sendiri. Klaim `PAID` khusus peran keuangan. Persetujuan tier tanpa `requires_approval` khusus admin inti.
+- **Penarikan dana palsu tidak bisa dicairkan.** Sebelum dicairkan (DOKU/Xendit) dan sebelum saldo dikembalikan saat ditolak, penarikan harus punya tepat satu debit dompet yang cocok. Kegagalan pengembalian saldo kini terlihat, tidak diam.
+- **Batas laju per-IP tidak bisa diakali** dengan header `X-Forwarded-For` palsu (`_shared/identity.ts#clientIpFromHeaders`).
+- Migrasi `20261213_production_readiness_rls_money.sql` (RLS penarikan & B2B, `reverse_withdrawal` lebih ketat, RPC uang khusus service_role, `prune_rate_limits`) **belum diterapkan**; menunggu persetujuan.
+- Edge function `data-gateway`, `doku-disburse`, `xendit-disburse`, `quotations-gateway`, `send-otp` perlu di-deploy.
+- Tes baru: `services/__tests__/productionReadiness5000.test.ts` (19).
+
+## v2.18.6 - 2026-12-13
+
+### Email verifikasi & undangan lewat Resend; login Admin Perusahaan Asuransi; rapikan Insurer App
+
+- **Email verifikasi pendaftar kini terkirim.** Pendaftaran Nasabah (AuthGate) dan Mitra (AgentOnboarding) tidak lagi memakai `supabase.auth.signUp` / `auth.resend`, yang mengirim lewat SMTP bawaan Supabase Auth tanpa SMTP kustom (surat tidak sampai). Aksi publik baru `register_with_email` dan `resend_signup_verification` membuat tautan dengan `auth.admin.generateLink` lalu mengirim template katalog baru `signup-verify` lewat Resend (`welcome@myinsurepath.com`). Respons selalu `{sent:true}`; email yang sudah terdaftar menerima tautan masuk, bukan pesan "sudah terdaftar" di layar.
+- **Email undangan akun dari Admin CMS kini terkirim** (Mitra, Klien B2B, staf internal, `admin_invite_user`). `inviteUserByEmail` diganti `auth.admin.createUser` terkonfirmasi + template baru `account-invite` (tautan buat kata sandi) lewat Resend. Respons memuat `invite_email`.
+- **Admin Perusahaan Asuransi bisa masuk Insurer App.** Wizard Tambah Pengguna kini meminta "Perusahaan Asuransi" (pilihan, bukan teks bebas yang dulu dibuang) dan menautkan akun lewat `app_metadata.insurer_id`. Aksi baru `admin_link_insurance_admin` + menu "Tautkan ke asuransi" di Manajemen Pengguna untuk akun yang sudah ada. `insurer_request_login_code` / `insurer_verify_login_code` menerima akun INSURANCE_ADMIN aktif yang tertaut, selain email PIC/admin insurer.
+- **Login Insurer App**: petunjuk yang jelas bila kode tidak datang, dan formulir "Belum punya akses?" yang masuk ke antrean prospek operator (`submit_contact_lead`, sumber `/insurerapp`).
+- **Insurer App**: sisa warna biru/cyan/sky diganti token merek (lime/forest), latar gelap navy diganti token `ds-card`, latar hero putih tanpa rona hijau.
+- Edge function `data-gateway` perlu di-deploy.
+
+## v2.18.4 - 2026-12-11
+
+### Apps Mitra: tampilan Buat Penawaran dikembalikan, teks pilihan terbaca; pintasan Insurer App
+
+- **Buat Penawaran (Apps Mitra)** kembali ke ukuran v2.17.0 atas permintaan pemilik: perubahan v2.17.1 (huruf input/label lebih besar, padding lebih lebar) membuat judul dan pilihan terpotong. Tab dipendekkan jadi "Kalkulator / Penawaran / Beli Polis" agar tidak terpotong.
+- **Tujuan Pembayaran di PDF**: label pilihan boleh dua baris, tidak lagi "Rek. SurePa…".
+- **Teks putih tak terbaca saat memilih**: halaman kini menyetel `color-scheme` sesuai tema, dan `<option>` diberi warna eksplisit. Sebelumnya daftar pilihan bawaan peramban digambar terang sementara teksnya putih dari tema gelap.
+- **Admin CMS**: Master Admin punya tombol "Buka Insurer App" di sidebar. Pilih perusahaan asuransi, dashboard Insurer App terbuka di tab baru (memakai `admin_generate_insurer_token` yang sudah ada, akses 7 hari, tercatat di notifikasi admin).
+
+## v2.18.3 - 2026-12-11
+
+### Login & email admin perusahaan asuransi, reset kata sandi lewat Resend
+
+- **Email reset kata sandi kini lewat Resend** (`security@myinsurepath.com`, template katalog `password-reset`). Dulu memakai SMTP bawaan Supabase Auth (`resetPasswordForEmail` / `/auth/v1/recover`) yang tidak mengirimkan surat dengan andal. Aksi publik baru `request_password_reset` (selalu menjawab `{sent:true}`, tanpa membocorkan email terdaftar; batas 10/jam per IP, 3/jam per email). Dipakai AuthGate, login B2B, dan login admin.
+- **Admin perusahaan asuransi selalu menerima email sambutan** (`welcome-insurance-admin`, "Mitra perusahaan asuransi"), termasuk saat dibuat dengan kata sandi manual. Isinya tautan atur kata sandi milik sendiri; kata sandi manual tidak pernah ditulis ke email. Wizard menampilkan status kirimnya.
+- **Login admin**: tautan "Lupa kata sandi?" baru, dan akun dengan kata sandi yang disetel admin (`must_change_password`) kini wajib menggantinya sebelum masuk (sebelumnya halaman ini melewatkan bendera itu).
+- **Manajemen Pengguna**: menu "Kirim reset kata sandi" (ADMIN/MASTER_ADMIN) dan "Kata sandi sementara" (MASTER_ADMIN) untuk INSURANCE_ADMIN, OPERATOR, dan FINANCE*. `admin_send_mitra_reset` / `admin_set_mitra_temp_password` menerima peran itu; ADMIN/MASTER_ADMIN tetap ditolak.
+- Edge function `data-gateway` perlu di-deploy.
+
+## v2.18.1 - 2026-12-11
+
+### B2B: pil status huruf biasa
+
+- **Pil status B2B** (`B2BPill`) kini sentence case dengan tracking normal, tidak lagi huruf kapital ber-tracking lebar. Warna per status tidak berubah. Berlaku di Dashboard, Pengajuan, Penawaran, Batch, Pembayaran, Dokumen, Kalender Armada, Riwayat Aktivitas, WA CRM, Profil, dan Pemilih Asuransi.
+- Label yang masih Title Case dirapikan ("Menunggu keputusan", "Ada penawaran", "Polis terbit", dst.). Kode status yang belum punya terjemahan ditampilkan lewat `humanizeStatus` ("AWAITING_PAYMENT" → "Awaiting payment"), bukan enum mentah.
+- WA CRM: status percakapan dan broadcast kini berlabel Indonesia (Terbuka, Menunggu, Selesai; Terkirim, Gagal, ...), termasuk tombol filter.
+- Tiga pil satu-kali di luar `B2BPill` (lencana Master Admin di Profil, "Unggulan" di Pemilih Asuransi, putusan AI survei di Order Unit) ikut diseragamkan.
+
+## v2.18.0 - 2026-12-10
+
+### Apps Mitra: ajakan pasang aplikasi di HP (wajib-lunak)
+
+- **Kebijakan**: pemasangan untuk mitra terdaftar dibuat *wajib-lunak*, bukan gerbang keras. Di iOS, aplikasi dari Safari punya penyimpanan sendiri sehingga tab Safari tidak pernah tahu aplikasinya sudah terpasang; gerbang keras akan mengunci mitra yang sudah patuh. Kepatuhan diukur dari `sp_users.app_downloaded_at` (sudah ada sejak v2.9.16).
+- **Lembar otomatis** (`components/agent/AgentInstallNudge.tsx`): muncul setelah perjanjian dan onboarding selesai, lalu diulang 1 → 3 → 7 hari sampai terpasang. Diam di desktop, di aplikasi terpasang, dan bila server mencatat akun ini sudah memasang.
+- **Kartu Beranda** "Pasang Apps Mitra di HP": tetap tampil di ponsel sampai terpasang; satu ketukan di Android bila Chrome menyerahkan prompt, selain itu panduan bergambar.
+- **Panduan bergambar** (`components/shared/InstallArt.tsx`, `InstallAppSheet audience="agent"`; situs dan portal lain tetap daftar ringkas lama): satu langkah per layar dengan ilustrasi SVG bagian layar yang diketuk. iOS mengenali Safari 26 (Bagikan pindah ke menu ⋯, sakelar "Buka sebagai Apl Web") dan versi lama; Android memakai menu ⋮ → "Instal aplikasi"; browser dalam aplikasi diarahkan "Buka di browser". Mitra iOS diingatkan untuk masuk sekali lagi di aplikasinya.
+- **Perbaikan**: ajakan pasang generik di `/agapps` dimatikan; ajakan mitra baru muncul setelah perjanjian dan tur pengenalan, dan tur yang sudah menawarkan pasang dihitung sebagai ajakan pertama (`InstallPrompt offerInstall={false}`).
+- Logika keputusan murni di `services/agentInstall.ts`, diuji di `services/__tests__/agentInstall.test.ts`.
+
+## v2.17.1 - 2026-12-10
+
+### Apps Mitra terasa seperti aplikasi HP: tanpa zoom, profil seragam, indikator dock, radius dan spacing
+
+- **Tidak bisa di-zoom lagi**: kunci viewport sebelumnya hanya aktif bila dokumennya `agent.html`. Mitra yang masuk lewat `/` atau `/login` lalu dibawa ke `/agapps` lewat navigasi SPA tetap berada di `index.html`, jadi pinch dan ketuk ganda masih memperbesar layar. `AgentPortal` kini memegang kunci sendiri selama terpasang (`claimPortalViewportLock()` di `services/appViewport.ts`, dihitung per pemegang). Ditambah `touch-action: pan-x pan-y` di `.ag-app` dan semua kolom isian minimal 16 px (iOS tidak memperbesar saat fokus).
+- **Profil seragam**: kartu identitas membulat seperti kartu kepala layar lain; satu kartu "Kinerja" menggantikan strip angka, kartu mitra gelap, dan grid "Performa" yang mengulang angka yang sama; tanpa biru; satu gaya judul bagian dan baris; dokumen yang belum lengkap (KTP, foto, rekening) dikumpulkan di "Status Dokumen"; tombol Keluar jadi baris tenang. Status "Rekening Bank" kini membaca rekening yang tersimpan (dulu selalu "Belum").
+- **Indikator dock**: tab aktif = pil tint di belakang ikon + label hutan tebal (dulu kapsul hijau penuh yang terbaca seperti tombol). Layar dari menu atas (Klien, Klaim, Perpanjangan, Jaringan, Peringkat, Endorsemen, Tarik Dana) menyalakan tab induknya (`aria-current="true"`).
+- **Radius dan spacing**: semua kartu 20 px, kolom dan tombol 12 px, chip penuh; gutter layar 16 px di semua layar; label huruf kapital ber-tracking lebar dihapus; teks 9-10 px dinaikkan ke 11 px; uang memakai `ag-num`; sisa biru di catatan admin (Polis, Klaim) jadi hijau.
+
+## v2.17.0 - 2026-12-10
+
+### Apps Mitra: pengenalan baru untuk mitra baru
+
+- **Tur sendiri untuk mitra** (`components/agent/AgentWelcomeTour.tsx`), tampil sekali setelah perjanjian disetujui: Sambutan (dengan nama mitra) → Yang bisa dilakukan (penawaran tarif OJK, komisi per polis, pengingat perpanjangan) → Pasang di HP → Langkah pertama. Menggantikan empat slide AGENT di `OnboardingFlow` (nasabah, operator, insurer tidak berubah).
+- **Langkah "Pasang di HP"** memakai `services/pwaInstall.ts`: satu ketukan bila browser menyediakan prompt, lembar panduan (`InstallAppSheet`) di iPhone/menu browser. Dilewati otomatis di APK, PWA terpasang, dan browser yang tidak bisa memasang. "Nanti saja" menunda semua tawaran pemasangan 7 hari.
+- **Langkah pertama berujung aksi**: "Buat penawaran" langsung membuka pembuat penawaran. Akun yang masih diverifikasi diarahkan ke "Tambah klien" / status di Profil, bukan ke layar Buat yang terkunci.
+- **Tanpa langkah izin notifikasi** dengan sengaja: aplikasi belum punya web push, jadi izin OS tidak akan dipakai.
+- **5 ilustrasi baru** `public/art/agent/onb-*.svg` dari generator yang sama (`scripts/art/build-agent-art.mjs`), digambar untuk pita hutan. Terang dan gelap; tata letak menyesuaikan layar pendek dan teks besar (isi menggulir, tombol tetap terlihat).
+- Kunci selesai tetap `SP_ONBOARDED_AGENT`; pengingat pemasangan pasca-login menunggu kunci ini supaya mitra tidak ditanya dua kali.
+## v2.16.0 - 2026-12-10
+
+### Dashboard B2B & Admin: pita hutan, ubin bernada, tabel sejajar
+
+- **Perbaikan tabel**: di semua `B2BTable` dan `.adm-table` (Admin Operasional, Konsol Operasi, InsurerAdmin) isi baris tidak lagi bergeser satu kolom ke kanan dari judulnya. Penyebabnya garis hover `tr::before`, yang dijadikan sel anonim oleh Chromium; garis kini digambar di sel pertama.
+- **B2B Dashboard**: ilustrasi besar + kartu sapaan diganti satu pita hutan (sapaan, nama perusahaan, 4 alur kerja), sehingga tagihan, penawaran, dan KPI terlihat tanpa gulir. Strip "Perlu Tindakan" kini 1 kolom di ponsel.
+- **KPI B2B** (Dashboard & Analitik): ubin ikon bernada, angka sans tabular tanpa terpotong (dulu "Rp 298.420.0…"). Tombol B2B memakai huruf biasa.
+- **Tanpa indigo di B2B**: kelas dan hex indigo diganti hijau SurePath; palet grafik Analitik = forest/leaf/jade/sun.
+- **Admin Ringkasan**: premi diterbitkan di pita hutan dengan sparkline; enam metrik punya ubin bernada dan metrik yang butuh tindakan diberi latar warna. Admin tetap terang-saja.
+- Lapisan gaya baru `src/styles/dash-terrace.css`. Audit, angka sebelum/sesudah, dan sisa pekerjaan: `docs/design/DASHBOARD_VISUAL_REFRESH.md`.
+
+## v2.15.0 - 2026-12-10
+
+### Apps Mitra: latar berwarna, ilustrasi, ubin per kategori
+
+- **Ilustrasi sendiri**: 19 SVG datar di `public/art/agent/`, dibangun dari satu generator (`scripts/art/build-agent-art.mjs`) dan dipasang lewat `AgArt` (`components/agent/ui/art.tsx`). Produk (mobil, motor, perjalanan, kecelakaan diri, gadget, jiwa), kepala tiap layar, dan keadaan kosong. Gambar unggahan admin di Icon Manager tetap menggantikan ilustrasi produk.
+- **Latar**: kanvas `#F5F5F3`, pita hutan bertekstur kontur di Beranda dan Profil, pita muda bernada berbeda di setiap layar lain (`src/styles/agent-terrace.css`). R8 di `AGENT_APP_STANDARD.md` diperbarui.
+- **Nada kategori** forest/leaf/sun/clay/jade/plum dipakai sama di ubin, kartu kepala (`AgentHero`), kartu produk, dan pita layar.
+- **Beranda**: kartu produk berilustrasi, pintasan bundar berwarna, kartu krem "Cara kerja komisi" menggantikan hero lama + tombol terpisah. Tips Pathy tanpa angka statistik yang tidak bersumber.
+- **Perbaikan**: nominal simulator komisi tidak lagi terpecah baris; rel produk tidak lagi menempel tepi layar; kartu langkah `StepFlowShell` kini gelap di mode gelap; em dash dihapus dari teks antarmuka.
+- Rincian audit, inventaris aset, dan rencana fase 2: `docs/design/AGENT_VISUAL_REFRESH.md`.
+
+## v2.14.0 - 2026-12-10
+
+### Standar desain Apps Mitra + perbaikan Beranda
+
+- **`docs/design/AGENT_APP_STANDARD.md`**: persyaratan minimum R1–R10 dan urutan baku Beranda, hasil perbandingan jujur dengan Astro (pola diambil, warna dan aset tidak).
+- **Beranda**: saldo lalu rel "Jual sekarang" kini di atas lipatan; hero ilustrasi dipindah ke bawah. Kartu produk menampilkan "Rata-rata Anda X%" dari riwayat komisi mitra sendiri (tanpa riwayat, tanpa lencana; tarif tidak dikarang).
+- **Blok baru "Perlu ditindak hari ini"**: draf penawaran tersimpan dan komisi yang menunggu pembayaran klien. Hanya tampil bila ada isi.
+- **Dock**: scrim di belakang pil dock; teks tidak lagi terbaca di celah bawahnya.
+- **Pathy**: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain, agar tidak menutupi nominal.
+- **Angka**: nominal komisi memakai angka tabular, bukan monospace.
+- **Kode mati**: hapus 20 file yang tidak diimpor di mana pun (landing lama, `superapp/*` kecuali Backdrop, `CustomIcons`, `IconRenderer`, `SurePathIcon`, `AgentBuyMarketplace`, `StepPreSummary1`, `ProductAIExplainer`, `src/routes/splash.tsx`, `src/admin/permissions.ts`). Dibuktikan dengan pencarian impor dan `tsc`.
+
+## v2.13.1 - 2026-12-10
+
+- Hapus workflow `deploy-cloudflare-pages.yml`: selalu dilewati tetapi tampil hijau, sehingga menyesatkan. Produksi tetap di Vercel.
+- Tambah `scripts/idor-probe.mjs` dan `docs/INTEGRATIONS_SETUP.md` (PR #450).
+
+## v2.13.0 - 2026-12-10
+
+### Tampilan lebih hidup: Agent, B2B, Insurer + kit gerak + unggah R2
+
+- **Filosofi visual "Living Terrace"** (`docs/design/LIVING_TERRACE.md`) dan tiga
+  ilustrasi hero hijau logo (`public/art/{agent,b2b,insurer}-hero.svg` + `@2x.png`),
+  dipasang lewat `components/shared/HeroArt.tsx` di beranda Agent, dashboard B2B,
+  dan dashboard Insurer. Gerak berhenti bila pengguna meminta animasi dikurangi.
+- **Kit gerak** `components/ui/motion`: `Spinner`, `AnimatedCheck`, `useShake`,
+  `HeartPop`, `HoldToFill`, `SlideToConfirm`, `GrowToScreen`, `AnimatedIcon`.
+  Semuanya mematuhi `prefers-reduced-motion`, bisa dipakai lewat keyboard, dan
+  memakai warna hijau logo lewat `--sp-forest`/`--sp-leaf` (tanpa biru).
+- **Dipakai di alur nyata:** Insurer setujui = geser untuk konfirmasi, tolak =
+  tahan untuk menolak; penarikan dana agen = tahan untuk menarik; login B2B
+  bergetar saat gagal; HeartPop pada tip Pathy; panduan komisi tumbuh dari
+  tombolnya (GrowToScreen).
+- **Login B2B tidak lagi indigo**: seluruh aksen dipindah ke hijau logo.
+- **Klien unggah R2** (`services/r2Upload.ts`): presign → PUT langsung → konfirmasi.
+  KTP agen memakai R2 bila aktif dan otomatis jatuh ke Supabase Storage bila
+  belum dikonfigurasi. Rujukan tersimpan sebagai `r2:<key>` dan dibuka lewat
+  `resolveDocumentUrl`. **R2 baru aktif setelah** secret `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` dipasang dan bucket
+  privat + CORS dibuat di Cloudflare. Unggahan lain (order, klaim) belum dipindah.
+
+## v2.12.0 - 2026-12-10
+
+### Alur Insurer end-to-end: approval, e-polis, sinkron ke semua portal
+
+- **Email otomatis ke PIC asuransi** begitu nasabah membayar (webhook Xendit dan
+  DOKU). Sebelumnya hanya admin yang bisa mengirim manual. Penerima = PIC
+  penanggung yang dipilih pada order. Idempotent dengan pengiriman manual admin.
+- **Email baru "Pengajuan baru: an. <nasabah> butuh approval"**: ilustrasi header
+  (`public/email/hero-approval.png`, hijau SurePath, tanpa gradient), tabel
+  ringkasan, tombol review langsung, dan tautan masuk ke Portal Insurer.
+  Pengingat 24/72/120 jam memakai subjek yang sama gayanya.
+- **Email "Polis terbit"** memakai ilustrasi `hero-policy.png`.
+- **Insurer tidak lagi menerima data agen**: halaman review dan hasil unggah
+  e-polis disaring (`agent_id`, `client_id`, komisi, dll.); prompt InsurerAI dan
+  UI Portal Insurer tidak memuat nama/kode agen.
+- **Beranda Portal Insurer dibangun ulang**: papan 4 tahap (menunggu keputusan,
+  menunggu info nasabah, perlu unggah e-polis, polis terbit), antrean "perlu
+  keputusan" dan "perlu unggah e-polis" dengan umur dan SLA (24 jam kuning,
+  72 jam merah).
+- **Sinkron lintas portal**: keputusan insurer (setuju/tolak) dan unggah e-polis
+  kini juga mengirim email ke nasabah (template `policy-approved`,
+  `order-rejected`, `policy-issued`) dan ke agen (`agent-order-update`), selain
+  notifikasi in-app dan WhatsApp yang sudah ada.
+- **Nasabah dapat mengunduh e-polis** langsung dari detail pesanan.
+
+### Deploy
+- Edge function (`data-gateway`, `xendit-webhook`, `doku-webhook`,
+  `insurer-reminder-cron`) auto-deploy saat merge. Tidak ada migrasi baru.
+  Migrasi `20261211_email_crm.sql` (v2.11.0) masih perlu diterapkan agar
+  riwayat dan kuota email terisi.
+
+## v2.11.0 - 2026-12-11
+
+### Email CRM (Resend) di Admin dashboard
+
+- **Menu baru Admin → AI & Pathy → Email CRM** (admin inti saja). Empat tab:
+  Ringkasan (kuota kirim hari ini, jeda darurat, batas harian), Template
+  (ubah isi, pratinjau langsung, email uji, nyalakan/matikan, kembalikan ke
+  bawaan), Kampanye (pengumuman ke segmen dengan konfirmasi dan batas kuota),
+  Riwayat (terkirim/gagal/ditahan).
+- **16 template Bahasa Indonesia** (hangat tapi profesional, satu pesan utama per
+  email): selamat datang nasabah/mitra, mitra terverifikasi, reset PIN, kode
+  masuk insurer, pengajuan menunggu persetujuan, pengingat insurer, pembayaran
+  diterima (nasabah & agen), pengajuan disetujui, polis terbit, pengajuan belum
+  dapat disetujui, perubahan status order (agen), pencairan komisi, pengingat
+  perpanjangan, dan kampanye. Katalog: `supabase/functions/_shared/emailCatalog.ts`.
+- **Email baru yang sebelumnya tidak ada:** tanda terima pembayaran (Xendit & DOKU),
+  polis disetujui/terbit/ditolak ke nasabah, status order ke agen, pencairan
+  komisi, verifikasi mitra, pengingat perpanjangan polis.
+- **Pengirim lama dipindah ke katalog:** selamat datang, reset PIN agen, kode
+  masuk insurer, review insurer, pengingat insurer. Kode keamanan (reset PIN,
+  kode insurer) terkunci: selalu terkirim, tidak bisa dimatikan.
+- **Merek email:** hijau hutan `#187038` (sebelumnya zamrud `#059669`) di layout
+  bersama dan 6 template Supabase Auth; salam penutup "Tim SurePath" default.
+- **Pengaman:** teks admin di-escape (hanya `**tebal**`), subjek bebas CR/LF,
+  tombol wajib https (kampanye: myinsurepath.com), penerima kampanye dihitung
+  server dari segmen, kuota harian (bawaan 90 dari batas gratis Resend 100),
+  tombol jeda, Idempotency-Key per email.
+- **Database:** tabel baru `sp_email_log` (migrasi `20261211_email_crm.sql`,
+  deny-all RLS). Pengaturan template disimpan di `sp_website_config`
+  (`email_crm_config`), tanpa migrasi. Bila tabel belum ada, email tetap
+  terkirim; hanya riwayat/kuota yang belum tercatat.
+- **Perlu deploy:** edge function `data-gateway`, `xendit-webhook`, `doku-webhook`,
+  `insurer-reminder-cron`, `renewal-reminder-cron` (otomatis lewat workflow saat
+  merge ke `main`) + terapkan migrasi.
+- **Belum ada** tautan berhenti berlangganan: kampanye dibatasi untuk pengumuman
+  layanan kepada pemegang akun.
+- **Email Auth** (reset kata sandi, konfirmasi daftar) dirender Supabase Auth;
+  agar memakai template baru dan terkirim lewat Resend, SMTP Auth harus
+  menunjuk ke Resend (lihat `docs/EMAIL_SETUP.md`).
+
+## v2.10.3 - 2026-12-10
+
+### Admin CMS dirapikan + login desktop kembali hijau
+
+- **Admin CMS:** sidebar putih dengan ikon garis satu warna (Lucide) menggantikan
+  ikon ilustrasi berwarna; item aktif = tint hijau muda + teks hijau hutan.
+  Header lebih ringkas (pencarian, status sinkron, notifikasi); chip email,
+  tombol shortcut dan badge "BACKUP SELESAI" kapital dihapus/diredam.
+  Label ALL-CAPS berjarak lebar dan font-black dijinakkan di seluruh area admin
+  (`src/styles/admin-v4.css`). Kartu abu besar jadi kartu putih bergaris.
+- **Command Center:** header kedua (logo "SP", badge peran, Keluar, chip nama)
+  dihapus; hero jadi kartu putih dengan grafik hijau hutan; enam metrik dalam
+  satu strip; pengalih workspace jadi kontrol segmen berlabel Indonesia.
+- **Ikon:** `IconStyleProvider` (`components/shared/iconStyle.tsx`) — di admin
+  `ModuleIcon`/`PathyNavIcon` merender ikon garis; Agent/Customer tetap ilustrasi;
+  halaman Icon Manager tetap menampilkan ilustrasi.
+- **Login desktop:** panel kiri kembali ke gradien hijau hutan logo (sebelumnya
+  charcoal gelap); tombol Kembali tidak lagi menimpa panel.
+- **Bug:** Pesanan Polis crash ("reading 'color'") bila ada status yang tidak
+  dikenal — sekarang tampil sebagai label netral. Tombol pindah-aplikasi master
+  admin tidak lagi menutupi akun di sidebar.
+- **Docs:** `docs/EMAIL_SETUP.md` — email @myinsurepath.com gratis (Resend +
+  Cloudflare Email Routing).
+
+## v2.10.2 - 2026-12-10
+
+### Login mobile satu halaman + login Insurer lewat email
+
+- **Login mobile (Admin, Operator, Insurer, Agent, Customer):** satu layar
+  tanpa scroll di 390×844, latar putih, logo, judul, form. Eyebrow, badge sesi,
+  subjudul dan footer generik dihapus di mobile (tetap ada di desktop). Tombol
+  hijau hutan #187038, teks kalimat biasa. Efek klik: ripple dari titik sentuh
+  + tekan 0,97, mati bila `prefers-reduced-motion`.
+- **Tombol Google** hanya tampil bila Google Sign-In sudah dikonfigurasi (tidak
+  ada lagi pesan "belum dikonfigurasi" di layar login).
+- **Insurer masuk dengan email terdaftar:** email kantor → kode 6 digit ke email
+  → masuk. Token undangan lama tetap jalan (link `?token=` atau "Punya link
+  undangan?", sekarang menerima link utuh). Gateway: `insurer_request_login_code`,
+  `insurer_verify_login_code`; tabel baru `sp_insurer_login_codes`.
+- **Audit keamanan:** token akses insurer tidak lagi disimpan sebagai teks biasa
+  (hanya hash; migrasi mengosongkan kolom `token`), tidak lagi dikirim di notifikasi
+  admin, dan tidak lagi ditampilkan di daftar token. `limit` daftar token dibatasi
+  1–500. Panggilan gateway insurer punya timeout 15 dtk.
+
+## v2.10.1 - 2026-12-10
+
+### Admin, Operator, Insurer & website — SurePath Clear + perbaikan UX
+
+- **Portal Admin/Operator/Insurer:** lapisan baru `src/styles/portal-clear.css`
+  (dimuat setelah portal-modernization.css). Kanvas putih murni tanpa gradien
+  hijau/mint, garis dan bayangan netral, teks charcoal, hijau logo (#187038)
+  hanya untuk aksi. Sidebar admin putih dengan item aktif hijau hutan; hero
+  admin dan kartu "Perlu keputusan" jadi kartu putih. Font Inter.
+- **Website:** hijau neon `hsl(119 99% 46%)` diganti hijau daun logo `#8DC63F`
+  di hero, nav, Blog, Kalkulator Premi, splash, dan layar error. Scrim hero
+  dipertebal supaya teks putih dan nav terbaca di atas video terang.
+- **Bug:** kartu admin menampilkan "RpNaN" saat stat kosong
+  (`formatIDRCompact` kini aman untuk nilai non-angka); portal Insurer crash
+  total bila respons dasbor kekurangan field (`normalizeInsurerDashboard`);
+  email di header admin tidak lagi dikapitalkan; label sinkron "8d/5m" kini
+  "8 detik/5 menit lalu" (dulu terbaca 8 hari/5 bulan); `${GREEN}22` di Blog
+  dan Kalkulator menghasilkan CSS tidak valid — kini hex.
+
+**SEO PageSpeed 45:** penyebabnya bukan kode. Cloudflare di depan
+myinsurepath.com menyajikan halaman verifikasi (403, `noindex,nofollow`,
+meta refresh) ke Lighthouse dan ke pengunjung. Perlu diubah di dashboard
+Cloudflare.
+
+## v2.10.0 - 2026-12-10
+
+### SurePath Clear — design system v3 (Agent app + Pathy)
+
+Arahan owner: logo tetap, aplikasi tidak biru, latar putih tanpa nuansa
+hijau, warna diambil dari logo. Spesifikasi: `docs/DESIGN_SYSTEM.md`,
+token: `src/styles/sp-clear.css`, Tailwind `brand-*` (50–900, berbasis
+variabel CSS). Desain v1 diarsipkan di `docs/DESIGN_SYSTEM_v1_2026-06.md`.
+
+- **Warna:** hijau hutan `#187038` (tombol utama, aksen), hijau daun `#7DB843`
+  (sorotan), charcoal netral; kanvas putih; tint hijau hanya di elemen kecil.
+- **Agent app:** kanopi OVO, aurora, ubin multi-warna, dan shimmer dihapus.
+  Beranda baru: kartu saldo + komisi, empat pintasan bundar, kartu Pathy,
+  rel produk, dua ubin kinerja, kisi fitur monokrom. Dock pill kaca dengan
+  kapsul aktif hijau. 27 layar dalam diselaraskan ke brand/netral/status.
+  Font Agent app kini Inter saja.
+- **Pathy:** orb "Leaf" (hijau logo) menggantikan maskot di header/launcher;
+  layar pembuka **PathyInsights**: briefing/ringkasan dari data sendiri (3
+  angka, "Perlu perhatian" dengan aksi sekali ketuk, 4 kartu aksi) sehingga
+  tidak perlu mengetik untuk mulai. Jawaban Pathy tanpa gelembung, composer
+  pill kaca, chip cepat muncul setelah percakapan dimulai. Briefing harian
+  dan cek perpanjangan nasabah pindah dari pesan chat ke PathyInsights.
+- **Polling:** notifikasi agen/B2B dan daftar B2B tidak lagi polling saat tab
+  di latar belakang; menyusul saat tab tampil lagi.
+- B2B: ubin "Radar perpanjangan" di Kalender Armada keluar dari indigo.
+
+## v2.9.32 - 2026-12-09
+
+### Sepuluh pola navigasi seluler — Agent app & B2B app (<lg)
+
+Shared primitives di `components/shared/nav/` (`gestures.ts`, `hooks.ts`,
+`components.tsx`) + `src/styles/nav-patterns.css`, dipakai oleh dock agen
+(`components/agent/ui/shell.tsx`) dan tab bar B2B baru
+(`components/b2b/dashboard/mobileNav.tsx`). Desktop B2B tetap memakai sidebar.
+
+1. **Mengecil saat scroll** — rail atas agen terlipat, dock/tab bar jadi pil ikon; topbar B2B 64→52px (hanya <lg).
+2. **Pil mengambang** — dock agen dan tab bar B2B (Dashboard · Riwayat · Buat · Bayar · Lainnya).
+3. **Tumbuh jadi menu** — geser ke atas / tombol "Semua fitur" / "Lainnya" membuka semua tujuan.
+4. **Geser antar tab** — Beranda ⇄ Polis ⇄ Dompet ⇄ Profil; Dashboard ⇄ Riwayat ⇄ Bayar.
+5. **Ikon beranimasi** saat aktif.
+6. **Pencarian di bawah** sheet menu (B2B juga ke palet ⌘K).
+7. **Drawer push-over** — menu akun agen, navigasi B2B.
+8. **Tahan untuk pintasan** — tahan / klik kanan / ↑ / Shift+F10.
+9. **Judul runtuh** — judul agen mengecil; judul topbar B2B muncul setelah h1 halaman lewat.
+10. **Geser kembali di mana saja** pada layar turunan.
+
+**Pengaman:** swipe hanya sentuh/pena, tidak pernah dimulai di input,
+dialog, area scroll horizontal, atau saat modal (`aria-modal`) terbuka;
+layar berisi form dikecualikan (agen: Buat, Tarik Dana, Profil; B2B: alur
+pembuatan, Profil, WA CRM). Sheet menu memindahkan & mengunci fokus.
+Tes: `services/__tests__/navPatterns.test.tsx` (23).
+
+### Juga dirilis sejak v2.9.30 (PR #438–#441)
+
+- B2B: pemilihan perusahaan asuransi di wizard pengajuan; draft server-side mengikuti suntingan pengguna.
+- Kartu profil glassmorphism menggantikan avatar gradien.
+- Indigo dipensiunkan dari B2B Portal, dashboard, dan agent app — kembali ke hijau SurePath.
+
 ## v2.9.30 - 2026-11-21
 
 ### Stop leaking `error.message` to the browser — 201 call sites
