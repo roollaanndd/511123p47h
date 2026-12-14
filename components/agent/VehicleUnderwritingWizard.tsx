@@ -971,6 +971,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
   const canProceedStep3 = identityComplete && !aiScoring && (nonSurveySkip || (aiResult !== null && !aiRejected));
 
+  // Hanya tampilkan kartu STNK ringkas bila data sudah lengkap SEBELUM masuk Langkah 3
+  // (mis. dari OCR STNK atau Penawaran), supaya form tidak tiba-tiba melipat saat agen mengetik.
+  useEffect(() => {
+    if (step === 3) {
+      setIdentityEditing(!identityComplete);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
   const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
 
@@ -1087,7 +1096,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           {showStnkCard ? (
             <StepInfoDrawer
               title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai STNK untuk isi otomatis'}
-              summary="Opsional — merek, tahun, plat, rangka & mesin terisi otomatis"
+              summary="Opsional — isi otomatis dari foto STNK"
               defaultOpen={false}
             >
               <div className="pt-1 space-y-2">
