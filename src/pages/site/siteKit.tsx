@@ -117,26 +117,11 @@ const SECTION_CSS = `
 .animate-trust-pulse { animation: trust-pulse 2s ease-in-out infinite; }
 button:focus-visible, a:focus-visible { outline: 2px solid rgba(22,163,74,0.6); outline-offset: 3px; border-radius: 8px; }
 
-/* ── Lively card system: per-card accent glow that breathes, lift + colored
-   shadow on hover, and a one-pass light sheen sweep. Each card sets its own
-   colour via the --spx-accent custom property so one class fits every box. ── */
-@keyframes spx-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(8%,-6%); } }
+/* ── Card system: crisp hairline elevation with neutral shadow on hover. ── */
 @keyframes calc-pop { 0% { opacity: 0.4; transform: translateY(4px) scale(0.99); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-.spx-card { position: relative; isolation: isolate; transition: transform .4s cubic-bezier(.22,1,.36,1), box-shadow .4s ease, border-color .4s ease; will-change: transform; }
-.spx-card::before {
-  content: ''; position: absolute; inset: -25% -25% auto auto; width: 78%; height: 78%; z-index: -1;
-  background: radial-gradient(circle at 70% 30%, var(--spx-accent, #16a34a), transparent 70%);
-  opacity: .10; pointer-events: none; animation: spx-drift 9s ease-in-out infinite;
-}
-.spx-card:hover { transform: translateY(-5px); box-shadow: 0 24px 50px -24px var(--spx-accent, rgba(0,0,0,.5)); }
-.spx-card:hover::before { opacity: .22; }
+.spx-card { position: relative; isolation: isolate; transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .25s ease; }
+.spx-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -18px rgba(28, 28, 28, 0.16); }
 .spx-sheen { overflow: hidden; }
-.spx-sheen::after {
-  content: ''; position: absolute; top: 0; left: -85%; width: 55%; height: 100%; z-index: 2;
-  background: linear-gradient(105deg, transparent, rgba(255,255,255,.14) 50%, transparent);
-  transform: skewX(-16deg); transition: left .8s cubic-bezier(.22,1,.36,1); pointer-events: none;
-}
-.spx-sheen:hover::after { left: 140%; }
 /* Faint dot-grid texture for the larger feature/CTA cards */
 .spx-grid > .spx-grid-tex {
   position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
@@ -151,9 +136,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid rgba(22,163,74,0.6); 
   .animate-ticker, .animate-float, .animate-glow, .animate-banner,
   .animate-fade-up, .animate-chevron-1, .animate-chevron-2, .animate-trust-pulse { animation: none; }
   .animate-fade-up { opacity: 1 !important; transform: none !important; }
-  .spx-card::before { animation: none; }
   .spx-card:hover { transform: none; }
-  .spx-sheen::after { display: none; }
   * { transition-duration: 0.01ms !important; }
 }
 /* ── 3D Reveal ── */
@@ -463,8 +446,8 @@ export const PRODUCTS: SiteProduct[] = [
 // ─── Promo banners ────────────────────────────────────────────────────────────
 const BANNERS = [
   { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #0f4724 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
-  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1e1b4b 0%, #36224c 100%)', accent: '#9a70c4', badgeBg: 'rgba(129,140,248,0.15)', badgeColor: '#b898d8' },
-  { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0c0a1e 0%, #1a0533 100%)', accent: '#c084fc', badgeBg: 'rgba(192,132,252,0.15)', badgeColor: '#e879f9' },
+  { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1c1917 0%, #292524 100%)', accent: '#d97706', badgeBg: 'rgba(217,119,6,0.16)', badgeColor: '#fbbf24' },
+  { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0d2622 0%, #143d36 100%)', accent: '#34d399', badgeBg: 'rgba(52,211,153,0.16)', badgeColor: '#6ee7b7' },
 ];
 
 export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => {
@@ -478,19 +461,17 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
   return (
     <div className="space-y-4">
       <div key={active} className="animate-banner relative overflow-hidden rounded-3xl p-7"
-        style={{ background: b.grad, border: '1px solid rgba(255,255,255,0.07)' }}>
-        <div className="absolute top-0 right-0 w-48 h-48 rounded-full opacity-10"
-          style={{ background: `radial-gradient(circle, ${b.accent}, transparent)`, filter: 'blur(30px)', transform: 'translate(30%,-30%)' }} />
+        style={{ background: b.grad, border: '1px solid rgba(255,255,255,0.08)' }}>
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex-1">
-            <span className="inline-block text-2xs font-black uppercase tracking-[0.3em] px-3 py-1 rounded-full mb-4"
+            <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-4"
               style={{ background: b.badgeBg, color: b.badgeColor, border: `1px solid ${b.accent}30` }}>{b.badge}</span>
-            <h3 className="text-2xl font-black text-white leading-tight mb-2">
+            <h3 className="text-2xl font-bold text-white leading-tight mb-2">
               {b.title[0]}<br /><span style={{ color: b.accent }}>{b.title[1]}</span>
             </h3>
-            <p className="text-sm text-gray-400 mb-5 max-w-xs leading-relaxed">{b.sub}</p>
+            <p className="text-sm text-neutral-300 mb-5 max-w-xs leading-relaxed">{b.sub}</p>
             <button onClick={onSignIn}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-black text-white transition-all hover:opacity-90"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{ background: b.accent }}>{b.cta} <ArrowRight size={14} /></button>
           </div>
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0"
@@ -502,7 +483,7 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
           {BANNERS.map((banner, i) => (
             <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Slide promo ${i + 1}: ${banner.title}`}
               className="py-2 flex items-center">
-              <span className="block h-1.5 rounded-full transition-all"
+              <span className="block h-1.5 rounded-full transition-[width,background-color] duration-200"
                 style={{ width: i === active ? '24px' : '8px', background: i === active ? b.accent : 'rgba(255,255,255,0.35)' }} />
             </button>
           ))}
@@ -513,7 +494,7 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
           <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2 bg-emerald-400/15 border border-emerald-400/25">
             <Award size={16} className="text-emerald-300" />
           </div>
-          <p className="text-xs font-black text-white leading-tight">Mitra<br />Terpercaya</p>
+          <p className="text-xs font-semibold text-white leading-tight">Mitra<br />Terpercaya</p>
           <p className="text-2xs text-emerald-200/85 mt-1">Berizin &amp; Diawasi OJK</p>
         </div>
       </div>
@@ -525,20 +506,20 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
 export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }> = ({ onDismiss, onInstall }) => (
   <div className="fixed bottom-0 left-0 right-0 z-[200] p-4 animate-banner">
     <div className="max-w-md mx-auto rounded-3xl border border-white/10 backdrop-blur-xl overflow-hidden"
-      style={{ background: 'rgba(28, 28, 28,0.97)', boxShadow: '0 -8px 60px rgba(22,163,74,0.15)' }}>
+      style={{ background: 'rgba(28, 28, 28,0.97)', boxShadow: '0 12px 32px rgba(0,0,0,0.22)' }}>
       <div className="relative p-5 flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 animate-glow"
-          style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)' }}>
-          <img loading="lazy" src="/logo.png" alt="SurePath" className="w-8 h-8 object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.35)]" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+          style={{ background: 'rgba(24,112,56,0.16)', border: '1px solid rgba(74,222,128,0.28)' }}>
+          <img loading="lazy" src="/logo.png" alt="SurePath" className="w-8 h-8 object-contain" onError={(e)=>{(e.target as HTMLImageElement).style.display='none';}} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-white font-black text-sm">Install SurePath</p>
-          <p className="text-gray-400 text-xs mt-0.5 leading-relaxed">Akses lebih cepat langsung dari layar utama</p>
+          <p className="text-white font-semibold text-sm">Install SurePath</p>
+          <p className="text-neutral-300 text-xs mt-0.5 leading-relaxed">Akses lebih cepat langsung dari layar utama</p>
         </div>
         <div className="flex flex-col gap-2">
-          <button onClick={onInstall} className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide text-white transition-all"
-            style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)' }}>Install</button>
-          <button onClick={onDismiss} className="px-4 py-1.5 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-300 transition-colors">Nanti</button>
+          <button onClick={onInstall} className="px-4 py-2 rounded-xl text-xs font-semibold text-white transition-opacity hover:opacity-90"
+            style={{ background: '#187038' }}>Install</button>
+          <button onClick={onDismiss} className="px-4 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-neutral-200 transition-colors">Nanti</button>
         </div>
       </div>
     </div>

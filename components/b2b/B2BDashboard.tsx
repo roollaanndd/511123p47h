@@ -11,7 +11,7 @@
 
 import React, { useMemo } from 'react';
 import {
-  FileCheck, FilePlus, Layers, Upload, Sparkles, ArrowRight, Clock,
+  FileCheck, FilePlus, Layers, Upload, MessageSquare, ArrowRight, Clock,
   TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -221,7 +221,7 @@ const B2BDashboard: React.FC<Props> = ({
             <span className="dt-band__dot" aria-hidden />
             {t('Corporate Portal', 'Portal Korporat')}
           </span>
-          <p className="dt-band__kicker mt-3">{t('Welcome back,', 'Selamat datang kembali,')}</p>
+          <p className="dt-band__kicker mt-3">{t('Corporate Workspace', 'Ruang Kerja Korporat')}</p>
           <h1 id="b2b-dash-title" className="dt-band__title mt-0.5">{companyName}</h1>
           <p className="dt-band__sub mt-1.5">
             {t('Fleet policies, quotes and bulk batches in one place.',
@@ -296,7 +296,7 @@ const B2BDashboard: React.FC<Props> = ({
                   <p className="text-sm font-bold text-slate-900 dark:text-slate-50 line-clamp-2">{act.label}</p>
                   <p className="text-xs font-semibold mt-0.5 dt-num truncate" style={{ color: 'var(--dt-ink)' }}>{act.detail}</p>
                 </div>
-                <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all flex-shrink-0" />
+                <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-[color,transform] flex-shrink-0" />
               </motion.button>
             );
           })}
@@ -425,7 +425,7 @@ const B2BDashboard: React.FC<Props> = ({
                       key={q.id}
                       type="button"
                       onClick={() => onNavigate('quotes')}
-                      className="w-full text-left flex items-center justify-between gap-2 py-2.5 px-3 rounded-xl hover:bg-white/60 transition-all active:scale-[0.985]"
+                      className="w-full text-left flex items-center justify-between gap-2 py-2.5 px-3 rounded-xl hover:bg-white/60 transition-[background-color,transform] active:scale-[0.985]"
                     >
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-slate-900 truncate">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
@@ -453,7 +453,7 @@ const B2BDashboard: React.FC<Props> = ({
             <motion.button
               type="button"
               onClick={onPathyOpen}
-              whileHover={reduce ? undefined : { y: -2, scale: 1.01 }}
+              whileHover={reduce ? undefined : { y: -2 }}
               whileTap={reduce ? undefined : { scale: 0.98 }}
               className="w-full text-left p-5 rounded-2xl transition-shadow"
               style={{
@@ -463,11 +463,11 @@ const B2BDashboard: React.FC<Props> = ({
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)' }}>
-                  <Sparkles size={14} className="text-white" strokeWidth={2.5} />
+                  <MessageSquare size={15} className="text-white" strokeWidth={2.2} />
                 </div>
                 <div>
-                  <div className="text-xs font-black text-white" style={{ letterSpacing: '-0.015em' }}>Pathy AI</div>
-                  <div className="text-2xs font-bold text-emerald-200/85 uppercase tracking-widest">Asisten Armada</div>
+                  <div className="text-xs font-semibold text-white">Pathy AI</div>
+                  <div className="text-2xs font-medium text-emerald-200/85">Asisten Armada</div>
                 </div>
               </div>
               <p className="text-xs text-white/75 leading-relaxed">
