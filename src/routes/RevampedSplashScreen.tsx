@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Language } from '../../types';
+import { Mascot } from '../../components/ui/Mascot';
 
 const COPY = {
   ID: {
@@ -100,10 +101,16 @@ type EntryProps = { name: string; onDone: () => void; lang: Language; darkMode: 
 
 export const RevampedAppEntryScreen: React.FC<EntryProps> = ({ name, onDone, lang, darkMode }) => {
   const doneRef = useRef(onDone);
+  const [dashing, setDashing] = useState(false);
   useEffect(() => { doneRef.current = onDone; }, [onDone]);
   useEffect(() => {
-    const t = window.setTimeout(() => doneRef.current(), 1700);
-    return () => window.clearTimeout(t);
+    // Sesaat sebelum masuk portal, Pathy berlari ngebut ke kiri.
+    const dashTimer = window.setTimeout(() => setDashing(true), 1180);
+    const doneTimer = window.setTimeout(() => doneRef.current(), 1700);
+    return () => {
+      window.clearTimeout(dashTimer);
+      window.clearTimeout(doneTimer);
+    };
   }, []);
   const copy = COPY[lang === Language.EN ? 'EN' : 'ID'];
   const bg = darkMode ? '#071a13' : '#ffffff';
@@ -117,8 +124,15 @@ export const RevampedAppEntryScreen: React.FC<EntryProps> = ({ name, onDone, lan
       `}</style>
       <div className="absolute inset-0 pointer-events-none" style={{ background:'radial-gradient(ellipse at 50% 40%,rgba(0,193,106,.07),transparent 54%)' }} />
       <div className="sp-entry-motion relative z-10 flex flex-col items-center" style={{ animation:'sp-entry-arrive .45s ease-out both' }}>
-        <BrandMark size={96} />
-        <p className="mt-5 text-sm font-semibold" style={{ color:'#078451' }}>{copy.back}</p>
+        <Mascot
+          pose={dashing ? 'wave' : 'celebrate'}
+          motionStyle={dashing ? 'dash' : 'celebrate'}
+          size={104}
+          shadow
+          eager
+          label="Pathy SurePath"
+        />
+        <p className="mt-4 text-sm font-semibold" style={{ color:'#078451' }}>{copy.back}</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">{name}</h1>
         <p className="mt-3 rounded-full px-4 py-2 text-xs font-semibold" style={{ background:darkMode?'#123b2b':'#f1f8f3', color:darkMode?'#c3e2ac':'#08764d', border:'1px solid rgba(0,168,91,.12)' }}>✓ {copy.verified}</p>
         <div className="mt-7 h-1.5 w-36 overflow-hidden rounded-full" style={{ background:darkMode?'#17392c':'#edf4ef' }}>
