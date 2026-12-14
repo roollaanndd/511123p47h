@@ -233,7 +233,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   initial={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white shadow-xs"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white shadow-xs"
                 >
                   <CheckCircle size={15} />
                 </motion.span>
@@ -348,7 +348,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   onClick={() => setSortMode(opt.id)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     active
-                      ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950'
+                      ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
                       : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-300'
                   }`}
                 >

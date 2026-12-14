@@ -204,10 +204,10 @@ describe('Agent Car Purchase Redesign — OJK Prudence, Flow, Admin Sync & Secur
     expect(quoteBuilder).toContain("initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE')");
 
     const wizard = read('components/agent/VehicleUnderwritingWizard.tsx');
-    // Step 1 plate-to-province sync + OJK ±5% range + collapsible UW profile
+    // Step 1 plate-to-province sync + OJK ±5% range + visible-by-default collapsible UW profile
     expect(wizard).toContain('handleStep1PlateCodeChange');
     expect(wizard).toContain('Rentang wajar ±5%');
-    expect(wizard).toContain('<UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible />');
+    expect(wizard).toContain('<UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible defaultExpanded />');
 
     // Step 2 deliberate selection without accidental 160ms auto-jump
     expect(wizard).not.toContain('autoAdvanceTimerRef');

@@ -75,10 +75,10 @@ interface Props {
 }
 
 const chip = (active: boolean) =>
-  `inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+  `inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
     active
-      ? 'border-brand-700 bg-brand-700 text-white shadow-xs dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
-      : 'border-neutral-200 bg-white text-neutral-700 hover:border-brand-400 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200'
+      ? 'border-emerald-700 bg-emerald-700 text-white shadow-xs dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950'
+      : 'border-neutral-200 bg-white text-neutral-700 hover:border-emerald-400 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200'
   }`;
 
 const Toggle: React.FC<{
@@ -93,20 +93,20 @@ const Toggle: React.FC<{
     role="switch"
     aria-checked={checked}
     onClick={() => onChange(!checked)}
-    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
       checked
-        ? 'border-brand-500/60 bg-brand-50/80 dark:bg-brand-500/10'
-        : 'border-neutral-200 bg-white hover:border-brand-400 dark:border-white/10 dark:bg-white/[0.03]'
+        ? 'border-emerald-500/60 bg-emerald-50/80 dark:bg-emerald-500/10'
+        : 'border-neutral-200 bg-white hover:border-emerald-400 dark:border-white/10 dark:bg-white/[0.03]'
     }`}
   >
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${checked ? 'bg-brand-700 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-300'}`}>
+    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${checked ? 'bg-emerald-700 text-white' : 'bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-300'}`}>
       {icon}
     </span>
     <span className="min-w-0 flex-1">
       <span className="block text-sm font-semibold text-neutral-900 dark:text-neutral-100">{title}</span>
       <span className="block text-2xs leading-snug text-neutral-500 dark:text-neutral-400">{hint}</span>
     </span>
-    <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-brand-700' : 'bg-neutral-300 dark:bg-white/20'}`}>
+    <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-emerald-700' : 'bg-neutral-300 dark:bg-white/20'}`}>
       <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform duration-200 ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
     </span>
   </button>

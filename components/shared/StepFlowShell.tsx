@@ -124,12 +124,21 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   const clampedStep = Math.min(Math.max(0, currentStep), totalSteps - 1);
   const prevStepRef = useRef(clampedStep);
   const direction = clampedStep >= prevStepRef.current ? 1 : -1;
+  const [stepTransitioning, setStepTransitioning] = useState(false);
 
   useEffect(() => {
     if (prevStepRef.current !== clampedStep) {
       prevStepRef.current = clampedStep;
+      if (!reduceMotion) {
+        setStepTransitioning(true);
+        const timer = window.setTimeout(() => setStepTransitioning(false), 220);
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return () => window.clearTimeout(timer);
+      }
       if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     }
   }, [clampedStep, reduceMotion]);
@@ -236,19 +245,39 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
           )}
         </div>
 
-        {/* Single-screen focused step canvas with directional slide transition */}
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={clampedStep}
-            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: direction * 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -14 }}
-            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-3"
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {/* Single-screen focused step canvas with directional slide + brief shimmer skeleton */}
+        <div className="relative">
+          <AnimatePresence>
+            {stepTransitioning && (
+              <motion.div
+                key="step-skeleton-overlay"
+                aria-hidden="true"
+                initial={{ opacity: 0.92 }}
+                animate={{ opacity: 0.92 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 space-y-3 rounded-2xl bg-ds-card2/90 dark:bg-ds-card/90 backdrop-blur-[2px] p-1"
+              >
+                <div className="h-1 w-full overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950/60">
+                  <div className="h-full w-1/2 rounded-full bg-emerald-600 animate-pulse" />
+                </div>
+                <FlowCardSkeleton count={2} columns={1} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={clampedStep}
+              initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: direction * 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -14 }}
+              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-3"
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
