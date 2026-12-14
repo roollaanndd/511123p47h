@@ -188,7 +188,10 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await shot(page, '03-langkah2-asuransi');
 
   await page.getByText('OONA Insurance').first().click();
-  await page.waitForTimeout(800);
+  const next2 = page.getByRole('button', { name: /Lanjut ke Foto/ }).last();
+  await expect(next2).toBeEnabled({ timeout: 10_000 });
+  await next2.click();
+  await page.waitForTimeout(400);
   await fillIdentityIfShown(page);
   await shot(page, '04-langkah3-stnk-foto');
 

@@ -408,6 +408,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     } else if (rawTarget === 'quotes:buy') {
       tab = 'quotes';
       setQuoteDeepLink({ intent: 'buy', product: null, clientId: null });
+    } else if (rawTarget.startsWith('quotes:buy:')) {
+      const prod = rawTarget.slice('quotes:buy:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
+      tab = 'quotes';
+      setQuoteDeepLink({ intent: 'buy', product: prod, clientId: null });
     } else if (rawTarget.startsWith('quotes:client:')) {
       const cid = rawTarget.slice('quotes:client:'.length);
       tab = 'quotes';
