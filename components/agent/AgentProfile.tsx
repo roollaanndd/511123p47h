@@ -354,7 +354,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           )}
           {tierDef && !tierDef.is_default && (
             <span className="ag-prof-pill">
-              <span aria-hidden="true">{tierDef.emoji}</span> {tierDef.name}
+              <AgIcon name="medal" size={14} style={{ color: tierDef.color || undefined }} /> {tierDef.name}
             </span>
           )}
         </div>
@@ -440,7 +440,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                   type="button"
                   onClick={() => ktpInputRef.current?.click()}
                   disabled={ktpUploading}
-                  className={`ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition-all disabled:opacity-50 ${
+                  className={`ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                     ktpDocUrl
                       ? 'bg-ds-card2 border border-ds-border text-ds-ink2'
                       : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
@@ -530,8 +530,8 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           <AgGlass className="p-4">
             <section aria-label={t('Agent tier details', 'Detail tier agen')}>
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl" style={{ color: tierDef.color || '#737373', background: `${tierDef.color || '#737373'}18` }}>
-                  {tierDef.emoji || '✦'}
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ color: tierDef.color || 'var(--ag-ink3)', background: tierDef.color ? `${tierDef.color}18` : 'var(--spc-surface-2)' }}>
+                  <AgIcon name="medal" size={22} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="ag-caption">{t('Your partner tier', 'Tier mitra Anda')}</p>

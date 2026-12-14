@@ -2,6 +2,16 @@
 
 ## v2.30.2 - 2026-12-14
 
+### Apps Mitra: ikon, gerak dan alamat layar
+
+- **Ikon Jalur baru**: koin (Komisi) dan medali (Peringkat, tingkat di Profil). Set ikon emas lama `AgentIcons.tsx` dihapus; semua ikon mitra kini satu keluarga `AgIcon` dengan garis 1.75 sesuai panduan.
+- **Emoji diganti ikon**: medali peringkat 1 sampai 3 (emas, perak, perunggu) dan lencana tingkat di Peringkat dan Profil.
+- **Gerak**: daftar Komisi, Klien, Klaim, Jaringan, Endorsemen dan Peringkat muncul berurutan; angka utama Komisi dan Peringkat menghitung naik; cincin target Peringkat terisi saat dibuka. `transition-all` diganti `transition` di 22 tempat. Dengan reduced-motion, layar dan daftar hanya memudar.
+- **Mode gelap**: jalur cincin target Peringkat tidak lagi abu terang di latar gelap.
+- **Alamat layar**: setiap layar punya alamat (`/agapps#klien`, `#komisi`, `#profil`, dst.). Tombol kembali browser dan Android kini kembali ke layar sebelumnya, bukan menutup aplikasi, dan muat ulang tetap di layar yang sama. Rute hosting dan login tidak berubah.
+- **Uji**: foto layar semua layar mitra di HP dan desktop (`tests/agentScreens.spec.ts`), uji alamat layar dan tombol kembali, dan `agentRoutes.test.ts`.
+- **Keamanan**: foto dan dokumen privat (`SecureDocImage`, `SecureDocLink`) kini hanya menampilkan atau membuka alamat https, blob dari asal yang sama, atau data gambar raster (`services/safeDocUrl.ts`). Tautan `javascript:` dan `data:text/html` ditolak.
+
 ### Hapus akun: foto dan dokumen pribadi ikut terhapus
 
 - **Berkasnya kini benar-benar dihapus**: sejak v2.28.0 persetujuan hapus akun baru mengosongkan tautan foto; berkasnya masih tersimpan, padahal halaman `/hapus-akun` menjanjikan foto dan dokumen ikut dihapus. Sekarang saat admin menyetujui, server menghapus foto profil, foto KTP mitra dan dokumen KYC milik akun itu dari penyimpanan (Supabase Storage dan Cloudflare R2), lalu baru menganonimkan profilnya.

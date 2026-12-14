@@ -364,7 +364,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
           desc={t('File a claim on behalf of your client', 'Ajukan klaim untuk klien Anda')}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="ag-stagger space-y-3">
           {filtered.map(claim => {
             const meta = STATUS_META[claim.status];
             const Icon = PRODUCT_ICONS[claim.product_type ?? ''] ?? moduleIcon('claims');

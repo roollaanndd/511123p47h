@@ -341,7 +341,7 @@ export const AgSearchInput: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-base outline-none transition-all"
+      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-base outline-none transition"
       style={{
         background: 'var(--ag-glass-strong)',
         border: '1px solid var(--ag-hairline)',

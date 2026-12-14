@@ -19,6 +19,7 @@ import {
 } from '../shared/nav';
 import { AgHomeSkeleton, AgIcon } from './ui/kit';
 import { scrollPortalToTop } from '../shared/scrollReset';
+import { agentHashForScreen, agentScreenFromHash, isForeignHash } from './agentRoutes';
 import {
   supabase,
   getAgentCommissions,
@@ -156,7 +157,11 @@ const PolicyAndQuotes: React.FC<{
 const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
-  const [activeTab, setActiveTab] = useState('home');
+  // v2.30.2 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
+  // tetap di layar yang sama. Lihat agentRoutes.ts.
+  const [activeTab, setActiveTab] = useState(
+    () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',
+  );
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('AGENT'));
   // Legal agreement gate — null = checking, false = must accept, true = signed
   const [agreementOk, setAgreementOk] = useState<boolean | null>(null);
@@ -428,6 +433,42 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     setActiveTab(tab);
     scrollPortalToTop();
   };
+
+  // v2.30.2 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar
+  // menulis entri riwayat, jadi tombol kembali browser dan tombol kembali
+  // Android berpindah ke layar sebelumnya, bukan menutup aplikasi. Pembukaan
+  // pertama hanya merapikan alamat. Hash milik login Supabase tidak disentuh.
+  const screenUrlMounted = useRef(false);
+  const screenFromPop = useRef(false);
+  const activeTabRef = useRef(activeTab);
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    const firstRun = !screenUrlMounted.current;
+    screenUrlMounted.current = true;
+    if (screenFromPop.current) { screenFromPop.current = false; return; }
+    const { hash, pathname, search } = window.location;
+    if (isForeignHash(hash)) return;
+    const target = agentHashForScreen(activeTab);
+    if (hash === target || (target === '' && hash === '#')) return;
+    const url = pathname + search + target;
+    if (firstRun) window.history.replaceState(window.history.state, '', url);
+    else window.history.pushState({ spAgentScreen: activeTab }, '', url);
+  }, [activeTab]);
+  useEffect(() => {
+    const onPopState = () => {
+      const screen = agentScreenFromHash(window.location.hash);
+      const current = activeTabRef.current;
+      if (!screen || screen === current) return;
+      screenFromPop.current = true;
+      setScreenDir(SCREEN_ORDER.indexOf(screen) < SCREEN_ORDER.indexOf(current) ? 'back' : 'forward');
+      setQuoteDeepLink({});
+      setTabKey(k => k + 1);
+      setActiveTab(screen);
+      scrollPortalToTop();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Top menu: tujuan yang sebelumnya hanya bisa dicapai lewat ubin Beranda,
   // kini satu ketukan dari layar mana pun. Item pertama sengaja bernama

@@ -274,7 +274,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               {stepDots.map(p => (
                 <span
                   key={p}
-                  className={`h-1.5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     p === phase ? 'w-6 bg-brand-600 dark:bg-brand-400' : 'w-1.5 bg-neutral-300 dark:bg-white/20'
                   }`}
                 />
@@ -311,7 +311,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                 type="button"
                 onClick={() => void sendResetCode()}
                 disabled={loading}
-                className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-50 transition-all"
+                className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-50 transition"
               >
                 {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Kirim kode reset'}
               </button>
