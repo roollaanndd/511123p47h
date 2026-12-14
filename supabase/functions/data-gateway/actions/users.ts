@@ -349,14 +349,20 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
     case 'list_my_clients': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
         const agentId = caller.isAdmin && params.agent_id ? params.agent_id : caller.spUser.id;
-        const { data, error } = await db.from('sp_clients').select('*').eq('agent_id', agentId);
+        const limit = Math.min(Math.max(1, Math.floor(Number(params.limit) || 200)), 500);
+        const { data, error } = await db
+          .from('sp_clients')
+          .select('*')
+          .eq('agent_id', agentId)
+          .order('created_at', { ascending: false })
+          .limit(limit);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
 
     case 'update_fcm_token': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
-        const token = String(params.token ?? '').trim();
+        const token = String(params.token ?? '').trim().slice(0, 512);
         if (!token) return json({ error: 'Missing token' }, 400);
         const { error: updErr } = await db
           .from('sp_users')
@@ -368,18 +374,44 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
 
     case 'update_my_profile': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
-        // Semua peran boleh perbarui field pribadi dasar; field perusahaan
-        // hanya boleh di-update oleh B2B_CLIENT (akun korporat), sehingga
-        // seorang agen individual tidak dapat mengisi field yang tidak
-        // relevan dengan perannya.
         const SAFE_BASE = ['name', 'phone', 'address', 'profile_photo_url', 'ktp_document_url'];
         const SAFE_B2B  = ['company_name', 'company_reg_no', 'company_industry'];
+        const MAX_LEN: Record<string, number> = {
+          name: 120,
+          phone: 32,
+          address: 500,
+          profile_photo_url: 500,
+          ktp_document_url: 500,
+          company_name: 160,
+          company_reg_no: 80,
+          company_industry: 120,
+        };
         const allowed = caller.spUser.role === 'B2B_CLIENT'
           ? [...SAFE_BASE, ...SAFE_B2B]
           : SAFE_BASE;
         const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
         for (const k of allowed) {
-          if (k in params) updates[k] = params[k];
+          if (!(k in params)) continue;
+          const raw = params[k];
+          if (raw === null || raw === '') {
+            updates[k] = null;
+            continue;
+          }
+          if (typeof raw !== 'string') {
+            return json({ error: `Field ${k} tidak valid` }, 400);
+          }
+          const trimmed = raw.trim().slice(0, MAX_LEN[k] ?? 200);
+          if (k === 'profile_photo_url' || k === 'ktp_document_url') {
+            try {
+              const parsed = new URL(trimmed);
+              if (parsed.protocol !== 'https:') {
+                return json({ error: `URL ${k} harus menggunakan HTTPS` }, 400);
+              }
+            } catch {
+              return json({ error: `URL ${k} tidak valid` }, 400);
+            }
+          }
+          updates[k] = trimmed;
         }
         const { data, error } = await db.from('sp_users').update(updates).eq('id', caller.spUser.id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }

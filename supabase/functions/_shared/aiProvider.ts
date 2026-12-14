@@ -307,10 +307,16 @@ export async function fetchChatCompletion(
   const { body, model, hasImages } = buildChatCompletionBody(cfg, params);
   const headers = buildProviderHeaders(cfg, params.title);
 
+  const timeoutSignal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(25_000)
+      : undefined;
+
   const res = await fetch(cfg.endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    ...(timeoutSignal ? { signal: timeoutSignal } : {}),
   });
 
   if (
@@ -323,10 +329,15 @@ export async function fetchChatCompletion(
     const errBody = await res.clone().text().catch(() => '');
     if (/model_not_found|decommissioned|does not exist|not found|access/i.test(errBody)) {
       const retry = buildChatCompletionBody(cfg, { ...params, model: GROQ_FALLBACK_TEXT_MODEL });
+      const retrySignal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(25_000)
+          : undefined;
       const retryRes = await fetch(cfg.endpoint, {
         method: 'POST',
         headers,
         body: JSON.stringify(retry.body),
+        ...(retrySignal ? { signal: retrySignal } : {}),
       });
       return { res: retryRes, modelUsed: retry.model };
     }

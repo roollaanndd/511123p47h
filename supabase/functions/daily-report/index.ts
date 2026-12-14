@@ -4,6 +4,7 @@ import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { sendEmail, emailConfigFor } from '../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { fetchWithTimeout, redactSecretUrl } from '../_shared/fetchWithTimeout.ts';
 
 // Admin daily digest — new users, orders, claims, payments, plus Operations SLA
 // & Finance Reconciliation telemetry for the day.
@@ -142,14 +143,14 @@ Deno.serve(async (req) => {
     // ── Telegram ──────────────────────────────────────────────────────────────
     if (BOT_TOKEN && CHAT_ID) {
       try {
-        const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        const tgRes = await fetchWithTimeout(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chat_id: CHAT_ID, text: msg, parse_mode: 'HTML', disable_web_page_preview: true }),
-        });
+        }, 10_000);
         channels.telegram = { ok: tgRes.ok, status: tgRes.status };
       } catch (e) {
-        channels.telegram = { ok: false, error: String(e) };
+        channels.telegram = { ok: false, error: redactSecretUrl(e instanceof Error ? e.message : 'Telegram send failed') };
       }
     } else {
       channels.telegram = { ok: false, skipped: 'TELEGRAM_BOT_TOKEN/CHAT_ID not set' };
@@ -199,7 +200,8 @@ Deno.serve(async (req) => {
         });
         channels.email = { ok: true, status: mail.status, recipients: uniqueRecipients.length };
       } catch (e) {
-        channels.email = { ok: false, error: String(e) };
+        console.error('daily-report email error:', redactSecretUrl(e instanceof Error ? e.message : 'email failed'));
+        channels.email = { ok: false, error: 'Email delivery failed' };
       }
     } else {
       channels.email = { ok: false, skipped: RESEND_KEY ? 'no admin recipients' : 'RESEND_API_KEY not set' };
@@ -265,8 +267,8 @@ Deno.serve(async (req) => {
       status: 200, headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    console.error('daily-report error:', err);
-    return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+    console.error('daily-report error:', redactSecretUrl(err instanceof Error ? err.message : 'unexpected error'));
+    return new Response(JSON.stringify({ ok: false, error: 'Internal server error' }), {
       status: 500, headers: { 'Content-Type': 'application/json' },
     });
   }

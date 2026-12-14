@@ -4,6 +4,7 @@
 // private buckets.
 
 import { supabase, callGateway } from './db';
+import { UPLOAD_RULES, validateUpload } from './uploadGuard';
 import { uploadToR2, getR2DownloadUrl, isR2Ref, r2Accepts } from './r2Upload';
 
 const ALLOWED_IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'heic'];
@@ -17,6 +18,8 @@ function safeExt(filename: string, allowed: string[], fallback: string): string 
 // ─── Vehicle / policy uploads ─────────────────────────────────────────────────
 
 export async function uploadVehicleImage(file: File, orderId: string): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.vehicleImage);
+  if (!check.ok) { console.warn('uploadVehicleImage rejected:', check.reason); return null; }
   const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'jpg');
   const path = `${orderId}/vehicle.${ext}`;
   const { error } = await supabase.storage
@@ -28,6 +31,8 @@ export async function uploadVehicleImage(file: File, orderId: string): Promise<s
 }
 
 export async function uploadClaimPhoto(file: File, userId: string, index: number): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.claimPhoto);
+  if (!check.ok) { console.warn('uploadClaimPhoto rejected:', check.reason); return null; }
   const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'jpg');
   const path = `${userId}/${Date.now()}-${index}.${ext}`;
   const { error } = await supabase.storage
@@ -41,6 +46,8 @@ export async function uploadClaimPhoto(file: File, userId: string, index: number
 }
 
 export async function uploadPolicyDocument(file: File, orderNumber: string): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.policyDocument);
+  if (!check.ok) { console.warn('uploadPolicyDocument rejected:', check.reason); return null; }
   const ext = safeExt(file.name, ALLOWED_PDF_TYPES, 'pdf');
   const path = `${orderNumber}/policy.${ext}`;
   const { error } = await supabase.storage
@@ -154,6 +161,8 @@ export async function resolveDocumentUrl(rawUrl: string | null | undefined, expi
 // ─── Insurer & website uploads ────────────────────────────────────────────────
 
 export async function uploadInsurerLogo(insurerId: string, file: File): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.siteLogo);
+  if (!check.ok) { console.warn('uploadInsurerLogo rejected:', check.reason); return null; }
   const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
   const path = `${insurerId}/logo.${ext}`;
   const { error } = await supabase.storage
@@ -165,6 +174,8 @@ export async function uploadInsurerLogo(insurerId: string, file: File): Promise<
 }
 
 export async function uploadLogoImage(file: File): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.siteLogo);
+  if (!check.ok) { console.warn('uploadLogoImage rejected:', check.reason); return null; }
   const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
   const path = `logo/logo.${ext}`;
   const { error } = await supabase.storage
@@ -211,6 +222,10 @@ export async function uploadSectionImage(file: File, sectionKey: string): Promis
 export async function uploadAgentAvatar(agentId: string, base64: string): Promise<string | null> {
   const parts = base64.split(',');
   const byteStr = atob(parts[1] ?? parts[0]);
+  if (byteStr.length <= 0 || byteStr.length > UPLOAD_RULES.avatar.maxBytes) {
+    console.warn('uploadAgentAvatar rejected: invalid avatar size');
+    return null;
+  }
   const arr = new Uint8Array(byteStr.length);
   for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
   const blob = new Blob([arr], { type: 'image/jpeg' });
@@ -226,6 +241,8 @@ export async function uploadAgentAvatar(agentId: string, base64: string): Promis
 }
 
 export async function uploadAgentKtp(agentId: string, file: File): Promise<string | null> {
+  const check = validateUpload(file, UPLOAD_RULES.ktp);
+  if (!check.ok) { console.warn('uploadAgentKtp rejected:', check.reason); return null; }
   // R2 lebih dulu bila aktif; jatuh ke Supabase Storage bila belum dikonfigurasi.
   if (r2Accepts('agent-document', file)) {
     const r2 = await uploadToR2({ purpose: 'agent-document', entityId: agentId, docType: 'KTP', file });

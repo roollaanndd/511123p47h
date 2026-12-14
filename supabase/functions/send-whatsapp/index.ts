@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 
 // ─── Send WhatsApp (Dual-Transport: wacrm Primary + Fonnte Fallback) ─────────
 //
@@ -269,7 +270,7 @@ Deno.serve(async (req) => {
 
       if (FONNTE_TOKEN) {
         provider = 'fonnte';
-        const fRes = await fetch('https://api.fonnte.com/send', {
+        const fRes = await fetchWithTimeout('https://api.fonnte.com/send', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -280,7 +281,7 @@ Deno.serve(async (req) => {
             message: safeMessage,
             countryCode: '62',
           }),
-        });
+        }, 10_000);
         const fData = await fRes.json().catch(() => ({}));
         responseText = `[fonnte] ${JSON.stringify(fData)}`;
         if (fData.status === true || fData.status === 'true') {

@@ -232,7 +232,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         if (tkErr) { const _err = safeError(tkErr); return json(_err.body, _err.status); }
         const magicLink = `https://myinsurepath.com/insurerapp?token=${newToken}`;
-        // Audit notification
+        // Audit notification (never persist plaintext magicLink/token in shared admin notifications)
         db.from('sp_admin_notifications').insert({
           type: 'INSURER_TOKEN_GENERATED',
           title: 'Token Insurer Baru Dibuat',
@@ -240,7 +240,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           // banyak admin). Cukup jejak siapa membuat untuk insurer mana.
           body: `Token akses baru untuk ${ins.name} (${email}).`,
           read: false,
-          metadata: { insurer_id: insurerId, generated_by: caller.authId },
+          metadata: { insurer_id: insurerId, generated_by: caller.authId, expires_at: expiresAt },
         }).then(() => {}, () => {});
         return json({ data: { success: true, token: newToken, magic_link: magicLink, insurer_name: ins.name, email } });
       }
@@ -249,10 +249,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // v2.9.17: token review = kunci masuk ke /review/:uuid (bisa
         // menyetujui/menolak polis atas nama insurer). Hanya peran inti.
         if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
+        const reviewLimit = Math.min(Math.max(1, Math.floor(Number(params.limit) || 200)), 500);
         const { data, error } = await db.from('sp_review_tokens')
           .select('id, token, order_id, expires_at, insurer_action, insurer_notes, actioned_at, accessed_count, last_accessed_at, created_at, review_url')
           .order('created_at', { ascending: false })
-          .limit(Math.min(500, Math.max(1, Number(params.limit) || 200)));
+          .limit(reviewLimit);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         // Enrich with order info
         const orderIds = [...new Set((data ?? []).map((t: any) => t.order_id))];
