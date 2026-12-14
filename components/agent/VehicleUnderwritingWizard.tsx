@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Sparkles, Car, Bike, Info } from 'lucide-react';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
@@ -191,21 +191,16 @@ function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => {
-  const colors: Record<Zone, string> = {
-    1: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-    2: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-    3: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-  };
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${colors[zone]}`}>
-      {ZONE_LABELS[zone]}
-    </span>
-  );
-};
+const HIDE_COMM_STORAGE_KEY = 'sp_agent_hide_comm';
+
+const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => (
+  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-emerald-50 text-brand-700 border border-emerald-200/70 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/25">
+    {ZONE_LABELS[zone]}
+  </span>
+);
 
 const SectionCard: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`bg-white/85 dark:bg-white/[0.04] backdrop-blur-xl rounded-[20px] border border-white/70 dark:border-white/10 p-4 sm:p-5 shadow-[0_10px_30px_-20px_rgb(var(--spc-brand-900)/0.35)] ${className}`}>
+  <div className={`bg-white dark:bg-white/[0.04] rounded-2xl border border-neutral-200/80 dark:border-white/10 p-4 sm:p-5 shadow-xs ${className}`}>
     {children}
   </div>
 );
@@ -221,7 +216,7 @@ const Label: React.FC<{ children: React.ReactNode; inline?: boolean }> = ({ chil
 const SectionHeading: React.FC<{ index?: number; title: string; hint?: string }> = ({ index, title, hint }) => (
   <div className="mb-4 flex items-start gap-3">
     {index !== undefined && (
-      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold tabular-nums text-neutral-700 dark:bg-white/10 dark:text-neutral-200">
+      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold tabular-nums text-brand-700 border border-emerald-200/70 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/25">
         {index}
       </span>
     )}
@@ -233,7 +228,7 @@ const SectionHeading: React.FC<{ index?: number; title: string; hint?: string }>
 );
 
 const inputCls =
-  'w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-3 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition';
+  'w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-3 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500 text-base transition-colors';
 
 const PrimaryBtn: React.FC<{
   children: React.ReactNode;
@@ -245,7 +240,7 @@ const PrimaryBtn: React.FC<{
     type={type}
     onClick={onClick}
     disabled={disabled}
-    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-black px-5 py-2.5 transition text-xs"
+    className="bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-40 rounded-xl font-semibold px-5 py-2.5 transition-colors text-xs"
   >
     {children}
   </button>
@@ -258,7 +253,7 @@ const SecondaryBtn: React.FC<{ children: React.ReactNode; onClick?: () => void }
   <button
     type="button"
     onClick={onClick}
-    className="bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 rounded-xl px-5 py-2.5 font-semibold text-xs transition"
+    className="bg-neutral-100 dark:bg-white/10 hover:bg-neutral-200 dark:hover:bg-white/20 text-neutral-800 dark:text-neutral-200 rounded-xl px-5 py-2.5 font-semibold text-xs transition-colors"
   >
     {children}
   </button>
@@ -277,19 +272,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const reduceMotion = useReducedMotion();
 
   // ── 5-Step Vehicle-First Purchase Journey ──
-  // Step 1: Kendaraan & Premi (Mobil/Motor toggle + STNK + specs + UP/jaminan + perluasan)
-  // Step 2: Pilih Asuransi (1-tap auto-advance + shimmer loading)
-  // Step 3: Foto & AI (5 sudut kendaraan + analisa Pathy AI)
-  // Step 4: Nasabah & Ringkasan (unified customer input + 1-tap CRM quick-fill + delivery)
-  // Step 5: Bayar (order dibuat + tombol bayar / kirim link WA)
+  // Step 1: Kendaraan & Premi (Mobil/Motor + STNK + specs/plat/UP + jaminan/perluasan + profil risiko)
+  // Step 2: Pilih Asuransi (sort + bandingkan premi/komisi/OR + pilih sadar tanpa loncat tak sengaja)
+  // Step 3: STNK & Foto (identitas ringkas + 5 sudut kendaraan + analisa Pathy AI)
+  // Step 4: Nasabah, Diskon & Ringkasan (CRM quick-fill + diskon agen + rekap pra-submit + pengiriman)
+  // Step 5: Bayar (order dibuat + 1-tap buat & kirim link WA / bayar sekarang)
   const [step, setStep] = useState(1);
-  const autoAdvanceTimerRef = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (autoAdvanceTimerRef.current !== null) {
-      window.clearTimeout(autoAdvanceTimerRef.current);
-    }
-  }, []);
 
   // ── Step 1: Vehicle Type ──
   const [vehicleType, setVehicleType] = useState<VehicleType>(initialVehicleType ?? 'CAR');
@@ -330,6 +318,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // cukup memeriksa/melengkapi field di bawahnya. Bisa dibuka lagi bila perlu.
   const stnkPrefilled = Boolean(initialQuote?.brand && initialQuote?.model);
   const [showStnkCard, setShowStnkCard] = useState(!stnkPrefilled);
+  const [identityEditing, setIdentityEditing] = useState(false);
 
   // ── Step 1: Coverage & Sum Insured ──
   const [province, setProvince] = useState(initialQuote?.province ?? '');
@@ -371,13 +360,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // ── Step 4: Discount & Delivery ──
   const [productConfig, setProductConfig] = useState<SpProductConfig | null>(null);
-  // Hanya dapat diisi dari konversi quotation; tidak ada kontrol di layar ini
-  // (lihat catatan pada panel "Rincian premi & diskon" di step 4).
-  const [discountRate] = useState(initialQuote?.discountRate ?? 0); // 0.00 – max_discount_rate
+  // Diskon mitra (0.00 – maxDiscount), selalu dibatasi min(max_discount_rate produk,
+  // komisi produk, 25%) di client dan diverifikasi ulang secara otoritatif oleh server.
+  const [discountRate, setDiscountRate] = useState(initialQuote?.discountRate ?? 0);
   // v2.22.1 — koin hanya dari tarif tier agen (estimasi; server yang menentukan).
   const tierCoinRate = useMyTierCoinRate();
   const [deliveryMethod, setDeliveryMethod] = useState<'DIGITAL' | 'POS_STANDARD' | 'POS_OVERNIGHT'>('DIGITAL');
   const [deliveryRegion, setDeliveryRegion] = useState<'JABODETABEK' | 'OUTSIDE'>('JABODETABEK');
+  const [hideComm, setHideComm] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage.getItem(HIDE_COMM_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   // ── Step 5: Order & Payment ──
   const [submitting, setSubmitting] = useState(false);
@@ -386,6 +382,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [orderError, setOrderError] = useState('');
   const orderStarted = useRef(false);
   const [payLoading, setPayLoading] = useState(false);
+  const [waPayLoading, setWaPayLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState('');
   const [payError, setPayError] = useState('');
 
@@ -557,6 +554,28 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     });
     const entry = PLATE_CODES.find(p => p.code === code);
     if (entry) setProvince(p => p || entry.province);
+  }, []);
+
+  /** Di Langkah 1, memilih kode plat langsung menyinkronkan Provinsi & Zona OJK. */
+  const handleStep1PlateCodeChange = useCallback((code: string) => {
+    setVehicleDetails(prev => {
+      const combined = [code, prev.plateNum, prev.plateSuffix].filter(Boolean).join(' ');
+      return { ...prev, plateCode: code, plate: combined };
+    });
+    const entry = PLATE_CODES.find(p => p.code === code);
+    if (entry) setProvince(entry.province);
+  }, []);
+
+  const toggleHideComm = useCallback(() => {
+    setHideComm(prev => {
+      const next = !prev;
+      try {
+        window.sessionStorage.setItem(HIDE_COMM_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // private mode / restricted storage
+      }
+      return next;
+    });
   }, []);
 
   const handlePhotoUpload = useCallback(async (file: File, slotId: string, slotLabel: string) => {
@@ -964,14 +983,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   const handleSelectInsurer = useCallback((product: SpInsurerProduct) => {
     setSelectedInsurerProduct(product);
-    if (autoAdvanceTimerRef.current !== null) {
-      window.clearTimeout(autoAdvanceTimerRef.current);
-    }
-    autoAdvanceTimerRef.current = window.setTimeout(() => {
-      autoAdvanceTimerRef.current = null;
-      setStep(3);
-    }, reduceMotion ? 0 : 160);
-  }, [reduceMotion]);
+    const commCap = Math.min(0.25, product.base_commission_rate ?? 0);
+    const prodCap = Math.max(0, Math.min(product.max_discount_rate ?? 0, commCap));
+    setDiscountRate(prev => Math.max(0, Math.min(prev, prodCap)));
+  }, []);
 
   const handleSelectCrmClient = useCallback((client: SpClient) => {
     setSelectedClient(client);
@@ -1022,13 +1037,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       }
     };
 
-    const activeAddonSummary = [
-      addons.flood && 'Banjir',
-      addons.earthquake && 'Gempa',
-      addons.riot && 'SRCC',
-      addons.paDriver && 'PA Supir',
+    const activeSecondaryAddons = [
+      addons.paDriver && 'PA Pengemudi',
       addons.tplLimit > 0 && `TPL ${addons.tplLimit / 1_000_000}jt`,
-      addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats}k`,
+      addons.paPassengerSeats > 0 && `PA ${addons.paPassengerSeats} kursi`,
     ].filter(Boolean).join(', ');
 
     const coverageLabel = coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO';
@@ -1039,11 +1051,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       !province && 'provinsi',
       !(sumInsured > 0) && 'nilai pertanggungan',
     ].filter(Boolean) as string[];
+    const marketRangeMin = autoValue && autoValue > 0 ? Math.round(autoValue * 0.95) : 0;
+    const marketRangeMax = autoValue && autoValue > 0 ? Math.round(autoValue * 1.05) : 0;
 
     return (
-      <div className="space-y-6">
-        {/* Jenis kendaraan + pindai STNK: cara tercepat mengisi semua data */}
-        <div className="space-y-3">
+      <div className="space-y-4">
+        {/* Jenis kendaraan + pindai STNK ringkas di atas lipatan */}
+        <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-1.5 shadow-xs">
             {([
               { type: 'CAR' as VehicleType, label: 'Mobil (Roda 4)', icon: Car },
@@ -1059,7 +1073,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   onClick={() => handleSwitchVehicleType(type)}
                   className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl py-2.5 px-3 text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 shadow-sm'
+                      ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 shadow-xs'
                       : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
                   }`}
                 >
@@ -1073,8 +1087,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           {showStnkCard ? (
             <StepInfoDrawer
               title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai STNK untuk isi otomatis'}
-              summary="Opsional. Merek, tahun, plat, rangka dan mesin terisi sendiri."
-              defaultOpen={!stnkPrefilled && !vehicleDetails.make}
+              summary="Opsional — merek, tahun, plat, rangka & mesin terisi otomatis"
+              defaultOpen={false}
             >
               <div className="pt-1 space-y-2">
                 <StnkCaptureCard
@@ -1107,11 +1121,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
         </div>
 
-        {/* 1. Kendaraan */}
+        {/* 1. Kendaraan, Wilayah & Nilai Pertanggungan */}
         <div ref={stnkFieldsRef} className="scroll-mt-4">
           <SectionCard>
-            <SectionHeading index={1} title="Kendaraan" hint="Menentukan nilai pasar dan tarif." />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+            <SectionHeading index={1} title="Kendaraan & wilayah" hint="Menentukan kategori OJK, zona tarif, dan nilai pasar." />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
               <div>
                 <Label>Merek</Label>
                 <SearchableSelect
@@ -1175,82 +1189,89 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 </div>
               )}
             </div>
+
             {autoValue && autoValue > 0 ? (
-              <p className="mt-3 flex items-center justify-between rounded-xl bg-neutral-50 px-3 py-2 text-[13px] leading-[18px] font-medium text-neutral-600 dark:bg-white/5 dark:text-neutral-300">
-                <span>Nilai pasar</span>
-                <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
-              </p>
+              <div className="mt-3 rounded-xl bg-neutral-50 border border-neutral-200/70 px-3 py-2 text-xs dark:bg-white/5 dark:border-white/10">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-neutral-600 dark:text-neutral-300">Referensi nilai pasar</span>
+                  <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums">
+                  Rentang wajar ±5%: {formatIDR(marketRangeMin)} – {formatIDR(marketRangeMax)}
+                </p>
+              </div>
             ) : null}
+
+            <div className="mt-4 pt-4 border-t border-neutral-100 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <Label inline>Kode plat / provinsi</Label>
+                  {province && <ZoneBadge zone={zone} />}
+                </div>
+                <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-2">
+                  <div className="min-w-0">
+                    <SearchableSelect
+                      value={vehicleDetails.plateCode}
+                      options={PLATE_CODES.map(p => p.code)}
+                      onChange={handleStep1PlateCodeChange}
+                      placeholder="Plat"
+                    />
+                  </div>
+                  <select
+                    value={province}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setProvince(e.target.value)}
+                    aria-label="Provinsi registrasi"
+                    className={inputCls}
+                  >
+                    <option value="">Pilih provinsi...</option>
+                    {PROVINCES.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <Label inline>Uang pertanggungan</Label>
+                  {vehicleType === 'CAR' && vehicleDetails.make && vehicleDetails.model && (() => {
+                    const dbVal = getMarketValue(vehicleDetails.make, vehicleDetails.model);
+                    return dbVal && dbVal !== sumInsured ? (
+                      <button
+                        type="button"
+                        onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
+                        className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline"
+                      >
+                        Pakai nilai pasar
+                      </button>
+                    ) : null;
+                  })()}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm font-medium">Rp</span>
+                  <input
+                    type="text"
+                    value={sumInsuredDisplay}
+                    onChange={handleSumInsuredChange}
+                    className={`${inputCls} pl-10 tabular-nums`}
+                    placeholder="0"
+                    inputMode="numeric"
+                    aria-label="Uang pertanggungan dalam rupiah"
+                  />
+                </div>
+                {vehicleType === 'CAR' && sumInsured > 0 && (
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mt-1.5">
+                    Kategori OJK {getVehicleCategory(sumInsured)} · {['','sampai 125 jt','125 sampai 200 jt','200 sampai 400 jt','400 sampai 800 jt','di atas 800 jt'][getVehicleCategory(sumInsured)]}
+                  </p>
+                )}
+              </div>
+            </div>
           </SectionCard>
         </div>
 
-        {isCar && (
-          <SectionCard>
-            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} />
-          </SectionCard>
-        )}
-
-        {/* 2. Wilayah & nilai pertanggungan */}
+        {/* 2. Jaminan + perluasan OJK */}
         <SectionCard>
-          <SectionHeading index={2} title="Wilayah dan nilai" hint="Provinsi menentukan zona tarif OJK." />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <Label inline>Provinsi registrasi</Label>
-                {province && <ZoneBadge zone={zone} />}
-              </div>
-              <select
-                value={province}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setProvince(e.target.value)}
-                className={inputCls}
-              >
-                <option value="">Pilih provinsi...</option>
-                {PROVINCES.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <Label inline>Uang pertanggungan</Label>
-                {vehicleType === 'CAR' && vehicleDetails.make && vehicleDetails.model && (() => {
-                  const dbVal = getMarketValue(vehicleDetails.make, vehicleDetails.model);
-                  return dbVal && dbVal !== sumInsured ? (
-                    <button
-                      type="button"
-                      onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
-                      className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline"
-                    >
-                      Pakai nilai pasar
-                    </button>
-                  ) : null;
-                })()}
-              </div>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm font-medium">Rp</span>
-                <input
-                  type="text"
-                  value={sumInsuredDisplay}
-                  onChange={handleSumInsuredChange}
-                  className={`${inputCls} pl-10 tabular-nums`}
-                  placeholder="0"
-                  inputMode="numeric"
-                  aria-label="Uang pertanggungan dalam rupiah"
-                />
-              </div>
-              {vehicleType === 'CAR' && sumInsured > 0 && (
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mt-1.5">
-                  Kategori OJK {getVehicleCategory(sumInsured)} · {['','sampai 125 jt','125 sampai 200 jt','200 sampai 400 jt','400 sampai 800 jt','di atas 800 jt'][getVehicleCategory(sumInsured)]}
-                </p>
-              )}
-            </div>
-          </div>
-        </SectionCard>
-
-        {/* 3. Jaminan + perluasan */}
-        <SectionCard>
-          <SectionHeading index={3} title="Jaminan" />
+          <SectionHeading index={2} title="Jaminan & perluasan" hint="Pilih jaminan utama dan perluasan risiko sesuai kebutuhan." />
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Jenis jaminan">
             {(['COMPREHENSIVE', 'TLO'] as CoverageType[]).map((ct) => {
               const active = coverageType === ct;
@@ -1265,7 +1286,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   className={`rounded-2xl border-2 px-3.5 py-3 text-left transition-colors ${
                     active
                       ? 'border-brand-600 bg-brand-50 dark:bg-brand-500/15'
-                      : 'border-neutral-200 dark:border-white/10 hover:border-brand-300'
+                      : 'border-neutral-200 dark:border-white/10 hover:border-brand-400'
                   }`}
                 >
                   <p className={`text-[15px] leading-[22px] font-semibold ${active ? 'text-brand-800 dark:text-brand-200' : 'text-neutral-800 dark:text-neutral-100'}`}>
@@ -1280,39 +1301,58 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           {coverageType === 'COMPREHENSIVE' && (
-            <div className="mt-4">
+            <div className="mt-4 space-y-3">
+              <div>
+                <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-2">
+                  Perluasan populer (opsional)
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    ['flood', 'Banjir', '+0,15%'],
+                    ['earthquake', 'Gempa', '+0,12%'],
+                    ['riot', 'Huru-Hara', '+0,07%'],
+                  ] as const).map(([key, label, hint]) => {
+                    const active = addons[key];
+                    return (
+                      <motion.button
+                        key={key}
+                        type="button"
+                        aria-pressed={active}
+                        whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                        onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
+                        className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                          active
+                            ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
+                            : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <p className="text-xs font-semibold leading-tight">{label}</p>
+                        <p className={`text-[11px] font-medium mt-0.5 tabular-nums ${active ? 'text-white/80 dark:text-neutral-900/75' : 'text-neutral-500 dark:text-neutral-400'}`}>{hint}</p>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <StepInfoDrawer
-                title="Perluasan jaminan (opsional)"
-                summary={activeAddonSummary || 'Banjir, gempa, huru-hara, TPL dan PA'}
+                title="TPL pihak ketiga & PA penumpang (opsional)"
+                summary={activeSecondaryAddons || 'TPL hingga Rp 100jt, PA pengemudi & penumpang'}
               >
-                <div className="space-y-4 pt-1">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {([
-                      ['flood', 'Banjir', '+0,15%'],
-                      ['earthquake', 'Gempa/Tsunami', '+0,12%'],
-                      ['riot', 'Huru-Hara (SRCC)', '+0,07%'],
-                      ['paDriver', 'PA Pengemudi', 'Rp 50rb'],
-                    ] as const).map(([key, label, hint]) => {
-                      const active = addons[key];
-                      return (
-                        <motion.button
-                          key={key}
-                          type="button"
-                          aria-pressed={active}
-                          whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                          onClick={() => setAddons((p) => ({ ...p, [key]: !p[key] }))}
-                          className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                            active
-                              ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
-                              : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
-                          }`}
-                        >
-                          <p className="text-[13px] font-semibold leading-tight">{label}</p>
-                          <p className={`text-xs font-medium mt-1 ${active ? 'text-white/80' : 'text-neutral-500'}`}>{hint}</p>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
+                <div className="space-y-3 pt-1">
+                  <motion.button
+                    type="button"
+                    aria-pressed={addons.paDriver}
+                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                    onClick={() => setAddons((p) => ({ ...p, paDriver: !p.paDriver }))}
+                    className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                      addons.paDriver
+                        ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-neutral-950'
+                        : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 text-neutral-700 dark:text-neutral-200'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">Kecelakaan Diri Pengemudi (PA Driver)</span>
+                    <span className={`text-xs font-semibold tabular-nums ${addons.paDriver ? 'text-white/90 dark:text-neutral-900' : 'text-neutral-500'}`}>Rp 50rb</span>
+                  </motion.button>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Label>TPL (pihak ketiga)</Label>
@@ -1351,36 +1391,38 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
         </SectionCard>
 
-        {/* Hasil: estimasi premi, fungsi utama layar ini */}
+        {/* 3. Profil risiko underwriting — ringkas 1-baris tapi seluruh atribut OJK tetap aktif & dapat diubah */}
+        {isCar && (
+          <SectionCard>
+            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible />
+          </SectionCard>
+        )}
+
+        {/* Transparansi tarif OJK ringkas (angka utama selalu terlihat di bilah bawah) */}
         <section
           aria-live="polite"
           aria-label="Estimasi premi"
-          className="rounded-[28px] border border-brand-200/80 bg-white p-5 shadow-lg dark:border-brand-500/25 dark:bg-white/[0.05]"
+          className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3.5 dark:border-brand-500/25 dark:bg-brand-500/10"
         >
-          <p className="text-2xs font-semibold tracking-[0.02em] text-neutral-500 dark:text-neutral-400">
-            Estimasi premi per tahun
-          </p>
           {liveBreakdown ? (
-            <>
-              <p className="mt-1 text-[36px] leading-10 font-bold tracking-[-0.03em] tabular-nums text-neutral-900 dark:text-white">
-                {formatIDR(liveBreakdown.total)}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-brand-800 dark:text-brand-200">
+                  Tarif referensi OJK · {coverageLabel}
+                </p>
+                <p className="text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
+                  {formatIDR(liveBreakdown.total)}
+                  <span className="text-2xs font-medium text-neutral-500 dark:text-neutral-400"> / thn</span>
+                </p>
+              </div>
+              <p className="text-xs text-neutral-600 dark:text-neutral-300 tabular-nums">
+                Rate {ratePct} · Zona {zone}{vehicleType === 'CAR' ? ` · Kategori ${getVehicleCategory(sumInsured)}` : ''} · termasuk biaya polis & materai. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
               </p>
-              <p className="mt-2 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                {coverageLabel} · tarif OJK {ratePct} · Zona {zone}
-              </p>
-              <p className="mt-3 border-t border-neutral-100 pt-3 text-xs leading-4 font-medium text-neutral-500 dark:border-white/10 dark:text-neutral-400">
-                Sudah termasuk biaya polis dan materai. Harga akhir mengikuti asuransi yang Anda pilih berikutnya.
-              </p>
-            </>
+            </div>
           ) : (
-            <>
-              <p className="mt-1 text-[36px] leading-10 font-bold tracking-[-0.03em] tabular-nums text-neutral-300 dark:text-neutral-600">
-                Rp –
-              </p>
-              <p className="mt-2 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                Lengkapi {missingForQuote.join(', ') || 'data kendaraan'} untuk melihat premi.
-              </p>
-            </>
+            <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              Lengkapi <strong className="font-semibold text-neutral-900 dark:text-white">{missingForQuote.join(', ') || 'data kendaraan'}</strong> untuk menghitung premi tarif OJK.
+            </p>
           )}
         </section>
       </div>
@@ -1391,10 +1433,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const renderStep2 = () => (
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Pilih asuransi yang memenuhi syarat untuk lanjut ke survei foto.
+        <p className="text-xs text-neutral-600 dark:text-neutral-300">
+          Tap asuransi untuk membandingkan premi, komisi & risiko sendiri, lalu klik <strong>Lanjut ke Foto</strong>.
         </p>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-semibold text-brand-700 dark:text-brand-300 shrink-0">
           <ShieldCheck size={12} /> Cek syarat otomatis
         </span>
       </div>
@@ -1411,17 +1453,18 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     </SectionCard>
   );
 
-  // Step 3: Foto & Survei AI (Guidelines collapsed into StepInfoDrawer + Shimmer AI Loader)
+  // Step 3: STNK & Foto Kendaraan (Identitas ringkas bila lengkap + Foto mobile-first + AI scoring)
   const renderStep3 = () => {
     const plateEntry = PLATE_CODES.find(p => p.code === vehicleDetails.plateCode);
     const plateZone = plateEntry ? getZone(plateEntry.province) : null;
     const plateZoneMismatch = plateZone !== null && Boolean(province) && plateZone !== zone;
+    const showCompactIdentity = identityComplete && !identityEditing && !showIdentityScan && !stnkIdentityNote && !plateZoneMismatch;
 
     return (
       <div className="space-y-4">
         {selectedEvaluation && (nonSurvey || uwRefer) && (
-          <div className={`rounded-[20px] border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
-            <p className={`flex items-center gap-1.5 text-xs font-bold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
+          <div className={`rounded-2xl border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
+            <p className={`flex items-center gap-1.5 text-xs font-semibold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
               <Info className="w-4 h-4 shrink-0" />
               {nonSurvey ? 'Mobil baru: survei foto boleh dilewati' : 'Order ini akan direview underwriter'}
             </p>
@@ -1432,124 +1475,163 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </p>
           </div>
         )}
-        {/* Identitas kendaraan: data administrasi, diisi setelah agen melihat harga dan memilih asuransi */}
+
+        {/* Identitas kendaraan: tampil ringkas bila sudah lengkap agar 5 slot foto langsung terlihat di atas lipatan */}
         <SectionCard>
-          <div className="flex items-start justify-between gap-3">
-            <SectionHeading
-              title="Identitas kendaraan"
-              hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
-            />
-            <button
-              type="button"
-              onClick={() => setShowIdentityScan(v => !v)}
-              aria-expanded={showIdentityScan}
-              className="shrink-0 whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
-            >
-              {showIdentityScan ? 'Tutup' : 'Pindai STNK'}
-            </button>
-          </div>
-
-          {showIdentityScan && (
-            <div className="mb-4 space-y-2">
-              <StnkCaptureCard
-                onPick={(file: File) => handleStnkScan(file, 'identity')}
-                scanning={stnkScanning}
-              />
-              <StnkOcrNotice result={stnkOcrResult} />
-            </div>
-          )}
-
-          {stnkIdentityNote && (
-            <p role="status" className="mb-4 flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] leading-[18px] font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-              <AlertTriangle size={16} strokeWidth={1.75} className="mt-px shrink-0" />
-              {stnkIdentityNote}
-            </p>
-          )}
-
-          <div className="space-y-4">
-            <div>
-              <Label>Nomor polisi</Label>
-              {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
-              <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
-                <div className="min-w-0">
-                  <SearchableSelect
-                    value={vehicleDetails.plateCode}
-                    options={PLATE_CODES.map(p => p.code)}
-                    onChange={handlePlateCodeChange}
-                    placeholder="Kode"
-                  />
+          {showCompactIdentity ? (
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300">
+                  <CheckCircle size={14} className="shrink-0" />
+                  <span>Identitas STNK lengkap</span>
                 </div>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={vehicleDetails.plateNum}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
-                  }
-                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
-                  placeholder="1234"
-                  aria-label="Nomor plat"
-                />
-                <input
-                  type="text"
-                  maxLength={3}
-                  value={vehicleDetails.plateSuffix}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
-                  }
-                  className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
-                  placeholder="XYZ"
-                  aria-label="Huruf akhir plat"
-                />
+                <p className="text-sm font-bold text-neutral-900 dark:text-white font-mono">
+                  {vehicleDetails.plate}
+                  <span className="font-sora font-medium text-neutral-500 dark:text-neutral-400"> · {vehicleDetails.color}</span>
+                </p>
+                <p className="text-2xs text-neutral-500 dark:text-neutral-400 font-mono truncate">
+                  Rangka: {vehicleDetails.chassis} · Mesin: {vehicleDetails.engine}
+                </p>
               </div>
-              {plateZoneMismatch && (
-                <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                  Plat {vehicleDetails.plateCode} termasuk Zona {plateZone}, sedangkan premi dihitung dengan Zona {zone}. Periksa provinsi di langkah 1.
+              <button
+                type="button"
+                onClick={() => setIdentityEditing(true)}
+                className="shrink-0 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:border-brand-400 transition-colors"
+              >
+                Ubah
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <SectionHeading
+                  title="Identitas kendaraan"
+                  hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
+                />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {identityComplete && identityEditing && (
+                    <button
+                      type="button"
+                      onClick={() => setIdentityEditing(false)}
+                      className="whitespace-nowrap rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200"
+                    >
+                      Selesai
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowIdentityScan(v => !v)}
+                    aria-expanded={showIdentityScan}
+                    className="whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
+                  >
+                    {showIdentityScan ? 'Tutup' : 'Pindai STNK'}
+                  </button>
+                </div>
+              </div>
+
+              {showIdentityScan && (
+                <div className="mb-4 space-y-2">
+                  <StnkCaptureCard
+                    onPick={(file: File) => handleStnkScan(file, 'identity')}
+                    scanning={stnkScanning}
+                  />
+                  <StnkOcrNotice result={stnkOcrResult} />
+                </div>
+              )}
+
+              {stnkIdentityNote && (
+                <p role="status" className="mb-4 flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] leading-[18px] font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                  <AlertTriangle size={16} strokeWidth={1.75} className="mt-px shrink-0" />
+                  {stnkIdentityNote}
                 </p>
               )}
-            </div>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-              {/* Nomor rangka 17 karakter: satu baris penuh agar terbaca utuh di ponsel. */}
-              <div className="col-span-2">
-                <Label>Nomor rangka</Label>
-                <input
-                  type="text"
-                  value={vehicleDetails.chassis}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('chassis', e.target.value.toUpperCase())
-                  }
-                  className={`${inputCls} font-mono`}
-                  placeholder="MHF..."
-                />
+
+              <div className="space-y-4">
+                <div>
+                  <Label>Nomor polisi</Label>
+                  {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
+                  <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
+                    <div className="min-w-0">
+                      <SearchableSelect
+                        value={vehicleDetails.plateCode}
+                        options={PLATE_CODES.map(p => p.code)}
+                        onChange={handlePlateCodeChange}
+                        placeholder="Kode"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={vehicleDetails.plateNum}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
+                      }
+                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      placeholder="1234"
+                      aria-label="Nomor plat"
+                    />
+                    <input
+                      type="text"
+                      maxLength={3}
+                      value={vehicleDetails.plateSuffix}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
+                      }
+                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      placeholder="XYZ"
+                      aria-label="Huruf akhir plat"
+                    />
+                  </div>
+                  {plateZoneMismatch && (
+                    <p className="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      Plat {vehicleDetails.plateCode} termasuk Zona {plateZone}, sedangkan premi dihitung dengan Zona {zone}. Periksa provinsi di langkah 1.
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                  {/* Nomor rangka 17 karakter: satu baris penuh agar terbaca utuh di ponsel. */}
+                  <div className="col-span-2">
+                    <Label>Nomor rangka</Label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.chassis}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        handleVehicleDetailChange('chassis', e.target.value.toUpperCase())
+                      }
+                      className={`${inputCls} font-mono`}
+                      placeholder="MHF..."
+                    />
+                  </div>
+                  <div>
+                    <Label>Nomor mesin</Label>
+                    <input
+                      type="text"
+                      data-field="engine"
+                      value={vehicleDetails.engine}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        handleVehicleDetailChange('engine', e.target.value.toUpperCase())
+                      }
+                      className={`${inputCls} font-mono`}
+                      placeholder="..."
+                    />
+                  </div>
+                  <div>
+                    <Label>Warna</Label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.color}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        handleVehicleDetailChange('color', e.target.value)
+                      }
+                      className={inputCls}
+                      placeholder="Hitam, Putih, dll"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <Label>Nomor mesin</Label>
-                <input
-                  type="text"
-                  data-field="engine"
-                  value={vehicleDetails.engine}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('engine', e.target.value.toUpperCase())
-                  }
-                  className={`${inputCls} font-mono`}
-                  placeholder="..."
-                />
-              </div>
-              <div>
-                <Label>Warna</Label>
-                <input
-                  type="text"
-                  value={vehicleDetails.color}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    handleVehicleDetailChange('color', e.target.value)
-                  }
-                  className={inputCls}
-                  placeholder="Hitam, Putih, dll"
-                />
-              </div>
-            </div>
-          </div>
+            </>
+          )}
         </SectionCard>
 
         <StepInfoDrawer
@@ -1558,8 +1640,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         >
           <ul className="flex flex-col gap-1.5 pt-1">
             {PHOTO_GUIDELINES.map((g, i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                <CheckCircle className="w-3.5 h-3.5 text-brand-500 flex-shrink-0 mt-0.5" />
+              <li key={i} className="flex items-start gap-2 text-xs text-neutral-600 dark:text-neutral-300">
+                <CheckCircle className="w-3.5 h-3.5 text-brand-600 flex-shrink-0 mt-0.5" />
                 {g}
               </li>
             ))}
@@ -1567,13 +1649,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         </StepInfoDrawer>
 
         <SectionCard>
-          <div className="flex items-center justify-between mb-2.5">
-            <p className="text-2xs font-black text-slate-500">Foto Kendaraan</p>
-            <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-green-50 text-green-600 dark:bg-green-500/10 dark:text-green-400' : 'bg-slate-100 text-slate-500'}`}>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sudut)</p>
+            <span className={`text-2xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-emerald-50 text-brand-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
               {photoCount}/5 foto
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="mb-3 h-1.5 w-full rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-brand-600 transition-[width] duration-200"
+              style={{ width: `${Math.min(100, (photoCount / PHOTO_SLOTS.length) * 100)}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {PHOTO_SLOTS.map((slot) => {
               const preview = photoPreviews[slot.id];
               const validation = photoValidation[slot.id];
@@ -1584,51 +1672,54 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               return (
                 <div
                   key={slot.id}
-                  className={`group relative rounded-xl border-2 border-dashed transition-all overflow-hidden aspect-[4/3] ${
+                  className={`group relative rounded-xl border-2 border-dashed transition-[border-color,background-color] overflow-hidden aspect-[4/3] ${
                     preview
                       ? isInvalid
                         ? 'border-rose-400 border-solid'
-                        : 'border-brand-400 border-solid bg-brand-500/5'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] hover:border-brand-300'
+                        : 'border-brand-500 border-solid bg-brand-500/5'
+                      : 'border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.02] hover:border-brand-400'
                   }`}
                 >
                   {preview ? (
                     <>
                       <img loading="lazy" src={preview} className="absolute inset-0 w-full h-full object-cover" alt={slot.label} />
                       {(isLoading || isInvalid) && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-10">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-10 px-2">
                           {isLoading && <Loader2 className="w-5 h-5 text-white animate-spin" />}
                           {isInvalid && (
-                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-500/90 rounded-xl">
+                            <div className="flex flex-col items-center gap-1 px-2 py-1 bg-rose-600/95 rounded-xl">
                               <AlertTriangle className="w-3.5 h-3.5 text-white" />
-                              <span className="text-2xs font-black text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
+                              <span className="text-2xs font-semibold text-white text-center leading-tight">{validation.msg || 'Foto tidak sesuai'}</span>
                             </div>
                           )}
                         </div>
                       )}
                       {isValid && (
-                        <div className="absolute top-1.5 right-1.5 bg-green-600 rounded-full p-0.5 z-10">
-                          <CheckCircle className="w-3 h-3 text-white" />
+                        <div className="absolute top-1.5 left-1.5 bg-brand-700 rounded-full p-0.5 z-10 shadow-xs" aria-label={`Foto ${slot.label} valid`}>
+                          <CheckCircle className="w-3.5 h-3.5 text-white" />
                         </div>
                       )}
+                      {/* Mobile-first always-visible remove button (no hover-only trap on touchscreens) */}
                       <button
                         type="button"
+                        aria-label={`Hapus foto ${slot.label}`}
                         onClick={() => {
                           setPhotoFiles(prev => { const n = { ...prev }; delete n[slot.id]; return n; });
                           setPhotoPreviews(prev => { const n = { ...prev }; delete n[slot.id]; return n; });
                           setPhotoValidation(prev => { const n = { ...prev }; delete n[slot.id]; return n; });
                           setAiResult(null);
                         }}
-                        className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center text-white z-20"
+                        className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-black/85 active:scale-95 text-white flex items-center justify-center z-20 transition-transform"
                       >
-                        <XCircle className="w-5 h-5" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
-                      <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/60 text-white rounded-full text-2xs font-black z-10">{slot.label}</div>
+                      <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/65 text-white rounded-full text-[11px] font-semibold z-10">{slot.label}</div>
                     </>
                   ) : (
                     <label className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer p-2 text-center active:scale-95 transition-transform">
-                      <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
-                      <span className="text-[11px] font-black text-slate-600 dark:text-slate-300 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
+                      <Camera className="w-4 h-4 text-neutral-400 group-hover:text-brand-600 transition-colors" />
+                      <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-200 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
+                      <span className="text-[11px] text-neutral-400 dark:text-neutral-500">Ambil / pilih</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -1651,8 +1742,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               {aiScoring ? (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-center gap-2 text-brand-700 dark:text-brand-300">
-                    <Sparkles className="w-4 h-4 animate-pulse" />
-                    <p className="text-xs font-bold">Pathy AI sedang memeriksa kondisi bodi & keaslian foto…</p>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <p className="text-xs font-semibold">Pathy AI sedang memeriksa kondisi bodi & keaslian foto…</p>
                   </div>
                   <FlowCardSkeleton count={1} columns={1} />
                 </div>
@@ -1672,8 +1763,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           )}
           {photoCount < 3 && (
-            <p className="mt-2.5 text-center text-2xs text-slate-400">
-              Unggah kelima foto. Pathy menilai otomatis begitu semua foto dan identitas kendaraan lengkap.
+            <p className="mt-2.5 text-center text-xs text-neutral-500 dark:text-neutral-400">
+              Unggah kelima foto. Pathy menilai otomatis begitu 5 foto dan identitas STNK lengkap.
             </p>
           )}
         </SectionCard>
@@ -1701,7 +1792,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
             {(aiNeedsReview || aiFailed) && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 p-3 flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-xs">
                   <AlertTriangle className="w-4 h-4" />
                   {aiFailed ? 'Penilaian foto belum berhasil' : 'Sebagian foto belum terbaca'}
                 </div>
@@ -1729,7 +1820,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     );
   };
 
-  // Step 4: Nasabah (Unified Input, No Old/New Split) + Ringkasan & Pengiriman
+  // Step 4: Nasabah (Unified Input, No Old/New Split) + Diskon Agen + Rekap & Pengiriman
   const renderStep4 = () => {
     const breakdown = pricedBreakdown();
     const { code, name } = productInfo(vehicleType, coverageType);
@@ -1737,10 +1828,33 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
     const priced = agentPricing(breakdown);
     const maxDisc = priced.maxDiscount;
+    const maxDiscPct = Math.round(maxDisc * 1000) / 10;
+    const currentDiscPct = Math.round(priced.discountRateApplied * 1000) / 10;
     const discountAmt = priced.discountAmount;
     const commAmt = Math.round(priced.premiumBase * priced.effectiveCommRate);
     const coins = Math.floor(priced.premiumBase * tierCoinRate / 1000);
     const grandTotal = priced.payable;
+    const quickDiscountPcts = Array.from(
+      new Set([0, 5, 10, 15, maxDiscPct].filter(p => p >= 0 && p <= maxDiscPct)),
+    ).sort((a, b) => a - b);
+
+    const handleSetDiscountPct = (rawPct: number) => {
+      if (!Number.isFinite(rawPct)) {
+        setDiscountRate(0);
+        return;
+      }
+      const clampedPct = Math.max(0, Math.min(maxDiscPct, rawPct));
+      setDiscountRate(clampedPct / 100);
+    };
+
+    const surveyStatusLabel = nonSurveySkip
+      ? 'Bebas survei (Mobil baru + BSTK · dicek admin)'
+      : aiResult?.success && typeof aiResult.score === 'number'
+        ? `Survei AI skor ${Math.round(aiResult.score)}/100${needsManualReview ? ' · Review manual' : ' · Lulus'}`
+        : needsManualReview
+          ? 'Review manual admin'
+          : 'Foto terverifikasi';
+
     const premiumLines = buildPremiumLines({
       sumInsured,
       coverage: coverageType,
@@ -1777,7 +1891,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   setSelectedClient(null);
                   setCustomerInput({ name: '', phone: '', ktp: '' });
                 }}
-                className="text-[11px] font-bold text-brand-700 dark:text-brand-300 hover:underline"
+                className="text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:underline"
               >
                 Klien CRM terpilih · Ganti
               </button>
@@ -1787,7 +1901,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           {/* Instant 1-Tap CRM Quick-Fill Pills (shown automatically when CRM has matching clients) */}
           {suggestedClients.length > 0 && !selectedClient && (
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold text-slate-400">
+              <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
                 Isi cepat dari kontak CRM Anda (atau ketik langsung di bawah):
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1797,13 +1911,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                     type="button"
                     whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                     onClick={() => handleSelectCrmClient(c)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/15 px-2.5 py-1 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 transition-colors"
                   >
-                    <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-2xs font-black">
+                    <span className="w-4 h-4 rounded-full bg-neutral-200/80 text-neutral-900 dark:bg-white/10 dark:text-white flex items-center justify-center text-2xs font-bold">
                       {c.name.charAt(0).toUpperCase()}
                     </span>
                     <span className="truncate max-w-[130px]">{c.name}</span>
-                    {c.phone && <span className="text-slate-400 font-medium hidden sm:inline">· {c.phone}</span>}
+                    {c.phone && <span className="text-neutral-400 font-medium hidden sm:inline">· {c.phone}</span>}
                   </motion.button>
                 ))}
               </div>
@@ -1845,16 +1959,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 type="text"
                 value={customerInput.ktp}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setCustomerInput((p) => ({ ...p, ktp: e.target.value }))
+                  setCustomerInput((p) => ({ ...p, ktp: e.target.value.replace(/\D/g, '') }))
                 }
                 className={inputCls}
                 placeholder="16 digit NIK"
                 maxLength={16}
+                inputMode="numeric"
               />
             </div>
           </div>
 
-          <p className="text-2xs text-green-600 dark:text-green-400 font-semibold flex items-center gap-1.5">
+          <p className="text-2xs text-brand-700 dark:text-brand-300 font-medium flex items-center gap-1.5">
             <CheckCircle className="w-3.5 h-3.5 shrink-0" />
             {selectedClient
               ? 'Terhubung dengan data CRM Anda — siap terbitkan polis.'
@@ -1862,56 +1977,128 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </p>
         </SectionCard>
 
-        {/* Compact Total + Agent Earnings Hero */}
+        {/* Diskon Nasabah (dibiayai dari komisi agen, diverifikasi otoritatif oleh server) */}
+        {maxDisc > 0 && (
+          <SectionCard className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Percent size={16} className="text-brand-700 dark:text-brand-300 shrink-0" />
+                <h3 className="text-[15px] leading-6 font-semibold text-neutral-900 dark:text-white">
+                  Diskon nasabah (opsional)
+                </h3>
+              </div>
+              <span className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400 tabular-nums">
+                Maks. {maxDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {quickDiscountPcts.map(pct => {
+                const active = Math.abs(currentDiscPct - pct) < 0.05;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSetDiscountPct(pct)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                      active
+                        ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950'
+                        : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-200'
+                    }`}
+                  >
+                    {pct === 0 ? 'Tanpa diskon' : pct === maxDiscPct ? `Maks (${pct}%)` : `${pct}%`}
+                  </button>
+                );
+              })}
+              <div className="ml-auto flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  max={maxDiscPct}
+                  step={0.5}
+                  value={currentDiscPct}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    handleSetDiscountPct(parseFloat(e.target.value))
+                  }
+                  aria-label="Persentase diskon nasabah"
+                  className="w-20 rounded-xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/5 px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                <span className="text-xs font-semibold text-neutral-500">%</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
+              Diskon dipotong langsung dari komisi mitra dan diverifikasi ulang oleh server saat pengajuan.
+            </p>
+          </SectionCard>
+        )}
+
+        {/* Pre-Submit Recap + Total & Agent Earnings */}
         <SectionCard className="space-y-3">
+          {/* Rekap kendaraan & status survei sebelum submit final */}
+          <div className="rounded-xl border border-neutral-200/70 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.02] px-3.5 py-2.5 space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-neutral-900 dark:text-white truncate">
+                {vehicleDetails.make} {vehicleDetails.model} ({vehicleDetails.year})
+              </span>
+              <span className="font-mono text-2xs font-semibold text-neutral-600 dark:text-neutral-300 shrink-0">
+                {vehicleDetails.plate || 'Plat belum diisi'}
+              </span>
+            </div>
+            <p className="text-2xs text-neutral-500 dark:text-neutral-400">
+              {surveyStatusLabel}
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200 font-bold text-2xs px-2.5 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-200 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
               <FileText className="w-3 h-3" /> {code} — {name}
             </span>
             {selectedInsurerProduct && (
-              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold text-2xs px-2.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
                 {selectedInsurerProduct.insurer_name ?? selectedInsurerProduct.insurer_code}
               </span>
             )}
             <ZoneBadge zone={zone} />
           </div>
 
-          <div className="rounded-xl bg-slate-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
+          <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
-              <p className="text-2xs font-bold text-slate-400">
+              <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
                 Total bayar ({todayISO} s/d {oneYearLater})
               </p>
-              <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+              <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
               </p>
               {discountAmt > 0 && (
-                <p className="text-2xs text-brand-700 dark:text-brand-300 font-bold">
-                  Sudah dipotong diskon {(priced.discountRateApplied * 100).toFixed(1)}% ({formatIDR(discountAmt)})
+                <p className="text-2xs text-brand-700 dark:text-brand-300 font-semibold tabular-nums">
+                  Sudah dipotong diskon {currentDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}% (-{formatIDR(discountAmt)})
                 </p>
               )}
             </div>
-            <div className="text-right text-2xs text-slate-400">
-              <p>Tarif OJK <strong className="text-slate-700 dark:text-slate-200">{(breakdown.rate * 100).toFixed(2)}%</strong></p>
+            <div className="text-right text-2xs text-neutral-500 dark:text-neutral-400 tabular-nums">
+              <p>Tarif OJK <strong className="text-neutral-800 dark:text-neutral-200">{(breakdown.rate * 100).toFixed(2)}%</strong></p>
               {cat && <p>Kategori {cat}</p>}
             </div>
           </div>
 
           {breakdown.loadingAmount > 0 && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-bold text-amber-800 dark:text-amber-200">
+              <span className="text-2xs font-semibold text-amber-800 dark:text-amber-200">
                 Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
               </span>
-              <span className="text-xs font-black text-amber-800 dark:text-amber-200 ag-num">+{formatIDR(breakdown.loadingAmount)}</span>
+              <span className="text-xs font-bold text-amber-800 dark:text-amber-200 ag-num tabular-nums">+{formatIDR(breakdown.loadingAmount)}</span>
             </div>
           )}
 
           {selectedEvaluation && selectedEvaluation.findings.length > 0 && (
             <ul className="space-y-1">
               {selectedEvaluation.findings.map(f => (
-                <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-slate-600 dark:text-slate-300">
+                <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-neutral-600 dark:text-neutral-300">
                   {f.severity === 'REFER'
                     ? <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-500" />
-                    : <Info size={12} className="mt-0.5 shrink-0 text-brand-500" />}
+                    : <Info size={12} className="mt-0.5 shrink-0 text-brand-600" />}
                   {f.message}
                 </li>
               ))}
@@ -1925,27 +2112,27 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             >
               <div className="space-y-3 pt-1">
                 {selectedDeductibles.length > 0 && (
-                  <dl className="divide-y divide-slate-100 dark:divide-white/5">
+                  <dl className="divide-y divide-neutral-100 dark:divide-white/5">
                     {selectedDeductibles.map(d => (
                       <div key={d.label} className="flex items-start justify-between gap-3 py-1.5">
-                        <dt className="text-2xs text-slate-600 dark:text-slate-300">{d.label}</dt>
-                        <dd className="text-right text-2xs font-semibold text-slate-800 dark:text-slate-100">{d.value}</dd>
+                        <dt className="text-2xs text-neutral-600 dark:text-neutral-300">{d.label}</dt>
+                        <dd className="text-right text-2xs font-semibold text-neutral-900 dark:text-neutral-100">{d.value}</dd>
                       </div>
                     ))}
                   </dl>
                 )}
                 {selectedClauses.length > 0 && (
                   <div>
-                    <p className="text-2xs font-bold text-slate-500 mb-1">Klausula</p>
-                    <p className="text-2xs leading-relaxed text-slate-600 dark:text-slate-300">{selectedClauses.join(' · ')}</p>
+                    <p className="text-2xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Klausula</p>
+                    <p className="text-2xs leading-relaxed text-neutral-600 dark:text-neutral-300">{selectedClauses.join(' · ')}</p>
                   </div>
                 )}
                 {selectedSubjectivities.length > 0 && (
                   <div>
-                    <p className="text-2xs font-bold text-slate-500 mb-1">Syarat penerimaan</p>
+                    <p className="text-2xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Syarat penerimaan</p>
                     <ul className="space-y-1">
                       {selectedSubjectivities.map(x => (
-                        <li key={x} className="text-2xs leading-snug text-slate-600 dark:text-slate-300">• {x}</li>
+                        <li key={x} className="text-2xs leading-snug text-neutral-600 dark:text-neutral-300">• {x}</li>
                       ))}
                     </ul>
                   </div>
@@ -1974,7 +2161,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">Pengiriman polis</h3>
           <div className="grid grid-cols-3 gap-2">
             {([
-              { id: 'DIGITAL', label: 'Polis Digital', sub: 'GRATIS', icon: Smartphone },
+              { id: 'DIGITAL', label: 'Polis Digital', sub: 'Gratis', icon: Smartphone },
               { id: 'POS_STANDARD', label: 'Pos Reguler', sub: 'Rp 10–15rb', icon: Mail },
               { id: 'POS_OVERNIGHT', label: 'One Night', sub: 'Rp 20–25rb', icon: Package },
             ] as const).map(opt => {
@@ -1986,13 +2173,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   type="button"
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryMethod(opt.id)}
-                  className={`rounded-xl border-2 p-2.5 text-left transition ${
-                    active ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10'
+                  className={`rounded-xl border-2 p-2.5 text-left transition-colors ${
+                    active ? 'border-brand-600 bg-brand-50 dark:bg-brand-500/15' : 'border-neutral-200 dark:border-white/10'
                   }`}
                 >
-                  <Icon size={15} className={active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400'} />
-                  <p className="text-xs font-black text-slate-800 dark:text-white mt-1 leading-tight">{opt.label}</p>
-                  <p className="text-[11px] text-slate-400">{opt.sub}</p>
+                  <Icon size={15} className={active ? 'text-brand-700 dark:text-brand-300' : 'text-neutral-400'} />
+                  <p className="text-xs font-semibold text-neutral-900 dark:text-white mt-1 leading-tight">{opt.label}</p>
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{opt.sub}</p>
                 </motion.button>
               );
             })}
@@ -2006,10 +2193,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   type="button"
                   whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                   onClick={() => setDeliveryRegion(r)}
-                  className={`py-2 rounded-xl border text-2xs font-black transition ${
+                  className={`py-2 rounded-xl border text-xs font-semibold transition-colors ${
                     deliveryRegion === r
-                      ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
-                      : 'border-slate-200 dark:border-white/10 text-slate-400'
+                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
+                      : 'border-neutral-200 dark:border-white/10 text-neutral-500'
                   }`}
                 >
                   {r === 'JABODETABEK' ? 'Jabodetabek' : 'Luar Jabodetabek'}
@@ -2028,7 +2215,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               dan jumlahnya sama dengan Total Premi di atas. */}
           <PremiumLinesList lines={premiumLines} total={grandTotal} />
           {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
-          <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-500">
+          <p className="mt-2 pt-2 border-t border-neutral-100 dark:border-white/10 text-[11px] text-neutral-500 dark:text-neutral-400">
             {maxDisc > 0
               ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
               : 'Produk ini belum bisa diberi diskon.'}
@@ -2038,10 +2225,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     );
   };
 
-  const handlePay = async () => {
-    if (!orderId) return;
-    setPayLoading(true);
-    setPayError('');
+  const buildPaymentShareWaUrl = (urlOverride?: string) => {
+    const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
+    const breakdown = liveBreakdown;
+    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
+    const link = safeAgentUrl(urlOverride ?? invoiceUrl) ?? '';
+    const msg = encodeURIComponent(
+      `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${link}\n\nTerima kasih.`
+    );
+    return cleanPhone ? `https://wa.me/${cleanPhone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+  };
+
+  const ensureInvoiceUrl = async (): Promise<string | null> => {
+    if (!orderId) return null;
+    if (invoiceUrl) return invoiceUrl;
     const clientName = customerInput.name.trim();
     const clientPhone = customerInput.phone.trim();
     const clientEmail = selectedClient?.email ?? undefined;
@@ -2056,34 +2253,45 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       product_name: productName,
       total_premium: agentPricing(breakdown).payable,
     });
-    setPayLoading(false);
     const safeInvoice = safeAgentUrl(result?.invoice_url);
     if (!safeInvoice) {
       setPayError('Gagal membuat invoice pembayaran. Silakan coba lagi.');
-      return;
+      return null;
     }
     setInvoiceUrl(safeInvoice);
-    window.open(safeInvoice, '_blank', 'noopener,noreferrer');
+    return safeInvoice;
   };
 
-  const buildPaymentShareWaUrl = () => {
-    const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
-    const breakdown = liveBreakdown;
-    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
-    const msg = encodeURIComponent(
-      `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${invoiceUrl}\n\nTerima kasih.`
-    );
-    return cleanPhone ? `https://wa.me/${cleanPhone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+  const handlePay = async () => {
+    if (!orderId) return;
+    setPayLoading(true);
+    setPayError('');
+    const safeInvoice = await ensureInvoiceUrl();
+    setPayLoading(false);
+    if (safeInvoice) {
+      window.open(safeInvoice, '_blank', 'noopener,noreferrer');
+    }
   };
 
-  // Step 5: Order Confirmation & Payment (with Shimmer Loader + WA Payment Share)
+  const handlePayAndShareWa = async () => {
+    if (!orderId) return;
+    setWaPayLoading(true);
+    setPayError('');
+    const safeInvoice = await ensureInvoiceUrl();
+    setWaPayLoading(false);
+    if (safeInvoice) {
+      window.open(buildPaymentShareWaUrl(safeInvoice), '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Step 5: Order Confirmation & Payment (with 1-Tap WA Payment Share + Order Status CTA)
   const renderStep5 = () => (
     <div className="flex flex-col items-center gap-4 py-2">
       {submitting && (
         <SectionCard className="w-full space-y-3">
           <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
-            <Sparkles className="w-4 h-4 animate-pulse" />
-            <p className="text-xs font-bold">Mengajukan order & mengarsipkan foto survei…</p>
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <p className="text-xs font-semibold">Mengajukan order & mengarsipkan foto survei…</p>
           </div>
           <FlowCardSkeleton count={2} columns={1} />
         </SectionCard>
@@ -2093,80 +2301,93 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         <SectionCard className="w-full max-w-md text-center space-y-3">
           <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
           <p className="font-bold text-rose-600 dark:text-rose-400">Gagal Mengajukan Order</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{orderError}</p>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">{orderError}</p>
           <SecondaryBtn onClick={onBack}>Kembali ke Beranda</SecondaryBtn>
         </SectionCard>
       )}
 
       {!submitting && orderNumber && (
         <SectionCard className="w-full max-w-md text-center space-y-4">
-          <CheckCircle className="w-14 h-14 text-green-600 dark:text-green-400 mx-auto" />
+          <CheckCircle className="w-14 h-14 text-brand-700 dark:text-emerald-400 mx-auto" />
           <div>
-            <h3 className="text-lg font-black text-slate-800 dark:text-white">Order Berhasil Diajukan!</h3>
-            <p className="text-slate-400 text-xs mt-1">
-              Order Anda sedang direview. Lakukan pembayaran premi untuk melanjutkan proses.
+            <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Order Berhasil Diajukan</h3>
+            <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1">
+              Order tercatat di SurePath & tersinkron ke tim operasional. Lakukan pembayaran premi untuk menerbitkan polis.
             </p>
           </div>
-          <div className="bg-slate-50 dark:bg-white/5 rounded-xl px-5 py-3">
-            <p className="text-2xs text-slate-400">Nomor Order</p>
-            <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{orderNumber}</p>
+          <div className="bg-neutral-50 dark:bg-white/5 border border-neutral-200/70 dark:border-white/10 rounded-xl px-5 py-3">
+            <p className="text-2xs text-neutral-500 dark:text-neutral-400">Nomor Order</p>
+            <p className="text-xl font-bold font-mono text-neutral-900 dark:text-white mt-0.5 tabular-nums">{orderNumber}</p>
           </div>
 
           {needsManualReview ? (
             <div className="p-3.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 rounded-xl space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-xs">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-xs">
                 <AlertTriangle className="w-4 h-4" /> Menunggu Persetujuan
               </div>
-              <p className="text-xs text-amber-700/80 dark:text-amber-300/70 leading-relaxed">
+              <p className="text-xs text-amber-800/85 dark:text-amber-200/80 leading-relaxed">
                 Order diajukan untuk tinjauan manual. Pembayaran dibuka setelah foto dan data kendaraan disetujui admin/penanggung.
               </p>
             </div>
           ) : !invoiceUrl ? (
             <div className="flex flex-col gap-2">
-              <PrimaryBtn onClick={handlePay} disabled={payLoading}>
+              <PrimaryBtn onClick={handlePayAndShareWa} disabled={waPayLoading || payLoading}>
+                {waPayLoading ? (
+                  <><Loader2 className="inline w-4 h-4 mr-1.5 animate-spin" />Menyiapkan Link WA…</>
+                ) : (
+                  <><Send className="inline w-3.5 h-3.5 mr-1.5" />Buat & Kirim Link Bayar via WA</>
+                )}
+              </PrimaryBtn>
+              <SecondaryBtn onClick={handlePay}>
                 {payLoading ? (
-                  <><Loader2 className="inline w-4 h-4 mr-2 animate-spin" />Membuat Invoice…</>
+                  <><Loader2 className="inline w-3.5 h-3.5 mr-1.5 animate-spin" />Membuat Invoice…</>
                 ) : (
                   'Bayar Premi Sekarang'
                 )}
-              </PrimaryBtn>
-              {payError && <p className="text-xs text-rose-500">{payError}</p>}
+              </SecondaryBtn>
+              {payError && <p className="text-xs text-rose-600 dark:text-rose-400">{payError}</p>}
             </div>
           ) : (
-            <div className="p-3.5 bg-white border border-slate-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
-              <CheckCircle className="w-7 h-7 text-green-600 dark:text-green-400 mx-auto" />
-              <p className="text-xs font-bold text-green-600 dark:text-green-400">Invoice Pembayaran Siap</p>
+            <div className="p-3.5 bg-neutral-50 border border-neutral-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
+              <CheckCircle className="w-7 h-7 text-brand-700 dark:text-emerald-400 mx-auto" />
+              <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Invoice Pembayaran Siap</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+                <a
+                  href={buildPaymentShareWaUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-neutral-950 text-xs font-semibold hover:bg-brand-800 dark:hover:bg-brand-300 transition-colors"
+                >
+                  <Send size={13} /> Kirim Link via WA
+                </a>
                 <button
                   type="button"
                   onClick={() => {
                     const safe = safeAgentUrl(invoiceUrl);
                     if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 text-xs font-bold hover:bg-brand-800 dark:hover:bg-brand-300 transition"
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-neutral-200 bg-white text-neutral-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors"
                 >
                   Buka Link Pembayaran
                 </button>
-                <a
-                  href={buildPaymentShareWaUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-bold hover:bg-slate-50 dark:hover:bg-white/10 transition"
-                >
-                  <Send size={13} /> Kirim Link via WA
-                </a>
               </div>
             </div>
           )}
 
-          <SecondaryBtn
-            onClick={() => {
-              onOrderCreated?.(orderNumber);
-              onBack();
-            }}
-          >
-            Kembali ke Beranda
-          </SecondaryBtn>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+            {onOrderCreated && (
+              <button
+                type="button"
+                onClick={() => onOrderCreated(orderNumber)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/70 dark:bg-brand-500/10 px-4 py-2.5 text-xs font-semibold text-brand-800 dark:text-brand-200 hover:bg-brand-100/70 transition-colors"
+              >
+                <ClipboardList size={14} /> Lihat Status Order
+              </button>
+            )}
+            <SecondaryBtn onClick={onBack}>
+              Kembali ke Beranda
+            </SecondaryBtn>
+          </div>
         </SectionCard>
       )}
     </div>
@@ -2179,33 +2400,33 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const stepMeta: Record<number, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean }> = {
     1: {
       title: 'Kendaraan & Hitung Premi',
-      subtitle: 'Isi data yang menentukan harga. Premi langsung terlihat di bawah.',
+      subtitle: 'Isi data yang menentukan tarif OJK. Premi langsung terlihat di bilah bawah.',
       nextLabel: 'Pilih Asuransi',
       canNext: canProceedStep1,
     },
     2: {
       title: 'Pilih Perusahaan Asuransi',
-      subtitle: 'Semua rekanan aktif tampil; syarat underwriting tiap asuransi dicek otomatis.',
+      subtitle: 'Bandingkan premi, komisi & risiko sendiri tiap rekanan; syarat underwriting dicek otomatis.',
       nextLabel: 'Lanjut ke Foto',
       canNext: canProceedStep2,
     },
     3: {
       title: 'STNK & Foto Kendaraan',
       subtitle: nonSurveySkip
-        ? 'Isi identitas sesuai STNK. Mobil baru dengan BSTK: survei foto opsional.'
-        : 'Isi identitas sesuai STNK, lalu unggah 5 sudut kendaraan untuk dinilai Pathy AI.',
+        ? 'Pastikan identitas sesuai STNK. Mobil baru dengan BSTK: survei foto opsional.'
+        : 'Pastikan identitas sesuai STNK, lalu unggah 5 sudut kendaraan untuk dinilai Pathy AI.',
       nextLabel: needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
     4: {
       title: 'Nasabah & Ringkasan',
-      subtitle: 'Ketik data pemegang polis atau pilih kontak CRM — nasabah baru tersimpan otomatis.',
+      subtitle: 'Isi pemegang polis, atur diskon bila perlu, dan cek rekap sebelum pengajuan.',
       nextLabel: 'Ajukan & Lanjut Bayar',
       canNext: canProceedStep4 && identityComplete,
     },
     5: {
       title: 'Konfirmasi & Pembayaran',
-      subtitle: 'Order polis kendaraan siap dibayar atau dibagikan ke nasabah.',
+      subtitle: 'Order polis kendaraan siap dibayar atau dibagikan ke WhatsApp nasabah.',
     },
   };
 
@@ -2236,6 +2457,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     }
   };
 
+  const stickyPricing = liveBreakdown && selectedInsurerProduct ? agentPricing(pricedBreakdown()) : null;
+  const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
+
   return (
     <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-4 pt-3">
       <StepFlowShell
@@ -2254,10 +2478,24 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : liveBreakdown.total)
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
+        livePremiumExtra={
+          stickyCommAmt !== null && step < 5 ? (
+            <button
+              type="button"
+              onClick={toggleHideComm}
+              aria-pressed={hideComm}
+              aria-label={hideComm ? 'Tampilkan estimasi komisi' : 'Sembunyikan estimasi komisi'}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-emerald-100/80 transition-colors tabular-nums"
+            >
+              {hideComm ? <Eye size={11} /> : <EyeOff size={11} />}
+              <span>{hideComm ? 'Komisi ••••' : `Komisi ${formatIDR(stickyCommAmt)}`}</span>
+            </button>
+          ) : undefined
+        }
       >
         {renderCurrentStep()}
       </StepFlowShell>

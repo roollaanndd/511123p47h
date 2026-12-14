@@ -154,7 +154,11 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const [journeyIntent, setJourneyIntent] = useState<AgentJourneyIntent>(
     initialIntent ?? (initialProduct ? 'quote' : 'quote')
   );
-  const [vehicleWizardType, setVehicleWizardType] = useState<'CAR' | 'MOTORCYCLE' | null>(null);
+  const [vehicleWizardType, setVehicleWizardType] = useState<'CAR' | 'MOTORCYCLE' | null>(
+    initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE')
+      ? initialProduct
+      : null,
+  );
   const [activeProduct, setActiveProduct] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>('product');
@@ -363,10 +367,18 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         setQuoteTab('new');
       }
       if (initialProduct) {
-        setProduct(initialProduct);
-        setJourneyIntent('quote');
-        setQuoteMode('penawaran');
-        setStep(initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE' ? 'insurer' : 'inputs');
+        if (initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE')) {
+          setProduct(initialProduct);
+          setJourneyIntent('buy');
+          setQuoteMode('beli');
+          setConvertQuoteToPurchase(false);
+          setVehicleWizardType(initialProduct);
+        } else {
+          setProduct(initialProduct);
+          setJourneyIntent('quote');
+          setQuoteMode('penawaran');
+          setStep(initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE' ? 'insurer' : 'inputs');
+        }
       }
       if (initialClientId) {
         setSelectedClientId(initialClientId);

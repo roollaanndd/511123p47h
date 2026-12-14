@@ -236,8 +236,14 @@ const AgentHome: React.FC<Props> = ({
               key={p.id}
               type="button"
               data-tone={p.tone}
-              onClick={(e) => { triggerAgRipple(e); onNavigate(`quotes:${p.productCode}`); }}
-              aria-label={`${t('Create a quote for', 'Buat penawaran')} ${p.title}`}
+              onClick={(e) => {
+                triggerAgRipple(e);
+                const target = p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE'
+                  ? `quotes:buy:${p.productCode}`
+                  : `quotes:${p.productCode}`;
+                onNavigate(target);
+              }}
+              aria-label={`${p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE' ? t('Buy policy for', 'Beli polis') : t('Create a quote for', 'Buat penawaran')} ${p.title}`}
               className="ag-prod ag-press ag-ripple"
             >
               <AgArt name={p.art} width={76} managedId={p.managedId} className="ag-prod__art" />

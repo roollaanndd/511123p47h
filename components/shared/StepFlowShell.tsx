@@ -78,6 +78,8 @@ export interface StepFlowShellProps {
   livePremiumValue?: string;
   /** Optional small sub-caption below live premium (e.g. selected plan / coverage). */
   livePremiumSub?: string;
+  /** Optional compact inline widget beside live premium (e.g. privacy-toggleable commission pill). */
+  livePremiumExtra?: React.ReactNode;
   /** Hide sticky bottom footer (e.g. on terminal success screens or self-contained steps). */
   hideFooter?: boolean;
   /** Language tag for step counter ("Langkah" vs "Step"). */
@@ -89,7 +91,7 @@ export interface StepFlowShellProps {
 
 const TONE_CLASSES: Record<NonNullable<StepFlowShellProps['intentTone']>, string> = {
   emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60',
-  indigo: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800/60',
+  indigo: 'bg-neutral-100 text-neutral-800 border-neutral-200 dark:bg-white/10 dark:text-neutral-200 dark:border-white/15',
   amber: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/60',
 };
 
@@ -111,6 +113,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   livePremiumLabel,
   livePremiumValue,
   livePremiumSub,
+  livePremiumExtra,
   hideFooter = false,
   lang = 'ID',
   maxWidthClass = 'max-w-2xl',
@@ -134,12 +137,14 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   const stepCounter = lang === 'EN'
     ? `Step ${clampedStep + 1}/${totalSteps}`
     : `Langkah ${clampedStep + 1}/${totalSteps}`;
+  const activeStepName = steps[clampedStep] ?? '';
+  const nextStepName = clampedStep + 1 < totalSteps ? steps[clampedStep + 1] : null;
 
   return (
     <div className="w-full font-sora">
       <div className={`mx-auto w-full ${maxWidthClass} space-y-3.5 ${hideFooter ? 'pb-6' : 'pb-28'}`}>
-        {/* Compact sticky top bar: Back + Intent + Step counter + clickable progress */}
-        <div className="rounded-2xl border border-emerald-950/10 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md px-3.5 py-3 shadow-xs space-y-2.5">
+        {/* Compact top bar: Back + Intent + Step counter + clickable progress */}
+        <div className="rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 px-3.5 py-3 shadow-xs space-y-2.5">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <motion.button
@@ -147,20 +152,20 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion ? undefined : { scale: 0.92 }}
                 onClick={onBack}
                 aria-label={lang === 'EN' ? 'Back' : 'Kembali'}
-                className="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-700 transition-colors shrink-0"
+                className="w-9 h-9 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 flex items-center justify-center text-neutral-700 dark:text-neutral-200 hover:border-emerald-500 hover:text-emerald-700 transition-colors shrink-0"
               >
                 <ChevronLeft size={17} />
               </motion.button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-black uppercase tracking-wider ${TONE_CLASSES[intentTone]}`}>
+                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-2xs font-semibold ${TONE_CLASSES[intentTone]}`}>
                     {intentLabel}
                   </span>
-                  <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-400 tabular-nums">
+                  <span className="text-2xs font-medium text-neutral-500 dark:text-neutral-400 tabular-nums">
                     {stepCounter}
                   </span>
                 </div>
-                <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate mt-0.5">
+                <h2 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white leading-tight truncate mt-0.5">
                   {title}
                 </h2>
               </div>
@@ -169,7 +174,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
           </div>
 
           {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-snug">
               {subtitle}
             </p>
           )}
@@ -192,29 +197,40 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                       className={`group flex-1 text-left focus-visible:outline-none active:scale-[0.98] transition-transform ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                       <span
-                        className={`block h-1.5 rounded-full transition-all duration-300 ${
+                        className={`block h-1.5 rounded-full transition-colors duration-200 ${
                           done
-                            ? 'bg-emerald-600 group-hover:bg-emerald-500'
+                            ? 'bg-emerald-700 group-hover:bg-emerald-600'
                             : active
-                              ? 'bg-emerald-500 shadow-[0_0_8px_rgba(78,154,58,0.45)]'
-                              : 'bg-slate-200 dark:bg-white/10'
+                              ? 'bg-emerald-500'
+                              : 'bg-neutral-200 dark:bg-white/10'
                         }`}
                       />
                       <span
-                        className={`mt-1 hidden sm:flex items-center gap-1 text-[11px] font-bold truncate transition-colors ${
+                        className={`mt-1 hidden sm:flex items-center gap-1 text-[11px] font-semibold truncate transition-colors ${
                           active
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : done
-                              ? 'text-slate-600 dark:text-slate-300 group-hover:text-emerald-700'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-neutral-700 dark:text-neutral-300 group-hover:text-emerald-700'
+                              : 'text-neutral-400 dark:text-neutral-500'
                         }`}
                       >
-                        {done && <Check size={10} className="text-emerald-600 shrink-0" />}
+                        {done && <Check size={10} className="text-emerald-700 dark:text-emerald-400 shrink-0" />}
                         <span className="truncate">{label}</span>
                       </span>
                     </button>
                   );
                 })}
+              </div>
+              {/* Mobile step orientation cue — always visible below the 5-segment track */}
+              <div className="flex sm:hidden items-center justify-between gap-2 text-[11px] leading-tight">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300 truncate">
+                  {activeStepName}
+                </span>
+                {nextStepName && (
+                  <span className="text-neutral-500 dark:text-neutral-400 truncate">
+                    {lang === 'EN' ? `Next: ${nextStepName}` : `Berikutnya: ${nextStepName}`}
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -237,19 +253,22 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
       {!hideFooter && (onNext || secondaryActions || livePremiumValue) && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-emerald-950/10 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md pb-[max(0px,env(safe-area-inset-bottom))]">
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-neutral-200/80 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md pb-[max(0px,env(safe-area-inset-bottom))]">
           <div className={`mx-auto ${maxWidthClass} px-4 py-2.5 flex items-center gap-2.5`}>
             {livePremiumValue ? (
               <div className="flex-1 min-w-0">
-                <p className="text-2xs font-bold uppercase tracking-wider text-slate-400 truncate">
-                  {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate">
+                    {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
+                  </p>
+                  {livePremiumExtra}
+                </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
+                  <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
                     {livePremiumValue}
                   </p>
                   {livePremiumSub && (
-                    <span className="hidden sm:inline text-2xs font-semibold text-slate-400 truncate">
+                    <span className="hidden sm:inline text-2xs font-medium text-neutral-500 dark:text-neutral-400 truncate">
                       · {livePremiumSub}
                     </span>
                   )}
@@ -261,7 +280,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                   type="button"
                   whileTap={reduceMotion ? undefined : { scale: 0.95 }}
                   onClick={onBack}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-slate-300 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 dark:border-white/10 px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:border-neutral-300 transition-colors"
                 >
                   <ChevronLeft size={14} strokeWidth={1.75} /> {lang === 'EN' ? 'Back' : 'Kembali'}
                 </motion.button>
@@ -276,7 +295,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.96 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-5 sm:px-6 h-11 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_22px_-10px_rgba(0,168,89,0.65)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-5 sm:px-6 h-11 text-xs font-semibold text-white shadow-[0_8px_18px_-10px_rgba(0,168,89,0.55)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform]"
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
@@ -309,25 +328,25 @@ export const StepInfoDrawer: React.FC<{
   const [open, setOpen] = useState(defaultOpen);
   const reduceMotion = useReducedMotion();
   return (
-    <div className="b2b-concentric-card rounded-2xl border border-emerald-950/10 dark:border-white/10 bg-white dark:bg-ds-card2 overflow-hidden">
+    <div className="b2b-concentric-card rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
         data-pressable
-        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-neutral-50/70 dark:hover:bg-white/5 transition-colors"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <Info size={14} strokeWidth={1.75} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{title}</span>
+          <Info size={14} strokeWidth={1.75} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
+          <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 truncate">{title}</span>
           {summary && !open && (
-            <span className="hidden sm:inline text-2xs text-slate-400 truncate">· {summary}</span>
+            <span className="hidden sm:inline text-2xs text-neutral-500 dark:text-neutral-400 truncate">· {summary}</span>
           )}
         </span>
         <ChevronDown
           size={15}
           strokeWidth={1.75}
-          className={`text-slate-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`text-neutral-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
       <AnimatePresence initial={false}>
@@ -339,7 +358,7 @@ export const StepInfoDrawer: React.FC<{
             transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="px-3.5 pb-3 pt-1 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+            <div className="px-3.5 pb-3 pt-1 border-t border-neutral-100 dark:border-white/10 text-xs text-neutral-600 dark:text-neutral-300">
               {children}
             </div>
           </motion.div>
