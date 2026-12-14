@@ -193,9 +193,9 @@ const B2BQuotes: React.FC<Props> = ({
       key: 'insurer', header: t('Insurer', 'Penanggung'),
       render: (q) => (
         <div>
-          <div className="font-bold text-slate-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
+          <div className="font-bold text-neutral-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
           {allClients && companyByClient?.[q.client_id] && (
-            <div className="text-2xs text-slate-500 mt-0.5 truncate max-w-[180px]">
+            <div className="text-2xs text-neutral-500 mt-0.5 truncate max-w-[180px]">
               {companyByClient[q.client_id]}
             </div>
           )}
@@ -218,7 +218,7 @@ const B2BQuotes: React.FC<Props> = ({
         const expiringSoon = days !== null && days >= 0 && days <= 3;
         return (
           <div className="text-right">
-            <span className={`tabular-nums ${expired ? 'text-rose-600 font-bold' : expiringSoon ? 'text-amber-700 font-bold' : 'text-slate-500'}`}>
+            <span className={`tabular-nums ${expired ? 'text-rose-600 font-bold' : expiringSoon ? 'text-amber-700 font-bold' : 'text-neutral-500'}`}>
               {fmtDate(q.valid_until, lang)}
             </span>
             {q.status === 'PENDING' && expired && (
@@ -352,7 +352,7 @@ const B2BQuotes: React.FC<Props> = ({
 
             {/* Status */}
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest">Status</span>
+              <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest">Status</span>
               {detailStatus && (
                 <B2BPill tone={detailStatus.tone}>
                   {lang === Language.EN ? detailStatus.en : detailStatus.id}
@@ -362,15 +362,15 @@ const B2BQuotes: React.FC<Props> = ({
 
             {/* Coverage */}
             {Object.keys(selected.coverage_details ?? {}).filter(key => !key.startsWith('__')).length > 0 && (
-              <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">
+              <div className="border-t border-neutral-200/70 pt-3">
+                <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest mb-2 block">
                   {t('Coverage', 'Pertanggungan')}
                 </span>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-2">
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 p-3 space-y-2">
                   {Object.entries(selected.coverage_details).filter(([key]) => !key.startsWith('__')).map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-3 text-xs">
-                      <span className="text-slate-500">{coverageLabel(k, lang)}</span>
-                      <span className="font-bold text-slate-900 text-right">{coverageValue(k, v)}</span>
+                      <span className="text-neutral-500">{coverageLabel(k, lang)}</span>
+                      <span className="font-bold text-neutral-900 text-right">{coverageValue(k, v)}</span>
                     </div>
                   ))}
                 </div>
@@ -378,15 +378,15 @@ const B2BQuotes: React.FC<Props> = ({
             )}
 
             {/* Validity + quoted date */}
-            <div className="border-t border-slate-200/70 pt-3 space-y-2">
+            <div className="border-t border-neutral-200/70 pt-3 space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="text-slate-500">{t('Quoted', 'Ditawarkan')}</span>
-                <span className="font-bold text-slate-900">{fmtDate(selected.created_at, lang)}</span>
+                <span className="text-neutral-500">{t('Quoted', 'Ditawarkan')}</span>
+                <span className="font-bold text-neutral-900">{fmtDate(selected.created_at, lang)}</span>
               </div>
               {selected.valid_until && (
                 <div className="flex justify-between text-xs">
-                  <span className="text-slate-500">{t('Valid until', 'Berlaku s.d.')}</span>
-                  <span className={`font-bold ${selectedExpired ? 'text-rose-600' : 'text-slate-900'}`}>
+                  <span className="text-neutral-500">{t('Valid until', 'Berlaku s.d.')}</span>
+                  <span className={`font-bold ${selectedExpired ? 'text-rose-600' : 'text-neutral-900'}`}>
                     {fmtDate(selected.valid_until, lang)}
                   </span>
                 </div>
@@ -395,12 +395,12 @@ const B2BQuotes: React.FC<Props> = ({
 
             {/* Terms */}
             {selected.terms && (
-              <div className="border-t border-slate-200/70 pt-3">
-                <span className="text-2xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
+              <div className="border-t border-neutral-200/70 pt-3">
+                <span className="text-2xs font-bold text-neutral-500 uppercase tracking-widest flex items-center gap-1.5 mb-2">
                   <FileText size={11} />
                   {t('Terms & Conditions', 'Syarat & Ketentuan')}
                 </span>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 p-3 text-xs text-neutral-700 leading-relaxed whitespace-pre-wrap">
                   {selected.terms}
                 </div>
               </div>
@@ -442,20 +442,20 @@ const B2BQuotes: React.FC<Props> = ({
               <div
                 key={q.id}
                 className={`rounded-2xl p-4 border transition-all ${
-                  isBest ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200/70 bg-slate-50/50'
+                  isBest ? 'border-emerald-400 bg-emerald-50/40' : 'border-neutral-200/70 bg-neutral-50/50'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-black text-slate-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</span>
+                      <span className="text-sm font-black text-neutral-900">{q.insurer_name ?? t('Insurer', 'Penanggung')}</span>
                       {isBest && (
                         <B2BPill tone="success">
                           <CheckCircle2 size={10} /> {t('Best price', 'Terhemat')}
                         </B2BPill>
                       )}
                     </div>
-                    <span className="text-2xs text-slate-500">{t('Valid until', 'Berlaku s.d.')} {fmtDate(q.valid_until, lang)}</span>
+                    <span className="text-2xs text-neutral-500">{t('Valid until', 'Berlaku s.d.')} {fmtDate(q.valid_until, lang)}</span>
                   </div>
                   <B2BPill tone={st.tone}>{lang === Language.EN ? st.en : st.id}</B2BPill>
                 </div>
@@ -466,16 +466,16 @@ const B2BQuotes: React.FC<Props> = ({
                   {formatIDR(q.premium_amount ?? 0)}
                 </div>
                 {details.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                  <div className="pt-2 border-t border-neutral-200/70 space-y-1">
                     {details.slice(0, 4).map(([k, v]) => (
                       <div key={k} className="flex justify-between text-2xs">
-                        <span className="text-slate-500">{coverageLabel(k, lang)}</span>
-                        <span className="font-bold text-slate-800">{coverageValue(k, v)}</span>
+                        <span className="text-neutral-500">{coverageLabel(k, lang)}</span>
+                        <span className="font-bold text-neutral-800">{coverageValue(k, v)}</span>
                       </div>
                     ))}
                   </div>
                 )}
-                <div className="mt-3 pt-2 border-t border-slate-200/70 flex justify-end">
+                <div className="mt-3 pt-2 border-t border-neutral-200/70 flex justify-end">
                   <button
                     type="button"
                     onClick={() => { setCompareOpen(false); setSelected(q); }}

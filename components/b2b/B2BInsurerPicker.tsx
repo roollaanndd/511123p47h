@@ -137,10 +137,10 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
             <Building2 size={14} strokeWidth={B2B_ICON_STROKE} className="text-emerald-600" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-black text-slate-900 tracking-tight truncate">
+            <p className="text-xs font-black text-neutral-900 tracking-tight truncate">
               {t('Underwriter Partner Network', 'Jaringan Perusahaan Asuransi')}
             </p>
-            <p className="text-2xs text-slate-500 truncate">
+            <p className="text-2xs text-neutral-500 truncate">
               {loading
                 ? t('Synchronizing active insurers…', 'Menyelaraskan mitra asuransi aktif…')
                 : t(
@@ -181,7 +181,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold text-slate-500 bg-slate-100/80 b2b-alpha-border"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold text-neutral-500 bg-neutral-100/80 b2b-alpha-border"
             >
               <Sparkles size={11} strokeWidth={B2B_ICON_STROKE} className="text-emerald-500" />
               {t('Select partner', 'Pilih penanggung')}
@@ -217,7 +217,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold uppercase tracking-wider transition-colors ${
                     active
                       ? 'text-white'
-                      : 'text-slate-600 bg-white/70 hover:text-emerald-700 b2b-alpha-border'
+                      : 'text-neutral-600 bg-white/70 hover:text-emerald-700 b2b-alpha-border'
                   }`}
                 >
                   {active && (
@@ -231,7 +231,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   <span className="relative z-10">{tab.label}</span>
                   <span
                     className={`relative z-10 text-2xs font-black tabular-nums ${
-                      active ? 'text-white/85' : 'text-slate-400'
+                      active ? 'text-white/85' : 'text-neutral-400'
                     }`}
                   >
                     {tab.count}
@@ -246,7 +246,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
               <Search
                 size={12}
                 strokeWidth={B2B_ICON_STROKE}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
               />
               <input
                 type="search"
@@ -265,7 +265,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t('Clear search', 'Hapus pencarian')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-neutral-400 hover:text-neutral-700"
                 >
                   <X size={11} strokeWidth={B2B_ICON_STROKE} />
                 </button>
@@ -309,8 +309,8 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
         </div>
       ) : filteredInsurers.length === 0 ? (
         <div className="b2b-concentric-card b2b-alpha-border p-6 text-center space-y-1.5 bg-white/50">
-          <Building2 size={20} strokeWidth={B2B_ICON_STROKE} className="mx-auto text-slate-400" />
-          <p className="text-xs font-bold text-slate-700">
+          <Building2 size={20} strokeWidth={B2B_ICON_STROKE} className="mx-auto text-neutral-400" />
+          <p className="text-xs font-bold text-neutral-700">
             {sortedInsurers.length === 0
               ? t('No active insurers available yet.', 'Belum ada perusahaan asuransi aktif.')
               : t('No insurer matches this filter.', 'Tidak ada perusahaan asuransi sesuai filter.')}
@@ -387,7 +387,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-xs sm:text-[13px] font-black text-slate-900 leading-snug truncate">
+                        <p className="text-xs sm:text-[13px] font-black text-neutral-900 leading-snug truncate">
                           {ins.name}
                         </p>
                       </div>
@@ -396,7 +396,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {code && (
                           <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-black uppercase tracking-wider b2b-alpha-border bg-slate-100/80 text-slate-600"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-black uppercase tracking-wider b2b-alpha-border bg-neutral-100/80 text-neutral-600"
                             style={{ fontFamily: '"JetBrains Mono","SF Mono",ui-monospace,monospace' }}
                           >
                             {code}
@@ -427,7 +427,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                       className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors b2b-alpha-border ${
                         selected
                           ? 'bg-emerald-600 text-white shadow-sm'
-                          : 'bg-white/75 text-slate-400 group-hover:text-emerald-600'
+                          : 'bg-white/75 text-neutral-400 group-hover:text-emerald-600'
                       }`}
                     >
                       <B2BIconSwap swapKey={selected ? 'selected' : 'idle'}>
@@ -440,7 +440,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
 
                   {/* Concise informative description */}
                   {ins.description && (
-                    <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+                    <p className="text-[11px] text-neutral-600 leading-relaxed line-clamp-2">
                       {ins.description}
                     </p>
                   )}
@@ -449,7 +449,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   {bullets.length > 0 && (
                     <div className="pt-2 border-t b2b-alpha-divider space-y-1">
                       {bullets.slice(0, compact ? 2 : 3).map((b, i) => (
-                        <div key={i} className="flex items-start gap-1.5 text-[11px] text-slate-700">
+                        <div key={i} className="flex items-start gap-1.5 text-[11px] text-neutral-700">
                           <CheckCircle2
                             size={12}
                             strokeWidth={B2B_ICON_STROKE}
@@ -495,11 +495,11 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
               <AlertTriangle size={15} strokeWidth={B2B_ICON_STROKE} className="text-amber-600 flex-shrink-0" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-black text-slate-900 truncate">
+              <p className="text-xs font-black text-neutral-900 truncate">
                 {selectedInsurer.name}
                 {selectedInsurer.code ? ` · ${selectedInsurer.code.toUpperCase()}` : ''}
               </p>
-              <p className="text-2xs text-slate-600 leading-snug">
+              <p className="text-2xs text-neutral-600 leading-snug">
                 {selectedInsurer.logo_url
                   ? t(
                       'Official insurer logo verified — branded PDF quotation & proforma are ready to generate.',
@@ -516,7 +516,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
       </AnimatePresence>
 
       {footnote && (
-        <p className="text-2xs text-slate-500 leading-relaxed">{footnote}</p>
+        <p className="text-2xs text-neutral-500 leading-relaxed">{footnote}</p>
       )}
     </div>
   );

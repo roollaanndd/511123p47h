@@ -200,7 +200,7 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
 
       {/* CSV export bar */}
       <B2BGlass className="p-5 flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-xs text-slate-500 m-0 pr-3">
+        <p className="text-xs text-neutral-500 m-0 pr-3">
           {t('Renewal schedule for the finance calendar (formula-safe CSV).',
              'Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).')}
         </p>
@@ -229,8 +229,8 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
               <Truck size={16} className="text-emerald-700" />
             </div>
             <div>
-              <p className="text-sm font-black text-slate-900">{t('Renewal radar — batch units', 'Radar perpanjangan — unit batch')}</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-sm font-black text-neutral-900">{t('Renewal radar — batch units', 'Radar perpanjangan — unit batch')}</p>
+              <p className="text-xs text-neutral-500 mt-0.5">
                 {t('Batch vehicles whose cover ends within 90 days.', 'Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.')}
               </p>
             </div>
@@ -275,24 +275,24 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
             </B2BButton>
           </div>
         ) : filteredRenewals.length === 0 ? (
-          <p className="text-xs text-slate-500 py-2">
+          <p className="text-xs text-neutral-500 py-2">
             {renewals.length === 0
               ? t('No batch unit cover ends in the next 90 days.',
                   'Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.')
               : t('No units match this filter.', 'Tidak ada unit yang cocok dengan filter ini.')}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-neutral-100">
             {filteredRenewals.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">
+                  <p className="text-xs font-bold text-neutral-900 truncate">
                     {r.nasabah_name}
                     {r.plate_no && (
-                      <span className="ml-2 font-mono text-2xs text-slate-500">{r.plate_no}</span>
+                      <span className="ml-2 font-mono text-2xs text-neutral-500">{r.plate_no}</span>
                     )}
                   </p>
-                  <p className="text-2xs text-slate-500 truncate mt-0.5">
+                  <p className="text-2xs text-neutral-500 truncate mt-0.5">
                     {[r.make, r.model].filter(Boolean).join(' ') || t('Vehicle', 'Kendaraan')}
                     {' · '}{r.batch_number ?? '—'}
                     {' · '}{t('ends', 'berakhir')} {formatEndDate(r.coverage_end_date, lang === Language.EN ? 'EN' : 'ID')}
@@ -328,7 +328,7 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
         </B2BGlass>
       ) : months.map(([key, units]) => (
         <section key={key} className="space-y-2">
-          <p className="text-2xs font-black uppercase tracking-widest text-slate-500">{monthLabel(key)}</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-neutral-500">{monthLabel(key)}</p>
           <div className="space-y-2">
             {units.map(u => {
               const label = lang === Language.EN ? TIER_LABEL_EN[u.tier] : TIER_LABEL_ID[u.tier];
@@ -337,10 +337,10 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
               return (
                 <B2BGlass key={u.orderId} className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-slate-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
+                    <p className="text-sm font-black text-neutral-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
                       {u.policyNumber}
                     </p>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                    <p className="text-xs text-neutral-500 truncate mt-0.5">
                       {u.productName} · {formatEndDate(u.endDate, lang === Language.EN ? 'EN' : 'ID')}
                     </p>
                   </div>
@@ -354,7 +354,7 @@ const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
         </section>
       ))}
 
-      <p className="text-2xs text-slate-500 leading-relaxed">
+      <p className="text-2xs text-neutral-500 leading-relaxed">
         {t('Units inside bulk batches appear here once issued as individual policies.',
            'Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.')}
       </p>

@@ -227,23 +227,23 @@ export const B2BMobileTabBar: React.FC<{
             >
               <div className="b2b-mnav__head" onPointerDown={startSwipe} onPointerUp={endSwipe('down')}>
                 <span className="b2b-mnav__grabber" aria-hidden="true" />
-                <p className="text-sm font-black text-slate-900" style={{ letterSpacing: '-0.015em' }}>{labels.menuTitle}</p>
+                <p className="text-sm font-black text-neutral-900" style={{ letterSpacing: '-0.015em' }}>{labels.menuTitle}</p>
                 <button
                   type="button"
                   onClick={() => setExpanded(false)}
                   aria-label={labels.close}
-                  className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-emerald-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+                  className="p-2 rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-emerald-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                 >
                   <X size={16} strokeWidth={ICON_STROKE} />
                 </button>
               </div>
               <div className="b2b-mnav__list b2b-scroll">
                 {groups.length === 0 && (
-                  <p role="status" className="px-4 py-8 text-center text-xs text-slate-500">{labels.empty}</p>
+                  <p role="status" className="px-4 py-8 text-center text-xs text-neutral-500">{labels.empty}</p>
                 )}
                 {groups.map(([group, items]) => (
                   <section key={group || 'root'} aria-label={group || labels.menuTitle} className="mb-2">
-                    {group && <p className="px-2 pb-1 pt-2 text-2xs font-bold text-slate-500">{group}</p>}
+                    {group && <p className="px-2 pb-1 pt-2 text-2xs font-bold text-neutral-500">{group}</p>}
                     <ul className="grid grid-cols-4 gap-1">
                       {items.map(entry => {
                         const Icon = entry.icon;
@@ -266,12 +266,12 @@ export const B2BMobileTabBar: React.FC<{
                   </section>
                 ))}
               </div>
-              <p className="px-4 pb-2 text-center text-2xs text-slate-500">{labels.hint}</p>
+              <p className="px-4 pb-2 text-center text-2xs text-neutral-500">{labels.hint}</p>
               {/* #6 Search at the bottom — right above the bar, under the thumb. */}
               <div className="b2b-mnav__search">
                 <label className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="sr-only">{labels.search}</span>
-                  <Search size={16} strokeWidth={ICON_STROKE} className="shrink-0 text-slate-400" aria-hidden="true" />
+                  <Search size={16} strokeWidth={ICON_STROKE} className="shrink-0 text-neutral-400" aria-hidden="true" />
                   <input
                     ref={searchRef}
                     type="search"

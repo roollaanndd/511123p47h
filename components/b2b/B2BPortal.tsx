@@ -11,7 +11,7 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LayoutDashboard, Plus, User, Sparkles, ShieldCheck, CalendarDays, History,
+  LayoutDashboard, Plus, User, MessageSquare, ShieldCheck, CalendarDays, History,
   Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
   RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator,
   Car, Upload, FilePlus, Inbox, FileText,
@@ -285,6 +285,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   const nav: B2BNavItem[] = useMemo(() => [
     { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: LayoutDashboard, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Overview', 'Ikhtisar') },
     {
       id: 'new-order',
       label: t('Create order', 'Buat order'),
@@ -303,19 +305,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       label: t('Activity', 'Riwayat'),
       icon: History,
       badge: pendingRequests + pendingQuotes + actionBatches,
-      groupLabel: t('Monitor', 'Pantau'),
+      groupLabel: t('Operations', 'Operasional'),
       children: [
         { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
         { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
         { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: FileCheck },
       ],
     },
-    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Monitor', 'Pantau') },
+    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Operations', 'Operasional') },
+    { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Operations', 'Operasional') },
+    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Operations', 'Operasional') },
+    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList, groupLabel: t('Account', 'Akun') },
     { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: User, groupLabel: t('Account', 'Akun') },
   ], [pendingRequests, pendingQuotes, actionBatches, lang]);
 
@@ -411,7 +411,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       id: 'cmd-pathy',
       label: t('Ask Pathy AI Assistant', 'Tanya Asisten Pathy AI'),
       group: t('Quick Action', 'Aksi Cepat'),
-      icon: Sparkles,
+      icon: MessageSquare,
       onRun: openPathy,
     },
     {
@@ -483,8 +483,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
               <ShieldCheck size={18} className="text-emerald-700" />
             </div>
-            <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+            <p className="text-xs text-neutral-600 leading-relaxed">
               {isQuote
                 ? t('The calculator and quotes are made from a B2B client account, because the price uses that client\'s rates and data. As Master Admin you can review every client quote in Quotes.',
                     'Kalkulator dan penawaran dibuat dari akun klien B2B, karena harganya memakai tarif dan data klien itu. Sebagai Master Admin, Anda dapat melihat semua penawaran klien di menu Penawaran.')
@@ -507,8 +507,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
               <ShieldCheck size={18} className="text-emerald-700" />
             </div>
-            <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+            <p className="text-xs text-neutral-600 leading-relaxed">
               {t('The fleet calendar shows one client\'s own units. Renewals for every client are visible under CMS → B2B → Bulk Batches.',
                  'Kalender armada menampilkan unit milik satu klien. Perpanjangan seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
             </p>
@@ -644,8 +644,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Payments for all clients are visible in the Admin Bulk Batches view.',
                      'Pembayaran seluruh klien dapat dilihat pada CMS Admin, tab Bulk Batches.')}
                 </p>
@@ -678,8 +678,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Documents for all clients are visible under CMS → B2B → Bulk Batches.',
                      'Dokumen seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
                 </p>
@@ -700,8 +700,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Full activity log for every client is available under CMS → B2B → Aktivitas.',
                      'Log aktivitas seluruh klien tersedia di CMS → B2B → Aktivitas.')}
                 </p>
@@ -758,14 +758,14 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               type="button"
               onClick={openPathy}
               data-pressable
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-all duration-150 hover:scale-[1.03] active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-[transform,filter] duration-150 hover:scale-[1.03] active:scale-95"
               style={{
                 background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)',
                 boxShadow: '0 6px 16px -6px rgba(5,150,105,0.4)',
               }}
               aria-label={t('Ask Pathy', 'Tanya Pathy')}
             >
-              <Sparkles size={13} strokeWidth={B2B_ICON_STROKE} />
+              <MessageSquare size={13} strokeWidth={B2B_ICON_STROKE} />
               <span className="hidden sm:inline">Pathy</span>
             </button>
           }
@@ -831,11 +831,11 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="text-xs font-black text-slate-900 truncate flex-1">{n.title}</p>
+                            <p className="text-xs font-black text-neutral-900 truncate flex-1">{n.title}</p>
                             {!n.read && <B2BPill tone="accent">{t('New', 'Baru')}</B2BPill>}
                           </div>
-                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.body}</p>
-                          <p className="text-2xs text-slate-400 mt-1.5">{fmtNotifTime(n.created_at, lang)}</p>
+                          <p className="text-xs text-neutral-600 mt-1 leading-relaxed">{n.body}</p>
+                          <p className="text-2xs text-neutral-400 mt-1.5">{fmtNotifTime(n.created_at, lang)}</p>
                         </div>
                       </div>
                     </button>

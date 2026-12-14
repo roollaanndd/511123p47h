@@ -322,19 +322,19 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                       ? 'bg-emerald-600 text-white'
                       : active
                         ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
-                        : 'bg-slate-200/80 text-slate-500'
+                        : 'bg-neutral-200/80 text-neutral-500'
                   }`}>
                     {done ? <Check size={13} strokeWidth={3} /> : idx + 1}
                   </span>
                   <span className={`text-xs font-bold truncate hidden sm:inline ${
-                    done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-slate-400'
+                    done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-neutral-400'
                   }`}>
                     {lang === Language.EN ? st.en : st.id_}
                   </span>
                 </div>
                 {idx < STEP_LIST.length - 1 && (
                   <div className={`flex-1 h-0.5 rounded-full transition-colors duration-300 ${
-                    currentStepIdx > idx ? 'bg-emerald-500' : 'bg-slate-200'
+                    currentStepIdx > idx ? 'bg-emerald-500' : 'bg-neutral-200'
                   }`} />
                 )}
               </React.Fragment>
@@ -355,8 +355,8 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
           >
             <B2BGlass className="p-6 lg:p-8 space-y-5">
               <div>
-                <h2 className="font-black text-xl text-slate-900">{t('Bulk Import — Fleet TLO', 'Impor Massal — TLO Armada')}</h2>
-                <p className="text-sm text-slate-500 mt-1">{t(
+                <h2 className="font-black text-xl text-neutral-900">{t('Bulk Import — Fleet TLO', 'Impor Massal — TLO Armada')}</h2>
+                <p className="text-sm text-neutral-500 mt-1">{t(
                   'Upload or drop a spreadsheet of financed vehicles (one row per nasabah). The engine rates every unit against OJK floor rates and flags anything that needs a quick check.',
                   'Unggah atau seret spreadsheet kendaraan yang dibiayai (satu baris per nasabah). Sistem menghitung premi TLO per unit sesuai tarif OJK dan menandai baris yang perlu diperiksa.',
                 )}</p>
@@ -382,14 +382,14 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                     ? <Loader2 size={24} className="animate-spin text-emerald-700" />
                     : <Upload size={24} className="text-emerald-700" />}
                 </div>
-                <span className="text-sm font-black text-slate-900">
+                <span className="text-sm font-black text-neutral-900">
                   {parsing
                     ? t('Reading spreadsheet…', 'Membaca spreadsheet…')
                     : dragOver
                       ? t('Drop file to start mapping', 'Lepaskan file untuk mulai pemetaan')
                       : t('Drag & drop or click to choose a file', 'Seret & lepas, atau pilih file')}
                 </span>
-                <span className="text-2xs text-slate-500">.xlsx, .xls, .csv · {t('max 10 MB', 'maks. 10 MB')}</span>
+                <span className="text-2xs text-neutral-500">.xlsx, .xls, .csv · {t('max 10 MB', 'maks. 10 MB')}</span>
                 <input
                   type="file"
                   accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
@@ -403,7 +403,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 <B2BButton variant="ghost" icon={FileDown} onClick={() => downloadBulkTemplate()}>
                   {t('Download Official Template (.xlsx)', 'Unduh Template Excel Resmi')}
                 </B2BButton>
-                <span className="text-2xs text-slate-400">
+                <span className="text-2xs text-neutral-400">
                   {t('Official template headers auto-map 1:1 with zero manual setup.',
                      'Header template resmi otomatis terpetakan 1:1 tanpa pengaturan manual.')}
                 </span>
@@ -437,9 +437,9 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 <div>
                   <div className="flex items-center gap-2">
                     <FileSpreadsheet size={18} className="text-emerald-600" />
-                    <h2 className="font-black text-lg text-slate-900">{t('Column Mapping', 'Pemetaan Kolom')}</h2>
+                    <h2 className="font-black text-lg text-neutral-900">{t('Column Mapping', 'Pemetaan Kolom')}</h2>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-neutral-500 mt-0.5">
                     {fileName} · {rawRows.length} {t('rows detected', 'baris terdeteksi')}
                     {sheet.sheetName ? ` · ${t('sheet', 'sheet')} "${sheet.sheetName}"` : ''}
                     {sheet.headerRowIndex != null ? ` · ${t('header on row', 'judul kolom di baris')} ${sheet.headerRowIndex + 1}` : ''}
@@ -453,24 +453,24 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 )}
 
                 {rawRows.length > 0 && previewFields.length > 0 && (
-                  <div className="rounded-2xl border border-slate-200/70 overflow-x-auto b2b-scroll">
+                  <div className="rounded-2xl border border-neutral-200/70 overflow-x-auto b2b-scroll">
                     <table className="w-full text-xs">
-                      <caption className="text-left px-4 pt-3 pb-1 text-2xs font-black uppercase tracking-widest text-slate-500">
+                      <caption className="text-left px-4 pt-3 pb-1 text-2xs font-black uppercase tracking-widest text-neutral-500">
                         {t('Preview — first rows as read', 'Pratinjau — baris pertama sebagaimana terbaca')}
                       </caption>
                       <thead>
-                        <tr className="text-left text-slate-500 border-b border-slate-200/70">
+                        <tr className="text-left text-neutral-500 border-b border-neutral-200/70">
                           {previewFields.map(f => <th key={f} className="px-4 py-2 font-bold whitespace-nowrap">{FIELD_LABELS[f]}</th>)}
                         </tr>
                       </thead>
                       <tbody>
                         {rawRows.slice(0, 3).map(r => (
-                          <tr key={r.rowNo} className="border-t border-slate-100/70">
+                          <tr key={r.rowNo} className="border-t border-neutral-100/70">
                             {previewFields.map(f => {
                               const v = (r as unknown as Record<string, unknown>)[f];
                               const money = f === 'financingValue' || f === 'otr';
                               return (
-                                <td key={f} className="px-4 py-2 whitespace-nowrap text-slate-700">
+                                <td key={f} className="px-4 py-2 whitespace-nowrap text-neutral-700">
                                   {v == null || v === '' ? '—' : money ? formatIDR(Number(v)) : String(v)}
                                 </td>
                               );
@@ -488,15 +488,15 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-slate-200/70 divide-y divide-slate-100/70">
+                <div className="rounded-2xl border border-neutral-200/70 divide-y divide-neutral-100/70">
                   {(Object.keys(FIELD_LABELS) as Array<keyof typeof FIELD_LABELS>).map(field => (
                     <div key={field} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <span className="text-xs font-bold text-slate-700">
+                      <span className="text-xs font-bold text-neutral-700">
                         {FIELD_LABELS[field]}
                         {REQUIRED_FIELDS.includes(field) && <span className="text-rose-500 ml-0.5">*</span>}
                       </span>
                       <select
-                        className="text-xs rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5"
+                        className="text-xs rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-1.5"
                         value={mapping[field] ?? ''}
                         onChange={e => remapColumn(field, e.target.value === '' ? null : Number(e.target.value))}
                       >
@@ -538,8 +538,8 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
             <B2BGlass className="p-6 space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h2 className="font-black text-lg text-slate-900">{t('Review Computed Premiums', 'Tinjau Premi Terhitung')}</h2>
-                  <p className="text-xs text-slate-500">
+                  <h2 className="font-black text-lg text-neutral-900">{t('Review Computed Premiums', 'Tinjau Premi Terhitung')}</h2>
+                  <p className="text-xs text-neutral-500">
                     {visibleReviewRows.length} {t('of', 'dari')} {items.length} {t('units shown', 'unit ditampilkan')}
                   </p>
                 </div>
@@ -563,7 +563,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                       <Filter size={11} /> {t(`Flagged (${flaggedCount})`, `Perlu Cek (${flaggedCount})`)}
                     </button>
                   )}
-                  <button type="button" onClick={() => setStep('mapping')} className="text-xs font-bold text-slate-500 hover:text-emerald-700 flex items-center gap-1">
+                  <button type="button" onClick={() => setStep('mapping')} className="text-xs font-bold text-neutral-500 hover:text-emerald-700 flex items-center gap-1">
                     <ChevronLeft size={12} /> {t('Mapping', 'Pemetaan')}
                   </button>
                 </div>
@@ -579,9 +579,9 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 </div>
               )}
 
-              <div className="overflow-x-auto b2b-scroll rounded-2xl border border-slate-200/70">
+              <div className="overflow-x-auto b2b-scroll rounded-2xl border border-neutral-200/70">
                 <table className="w-full text-xs whitespace-nowrap">
-                  <thead className="bg-slate-50 text-slate-500 uppercase text-2xs">
+                  <thead className="bg-neutral-50 text-neutral-500 uppercase text-2xs">
                     <tr>
                       <th className="px-2.5 py-2.5 text-left">#</th>
                       <th className="px-2.5 py-2.5 text-left">{t('Name', 'Nama')}</th>
@@ -596,14 +596,14 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                       <th className="px-2.5 py-2.5 text-left">Flags</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100/70">
+                  <tbody className="divide-y divide-neutral-100/70">
                     {visibleReviewRows.map(({ it, raw }) => (
                       <tr key={it.rowNo} className={it.flags.length > 0 ? 'bg-amber-50/40' : ''}>
-                        <td className="px-2.5 py-2 text-slate-400 tabular-nums">{it.rowNo}</td>
-                        <td className="px-2.5 py-2 font-bold text-slate-900 max-w-[160px] truncate">{raw.nasabahName}</td>
+                        <td className="px-2.5 py-2 text-neutral-400 tabular-nums">{it.rowNo}</td>
+                        <td className="px-2.5 py-2 font-bold text-neutral-900 max-w-[160px] truncate">{raw.nasabahName}</td>
                         <td className="px-2.5 py-2">
                           <select
-                            className="text-2xs rounded-lg border border-slate-200 bg-transparent px-1.5 py-1"
+                            className="text-2xs rounded-lg border border-neutral-200 bg-transparent px-1.5 py-1"
                             value={it.vehicleClass}
                             onChange={e => setOverride(it.rowNo, { vehicleClass: e.target.value as VehicleClass })}
                           >
@@ -612,7 +612,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                             ))}
                           </select>
                           {it.vehicleClass === 'CAR' && (
-                            <label className="flex items-center gap-1 mt-1 text-2xs text-slate-500">
+                            <label className="flex items-center gap-1 mt-1 text-2xs text-neutral-500">
                               <input
                                 type="checkbox"
                                 checked={it.commercialBody}
@@ -624,7 +624,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                         </td>
                         <td className="px-2.5 py-2">
                           <select
-                            className="text-2xs rounded-lg border border-slate-200 bg-transparent px-1.5 py-1"
+                            className="text-2xs rounded-lg border border-neutral-200 bg-transparent px-1.5 py-1"
                             value={it.zone}
                             onChange={e => setOverride(it.rowNo, { zone: Number(e.target.value) as Zone })}
                           >
@@ -632,7 +632,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                             <option value={2}>2</option>
                             <option value={3}>3</option>
                           </select>
-                          <div className="text-2xs text-slate-400">{it.zoneSource}</div>
+                          <div className="text-2xs text-neutral-400">{it.zoneSource}</div>
                         </td>
                         <td className="px-2.5 py-2 text-right tabular-nums">{formatIDR(raw.financingValue)}</td>
                         <td className="px-2.5 py-2 text-right tabular-nums">{(it.rate * 100).toFixed(2)}%</td>
@@ -655,13 +655,13 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               </div>
 
               {/* Totals */}
-              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-4 space-y-1.5">
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Units', 'Jumlah Unit')}</span><span className="font-bold tabular-nums">{totals.itemCount}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Gross Premium', 'Premi Gross')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalPremiumGross)}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Discount', 'Diskon')}</span><span className="font-bold tabular-nums">-{formatIDR(totals.totalDiscount)}</span></div>
-                <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Admin Fee', 'Biaya Admin')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalAdminFee)}</span></div>
-                <div className="flex justify-between text-base border-t border-slate-200/70 pt-2 mt-1">
-                  <span className="font-black text-slate-900">{t('Total to Invoice', 'Total Ditagihkan')}</span>
+              <div className="rounded-2xl bg-neutral-50/80 border border-neutral-200/70 p-4 space-y-1.5">
+                <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Units', 'Jumlah Unit')}</span><span className="font-bold tabular-nums">{totals.itemCount}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Gross Premium', 'Premi Gross')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalPremiumGross)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Discount', 'Diskon')}</span><span className="font-bold tabular-nums">-{formatIDR(totals.totalDiscount)}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Admin Fee', 'Biaya Admin')}</span><span className="font-bold tabular-nums">{formatIDR(totals.totalAdminFee)}</span></div>
+                <div className="flex justify-between text-base border-t border-neutral-200/70 pt-2 mt-1">
+                  <span className="font-black text-neutral-900">{t('Total to Invoice', 'Total Ditagihkan')}</span>
                   <span className="font-black text-emerald-700 tabular-nums">{formatIDR(totals.totalAmount)}</span>
                 </div>
               </div>
@@ -735,9 +735,9 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center">
                 <CheckCircle2 size={32} className="text-emerald-600" />
               </div>
-              <h2 className="font-black text-xl text-slate-900">{t('Batch Submitted', 'Batch Terkirim')}</h2>
-              <p className="text-sm text-slate-600">
-                {t('Batch', 'Batch')} <span className="font-mono font-bold text-slate-900">{batchResult.batchNumber}</span> {t('has been created.', 'telah dibuat.')}
+              <h2 className="font-black text-xl text-neutral-900">{t('Batch Submitted', 'Batch Terkirim')}</h2>
+              <p className="text-sm text-neutral-600">
+                {t('Batch', 'Batch')} <span className="font-mono font-bold text-neutral-900">{batchResult.batchNumber}</span> {t('has been created.', 'telah dibuat.')}
               </p>
 
               {!safeInvoiceHref ? (

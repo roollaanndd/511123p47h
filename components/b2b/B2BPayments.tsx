@@ -201,11 +201,11 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
               const Icon = meta.icon;
               const safeUrl = safeExternalUrl(p.invoice_url);
               return (
-                <li key={p.id} className="p-4 rounded-xl border border-slate-200/70 hover:bg-white/60 transition-colors">
+                <li key={p.id} className="p-4 rounded-xl border border-neutral-200/70 hover:bg-white/60 transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-black text-slate-900 truncate">
+                        <p className="text-sm font-black text-neutral-900 truncate">
                           {p._title}
                         </p>
                         <B2BPill tone={p._kind === 'batch' ? 'info' : 'accent'}>
@@ -213,16 +213,16 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                         </B2BPill>
                       </div>
                       {p._subtitle && (
-                        <p className="text-xs text-slate-500 truncate mt-0.5">{p._subtitle}</p>
+                        <p className="text-xs text-neutral-500 truncate mt-0.5">{p._subtitle}</p>
                       )}
-                      <p className="text-2xs text-slate-500 mt-1 tabular-nums">
+                      <p className="text-2xs text-neutral-500 mt-1 tabular-nums">
                         {t('Created', 'Dibuat')}: {fmtDate(p.created_at, lang)}
                         {p.paid_at && ` · ${t('Paid', 'Lunas')}: ${fmtDate(p.paid_at, lang)}`}
                         {p.expired_at && p.status === 'PENDING' && ` · ${t('Expires', 'Kedaluwarsa')}: ${fmtDate(p.expired_at, lang)}`}
                       </p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-black text-slate-900 tabular-nums"
+                      <p className="text-sm font-black text-neutral-900 tabular-nums"
                          style={{ fontFamily: '"JetBrains Mono",monospace' }}>
                         {formatIDR(p.paid_amount ?? 0)}
                       </p>
@@ -236,7 +236,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                   </div>
 
                   {safeUrl && (
-                    <div className="mt-3 pt-3 border-t border-slate-200/70 flex gap-2 flex-wrap">
+                    <div className="mt-3 pt-3 border-t border-neutral-200/70 flex gap-2 flex-wrap">
                       {p.status === 'PENDING' && (
                         <a
                           href={safeUrl}
@@ -252,7 +252,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 transition-all active:scale-[0.97]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-neutral-700 bg-white border border-neutral-200 hover:border-emerald-300 transition-all active:scale-[0.97]"
                       >
                         <FileDown size={11} /> {t('View invoice', 'Lihat invoice')}
                       </a>
@@ -287,7 +287,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
         )}
       </B2BGlass>
 
-      <p className="text-2xs text-slate-500 leading-relaxed text-center">
+      <p className="text-2xs text-neutral-500 leading-relaxed text-center">
         {t(
           'Invoices and receipts are issued via our official payment gateway (DOKU). For reconciliation questions contact SurePath finance.',
           'Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.',

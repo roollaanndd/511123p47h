@@ -929,7 +929,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <span className={labelCls}>{t('Coverage', 'Jaminan')}</span>
-            <div className="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl" role="radiogroup" aria-label={t('Coverage', 'Jenis pertanggungan')}>
+            <div className="grid grid-cols-2 gap-1 bg-neutral-100 dark:bg-white/5 p-1 rounded-xl" role="radiogroup" aria-label={t('Coverage', 'Jenis pertanggungan')}>
               {(['COMPREHENSIVE', 'TLO'] as const).map(cov => {
                 const disabled = isHeavy && cov === 'COMPREHENSIVE';
                 const active = effectiveCoverage === cov;
@@ -955,7 +955,7 @@ const B2BUnitOrder: React.FC<Props> = ({
           {!isHeavy && (
             <div>
               <span className={labelCls}>{t('Condition', 'Kondisi')} *</span>
-              <div className="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl" role="radiogroup" aria-label={t('Vehicle condition', 'Kondisi kendaraan')}>
+              <div className="grid grid-cols-2 gap-1 bg-neutral-100 dark:bg-white/5 p-1 rounded-xl" role="radiogroup" aria-label={t('Vehicle condition', 'Kondisi kendaraan')}>
                 {([
                   { id: 'BARU' as const, label: t('New', 'Baru') },
                   { id: 'BEKAS' as const, label: t('Used', 'Bekas') },
@@ -1200,7 +1200,7 @@ const B2BUnitOrder: React.FC<Props> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-left text-slate-400 uppercase">
+                    <tr className="text-left text-neutral-400 uppercase">
                       <th className="py-1 pr-2">{t('Yr', 'Thn')}</th>
                       <th className="py-1 pr-2 hidden sm:table-cell">{t('Period', 'Periode')}</th>
                       <th className="py-1 pr-2 text-right">TSI</th>
@@ -1212,8 +1212,8 @@ const B2BUnitOrder: React.FC<Props> = ({
                       const from = addMonthsToIsoDate(startDate, 12 * (row.year - 1));
                       const to = addMonthsToIsoDate(startDate, 12 * (row.year - 1) + row.months);
                       return (
-                        <tr key={row.year} className="border-t border-slate-100 dark:border-white/10">
-                          <td className="py-1 pr-2 font-black">{row.year} <span className="sm:hidden text-slate-400">({fmtMonthYear(from, lang)})</span></td>
+                        <tr key={row.year} className="border-t border-neutral-100 dark:border-white/10">
+                          <td className="py-1 pr-2 font-black">{row.year} <span className="sm:hidden text-neutral-400">({fmtMonthYear(from, lang)})</span></td>
                           <td className="py-1 pr-2 hidden sm:table-cell">{fmtDate(from, lang)} – {fmtDate(to, lang)}</td>
                           <td className="py-1 pr-2 text-right tabular-nums font-semibold">{formatIDR(row.sumInsured)}</td>
                           <td className="py-1 text-right tabular-nums font-bold">{formatIDR(row.premiumGross)}</td>
@@ -1523,7 +1523,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                   const existing = photos.find(p => p.slot === ds.slot);
                   const uploading = uploadingSlot === ds.slot;
                   return (
-                    <label key={ds.slot} className="relative min-h-[78px] rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-slate-50/60 dark:bg-ds-card/60 cursor-pointer flex items-center gap-3 p-3">
+                    <label key={ds.slot} className="relative min-h-[78px] rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-neutral-50/60 dark:bg-ds-card/60 cursor-pointer flex items-center gap-3 p-3">
                       <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0">
                         {uploading ? <Loader2 size={15} className="animate-spin text-emerald-600" /> : <FileText size={15} className="text-emerald-600" />}
                       </div>
@@ -1549,7 +1549,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                   const uploading = uploadingSlot === ps.slot;
                   const val = photoValidation[ps.slot];
                   return (
-                    <label key={ps.slot} className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-slate-50/60 dark:bg-ds-card/60 cursor-pointer overflow-hidden group">
+                    <label key={ps.slot} className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-neutral-50/60 dark:bg-ds-card/60 cursor-pointer overflow-hidden group">
                       {existing ? (
                         <>
                           <img src={existing.url} className="absolute inset-0 w-full h-full object-cover" alt={ps.label} />
@@ -1656,7 +1656,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                       <p className="text-2xs font-bold text-rose-600 mt-1" role="alert">{t('Policy copy expired.', 'Copy polis sudah kedaluwarsa.')}</p>
                     )}
                   </div>
-                  <label className="rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-slate-50/60 cursor-pointer flex items-center gap-2.5 p-2.5">
+                  <label className="rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-neutral-50/60 cursor-pointer flex items-center gap-2.5 p-2.5">
                     <FileText size={15} className="text-emerald-600 shrink-0" />
                     <span className="text-2xs font-bold truncate">
                       {photos.find(p => p.slot === POLICY_COPY_SLOT) ? t('Uploaded — replace', 'Terunggah — ganti') : t('Upload PDF/JPG/PNG', 'Unggah PDF/JPG/PNG')}
@@ -1847,7 +1847,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
     '0%';
   const loadingTone =
     loadingPct == null || loadingPct <= 0
-      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+      ? 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'
       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200';
   return (
     <button
