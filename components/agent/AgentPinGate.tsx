@@ -58,6 +58,7 @@ const COPY: Record<Phase, { title: string; subtitle: string; label: string; mask
  */
 const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, onLogout }) => {
   const reduce = useReducedMotion();
+  const [effectiveMode, setEffectiveMode] = useState<'setup' | 'unlock'>(mode);
   const [phase, setPhase] = useState<Phase>(mode === 'setup' ? 'enter' : 'pin');
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +74,15 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   // PIN pertama dan kode reset dari fase sebelumnya — hanya di memori.
   const firstPin = useRef('');
   const resetCode = useRef('');
+
+  useEffect(() => {
+    setEffectiveMode(mode);
+    setPhase(mode === 'setup' ? 'enter' : 'pin');
+    setValue('');
+    setError(null);
+    firstPin.current = '';
+    resetCode.current = '';
+  }, [mode, userId]);
 
   useEffect(() => {
     if (!lockedUntil) return;
@@ -156,6 +166,28 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
       await verifyAgentPin(v);
       finish();
     } catch (e) {
+      if (e instanceof AgentPinError && e.status === 409) {
+        if (phase === 'pin') {
+          // Akun existing belum pernah membuat PIN: alihkan langsung ke pembuatan PIN.
+          cachePinConfigured(userId, false);
+          firstPin.current = '';
+          resetCode.current = '';
+          setEffectiveMode('setup');
+          setNotice('Akun kamu belum memiliki PIN. Silakan buat PIN 6 digit sekarang.');
+          go('enter');
+          return;
+        }
+        if (phase === 'confirm') {
+          // Akun ternyata sudah punya PIN di server: alihkan ke layar masukkan PIN.
+          cachePinConfigured(userId, true);
+          firstPin.current = '';
+          resetCode.current = '';
+          setEffectiveMode('unlock');
+          setNotice('Akun ini sudah memiliki PIN. Masukkan PIN kamu untuk masuk.');
+          go('pin');
+          return;
+        }
+      }
       if (e instanceof AgentPinError && e.lockedUntil) setLockedUntil(e.lockedUntil);
       // Kode reset yang salah/kedaluwarsa baru ketahuan saat disimpan: kembali ke kolom kode.
       const back: Phase | undefined =
@@ -167,7 +199,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
       busy.current = false;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, isLocked, success]);
+  }, [phase, isLocked, success, userId]);
 
   const update = (next: string) => {
     if (busy.current || isLocked || success) return;
@@ -205,12 +237,12 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
 
   const copy = COPY[phase];
   const inputDisabled = loading || isLocked || success;
-  const stepDots: Phase[] = mode === 'setup'
+  const stepDots: Phase[] = effectiveMode === 'setup'
     ? ['enter', 'confirm']
     : phase === 'code' || phase === 'newPin' || phase === 'confirmNew'
       ? ['code', 'newPin', 'confirmNew']
       : [];
-  const savedPin = mode === 'setup' || phase === 'confirmNew';
+  const savedPin = effectiveMode === 'setup' || phase === 'confirmNew';
 
   return (
     <div
@@ -245,7 +277,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
                   exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -20 }}
                   transition={{ duration: 0.15 }}
                 >
-                  {mode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
+                  {effectiveMode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -370,7 +402,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           </motion.div>
           </AnimatePresence>
 
-          {mode === 'unlock' && phase !== 'pin' && (
+          {effectiveMode === 'unlock' && phase !== 'pin' && (
             <button
               type="button"
               onClick={backToPin}

@@ -243,6 +243,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
             callGateway('get_my_profile')
               .then(({ data, error }: any) => {
                 if (!error && data) {
+                  if ((data as any).tc_accepted === true && restoredId) {
+                    cacheTcAcceptedId(restoredId);
+                    setShowTc(false);
+                  }
                   const refreshedUser = {
                     ...user,
                     allowed_apps: (data as any).allowed_apps ?? null,
@@ -285,10 +289,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if ('profile' in result && result.profile) {
           const profile = result.profile;
           const tcAccepted = profile.role === UserRole.AGENT
-            ? (isTcCachedLocally(profile.id)
-                || await getUserTcStatus(profile.id).catch(() => false))
+            ? ((profile as any).tc_accepted === true
+                || isTcCachedLocally(profile.id)
+                || await getUserTcStatus(profile.id).catch(() => true))
             : true;
-          if (tcAccepted) { cacheTcAcceptedId(profile.id); }
+          if (tcAccepted) { cacheTcAcceptedId(profile.id); setShowTc(false); }
           else { setShowTc(true); }
           handleAuthSuccess({
             id: profile.id, name: profile.name, email: profile.email,
@@ -408,16 +413,29 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (!agentUserId) { setPinChecking(false); setPinGate(null); return; }
     let cancelled = false;
     setPinChecking(true);
-    getAgentPinStatus(agentUserId)
+    const loadPinStatus = async () => {
+      try {
+        return await getAgentPinStatus(agentUserId);
+      } catch {
+        // Coba sekali lagi (menangani token sesi yang masih refresh tepat setelah login).
+        await new Promise(r => window.setTimeout(r, 900));
+        if (cancelled) return null;
+        return await getAgentPinStatus(agentUserId);
+      }
+    };
+    loadPinStatus()
       .then(status => {
-        if (cancelled) return;
+        if (cancelled || !status) return;
         if (!status.configured) setPinGate({ mode: 'setup', userId: agentUserId });
         else if (!isAgentPinUnlocked(agentUserId)) setPinGate({ mode: 'unlock', userId: agentUserId });
         else setPinGate(null);
       })
       .catch(() => {
         if (cancelled) return;
-        const mode = cachedPinConfigured(agentUserId) === false ? 'setup' : 'unlock';
+        // Hanya masuk ke 'unlock' jika kita PASTI tahu PIN sudah dibuat.
+        // Bila belum diketahui (null) atau false, arahkan ke 'setup' — server
+        // set_pin tetap menolak 409 bila akun sebenarnya sudah punya PIN.
+        const mode = cachedPinConfigured(agentUserId) === true ? 'unlock' : 'setup';
         setPinGate({ mode, userId: agentUserId });
       })
       .finally(() => { if (!cancelled) setPinChecking(false); });
@@ -425,14 +443,19 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, [agentUserId]);
 
   useEffect(() => {
-    if (!agentUserId) return;
+    if (!agentUserId || pinChecking) return;
     const lockIfIdle = () => {
       if (!isAgentPinIdle(agentUserId)) return false;
+      const configured = cachedPinConfigured(agentUserId);
+      // Jangan pernah memaksa layar 'unlock' untuk akun yang belum punya PIN.
+      if (configured !== true) {
+        if (configured === false) {
+          setPinGate(prev => prev ?? { mode: 'setup', userId: agentUserId });
+        }
+        return false;
+      }
       markAgentPinLocked(agentUserId);
-      setPinGate(prev => prev ?? {
-        mode: cachedPinConfigured(agentUserId) === false ? 'setup' : 'unlock',
-        userId: agentUserId,
-      });
+      setPinGate(prev => prev ?? { mode: 'unlock', userId: agentUserId });
       return true;
     };
     const onActivity = () => {
@@ -448,7 +471,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       document.removeEventListener('visibilitychange', onActivity);
       window.clearInterval(timer);
     };
-  }, [agentUserId]);
+  }, [agentUserId, pinChecking]);
 
   useEffect(() => {
     if (!agentUserId) return;
@@ -508,6 +531,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
   if (pinGate && agentUserId) {
     return (
       <AgentPinGate
+        key={`${pinGate.userId}:${pinGate.mode}`}
         mode={pinGate.mode}
         userId={pinGate.userId}
         email={currentUser.email}

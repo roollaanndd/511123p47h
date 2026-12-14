@@ -35,7 +35,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         const safeProfile: Record<string, any> = { ...caller.spUser };
         delete safeProfile.pin_hash;
         delete safeProfile.pin_salt;
-        safeProfile.pin_configured = Boolean(caller.spUser.pin_hash);
+        safeProfile.pin_configured = Boolean(caller.spUser.pin_hash && caller.spUser.pin_salt);
         return json({
           data: {
             ...safeProfile,
@@ -82,6 +82,14 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         if (agErr) {
           console.error('accept_agreement error:', agErr);
           { const _err = safeError(agErr); return json(_err.body, _err.status); }
+        }
+        // Sinkronkan tc_accepted agar agen yang sudah menyetujui perjanjian
+        // tidak diminta lagi menyetujui modal T&C.
+        if (caller.spUser.tc_accepted !== true) {
+          await db.from('sp_users').update({
+            tc_accepted: true,
+            tc_accepted_at: new Date().toISOString(),
+          }).eq('id', caller.spUser.id);
         }
         return json({ data: agreement });
       }
