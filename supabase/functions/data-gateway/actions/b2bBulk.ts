@@ -1334,7 +1334,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // Kumpulkan id order milik caller — dibatasi ke 500 terbaru, alasan sama.
       const { data: myOrders, error: oErr } = await db
         .from('sp_policy_orders')
-        .select('id, product_name, premium_amount, status, created_at')
+        .select('id, product_name, total_premium, status, created_at')
         .eq('client_id', caller.spUser.id)
         .order('created_at', { ascending: false })
         .limit(OWNER_LOOKUP_CAP);
@@ -1353,7 +1353,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: payments, error: pErr } = await db
         .from('sp_payments')
         // v2.28.2: xendit_fee adalah biaya internal SurePath, tidak dikirim ke klien.
-        .select('id, batch_id, order_id, invoice_url, status, paid_amount, created_at, paid_at, expired_at')
+        // Kolom sp_payments memakai `amount` + `paid_amount` (tidak ada `expired_at`).
+        .select('id, batch_id, order_id, invoice_url, status, amount, paid_amount, created_at, paid_at')
         .or(orFilter)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
@@ -1363,6 +1364,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // Enrichment ringan: tempel judul yang bisa dibaca manusia
       const enriched = (payments ?? []).map((p: any) => ({
         ...p,
+        paid_amount: p.paid_amount ?? p.amount ?? null,
+        expired_at: null,
         _kind: p.batch_id ? 'batch' : 'order',
         _title: p.batch_id
           ? (batchMeta[p.batch_id]?.batch_number ?? '(batch dihapus)')
