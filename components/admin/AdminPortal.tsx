@@ -190,6 +190,8 @@ const ADMIN_SOURCE_LABELS: Record<AdminSourceKey, string> = {
   online: 'Pengguna online',
 };
 
+const SIDEBAR_GROUP_IDS = ['core', 'operations', 'finance', 'network', 'catalog', 'platform'] as const;
+
 // ─── Main component ───────────────────────────────────────────────────────────
 const AdminPortal = ({
   onLogout, products, setProducts, userRole, currentUser,
@@ -246,7 +248,13 @@ const AdminPortal = ({
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
     try {
       const raw = sessionStorage.getItem('sp_admin_collapsed_groups');
-      return raw ? JSON.parse(raw) : { catalog: true, platform: true };
+      if (raw === null) return { catalog: true, platform: true };
+      const activeSet = new Set(raw.split(','));
+      const initial: Record<string, boolean> = {};
+      for (const id of SIDEBAR_GROUP_IDS) {
+        if (activeSet.has(id)) initial[id] = true;
+      }
+      return initial;
     } catch {
       return { catalog: true, platform: true };
     }
@@ -254,7 +262,10 @@ const AdminPortal = ({
   const toggleGroup = useCallback((groupId: string) => {
     setCollapsedGroups(prev => {
       const next = { ...prev, [groupId]: !prev[groupId] };
-      try { sessionStorage.setItem('sp_admin_collapsed_groups', JSON.stringify(next)); } catch { /* ignore */ }
+      try {
+        const serialized = SIDEBAR_GROUP_IDS.filter(id => Boolean(next[id])).join(',');
+        sessionStorage.setItem('sp_admin_collapsed_groups', serialized);
+      } catch { /* ignore */ }
       return next;
     });
   }, []);
