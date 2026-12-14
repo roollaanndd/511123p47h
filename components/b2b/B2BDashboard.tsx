@@ -154,14 +154,14 @@ const B2BDashboard: React.FC<Props> = ({
       key: 'company', header: t('Company', 'Perusahaan'),
       render: (s) => (
         <div>
-          <div className="font-bold text-slate-900 truncate max-w-[180px]">{s.company_name}</div>
-          <div className="text-2xs text-slate-500 mt-0.5">{PRODUCT_LABEL[s.product_type] ?? s.product_type}</div>
+          <div className="font-bold text-neutral-900 truncate max-w-[180px]">{s.company_name}</div>
+          <div className="text-2xs text-neutral-500 mt-0.5">{PRODUCT_LABEL[s.product_type] ?? s.product_type}</div>
         </div>
       ),
     },
     {
       key: 'date', header: t('Submitted', 'Tgl Ajuan'), hideBelow: 'md',
-      render: (s) => <span className="text-slate-500 tabular-nums">{fmtDate(s.created_at, lang)}</span>,
+      render: (s) => <span className="text-neutral-500 tabular-nums">{fmtDate(s.created_at, lang)}</span>,
     },
     {
       key: 'status', header: 'Status', align: 'right',
@@ -177,11 +177,11 @@ const B2BDashboard: React.FC<Props> = ({
       key: 'batch', header: 'Batch',
       render: (b) => (
         <div>
-          <div className="font-bold text-slate-900" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
+          <div className="font-bold text-neutral-900" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 11 }}>
             {b.batch_number}
           </div>
           {companyByClient?.[b.client_id] && (
-            <div className="text-2xs text-slate-500 mt-0.5 truncate max-w-[160px]">
+            <div className="text-2xs text-neutral-500 mt-0.5 truncate max-w-[160px]">
               {companyByClient[b.client_id]}
             </div>
           )}
@@ -190,7 +190,7 @@ const B2BDashboard: React.FC<Props> = ({
     },
     {
       key: 'units', header: 'Unit', align: 'right', hideBelow: 'md',
-      render: (b) => <span className="font-bold text-slate-700 tabular-nums">{b.item_count ?? 0}</span>,
+      render: (b) => <span className="font-bold text-neutral-700 tabular-nums">{b.item_count ?? 0}</span>,
     },
     {
       key: 'amount', header: 'Nilai', align: 'right', hideBelow: 'md',
@@ -211,36 +211,38 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Pita kepala hutan (dash-terrace.css): sapaan + 4 alur kerja korporat.
-             Satu blok setinggi ~220px menggantikan HeroArt + kartu sapaan terpisah
-             (dulu ~760px) sehingga "Perlu Tindakan" dan KPI terlihat tanpa gulir. ── */}
-      <section className="dt-band" aria-labelledby="b2b-dash-title">
-        <div aria-hidden className="dt-band__art" style={{ backgroundImage: 'url(/art/b2b-hero.svg)' }} />
-        <div className="relative px-5 py-6 sm:px-7 sm:py-7 lg:px-8 lg:py-7 max-w-[48rem]">
-          <span className="dt-band__eyebrow">
-            <span className="dt-band__dot" aria-hidden />
-            {t('Corporate Portal', 'Portal Korporat')}
-          </span>
-          <p className="dt-band__kicker mt-3">{t('Corporate Workspace', 'Ruang Kerja Korporat')}</p>
-          <h1 id="b2b-dash-title" className="dt-band__title mt-0.5">{companyName}</h1>
-          <p className="dt-band__sub mt-1.5">
+      {/* ── Fleet Command header: terang, 2 aksi utama + menu "Lainnya".
+             Pita hijau gelap diganti kepala ringan agar "Perlu Tindakan" dan KPI
+             langsung terlihat; keempat alur kerja tetap bisa dijangkau. ── */}
+      <section aria-labelledby="b2b-dash-title" className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-neutral-200 bg-white px-5 py-5 sm:px-7">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-emerald-700">{t('Corporate Workspace', 'Ruang Kerja Korporat')}</p>
+          <h1 id="b2b-dash-title" className="mt-0.5 truncate text-2xl font-bold tracking-tight text-neutral-900">{companyName}</h1>
+          <p className="mt-1 text-sm text-neutral-600">
             {t('Fleet policies, quotes and bulk batches in one place.',
                'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <button type="button" className="dt-band-btn dt-band-btn--solid" onClick={() => onNavigate('new-unit')}>
-              <Car size={15} strokeWidth={2.2} aria-hidden /> {t('Unit Order', 'Order Unit')}
-            </button>
-            <button type="button" className="dt-band-btn dt-band-btn--sun" onClick={() => onNavigateBulk?.('new-bulk')}>
-              <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
-            </button>
-            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-quote')}>
-              <Calculator size={15} strokeWidth={2.2} aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
-            </button>
-            <button type="button" className="dt-band-btn dt-band-btn--glass" onClick={() => onNavigate('new-single')}>
-              <FilePlus size={15} strokeWidth={2.2} aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
-            </button>
-          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]" onClick={() => onNavigate('new-unit')}>
+            <Car size={15} strokeWidth={2.2} aria-hidden /> {t('Unit Order', 'Order Unit')}
+          </button>
+          <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.98]" onClick={() => onNavigateBulk?.('new-bulk')}>
+            <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
+          </button>
+          <details className="relative">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
+              {t('More', 'Lainnya')}
+            </summary>
+            <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg">
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50" onClick={() => onNavigate('new-quote')}>
+                <Calculator size={15} strokeWidth={2.2} aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
+              </button>
+              <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50" onClick={() => onNavigate('new-single')}>
+                <FilePlus size={15} strokeWidth={2.2} aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
+              </button>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -288,15 +290,15 @@ const B2BDashboard: React.FC<Props> = ({
                 onClick={() => onNavigate(act.target)}
                 whileHover={reduce ? undefined : { y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.98 }}
-                className={`${tone} dt-glow group flex items-center gap-3 p-3.5 rounded-2xl text-left overflow-hidden transition-shadow border bg-white dark:bg-slate-900/70 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60`}
+                className={`${tone} dt-glow group flex items-center gap-3 p-3.5 rounded-2xl text-left overflow-hidden transition-shadow border bg-white dark:bg-neutral-900/70 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60`}
                 style={{ borderColor: 'color-mix(in srgb, var(--dt-ink) 22%, transparent)' }}
               >
                 <span className={`${tone} dt-tile`}><ActIcon size={17} strokeWidth={2.2} aria-hidden /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-50 line-clamp-2">{act.label}</p>
+                  <p className="text-sm font-bold text-neutral-900 dark:text-neutral-50 line-clamp-2">{act.label}</p>
                   <p className="text-xs font-semibold mt-0.5 dt-num truncate" style={{ color: 'var(--dt-ink)' }}>{act.detail}</p>
                 </div>
-                <ArrowRight size={15} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-[color,transform] flex-shrink-0" />
+                <ArrowRight size={15} className="text-neutral-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-[color,transform] flex-shrink-0" />
               </motion.button>
             );
           })}
@@ -389,7 +391,7 @@ const B2BDashboard: React.FC<Props> = ({
                 <span className="dt-tone-forest dt-tile !w-8 !h-8 !rounded-[10px]">
                   <FileCheck size={15} strokeWidth={2.3} aria-hidden />
                 </span>
-                <h3 className="text-sm font-black text-slate-900">
+                <h3 className="text-sm font-black text-neutral-900">
                   {t('Open Quotes', 'Penawaran Aktif')}
                 </h3>
               </div>
@@ -413,7 +415,7 @@ const B2BDashboard: React.FC<Props> = ({
                 </div>
               </div>
             ) : openQuotes.length === 0 ? (
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-neutral-500 leading-relaxed">
                 {t('No open quotes. Submit a request and insurers will respond here.',
                    'Belum ada penawaran aktif. Ajukan permintaan dan penanggung akan membalas di sini.')}
               </p>
@@ -428,8 +430,8 @@ const B2BDashboard: React.FC<Props> = ({
                       className="w-full text-left flex items-center justify-between gap-2 py-2.5 px-3 rounded-xl hover:bg-white/60 transition-[background-color,transform] active:scale-[0.985]"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
-                        <div className="text-2xs text-slate-500 truncate">{fmtDate(q.created_at, lang)}</div>
+                        <div className="text-xs font-bold text-neutral-900 truncate">{q.insurer_name ?? t('Insurer', 'Penanggung')}</div>
+                        <div className="text-2xs text-neutral-500 truncate">{fmtDate(q.created_at, lang)}</div>
                       </div>
                       <span className="dt-num text-sm font-bold text-emerald-800 dark:text-emerald-300 flex-shrink-0">
                         {formatIDR(q.premium_amount ?? 0)}
