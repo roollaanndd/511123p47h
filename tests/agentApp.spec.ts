@@ -287,6 +287,22 @@ test.describe('Apps Mitra — UI/UX', () => {
     // v2.17.0: tur mitra (AgentWelcomeTour) — Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
     // Langkah Pasang hanya ada bila browser bisa memasang; di Chromium headless biasanya ada.
     await installMocks(page);
+    await page.route('**/functions/v1/data-gateway', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* ignore */ }
+      if (action === 'get_my_agreement') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: { id: 'agr-new', agent_id: AGENT.id, doc_version: 'v1.0-2026', accepted_at: new Date().toISOString() },
+            required: true,
+            active_version: 'v1.0-2026',
+          }),
+        });
+      }
+      return route.fallback();
+    });
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
 

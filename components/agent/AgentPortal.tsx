@@ -50,7 +50,7 @@ import AgentEndorsements from './AgentEndorsements';
 import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
-import { needsOnboarding } from '../onboardingState';
+import { needsOnboarding, onboardingKey } from '../onboardingState';
 import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
@@ -220,13 +220,24 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     getMyAgreementStatus()
       .then(status => {
         if (cancelled) return;
-        if (!status.required) { setAgreementOk(true); return; }
+        if (!status.required) {
+          setAgreementOk(true);
+          setShowOnboarding(false);
+          return;
+        }
         if (status.error) {
           console.warn('getMyAgreementStatus: pengecekan gagal, gerbang dilewati', status.error);
           setAgreementOk(true);
           return;
         }
         setAgreementOk(!!status.agreement);
+        // Agen existing yang sudah menandatangani perjanjian >24 jam lalu tidak
+        // perlu melihat layar onboarding lagi meski buka di perangkat/browser baru.
+        const acceptedMs = status.agreement?.accepted_at ? Date.parse(status.agreement.accepted_at) : NaN;
+        if (Number.isFinite(acceptedMs) && Date.now() - acceptedMs > 24 * 60 * 60 * 1000) {
+          try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* ignore */ }
+          setShowOnboarding(false);
+        }
       })
       .catch(() => { if (!cancelled) setAgreementOk(true); });
     return () => { cancelled = true; };
