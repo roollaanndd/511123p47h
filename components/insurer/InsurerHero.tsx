@@ -32,6 +32,7 @@ const InsurerHero: React.FC<Props> = ({
   return (
     <section
       className="relative isolate overflow-hidden rounded-[24px] border border-neutral-200/80 dark:border-white/10 text-neutral-900 dark:text-white shadow-sm bg-white dark:bg-neutral-900"
+      style={{ background: 'var(--ds-admin-hero, #ffffff)' }}
     >
       {/* Editorial architectural fintech photograph + neutral legibility scrim */}
       <img
