@@ -37,9 +37,18 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
     expect(glass).not.toContain('animation: ag-shimmer 1.4s linear');
 
     const terrace = read('src/styles/agent-terrace.css');
-    expect(terrace).toContain('--spc-canvas: #111513;');
-    expect(terrace).toContain('--spc-glass-strong: #1F2723;');
-    expect(terrace).toContain('--spc-text: #ECF2EE;');
+    expect(terrace).toContain('--spc-canvas: #121315;');
+    expect(terrace).toContain('--spc-glass-strong: #212428;');
+    expect(terrace).toContain('--spc-text: #F0F2F4;');
+    expect(terrace).not.toContain('#0F4724');
+  });
+
+  it('embeds real editorial fintech hero photographs across Agent, B2B, and Insurer portals with recorded license', () => {
+    expect(read('components/agent/AgentHome.tsx')).toContain('/art/heroes/agent-hero.webp');
+    expect(read('components/b2b/B2BDashboard.tsx')).toContain('/art/heroes/b2b-hero.webp');
+    expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
+    expect(read('public/art/LICENSE.md')).toContain('heroes/{agent,b2b,insurer}-hero.webp');
+    expect(read('src/styles/b2b-craft.css')).toContain('--b2b-canvas: oklch(0.974 0.002 90);');
   });
 
   it('opens Agent bottom dock sheet from contextual origin with staggered items', () => {
