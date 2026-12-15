@@ -382,3 +382,19 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 4. **Desaturasi warna brand:** Kurangi saturasi hijau/aksen di permukaan gelap agar tidak bergetar di mata.
 5. **Verifikasi kontras:** Minimal `4.5:1` untuk teks isi dan `3:1` untuk teks besar / komponen UI.
 
+### 16.5 Lima Aturan Spasi (Spacing)
+
+1. **Satu skala spasi (`8, 16, 24`):** Gunakan hanya kelipatan `8px`, `16px`, dan `24px` (`gap-2`, `gap-4`, `gap-6`, `p-4`, `p-6`) — hindari angka acak seperti `13px`, `18px`, atau `22px`.
+2. **Kelompokkan elemen (Proximity):** Jarak `8px` di dalam satu kelompok elemen terkait, dan `24px` antar kelompok/seksi yang berbeda.
+3. **Satu garis margin:** Seluruh elemen pada layar mulai di garis kiri yang sama (`px-4` / `16px` di seluler) agar mata memindai lurus tanpa zig-zag.
+4. **Padding seragam di kartu:** Ruang dalam kartu sama di keempat sisinya (`p-4` / `16px` atau `p-6` / `24px`).
+5. **Ruang untuk ibu jari (Thumb room):** Tombol aksi utama minimal setinggi `48px` (`min-h-[48px]`) dengan jarak minimal `8px` (`gap-2`) antar tombol bersebelahan.
+
+### 16.6 Tata Letak Responsif (Mobile, Tablet, Web)
+
+1. **Mobile:** 4 kolom, margin tepi `16px`, satu fokus tugas per layar, navigasi utama di bagian bawah (bottom dock) dalam jangkauan ibu jari.
+2. **Tablet:** Jangan sekadar meregangkan tampilan ponsel — gunakan grid 8 kolom, tampilkan daftar dan detail berdampingan (master-detail), dan pindahkan navigasi ke side rail.
+3. **Web (Desktop):** Grid 12 kolom, sidebar penuh, dan batasi lebar maksimum konten (`max-w-6xl` / panjang baris bacaan tetap nyaman) agar teks tidak melebar tak terkendali.
+4. **Breakpoint berbasis konten, bukan merek perangkat:** Geser lebar jendela — titik di mana tata letak mulai patah/sempit itulah breakpoint yang dipakai.
+
+
