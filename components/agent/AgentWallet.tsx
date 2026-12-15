@@ -11,7 +11,7 @@ import {
 } from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 import { HoldToFill, Spinner, useShake } from '../ui';
-import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, type AgTabOption } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { AgArt } from './ui/art';
 
@@ -534,10 +534,10 @@ const AgentWalletView: React.FC = () => {
                   {hideSensitive ? <Eye size={15} /> : <EyeOff size={15} />}
                 </button>
               </div>
-              <h2 className="ag-display text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
-                {hideSensitive ? 'Rp •••••••' : IDR(wallet?.balance ?? 0)}
+              <h2 className="ag-display text-neutral-900 dark:text-white tracking-tight">
+                {hideSensitive ? 'Rp •••••••' : <AgAmount value={wallet?.balance ?? 0} size="xl" />}
               </h2>
-              <p className="text-neutral-500 dark:text-neutral-400 text-xs font-medium mt-1">
+              <p className="ag-caption mt-1 text-left">
                 Dompet Komisi Mitra · SurePath Cash
               </p>
             </div>
@@ -547,29 +547,29 @@ const AgentWalletView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
-              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400">Total Diterima</p>
-              <p className="ag-num text-base font-bold text-neutral-900 dark:text-white mt-1">
-                {hideSensitive ? '••••' : IDR(wallet?.total_earned ?? 0)}
+            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
+              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400">Total Diterima</p>
+              <p className="text-neutral-900 dark:text-white mt-1">
+                {hideSensitive ? '••••' : <AgAmount value={wallet?.total_earned ?? 0} size="md" showDecimals={false} />}
               </p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
-              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400">Total Ditarik</p>
-              <p className="ag-num text-base font-bold text-neutral-900 dark:text-white mt-1">
-                {hideSensitive ? '••••' : IDR(wallet?.total_withdrawn ?? 0)}
+            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
+              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400">Total Ditarik</p>
+              <p className="text-neutral-900 dark:text-white mt-1">
+                {hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} />}
               </p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
-              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400 mb-0.5">Saldo Koin</p>
-              <p className="ag-num text-base font-bold text-amber-700 dark:text-amber-300">
+            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
+              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mb-0.5">Saldo Koin</p>
+              <p className="ag-num text-[16px] font-bold leading-[1.25] text-amber-700 dark:text-amber-300">
                 {coinBalance.toLocaleString('id-ID')} Poin
               </p>
-              <p className="text-2xs text-neutral-500 dark:text-neutral-400 font-medium">≈ {IDR(coinBalance * 1000)}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 font-normal">≈ {IDR(coinBalance * 1000)}</p>
             </div>
-            <div className="ag-hero__glass rounded-2xl p-3.5 border border-neutral-200/60 dark:border-white/10">
-              <p className="text-2xs font-semibold text-neutral-500 dark:text-neutral-400 mb-0.5">Pending Tarik</p>
-              <p className="ag-num text-base font-bold text-orange-600 dark:text-orange-300 mt-1">
-                {hideSensitive ? '••••' : IDR(pendingWithdrawTotal)}
+            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
+              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mb-0.5">Pending Tarik</p>
+              <p className="text-orange-600 dark:text-orange-300 mt-1">
+                {hideSensitive ? '••••' : <AgAmount value={pendingWithdrawTotal} size="md" showDecimals={false} />}
               </p>
             </div>
           </div>
@@ -589,7 +589,7 @@ const AgentWalletView: React.FC = () => {
       {/* Registered accounts summary */}
       {savedAccounts.length > 0 && (
         <AgSection title="Rekening Terdaftar" className="mt-6" index={0}>
-          <div className="space-y-2 px-4">
+          <div className="ag-stagger space-y-2 px-4">
             {savedAccounts.map((acc, idx) => (
               <AgGlass key={idx} className="flex items-center gap-3 px-4 py-3">
                 <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>

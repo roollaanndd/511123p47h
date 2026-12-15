@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { AgAmount } from '../../components/agent/ui/kit';
+
+const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
+
+describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines', () => {
+  it('documents all 4 standing rule sets in docs/DESIGN_SYSTEM.md and AGENTS.md', () => {
+    const ds = read('docs/DESIGN_SYSTEM.md');
+    expect(ds).toContain('## 16. Standar Craft UI, Motion, Tipografi & Dark Mode');
+    expect(ds).toContain('### 16.1 Lima Aturan UI Craft');
+    expect(ds).toContain('### 16.2 Lima Aturan Motion');
+    expect(ds).toContain('### 16.3 Lima Aturan Tipografi');
+    expect(ds).toContain('### 16.4 Lima Aturan Dark Mode');
+    expect(ds).toContain('14, 16, 20, 28');
+
+    const agents = read('AGENTS.md');
+    expect(agents).toContain('§16');
+    expect(agents).toContain('14/16/20/28');
+  });
+
+  it('enforces ease-out motion, 32ms stagger, spring press, and 4-step typography in agent-glass.css & agent-terrace.css', () => {
+    const glass = read('src/styles/agent-glass.css');
+    expect(glass).toContain('font-size: 28px;');
+    expect(glass).toContain('font-size: 20px;');
+    expect(glass).toContain('font-size: 16px;');
+    expect(glass).toContain('font-size: 14px; font-weight: 400; line-height: 1.5;');
+    expect(glass).toContain('cubic-bezier(0.22, 1, 0.36, 1)');
+    expect(glass).toContain('animation-delay: 32ms;');
+    expect(glass).toContain('transform: scale(0.97);');
+    expect(glass).not.toContain('animation: ag-shimmer 1.4s linear');
+
+    const terrace = read('src/styles/agent-terrace.css');
+    expect(terrace).toContain('--spc-canvas: #111513;');
+    expect(terrace).toContain('--spc-glass-strong: #1F2723;');
+    expect(terrace).toContain('--spc-text: #ECF2EE;');
+  });
+
+  it('opens Agent bottom dock sheet from contextual origin with staggered items', () => {
+    const shell = read('components/agent/ui/shell.tsx');
+    expect(shell).toContain("transformOrigin: 'bottom center'");
+    expect(shell).toContain('ease: [0.22, 1, 0.36, 1]');
+    expect(shell).toContain('Math.min(idx * 0.025, 0.2)');
+  });
+
+  it('AgAmount formats numbers with thousands separators, smaller currency prefix, and smaller two-decimal cents', () => {
+    const { container } = render(<AgAmount value={1250000.5} size="xl" />);
+    expect(container.querySelector('.ag-amount__cur')?.textContent).toBe('Rp');
+    expect(screen.getByText('1.250.000')).toBeTruthy();
+    expect(container.querySelector('.ag-amount__dec')?.textContent).toBe(',50');
+  });
+});

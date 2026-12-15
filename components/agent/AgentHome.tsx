@@ -11,7 +11,7 @@ import PathyOrb from '../shared/PathyOrb';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import {
-  AgGlass, AgSection, AgButton, AgChip, AgTile, AgRow, AgEmpty, AgCountUp, AgIcon, triggerAgRipple,
+  AgGlass, AgSection, AgButton, AgChip, AgTile, AgRow, AgEmpty, AgAmount, AgIcon, triggerAgRipple,
   type AgIconName, type AgChipTone, type AgTone,
 } from './ui/kit';
 import { AgArt, type AgArtName } from './ui/art';
@@ -186,12 +186,12 @@ const AgentHome: React.FC<Props> = ({
                 aria-label={t('Open wallet', 'Buka dompet')}
                 className="ag-press mt-1 flex items-center gap-1 rounded-xl text-left"
               >
-                <span className="ag-display text-[clamp(1.85rem,8vw,2.2rem)]" style={{ color: 'var(--spc-text)' }}>
+                <span className="ag-display" style={{ color: 'var(--spc-text)' }}>
                   {walletBalance === null
                     ? '—'
                     : hideBalance
                       ? 'Rp •••••••'
-                      : <AgCountUp value={walletBalance} format={formatIDR} />}
+                      : <AgAmount value={walletBalance} size="xl" />}
                 </span>
                 <AgIcon name="chevron" size={18} strokeWidth={2} style={{ color: 'var(--spc-text-3)' }} />
               </button>

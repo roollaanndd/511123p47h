@@ -11,7 +11,6 @@ import AgIcon, { type AgIconName } from './AgIcon';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
-const SHEET_SPRING = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.85 };
 const TAB_SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.75 };
 
 export function triggerAgRipple(e: React.MouseEvent<HTMLElement>) {
@@ -66,7 +65,7 @@ export const AgSection: React.FC<{
       {action && (
         <button type="button" onClick={action.onClick} className="ag-btn ag-btn--quiet ag-press -mr-2">
           {action.label}
-          <AgIcon name="chevron" size={14} strokeWidth={2.2} />
+          <AgIcon name="chevron" size={14} strokeWidth={2} />
         </button>
       )}
     </div>
@@ -92,8 +91,8 @@ export const AgPageHeader: React.FC<{
     ) : icon ? (
       <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} managedId={managedId} /></span>
     ) : null}
-    <div className="min-w-0 flex-1">
-      <h1 className="truncate text-[1.375rem] font-bold leading-tight tracking-[-0.03em]" style={{ color: 'var(--ag-ink)' }}>{title}</h1>
+    <div className="min-w-0 flex-1 text-left">
+      <h1 className="truncate text-[20px] font-bold leading-[1.2] tracking-[-0.02em]" style={{ color: 'var(--ag-ink)' }}>{title}</h1>
       {subtitle && <p className="ag-caption mt-0.5 truncate">{subtitle}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
@@ -283,17 +282,19 @@ export const AgBottomSheet: React.FC<{
             role="dialog"
             aria-modal="true"
             aria-label={title ?? 'Detail'}
-            initial={reduce ? { opacity: 0 } : { opacity: 0.4, y: '100%' }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: '100%' }}
-            transition={reduce ? { duration: 0 } : SHEET_SPRING}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 36 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 28 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
-            className={cx('relative w-full max-w-lg rounded-t-[2rem] shadow-2xl overflow-hidden flex flex-col', maxHeightClass)}
+            className={cx('relative w-full max-w-lg rounded-t-[28px] overflow-hidden flex flex-col', maxHeightClass)}
             style={{
+              transformOrigin: 'bottom center',
               background: 'var(--ag-glass-strong, #ffffff)',
               backdropFilter: 'blur(26px) saturate(160%)',
               WebkitBackdropFilter: 'blur(26px) saturate(160%)',
               borderTop: '1px solid var(--ag-glass-edge, rgba(255,255,255,0.85))',
+              boxShadow: '0 -12px 32px -12px rgba(15, 36, 24, 0.16)',
             }}
           >
             <div className="flex justify-center pt-3 pb-1 shrink-0">
@@ -301,9 +302,9 @@ export const AgBottomSheet: React.FC<{
             </div>
             {(title || subtitle) && (
               <div className="flex items-start justify-between gap-3 px-5 pt-2 pb-3 shrink-0">
-                <div className="min-w-0">
-                  {title && <h3 className="text-base font-bold truncate" style={{ color: 'var(--ag-ink)' }}>{title}</h3>}
-                  {subtitle && <p className="ag-caption mt-0.5 truncate">{subtitle}</p>}
+                <div className="min-w-0 text-left">
+                  {title && <h3 className="text-[20px] font-bold leading-[1.2] truncate" style={{ color: 'var(--ag-ink)' }}>{title}</h3>}
+                  {subtitle && <p className="ag-body mt-1 truncate">{subtitle}</p>}
                 </div>
                 <button
                   type="button"
@@ -311,11 +312,11 @@ export const AgBottomSheet: React.FC<{
                   aria-label="Tutup"
                   className="ag-iconbtn ag-press !w-9 !h-9 shrink-0"
                 >
-                  <AgIcon name="close" size={16} strokeWidth={2.2} />
+                  <AgIcon name="close" size={16} strokeWidth={2} />
                 </button>
               </div>
             )}
-            <div className="overflow-y-auto px-5 pb-9 pt-1">{children}</div>
+            <div className="overflow-y-auto px-5 pb-9 pt-1 text-left">{children}</div>
           </motion.div>
         </div>
       )}
@@ -332,16 +333,14 @@ export const AgSearchInput: React.FC<{
 }> = ({ value, onChange, placeholder = 'Cari…', className = '' }) => (
   <div className={cx('relative', className)}>
     <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-55">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-      </svg>
+      <AgIcon name="search" size={16} strokeWidth={2} />
     </span>
     <input
       type="search"
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full min-h-[44px] pl-10 pr-9 rounded-2xl text-base outline-none transition"
+      className="w-full min-h-[44px] pl-10 pr-9 rounded-[14px] text-[14px] font-normal leading-[1.5] outline-none transition"
       style={{
         background: 'var(--ag-glass-strong)',
         border: '1px solid var(--ag-hairline)',
@@ -355,7 +354,7 @@ export const AgSearchInput: React.FC<{
         aria-label="Hapus pencarian"
         className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 ag-press"
       >
-        <AgIcon name="close" size={13} strokeWidth={2.4} />
+        <AgIcon name="close" size={14} strokeWidth={2} />
       </button>
     )}
   </div>
@@ -367,7 +366,7 @@ export const AgChip: React.FC<{ children: React.ReactNode; tone?: AgChipTone; ic
   children, tone = 'green', icon, className,
 }) => (
   <span className={cx('ag-chip', tone !== 'green' && `ag-chip--${tone}`, className)}>
-    {icon && <AgIcon name={icon} size={12} strokeWidth={2.2} />}
+    {icon && <AgIcon name={icon} size={12} strokeWidth={2} />}
     {children}
   </span>
 );
@@ -388,7 +387,7 @@ export const AgTile: React.FC<{
       className={cx('ag-tile shrink-0', !terrace && tone !== 'emerald' && `ag-tile--${tone}`, className)}
       data-tone={terrace ? tone : undefined}
       data-solid={terrace && solid ? 'true' : undefined}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.36) }}
+      style={{ width: size, height: size, borderRadius: Math.max(10, Math.round(size * 0.32)) }}
     >
       <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
     </span>
@@ -410,7 +409,7 @@ export const AgRow: React.FC<{
     <>
       {icon && <AgTile icon={icon} size={40} tone={tone} />}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</span>
+        <span className="block truncate text-[16px] font-bold leading-[1.25]" style={{ color: 'var(--ag-ink)' }}>{title}</span>
         {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
       </span>
       {trailing}
@@ -432,13 +431,44 @@ export const AgEmpty: React.FC<{
   art?: React.ReactNode;
   tone?: AgTone;
 }> = ({ icon, title, body, action, art, tone }) => (
-  <div className="flex flex-col items-center gap-2 px-6 py-9 text-center">
-    {art ?? <AgTile icon={icon} size={56} tone={tone} />}
-    <p className="mt-2 text-[0.9375rem] font-semibold" style={{ color: 'var(--ag-ink)' }}>{title}</p>
-    {body && <p className="ag-caption max-w-[17rem]">{body}</p>}
-    {action && <AgButton variant="glass" size="sm" onClick={action.onClick} className="mt-3">{action.label}</AgButton>}
+  <div className="flex flex-col items-start gap-2 px-5 py-7 text-left">
+    {art ?? <AgTile icon={icon} size={52} tone={tone} />}
+    <p className="mt-2 text-[16px] font-bold leading-[1.25]" style={{ color: 'var(--ag-ink)' }}>{title}</p>
+    {body && <p className="ag-body max-w-[24rem]">{body}</p>}
+    {action && <AgButton variant="glass" size="sm" onClick={action.onClick} className="mt-2">{action.label}</AgButton>}
   </div>
 );
+
+/* ── Format nominal (§16.1 #5: pemisah ribuan, 2 desimal & sen lebih kecil) */
+const AMOUNT_SIZE_CLASS: Record<'xl' | 'lg' | 'md' | 'sm', string> = {
+  xl: 'text-[28px] font-bold leading-[1.15]',
+  lg: 'text-[20px] font-bold leading-[1.2]',
+  md: 'text-[16px] font-bold leading-[1.25]',
+  sm: 'text-[14px] font-bold leading-[1.35]',
+};
+export const AgAmount: React.FC<{
+  value: number;
+  currency?: string;
+  showDecimals?: boolean;
+  size?: 'xl' | 'lg' | 'md' | 'sm';
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ value, currency = 'Rp', showDecimals = true, size = 'lg', className, style }) => {
+  const safe = Number.isFinite(value) ? value : 0;
+  const negative = safe < 0;
+  const abs = Math.abs(safe);
+  const fixed = abs.toFixed(2);
+  const [intPart, decPart] = fixed.split('.');
+  const formattedInt = Number(intPart).toLocaleString('id-ID');
+  return (
+    <span className={cx('ag-amount', AMOUNT_SIZE_CLASS[size], className)} style={style}>
+      {negative && <span className="mr-0.5">-</span>}
+      {currency && <span className="ag-amount__cur">{currency}</span>}
+      <span>{formattedInt}</span>
+      {showDecimals && <span className="ag-amount__dec">,{decPart}</span>}
+    </span>
+  );
+};
 
 /* ── Kerangka muat ──────────────────────────────────────────────────────── */
 export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className, style }) => (
@@ -448,20 +478,20 @@ export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSPropert
 /** Kerangka Beranda: bentuknya mengikuti layar yang akan muncul. */
 export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => (
   <div role="status" aria-label={label} className="space-y-5 px-4 pt-5">
-    <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 30 }} />
+    <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 28 }} />
     <div className="grid grid-cols-4 gap-3">
-      {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 20 }} />)}
+      {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 16 }} />)}
     </div>
-    <AgSkeleton className="h-[132px] w-full" style={{ borderRadius: 26 }} />
+    <AgSkeleton className="h-[132px] w-full" style={{ borderRadius: 24 }} />
     <AgSkeleton className="h-[96px] w-full" style={{ borderRadius: 24 }} />
   </div>
 );
 
-/* ── Angka yang menghitung naik ─────────────────────────────────────────── */
+/* ── Angka yang menghitung naik (§16.2 #4: singkat 200-300ms) ───────────── */
 /** Menghitung dari 0 ke `value` sekali saat muncul; langsung ke nilai akhir
  *  bila pengguna meminta gerak dikurangi. `format` menerima angka antara. */
 export const AgCountUp: React.FC<{ value: number; format: (n: number) => string; durationMs?: number }> = ({
-  value, format, durationMs = 900,
+  value, format, durationMs = 280,
 }) => {
   const [shown, setShown] = useState(value);
   const fromRef = useRef(0);

@@ -340,3 +340,45 @@ Setiap menu punya alamat halaman sendiri di domain yang sama. Tidak ada subdomai
 | Hosting | Setiap awalan portal punya rewrite di `vercel.json` dan `server.ts` ke shell HTML-nya sebelum fallback publik. |
 
 Urutan menu samping mengikuti seberapa sering dipakai, grup paling atas untuk pekerjaan harian. Label memakai kata kerja atau benda yang jelas dalam bahasa Indonesia; hindari nama teknis vendor (mis. "Pembayaran Premi", bukan "Pembayaran Xendit"). Menambah menu baru berarti menambah slug di file rute dan test `adminRoutes.test.ts` atau `b2bRoutes.test.ts` ikut memeriksanya.
+
+## 16. Standar Craft UI, Motion, Tipografi & Dark Mode (Aturan Tetap)
+
+Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (terutama seluruh menu **Agent Apps** dan seluruh portal ke depan).
+
+### 16.1 Lima Aturan UI Craft
+
+1. **Bayangan lebih lembut (Softer shadows):** Gunakan bayangan tipis yang menyebar lembut (`0 2px 10px rgba(15, 31, 23, 0.05)`, `0 10px 28px rgba(15, 31, 23, 0.08)`), bukan noda gelap pekat (selalu jaga alpha ≤ `0.22`).
+2. **Sudut serasi (Matching corners):** Radius elemen di dalam kartu selalu mengikuti rumus `innerRadius = max(8px, outerRadius - padding)`. Contoh: kartu `rounded-[24px]` dengan padding `12px` memakai elemen dalam `rounded-[12px]`; kartu `rounded-[20px]` dengan padding `8px` memakai `rounded-[12px]`.
+3. **Tanpa warna murni (No pure colors):** Hindari `#000000` murni dan abu-abu steril tanpa tint. Gunakan abu-abu bertint hangat/emerald lembut (`#132219`, `#4A5D52`, `#6B7D72`, `#F4F7F5`) dan tetap patuhi larangan warna biru SurePath (§2 & §12).
+4. **Satu set ikon (One icon set):** Gunakan hanya `lucide-react` (atau `AgIcon`) dengan ketebalan stroke (`strokeWidth={1.75}` / `2`) dan ukuran seragam per konteks. Nol emoji di seluruh UI.
+5. **Format angka rapi (Format your numbers):** Selalu pakai `tabular-nums`, pemisah ribuan (`id-ID` / `en-US`), dua angka desimal bila nominal pecahan ditampilkan, serta ukuran lebih kecil dan warna lebih tenang untuk prefix mata uang (`Rp`) dan angka desimal/sen (`,00`).
+
+### 16.2 Lima Aturan Motion
+
+1. **Jangan pernah pakai `linear` untuk gerak UI:** Selalu gunakan kurva ease-out dengan awal cepat dan berhenti halus: `cubic-bezier(0.22, 1, 0.36, 1)` (hanya spinner putar yang boleh `linear`).
+2. **Jangan jatuhkan semua item sekaligus (Staggered lists):** Daftar kartu, baris riwayat, dan menu item masuk berurutan dengan jeda `25–45ms` per item (maksimal total stagger ~`240ms`) agar mata mengikuti hirarki secara alami.
+3. **Tombol wajib punya sensasi tekan (Tactile press):** Saat ditekan, tombol menyusut ringan (`scale(0.97)`) lalu memantul halus kembali (`spring` / ease-out `180ms`).
+4. **Durasi singkat (`200–300ms`):** Transisi halaman, sheet, popover, dan accordion berlangsung `200–300ms` — tidak pernah 1 detik penuh.
+5. **Buka dari titik sentuh (Contextual origin):** Menu dropdown, popover, action sheet, dan panel cepat tumbuh keluar dari tombol yang ditekan (`transform-origin` mengarah ke tombol pemicu, mis. `origin-bottom-center` untuk dock bawah, `origin-top-right` untuk tombol pojok kanan atas).
+
+### 16.3 Lima Aturan Tipografi
+
+1. **Empat skala utama (`14, 16, 20, 28`):**
+   - `14px` (`text-[14px]` / `text-sm`): teks isi, label utama, input, tombol.
+   - `16px` (`text-[16px]` / `text-base`): subjudul kartu, nama item daftar, CTA penting.
+   - `20px` (`text-[20px]` / `text-xl`): judul seksi & angka KPI kartu.
+   - `28px` (`text-[28px]`): judul hero layar & saldo/metric utama.
+   - *(Metadata/chip mikro tetap mengikuti lantai minimum `11px–12px` dari §12 bila benar-benar diperlukan.)*
+2. **Hanya dua bobot utama:** `font-normal` (`400`) untuk teks bacaan dan `font-bold` (`700`) untuk judul & angka fokus (hindari mencampur 4–5 bobot berbeda dalam satu kartu).
+3. **Line height terkontrol:** `leading-[1.5]` (`1.5`) untuk teks bacaan/paragraf, dan lebih rapat `leading-[1.15]`–`leading-[1.25]` untuk judul `20px` & `28px`.
+4. **Abu-abu untuk detail sekunder:** Metadata, tanggal, dan sublabel memakai abu-abu bertint yang lebih ringan (`#566A5E` / `var(--ag-muted)`) namun tetap mudah dibaca (kontras ≥ 4.5:1).
+5. **Rata kiri untuk paragraf (Align left):** Paragraf penjelasan, deskripsi kartu, dan catatan selalu `text-left` — hindari paragraf multi-baris `text-center` yang melelahkan dibaca (kecuali judul/ikon pendek 1 baris pada empty state atau splash).
+
+### 16.4 Lima Aturan Dark Mode
+
+1. **Hindari hitam murni (`#000000`):** Pakai abu-abu gelap bertint (`#111513`, `#161B18`) agar lebih lembut dan kedalaman tetap terjaga.
+2. **Elevasi lewat permukaan lebih terang:** Di mode gelap, bayangan hampir tak terlihat — semakin tinggi kartu/popover, semakin terang permukaannya (`#161B18` → `#1E2521` → `#262F2A`).
+3. **Lembutkan teks:** Gunakan off-white (`#ECF2EE`) untuk judul dan abu-abu lembut (`#A6B5AC`) untuk teks bacaan, bukan putih `#FFFFFF` menyilaukan.
+4. **Desaturasi warna brand:** Kurangi saturasi hijau/aksen di permukaan gelap agar tidak bergetar di mata.
+5. **Verifikasi kontras:** Minimal `4.5:1` untuk teks isi dan `3:1` untuk teks besar / komponen UI.
+

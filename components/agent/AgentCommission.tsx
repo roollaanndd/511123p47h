@@ -7,7 +7,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, AgCountUp, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, AgAmount, type AgTabOption } from './ui/kit';
 import { AgArt } from './ui/art';
 
 interface Props {
@@ -179,24 +179,24 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         <span className="ag-hero__sheen" aria-hidden="true" />
         <span className="ag-hero__deco" aria-hidden="true" />
         <div className="relative z-10 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-slate-500 dark:text-slate-300 text-xs font-semibold">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-            <p className="ag-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1"><AgCountUp value={totalEarned} format={formatIDR} /></p>
+          <div className="min-w-0 text-left">
+            <p className="ag-caption">{t('Total Earned', 'Total Komisi Dibayar')}</p>
+            <p className="ag-display text-slate-900 dark:text-white mt-1"><AgAmount value={totalEarned} size="xl" /></p>
           </div>
           <AgArt name="hero-wallet" width={104} className="shrink-0 -mb-2 -mr-1" />
         </div>
 
         <div className="relative z-10 grid grid-cols-2 gap-2.5">
-          <div className="ag-hero__glass rounded-2xl px-4 py-3">
+          <div className="ag-hero__glass rounded-[14px] px-4 py-3 text-left">
             <div className="flex items-center gap-1.5 mb-1">
               <Clock size={12} className="text-amber-600 dark:text-amber-300" />
-              <p className="text-amber-700 dark:text-amber-200 text-2xs font-bold">{t('Pending', 'Menunggu')}</p>
+              <p className="text-amber-700 dark:text-amber-200 text-xs font-bold">{t('Pending', 'Menunggu')}</p>
             </div>
-            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white"><AgCountUp value={totalPending} format={formatIDR} /></p>
+            <p className="text-slate-900 dark:text-white"><AgAmount value={totalPending} size="sm" showDecimals={false} /></p>
           </div>
-          <div className="ag-hero__glass rounded-2xl px-4 py-3">
-            <p className="text-slate-500 dark:text-slate-400 text-2xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
-            <p className="ag-num font-bold text-sm text-slate-900 dark:text-white"><AgCountUp value={totalWithdrawn} format={formatIDR} /></p>
+          <div className="ag-hero__glass rounded-[14px] px-4 py-3 text-left">
+            <p className="text-slate-500 dark:text-slate-400 text-xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
+            <p className="text-slate-900 dark:text-white"><AgAmount value={totalWithdrawn} size="sm" showDecimals={false} /></p>
           </div>
         </div>
 
