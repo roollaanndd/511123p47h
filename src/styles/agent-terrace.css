@@ -23,12 +23,24 @@
   --agt-band-forest: linear-gradient(160deg, #0F4724 0%, #187038 55%, #2B8040 100%);
 }
 .dark .ag-app {
-  --agt-forest-ink: #9FCF78; --agt-forest-tint: rgba(141, 198, 63, 0.14);
-  --agt-leaf-ink: #B9DD8A;   --agt-leaf-tint: rgba(125, 184, 67, 0.16);
-  --agt-sun-ink: #F7C766;    --agt-sun-tint: rgba(245, 179, 53, 0.15);
-  --agt-clay-ink: #F4A386;   --agt-clay-tint: rgba(226, 112, 74, 0.16);
-  --agt-jade-ink: #7FD3C4;   --agt-jade-tint: rgba(34, 179, 159, 0.16);
-  --agt-plum-ink: #CDB0EA;   --agt-plum-tint: rgba(180, 138, 216, 0.16);
+  /* §16.4 Dark mode: dark gray (never pure black), lighter elevated surfaces,
+   * off-white titles, muted gray body, desaturated brand accents. */
+  --spc-canvas: #111513;
+  --spc-surface: #171D1A;
+  --spc-surface-2: #1E2622;
+  --spc-glass: rgba(23, 29, 26, 0.92);
+  --spc-glass-strong: #1F2723;
+  --spc-glass-edge: rgba(236, 242, 238, 0.09);
+  --spc-border: rgba(236, 242, 238, 0.10);
+  --spc-text: #ECF2EE;
+  --spc-text-2: #B6C4BC;
+  --spc-text-3: #93A59B;
+  --agt-forest-ink: #84C28E; --agt-forest-tint: rgba(132, 194, 142, 0.14);
+  --agt-leaf-ink: #A5CF7D;   --agt-leaf-tint: rgba(125, 184, 67, 0.14);
+  --agt-sun-ink: #E6BE6C;    --agt-sun-tint: rgba(230, 190, 108, 0.14);
+  --agt-clay-ink: #E09B82;   --agt-clay-tint: rgba(224, 155, 130, 0.14);
+  --agt-jade-ink: #7AC4B7;   --agt-jade-tint: rgba(122, 196, 183, 0.14);
+  --agt-plum-ink: #C2A8DC;   --agt-plum-tint: rgba(194, 168, 220, 0.14);
 }
 .ag-app [data-tone="forest"] { --tone: var(--agt-forest); --tone-ink: var(--agt-forest-ink); --tone-tint: var(--agt-forest-tint); --tone-acc: var(--agt-forest-acc); }
 .ag-app [data-tone="leaf"]   { --tone: var(--agt-leaf);   --tone-ink: var(--agt-leaf-ink);   --tone-tint: var(--agt-leaf-tint);   --tone-acc: var(--agt-leaf-acc); }
@@ -39,11 +51,11 @@
 
 /* ── 2. Kanvas + kartu putih padat ───────────────────────────────────────── */
 html:not(.dark) .ag-app {
-  --spc-canvas: #F5F5F3;
+  --spc-canvas: #F5F6F4;
   --spc-glass: rgba(255, 255, 255, 0.94);
   --spc-glass-strong: #FFFFFF;
   --spc-glass-edge: rgba(20, 40, 28, 0.06);
-  --spc-surface-2: #F3F4F1;
+  --spc-surface-2: #F1F4F1;
 }
 
 /* ── 3. Pita kepala per layar ────────────────────────────────────────────── */
@@ -63,10 +75,10 @@ html:not(.dark) .ag-app {
   height: calc(env(safe-area-inset-top, 0px) + 15.75rem);
   border-radius: 0 0 32px 32px;
   background:
-    radial-gradient(60% 70% at 100% 0%, rgba(245, 179, 53, 0.24), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, rgba(245, 179, 53, 0.22), transparent 70%),
     url('/art/agent/terrace-band.svg') right -30px top 0 / 460px auto no-repeat,
     var(--agt-band-forest);
-  box-shadow: 0 18px 36px -24px rgba(15, 71, 36, 0.55);
+  box-shadow: 0 16px 36px -18px rgba(15, 60, 32, 0.20);
 }
 /* Pita muda memakai kontur gelap tipis agar teksturnya tetap terbaca. */
 .ag-app > .ag-stage-backdrop:not([data-screen="home"])::after {
@@ -119,7 +131,7 @@ html:not(.dark) .ag-app {
   color: #fff;
   background: linear-gradient(150deg, var(--tone-acc), var(--tone));
   --ag-icon-accent: #fff;
-  box-shadow: 0 8px 16px -10px var(--tone);
+  box-shadow: 0 8px 18px -10px rgba(15, 45, 28, 0.18);
 }
 
 /* ── 5. Kartu saldo di atas pita ─────────────────────────────────────────── */
@@ -130,11 +142,12 @@ html:not(.dark) .ag-app {
   border-radius: 28px;
   background: linear-gradient(150deg, #FFFFFF 0%, #F7FBF8 65%, #EEF7F0 100%);
   border: 1px solid rgba(24, 112, 56, 0.10);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 22px 44px -22px rgba(8, 40, 20, 0.36), 0 2px 8px rgba(8, 40, 20, 0.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.92) inset, 0 16px 36px -16px rgba(15, 45, 28, 0.16), 0 2px 10px rgba(15, 45, 28, 0.05);
 }
 .dark .ag-app .ag-hero {
-  background: linear-gradient(150deg, rgba(24, 34, 28, 0.96) 0%, rgba(18, 28, 22, 0.94) 100%);
-  border-color: rgba(141, 198, 63, 0.16);
+  background: linear-gradient(150deg, #1E2722 0%, #171F1B 100%);
+  border-color: rgba(132, 194, 142, 0.16);
+  box-shadow: 0 1px 0 rgba(236, 242, 238, 0.06) inset, 0 12px 28px -14px rgba(0, 0, 0, 0.18);
 }
 .ag-hero__deco {
   position: absolute; right: -28px; bottom: -36px; z-index: -1;

@@ -268,8 +268,8 @@ const DockButton: React.FC<{
           className="ag-dock__create ag-ripple"
           aria-hidden="true"
           style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}
-          animate={reduce ? undefined : mascotBurst ? { scale: [1, 1.18, 0.96, 1.06, 1], y: [0, -6, 0, -2, 0] } : { scale: active ? 1.05 : 1, y: active ? -2 : 0 }}
-          transition={reduce ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          animate={reduce ? undefined : mascotBurst ? { scale: [1, 1.15, 0.96, 1.04, 1], y: [0, -5, 0, -2, 0] } : { scale: active ? 1.05 : 1, y: active ? -2 : 0 }}
+          transition={reduce ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <Mascot
             pose={excited ? 'celebrate' : 'wave'}
@@ -412,10 +412,11 @@ export const AgDock: React.FC<{
               aria-modal="true"
               aria-label={labels.allFeatures}
               className="ag-dock-sheet"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}
-              animate={reduce ? { opacity: 1 } : { opacity: 1, height: 'auto', y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}
-              transition={reduce ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 34, mass: 0.85 }}
+              style={{ transformOrigin: 'bottom center' }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 18 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 14 }}
+              transition={reduce ? { duration: 0.01 } : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               onPointerDown={onSwipeStart}
               onPointerUp={onSwipeEnd('down')}
             >
@@ -428,10 +429,15 @@ export const AgDock: React.FC<{
               </div>
               {results.length > 0 ? (
                 <ul className="ag-dock-sheet__grid">
-                  {results.map(item => {
+                  {results.map((item, idx) => {
                     const active = !item.onPress && item.id === activeId;
                     return (
-                      <li key={item.id}>
+                      <motion.li
+                        key={item.id}
+                        initial={reduce ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={reduce ? { duration: 0 } : { duration: 0.22, delay: Math.min(idx * 0.025, 0.2), ease: [0.22, 1, 0.36, 1] }}
+                      >
                         <button
                           type="button"
                           onClick={() => choose(item)}
@@ -443,7 +449,7 @@ export const AgDock: React.FC<{
                           </span>
                           <span className="ag-dock-sheet__label">{item.label}</span>
                         </button>
-                      </li>
+                      </motion.li>
                     );
                   })}
                 </ul>
