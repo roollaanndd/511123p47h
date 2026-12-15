@@ -233,7 +233,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   initial={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white shadow-xs"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white shadow-xs"
                 >
                   <CheckCircle size={15} />
                 </motion.span>
