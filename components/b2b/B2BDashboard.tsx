@@ -215,24 +215,34 @@ const B2BDashboard: React.FC<Props> = ({
       {/* ── Fleet Command header: terang, 2 aksi utama + menu "Lainnya".
              Pita hijau gelap diganti kepala ringan agar "Perlu Tindakan" dan KPI
              langsung terlihat; keempat alur kerja tetap bisa dijangkau. ── */}
-      <section aria-labelledby="b2b-dash-title" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200/90 bg-white px-5 py-5 shadow-xs sm:px-7 dark:border-neutral-800 dark:bg-neutral-900/80">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+      <section aria-labelledby="b2b-dash-title" className="relative isolate overflow-hidden flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-neutral-200/80 bg-white px-6 py-6 shadow-sm sm:px-7 dark:border-neutral-800 dark:bg-neutral-900">
+        <img
+          src="/art/heroes/b2b-hero.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-85 dark:opacity-30 -z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/25 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
+        />
+        <div className="relative z-10 min-w-0 text-left">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 dark:text-neutral-300">
             <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden />
             {t('Corporate Workspace', 'Ruang Kerja Korporat')}
           </div>
-          <h1 id="b2b-dash-title" className="mt-1 truncate text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">{companyName}</h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+          <h1 id="b2b-dash-title" className="mt-1 truncate text-[28px] font-bold leading-[1.15] tracking-tight text-neutral-900 dark:text-neutral-50">{companyName}</h1>
+          <p className="mt-1.5 text-[14px] leading-[1.5] text-neutral-600 dark:text-neutral-300">
             {t('Fleet policies, quotes and bulk batches in one place.',
                'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.98]" onClick={() => onNavigate('new-unit')}>
-            <Car size={15} strokeWidth={2.2} aria-hidden /> {t('Unit Order', 'Order Unit')}
+        <div className="relative z-10 flex flex-wrap items-center gap-2">
+          <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-emerald-700 px-4 py-2.5 text-[14px] font-bold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]" onClick={() => onNavigate('new-unit')}>
+            <Car size={15} strokeWidth={2} aria-hidden /> {t('Unit Order', 'Order Unit')}
           </button>
-          <button type="button" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
-            <Upload size={15} strokeWidth={2.2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
+          <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-neutral-300/90 bg-white/95 px-4 py-2.5 text-[14px] font-bold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
+            <Upload size={15} strokeWidth={2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
           </button>
           <PolicyReportExportMenu
             getSpec={() => ({

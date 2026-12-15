@@ -31,54 +31,45 @@ const InsurerHero: React.FC<Props> = ({
 }) => {
   return (
     <section
-      className="relative overflow-hidden rounded-[1.75rem] border border-neutral-200/80 dark:border-emerald-900/60 text-neutral-900 dark:text-white shadow-ds-sm"
-      style={{
-        background: 'var(--ds-admin-hero, #ffffff)',
-      }}
+      className="relative isolate overflow-hidden rounded-[24px] border border-neutral-200/80 dark:border-white/10 text-neutral-900 dark:text-white shadow-sm bg-white dark:bg-neutral-900"
     >
-      {/* Subtle emerald aura + concentric rings */}
-      <div
-        aria-hidden
-        className="absolute pointer-events-none"
-        style={{ top: -64, right: -64, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,196,108,0.12), transparent 68%)' }}
+      {/* Editorial architectural fintech photograph + neutral legibility scrim */}
+      <img
+        src="/art/heroes/insurer-hero.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-85 dark:opacity-30 -z-10"
       />
-      <svg
-        aria-hidden
-        className="absolute pointer-events-none opacity-60 dark:opacity-35"
-        style={{ top: -40, right: -40, width: 220, height: 220 }}
-        viewBox="0 0 220 220"
-        fill="none"
-      >
-        <circle cx="180" cy="40" r="90" stroke="rgba(0,196,108,0.14)" strokeWidth="1.4" />
-        <circle cx="180" cy="40" r="64" stroke="rgba(0,196,108,0.18)" strokeWidth="1.4" />
-        <circle cx="180" cy="40" r="36" stroke="rgba(0,196,108,0.22)" strokeWidth="1.4" />
-      </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/25 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
+      />
 
       <div className="relative z-10 px-6 py-6 sm:px-7 sm:py-7">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 text-left">
             <div className="flex items-center gap-2">
               {pulse && (
                 <span
-                  className="inline-block w-2 h-2 rounded-full bg-emerald-500 dark:bg-ds-admin-lime"
+                  className="inline-block w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400"
                   style={{ animation: 'spHeroPulse 2s ease-in-out infinite' }}
                 />
               )}
-              <p className="text-2xs font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-ds-admin-lime">
+              <p className="text-2xs font-bold uppercase tracking-[0.16em] text-neutral-600 dark:text-neutral-300">
                 {eyebrow}
               </p>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight leading-tight text-neutral-900 dark:text-white">
+            <h1 className="mt-2 text-[28px] font-bold tracking-tight leading-[1.15] text-neutral-900 dark:text-white">
               {title}
             </h1>
             {description && (
-              <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-white/80 leading-relaxed">
+              <p className="mt-2 text-[14px] text-neutral-600 dark:text-neutral-300 leading-[1.5]">
                 {description}
               </p>
             )}
           </div>
           {actions && (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {actions}
             </div>
           )}

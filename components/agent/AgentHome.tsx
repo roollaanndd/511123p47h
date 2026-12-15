@@ -213,9 +213,6 @@ const AgentHome: React.FC<Props> = ({
                 <AgChip tone="mute" icon="check">{t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}</AgChip>
               </div>
             </div>
-            <div className="shrink-0 -mr-1 -mt-1 flex flex-col items-end">
-              <AgArt name="hero-wallet" width={88} className="pointer-events-none select-none drop-shadow-sm" />
-            </div>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
@@ -233,6 +230,16 @@ const AgentHome: React.FC<Props> = ({
             </AgButton>
           </div>
         </div>
+        <img
+          src="/art/heroes/agent-hero.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-90 dark:opacity-35 -z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/20 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
+        />
       </div>
 
       {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
