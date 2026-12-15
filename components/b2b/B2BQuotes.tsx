@@ -20,7 +20,6 @@ import {
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
-import { B2BInvoiceButton } from './B2BInvoiceButton';
 
 interface Props {
   clientId: string;
@@ -415,9 +414,9 @@ const B2BQuotes: React.FC<Props> = ({
               </div>
             )}
 
-            {/* Download PDF + penawaran 1 halaman (bukan tagihan) */}
+            {/* Download Executive 3-Page Quotation PDF (with QR e-quotation) */}
             <B2BButton
-              variant="ghost"
+              variant="primary"
               icon={FileDown}
               onClick={handleDownload}
               loading={downloading}
@@ -425,12 +424,6 @@ const B2BQuotes: React.FC<Props> = ({
             >
               {downloading ? t('Preparing PDF…', 'Menyiapkan PDF…') : t('Download Quotation (PDF)', 'Unduh Penawaran (PDF)')}
             </B2BButton>
-            <B2BInvoiceButton
-              mode="QUOTATION"
-              data={fromB2BQuote(selected, companyByClient?.[selected.client_id] ?? companyName)}
-              lang={lang === Language.EN ? 'en' : 'id'}
-              className="w-full"
-            />
           </div>
         )}
       </B2BSidePanel>

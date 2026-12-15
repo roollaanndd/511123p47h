@@ -104,7 +104,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           return json({ error: 'Jenis kendaraan atau cakupan tidak valid' }, 400);
         }
         const { data, error } = await db.from('sp_insurer_products')
-          .select('*, sp_insurers!inner(name, code, is_active, logo_url, sort_order)')
+          .select('*, sp_insurers!inner(name, code, is_active, logo_url, description, highlight_bullets, featured, sort_order)')
           .eq('product_type', vehicleType)
           .eq('is_active', true)
           .in('vehicle_coverage', [coverageType, 'ALL']);
@@ -826,7 +826,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // Load insurer
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
-          .select('id, name, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
+          .select('id, code, name, description, highlight_bullets, featured, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
           .eq('id', authToken.insurer_id)
           .maybeSingle();
         if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
@@ -836,7 +836,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Load orders + live B2B pending counts for this insurer in parallel
         const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
           db.from('sp_policy_orders')
-            .select('id, order_number, client_name, client_phone, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, created_at, reviewed_at, issued_at')
+            .select('id, order_number, client_name, client_phone, client_email, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
@@ -1440,24 +1440,29 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             return json({ error: `Dokumen polis harus diunggah ke folder ${order.order_number}/` }, 400);
           }
         }
-        // Update order
+        // Update order (preserve or compute 30-day agent billing due date from order date)
         const ts = new Date().toISOString();
+        const orderCreatedMs = order.created_at ? Date.parse(order.created_at) : Date.now();
+        const computedDueAt = order.payment_due_at || new Date((Number.isNaN(orderCreatedMs) ? Date.now() : orderCreatedMs) + 30 * 86_400_000).toISOString();
         const { data: updated, error: updErr } = await db.from('sp_policy_orders').update({
           policy_document_url: policyDocumentUrl,
           policy_number: policyNumber || null,
           status: 'ISSUED',
           issued_at: ts,
+          payment_due_at: computedDueAt,
           updated_at: ts,
         }).eq('id', orderId).select().maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
+        const dueDateLabel = new Date(computedDueAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        const isUnpaidOrder = String(updated?.payment_status ?? order.payment_status ?? 'UNPAID').toUpperCase() !== 'PAID';
         // Notifications
         db.from('sp_admin_notifications').insert({
           type: 'POLICY_ISSUED',
           title: 'Polis Diterbitkan oleh Insurer',
-          body: `${order.order_number} — ${order.client_name}: polis ${policyNumber || '(no number)'} telah diterbitkan.`,
+          body: `${order.order_number} — ${order.client_name}: polis ${policyNumber || '(no number)'} telah diterbitkan.${isUnpaidOrder ? ` Jatuh tempo tagihan agen: ${dueDateLabel}.` : ''}`,
           order_id: orderId,
           read: false,
-          metadata: { order_id: orderId, policy_number: policyNumber, insurer_id: authToken.insurer_id },
+          metadata: { order_id: orderId, policy_number: policyNumber, insurer_id: authToken.insurer_id, payment_due_at: computedDueAt },
         }).then(() => {}, () => {});
         // The customer is the one who most needs this one: their policy
         // document is now downloadable from /custapp. Previously only the
@@ -1468,15 +1473,17 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             // Ketuk notifikasi langsung membuka order-nya: portal Agen memakai
             // 'policy:order:<id>', portal Nasabah 'history:order:<id>'.
             const isAgent = recipient === order.agent_id;
+            const agentBillingNote = isAgent && isUnpaidOrder ? ` Jatuh tempo pelunasan premi (30 hari): ${dueDateLabel}.` : '';
             db.from('sp_notifications').insert({
               agent_id: recipient,
               type: 'POLICY_ISSUED',
               title: 'Polis Diterbitkan!',
-              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. Ketuk untuk membuka e-polis.`,
+              body: `${order.order_number}: polis ${policyNumber || ''} sudah diterbitkan oleh insurer. Ketuk untuk membuka e-polis.${agentBillingNote}`,
               read: false,
               metadata: {
                 order_id: orderId,
                 policy_number: policyNumber,
+                payment_due_at: isAgent ? computedDueAt : undefined,
                 link: isAgent ? `policy:order:${orderId}` : `history:order:${orderId}`,
               },
             }).then(() => {}, () => {});
@@ -1516,6 +1523,110 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         dispatchOrderOutcomeEmails({ orderId, outcome: 'ISSUED', policyNumber });
         logActivity(authToken.insurer_id, orderId, 'POLICY_UPLOADED', { policy_number: policyNumber, document_url: policyDocumentUrl });
         return json({ data: { success: true, order: stripAgentFields(updated) } });
+      }
+
+    // Insurer self-service signed upload URL for logo in `insurer-logos` bucket
+    case 'insurer_logo_request_upload_url': {
+        const token = String(params.token ?? '');
+        const fileName = String(params.file_name ?? '').trim();
+        if (!token || !fileName) return json({ error: 'token dan file_name wajib diisi' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (!(await checkRateLimit(`insurer_logo:${authToken.insurer_id}`, 30))) {
+          return json({ error: 'Terlalu banyak permintaan unggah logo. Coba lagi nanti.' }, 429);
+        }
+        const extMatch = fileName.toLowerCase().match(/\.(png|jpe?g|webp|svg)$/);
+        if (!extMatch) {
+          return json({ error: 'Format logo harus PNG, JPG, WebP, atau SVG.' }, 400);
+        }
+        const ext = extMatch[1] === 'jpeg' ? 'jpg' : extMatch[1];
+        const { data: insurer, error: insErr } = await db.from('sp_insurers')
+          .select('id, code')
+          .eq('id', authToken.insurer_id)
+          .maybeSingle();
+        if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
+        if (!insurer) return json({ error: 'Insurer not found' }, 404);
+        const slug = String(insurer.code || insurer.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        const objectPath = `${slug}/logo-${Date.now()}.${ext}`;
+        const { data: signed, error: signErr } = await db.storage
+          .from('insurer-logos')
+          .createSignedUploadUrl(objectPath);
+        if (signErr || !signed) return json({ error: 'Gagal menyiapkan unggahan logo.' }, 500);
+        return json({ data: { path: signed.path, token: signed.token } });
+      }
+
+    // Insurer self-service profile update (brief info, highlight bullets, PIC contacts, logo URL)
+    case 'insurer_update_profile': {
+        const token = String(params.token ?? '');
+        if (!token) return json({ error: 'token required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (!(await checkRateLimit(`insurer_profile:${authToken.insurer_id}`, 40))) {
+          return json({ error: 'Terlalu banyak pembaruan profil. Coba lagi nanti.' }, 429);
+        }
+        const updates: Record<string, unknown> = {};
+        if ('description' in params) {
+          const desc = params.description === null ? null : String(params.description ?? '').trim();
+          if (desc && desc.length > 400) return json({ error: 'Ringkasan profil maksimal 400 karakter.' }, 400);
+          updates.description = desc || null;
+        }
+        if ('highlight_bullets' in params) {
+          if (!Array.isArray(params.highlight_bullets)) {
+            return json({ error: 'highlight_bullets harus berupa daftar teks.' }, 400);
+          }
+          const cleaned = params.highlight_bullets
+            .map((b: unknown) => String(b ?? '').trim())
+            .filter(Boolean)
+            .slice(0, 5)
+            .map((b: string) => b.slice(0, 120));
+          updates.highlight_bullets = cleaned;
+        }
+        if ('pic_name' in params) {
+          updates.pic_name = String(params.pic_name ?? '').trim().slice(0, 120) || null;
+        }
+        if ('pic_email' in params) {
+          const email = String(params.pic_email ?? '').trim().slice(0, 160);
+          if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return json({ error: 'Format email PIC tidak valid.' }, 400);
+          }
+          updates.pic_email = email || null;
+        }
+        if ('pic_phone' in params) {
+          updates.pic_phone = String(params.pic_phone ?? '').trim().slice(0, 40) || null;
+        }
+        if ('logo_url' in params) {
+          const rawUrl = params.logo_url === null ? null : String(params.logo_url ?? '').trim();
+          if (rawUrl) {
+            let parsedUrl: URL;
+            try {
+              parsedUrl = new URL(rawUrl);
+            } catch {
+              return json({ error: 'URL logo tidak valid.' }, 400);
+            }
+            if (parsedUrl.protocol !== 'https:' && !rawUrl.startsWith('/')) {
+              return json({ error: 'URL logo harus menggunakan HTTPS.' }, 400);
+            }
+            if (parsedUrl.protocol === 'https:' && !parsedUrl.pathname.includes('/insurer-logos/')) {
+              return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
+            }
+          }
+          updates.logo_url = rawUrl || null;
+        }
+        if (Object.keys(updates).length === 0) {
+          return json({ error: 'Tidak ada perubahan profil yang dikirim.' }, 400);
+        }
+        const { data: updatedInsurer, error: updErr } = await db.from('sp_insurers')
+          .update(updates)
+          .eq('id', authToken.insurer_id)
+          .select('id, code, name, description, highlight_bullets, featured, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
+          .maybeSingle();
+        if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
+        logActivity(authToken.insurer_id, null, 'PROFILE_UPDATED', { fields: Object.keys(updates) });
+        return json({ data: updatedInsurer });
       }
 
     default:

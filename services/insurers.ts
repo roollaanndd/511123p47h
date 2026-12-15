@@ -160,6 +160,9 @@ export async function listPurchasableInsurerProducts(
       insurer_name: r.sp_insurers?.name,
       insurer_code: r.sp_insurers?.code,
       insurer_logo_url: r.sp_insurers?.logo_url,
+      insurer_description: r.sp_insurers?.description ?? null,
+      insurer_highlight_bullets: Array.isArray(r.sp_insurers?.highlight_bullets) ? r.sp_insurers.highlight_bullets : null,
+      insurer_featured: Boolean(r.sp_insurers?.featured),
       insurer_sort_order: Number(r.sp_insurers?.sort_order ?? 0),
       // Bentuk data dijamin konsisten (array selalu ada) walau JSON di DB
       // diubah manual; engine yang sama juga dipakai server.

@@ -158,6 +158,7 @@ async function callVision(cfg: AiProviderConfig, prompt: string, images: string[
         ],
       }],
       temperature: 0,
+      seed: 42,
       maxTokens,
       responseFormat: { type: 'json_object' },
       title: 'SurePath Pathy Survey Photo',

@@ -152,7 +152,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app sp-insurer-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
+    <div className="sp-modern-app sp-insurer-premium min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
@@ -172,7 +172,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       />
 
       {/* Main Content */}
-      <main className="relative z-10 pb-32 min-h-screen max-w-4xl mx-auto" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+      <main className="relative z-10 pb-32 min-h-[100dvh] max-w-4xl mx-auto" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
         <PlatformBroadcastBanner target="insurer" wrapperClassName="px-4 pt-3" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div

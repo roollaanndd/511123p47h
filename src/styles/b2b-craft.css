@@ -268,8 +268,8 @@
 }
 .dark .sp-b2b-root .b2b-logo-stage {
   /* Light neutral stage keeps multiply-blended raster logos crisp in dark mode */
-  background: oklch(0.965 0.008 264);
-  border-color: oklch(0.95 0.02 264 / 0.16);
+  background: #f6f6f5;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 .b2b-blend-ambient {
   mix-blend-mode: multiply;
@@ -278,7 +278,7 @@
   mix-blend-mode: screen;
 }
 
-/* ── 8. Futuristic Insurer Card Surface & Telemetry Sheen ───────────────── */
+/* ── 8. Clean Fintech Insurer Card Surface ──────────────────────────────── */
 .b2b-insurer-card {
   --insurer-accent: var(--b2b-accent);
   --b2b-r-outer: 20px;
@@ -287,45 +287,23 @@
   border-radius: var(--b2b-r-outer);
   background: var(--b2b-glass-strong);
   border: 1px solid var(--b2b-border-alpha);
-  box-shadow: var(--b2b-shadow);
+  box-shadow: 0 4px 14px -10px rgba(28, 28, 28, 0.12);
   transition:
-    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease,
     box-shadow 220ms ease,
     background-color 200ms ease;
   overflow: hidden;
 }
-.b2b-insurer-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    120% 85% at 0% 0%,
-    color-mix(in oklch, var(--insurer-accent) 16%, transparent) 0%,
-    transparent 62%
-  );
-  transition: opacity 240ms ease;
-}
 .b2b-insurer-card:hover:not(:disabled) {
-  border-color: color-mix(in oklch, var(--insurer-accent) 44%, var(--b2b-border-alpha));
-  box-shadow:
-    0 18px 38px -22px color-mix(in oklch, var(--insurer-accent) 45%, transparent),
-    inset 0 1px 0 var(--b2b-inner-highlight);
-}
-.b2b-insurer-card:hover:not(:disabled)::before {
-  opacity: 0.72;
+  border-color: rgba(24, 112, 56, 0.35);
+  box-shadow: 0 10px 24px -16px rgba(28, 28, 28, 0.18);
 }
 .b2b-insurer-card[aria-pressed='true'] {
-  border-color: color-mix(in oklch, var(--insurer-accent) 68%, transparent);
+  border-color: var(--b2b-accent);
   box-shadow:
-    0 0 0 1.5px color-mix(in oklch, var(--insurer-accent) 42%, transparent),
-    0 18px 40px -20px color-mix(in oklch, var(--insurer-accent) 48%, transparent),
-    inset 0 1px 0 var(--b2b-inner-highlight);
-}
-.b2b-insurer-card[aria-pressed='true']::before {
-  opacity: 1;
+    0 0 0 1.5px rgba(24, 112, 56, 0.28),
+    0 10px 24px -16px rgba(28, 28, 28, 0.20);
 }
 
 /* ── 9. Upgraded OKLCH Shimmer Skeleton ─────────────────────────────────── */

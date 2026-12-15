@@ -23,6 +23,7 @@ import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
 import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
 import { buildStoredOrderLines } from '../../services/premiumLines';
+import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -412,31 +413,48 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             </div>
           </div>
 
-          {/* Payment status */}
-          {payment && (
-            <div className={`p-4 rounded-2xl ${
-              payment.status === 'PAID' ? 'bg-emerald-500/10 border border-emerald-500/20' :
-              payment.status === 'PENDING' ? 'bg-amber-500/10 border border-amber-500/20' :
-              'bg-slate-500/10 border border-slate-500/20'
-            }`}>
-              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Status Pembayaran</p>
-              {payment.status === 'PAID' ? (
-                <div className="space-y-1">
-                  <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dibayar</p>
-                  <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
+          {/* Payment & 30-Day Agent Outstanding Billing status */}
+          {(() => {
+            const billing = computeOrderBillingState(order, payment);
+            return (
+              <div className={`p-4 rounded-2xl border ${
+                billing.isPaid ? 'bg-emerald-500/10 border-emerald-500/20' :
+                billing.isOverdue ? 'bg-rose-500/10 border-rose-500/25' :
+                billing.isDueSoon || payment?.status === 'PENDING' ? 'bg-amber-500/10 border-amber-500/20' :
+                'bg-neutral-500/5 border-ds-border'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <p className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Status Pembayaran & Tagihan Agen (30 Hari)</p>
+                  <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
+                    billing.isPaid ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' :
+                    billing.isOverdue ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' :
+                    'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}>
+                    {billing.label}
+                  </span>
                 </div>
-              ) : payment.status === 'PENDING' && safeAdminUrl(payment.invoice_url) ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-amber-800 dark:text-amber-400 font-semibold">Invoice aktif — menunggu pembayaran</p>
-                  <a href={safeAdminUrl(payment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1">
-                    <Link size={10} /> Buka Invoice
-                  </a>
-                </div>
-              ) : (
-                <p className="text-xs text-ds-ink3 font-semibold">Invoice {payment.status}</p>
-              )}
-            </div>
-          )}
+                {billing.isPaid ? (
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dilunasi</p>
+                    {payment && (
+                      <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-ds-ink font-semibold tabular-nums">
+                      Outstanding: {formatIDR(billing.amountDue)} · Jatuh tempo: {formatShortIdDate(billing.dueAt)}
+                    </p>
+                    {payment?.status === 'PENDING' && safeAdminUrl(payment.invoice_url) && (
+                      <a href={safeAdminUrl(payment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="text-2xs font-bold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1">
+                        <Link size={11} /> Buka Invoice Aktif
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Reviewer notes */}
           {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
@@ -714,10 +732,11 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                         return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto belum dapat dinilai</span>;
                       })()}
                       {(() => {
-                        const pmt = payments[order.id];
-                        if (pmt?.status === 'PAID') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">✓ Lunas</span>;
-                        if (pmt?.status === 'PENDING') return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Invoice Aktif</span>;
-                        return null;
+                        const b = computeOrderBillingState(order, payments[order.id]);
+                        if (!b.isPaid && !b.isPayable) return null;
+                        if (b.isPaid) return <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">✓ Lunas</span>;
+                        if (b.isOverdue) return <span className="text-2xs font-bold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
+                        return <span className="text-2xs font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
                       })()}
                       <span className="text-2xs text-ds-ink3">
                         {order.created_at ? new Date(order.created_at).toLocaleDateString('id-ID') : ''}

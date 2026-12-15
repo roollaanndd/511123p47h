@@ -2,7 +2,7 @@
 // 3 decision buttons (Setujui/Minta Info/Tolak) + policy PDF upload.
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download } from 'lucide-react';
+import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
@@ -19,6 +19,8 @@ import InsurerBulkBatches from './InsurerBulkBatches';
 import InsurerB2BRequests from './InsurerB2BRequests';
 import ModuleIcon from '../shared/ModuleIcon';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
+import type { SurveyScore } from '../../services/surveyPhotoVerification';
 
 interface Props {
   authToken: string;
@@ -172,6 +174,24 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
       || (o.product_name ?? '').toLowerCase().includes(q);
   });
 
+  const handleDownloadHighRes = async (url: string, filename: string) => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+    } catch {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const handleDecisionSubmit = async () => {
     if (!selectedOrder || !decisionMode) return;
     if ((decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') && notes.trim().length < 5) {
@@ -183,14 +203,21 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     setSubmitting(true);
     try {
       await submitInsurerDecisionAuthed(authToken, selectedOrder.id, decisionMode, notes);
-      const label = decisionMode === 'APPROVED' ? 'disetujui'
-        : decisionMode === 'REQUEST_INFO' ? 'permintaan info dikirim'
-        : 'ditolak';
-      toast.success(`Pengajuan ${label}. Notifikasi terkirim ke nasabah & tim SurePath.`);
-      setDecisionMode(null);
-      setNotes('');
-      setSelectedOrder(null);
-      load();
+      if (decisionMode === 'APPROVED') {
+        toast.success('Pengajuan disetujui! Pengingat: silakan unggah e-Polis PDF agar segera diterima agen & admin polis.', { duration: 6500 });
+        setDecisionMode(null);
+        setNotes('');
+        setSelectedOrder(prev => (prev ? { ...prev, status: 'APPROVED', insurer_decision: 'APPROVED' } : null));
+        setUploadMode(true);
+        load();
+      } else {
+        const label = decisionMode === 'REQUEST_INFO' ? 'permintaan info dikirim' : 'ditolak';
+        toast.success(`Pengajuan ${label}. Notifikasi terkirim ke nasabah & tim SurePath.`);
+        setDecisionMode(null);
+        setNotes('');
+        setSelectedOrder(null);
+        load();
+      }
     } catch (e: any) {
       toast.error(`Gagal: ${e.message}`);
       notesShake.shake();
@@ -414,20 +441,36 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => { setSelectedOrder(null); setDecisionMode(null); setUploadMode(false); }}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] overflow-y-auto`}
+            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92dvh] overflow-y-auto`}
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
               <div className="w-12 h-1 bg-neutral-300 dark:bg-neutral-600 rounded-full mx-auto mb-3" />
-              <div className="flex items-center justify-between px-5">
-                <h3 className={`text-lg font-black ${SHEET_TEXT}`}>
-                  {uploadMode ? 'Upload Polis PDF' : decisionMode ? `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}` : 'Detail Pengajuan'}
-                </h3>
+              <div className="flex items-center justify-between gap-2 px-5">
+                <div className="flex items-center gap-2 min-w-0">
+                  {(uploadMode || decisionMode) && (
+                    <button
+                      type="button"
+                      onClick={() => { setUploadMode(false); setDecisionMode(null); }}
+                      aria-label="Kembali ke detail"
+                      className={`w-8 h-8 rounded-full ${SHEET_INSET} ${SHEET_TEXT_MUTED} flex items-center justify-center shrink-0 hover:opacity-80`}
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                  )}
+                  <h3 className={`text-lg font-bold truncate ${SHEET_TEXT}`}>
+                    {uploadMode ? 'Upload e-Polis PDF' : decisionMode ? `Konfirmasi ${decisionMode === 'APPROVED' ? 'Persetujuan' : decisionMode === 'REQUEST_INFO' ? 'Permintaan Info' : 'Penolakan'}` : 'Detail Pengajuan'}
+                  </h3>
+                </div>
                 <button
+                  type="button"
+                  aria-label="Tutup"
                   onClick={() => { setSelectedOrder(null); setDecisionMode(null); setUploadMode(false); setNotes(''); setFile(null); setPolicyNumber(''); }}
-                  className={`w-8 h-8 rounded-full ${SHEET_INSET} ${SHEET_TEXT_MUTED} flex items-center justify-center text-lg`}
-                >✕</button>
+                  className={`w-8 h-8 rounded-full ${SHEET_INSET} ${SHEET_TEXT_MUTED} flex items-center justify-center shrink-0`}
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
 
@@ -435,39 +478,126 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
               {/* Upload mode */}
               {uploadMode ? (
                 <div className="space-y-4">
-                  <div className={`rounded-2xl p-4 ${SHEET_INSET}`}>
-                    <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Order</p>
-                    <p className={`text-sm font-mono font-bold ${SHEET_TEXT} mt-0.5`}>{selectedOrder.order_number}</p>
-                    <p className={`text-xs ${SHEET_TEXT_MUTED} mt-0.5`}>{selectedOrder.client_name} · {selectedOrder.product_name}</p>
+                  {/* Post-approval reminder banner */}
+                  <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/90 dark:bg-amber-500/10 p-4 flex items-start gap-3">
+                    <Bell size={18} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                        Pengingat Pasca-Persetujuan: Unggah e-Polis Resmi
+                      </p>
+                      <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-1 leading-relaxed">
+                        Cocokkan ringkasan SPPA di bawah sebelum mengunggah PDF e-Polis. Setelah terbit, dokumen e-Polis otomatis tersimpan dan terkirim ke Agen, Nasabah, dan Admin Polis SurePath.
+                      </p>
+                    </div>
                   </div>
+
+                  {/* Full SPPA & Policy Summary Card */}
+                  {(() => {
+                    const vd = selectedOrder.vehicle_details ?? {};
+                    const activeAddons = selectedOrder.addons && typeof selectedOrder.addons === 'object'
+                      ? Object.entries(selectedOrder.addons)
+                          .filter(([, v]) => Boolean(v) && v !== 0 && v !== 'NONE')
+                          .map(([k, v]) => (typeof v === 'boolean' ? k : `${k}: ${v}`))
+                      : [];
+                    return (
+                      <div className={`rounded-2xl border ${SHEET_BORDER} p-4 space-y-3 ${SHEET_INSET}`}>
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/5 dark:border-white/10">
+                          <div>
+                            <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Ringkasan SPPA & Detail Polis</p>
+                            <p className={`text-sm font-mono font-bold ${SHEET_TEXT} mt-0.5`}>{selectedOrder.order_number}</p>
+                          </div>
+                          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-0.5 text-2xs font-bold text-brand-700 dark:text-emerald-300">
+                            {selectedOrder.coverage_type}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="space-y-1">
+                            <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Tertanggung</p>
+                            <p className={`font-bold ${SHEET_TEXT}`}>{selectedOrder.client_name}</p>
+                            {selectedOrder.client_phone && <p className={SHEET_TEXT_MUTED}>Telp/WA: {selectedOrder.client_phone}</p>}
+                            {selectedOrder.client_email && <p className={SHEET_TEXT_MUTED}>Email: {selectedOrder.client_email}</p>}
+                          </div>
+                          <div className="space-y-1">
+                            <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Kendaraan</p>
+                            <p className={`font-bold ${SHEET_TEXT}`}>
+                              {[vd.make ?? vd.brand, vd.model, vd.year].filter(Boolean).join(' ') || selectedOrder.product_name}
+                            </p>
+                            <p className={SHEET_TEXT_MUTED}>
+                              Plat: <span className="font-mono font-semibold">{vd.plate_number ?? vd.plate ?? '-'}</span> · Warna: {vd.color ?? '-'}
+                            </p>
+                            {(vd.chassis_number || vd.engine_number) && (
+                              <p className={`text-2xs font-mono ${SHEET_TEXT_MUTED}`}>
+                                Rangka: {vd.chassis_number ?? '-'} · Mesin: {vd.engine_number ?? '-'}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-black/5 dark:border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                          <div>
+                            <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Harga Pertanggungan</p>
+                            <p className={`font-bold tabular-nums ${SHEET_TEXT}`}>{fmtIdr(selectedOrder.sum_insured)}</p>
+                          </div>
+                          <div>
+                            <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Total Premi</p>
+                            <p className="font-bold tabular-nums text-brand-700 dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</p>
+                          </div>
+                          <div>
+                            <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Periode Polis</p>
+                            <p className={`font-semibold tabular-nums ${SHEET_TEXT}`}>
+                              {selectedOrder.start_date
+                                ? `${new Date(selectedOrder.start_date).toLocaleDateString('id-ID')} – ${selectedOrder.end_date ? new Date(selectedOrder.end_date).toLocaleDateString('id-ID') : '1 thn'}`
+                                : '12 Bulan'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {activeAddons.length > 0 && (
+                          <div className="pt-2 border-t border-black/5 dark:border-white/10">
+                            <p className={`text-2xs font-bold ${SHEET_TEXT_MUTED} mb-1`}>Perluasan Jaminan (Details of Cover)</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {activeAddons.map((a, idx) => (
+                                <span key={idx} className="rounded-lg bg-white dark:bg-white/10 border border-black/5 dark:border-white/10 px-2 py-0.5 text-2xs font-semibold text-neutral-700 dark:text-neutral-200">
+                                  {a}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   <div>
-                    <label className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED} block mb-2`}>Nomor Polis (dari insurer)</label>
+                    <label className={`text-xs font-bold ${SHEET_TEXT_MUTED} block mb-2`}>Nomor Polis Resmi (dari Insurer)</label>
                     <input
                       type="text"
                       value={policyNumber}
                       onChange={e => setPolicyNumber(e.target.value)}
                       placeholder="cth: POL-2026-001234"
-                      className={`w-full px-3 py-2.5 rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-sm outline-none focus:border-emerald-500`}
+                      className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 focus:border-brand-600`}
                     />
                   </div>
                   <div>
-                    <label className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED} block mb-2`}>File PDF Polis (maks 15MB)</label>
+                    <label className={`text-xs font-bold ${SHEET_TEXT_MUTED} block mb-2`}>File PDF e-Polis (maks 15MB)</label>
                     <input
                       type="file"
                       accept="application/pdf"
                       onChange={e => setFile(e.target.files?.[0] ?? null)}
-                      className={`w-full px-3 py-2.5 rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-xs outline-none`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border ${SHEET_BORDER} ${SHEET_BG} ${SHEET_TEXT} text-xs outline-none`}
                     />
                     {file && (
-                      <p className={`text-2xs ${SHEET_TEXT_MUTED} mt-1`}>{file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)</p>
+                      <p className={`text-xs ${SHEET_TEXT_MUTED} mt-1`}>{file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)</p>
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={handlePolicyUpload}
                     disabled={submitting || !file || !policyNumber.trim()}
-                    className="adm-ripple adm-press w-full py-3 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="adm-ripple adm-press w-full h-12 rounded-xl text-sm font-bold bg-brand-700 hover:bg-brand-800 text-white disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.97] transition-[background-color,transform]"
                   >
-                    {submitting ? <><div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> Mengupload…</> : <><Upload size={14} /> Upload & Terbitkan Polis</>}
+                    {submitting ? <><div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> Mengupload…</> : <><Upload size={15} /> Upload & Terbitkan e-Polis</>}
                   </button>
                 </div>
               ) : decisionMode ? (
@@ -564,25 +694,80 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     </Section>
                   )}
 
+                  {/* Post-approval inline reminder banner */}
+                  {selectedOrder.status === 'APPROVED' && !selectedOrder.policy_document_url && (
+                    <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/90 dark:bg-amber-500/10 p-4 flex items-start gap-3">
+                      <Bell size={18} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                          Pengajuan Disetujui — Menunggu Upload e-Polis
+                        </p>
+                        <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-1 leading-relaxed">
+                          Segera unggah e-Polis PDF resmi agar polis tersimpan dan langsung diterima oleh Agen, Nasabah, dan Admin Polis SurePath.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setUploadMode(true)}
+                          className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white px-3.5 py-2 text-xs font-bold active:scale-[0.97] transition-transform"
+                        >
+                          <Upload size={13} /> Upload e-Polis PDF Sekarang
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* AI Photo Audit Breakdown (Pathy) */}
+                  {(() => {
+                    const pv = selectedOrder.vehicle_details?.photo_verification as SurveyScore | undefined;
+                    if (pv && typeof pv.score === 'number' && Array.isArray(pv.deductions)) {
+                      return (
+                        <Section icon={<ModuleIcon id="security" size={24} />} title="Hasil Audit Foto AI (Pathy)" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                          <SurveyScoreBreakdown score={pv} />
+                        </Section>
+                      );
+                    }
+                    if (typeof selectedOrder.ai_score === 'number') {
+                      return (
+                        <Section icon={<ModuleIcon id="security" size={24} />} title="Skor Audit AI" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                          <div className={`rounded-xl p-3 flex items-center justify-between ${SHEET_INSET}`}>
+                            <span className={`text-xs font-semibold ${SHEET_TEXT_MUTED}`}>Skor Kelayakan Foto</span>
+                            <span className="text-sm font-bold tabular-nums text-brand-700 dark:text-emerald-400">
+                              {selectedOrder.ai_score} / 100 {selectedOrder.ai_verdict ? `· ${selectedOrder.ai_verdict}` : ''}
+                            </span>
+                          </div>
+                        </Section>
+                      );
+                    }
+                    return null;
+                  })()}
+
                   {/* Document viewer */}
                   <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Upload" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     {safeVehicleUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxUrl(safeVehicleUrl)}
-                        className={`adm-press w-full rounded-xl overflow-hidden border ${SHEET_BORDER}`}
-                      >
-                        <img
-                          src={safeVehicleUrl}
-                          alt="Foto kendaraan"
-                          className="w-full h-44 object-cover"
-                        />
+                      <div className={`rounded-xl overflow-hidden border ${SHEET_BORDER}`}>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxUrl(safeVehicleUrl)}
+                          className="adm-press w-full block"
+                        >
+                          <img
+                            src={safeVehicleUrl}
+                            alt="Foto kendaraan"
+                            className="w-full h-44 object-cover"
+                          />
+                        </button>
                         <div className={`px-3 py-2 flex items-center gap-2 ${SHEET_INSET}`}>
-                          <ImageIcon size={12} className={SHEET_TEXT_MUTED} />
+                          <ImageIcon size={13} className={SHEET_TEXT_MUTED} />
                           <span className={`text-xs font-bold ${SHEET_TEXT}`}>Foto Kendaraan</span>
-                          <ExternalLink size={12} className={`ml-auto ${SHEET_TEXT_MUTED}`} />
+                          <button
+                            type="button"
+                            onClick={() => void handleDownloadHighRes(safeVehicleUrl, `${selectedOrder.order_number || 'order'}-vehicle-photo.jpg`)}
+                            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-neutral-200 dark:border-white/15 bg-white dark:bg-ds-card px-2.5 py-1 text-2xs font-bold text-neutral-800 dark:text-white hover:bg-neutral-50 dark:hover:bg-white/10"
+                          >
+                            <Download size={12} /> Unduh HD
+                          </button>
                         </div>
-                      </button>
+                      </div>
                     ) : (
                       <div className={`p-4 rounded-xl text-center text-xs ${SHEET_INSET} ${SHEET_TEXT_MUTED}`}>
                         <ImageIcon size={24} className="mx-auto mb-2 opacity-40" />
@@ -608,8 +793,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     )}
                   </Section>
 
-                  {/* Dokumen pelengkap: STNK, foto survey, laporan audit (audit 28 Okt 2026) */}
-                  <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Pelengkap Pengajuan" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                  {/* Dokumen pelengkap: STNK, KTP, foto survey, laporan audit (High-Res Original) */}
+                  <Section icon={<ModuleIcon id="documents" size={24} />} title="Dokumen Pelengkap Pengajuan (Resolusi Penuh)" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     {orderDocsLoading ? (
                       <div className="space-y-2" role="status" aria-label="Memuat dokumen pengajuan…">
                         <div className="h-14 rounded-xl bg-neutral-100 dark:bg-white/5 animate-pulse" />
@@ -635,6 +820,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                         {orderDocs.map((d) => {
                           const label = d.doc_type === 'STNK'
                             ? 'Foto STNK'
+                            : d.doc_type === 'KTP'
+                            ? 'Foto KTP Tertanggung'
                             : d.doc_type === 'SURVEY_AUDIT_REPORT'
                             ? 'Laporan Hasil Audit Foto Survey (PDF)'
                             : d.doc_type === 'SURVEY_PHOTO'
@@ -644,32 +831,57 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             : d.doc_type;
                           const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT' || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
                           const safeSignedUrl = safeExternalUrl(d.signed_url);
+                          const dlExt = isReport ? 'pdf' : 'jpg';
+                          const dlName = `${selectedOrder.order_number || 'order'}-${String(d.doc_type || 'doc').toLowerCase()}-${String(d.meta?.slot || d.id).slice(0, 12)}.${dlExt}`;
                           return (
-                            <button
+                            <div
                               key={d.id}
-                              type="button"
-                              disabled={!safeSignedUrl}
-                              onClick={() => {
-                                if (!safeSignedUrl) return;
-                                if (isReport) {
-                                  window.open(safeSignedUrl, '_blank', 'noopener,noreferrer');
-                                } else {
-                                  setLightboxUrl(safeSignedUrl);
-                                }
-                              }}
-                              className={`adm-ripple adm-press w-full flex items-center gap-3 p-3 rounded-xl border text-left ${SHEET_BORDER} ${SHEET_INSET} disabled:opacity-50`}
+                              className={`flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET}`}
                             >
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}>
-                                <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>
-                                <p className={`text-2xs truncate ${SHEET_TEXT_MUTED}`}>
-                                  {safeSignedUrl ? 'Klik untuk melihat / mengunduh (tautan 5 menit)' : 'Tautan tidak tersedia'}
-                                </p>
-                              </div>
-                              <ExternalLink size={14} className={SHEET_TEXT_MUTED} />
-                            </button>
+                              <button
+                                type="button"
+                                disabled={!safeSignedUrl}
+                                onClick={() => {
+                                  if (!safeSignedUrl) return;
+                                  if (isReport) {
+                                    window.open(safeSignedUrl, '_blank', 'noopener,noreferrer');
+                                  } else {
+                                    setLightboxUrl(safeSignedUrl);
+                                  }
+                                }}
+                                className="flex-1 min-w-0 flex items-center gap-3 text-left disabled:opacity-50"
+                              >
+                                {isReport || !safeSignedUrl ? (
+                                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isReport ? 'bg-ds-admin-lime-tint dark:bg-lime-950/40' : 'bg-neutral-100 dark:bg-neutral-900/60'}`}>
+                                    <FileText size={16} className={isReport ? 'text-ds-admin-forest dark:text-lime-300' : 'text-neutral-500 dark:text-neutral-400'} />
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={safeSignedUrl}
+                                    alt={label}
+                                    loading="lazy"
+                                    className="w-10 h-10 rounded-lg object-cover border border-black/10 flex-shrink-0"
+                                  />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <p className={`text-sm font-bold truncate ${SHEET_TEXT}`}>{label}</p>
+                                  <p className={`text-2xs truncate ${SHEET_TEXT_MUTED}`}>
+                                    {safeSignedUrl ? 'Ketuk untuk pratinjau penuh' : 'Tautan tidak tersedia'}
+                                  </p>
+                                </div>
+                              </button>
+                              {safeSignedUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDownloadHighRes(safeSignedUrl, dlName)}
+                                  title="Unduh file asli resolusi penuh"
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-ds-card px-2.5 py-2 text-xs font-bold text-neutral-800 dark:text-white hover:bg-neutral-50 dark:hover:bg-white/10 active:scale-[0.97] transition-transform"
+                                >
+                                  <Download size={13} />
+                                  <span className="hidden sm:inline">Unduh HD</span>
+                                </button>
+                              )}
+                            </div>
                           );
                         })}
                       </div>
@@ -757,44 +969,48 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {canDecideOrder(selectedOrder) && (
                     <>
                       <button
+                        type="button"
                         onClick={() => setDecisionMode('APPROVED')}
-                        className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30"
+                        className="flex-1 h-12 rounded-xl text-sm font-bold bg-brand-700 hover:bg-brand-800 text-white active:scale-[0.97] transition-[background-color,transform] flex items-center justify-center gap-1.5 shadow-[0_6px_16px_-10px_rgba(28,28,28,0.22)]"
                       >
-                        <CheckCircle2 size={14} /> Setujui
+                        <CheckCircle2 size={15} /> Setujui
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDecisionMode('REQUEST_INFO')}
-                        className="flex-1 py-3 rounded-xl text-sm font-bold bg-amber-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/30"
+                        className="flex-1 h-12 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white active:scale-[0.97] transition-[background-color,transform] flex items-center justify-center gap-1.5 shadow-[0_6px_16px_-10px_rgba(28,28,28,0.20)]"
                       >
-                        <AlertTriangle size={14} /> Minta Info
+                        <AlertTriangle size={15} /> Minta Info
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDecisionMode('DECLINED')}
-                        className="flex-1 py-3 rounded-xl text-sm font-bold bg-rose-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-rose-500/30"
+                        className="flex-1 h-12 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white active:scale-[0.97] transition-[background-color,transform] flex items-center justify-center gap-1.5 shadow-[0_6px_16px_-10px_rgba(28,28,28,0.20)]"
                       >
-                        <XCircle size={14} /> Tolak
+                        <XCircle size={15} /> Tolak
                       </button>
                     </>
                   )}
                   {selectedOrder.status === 'APPROVED' && !selectedOrder.policy_document_url && (
                     <button
+                      type="button"
                       onClick={() => setUploadMode(true)}
-                      className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30"
+                      className="flex-1 h-12 rounded-xl text-sm font-bold bg-brand-700 hover:bg-brand-800 text-white active:scale-[0.97] transition-[background-color,transform] flex items-center justify-center gap-1.5 shadow-[0_6px_16px_-10px_rgba(28,28,28,0.22)]"
                     >
-                      <Upload size={14} /> Upload Polis PDF
+                      <Upload size={15} /> Upload e-Polis PDF
                     </button>
                   )}
                   {selectedOrder.status === 'ISSUED' && (
-                    <div className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
-                      <CheckCircle size={14} /> Polis Diterbitkan
+                    <div className="flex-1 h-12 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
+                      <CheckCircle size={15} /> Polis Diterbitkan
                     </div>
                   )}
                   {selectedOrder.insurer_decision && selectedOrder.insurer_decision !== 'APPROVED' && !canDecideOrder(selectedOrder) && (
-                    <div className={`flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 ${
+                    <div className={`flex-1 h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 ${
                       selectedOrder.insurer_decision === 'REQUEST_INFO' ? 'bg-amber-50 dark:bg-amber-950/30 text-ds-amber dark:text-amber-400'
                       : 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'
                     }`}>
-                      {selectedOrder.insurer_decision === 'REQUEST_INFO' ? <AlertTriangle size={14} /> : <XCircle size={14} />}
+                      {selectedOrder.insurer_decision === 'REQUEST_INFO' ? <AlertTriangle size={15} /> : <XCircle size={15} />}
                       {selectedOrder.insurer_decision === 'REQUEST_INFO' ? 'Menunggu info dari nasabah' : 'Pengajuan Ditolak'}
                     </div>
                   )}
@@ -805,10 +1021,26 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         </div>
       )}
 
-      {/* Lightbox */}
+      {/* Lightbox with High-Res Download */}
       {lightboxUrl && (
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
-          <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center">✕</button>
+          <div className="absolute top-4 right-4 flex items-center gap-2" onClick={e => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => void handleDownloadHighRes(lightboxUrl, `${selectedOrder?.order_number || 'dokumen'}-hd.jpg`)}
+              className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full bg-white text-neutral-900 text-xs font-bold shadow-sm hover:bg-neutral-100 active:scale-[0.97] transition-transform"
+            >
+              <Download size={14} /> Unduh Resolusi Penuh
+            </button>
+            <button
+              type="button"
+              aria-label="Tutup pratinjau"
+              onClick={() => setLightboxUrl(null)}
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            >
+              <X size={18} />
+            </button>
+          </div>
           <img loading="lazy" src={lightboxUrl} alt="Dokumen" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
       )}

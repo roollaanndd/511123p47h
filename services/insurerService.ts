@@ -58,7 +58,11 @@ export async function verifyInsurerLoginCode(
 
 export interface InsurerProfile {
   id: string;
+  code?: string | null;
   name: string;
+  description?: string | null;
+  highlight_bullets?: string[] | null;
+  featured?: boolean;
   logo_url?: string | null;
   admin_name?: string | null;
   admin_email?: string | null;
@@ -72,12 +76,19 @@ export interface InsurerOrder {
   order_number: string | null;
   client_name: string;
   client_phone: string | null;
+  client_email?: string | null;
   product_name: string;
   product_code: string;
   coverage_type: string;
   sum_insured: number | null;
   total_premium: number | null;
   net_premium: number | null;
+  discount_amount?: number | null;
+  addons?: Record<string, any> | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  ai_score?: number | null;
+  ai_verdict?: string | null;
   status: string;
   insurer_decision?: 'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null;
   insurer_decision_notes?: string | null;
@@ -86,6 +97,8 @@ export interface InsurerOrder {
   policy_document_url: string | null;
   vehicle_image_url: string | null;
   vehicle_details: Record<string, any> | null;
+  payment_due_at?: string | null;
+  payment_status?: string | null;
   created_at: string;
   reviewed_at: string | null;
   issued_at: string | null;
@@ -358,3 +371,63 @@ export async function uploadInsurerPolicy(
   });
   if (error) throw new Error(error);
 }
+
+export interface UpdateInsurerProfilePayload {
+  description?: string | null;
+  highlight_bullets?: string[];
+  logo_url?: string | null;
+  pic_name?: string | null;
+  pic_email?: string | null;
+  pic_phone?: string | null;
+}
+
+/**
+ * Self-service insurer profile update (brief info, highlight bullets, PIC contacts, logo URL).
+ * Syncs directly to sp_insurers so Agent Apps & B2B Portal cards reflect changes immediately.
+ */
+export async function updateInsurerProfile(
+  token: string,
+  payload: UpdateInsurerProfilePayload,
+): Promise<InsurerProfile> {
+  const { data, error } = await callGatewayToken<InsurerProfile>('insurer_update_profile', {
+    token,
+    ...payload,
+  });
+  if (error || !data) throw new Error(error ?? 'Gagal menyimpan profil perusahaan asuransi.');
+  return data;
+}
+
+/**
+ * Upload insurer logo via signed URL into public `insurer-logos` bucket,
+ * then persist the resulting public URL onto sp_insurers.logo_url.
+ */
+export async function uploadInsurerProfileLogo(
+  token: string,
+  file: File,
+): Promise<string> {
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Format logo harus PNG, JPG, WebP, atau SVG.');
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Ukuran file logo maksimal 2 MB.');
+  }
+
+  const { data: signed, error: signErr } = await callGatewayToken<{ path: string; token: string }>(
+    'insurer_logo_request_upload_url',
+    { token, file_name: file.name, content_type: file.type },
+  );
+  if (signErr || !signed) throw new Error(signErr ?? 'Gagal menyiapkan unggahan logo.');
+
+  const { error: upErr } = await supabase.storage
+    .from('insurer-logos')
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type, upsert: true });
+  if (upErr) throw new Error(`Upload logo gagal: ${upErr.message}`);
+
+  const { data: urlData } = supabase.storage.from('insurer-logos').getPublicUrl(signed.path);
+  const publicUrl = `${urlData.publicUrl}?v=${Date.now()}`;
+
+  await updateInsurerProfile(token, { logo_url: publicUrl });
+  return publicUrl;
+}
+

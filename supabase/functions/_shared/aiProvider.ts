@@ -239,6 +239,7 @@ export interface ChatCompletionParams {
   messages: any[];
   maxTokens?: number;
   temperature?: number;
+  seed?: number;
   responseFormat?: { type: 'json_object' | 'text' };
   // deno-lint-ignore no-explicit-any
   tools?: any[];
@@ -260,6 +261,10 @@ export function buildChatCompletionBody(
     messages: params.messages,
     temperature: params.temperature ?? 0.4,
   };
+
+  if (typeof params.seed === 'number' && Number.isFinite(params.seed)) {
+    body.seed = Math.trunc(params.seed);
+  }
 
   if (cfg.provider === 'groq') {
     const isGptOss = model.startsWith('openai/gpt-oss');

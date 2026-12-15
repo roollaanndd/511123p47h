@@ -126,6 +126,8 @@ export interface SpPolicyOrder {
   policy_number?: string;
   policy_document_url?: string;
   issued_at?: string;
+  payment_due_at?: string | null;
+  payment_status?: 'UNPAID' | 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';
   sp_policy_id?: string;
   insurer_id?: string;
   insurer_name?: string;
@@ -446,6 +448,9 @@ export interface SpInsurerProduct {
   insurer_name?: string;
   insurer_code?: string;
   insurer_logo_url?: string;
+  insurer_description?: string | null;
+  insurer_highlight_bullets?: string[] | null;
+  insurer_featured?: boolean;
   // PR #241 — metadata opsional untuk kartu pembanding insurer di wizard
   // underwriting. Belum ada kolomnya di sp_insurer_products (migrasi belum
   // dibuat), jadi UI memakai fallback ("Rating belum tersedia") saat null —

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check } from 'lucide-react';
+import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check, AlertTriangle, Calendar } from 'lucide-react';
 import { getStatusMeta } from '../../lib/statusMeta';
 import { Language } from '../../types';
 import {
@@ -9,8 +9,11 @@ import {
 import { createXenditInvoice } from '../../services/paymentService';
 import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
+import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
+import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
+import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
@@ -174,16 +177,28 @@ const OrderSheet: React.FC<{
             />
           )}
 
-          {order.ai_score !== undefined && (
-            <div className={`p-4 rounded-2xl text-center ${
-              order.ai_score >= 80 ? 'bg-slate-50 dark:bg-white/5' : 'bg-amber-50 dark:bg-amber-500/10'
-            }`}>
-              <p className={`text-3xl font-black ${order.ai_score >= 80 ? 'text-green-600 dark:text-green-400' : 'text-ds-amber'}`}>
-                {order.ai_score}
-              </p>
-              <p className="text-2xs font-bold text-slate-400 mt-1">AI Survey Score</p>
-            </div>
-          )}
+          {/* AI Photo Audit (Pathy) */}
+          {(() => {
+            const pv = order.vehicle_details?.photo_verification as SurveyScore | undefined;
+            if (pv && typeof pv.score === 'number' && Array.isArray(pv.deductions)) {
+              return <SurveyScoreBreakdown score={pv} />;
+            }
+            if (order.ai_score != null) {
+              return (
+                <div className={`p-4 rounded-2xl text-center ${
+                  order.ai_score >= 80
+                    ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                    : 'bg-amber-50 dark:bg-amber-500/10'
+                }`}>
+                  <p className={`text-3xl font-bold tabular-nums ${order.ai_score >= 80 ? 'text-brand-700 dark:text-emerald-400' : 'text-ds-amber'}`}>
+                    {order.ai_score}
+                  </p>
+                  <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 mt-1">AI Survey Score</p>
+                </div>
+              );
+            }
+            return null;
+          })()}
 
           {order.reviewer_notes && (
             <div className="p-4 bg-brand-50 dark:bg-brand-500/10 rounded-2xl">
@@ -192,59 +207,88 @@ const OrderSheet: React.FC<{
             </div>
           )}
 
-          {/* Payment section */}
-          {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
-            <div className={`p-4 rounded-2xl ${
-              payment?.status === 'PAID'
-                ? 'bg-slate-50 dark:bg-white/5'
-                : payment?.status === 'PENDING'
-                ? 'bg-amber-50 dark:bg-amber-500/10'
-                : 'bg-slate-50 dark:bg-white/5'
-            }`}>
-              <p className="text-2xs font-bold text-slate-400 mb-2 flex items-center gap-1.5">
-                <CreditCard size={11} /> {t('Payment', 'Pembayaran')}
-              </p>
-              {payment?.status === 'PAID' ? (
-                <p className="text-sm font-bold text-green-600 dark:text-green-400">
-                  ✓ {t('Premium Paid', 'Premi Telah Dibayar')}
-                  {payment.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
-                </p>
-              ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs text-ds-amber dark:text-amber-400 font-semibold">
-                    {t('Awaiting payment', 'Menunggu pembayaran')}
+          {/* Payment & 30-Day Agent Billing section (visible across SUBMITTED, UNDER_REVIEW, APPROVED, ISSUED) */}
+          {(() => {
+            const billing = computeOrderBillingState(order, payment);
+            if (!billing.isPaid && !billing.isPayable) return null;
+            return (
+              <div className={`p-4 rounded-2xl border space-y-2.5 ${
+                billing.isPaid
+                  ? 'bg-emerald-50/50 border-emerald-200/70 dark:bg-emerald-500/10 dark:border-emerald-500/25'
+                  : billing.isOverdue
+                  ? 'bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/30'
+                  : billing.isDueSoon || billing.status === 'PENDING'
+                  ? 'bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30'
+                  : 'bg-neutral-50 border-neutral-200 dark:bg-white/5 dark:border-white/10'
+              }`}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
+                    <CreditCard size={13} /> {t('Premium Billing (30-Day Term)', 'Tagihan Premi (Termin 30 Hari)')}
                   </p>
-                  <a
-                    href={safeInvoiceHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ag-press flex items-center gap-2 text-xs font-bold text-white bg-amber-500 rounded-xl px-4 py-2.5 justify-center"
-                  >
-                    <ExternalLink size={12} />
-                    {t('Continue Payment', 'Lanjutkan Pembayaran')}
-                  </a>
+                  <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
+                    billing.isPaid
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : billing.isOverdue
+                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                  }`}>
+                    {billing.label}
+                  </span>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onPay}
-                  disabled={paying}
-                  className="ag-press w-full flex items-center justify-center gap-2 py-2.5 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 disabled:opacity-50 rounded-xl font-bold text-xs transition"
-                >
-                  {paying ? <Loader2 size={12} className="animate-spin" /> : <CreditCard size={12} />}
-                  {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium', 'Bayar Premi')}
-                </button>
-              )}
-            </div>
-          )}
+
+                {billing.dueAt && !billing.isPaid && (
+                  <p className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
+                    <Calendar size={12} className="shrink-0" />
+                    <span>
+                      {t('Due date', 'Jatuh tempo')}: <strong className="tabular-nums">{formatShortIdDate(billing.dueAt)}</strong>
+                      {' · '}
+                      <strong className="tabular-nums">{formatIDR(billing.amountDue)}</strong>
+                    </span>
+                  </p>
+                )}
+
+                {billing.isPaid ? (
+                  <p className="text-sm font-bold text-brand-700 dark:text-emerald-400">
+                    ✓ {t('Premium Paid', 'Premi Telah Dilunasi')}
+                    {payment?.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
+                  </p>
+                ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
+                      {t('Invoice created — awaiting payment', 'Invoice aktif — menunggu pembayaran')}
+                    </p>
+                    <a
+                      href={safeInvoiceHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ag-press flex items-center gap-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl px-4 h-12 justify-center"
+                    >
+                      <ExternalLink size={13} />
+                      {t('Continue Payment', 'Lanjutkan Pembayaran')}
+                    </a>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onPay}
+                    disabled={paying}
+                    className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
+                  >
+                    {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
+                    {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium Now', 'Bayar Tagihan Premi')}
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
           {order.policy_document_url && (
             <SecureDocLink
               url={order.policy_document_url}
-              className="ag-press w-full flex items-center justify-center gap-2 py-4 bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 rounded-2xl font-bold text-xs"
+              className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 rounded-2xl font-bold text-xs"
             >
               <Download size={15} />
-              {t('Download Policy', 'Unduh Polis')} — {order.policy_number}
+              {t('Download e-Policy PDF', 'Unduh e-Polis PDF')} — {order.policy_number}
             </SecureDocLink>
           )}
         </div>
@@ -368,6 +412,22 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     });
   }, [orders, filter, search]);
 
+  const outstandingSummary = useMemo(() => {
+    let totalAmount = 0;
+    let count = 0;
+    let overdueCount = 0;
+    for (const o of orders) {
+      if (o.status !== 'APPROVED' && o.status !== 'ISSUED') continue;
+      const b = computeOrderBillingState(o, payments[o.id]);
+      if (b.isPayable && b.amountDue > 0) {
+        totalAmount += b.amountDue;
+        count++;
+        if (b.isOverdue) overdueCount++;
+      }
+    }
+    return { totalAmount, count, overdueCount };
+  }, [orders, payments]);
+
   return (
     <div className="font-sora">
       <AgentArtKeyframes />
@@ -379,6 +439,48 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         tone="forest"
         className="mb-5"
       />
+
+      {/* 30-Day Agent Outstanding Billing Banner */}
+      {!loading && outstandingSummary.count > 0 && (
+        <div className={`mb-4 rounded-2xl border p-4 flex items-start gap-3 ${
+          outstandingSummary.overdueCount > 0
+            ? 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10'
+            : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10'
+        }`}>
+          <AlertTriangle
+            size={18}
+            className={`shrink-0 mt-0.5 ${
+              outstandingSummary.overdueCount > 0
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-amber-700 dark:text-amber-300'
+            }`}
+          />
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-bold ${
+              outstandingSummary.overdueCount > 0
+                ? 'text-rose-900 dark:text-rose-200'
+                : 'text-amber-900 dark:text-amber-200'
+            }`}>
+              {t('Outstanding Premium Billing (30-Day Term)', 'Tagihan Outstanding Agen (Termin 30 Hari)')}
+            </p>
+            <p className={`text-sm font-bold tabular-nums mt-0.5 ${
+              outstandingSummary.overdueCount > 0
+                ? 'text-rose-700 dark:text-rose-300'
+                : 'text-amber-800 dark:text-amber-200'
+            }`}>
+              {formatIDR(outstandingSummary.totalAmount)} · {outstandingSummary.count} {t('policy(ies)', 'polis')}
+              {outstandingSummary.overdueCount > 0 && (
+                <span className="ml-1.5 text-xs font-bold">
+                  ({outstandingSummary.overdueCount} {t('overdue', 'lewat jatuh tempo')})
+                </span>
+              )}
+            </p>
+            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1">
+              {t('Tap any approved/issued order below to pay before the 30-day due date.', 'Ketuk polis disetujui/terbit di bawah untuk melunasi sebelum jatuh tempo 30 hari sejak tanggal order.')}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Search + Refresh */}
       <div className="flex items-center gap-2 mb-4">
@@ -448,21 +550,22 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
                       {lang === Language.EN ? meta.en : meta.id}
                     </span>
                     <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
-                    {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (() => {
-                      const pmt = payments[order.id];
-                      if (pmt?.status === 'PAID') return (
-                        <span className="text-2xs font-bold text-green-600 dark:text-green-400 flex items-center gap-0.5">
+                    {(() => {
+                      const b = computeOrderBillingState(order, payments[order.id]);
+                      if (!b.isPaid && !b.isPayable) return null;
+                      if (b.isPaid) return (
+                        <span className="text-2xs font-bold text-brand-700 dark:text-emerald-400 flex items-center gap-0.5">
                           <CheckCircle size={10} /> {t('Paid', 'Lunas')}
                         </span>
                       );
-                      if (pmt?.status === 'PENDING') return (
-                        <span className="text-2xs font-bold text-ds-amber flex items-center gap-0.5">
-                          <CreditCard size={10} /> {t('Pending', 'Bayar')}
+                      if (b.isOverdue) return (
+                        <span className="text-2xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-0.5">
+                          <AlertTriangle size={10} /> {b.label}
                         </span>
                       );
                       return (
-                        <span className="text-2xs font-bold text-slate-400 flex items-center gap-0.5">
-                          <CreditCard size={10} /> {t('Unpaid', 'Belum Bayar')}
+                        <span className="text-2xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-0.5">
+                          <CreditCard size={10} /> {b.label}
                         </span>
                       );
                     })()}

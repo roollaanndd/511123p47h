@@ -241,6 +241,29 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
             </AnimatePresence>
           </div>
 
+          {!declined && (p.insurer_description || (p.insurer_highlight_bullets && p.insurer_highlight_bullets.length > 0)) && (
+            <div className="mt-2.5 pt-2.5 border-t border-neutral-100 dark:border-white/10 space-y-1.5">
+              {p.insurer_description && (
+                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-2">
+                  {p.insurer_description}
+                </p>
+              )}
+              {Array.isArray(p.insurer_highlight_bullets) && p.insurer_highlight_bullets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {p.insurer_highlight_bullets.slice(0, 2).map((b, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1 rounded-lg bg-neutral-100/90 dark:bg-white/[0.06] px-2 py-0.5 text-2xs font-medium text-neutral-700 dark:text-neutral-200"
+                    >
+                      <CheckCircle size={10} className="text-brand-700 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate max-w-[180px]">{b}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {declined ? (
             <ul className="mt-3 space-y-1">
               {blocking.map(f => (
