@@ -123,8 +123,8 @@ const InsurerClaims: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
                     <p className="text-2xs font-mono text-ds-green mt-1">Polis: {o.policy_number}</p>
                   )}
                 </div>
-                <span className="text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400">
-                  {o.status}
+                <span className="text-2xs font-bold px-2.5 py-1 rounded-full shrink-0 bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400">
+                  {o.status === 'ISSUED' ? 'Polis Aktif' : o.status === 'APPROVED' ? 'Disetujui' : o.status}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-x-3 mt-3 pt-3 border-t border-ds-border">

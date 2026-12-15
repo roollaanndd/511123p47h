@@ -17,7 +17,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  FileCheck2,
   Search,
   Shield,
   ShieldCheck,
@@ -130,8 +129,8 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
           <span
             className="w-7 h-7 b2b-concentric-inner flex items-center justify-center flex-shrink-0"
             style={{
-              background: 'var(--b2b-accent-soft, rgba(67,56,202,0.11))',
-              border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.14))',
+              background: 'var(--b2b-accent-soft, rgba(28,28,28,0.09))',
+              border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.12))',
             }}
           >
             <Building2 size={14} strokeWidth={B2B_ICON_STROKE} className="text-emerald-600" />
@@ -257,7 +256,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                 className="w-full pl-8 pr-7 py-1.5 rounded-xl text-xs outline-none transition-all"
                 style={{
                   background: 'var(--b2b-input-bg, rgba(255,255,255,0.85))',
-                  border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.14))',
+                  border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.12))',
                 }}
               />
               {query && (
@@ -326,9 +325,9 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
           )}
         </div>
       ) : (
-        /* ── Futuristic Informative Partner Grid ─────────────────────────── */
+        /* ── Clean Informative Partner Grid ──────────────────────────────── */
         <div
-          className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'md:grid-cols-2'} gap-2.5`}
+          className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'md:grid-cols-2'} gap-4`}
           role="group"
           aria-label={t('Insurance partner options', 'Pilihan perusahaan asuransi')}
         >
@@ -347,27 +346,16 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                 onClick={() => onSelect(selected ? '' : ins.id)}
                 aria-pressed={selected}
                 data-pressable
-                whileHover={reduce || disabled ? undefined : { y: -2 }}
-                whileTap={reduce || disabled ? undefined : { scale: 0.98 }}
-                transition={reduce ? { duration: 0.01 } : { type: 'spring', stiffness: 460, damping: 34 }}
-                className="b2b-insurer-card group text-left p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-2 disabled:opacity-55 disabled:cursor-not-allowed"
+                whileHover={reduce || disabled ? undefined : { y: -1 }}
+                transition={reduce ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="b2b-insurer-card group text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/50 focus-visible:ring-offset-2 disabled:opacity-55 disabled:cursor-not-allowed"
                 style={{ '--insurer-accent': accent } as React.CSSProperties}
               >
-                {/* Top futuristic accent rail */}
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 top-0 h-[2.5px] transition-opacity duration-200"
-                  style={{
-                    background: `linear-gradient(90deg, ${accent}, color-mix(in oklch, ${accent} 45%, #4e9a3a))`,
-                    opacity: selected ? 1 : 0.42,
-                  }}
-                />
-
-                <div className="relative z-10 space-y-2.5">
-                  {/* Header row: Multiply-blended logo stage + Identity + Blurred Swap Check */}
+                <div className="relative z-10 space-y-3">
+                  {/* Header row: Neutral logo stage + Identity + Selection check */}
                   <div className="flex items-start gap-3">
                     <div
-                      className="b2b-logo-stage b2b-concentric-inner w-12 h-12 flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden transition-transform duration-200 group-hover:scale-[1.03]"
+                      className="b2b-logo-stage b2b-concentric-inner w-12 h-12 flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden"
                     >
                       {hasLogo ? (
                         <img
@@ -380,41 +368,36 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                         <PartnerGlyph
                           icon={ins.icon}
                           size={20}
-                          className="text-emerald-600"
+                          className="text-brand-700 dark:text-emerald-400"
                         />
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-xs sm:text-[13px] font-black text-neutral-900 leading-snug truncate">
+                        <p className="text-sm font-bold text-neutral-900 dark:text-white leading-snug truncate">
                           {ins.name}
                         </p>
                       </div>
 
-                      {/* Informative metadata badges */}
+                      {/* Restraint metadata row */}
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {code && (
                           <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-black uppercase tracking-wider b2b-alpha-border bg-neutral-100/80 text-neutral-600"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider b2b-alpha-border bg-neutral-100/90 dark:bg-white/10 text-neutral-600 dark:text-neutral-300"
                             style={{ fontFamily: '"JetBrains Mono","SF Mono",ui-monospace,monospace' }}
                           >
                             {code}
                           </span>
                         )}
                         {ins.featured && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-brand-700 dark:text-emerald-300 b2b-alpha-border">
                             <Sparkles size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('Featured', 'Unggulan')}
                           </span>
                         )}
-                        {hasLogo ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 b2b-alpha-border">
-                            <FileCheck2 size={10} strokeWidth={B2B_ICON_STROKE} />
-                            {t('PDF Ready', 'Siap PDF')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-amber-50 text-amber-700 b2b-alpha-border">
+                        {!hasLogo && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 b2b-alpha-border">
                             <AlertTriangle size={10} strokeWidth={B2B_ICON_STROKE} />
                             {t('No Logo', 'Logo Belum Ada')}
                           </span>
@@ -422,12 +405,12 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                       </div>
                     </div>
 
-                    {/* Blurred icon swap selection badge */}
+                    {/* Clean selection check badge */}
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors b2b-alpha-border ${
                         selected
-                          ? 'bg-emerald-600 text-white shadow-sm'
-                          : 'bg-white/75 text-neutral-400 group-hover:text-emerald-600'
+                          ? 'bg-brand-700 text-white shadow-xs'
+                          : 'bg-neutral-50 dark:bg-white/10 text-neutral-400 group-hover:text-brand-700 dark:group-hover:text-emerald-400'
                       }`}
                     >
                       <B2BIconSwap swapKey={selected ? 'selected' : 'idle'}>
@@ -440,20 +423,20 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
 
                   {/* Concise informative description */}
                   {ins.description && (
-                    <p className="text-[11px] text-neutral-600 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-2">
                       {ins.description}
                     </p>
                   )}
 
                   {/* Highlight bullets (key strengths & SLA highlights) */}
                   {bullets.length > 0 && (
-                    <div className="pt-2 border-t b2b-alpha-divider space-y-1">
+                    <div className="pt-2.5 border-t b2b-alpha-divider space-y-1">
                       {bullets.slice(0, compact ? 2 : 3).map((b, i) => (
-                        <div key={i} className="flex items-start gap-1.5 text-[11px] text-neutral-700">
+                        <div key={i} className="flex items-start gap-1.5 text-xs text-neutral-700 dark:text-neutral-200">
                           <CheckCircle2
-                            size={12}
+                            size={13}
                             strokeWidth={B2B_ICON_STROKE}
-                            className="text-emerald-600 flex-shrink-0 mt-0.5"
+                            className="text-brand-700 dark:text-emerald-400 flex-shrink-0 mt-0.5"
                           />
                           <span className="leading-snug line-clamp-1">{b}</span>
                         </div>

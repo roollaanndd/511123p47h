@@ -567,6 +567,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // server-derived — never taken from the request payload.
           client_id: resolvedClientId,
           status: 'SUBMITTED',                   // force — never trust client status
+          payment_status: 'UNPAID',              // server-managed 30-day agent billing status
+          payment_due_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
           client_name:       String(p.client_name ?? '').slice(0, 200),
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
           client_email:      p.client_email      ? String(p.client_email).slice(0, 200)   : null,

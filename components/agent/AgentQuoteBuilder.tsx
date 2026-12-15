@@ -1163,10 +1163,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">{insurerLoadError}</div>
               )}
               {!loadingInsurers && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {insurerOptions.map(insurer => {
                     const selected = selectedInsurerId === insurer.id;
                     const hasOfficialLogo = !!insurer.logo_url;
+                    const bullets = Array.isArray(insurer.highlight_bullets)
+                      ? insurer.highlight_bullets.map(b => String(b || '').trim()).filter(Boolean).slice(0, 2)
+                      : [];
                     return (
                       <motion.button
                         key={insurer.id}
@@ -1174,24 +1177,51 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         disabled={!hasOfficialLogo}
                         whileTap={reduceMotion || !hasOfficialLogo ? undefined : { scale: 0.97 }}
                         onClick={() => handleSelectInsurerQuickQuote(insurer)}
-                        className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-all ${
-                          selected ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20 dark:bg-brand-500/15' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2'
-                        } ${!hasOfficialLogo ? 'opacity-60 cursor-not-allowed' : 'hover:border-brand-300 hover:shadow-xs'}`}
+                        className={`flex flex-col gap-3 rounded-2xl border p-4 text-left transition-[border-color,box-shadow,background-color] duration-200 ${
+                          selected
+                            ? 'border-brand-700 bg-white dark:bg-ds-card ring-2 ring-brand-700/20 shadow-[0_8px_20px_-14px_rgba(28,28,28,0.18)]'
+                            : 'border-neutral-200 dark:border-white/10 bg-white dark:bg-ds-card2 shadow-[0_4px_12px_-10px_rgba(28,28,28,0.10)]'
+                        } ${!hasOfficialLogo ? 'opacity-60 cursor-not-allowed' : 'hover:border-neutral-300 dark:hover:border-white/25 hover:shadow-[0_8px_20px_-14px_rgba(28,28,28,0.16)]'}`}
                       >
-                        <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-white p-1.5">
-                          {hasOfficialLogo ? (
-                            <img src={insurer.logo_url} alt={insurer.name + ' official logo'} className="max-h-full max-w-full object-contain" />
-                          ) : (
-                            <FileText size={18} className="text-slate-300" />
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">{insurer.name}</span>
-                          <span className="block text-[11px] text-slate-500 truncate">
-                            {hasOfficialLogo ? t('Tap to continue →', 'Pilih untuk lanjut →') : t('Logo missing', 'Logo belum siap')}
+                        <div className="flex items-start gap-3 w-full">
+                          <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-xl border border-neutral-200/80 bg-neutral-50 p-1.5">
+                            {hasOfficialLogo ? (
+                              <img src={insurer.logo_url} alt={insurer.name + ' official logo'} className="max-h-full max-w-full object-contain" />
+                            ) : (
+                              <FileText size={18} className="text-neutral-300" />
+                            )}
                           </span>
-                        </span>
-                        {selected && <CheckCircle2 size={16} className="text-brand-500 shrink-0" />}
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="text-sm font-bold text-neutral-900 dark:text-white truncate">{insurer.name}</span>
+                              {insurer.featured && (
+                                <span className="shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-2xs font-semibold text-brand-700 dark:text-emerald-300">
+                                  {t('Featured', 'Unggulan')}
+                                </span>
+                              )}
+                            </span>
+                            {insurer.description ? (
+                              <span className="block text-xs text-neutral-600 dark:text-neutral-300 mt-1 line-clamp-2 leading-relaxed">
+                                {insurer.description}
+                              </span>
+                            ) : (
+                              <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+                                {hasOfficialLogo ? t('Tap to continue →', 'Pilih untuk lanjut →') : t('Logo missing', 'Logo belum siap')}
+                              </span>
+                            )}
+                          </span>
+                          {selected && <CheckCircle2 size={18} className="text-brand-700 dark:text-emerald-400 shrink-0 mt-0.5" />}
+                        </div>
+                        {bullets.length > 0 && (
+                          <div className="w-full pt-2.5 border-t border-neutral-100 dark:border-white/10 space-y-1">
+                            {bullets.map((b, idx) => (
+                              <span key={idx} className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
+                                <CheckCircle2 size={12} className="text-brand-700 dark:text-emerald-400 shrink-0" />
+                                <span className="truncate">{b}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </motion.button>
                     );
                   })}

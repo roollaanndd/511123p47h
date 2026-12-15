@@ -1,10 +1,9 @@
-// SurveyScoreBreakdown — rincian skor foto survei (v2.26.0).
+// SurveyScoreBreakdown — rincian skor foto survei (v2.26.0 + AI-image detection banner).
 //
-// Dipakai wizard agen, wizard nasabah, B2B dan panel admin supaya hasil
-// penilaian tampil sama di mana pun: status, skor dari 100, batas lulus, dan
-// setiap potongan poin dengan alasannya. Skornya dihitung server dari tabel
-// poin tetap (docs/SURVEY_PHOTO_SCORING.md); komponen ini hanya menampilkan.
-import { AlertTriangle, CheckCircle2, CircleSlash, HelpCircle } from 'lucide-react';
+// Dipakai wizard agen, wizard nasabah, B2B, portal insurer, dan panel admin supaya hasil
+// penilaian tampil sama & informatif di mana pun: status, skor dari 100, status keaslian
+// foto (deteksi gambar AI), batas lulus, dan setiap potongan poin dengan alasannya.
+import { AlertTriangle, CheckCircle2, CircleSlash, Fingerprint, HelpCircle, ShieldAlert, ShieldCheck } from 'lucide-react';
 import {
   formatPoints,
   SCORE_STATUS_LABEL,
@@ -21,19 +20,33 @@ const SLOT_LABEL: Record<string, string> = {
   chassis: 'Nomor rangka',
 };
 
-const STATUS_STYLE: Record<SurveyScore['status'], { box: string; text: string; Icon: typeof CheckCircle2 }> = {
+const AI_DETECTION_CODES = new Set(['AI_METADATA', 'AI_IMAGE_CLEAR', 'AI_IMAGE_POSSIBLE']);
+
+const STATUS_STYLE: Record<SurveyScore['status'], {
+  box: string;
+  badge: string;
+  bar: string;
+  text: string;
+  Icon: typeof CheckCircle2;
+}> = {
   LOLOS: {
-    box: 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
-    text: 'text-emerald-700 dark:text-emerald-300',
+    box: 'border-emerald-200/90 bg-white dark:border-emerald-500/30 dark:bg-ds-card2',
+    badge: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+    bar: 'bg-brand-700 dark:bg-emerald-400',
+    text: 'text-emerald-800 dark:text-emerald-300',
     Icon: CheckCircle2,
   },
   DITOLAK: {
-    box: 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10',
+    box: 'border-rose-200/90 bg-white dark:border-rose-500/30 dark:bg-ds-card2',
+    badge: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+    bar: 'bg-rose-600 dark:bg-rose-400',
     text: 'text-rose-700 dark:text-rose-300',
     Icon: CircleSlash,
   },
   BELUM_DAPAT_DINILAI: {
-    box: 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10',
+    box: 'border-amber-200/90 bg-white dark:border-amber-500/30 dark:bg-ds-card2',
+    badge: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+    bar: 'bg-amber-500 dark:bg-amber-400',
     text: 'text-amber-800 dark:text-amber-300',
     Icon: HelpCircle,
   },
@@ -41,19 +54,27 @@ const STATUS_STYLE: Record<SurveyScore['status'], { box: string; text: string; I
 
 function DeductionRow({ d }: { d: SurveyDeduction }) {
   const slot = d.slot ? SLOT_LABEL[d.slot] ?? d.slot : null;
-  const tone = d.hard
+  const isAiFlag = AI_DETECTION_CODES.has(d.code);
+  const tone = d.hard || isAiFlag
     ? 'text-rose-700 dark:text-rose-300'
-    : (d.points ?? 0) < 0 ? 'text-neutral-900 dark:text-neutral-100' : 'text-neutral-500 dark:text-neutral-400';
+    : (d.points ?? 0) < 0 ? 'text-neutral-900 dark:text-neutral-100' : 'text-neutral-600 dark:text-neutral-400';
   return (
-    <li className="flex items-start justify-between gap-3 py-2">
-      <div className="min-w-0">
-        <p className={`text-xs font-semibold ${tone}`}>
-          {d.label}
-          {slot && <span className="ml-1.5 font-normal text-neutral-500 dark:text-neutral-400">· {slot}</span>}
-        </p>
-        {d.detail && <p className="mt-0.5 text-2xs leading-relaxed text-neutral-600 dark:text-neutral-400">{d.detail}</p>}
+    <li className="flex items-start justify-between gap-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <p className={`text-xs font-semibold ${tone}`}>
+            {d.label}
+            {slot && <span className="ml-1.5 font-normal text-neutral-500 dark:text-neutral-400">· {slot}</span>}
+          </p>
+          {isAiFlag && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-2xs font-bold text-rose-800 dark:text-rose-200">
+              AI-Generated
+            </span>
+          )}
+        </div>
+        {d.detail && <p className="mt-0.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">{d.detail}</p>}
       </div>
-      <span className={`shrink-0 text-xs font-black tabular-nums ${tone}`}>{formatPoints(d)}</span>
+      <span className={`shrink-0 text-xs font-bold tabular-nums ${tone}`}>{formatPoints(d)}</span>
     </li>
   );
 }
@@ -68,39 +89,114 @@ export interface SurveyScoreBreakdownProps {
 export default function SurveyScoreBreakdown({ score, compact = false, className = '' }: SurveyScoreBreakdownProps) {
   const style = STATUS_STYLE[score.status];
   const rows = compact ? score.deductions.filter((d) => d.hard || (d.points ?? 0) !== 0) : score.deductions;
+
+  // Explicit AI-Generated Image Detection summary
+  const aiFlags = score.deductions.filter((d) => AI_DETECTION_CODES.has(d.code));
+  const hasHardAiFlag = aiFlags.some((d) => d.code === 'AI_METADATA' || d.code === 'AI_IMAGE_CLEAR');
+  const hasPossibleAiFlag = !hasHardAiFlag && aiFlags.some((d) => d.code === 'AI_IMAGE_POSSIBLE');
+  const aiFlaggedSlots = [...new Set(aiFlags.map((d) => (d.slot ? SLOT_LABEL[d.slot] ?? d.slot : 'Foto')).filter(Boolean))];
+  const clampedScore = Math.max(0, Math.min(100, Number(score.score ?? 0)));
+
   return (
-    <section className={`rounded-2xl border ${style.box} p-3.5 ${className}`} aria-label="Hasil penilaian foto survei">
+    <section
+      className={`rounded-2xl border ${style.box} p-4 shadow-[0_4px_14px_-10px_rgba(28,28,28,0.12)] space-y-3 ${className}`}
+      aria-label="Hasil penilaian foto survei"
+    >
+      {/* Header: Verdict badge + Numeric score */}
       <div className="flex items-center justify-between gap-3">
-        <div className={`flex items-center gap-2 text-sm font-black ${style.text}`}>
-          <style.Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {SCORE_STATUS_LABEL[score.status]}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${style.badge}`}>
+            <style.Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {SCORE_STATUS_LABEL[score.status]}
+          </span>
         </div>
-        <p className={`text-sm font-black tabular-nums ${style.text}`}>
-          {score.score}<span className="text-2xs font-semibold opacity-70"> / 100</span>
-        </p>
+        <div className="text-right shrink-0">
+          <p className={`text-lg font-bold tabular-nums leading-none ${style.text}`}>
+            {clampedScore}
+            <span className="text-xs font-semibold text-neutral-400 dark:text-neutral-500"> / 100</span>
+          </p>
+          <p className="text-2xs text-neutral-500 dark:text-neutral-400 mt-0.5 tabular-nums">
+            Batas lulus {score.threshold}
+          </p>
+        </div>
       </div>
-      <p className="mt-1 text-2xs leading-relaxed text-neutral-700 dark:text-neutral-300">
-        {score.summary} Batas lulus {score.threshold}.
+
+      {/* Visual Score Meter */}
+      <div className="w-full h-2 rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-[width] duration-300 ${style.bar}`}
+          style={{ width: `${clampedScore}%` }}
+        />
+      </div>
+
+      <p className="text-xs leading-relaxed text-neutral-700 dark:text-neutral-300">
+        {score.summary}
       </p>
 
+      {/* Dedicated AI-Generated Image Detection Verification Banner */}
+      {hasHardAiFlag ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/10 p-3 flex items-start gap-2.5"
+        >
+          <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-rose-800 dark:text-rose-200">
+              Terdeteksi Indikasi Gambar Buatan AI ({aiFlaggedSlots.join(', ')})
+            </p>
+            <p className="text-xs text-rose-700 dark:text-rose-300/90 mt-0.5 leading-relaxed">
+              Sistem mendeteksi jejak generator AI atau artefak gambar sintetis. Unggah ulang foto asli kendaraan langsung dari kamera.
+            </p>
+          </div>
+        </div>
+      ) : hasPossibleAiFlag ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 p-3 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+              Perlu Pemeriksaan Keaslian AI ({aiFlaggedSlots.join(', ')})
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5 leading-relaxed">
+              Terdapat tekstur yang menyerupai editan atau hasil AI. Underwriter disarankan memeriksa foto resolusi penuh.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-500/10 px-3 py-2 flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-brand-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+          <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+            Keaslian Foto Terverifikasi · Tidak ditemukan indikasi gambar AI
+          </p>
+        </div>
+      )}
+
+      {/* Deduction breakdown */}
       {rows.length > 0 ? (
-        <ul className="mt-2 divide-y divide-black/5 border-t border-black/5 dark:divide-white/10 dark:border-white/10">
+        <ul className="divide-y divide-neutral-100 border-t border-neutral-100 dark:divide-white/10 dark:border-white/10">
           {rows.map((d, i) => <DeductionRow key={`${d.code}-${d.slot ?? 'set'}-${i}`} d={d} />)}
         </ul>
       ) : (
-        <p className="mt-2 border-t border-black/5 pt-2 text-2xs text-neutral-600 dark:border-white/10 dark:text-neutral-400">
-          Tidak ada potongan poin.
+        <p className="border-t border-neutral-100 dark:border-white/10 pt-2.5 text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+          <CheckCircle2 className="h-3.5 w-3.5 text-brand-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+          Semua foto memenuhi standar inspeksi tanpa potongan poin.
         </p>
       )}
 
       {score.unread_slots.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-2xs text-amber-800 dark:text-amber-300">
+        <p className="flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-500/10 rounded-xl px-3 py-2">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Belum terbaca AI: {score.unread_slots.map((s) => SLOT_LABEL[s] ?? s).join(', ')}.
         </p>
       )}
-      <p className="mt-2 text-2xs text-neutral-500 dark:text-neutral-400">
-        Aturan penilaian {score.version}. Skor dihitung dari tabel poin tetap, jadi foto yang sama selalu mendapat skor yang sama.
+
+      <p className="pt-1 border-t border-neutral-100 dark:border-white/10 text-2xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
+        <Fingerprint className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+        <span>
+          Audit Pathy ({score.version}) · Hash SHA-256 terkunci, sehingga foto yang sama selalu menghasilkan skor identik.
+        </span>
       </p>
     </section>
   );

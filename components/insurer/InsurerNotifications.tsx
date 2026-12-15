@@ -65,7 +65,7 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
   return (
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90dvh] flex flex-col">
         <div className="w-12 h-1 bg-ds-border rounded-full mx-auto mt-3 shrink-0" />
 
         <div className="flex items-center justify-between p-4 border-b border-ds-border shrink-0">

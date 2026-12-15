@@ -115,7 +115,7 @@ const AdmChartTooltip: React.FC<{
 
   return (
     <div
-      className="pointer-events-none rounded-xl bg-ds-card border border-ds-border shadow-[0_8px_24px_-12px_rgba(28, 28, 28,0.25)] px-3 py-2"
+      className="pointer-events-none rounded-xl bg-ds-card border border-ds-border shadow-[0_8px_24px_-12px_rgba(28,28,28,0.25)] px-3 py-2"
       style={{
         animation: 'adm-fade-up .18s cubic-bezier(.2,.8,.2,1) both',
         borderLeft: `3px solid ${accent}`,
@@ -233,8 +233,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return (
       <span className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-2xs font-semibold ${
         good
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          : 'border-rose-200 bg-rose-50 text-rose-800'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+          : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
       }`}>
         <Icon size={11} /> {Math.abs(value)}%
       </span>

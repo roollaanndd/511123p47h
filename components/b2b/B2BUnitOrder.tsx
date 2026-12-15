@@ -65,7 +65,6 @@ import {
 import { normalizeAccent, normalizeIcon } from '../../services/clayTheme';
 import { safeExternalUrl } from '../../services/b2bSecurity';
 import { formatIDR } from '../../src/i18n';
-import { B2BInvoiceButton } from './B2BInvoiceButton';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 import { assessInsurerProduct } from '../../services/purchaseEligibility';
 import { listPurchasableInsurerProducts } from '../../services/supabaseService';
@@ -178,9 +177,9 @@ const CLASS_OPTIONS: Array<{ id: VehicleClass; label: string; icon: React.FC<{ s
 ];
 
 const inputCls =
-  'bg-white dark:bg-ds-card2 border border-ds-border rounded-xl px-3 py-2 text-xs sm:text-sm font-bold outline-none focus:border-emerald-500/50 w-full text-ds-ink dark:text-white placeholder:text-ds-ink3 placeholder:font-normal';
+  'bg-white dark:bg-ds-card2 border border-ds-border rounded-xl px-3.5 py-2.5 min-h-[44px] text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 focus:border-brand-600 transition-colors w-full text-ds-ink dark:text-white placeholder:text-ds-ink3 placeholder:font-normal';
 
-const labelCls = 'text-2xs font-black uppercase tracking-wider text-ds-ink3 mb-1 block';
+const labelCls = 'text-xs font-bold text-ds-ink2 dark:text-neutral-300 mb-1.5 block';
 
 const B2BUnitOrder: React.FC<Props> = ({
   clientId,
@@ -282,6 +281,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   }, [preferredInsurerId, vehicleClass, coverage]);
 
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [error, setError] = useState('');
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
@@ -789,6 +789,7 @@ const B2BUnitOrder: React.FC<Props> = ({
     }
     const data = buildUnitOrderSlipData();
     if (!data) return;
+    setDownloadingPdf(true);
     try {
       await publishAndDownloadQuotation(data, {
         sourceApp: 'B2B',
@@ -798,6 +799,8 @@ const B2BUnitOrder: React.FC<Props> = ({
     } catch (e) {
       setError(t('Failed to download quotation.', 'Gagal mengunduh penawaran.'));
       console.error('[B2B] publishAndDownloadQuotation:', e);
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -1354,16 +1357,16 @@ const B2BUnitOrder: React.FC<Props> = ({
   );
 
   const renderPremiumPreviewCard = () => (
-    <div className="rounded-2xl border-2 border-emerald-400/60 bg-gradient-to-br from-emerald-50/80 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-ds-card2 dark:to-emerald-950/20 p-4 space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-2xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-          <Info size={11} /> {t('Premium preview', 'Preview premi')}
+    <div className="rounded-2xl border border-neutral-200 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 sm:p-5 space-y-4 shadow-[0_6px_18px_-12px_rgba(28,28,28,0.14)]">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-100 dark:border-white/10">
+        <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
+          <Info size={14} className="text-brand-700 dark:text-emerald-400" /> {t('Premium summary', 'Ringkasan premi')}
         </p>
-        <span className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+        <span className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white tabular-nums tracking-tight">
           {formatIDR(built.totalPremium)}
         </span>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs">
         <PreviewRow label={t('Zone / Cover', 'Zona / Jaminan')} value={`Z${built.zone} · ${built.coverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'}`} />
         <PreviewRow label="Rate" value={fmtPct(built.rate)} />
         <PreviewRow label={t('Gross', 'Premi gross')} value={formatIDR(built.premiumGross)} />
@@ -1372,20 +1375,20 @@ const B2BUnitOrder: React.FC<Props> = ({
         <PreviewRow label={t('Admin fee', 'Biaya admin')} value={formatIDR(built.adminFee)} />
       </div>
       {built.addonPremium > 0 && Object.keys(built.addonsDetail).length > 0 && (
-        <div className="rounded-lg bg-white/70 dark:bg-ds-card/60 px-2.5 py-1.5 text-2xs grid grid-cols-2 gap-x-3">
+        <div className="rounded-xl bg-neutral-50 dark:bg-white/[0.04] border border-neutral-200/70 dark:border-white/10 px-3 py-2 text-xs grid grid-cols-2 gap-x-4 gap-y-1">
           {Object.entries(built.addonsDetail).map(([k, v]) => (
-            <div key={k} className="flex items-center justify-between">
-              <span className="text-ds-ink2">{ADDON_LABELS[k] ?? k}</span>
-              <span className="font-black text-ds-ink">{formatIDR(v)}</span>
+            <div key={k} className="flex items-center justify-between gap-2">
+              <span className="text-neutral-600 dark:text-neutral-400">{ADDON_LABELS[k] ?? k}</span>
+              <span className="font-bold text-neutral-900 dark:text-white tabular-nums">{formatIDR(v)}</span>
             </div>
           ))}
         </div>
       )}
       {built.flags.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-2.5 space-y-1">
+        <div className="rounded-xl border border-amber-300/80 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-3 space-y-1">
           {built.flags.map((f, i) => (
-            <p key={i} className="text-2xs font-bold text-amber-700 dark:text-amber-300 flex items-start gap-1.5">
-              <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {f}
+            <p key={i} className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" /> {f}
             </p>
           ))}
         </div>
@@ -1699,17 +1702,23 @@ const B2BUnitOrder: React.FC<Props> = ({
   const isLastStep = clampedStep === activeStepDefs.length - 1;
 
   const secondaryFooterActions = isLastStep ? (
-    <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex items-center gap-2 shrink-0">
       <button
         type="button"
         onClick={handleDownloadProposal}
-        title={t('Download quotation PDF', 'Unduh PDF penawaran')}
-        className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white dark:bg-ds-card2 px-2.5 h-11 text-2xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50"
+        disabled={downloadingPdf}
+        title={t('Download full quotation PDF (3 pages with QR)', 'Unduh PDF penawaran lengkap (3 halaman dengan QR)')}
+        className="inline-flex items-center gap-2 rounded-full border border-neutral-300 dark:border-white/15 bg-white dark:bg-ds-card2 px-4 h-12 text-xs font-bold text-neutral-800 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-white/10 active:scale-[0.97] disabled:opacity-50 transition-[background-color,opacity,transform] duration-200"
       >
-        <Download size={13} />
-        <span className="hidden sm:inline">{t('PDF Quote', 'PDF')}</span>
+        {downloadingPdf ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : (
+          <Download size={14} />
+        )}
+        <span className="hidden sm:inline">
+          {downloadingPdf ? t('Preparing PDF…', 'Menyiapkan PDF…') : t('Download PDF', 'Unduh PDF')}
+        </span>
       </button>
-      <B2BInvoiceButton mode="QUOTATION" getData={buildUnitOrderSlipData} lang={lang === Language.EN ? 'en' : 'id'} className="shrink-0" />
     </div>
   ) : undefined;
 
@@ -1801,8 +1810,8 @@ const ADDON_TINT: Record<AddonToggleProps['tint'], { bg: string; text: string; b
 const AddonToggle: React.FC<AddonToggleProps> = ({ icon: Icon, label, checked, onChange, tint }) => {
   const c = ADDON_TINT[tint];
   return (
-    <label className={`flex items-center gap-2.5 rounded-xl border-2 p-3 cursor-pointer transition-all ${checked ? `${c.border} ${c.bg}` : 'border-ds-border bg-white dark:bg-ds-card2 hover:border-emerald-300'}`}>
-      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="w-4 h-4 accent-emerald-600" />
+    <label className={`flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors duration-200 ${checked ? `${c.border} ${c.bg}` : 'border-ds-border bg-white dark:bg-ds-card2 hover:border-neutral-300 dark:hover:border-white/20'}`}>
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="w-4 h-4 accent-brand-700" />
       <Icon size={16} className={checked ? c.text : 'text-ds-ink3'} />
       <span className={`text-xs font-bold flex-1 ${checked ? 'text-ds-ink dark:text-white' : 'text-ds-ink2'}`}>{label}</span>
     </label>
@@ -1810,9 +1819,9 @@ const AddonToggle: React.FC<AddonToggleProps> = ({ icon: Icon, label, checked, o
 };
 
 const PreviewRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex flex-col">
-    <span className="text-2xs text-ds-ink3">{label}</span>
-    <span className="font-bold text-ds-ink dark:text-white">{value}</span>
+  <div className="flex flex-col gap-0.5">
+    <span className="text-xs text-neutral-500 dark:text-neutral-400">{label}</span>
+    <span className="font-bold text-neutral-900 dark:text-white tabular-nums">{value}</span>
   </div>
 );
 
