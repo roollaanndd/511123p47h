@@ -3,6 +3,7 @@ import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
 import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
+import { SESSION_EXPIRED_EVENT, isSessionRejection } from './services/db';
 import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
 import {
@@ -241,7 +242,16 @@ const App = ({ initialRoute }: AppProps = {}) => {
           }
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
-              .then(({ data, error }: any) => {
+              .then(({ data, error, status }: any) => {
+                if (error && isSessionRejection({ error, status })) {
+                  localStorage.removeItem(SESSION_KEY);
+                  sessionStorage.removeItem(SESSION_KEY);
+                  setCurrentUser(null);
+                  setAppMode(false);
+                  setPinGate(null);
+                  setLoginError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+                  return;
+                }
                 if (!error && data) {
                   if ((data as any).tc_accepted === true && restoredId) {
                     cacheTcAcceptedId(restoredId);
@@ -361,6 +371,30 @@ const App = ({ initialRoute }: AppProps = {}) => {
       return () => { subscription.unsubscribe(); clearTimeout(oauthTimeout); };
     }
   }, [handleAuthSuccess, initialRoute]);
+
+  // Global session-expiry guard: runs even when sessionRestored === true so
+  // revocations on another device (400 Invalid Refresh Token / SIGNED_OUT) or
+  // unrecoverable 401s never leave the user stuck in a zombie session.
+  useEffect(() => {
+    if (!currentUser) return;
+    const clearExpiredSession = () => {
+      if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      setPinGate(null);
+      setCurrentUser(null);
+      setAppMode(false);
+      setLoginError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') clearExpiredSession();
+    });
+    window.addEventListener(SESSION_EXPIRED_EVENT, clearExpiredSession);
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(SESSION_EXPIRED_EVENT, clearExpiredSession);
+    };
+  }, [currentUser]);
 
   const handleSetLang = useCallback((l: Language) => {
     setLang(l);
