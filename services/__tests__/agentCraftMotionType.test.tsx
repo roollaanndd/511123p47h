@@ -14,11 +14,15 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
     expect(ds).toContain('### 16.2 Lima Aturan Motion');
     expect(ds).toContain('### 16.3 Lima Aturan Tipografi');
     expect(ds).toContain('### 16.4 Lima Aturan Dark Mode');
+    expect(ds).toContain('### 16.5 Lima Aturan Spasi (Spacing)');
+    expect(ds).toContain('### 16.6 Tata Letak Responsif (Mobile, Tablet, Web)');
     expect(ds).toContain('14, 16, 20, 28');
+    expect(ds).toContain('8, 16, 24');
 
     const agents = read('AGENTS.md');
     expect(agents).toContain('§16');
     expect(agents).toContain('14/16/20/28');
+    expect(agents).toContain('8/16/24');
   });
 
   it('enforces ease-out motion, 32ms stagger, spring press, and 4-step typography in agent-glass.css & agent-terrace.css', () => {
