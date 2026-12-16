@@ -1,0 +1,4 @@
+Contact: mailto:security@myinsurepath.com
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en, id
+Canonical: https://myinsurepath.com/.well-known/security.txt
