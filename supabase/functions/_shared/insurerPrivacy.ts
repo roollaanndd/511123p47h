@@ -2,6 +2,11 @@
 // v2.35.0 — Asuransi tidak boleh tahu siapa agen yang mengajukan order.
 // Yang boleh sampai ke pihak asuransi hanya KODE agen (sp_users.agent_code):
 // tanpa nama, telepon, email, id akun, komisi atau koin.
+// v2.35 — hasil verifikasi foto survei (vehicle_details.photo_verification)
+// ikut diredaksi: model perangkat, koordinat GPS dan nama berkas asli foto
+// bisa mengidentifikasi agen yang memotret, jadi tidak dikirim ke asuransi.
+
+import { redactPhotoVerificationForInsurer } from './surveyPhotoForensics.ts';
 
 /** Kolom order yang mengidentifikasi agen/pengaju atau memuat komisi. */
 export const INSURER_HIDDEN_ORDER_FIELDS = [
@@ -14,6 +19,11 @@ export function stripAgentFields<T extends Record<string, unknown> | null | unde
   if (!order) return order;
   const out: Record<string, unknown> = { ...order };
   for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
+  const vd = out.vehicle_details;
+  if (vd && typeof vd === 'object' && !Array.isArray(vd) && 'photo_verification' in (vd as Record<string, unknown>)) {
+    const v = vd as Record<string, unknown>;
+    out.vehicle_details = { ...v, photo_verification: redactPhotoVerificationForInsurer(v.photo_verification) };
+  }
   return out as T;
 }
 

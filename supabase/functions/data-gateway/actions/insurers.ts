@@ -11,6 +11,7 @@ import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
 import { withAgentCodeOnly } from '../../_shared/insurerPrivacy.ts';
+import { redactDocMetaForInsurer } from '../../_shared/surveyPhotoForensics.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -1329,7 +1330,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             const { data: sd } = await db.storage.from(d.bucket).createSignedUrl(d.path, 300);
             signedUrl = sd?.signedUrl ?? null;
           }
-          return { ...d, signed_url: signedUrl };
+          // v2.35: meta foto survei tanpa model perangkat, GPS dan nama berkas asli
+          // (bisa mengidentifikasi agen yang memotret).
+          return { ...d, meta: redactDocMetaForInsurer(d.meta), signed_url: signedUrl };
         }));
 
         // v2.28.2: e-polis tersimpan sebagai URL objek di bucket privat, jadi
