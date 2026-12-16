@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.41.0 - 2026-12-16
+
+### Pathy Coll: demo pengingat penagihan WhatsApp di /wacrm
+
+- **Menu terpisah dengan login sendiri**: halaman `/wacrm` punya layar masuk sendiri. Hanya Master Admin, Admin dan Marketing yang bisa masuk; akun lain melihat halaman "belum punya akses". Staf yang masuk dari `/wacrm` tetap di sana setelah login.
+- **Mode demo**: semua data debitur fiktif dan hanya tersimpan di memori tab (tidak ke server atau localStorage). Tombol kirim hanya simulasi; tidak ada WhatsApp yang terkirim.
+- **Impor Excel**: baca .xlsx, .xls dan .csv (maks 10 MB, 5.000 baris), cari baris judul otomatis, cocokkan kolom dengan aturan kata, lalu "Bantu petakan dengan AI" untuk kolom yang namanya tidak baku. Ke AI hanya dikirim judul kolom dan bentuk nilai, bukan isi data debitur. Setiap baris diperiksa (nomor WA, tanggal, nominal, kontrak ganda) dan ditolak atau diberi catatan dengan nomor baris Excel. Ada template dan file contoh berantakan untuk demo.
+- **Pengingat**: jadwal H-7 sampai H+7, template yang bisa diedit dengan pemeriksa kata terlarang, pratinjau gelembung WhatsApp, jam penagihan POJK 22/2023 (Senin sampai Sabtu 08.00 sampai 20.00 WIB), dan gerbang sebelum kirim yang melewati debitur sudah bayar, minta berhenti, salah nomor, minta keringanan atau punya janji bayar. Pola gerbang diadaptasi dari proyek MIT penagihan-piutang.
+- **Balasan dan laporan**: balasan diberi label (sudah bayar, janji bayar, keringanan, salah nomor, berhenti, bertanya) dengan saran langkah; laporan dari terkirim sampai sudah bayar per kelompok tunggakan.
+- **Rencana**: `docs/WACRM_COLLECTION_DEMO.md`.
+
 ## v2.40.1 - 2026-12-16
 
 ### Website marketing: wording yang menyesatkan diperbaiki

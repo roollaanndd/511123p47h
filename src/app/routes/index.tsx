@@ -14,6 +14,7 @@ import { MarketingRoutes } from './marketing';
 import { AgentRoutes } from './agent';
 import { B2BRoutes, B2BAuthEntryRoutes } from './b2b';
 import { CustomerRoutes } from './customer';
+import { WacrmRoutes } from './wacrm';
 import AppSwitcher from '../../../components/shared/AppSwitcher';
 import { UserRole } from '../../../types';
 
@@ -73,6 +74,11 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
 
   const insurer = InsurerRoutes(props);
   if (insurer) return insurer;
+
+  // v2.40.0 — Pathy Coll (/wacrm) punya login sendiri dan harus mengklaim
+  // pathname-nya sebelum catch-all Admin CMS. Ditaruh sebelum modul publik.
+  const wacrm = WacrmRoutes(props);
+  if (wacrm) return withSwitcher(wacrm);
 
   // The public/marketing module declares its own narrow prop contract (pre-
   // split it received exactly these seven), so it is fed explicitly rather
