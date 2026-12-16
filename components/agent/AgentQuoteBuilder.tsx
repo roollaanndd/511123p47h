@@ -35,6 +35,8 @@ import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
 import PAInsuranceWizard from '../PAInsuranceWizard';
 import MPARInsuranceWizard from '../MPARInsuranceWizard';
+import { ComingSoonPanel, ComingSoonPill, useProductAvailability } from '../shared/ProductComingSoon';
+import { comingSoonNote, isProductComingSoon } from '../../services/productAvailability';
 import {
   VEHICLE_BRANDS, getModelsForBrand, getMarketValue, getMarketValueForYear,
   MOTO_BRANDS, getModelsForMotoBrand, getMarketValueForMoto, getMarketValueForMotoYear,
@@ -143,6 +145,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
   const reduceMotion = useReducedMotion();
+  // Admin can mark Travel / PA / Gadget / Life "Segera hadir" (Ops Console).
+  const { config: productAvailability } = useProductAvailability();
+  const isSoon = (code: string | null | undefined) => isProductComingSoon(productAvailability, code);
   const autoAdvanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -524,6 +529,17 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         } : undefined}
         onBack={() => setVehicleWizardType(null)}
         onOrderCreated={() => { setVehicleWizardType(null); setQuoteTab('orders'); }}
+      />
+    );
+  }
+
+  // A product marked "Segera hadir" stops here: no estimate, no quote to share.
+  if (product && isSoon(product) && step !== 'product') {
+    return (
+      <ComingSoonPanel
+        code={product as 'TRAVEL' | 'PA' | 'MPAR'}
+        note={comingSoonNote(productAvailability, product)}
+        onBack={() => { setStep('product'); setProduct(null); setQuoteMode(null); }}
       />
     );
   }
@@ -1055,6 +1071,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                     {lang === Language.EN ? p.enDesc : p.idDesc}
                   </p>
+                  {isSoon(p.type) && <ComingSoonPill className="mt-1.5" />}
                 </motion.button>
               );
             })}
@@ -1073,6 +1090,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                 {lang === Language.EN ? 'Term, Whole Life & Unit Link' : 'Jiwa, Seumur Hidup & Unit Link'}
               </p>
+              {isSoon('LIFE') && <ComingSoonPill className="mt-1.5" />}
             </motion.button>
           </div>
         </div>
@@ -1138,6 +1156,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                       {lang === Language.EN ? p.enDesc : p.idDesc}
                     </p>
+                    {isSoon(p.type) && <ComingSoonPill className="mt-1.5" />}
                     {p.ojk && (
                       <span className="mt-1.5 inline-block text-[10px] font-black uppercase tracking-wider bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 px-2 py-0.5 rounded-full">OJK</span>
                     )}
