@@ -248,7 +248,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     if (printingSppa) return;
     setPrintingSppa(true);
     try {
-      await downloadSppaPdf({ ...o, insurer_name: insurerName || undefined } as ExportableOrder);
+      await downloadSppaPdf({ ...o, insurer_name: insurerName || undefined } as unknown as ExportableOrder);
     } catch (e) {
       console.error('SPPA download failed:', e);
       toast.error('Gagal menyiapkan SPPA. Coba lagi.');
@@ -312,7 +312,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
             <PolicyReportExportMenu<any>
               // v2.35.0 — Excel/CSV memuat data SPPA lengkap per order; PDF tetap ringkas.
               getSpec={() => buildFullOrderReportSpec(
-                filtered.map(o => ({ ...o, insurer_name: insurerName || undefined })) as ExportableOrder[],
+                filtered.map(o => ({ ...o, insurer_name: insurerName || undefined })) as unknown as ExportableOrder[],
                 {
                   audience: 'insurer',
                   filenameBase: 'SurePath-Data-SPPA-Insurer',
@@ -526,9 +526,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {/* Full SPPA & Policy Summary Card */}
                   {(() => {
                     const vd = selectedOrder.vehicle_details ?? {};
-                    const ins = readInsured(selectedOrder as ExportableOrder);
-                    const veh = readVehicle(selectedOrder as ExportableOrder);
-                    const dec = readDeclarations(selectedOrder as ExportableOrder);
+                    const ins = readInsured(selectedOrder as unknown as ExportableOrder);
+                    const veh = readVehicle(selectedOrder as unknown as ExportableOrder);
+                    const dec = readDeclarations(selectedOrder as unknown as ExportableOrder);
                     const activeAddons = selectedOrder.addons && typeof selectedOrder.addons === 'object'
                       ? Object.entries(selectedOrder.addons)
                           .filter(([, v]) => Boolean(v) && v !== 0 && v !== 'NONE')
@@ -735,7 +735,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {/* Customer info */}
                   <Section icon={<ModuleIcon id="clients" size={24} />} title="Data Nasabah" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     {(() => {
-                      const ins = readInsured(selectedOrder as ExportableOrder);
+                      const ins = readInsured(selectedOrder as unknown as ExportableOrder);
                       return (
                         <>
                           <DetailRow label="Nama" value={ins.name} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
@@ -755,7 +755,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <Section icon={<ModuleIcon id="car_protection" size={24} />} title="Data Kendaraan" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                       {(() => {
                         const vd = selectedOrder.vehicle_details ?? {};
-                        const veh = readVehicle(selectedOrder as ExportableOrder);
+                        const veh = readVehicle(selectedOrder as unknown as ExportableOrder);
                         return (
                           <>
                             <DetailRow label="Merk / Model" value={`${vd.make ?? '-'} ${vd.model ?? ''}`.trim()} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />

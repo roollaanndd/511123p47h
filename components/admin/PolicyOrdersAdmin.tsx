@@ -102,7 +102,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     if (printingSppa) return;
     setPrintingSppa(true);
     try {
-      await downloadSppaPdf(order as ExportableOrder);
+      await downloadSppaPdf(order as unknown as ExportableOrder);
     } catch (e) {
       console.error('SPPA download failed:', e);
       toast.error('Gagal menyiapkan SPPA. Coba lagi.');
@@ -349,7 +349,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
         <div className="space-y-5">
           {/* v2.35.0 — Pemegang polis / tertanggung (KYC SPPA, fallback ke kolom order lama) */}
           {(() => {
-            const ins = readInsured(order as ExportableOrder);
+            const ins = readInsured(order as unknown as ExportableOrder);
             return (
               <div>
                 <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pemegang Polis / Tertanggung</p>
@@ -376,7 +376,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 
           {/* Vehicle details — rangka/mesin dibaca dari chassis_number ?? chassis */}
           {(() => {
-            const veh = readVehicle(order as ExportableOrder);
+            const veh = readVehicle(order as unknown as ExportableOrder);
             return (
               <div>
                 <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Detail Kendaraan</p>
@@ -406,7 +406,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 
           {/* Pernyataan SPPA */}
           {isVehicleOrder && (() => {
-            const dec = readDeclarations(order as ExportableOrder);
+            const dec = readDeclarations(order as unknown as ExportableOrder);
             return (
               <div>
                 <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pernyataan SPPA</p>
@@ -807,14 +807,14 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
             label="Ekspor Order"
             variant="compact"
             disabled={loading || visible.length === 0}
-            getSpec={() => buildFullOrderReportSpec(visible as ExportableOrder[], {
+            getSpec={() => buildFullOrderReportSpec(visible as unknown as ExportableOrder[], {
               audience: 'admin',
               filenameBase: 'SurePath-Order-Polis',
               title: 'Data Order Polis (SPPA)',
               subtitle: `Filter: ${filterLabel(filter)}${search.trim() ? ` · Cari "${search.trim()}"` : ''}`,
               summary: [{ label: 'Jumlah order', value: String(visible.length) }],
             })}
-            getPdfSpec={() => buildSummaryOrderReportSpec(visible as ExportableOrder[], {
+            getPdfSpec={() => buildSummaryOrderReportSpec(visible as unknown as ExportableOrder[], {
               audience: 'admin',
               filenameBase: 'SurePath-Order-Polis',
               title: 'Data Order Polis',

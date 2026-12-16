@@ -118,7 +118,7 @@ const DELIVERY_LABEL: Record<string, string> = {
 export const coverageLabel = (v: unknown): string => COVERAGE_LABEL[str(v)] ?? orDash(v);
 export const deliveryLabel = (v: unknown): string => DELIVERY_LABEL[str(v)] ?? orDash(v);
 
-export function useCategoryLabel(vd: Record<string, any>): string {
+export function vehicleUseLabel(vd: Record<string, any>): string {
   const uw = (vd.uw ?? {}) as Record<string, any>;
   const cat = str(uw.use_category);
   if (cat) return UW_USE_CATEGORIES.find(u => u.value === cat)?.label ?? cat;
@@ -157,7 +157,7 @@ export function readVehicle(order: SppaOrderInput) {
     plate: orDash(vd.plate),
     chassis: orDash(vd.chassis_number, vd.chassis),
     engine: orDash(vd.engine_number, vd.engine),
-    use: useCategoryLabel(vd),
+    use: vehicleUseLabel(vd),
     brandNew: uw.is_brand_new === true ? `Ya${uw.bstk_date ? ` (BSTK ${formatIdDate(uw.bstk_date)})` : ''}` : 'Tidak',
     leasing: orDash(uw.leasing_company),
     province: orDash(vd.province),

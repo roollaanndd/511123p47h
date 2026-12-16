@@ -117,7 +117,7 @@ export function buildFullOrderColumns(
     { header: 'Diskon', width: 12, align: 'right', value: o => num(o.discount_amount) },
     { header: 'Total Premi', width: 14, align: 'right', value: o => num(o.total_premium) },
     // Pernyataan SPPA
-    ...SPPA_DECLARATIONS.map<PolicyReportColumn<ExportableOrder>>((d, i) => ({
+    ...SPPA_DECLARATIONS.map<PolicyReportColumn<ExportableOrder>>((_d, i) => ({
       header: `Pernyataan ${i + 1}`,
       width: 10,
       value: o => yesNo(readDeclarations(o).items[i].accepted),

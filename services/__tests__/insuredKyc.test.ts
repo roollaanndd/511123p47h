@@ -107,7 +107,7 @@ describe('sanitasi untuk server', () => {
     const all = Object.fromEntries(SPPA_DECLARATIONS.map(d => [d.key, true]));
     const d = sanitizeDeclarations({ ...all, info_true: 'ya', extra: true }, '2026-12-17T00:00:00.000Z');
     expect(d?.info_true).toBe(false);
-    expect((d as Record<string, unknown>).extra).toBeUndefined();
+    expect((d as unknown as Record<string, unknown>).extra).toBeUndefined();
     expect(d?.accepted_at).toBe('2026-12-17T00:00:00.000Z');
     expect(allDeclared(d)).toBe(false);
     expect(allDeclared(sanitizeDeclarations(all))).toBe(true);

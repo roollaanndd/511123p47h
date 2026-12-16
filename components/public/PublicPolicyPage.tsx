@@ -96,8 +96,9 @@ const PublicPolicyPage: React.FC<Props> = ({ token }) => {
     );
   }
 
-  if (!result.ok) {
-    const retryable = result.reason === 'NETWORK' || result.reason === 'RATE_LIMITED';
+  if (result.ok === false) {
+    const failure = result as Extract<PublicPolicyResult, { ok: false }>;
+    const retryable = failure.reason === 'NETWORK' || failure.reason === 'RATE_LIMITED';
     return (
       <div className="sp-equote-light min-h-screen bg-[#0E2A1C] flex items-center justify-center p-6">
         <motion.div {...enter()} className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-4">
@@ -108,7 +109,7 @@ const PublicPolicyPage: React.FC<Props> = ({ token }) => {
           </h1>
           <p className="text-sm text-neutral-600">
             {retryable
-              ? result.message
+              ? failure.message
               : 'Tautan ini tidak valid atau sudah kedaluwarsa. Minta tautan baru ke agen Anda, atau unduh e-polis dari aplikasi SurePath.'}
           </p>
           {retryable && (
