@@ -7,6 +7,7 @@ import { createXenditInvoice } from '../services/paymentService';
 import { TRAVEL_PRICING, TRAVEL_BENEFITS } from '../constants';
 import { TravelState, TravelPlanType, TravelRegion, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
+import { withComingSoonGate } from './shared/ProductComingSoon';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -487,4 +488,5 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
   );
 };
 
-export default TravelInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(TravelInsuranceWizard, 'TRAVEL', (p) => p.onComplete);

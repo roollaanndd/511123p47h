@@ -16,6 +16,8 @@ import {
 } from './ui/kit';
 import { AgArt } from './ui/art';
 import { SpGlyph, SpManagedGlyph, SpShieldTile, SpHeaderArt, type SpGlyphName } from './ui/SpGlyph';
+import { ComingSoonPill, useProductAvailability } from '../shared/ProductComingSoon';
+import { isProductComingSoon } from '../../services/productAvailability';
 
 interface Props {
   agent: any;
@@ -144,6 +146,8 @@ const AgentHome: React.FC<Props> = ({
     { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),       glyph: 'peringkat' },
   ];
   const [gridTab, setGridTab] = useState<'produk' | 'layanan'>('produk');
+  // Produk yang ditandai admin "Segera hadir" tetap tampil, dengan label.
+  const { config: productAvailability } = useProductAvailability();
 
   // Lencana komisi di kartu produk memakai rata-rata riil mitra sendiri (komisi ÷ premi
   // dari riwayat). Tidak ada riwayat → tidak ada lencana: angka tarif tidak dikarang.
@@ -301,14 +305,16 @@ const AgentHome: React.FC<Props> = ({
                     onNavigate(target);
                   }}
                   aria-label={p.productCode
-                    ? `${p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE' ? t('Buy policy for', 'Beli polis') : t('Create a quote for', 'Buat penawaran')} ${p.title}`
+                    ? `${p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE' ? t('Buy policy for', 'Beli polis') : t('Create a quote for', 'Buat penawaran')} ${p.title}${isProductComingSoon(productAvailability, p.productCode) ? ` (${t('coming soon', 'segera hadir')})` : ''}`
                     : undefined}
                   className="ag-dna-tile ag-press ag-ripple"
                   style={{ ['--i' as string]: i }}
                 >
                   <SpShieldTile name={p.glyph} tint={p.productCode ? 'forest' : 'leaf'} size={56} managedId={p.managedId} />
                   <span className="ag-dna-tile__label">{p.title}</span>
-                  {p.productCode && ownRateByProduct[p.productCode] !== undefined && (
+                  {p.productCode && isProductComingSoon(productAvailability, p.productCode) ? (
+                    <ComingSoonPill className="mt-0.5" />
+                  ) : p.productCode && ownRateByProduct[p.productCode] !== undefined && (
                     <span className="ag-dna-tile__rate" title={`${t('Your avg commission', 'Rata-rata komisi Anda')} ${ownRateByProduct[p.productCode]}%`}>
                       {ownRateByProduct[p.productCode]}%
                     </span>

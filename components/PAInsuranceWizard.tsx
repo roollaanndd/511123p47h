@@ -6,6 +6,7 @@ import { createXenditInvoice } from '../services/paymentService';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
+import { withComingSoonGate } from './shared/ProductComingSoon';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -452,4 +453,5 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
   );
 };
 
-export default PAInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(PAInsuranceWizard, 'PA', (p) => p.onComplete);

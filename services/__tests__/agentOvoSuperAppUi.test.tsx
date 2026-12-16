@@ -78,7 +78,8 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
     expect(leaderboard).not.toContain('<div className="bg-ds-bg min-h-screen');
 
     // Primary emerald CTA instead of low-contrast white-on-white button in AgentClaims
-    expect(claims).toContain('ag-btn ag-btn--primary ag-btn--sm ag-press ag-ripple');
+    // (v2.35.0: the shared AgButton renders the same ag-btn--primary classes).
+    expect(claims).toContain('<AgButton variant="primary" size="sm" icon="plus"');
   });
 });
 

@@ -7,6 +7,7 @@ import {
   type SpLifeApplication,
 } from '../../services/supabaseService';
 import { moduleIcon } from '../shared/ModuleIcon';
+import { withComingSoonGate } from '../shared/ProductComingSoon';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -719,4 +720,5 @@ const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }
   </div>
 );
 
-export default LifeInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(LifeInsuranceWizard, 'LIFE', (p) => p.onBack);
