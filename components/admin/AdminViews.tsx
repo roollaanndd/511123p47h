@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, Plus, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
 import { db, CustomProduct, User } from '../../db';
 import {
-  getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate,
+  getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
   updateAgentTier, getTierChangeRequests, evaluateAgentTier,
   callGateway,
   updateClaimStatus,
@@ -1448,12 +1448,14 @@ export const AgentManagementView = () => {
 
   const handleRateUpdate = async (agentId: string) => {
     const rate = parseFloat(editRate[agentId] ?? '');
-    if (isNaN(rate) || rate < 0 || rate > 1) return;
+    if (isNaN(rate) || rate < 0 || rate > 0.5) { toast.error('Tarif harus antara 0 dan 0,5 (50%).'); return; }
     setSaving(agentId);
-    await updateAgentCommissionRate(agentId, rate);
+    const err = await updateAgentCommissionRate(agentId, rate);
+    setSaving(null);
+    if (err) { toast.error(`Tarif tidak tersimpan: ${err}`); return; }
     setAgents(prev => prev.map(a => a.id === agentId ? { ...a, commission_rate: rate } as SpUser : a));
     setEditRate(prev => { const n = { ...prev }; delete n[agentId]; return n; });
-    setSaving(null);
+    toast.success('Tarif komisi tersimpan.');
   };
 
   const handleTierChange = async (agentId: string, tierCode: string) => {
@@ -1833,7 +1835,8 @@ export const ClaimsAdminView = () => {
     const prevClaims = claims;
     setClaims(prev => prev.map(c => c.id === id ? { ...c, status } : c));
     try {
-      await updateClaimStatus(id, status);
+      // v2.41.0: updateClaimStatus returns false instead of throwing.
+      if (!(await updateClaimStatus(id, status))) throw new Error('server menolak perubahan');
       toast.success(`Klaim → ${STATUS_LABEL[status] ?? status}`);
       if (status === 'PAID') {
         setClaims(prev => prev.map(c => c.id === id ? { ...c, amount_approved: c.amount_approved ?? c.amount_estimated } : c));
@@ -2074,8 +2077,11 @@ export const UserManagementView = () => {
   const handleRoleChange = async (u: UserWithActive, newRole: UserRole) => {
     if (!u.id) return;
     try {
-      await callGateway('admin_update_user', { user_id: u.id, role: newRole });
+      // v2.41.0: callGateway returns {error} instead of throwing, so the old
+      // code showed success for every refused change.
+      const { error } = await callGateway('admin_update_user', { user_id: u.id, role: newRole });
       setEditRoleId(null);
+      if (error) { toast.error(`Gagal ganti role: ${error}`); return; }
       toast.success(`Role ${u.name} → ${newRole}`);
       load();
     } catch (e: any) {
@@ -2104,7 +2110,8 @@ export const UserManagementView = () => {
     // Optimistic update
     setUsers(prev => prev.map(x => x.id === u.id ? { ...x, allowed_apps: next } as any : x));
     try {
-      await callGateway('admin_update_user', { user_id: u.id, allowed_apps: next });
+      const { error } = await callGateway('admin_update_user', { user_id: u.id, allowed_apps: next });
+      if (error) throw new Error(String(error));
       toast.success(`${u.name}: ${next.join(', ')}`);
     } catch (e: any) {
       toast.error(`Gagal update apps: ${e?.message ?? e}`);
@@ -2117,9 +2124,11 @@ export const UserManagementView = () => {
     if (!u.id) return;
     const isActive = u.isActive !== false;
     try {
-      // Note: production sp_users has no is_suspended column — this will fail
-      // gracefully. The column exists in dbTypes.ts but not in live schema.
-      await callGateway('admin_update_user', { user_id: u.id, is_suspended: isActive });
+      if (isActive && !window.confirm(`Nonaktifkan ${u.name}? Akun tidak bisa masuk sampai diaktifkan lagi.`)) return;
+      // v2.41.0: dedicated action. admin_update_user rejected is_suspended,
+      // yet this toast used to say the account was deactivated.
+      const err = await setUserSuspended(u.id, isActive);
+      if (err) { toast.error(`Gagal ubah status: ${err}`); return; }
       toast.success(`${u.name} ${isActive ? 'dinonaktifkan' : 'diaktifkan'}`);
       load();
     } catch (e: any) {
@@ -2995,8 +3004,23 @@ export const WithdrawalsAdminView: React.FC = () => {
 
   useEffect(() => { load(); }, []);
 
-  const filtered = filter === 'ALL' ? withdrawals
-    : withdrawals.filter(w => w.status === filter || (filter === 'PENDING' && w.status.startsWith('PENDING')));
+  // v2.41.0: Terjadwal = disetujui tapi jadwal 24 jam belum lewat;
+  // Siap Cair = disetujui dan boleh dikirim; Perlu Cek = macet di PROCESSING
+  // dengan catatan rekonsiliasi dari penyedia; Gagal = ditolak Xendit (saldo
+  // mitra sudah dikembalikan otomatis).
+  const isScheduled = (w: Withdrawal) => w.status === 'APPROVED' && !!w.scheduled_disburse_at
+    && new Date(w.scheduled_disburse_at).getTime() > Date.now();
+  const matchesFilter = (w: Withdrawal, id: string = filter) => {
+    switch (id) {
+      case 'ALL': return true;
+      case 'PENDING': return w.status.startsWith('PENDING');
+      case 'READY': return w.status === 'APPROVED' && !isScheduled(w);
+      case 'SCHEDULED': return isScheduled(w);
+      case 'CHECK': return w.status === 'PROCESSING';
+      default: return w.status === id;
+    }
+  };
+  const filtered = withdrawals.filter(w => matchesFilter(w));
 
   const IDR = (n: number) => 'Rp ' + Math.abs(n).toLocaleString('id-ID');
 
@@ -3027,24 +3051,29 @@ export const WithdrawalsAdminView: React.FC = () => {
       // Surface the failure — silent failures here hid stuck withdrawals.
       // FIX 2026-10-26: was alert() — inconsistent with the toast system.
       toast.error(res.error ?? 'Gagal menyetujui penarikan.');
+      setActionLoading(null);
+      return;
     }
-    if (res.success) {
-      const nextStatus = level === 1 && wd.amount < 10_000_000 ? 'APPROVED'
-        : level === 2 && wd.amount < 25_000_000 ? 'APPROVED'
-        : level === 3 ? 'APPROVED' : null;
-
-      if (nextStatus === 'APPROVED' && !wd.scheduled_disburse_at) {
+    // v2.41.0 (audit admin, Fase 1): the next stage comes from the server's
+    // answer, never from a client-side guess. The old guess called every
+    // level-3 signature "APPROVED" and fired the transfer even when the server
+    // had only moved the row to the next stage.
+    const serverStatus = String((res as { status?: string }).status ?? '');
+    if (serverStatus === 'APPROVED') {
+      const due = !wd.scheduled_disburse_at || new Date(wd.scheduled_disburse_at).getTime() <= Date.now();
+      if (due) {
         const disb = await triggerDisbursement(wd.id);
-        if (!disb.success) {
-          toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
-        } else if (nextStatus === 'APPROVED') {
-          toast.success('Penarikan disetujui.');
-        }
-      } else if (nextStatus === 'APPROVED') {
-        toast.success('Penarikan disetujui — menunggu pencairan terjadwal.');
+        if (!disb.success) toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
+        else toast.success('Penarikan disetujui dan dikirim ke Xendit.');
+      } else {
+        toast.success('Penarikan disetujui. Pencairan menunggu jadwal 24 jam.');
       }
-      await load();
+    } else if (serverStatus.startsWith('PENDING_L')) {
+      toast.success(`Tahap disetujui. Menunggu persetujuan ${serverStatus.replace('PENDING_', '')}.`);
+    } else {
+      toast.success('Persetujuan tercatat.');
     }
+    await load();
     setActionLoading(null);
   };
 
@@ -3091,8 +3120,8 @@ export const WithdrawalsAdminView: React.FC = () => {
       PENDING_L1:  { cls: 'bg-amber-500/10 text-ds-amber border-amber-500/20',  label: 'Menunggu L1' },
       PENDING_L2:  { cls: 'bg-orange-500/10 text-orange-800 dark:text-orange-300 border-orange-500/20', label: 'Menunggu L2' },
       PENDING_L3:  { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',        label: 'Menunggu L3' },
-      APPROVED:    { cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',      label: 'Disetujui' },
-      PROCESSING:  { cls: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20', label: 'Diproses' },
+      APPROVED:    { cls: 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/20',      label: 'Disetujui' },
+      PROCESSING:  { cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20', label: 'Diproses' },
       DISBURSED:   { cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20', label: 'Cair' },
       FAILED:      { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',         label: 'Gagal' },
       REJECTED:    { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',         label: 'Ditolak' },
@@ -3124,7 +3153,7 @@ export const WithdrawalsAdminView: React.FC = () => {
         {[
           { label: 'Antrian Pending', value: countPending.toString(), sub: IDR(totalPending), color: 'text-amber-800 dark:text-amber-400' },
           { label: 'Total Dicairkan', value: IDR(totalDisbursed), sub: `${withdrawals.filter(w => w.status === 'DISBURSED').length} transaksi`, color: 'text-emerald-700 dark:text-emerald-400' },
-          { label: 'Total Permintaan', value: withdrawals.length.toString(), sub: 'Semua waktu', color: 'text-blue-700 dark:text-blue-400' },
+          { label: 'Total Permintaan', value: withdrawals.length.toString(), sub: 'Semua waktu', color: 'text-ds-ink' },
         ].map(k => (
           <div key={k.label} className="bg-ds-card2 border border-ds-border rounded-2xl p-4 space-y-1">
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k.label}</p>
@@ -3136,9 +3165,13 @@ export const WithdrawalsAdminView: React.FC = () => {
 
       {/* Toolbar */}
       <FilterBar
-        chips={['ALL', 'PENDING', 'APPROVED', 'DISBURSED', 'REJECTED'].map(f => ({
-          id: f,
-          label: f === 'ALL' ? 'Semua' : f === 'PENDING' ? 'Pending' : f === 'APPROVED' ? 'Disetujui' : f === 'DISBURSED' ? 'Cair' : 'Ditolak',
+        chips={([
+          ['ALL', 'Semua'], ['PENDING', 'Menunggu'], ['READY', 'Siap Cair'], ['SCHEDULED', 'Terjadwal'],
+          ['CHECK', 'Perlu Cek'], ['FAILED', 'Gagal'], ['DISBURSED', 'Cair'], ['REJECTED', 'Ditolak'],
+        ] as const).map(([id, label]) => ({
+          id,
+          label,
+          count: withdrawals.filter(w => matchesFilter(w, id)).length,
         }))}
         active={filter}
         onActiveChange={setFilter}
@@ -3171,7 +3204,7 @@ export const WithdrawalsAdminView: React.FC = () => {
                   <p className="text-xs font-black text-ds-ink">{IDR(wd.amount)}</p>
                 </div>
                 <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Doku</p>
+                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Xendit</p>
                   <p className="text-xs font-black text-amber-800 dark:text-amber-400">-{IDR(wd.xendit_fee)}</p>
                 </div>
                 <div>
@@ -3215,12 +3248,21 @@ export const WithdrawalsAdminView: React.FC = () => {
                 {wd.status === 'APPROVED' && (
                   <button
                     onClick={() => handleDisburse(wd.id)}
-                    disabled={busy}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-blue-500/20 transition-all active:scale-95 disabled:opacity-40"
+                    disabled={busy || isScheduled(wd)}
+                    title={isScheduled(wd) ? 'Menunggu jadwal pencairan 24 jam' : undefined}
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-500/10 border border-teal-500/20 text-teal-800 dark:text-teal-300 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-teal-500/20 transition-all active:scale-95 disabled:opacity-40"
                   >
                     {busy ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-                    Cairkan via Xendit
+                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan via Xendit'}
                   </button>
+                )}
+                {wd.status === 'PROCESSING' && (wd as { failure_reason?: string }).failure_reason && (
+                  <p className="text-2xs text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-xl px-3 py-2">
+                    Perlu dicek di dasbor Xendit sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
+                  </p>
+                )}
+                {wd.status === 'FAILED' && (
+                  <p className="text-2xs text-ds-ink2">Saldo sudah dikembalikan ke dompet mitra. Mitra dapat mengajukan ulang setelah data rekening diperbaiki.</p>
                 )}
                 {(wd.status.startsWith('PENDING') || wd.status === 'APPROVED') && (
                   <button

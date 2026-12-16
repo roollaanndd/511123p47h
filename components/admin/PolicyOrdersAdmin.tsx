@@ -57,7 +57,7 @@ const AI_SCORE_COLOR = (score?: number) => {
 interface DetailProps {
   order: SpPolicyOrder;
   onClose: () => void;
-  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => void;
+  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => Promise<boolean>;
   payment?: SpPayment | null;
   onPhotoVerification?: (id: string, result: SurveyPhotoVerification) => void;
 }
@@ -145,15 +145,17 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 
   const handleApprove = async () => {
     setSaving(true);
-    await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
     setSaving(false);
+    if (ok) toast.success('Order disetujui.');
   };
 
   const handleReject = async () => {
     if (!notes.trim()) { toast.error('Wajib isi catatan penolakan.'); return; }
     setSaving(true);
-    await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
     setSaving(false);
+    if (ok) toast.success('Order ditolak.');
   };
 
   const handleReview = async () => {
@@ -173,10 +175,13 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     const policyNumber = order.policy_number
       ?? `SP-${(order.product_code ?? 'MRKB').replace(/_/g, '-')}-${Date.now().toString(36).toUpperCase()}`;
 
-    await onStatusChange(order.id, 'ISSUED', {
+    const issued = await onStatusChange(order.id, 'ISSUED', {
       policy_number: policyNumber,
       policy_document_url: docUrl,
     });
+    // v2.41.0 — bila server menolak status ISSUED, berhenti di sini: tanpa
+    // baris komisi, koin, notifikasi ke mitra, atau kiriman ke penanggung.
+    if (!issued) { setUploading(false); return; }
 
     // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
     // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
@@ -664,11 +669,16 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   const unreadCount = adminNotifs.filter(n => !n.read).length;
 
   const handleStatusChange = async (id: string, status: SpPolicyOrder['status'], extras?: any) => {
-    await updateOrderStatus(id, status, extras);
+    const ok = await updateOrderStatus(id, status, extras);
+    if (!ok) {
+      listToast.error('Status order tidak berubah karena server menolak perubahan ini. Muat ulang lalu coba lagi.');
+      return false;
+    }
     setOrders(prev => prev.map(o =>
       o.id === id ? { ...o, status, ...extras } : o
     ));
     setSelected(prev => prev && prev.id === id ? { ...prev, status, ...extras } : prev);
+    return true;
   };
 
   const FILTERS = ['ALL', 'PENDING', 'PHOTO_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'];

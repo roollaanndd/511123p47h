@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.42.0 - 2026-12-17
+
+### Admin dashboard fase 1: tidak ada lagi "sukses" palsu, penarikan sesuai tahap, komisi sekali bayar
+
+- **AI Admin**: rekomendasi AI tidak lagi menyetujui atau menolak polis sendiri. Sakelar lama diganti "Sorot rekomendasi": order dengan keyakinan di atas ambang hanya ditandai, lalu admin menekan "Tinjau & konfirmasi" (satu per satu atau sekaligus) dengan konfirmasi. Catatan reviewer diberi awalan "[Rekomendasi AI, dikonfirmasi admin]". Pesan berhasil hanya muncul bila server menerima perubahan.
+- **Penarikan komisi**: tombol Setujui memakai status yang dikembalikan server. Bila masih ada tahap persetujuan (L2/L3), layar menyebut tahap berikutnya dan tidak memanggil Xendit. Bila semua tahap selesai, dana dikirim ke Xendit hanya setelah jadwal 24 jam lewat; sebelumnya tombol "Cairkan" terkunci bertuliskan "Terjadwal". Filter baru: Menunggu, Siap Cair, Terjadwal, Perlu Cek (PROCESSING), Gagal, Cair, Ditolak, masing-masing dengan jumlah. Baris PROCESSING dan FAILED diberi keterangan tindak lanjut. Label "Biaya Doku" menjadi "Biaya Xendit".
+- **Dasbor Finance**: antrean penarikan memakai data nyata `admin_list_withdrawals` (status PENDING*). Tombol Setujui/Tolak di dasbor diganti "Tinjau" yang membuka menu Penarikan, supaya persetujuan selalu lewat alur bertahap. Aksi cepat membuka tab yang benar.
+- **Nonaktifkan akun**: tombol aktif/nonaktif pengguna kini benar-benar menyimpan `sp_users.is_suspended` dan memblokir login (ban di Supabase Auth) lewat aksi baru `admin_set_user_suspended`. Gateway menolak semua aksi non-publik dari akun yang dinonaktifkan (`ACCOUNT_SUSPENDED`). Menonaktifkan meminta konfirmasi.
+- **Tarif komisi mitra**: disimpan lewat aksi baru `admin_set_commission_rate` (MASTER_ADMIN, ADMIN, FINANCE_MANAGER; batas 0–50%; hanya untuk akun AGENT; tercatat di log aktivitas). Sebelumnya layar menampilkan tarif baru walau server menolak.
+- **Komisi tidak bisa dikredit dua kali**: tombol "Bayar" di Buku Komisi dan webhook pembayaran Xendit sama-sama memeriksa buku dompet (`sp_wallet_transactions`, referensi order atau id komisi) sebelum mengkredit. Kasus lama: order diterbitkan, admin menekan "Bayar", lalu pembayaran nasabah masuk dan webhook mengkredit lagi. Di produksi belum ada kejadian ganda (dicek 17 Des 2026).
+- **Pesan sukses palsu lainnya**: ubah peran, akses aplikasi, status klaim, status order (setujui, tolak, terbitkan), tier default dan status kode promo kini memeriksa jawaban server. Bila status ISSUED ditolak, baris komisi, koin, notifikasi mitra dan kiriman ke penanggung tidak dijalankan.
+- **Kirim WhatsApp**: `send-whatsapp` hanya bisa dipanggil MASTER_ADMIN, ADMIN dan OPERATOR (sebelumnya juga keuangan dan admin asuransi) dan dibatasi 60 pesan per staf per jam.
+- **Teks pembayaran**: subjudul menu Pembayaran menjadi "Pembayaran premi via Xendit".
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway`, `xendit-webhook` dan `send-whatsapp` (otomatis saat masuk `main`).
+
 ## v2.41.0 - 2026-12-16
 
 ### Getar ringan di setiap menu Apps Mitra dan lembar PIN yang lebih rapi

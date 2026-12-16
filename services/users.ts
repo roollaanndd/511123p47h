@@ -161,10 +161,20 @@ export async function updateAgentVerification(agentId: string, verified: boolean
   return true;
 }
 
-export async function updateAgentCommissionRate(agentId: string, rate: number): Promise<boolean> {
-  const { error } = await callGateway('admin_update_user', { user_id: agentId, commission_rate: rate });
-  if (error) { console.error('updateAgentCommissionRate:', error); return false; }
-  return true;
+/** v2.41.0: uses admin_set_commission_rate. admin_update_user has rejected
+ *  commission_rate since v1.44.0, so the old call never saved anything.
+ *  Returns the error message on failure, else null. */
+export async function updateAgentCommissionRate(agentId: string, rate: number): Promise<string | null> {
+  const { error } = await callGateway('admin_set_commission_rate', { agent_id: agentId, rate });
+  if (error) { console.error('updateAgentCommissionRate:', error); return String(error); }
+  return null;
+}
+
+/** v2.41.0: activate or deactivate an account. Returns the error, else null. */
+export async function setUserSuspended(userId: string, suspended: boolean): Promise<string | null> {
+  const { error } = await callGateway('admin_set_user_suspended', { user_id: userId, suspended });
+  if (error) { console.error('setUserSuspended:', error); return String(error); }
+  return null;
 }
 
 /** Edit profil user oleh admin — nama, nomor, alamat, dsb. Role diubah lewat

@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-14 (v2.23.0 alamat halaman per menu Admin dan B2B)
+**Updated:** 2026-12-17 (v2.42.0 admin dashboard fase 1)
+
+## 17 Des 2026 — v2.42.0 admin dashboard fase 1
+
+- Owner menyetujui rekomendasi audit admin. Fase 1: AI Admin wajib konfirmasi manusia, penarikan mengikuti status server dan jadwal 24 jam, dasbor Finance tanpa tombol setujui langsung, nonaktifkan akun nyata (`is_suspended` + ban Auth), tarif komisi lewat gateway, komisi dikredit sekali (cek `sp_wallet_transactions`).
+- `callGateway` tidak melempar galat: selalu periksa `{ error }`. Itu sumber pesan "sukses" palsu.
+- Belum dikerjakan (butuh keputusan atau migrasi): pembatasan INSURANCE_ADMIN per insurer di gateway (portal Insurer memakai banyak aksi `admin_*`), matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
 
 ## 14 Des 2026 — v2.23.0 alamat halaman per menu
 

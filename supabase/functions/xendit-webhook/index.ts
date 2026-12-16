@@ -294,14 +294,29 @@ Deno.serve(async (req) => {
             }
             const STANDARD_CFG = TIER_CFG[defaultCode] ?? { coinBonusRate: 0, l1OverrideRate: 0.02, l2OverrideRate: 0 };
 
-            // 1. Credit selling agent's commission
-            await supabase.rpc('credit_agent_wallet', {
-              p_agent_id:       order.agent_id,
-              p_amount:         orderDetails.commission_amount,
-              p_reference_id:   payment.order_id,
-              p_reference_type: 'ORDER',
-              p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
-            });
+            // 1. Credit selling agent's commission — sekali saja per order.
+            //    v2.41.0: admin bisa menandai baris komisi order ini PAID lewat
+            //    tombol "Bayar" sebelum pembayaran nasabah masuk. Kredit itu
+            //    memakai referensi id komisi, jadi cek keduanya di buku dompet
+            //    sebelum mengkredit lagi.
+            const { data: priorComm } = await supabase.from('sp_commissions')
+              .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
+              .limit(1).maybeSingle();
+            const creditRefs = [payment.order_id, ...(priorComm?.id ? [priorComm.id] : [])];
+            const { data: priorCredit } = await supabase.from('sp_wallet_transactions')
+              .select('id').eq('agent_id', order.agent_id).eq('type', 'COMMISSION_CREDIT')
+              .in('reference_id', creditRefs).limit(1).maybeSingle();
+            if (!priorCredit) {
+              await supabase.rpc('credit_agent_wallet', {
+                p_agent_id:       order.agent_id,
+                p_amount:         orderDetails.commission_amount,
+                p_reference_id:   payment.order_id,
+                p_reference_type: 'ORDER',
+                p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
+              });
+            } else {
+              console.warn('Commission already credited for order; skipping second credit');
+            }
 
             // 1b. Record the same commission in sp_commissions.
             //
