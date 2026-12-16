@@ -15,9 +15,16 @@ import {
 // v2.36.0 — admin bisa menandai produk non-kendaraan "Segera hadir".
 
 describe('product availability', () => {
-  it('bawaan: semua produk tetap dijual (tidak ada perubahan sampai admin bertindak)', () => {
+  it('bawaan v2.38.1: keempat produk "Segera hadir" sampai admin membukanya', () => {
     const cfg = defaultProductAvailability();
-    for (const code of ['TRAVEL', 'PA', 'MPAR', 'LIFE']) expect(isProductComingSoon(cfg, code)).toBe(false);
+    for (const code of ['TRAVEL', 'PA', 'MPAR', 'LIFE']) {
+      expect(isProductComingSoon(cfg, code)).toBe(true);
+      expect(comingSoonNote(cfg, code)).toBe('Mitra asuransi sedang disiapkan');
+    }
+    // Pengaturan admin yang tersimpan "live" tetap membuka produk.
+    const opened = parseProductAvailabilityRow({ extra_json: { products: { PA: { status: 'live', note: '' } } } });
+    expect(isProductComingSoon(opened, 'PA')).toBe(false);
+    expect(isProductComingSoon(opened, 'TRAVEL')).toBe(true);
   });
 
   it('membaca baris sp_website_config dan mengabaikan nilai asing', () => {
@@ -51,6 +58,11 @@ describe('product availability', () => {
     expect(read('components/PAInsuranceWizard.tsx')).toContain("withComingSoonGate(");
     expect(read('components/MPARInsuranceWizard.tsx')).toContain("withComingSoonGate(");
     expect(read('components/agent/LifeInsuranceWizard.tsx')).toContain("withComingSoonGate(");
+    // Tidak ada nama asuransi atau premi karangan di wizard Jiwa.
+    const life = read('components/agent/LifeInsuranceWizard.tsx');
+    expect(life).not.toMatch(/prudential/i);
+    expect(life).not.toContain('calcAnnualPremium');
+    expect(life).not.toContain('getBaseRate');
     expect(read('components/admin/OpsConsoleView.tsx')).toContain('<ProductAvailabilityControl />');
   });
 });

@@ -184,7 +184,7 @@ export interface SpLifeApplication {
   beneficiary_name: string;
   beneficiary_relation: string;
   beneficiary_percentage: number;
-  indicative_premium: number;
+  indicative_premium: number | null;
   status: string;
   policy_number?: string;
   insurer_notes?: string;
