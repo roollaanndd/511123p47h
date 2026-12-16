@@ -7,6 +7,7 @@ import '../../src/styles/agent-glass.css';
 import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
 import '../../src/styles/agent-terrace.css';
+import '../../src/styles/agent-dna.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {

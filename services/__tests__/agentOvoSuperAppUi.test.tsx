@@ -110,7 +110,9 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     fireEvent.click(screen.getByRole('button', { name: /Buka dompet/i }));
     expect(onNavigate).toHaveBeenCalledWith('wallet');
 
-    // Feature grid button triggers pointer ripple & navigates
+    // Feature grid button triggers pointer ripple & navigates.
+    // Tahap 2 DNA: Klaim ada di tab Layanan.
+    fireEvent.click(screen.getByRole('tab', { name: /^Layanan$/i }));
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);

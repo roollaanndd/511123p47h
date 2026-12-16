@@ -60,10 +60,13 @@ describe('Agent App UX Polish, Mascot Dock, Wallet & Authorized Garage', () => {
     expect(insurerList).not.toContain('bg-brand-700 text-white');
   });
 
-  it('replaces bottom dock center create button with animated Pathy Mascot without 45deg rotation', () => {
+  it('uses the SurePath shield as the dock center create button, without 45deg rotation', () => {
+    // Tahap 2 DNA: tombol Jual di tengah dock memakai perisai logo (SpJualMark),
+    // menggantikan maskot Pathy. Pathy tetap ada di kartu asisten Beranda.
     const shell = read('components/agent/ui/shell.tsx');
-    expect(shell).toContain("import Mascot from '../../ui/Mascot'");
-    expect(shell).toContain('<Mascot');
+    expect(shell).toContain("import { SpJualMark } from './SpGlyph'");
+    expect(shell).toContain('<SpJualMark');
+    expect(shell).not.toContain('<Mascot');
 
     const glassCss = read('src/styles/agent-glass.css');
     expect(glassCss).not.toContain('rotate(45deg)');

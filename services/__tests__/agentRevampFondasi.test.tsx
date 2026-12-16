@@ -61,14 +61,18 @@ describe('Beranda shows real numbers only', () => {
     expect(home).toContain('stats.pendingCommission');
   });
 
-  it('keeps the hero photograph inside the positioned balance card', () => {
+  it('puts the balance card on the forest DNA header, with the four wallet actions inside it', () => {
     const home = read('components/agent/AgentHome.tsx');
-    const card = home.indexOf('<div className="ag-hero p-5">');
-    const img = home.indexOf('/art/heroes/agent-hero.webp');
-    const cardActions = home.indexOf("onNavigate('quotes:buy')");
-    expect(card).toBeGreaterThan(-1);
-    expect(img).toBeGreaterThan(card);
-    expect(img).toBeLessThan(cardActions);
+    const head = home.indexOf('<div className="ag-dna-head');
+    const art = home.indexOf('<SpHeaderArt');
+    const card = home.indexOf('<div className="ag-hero ag-dna-wallet p-5">');
+    const actions = home.indexOf('className="ag-dna-actions');
+    expect(head).toBeGreaterThan(-1);
+    expect(art).toBeGreaterThan(head);
+    expect(card).toBeGreaterThan(art);
+    expect(actions).toBeGreaterThan(card);
+    expect(home).not.toContain('/art/heroes/agent-hero.webp');
+    expect(home).toContain("target: 'quotes:buy'");
   });
 });
 

@@ -33,7 +33,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
-import Mascot from '../../ui/Mascot';
+import { SpJualMark } from './SpGlyph';
 import { triggerAgRipple } from './kit';
 import {
   AnimatedNavIcon,
@@ -226,7 +226,7 @@ const DockButton: React.FC<{
 }> = ({ tab, active: isPage, parentActive = false, locked, lockedHint, shortcuts, onSelect, onOpenShortcuts }) => {
   const active = isPage || parentActive;
   const reduce = useReducedMotion();
-  const [mascotBurst, setMascotBurst] = useState(false);
+  const [pressBurst, setPressBurst] = useState(false);
   const burstTimerRef = useRef<number | null>(null);
   useEffect(() => () => { if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current); }, []);
   const hasShortcuts = !!shortcuts?.length;
@@ -247,9 +247,9 @@ const DockButton: React.FC<{
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
       triggerAgRipple(e);
       if (tab.create && !reduce) {
-        setMascotBurst(true);
+        setPressBurst(true);
         if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
-        burstTimerRef.current = window.setTimeout(() => setMascotBurst(false), 750);
+        burstTimerRef.current = window.setTimeout(() => setPressBurst(false), 750);
       }
       onSelect(tab.id);
     },
@@ -261,22 +261,16 @@ const DockButton: React.FC<{
   };
 
   if (tab.create) {
-    const excited = active || mascotBurst;
     return (
       <button {...common} className="ag-dock__item ag-dock__item--create ag-press nav-holdable">
         <motion.span
-          className="ag-dock__create ag-ripple"
+          className="ag-dock__create ag-dock__create--shield ag-ripple"
           aria-hidden="true"
           style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}
-          animate={reduce ? undefined : mascotBurst ? { scale: [1, 1.15, 0.96, 1.04, 1], y: [0, -5, 0, -2, 0] } : { scale: active ? 1.05 : 1, y: active ? -2 : 0 }}
+          animate={reduce ? undefined : pressBurst ? { scale: [1, 1.15, 0.96, 1.04, 1], y: [0, -5, 0, -2, 0] } : { scale: active ? 1.05 : 1, y: active ? -2 : 0 }}
           transition={reduce ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Mascot
-            pose={excited ? 'celebrate' : 'wave'}
-            motionStyle={excited ? 'celebrate' : 'idle'}
-            size={32}
-            eager
-          />
+          <SpJualMark size={44} />
         </motion.span>
         <span className="ag-dock__label">{tab.label}</span>
         {lock}
