@@ -15,7 +15,7 @@ import {
 // v2.36.0 — admin bisa menandai produk non-kendaraan "Segera hadir".
 
 describe('product availability', () => {
-  it('bawaan v2.37.1: keempat produk "Segera hadir" sampai admin membukanya', () => {
+  it('bawaan v2.38.1: keempat produk "Segera hadir" sampai admin membukanya', () => {
     const cfg = defaultProductAvailability();
     for (const code of ['TRAVEL', 'PA', 'MPAR', 'LIFE']) {
       expect(isProductComingSoon(cfg, code)).toBe(true);
