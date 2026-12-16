@@ -107,7 +107,7 @@ const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
   account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
-  payments: 'Pembayaran premi via DOKU.',
+  payments: 'Pembayaran premi via Xendit.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
   approvals: 'Antrean pengajuan yang menunggu keputusan.',
@@ -812,6 +812,7 @@ const AdminPortal = ({
         userRole,
         currentUser,
         onLogout,
+        onNavigate: goToTab,
       };
       const dash = (() => {
         switch (ws) {

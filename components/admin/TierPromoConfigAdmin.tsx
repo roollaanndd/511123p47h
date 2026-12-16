@@ -158,7 +158,9 @@ const TierConfigTab: React.FC = () => {
   };
 
   const setDefaultTier = async (code: string) => {
-    await updateTier(code, { is_default: true });
+    const ok = await updateTier(code, { is_default: true });
+    if (ok) toast.success('Tier default diganti.');
+    else toast.error('Tier default tidak berubah karena server menolak perubahan ini.');
     load();
   };
 
@@ -601,6 +603,7 @@ const TierRequestsTab: React.FC = () => {
 const PRODUCT_OPTIONS = ['ALL', 'CAR', 'TRAVEL', 'PA', 'MPAR', 'HEALTH'];
 
 const PromoCodesTab: React.FC = () => {
+  const toast = useToast();
   const [codes, setCodes] = useState<SpPromoCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -659,8 +662,12 @@ const PromoCodesTab: React.FC = () => {
 
   const handleToggle = async (id: string, isActive: boolean) => {
     setToggling(id);
-    await updatePromoCode(id, { is_active: !isActive });
-    setCodes(prev => prev.map(c => c.id === id ? { ...c, is_active: !isActive } : c));
+    const ok = await updatePromoCode(id, { is_active: !isActive });
+    if (ok) {
+      setCodes(prev => prev.map(c => c.id === id ? { ...c, is_active: !isActive } : c));
+    } else {
+      toast.error('Status kode promo tidak berubah. Coba muat ulang halaman.');
+    }
     setToggling(null);
   };
 

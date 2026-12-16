@@ -331,6 +331,17 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
+    // ── v2.41.0: akun yang dinonaktifkan admin (admin_set_user_suspended) ──
+    // Sesi yang sudah terbuka masih membawa token valid setelah akun auth
+    // diblokir; gerbang ini menutupnya di satu tempat.
+    if (!PUBLIC_ACTIONS.has(action) && caller.spUser?.is_suspended === true) {
+      recordActivity(caller, 'DENIED', 403);
+      return json({
+        error: 'Akun ini dinonaktifkan. Hubungi administrator SurePath.',
+        code: 'ACCOUNT_SUSPENDED',
+      }, 403);
+    }
+
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────
     //
     // SATU tempat, bukan puluhan penjaga tersebar di 103 action. Hanya enam

@@ -142,6 +142,16 @@ non-master menghapus MASTER_ADMIN; menghapus `sp_users` + akun auth),
 `admin_update_commission`, `admin_list_notifications`, `admin_mark_notification_read`,
 `admin_create_notification`, `admin_security_stats`, `admin_traffic_stats`.
 
+### Status akun dan tarif komisi (v2.42.0 — `actions/admin.ts`)
+| Action | Role | Keterangan |
+|---|---|---|
+| `admin_set_user_suspended` | Admin inti (isCoreAdmin) | `{ user_id, suspended: boolean }`. Menyimpan `sp_users.is_suspended` dan memasang atau mencabut ban di Supabase Auth. Mengikuti `checkUserUpdateAuthority`. Rate limit 30/jam. Gateway menolak aksi non-publik dari akun yang `is_suspended = true` dengan kode `ACCOUNT_SUSPENDED` (403). |
+| `admin_set_commission_rate` | MASTER_ADMIN, ADMIN, FINANCE_MANAGER | `{ agent_id, rate }`, rate 0–0,5, dibulatkan 4 desimal. Target harus `role = 'AGENT'`. Nilai lama dan baru dicatat di log aktivitas. |
+
+`admin_update_commission` (status PAID) tidak mengkredit dompet bila buku dompet
+sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
+`already_credited: true`. Webhook Xendit memakai pemeriksaan yang sama.
+
 ### Direktori bengkel rekanan (v2.9.19 — `actions/workshopPartners.ts`)
 
 | Action | Fungsi |
