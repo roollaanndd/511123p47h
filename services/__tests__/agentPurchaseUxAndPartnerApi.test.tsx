@@ -101,7 +101,8 @@ describe('Agent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Inp
     expect(src).toContain('whileTap=');
     expect(src).not.toContain('useManualClient');
     expect(src).not.toContain('Daftar Klien (');
-    expect(src).toContain('Kirim Link via WA');
+    // Langkah Bayar: SPPA dikirim ke nasabah untuk disetujui sebelum tagihan dibuat.
+    expect(src).toContain('<SppaHandoffPanel');
   });
 
   it('AgentQuoteBuilder auto-advances on 1-tap insurer card click and uses unified customer input without 3-tab split', async () => {

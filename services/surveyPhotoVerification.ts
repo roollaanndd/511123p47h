@@ -39,6 +39,21 @@ export interface SurveyScore {
   unread_slots: string[];
   deductions: SurveyDeduction[];
   ai_available?: boolean;
+  /**
+   * v2.35 — temuan per foto. Pemeriksaan awal (wizard) mengirim foto milik
+   * pengirim sendiri; hasil resmi admin memuat semuanya; asuransi menerima
+   * versi tanpa data perangkat (lihat _shared/surveyPhotoForensics.ts).
+   */
+  photos?: SurveyPhotoDetail[];
+  /** Bacaan antar foto (kendaraan dan lokasi sama atau tidak). */
+  set_read?: SurveySetRead | null;
+}
+
+export interface SurveySetRead {
+  differentVehicle?: SurveyLevel;
+  differentVehicleEvidence?: string;
+  differentLocation?: SurveyLevel;
+  differentLocationEvidence?: string;
 }
 
 export interface SurveyPhotoRead {
@@ -52,9 +67,14 @@ export interface SurveyPhotoRead {
   make?: string | null;
   damages?: Array<{ part: string; severity: 'RINGAN' | 'SEDANG' | 'BERAT'; description?: string }>;
   edited?: SurveyLevel;
+  editedEvidence?: string;
   aiGenerated?: SurveyLevel;
+  aiGeneratedEvidence?: string;
   screenPhoto?: SurveyLevel;
+  screenPhotoEvidence?: string;
   downloaded?: SurveyLevel;
+  downloadedEvidence?: string;
+  unusableReason?: string;
   stampDate?: string | null;
 }
 
@@ -72,6 +92,9 @@ export interface SurveyPhotoDetail {
     device?: string | null;
     gps?: { lat: number; lng: number } | null;
     aiMarkers?: string[];
+    /** Versi teredaksi (asuransi, pemeriksaan awal): hanya ada/tidaknya. */
+    hasGps?: boolean;
+    hasDevice?: boolean;
   } | null;
   duplicate?: { kind: string; similarity?: number } | null;
   same_as_slot?: string | null;
@@ -125,7 +148,25 @@ export function readSurveyScore(raw: unknown): SurveyScore | null {
     unread_slots: Array.isArray(r.unread_slots) ? r.unread_slots.map(String) : [],
     deductions: cleanDeductions(r.deductions),
     ai_available: typeof r.ai_available === 'boolean' ? r.ai_available : undefined,
+    photos: cleanPhotos(r.photos),
+    set_read: r.set_read && typeof r.set_read === 'object' ? (r.set_read as SurveySetRead) : null,
   };
+}
+
+function cleanPhotos(raw: unknown): SurveyPhotoDetail[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((p) => p && typeof p === 'object' && typeof (p as any).slot === 'string')
+    .map((p: any) => ({
+      slot: String(p.slot),
+      label: String(p.label ?? p.slot),
+      path: typeof p.path === 'string' ? p.path : null,
+      sha256: typeof p.sha256 === 'string' ? p.sha256 : undefined,
+      read: p.read && typeof p.read === 'object' ? p.read : null,
+      meta: p.meta && typeof p.meta === 'object' ? p.meta : null,
+      duplicate: p.duplicate && typeof p.duplicate === 'object' ? p.duplicate : null,
+      same_as_slot: typeof p.same_as_slot === 'string' ? p.same_as_slot : null,
+    }));
 }
 
 /** Ambil hasil tersimpan dari vehicle_details. */
@@ -137,7 +178,7 @@ export function readSurveyPhotoVerification(vehicleDetails: unknown): SurveyPhot
     ...base,
     checked_at: String(pv.checked_at ?? ''),
     checked_by_role: typeof pv.checked_by_role === 'string' ? pv.checked_by_role : undefined,
-    photos: Array.isArray(pv.photos) ? pv.photos : [],
+    photos: cleanPhotos(pv.photos),
   };
 }
 

@@ -21,6 +21,13 @@ export interface PolicyReportExportMenuProps<T = Record<string, unknown>> {
   onExported?: (format: 'xlsx' | 'csv' | 'pdf') => void;
   /** Optional error callback. */
   onError?: (err: unknown) => void;
+  /**
+   * Optional spec for PDF only. Use when getSpec returns a wide, full-column
+   * export (Excel/CSV) that would be unreadable on a PDF page.
+   */
+  getPdfSpec?: () => PolicyReportSpec<T>;
+  /** Formats to offer (default: all three). */
+  formats?: Array<'xlsx' | 'csv' | 'pdf'>;
 }
 
 function PolicyReportExportMenu<T>({
@@ -30,6 +37,8 @@ function PolicyReportExportMenu<T>({
   variant = 'default',
   onExported,
   onError,
+  getPdfSpec,
+  formats,
 }: PolicyReportExportMenuProps<T>) {
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -58,13 +67,12 @@ function PolicyReportExportMenu<T>({
     if (busyFormat) return;
     setBusyFormat(fmt);
     try {
-      const spec = getSpec();
       if (fmt === 'csv') {
-        exportPolicyReportCsv(spec);
+        exportPolicyReportCsv(getSpec());
       } else if (fmt === 'xlsx') {
-        await exportPolicyReportExcel(spec);
+        await exportPolicyReportExcel(getSpec());
       } else {
-        await exportPolicyReportPdf(spec);
+        await exportPolicyReportPdf((getPdfSpec ?? getSpec)());
       }
       onExported?.(fmt);
       setOpen(false);
@@ -137,7 +145,7 @@ function PolicyReportExportMenu<T>({
                   icon: FileText,
                 },
               ] as const
-            ).map(opt => {
+            ).filter(opt => !formats || formats.includes(opt.id)).map(opt => {
               const Icon = opt.icon;
               const isBusy = busyFormat === opt.id;
               return (

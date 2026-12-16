@@ -9,6 +9,10 @@ import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
+import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
+import { stripSppaServerFields, fingerprintHash } from '../../_shared/sppaConsent.ts';
+import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
+import { toInsurerOrders } from '../../_shared/insurerView.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -31,6 +35,10 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
 import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
+import {
+  isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO, oneYearAfterISO,
+  addDaysISO, sanitizeInsured, sanitizeDeclarations, allDeclared, MAX_START_DAYS_AHEAD,
+} from '../../_shared/insuredKyc.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -40,6 +48,23 @@ export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
   // menyusun term tambahan atau mengosongkan value eq.
   return SAFE_OR_VALUE_RE.test(s) ? sanitizeFilterValue(s, maxLen) : '';
 };
+
+// v2.35.0: helper untuk aksi e-polis & linimasa.
+const UUID_PARAM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PUBLIC_POLICY_URL_TTL_SEC = 600;
+function isOrderOwnerOrAdmin(
+  caller: GatewayContext['caller'],
+  order: { agent_id?: unknown; client_id?: unknown },
+): boolean {
+  if (caller.isAdmin) return true;
+  return caller.ownerIds.includes(String(order.agent_id))
+    || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
+}
+
+/** INSURANCE_ADMIN yang terhubung ke satu asuransi (app_metadata.insurer_id). */
+function isInsurerScopedAdmin(caller: GatewayContext['caller']): boolean {
+  return caller.role === 'INSURANCE_ADMIN' && !caller.isCoreAdmin && Boolean(caller.insurerId);
+}
 
 export async function handleOrdersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -245,8 +270,13 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
         let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(clampLimit(params.limit, 200, 500));
         if (params.status) q = q.eq('status', String(params.status));
+        // v2.35.0 — akun INSURANCE_ADMIN yang terhubung ke satu asuransi hanya
+        // melihat order asuransinya sendiri, dan tanpa data agen (kode saja).
+        const insurerScoped = isInsurerScopedAdmin(caller);
+        if (insurerScoped) q = q.eq('insurer_id', String(caller.insurerId));
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (insurerScoped) return json({ data: await toInsurerOrders(db, (data ?? []) as Record<string, unknown>[]) });
         return json({ data });
       }
 
@@ -256,6 +286,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const { data, error } = await db.from('sp_policy_orders').select('*').eq('id', String(params.order_id)).maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Order not found' }, 404);
+        if (isInsurerScopedAdmin(caller)) {
+          if (String(data.insurer_id ?? '') !== String(caller.insurerId)) return json({ error: 'Order not found' }, 404);
+          const [redacted] = await toInsurerOrders(db, [data as Record<string, unknown>]);
+          return json({ data: redacted });
+        }
         return json({ data });
       }
 
@@ -449,6 +484,78 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // Predikat coverage: nilai eksak dulu, bila tidak ada baris generik 'ALL'.
         const orCoverage = `vehicle_coverage.eq.${coverageType},vehicle_coverage.eq.ALL`;
 
+        // v2.35.0 — data pemegang polis (KYC), periode polis dan pernyataan
+        // SPPA. Aturannya sama dengan wizard Apps Mitra (_shared/insuredKyc).
+        // Aturan ketat berlaku untuk order yang membawa pernyataan SPPA
+        // (wizard beli mobil Apps Mitra); wizard nasabah dan perpanjangan
+        // polis belum mengirimnya dan tetap berjalan seperti sebelumnya.
+        const vdIn = (p.vehicle_details && typeof p.vehicle_details === 'object')
+          ? p.vehicle_details as Record<string, unknown> : null;
+        const strictKyc = Boolean(vdIn && vdIn.declarations && typeof vdIn.declarations === 'object');
+        const clientKtp = p.client_ktp != null ? String(p.client_ktp).replace(/\D/g, '') : '';
+        const clientEmail = p.client_email != null ? String(p.client_email).trim() : '';
+        const insured = vdIn ? sanitizeInsured(vdIn.insured) : null;
+        const declarations = strictKyc ? sanitizeDeclarations(vdIn!.declarations) : null;
+        let policyStart: string | null = null;
+        if (strictKyc) {
+          if (!isValidNik(clientKtp)) {
+            return json({ error: 'NIK pemegang polis wajib 16 digit sesuai KTP.' }, 400);
+          }
+          if (!isValidEmail(clientEmail)) {
+            return json({ error: 'Email pemegang polis wajib diisi dengan format yang benar untuk pengiriman e-polis.' }, 400);
+          }
+          if (!allDeclared(declarations)) {
+            return json({ error: 'Semua pernyataan SPPA harus dikonfirmasi dengan nasabah sebelum order diajukan.', code: 'SPPA_DECLARATIONS_REQUIRED' }, 400);
+          }
+          if (insured?.nik && insured.nik !== clientKtp) {
+            return json({ error: 'NIK di data pemegang polis berbeda dengan NIK order.' }, 400);
+          }
+          // v2.35 — kontak nasabah tidak boleh kontak agen sendiri: e-polis,
+          // tautan SPPA dan kontak di dokumen asuransi harus sampai ke nasabah,
+          // dan asuransi tidak boleh menerima nomor/email agen.
+          if (caller.spUser?.role === 'AGENT') {
+            const own = stripAgentContactFromClient({
+              agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+              client: { name: p.client_name, phone: p.client_phone, email: clientEmail, ktp: clientKtp },
+            });
+            const ownInsured = insured ? stripAgentContactFromClient({
+              agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+              client: { name: insured.name ?? p.client_name, phone: insured.phone, email: insured.email, ktp: insured.nik },
+            }) : null;
+            const dropped = new Set([...own.dropped, ...(ownInsured?.dropped ?? [])]);
+            if (dropped.has('phone')) {
+              return json({ error: 'Nomor HP nasabah tidak boleh nomor HP Anda sendiri. Isi nomor HP/WhatsApp milik nasabah.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
+            if (dropped.has('email')) {
+              return json({ error: 'Email nasabah tidak boleh email Anda sendiri. Isi email milik nasabah untuk pengiriman e-polis.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
+            if (dropped.has('ktp')) {
+              return json({ error: 'NIK nasabah tidak boleh NIK Anda sendiri.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
+          }
+          if (p.start_date != null && p.start_date !== '' && !isStartDateAllowed(p.start_date)) {
+            return json({ error: `Tanggal mulai polis harus antara hari ini dan ${MAX_START_DAYS_AHEAD} hari ke depan.` }, 400);
+          }
+          policyStart = p.start_date ? String(p.start_date) : jakartaTodayISO();
+        } else if (isValidIsoDate(p.start_date)) {
+          // Sebelumnya tanggal mulai selalu dibuang. Kini disimpan bila wajar
+          // (mis. perpanjangan polis yang dimulai saat polis lama berakhir).
+          const today = jakartaTodayISO();
+          const start = String(p.start_date);
+          if (start >= addDaysISO(today, -1) && start <= addDaysISO(today, 400)) policyStart = start;
+        }
+
+        const submitFp = strictKyc
+          ? await (async () => {
+            const secret = consentFingerprintSecret();
+            const [ip_hash, ua_hash] = await Promise.all([
+              fingerprintHash(secret, ctx.reqIp),
+              fingerprintHash(secret, ctx.reqUserAgent),
+            ]);
+            return ip_hash || ua_hash ? { ip_hash, ua_hash } : null;
+          })()
+          : null;
+
         // Server-side validation: core premium fields must be positive numbers.
         const POSITIVE_NUM = ['base_premium', 'total_premium'];
         for (const k of POSITIVE_NUM) {
@@ -589,8 +696,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           payment_due_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
           client_name:       String(p.client_name ?? '').slice(0, 200),
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
-          client_email:      p.client_email      ? String(p.client_email).slice(0, 200)   : null,
-          client_ktp:        p.client_ktp        ? String(p.client_ktp).slice(0, 50)      : null,
+          client_email:      clientEmail         ? clientEmail.slice(0, 200)              : null,
+          client_ktp:        p.client_ktp        ? (strictKyc ? clientKtp : String(p.client_ktp).slice(0, 50)) : null,
+          // v2.35.0 — periode polis: mulai dari agen (hari ini s/d +60 hari),
+          // akhir selalu dihitung server (+1 tahun).
+          start_date:        policyStart,
+          end_date:          policyStart ? oneYearAfterISO(policyStart) : null,
           product_code:      String(p.product_code ?? '').slice(0, 50),
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
@@ -599,7 +710,22 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
           // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
-                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, ...rest }) => ({
+                                 // Catatan persetujuan SPPA & sidik pengajuan hanya
+                                 // ditulis server (actions/sppa.ts, baris di bawah).
+                                 ...stripSppaServerFields(rest),
+                                 // Nomor rangka/mesin juga disimpan dengan nama
+                                 // kolom yang dibaca portal insurer.
+                                 ...(rest.chassis && !rest.chassis_number ? { chassis_number: rest.chassis } : {}),
+                                 ...(rest.engine && !rest.engine_number ? { engine_number: rest.engine } : {}),
+                                 ...(insured ? { insured } : {}),
+                                 ...(declarations ? { declarations } : {}),
+                                 ...(uwServer ? { uw_server: uwServer } : {}),
+                                 // Sidik tersamar perangkat agen saat mengajukan, untuk
+                                 // menandai persetujuan nasabah dari perangkat/jaringan
+                                 // yang sama (indikasi agen menyetujui sendiri).
+                                 ...(strictKyc && submitFp ? { sppa_submit_fp: submitFp } : {}),
+                               }))(p.vehicle_details)
                              : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),
@@ -623,7 +749,9 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           ai_score:          p.ai_score != null && Number.isFinite(Number(p.ai_score))
                              ? Number(p.ai_score) : null,
           ai_verdict:        p.ai_verdict        ? String(p.ai_verdict).slice(0, 30)       : null,
-          agent_code:        p.agent_code        ? String(p.agent_code).slice(0, 50)      : null,
+          // v2.35.0 — agent_code TIDAK dikirim ke insert: kolom itu tidak ada di
+          // sp_policy_orders, dan PostgREST menolak seluruh insert (PGRST204).
+          // Kode agen dibaca dari sp_users saat dibutuhkan.
           // commission_amount, coin_reward, discount_rate, discount_amount are set below (server-side)
           // policy_number, policy_document_url, reviewed_at, issued_at, client_id — NEVER accepted from client
         };
@@ -922,6 +1050,146 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .limit(clampLimit(params.limit, 100, 200));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
+      }
+
+    // ── v2.35.0: tautan khusus e-polis ──────────────────────────────────────
+    // Agen pemilik order (atau admin) membuat tautan 30 hari yang hanya membuka
+    // e-polis order ini. Hanya untuk order ISSUED yang dokumennya ada.
+    case 'create_policy_share_link': {
+        if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        const orderId = String(params.order_id ?? '');
+        if (!UUID_PARAM_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, agent_id, client_id, status, policy_document_url, deleted_at')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || !isOrderOwnerOrAdmin(caller, order)) {
+          return json({ error: 'Order tidak ditemukan' }, 404);
+        }
+        if (order.status !== 'ISSUED') return json({ error: 'E-polis belum terbit untuk order ini.' }, 409);
+        if (!policyObjectPath(order.policy_document_url, String(order.order_number))) {
+          return json({ error: 'Dokumen e-polis belum tersedia.' }, 409);
+        }
+        try {
+          const link = await issuePolicyLink(db, String(order.id));
+          return json({ data: link });
+        } catch (e) {
+          console.error('[create_policy_share_link]', e instanceof Error ? e.message : String(e));
+          return json({ error: 'Tautan e-polis gagal dibuat. Coba lagi.' }, 500);
+        }
+      }
+
+    // Publik (tanpa login): buka e-polis dari tautan. Token salah, kedaluwarsa,
+    // atau order tidak lagi ISSUED semuanya dijawab sama, tanpa data apa pun.
+    case 'get_public_policy': {
+        const INVALID = { error: 'Tautan e-polis tidak valid atau sudah kedaluwarsa.' };
+        const verdict = await checkPolicyLink(String(params.token ?? '')).catch(() => null);
+        if (!verdict || !verdict.ok) {
+          return json({ ...INVALID, code: verdict && !verdict.ok && verdict.reason === 'EXPIRED' ? 'EXPIRED' : 'INVALID' }, verdict && !verdict.ok && verdict.reason === 'EXPIRED' ? 410 : 404);
+        }
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, status, deleted_at, product_name, insurer_id, insurer_name, client_name, vehicle_details, start_date, end_date, issued_at, policy_number, policy_document_url')
+          .eq('id', verdict.orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || order.status !== 'ISSUED') return json({ ...INVALID, code: 'INVALID' }, 404);
+        const objectPath = policyObjectPath(order.policy_document_url, String(order.order_number));
+        let documentUrl: string | null = null;
+        if (objectPath) {
+          const { data: signed } = await db.storage.from('policy-documents').createSignedUrl(objectPath, PUBLIC_POLICY_URL_TTL_SEC);
+          documentUrl = signed?.signedUrl ?? null;
+        }
+        let insurerName: string | null = order.insurer_name ?? null;
+        if (!insurerName && order.insurer_id) {
+          const { data: ins } = await db.from('sp_insurers').select('name').eq('id', order.insurer_id).maybeSingle();
+          insurerName = ins?.name ?? null;
+        }
+        // deno-lint-ignore no-explicit-any
+        const vd: any = order.vehicle_details && typeof order.vehicle_details === 'object' ? order.vehicle_details : {};
+        const insuredName = (typeof vd.insured?.name === 'string' && vd.insured.name.trim()) ? vd.insured.name : order.client_name;
+        const plate = typeof vd.plate === 'string' && vd.plate.trim()
+          ? vd.plate.trim()
+          : [vd.plateCode, vd.plateNum, vd.plateSuffix].filter((x) => typeof x === 'string' && x.trim()).join(' ');
+        return json({
+          data: {
+            order_number: order.order_number,
+            policy_number: order.policy_number ?? null,
+            product_name: order.product_name ?? null,
+            insurer_name: insurerName,
+            insured_name: maskName(insuredName),
+            vehicle: {
+              plate: plate || null,
+              make: typeof vd.make === 'string' ? vd.make : null,
+              model: typeof vd.model === 'string' ? vd.model : null,
+              year: vd.year != null ? String(vd.year).slice(0, 4) : null,
+            },
+            start_date: order.start_date ?? null,
+            end_date: order.end_date ?? null,
+            issued_at: order.issued_at ?? null,
+            link_expires_at: verdict.expiresAt,
+            document_url: documentUrl,
+            document_url_expires_in: documentUrl ? PUBLIC_POLICY_URL_TTL_SEC : null,
+          },
+        });
+      }
+
+    // ── v2.35.0: linimasa status order (agen pemilik / admin) ──────────────
+    // Fakta mentah; label & langkah disusun di services/orderTimeline.ts.
+    // actor_email dari audit log TIDAK pernah dikirim.
+    case 'get_order_timeline': {
+        if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        const orderId = String(params.order_id ?? '');
+        if (!UUID_PARAM_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, agent_id, client_id, status, created_at, reviewed_at, insurer_decision, insurer_decision_at, payment_status, paid_at, issued_at, policy_number, cancel_reason, deleted_at')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || !isOrderOwnerOrAdmin(caller, order)) {
+          return json({ error: 'Order tidak ditemukan' }, 404);
+        }
+        const [{ data: pays }, { data: audits }] = await Promise.all([
+          db.from('sp_payments')
+            .select('status, paid_at, created_at')
+            .eq('order_id', orderId)
+            .is('deleted_at', null)
+            .order('created_at', { ascending: false })
+            .limit(10),
+          db.from('sp_audit_log')
+            .select('created_at, from_status:old_data->>status, to_status:new_data->>status')
+            .eq('table_name', 'sp_policy_orders')
+            .eq('row_id', orderId)
+            .order('created_at', { ascending: true })
+            .limit(100),
+        ]);
+        // deno-lint-ignore no-explicit-any
+        const paidRow = (pays ?? []).find((p: any) => p.paid_at || String(p.status ?? '').toUpperCase() === 'PAID');
+        const events = (audits ?? [])
+          // deno-lint-ignore no-explicit-any
+          .filter((a: any) => a.to_status && a.to_status !== a.from_status)
+          // deno-lint-ignore no-explicit-any
+          .map((a: any) => ({ at: a.created_at, from: a.from_status ?? null, to: a.to_status }));
+        return json({
+          data: {
+            order_id: order.id,
+            order_number: order.order_number,
+            status: order.status,
+            created_at: order.created_at,
+            reviewed_at: order.reviewed_at ?? null,
+            insurer_decision: order.insurer_decision ?? null,
+            insurer_decision_at: order.insurer_decision_at ?? null,
+            payment_status: order.payment_status ?? null,
+            paid_at: paidRow?.paid_at ?? order.paid_at ?? null,
+            issued_at: order.issued_at ?? null,
+            policy_number: order.policy_number ?? null,
+            cancel_reason: order.cancel_reason ?? null,
+            events,
+          },
+        });
       }
 
     default:

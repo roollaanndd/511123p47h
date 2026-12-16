@@ -59,7 +59,7 @@ describe('Workstream C — AI Photo Audit determinism and AI-generated image det
     expect(verify).toContain('seed: 42');
   });
 
-  it('SurveyScoreBreakdown shows verified original banner when no AI flags exist', () => {
+  it('SurveyScoreBreakdown shows the no-AI-indication banner (never a verified claim) when no AI flags exist', () => {
     const cleanScore: SurveyScore = {
       status: 'LOLOS',
       score: 96,
@@ -71,8 +71,13 @@ describe('Workstream C — AI Photo Audit determinism and AI-generated image det
       missing_slots: [],
     };
     render(<SurveyScoreBreakdown score={cleanScore} />);
-    expect(screen.getByText(/Keaslian Foto Terverifikasi/i)).toBeTruthy();
+    // v2.35: tidak lagi mengklaim "terverifikasi"; hasil AI bisa keliru dan
+    // catatan itu wajib tampil di setiap hasil.
+    expect(screen.getByText(/Tidak ditemukan indikasi gambar AI/i)).toBeTruthy();
+    expect(screen.queryByText(/Keaslian Foto Terverifikasi/i)).toBeNull();
     expect(screen.getByText(/SHA-256/i)).toBeTruthy();
+    expect(screen.getByText(/bisa saja keliru/i)).toBeTruthy();
+    expect(screen.getByText('Aturan penilaian')).toBeTruthy();
   });
 
   it('SurveyScoreBreakdown flags AI-generated images prominently when AI_IMAGE_CLEAR or AI_METADATA occurs', () => {

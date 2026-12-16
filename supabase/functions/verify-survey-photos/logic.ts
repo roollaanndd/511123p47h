@@ -295,3 +295,26 @@ export function sanitizePhotoMeta(raw: unknown): PhotoMeta {
     aiMarkers: markers.slice(0, 6).map((m) => str(m, 60)).filter(Boolean),
   };
 }
+
+// ── Kunci cache baca AI (determinisme) ───────────────────────────────────────
+//
+// Hasil baca model disimpan per isi foto (SHA-256) + slot + versi panduan.
+// Foto dengan byte yang sama selalu memakai kunci yang sama, jadi selalu
+// mendapat temuan yang sama; mengganti panduan (PROMPT_VERSION) memakai folder
+// baru. Bentuk kunci ini TIDAK boleh diubah tanpa alasan: mengubahnya membuat
+// semua foto lama dibaca ulang oleh model.
+
+/** Folder cache untuk satu versi panduan. */
+export function cacheFolder(promptVersion: string): string {
+  return `_pathy-cache/${promptVersion}`;
+}
+
+/** Kunci baca satu foto. */
+export function photoReadCacheKey(slot: SurveySlot, sha256: string): string {
+  return `foto-${slot}-${sha256}`;
+}
+
+/** Bahan kunci baca antar foto (urutan slot tetap dari pemanggil). */
+export function setReadCacheMaterial(photos: Array<{ slot: SurveySlot; sha: string }>): string {
+  return photos.map((p) => `${p.slot}:${p.sha}`).join('|');
+}

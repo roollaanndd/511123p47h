@@ -25,91 +25,16 @@ import {
 } from './logic.ts';
 import type { Level, PhotoRead, SetRead } from './pathyPhotoPrompt.ts';
 
-export const SCORING_VERSION = 'skor-foto-v1';
-export const PASS_THRESHOLD = 80;
-/** Foto paling lama 5 hari kalender (WIB) sebelum diinput ke SurePath. */
-export const MAX_PHOTO_AGE_DAYS = 5;
-export const MAX_FUTURE_DAYS = 1;
-export const GPS_MAX_SPREAD_KM = 1;
+// v2.35 — tabel aturan pindah ke _shared/surveyPhotoRules.ts supaya aplikasi
+// (panel "Aturan penilaian", laporan PDF) membaca tabel yang SAMA dengan
+// server. Nilainya tidak berubah; berkas ini mengekspor ulang untuk pemanggil lama.
+import {
+  GPS_MAX_SPREAD_KM, GROUP_CAPS, MAX_FUTURE_DAYS, MAX_PHOTO_AGE_DAYS, PASS_THRESHOLD, RULES, SCORING_VERSION,
+  type Rule, type RuleCode, type RuleGroup,
+} from '../_shared/surveyPhotoRules.ts';
 
-export type RuleCode =
-  | 'DUP_OTHER_VEHICLE' | 'DUP_CLAIM' | 'PLATE_MISMATCH' | 'CHASSIS_MISMATCH' | 'DIFFERENT_VEHICLE_CLEAR' | 'AI_METADATA'
-  | 'SLOT_MISSING' | 'WRONG_PHOTO' | 'UNUSABLE_CLEAR' | 'UNUSABLE_POSSIBLE'
-  | 'PLATE_NEAR' | 'PLATE_UNREADABLE' | 'CHASSIS_UNREADABLE' | 'COLOR_MISMATCH' | 'MAKE_MISMATCH' | 'DIFFERENT_VEHICLE_POSSIBLE'
-  | 'DAMAGE_LIGHT' | 'DAMAGE_MEDIUM' | 'DAMAGE_HEAVY'
-  | 'EDIT_SOFTWARE' | 'EDITED_CLEAR' | 'EDITED_POSSIBLE'
-  | 'AI_IMAGE_CLEAR' | 'AI_IMAGE_POSSIBLE'
-  | 'SCREEN_CLEAR' | 'SCREEN_POSSIBLE' | 'SCREENSHOT_NAME' | 'DOWNLOADED_CLEAR' | 'DOWNLOADED_POSSIBLE' | 'NON_CAMERA_FORMAT'
-  | 'PHOTO_TOO_OLD' | 'PHOTO_FUTURE_DATE' | 'NO_TIMESTAMP'
-  | 'GPS_SPREAD' | 'LOCATION_CLEAR' | 'LOCATION_POSSIBLE'
-  | 'DUP_IN_SET' | 'DUP_SAME_VEHICLE';
-
-export type RuleGroup = 'TOLAK' | 'SLOT_KUALITAS' | 'IDENTITAS' | 'KERUSAKAN' | 'EDIT' | 'AI' | 'SUMBER' | 'TANGGAL' | 'LOKASI' | 'DUPLIKAT';
-
-export interface Rule {
-  group: RuleGroup;
-  /** Potongan (negatif), 0 = hanya catatan, 'TOLAK' = skor 0. */
-  points: number | 'TOLAK';
-  /** Dihitung per apa. */
-  per: 'pengajuan' | 'slot' | 'foto' | 'kerusakan';
-  label: string;
-}
-
-export const RULES: Record<RuleCode, Rule> = {
-  DUP_OTHER_VEHICLE: { group: 'TOLAK', points: 'TOLAK', per: 'foto', label: 'Foto sama dengan foto kendaraan lain (plat berbeda) yang pernah diunggah ke SurePath' },
-  DUP_CLAIM: { group: 'TOLAK', points: 'TOLAK', per: 'foto', label: 'Foto sama dengan foto klaim di SurePath' },
-  PLATE_MISMATCH: { group: 'TOLAK', points: 'TOLAK', per: 'pengajuan', label: 'Plat nomor di foto berbeda dengan STNK' },
-  CHASSIS_MISMATCH: { group: 'TOLAK', points: 'TOLAK', per: 'pengajuan', label: 'Nomor rangka di foto berbeda dengan STNK' },
-  DIFFERENT_VEHICLE_CLEAR: { group: 'TOLAK', points: 'TOLAK', per: 'pengajuan', label: 'Foto jelas memperlihatkan kendaraan yang berbeda' },
-  AI_METADATA: { group: 'TOLAK', points: 'TOLAK', per: 'foto', label: 'Data berkas menandai gambar dibuat atau diubah AI' },
-
-  SLOT_MISSING: { group: 'SLOT_KUALITAS', points: -20, per: 'slot', label: 'Foto wajib tidak ada' },
-  WRONG_PHOTO: { group: 'SLOT_KUALITAS', points: -20, per: 'foto', label: 'Bukan foto kendaraan atau sudut tidak sesuai slot' },
-  UNUSABLE_CLEAR: { group: 'SLOT_KUALITAS', points: -10, per: 'foto', label: 'Foto tidak layak (buram, gelap, terpotong): jelas' },
-  UNUSABLE_POSSIBLE: { group: 'SLOT_KUALITAS', points: -3, per: 'foto', label: 'Foto kurang layak (buram, gelap, terpotong): mungkin' },
-
-  PLATE_NEAR: { group: 'IDENTITAS', points: -10, per: 'pengajuan', label: 'Plat terbaca beda satu karakter dengan STNK' },
-  PLATE_UNREADABLE: { group: 'IDENTITAS', points: -15, per: 'pengajuan', label: 'Plat tidak terbaca di foto depan maupun belakang' },
-  CHASSIS_UNREADABLE: { group: 'IDENTITAS', points: -5, per: 'pengajuan', label: 'Nomor rangka tidak terbaca di foto nomor rangka' },
-  COLOR_MISMATCH: { group: 'IDENTITAS', points: -40, per: 'pengajuan', label: 'Warna bodi di foto berbeda dengan STNK' },
-  MAKE_MISMATCH: { group: 'IDENTITAS', points: -40, per: 'pengajuan', label: 'Merek di foto berbeda dengan STNK' },
-  DIFFERENT_VEHICLE_POSSIBLE: { group: 'IDENTITAS', points: -30, per: 'pengajuan', label: 'Foto mungkin memperlihatkan kendaraan yang berbeda' },
-
-  DAMAGE_LIGHT: { group: 'KERUSAKAN', points: -2, per: 'kerusakan', label: 'Kerusakan ringan (baret, lecet, penyok kecil)' },
-  DAMAGE_MEDIUM: { group: 'KERUSAKAN', points: -5, per: 'kerusakan', label: 'Kerusakan sedang (penyok jelas, retak)' },
-  DAMAGE_HEAVY: { group: 'KERUSAKAN', points: -15, per: 'kerusakan', label: 'Kerusakan berat (panel rusak parah, kaca pecah, bagian hilang)' },
-
-  EDIT_SOFTWARE: { group: 'EDIT', points: -30, per: 'foto', label: 'Data berkas mencatat aplikasi edit foto' },
-  EDITED_CLEAR: { group: 'EDIT', points: -40, per: 'foto', label: 'Tanda foto diedit: jelas' },
-  EDITED_POSSIBLE: { group: 'EDIT', points: -15, per: 'foto', label: 'Tanda foto diedit: mungkin' },
-
-  AI_IMAGE_CLEAR: { group: 'AI', points: -60, per: 'foto', label: 'Tanda gambar buatan AI: jelas' },
-  AI_IMAGE_POSSIBLE: { group: 'AI', points: -25, per: 'foto', label: 'Tanda gambar buatan AI: mungkin' },
-
-  SCREEN_CLEAR: { group: 'SUMBER', points: -60, per: 'foto', label: 'Foto dari layar atau tangkapan layar: jelas' },
-  SCREEN_POSSIBLE: { group: 'SUMBER', points: -25, per: 'foto', label: 'Foto dari layar atau tangkapan layar: mungkin' },
-  SCREENSHOT_NAME: { group: 'SUMBER', points: -60, per: 'foto', label: 'Nama berkas menunjukkan tangkapan layar' },
-  DOWNLOADED_CLEAR: { group: 'SUMBER', points: -60, per: 'foto', label: 'Foto unduhan internet (watermark, brosur): jelas' },
-  DOWNLOADED_POSSIBLE: { group: 'SUMBER', points: -25, per: 'foto', label: 'Foto unduhan internet: mungkin' },
-  NON_CAMERA_FORMAT: { group: 'SUMBER', points: -20, per: 'foto', label: 'Format berkas asli bukan foto kamera (PNG, WEBP, GIF)' },
-
-  PHOTO_TOO_OLD: { group: 'TANGGAL', points: -25, per: 'foto', label: `Tanggal foto lebih dari ${MAX_PHOTO_AGE_DAYS} hari sebelum diinput (data berkas, nama berkas, atau cap tanggal)` },
-  PHOTO_FUTURE_DATE: { group: 'TANGGAL', points: -25, per: 'foto', label: 'Tanggal foto lebih dari 1 hari sesudah diinput' },
-  NO_TIMESTAMP: { group: 'TANGGAL', points: -5, per: 'foto', label: 'Tidak ada tanggal foto sama sekali (data berkas, nama berkas, cap tanggal)' },
-
-  GPS_SPREAD: { group: 'LOKASI', points: -30, per: 'pengajuan', label: `Lokasi GPS antar foto berjauhan lebih dari ${GPS_MAX_SPREAD_KM} km` },
-  LOCATION_CLEAR: { group: 'LOKASI', points: -20, per: 'pengajuan', label: 'Latar antar foto jelas berbeda lokasi atau waktu' },
-  LOCATION_POSSIBLE: { group: 'LOKASI', points: -10, per: 'pengajuan', label: 'Latar antar foto mungkin berbeda lokasi atau waktu' },
-
-  DUP_IN_SET: { group: 'DUPLIKAT', points: -30, per: 'foto', label: 'Foto yang sama dipakai untuk dua slot' },
-  DUP_SAME_VEHICLE: { group: 'DUPLIKAT', points: 0, per: 'foto', label: 'Foto sama dengan foto kendaraan yang sama di order lain (dicatat saja)' },
-};
-
-/** Batas total potongan per kelompok. */
-export const GROUP_CAPS: Partial<Record<RuleGroup | 'NO_TIMESTAMP', number>> = {
-  KERUSAKAN: 45,
-  NO_TIMESTAMP: 20,
-};
+export { GPS_MAX_SPREAD_KM, GROUP_CAPS, MAX_FUTURE_DAYS, MAX_PHOTO_AGE_DAYS, PASS_THRESHOLD, RULES, SCORING_VERSION };
+export type { Rule, RuleCode, RuleGroup };
 
 export type DuplicateKind = 'NONE' | 'OTHER_VEHICLE' | 'CLAIM' | 'SAME_VEHICLE';
 

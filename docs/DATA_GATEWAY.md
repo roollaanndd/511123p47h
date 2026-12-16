@@ -53,6 +53,21 @@ Syarat toko aplikasi: nasabah dan mitra bisa menghapus akun dari dalam app, dan 
 
 Gerbang di `index.ts`: pengguna dengan `deletion_requested_at` terisi ditolak untuk semua action non-publik (403 `ACCOUNT_DELETION_PENDING`). Gerbang ini baru bekerja setelah migrasi `20261217_account_deletion_requests.sql` diterapkan.
 
+### Persetujuan SPPA nasabah (`actions/sppa.ts`, belum dideploy)
+
+SPPA (Surat Permintaan Penutupan Asuransi) dari wizard agen wajib disetujui nasabah sendiri sebelum invoice Xendit dibuat. Penjelasan lengkap: `docs/SPPA.md`. Persetujuan disimpan di `vehicle_details.sppa_consent` (jsonb, tanpa migrasi) dan hanya ditulis server; `create_policy_order` membuang `sppa_consent`, `sppa_agent_attestation`, `sppa_submit_fp` dari input klien.
+
+| Action | Siapa | Fungsi |
+|---|---|---|
+| `create_sppa_link` | agen pemilik order (`caller.ownerIds`) atau admin | Order SPPA (ada `vehicle_details.declarations`), belum dihapus, status SUBMITTED / UNDER_REVIEW / APPROVED. Mengembalikan `{url, expires_at, consent_method}`; URL `/sppa/<token>`, token HMAC label `sppa-link-v1`, berlaku 7 hari. |
+| `get_public_sppa` | publik (token) | 404 `INVALID` / 410 `EXPIRED`. Isi SPPA baca-saja dengan NIK, HP, email tersamar; `content_hash`, `terms_version`, ringkasan persetujuan, `payment_state` (OPEN / PAID / WAITING_REVIEW / CLOSED), nama depan dan HP agen. |
+| `confirm_public_sppa` | publik (token) | Wajib `terms_version` = versi berlaku (409 `TERMS_OUTDATED`), `content_hash` = hash server (409 `SPPA_CONTENT_CHANGED`), keempat persetujuan bernilai `true` (400 `CONSENT_INCOMPLETE`), `typed_name` sama dengan nama pemegang polis (400 `NAME_MISMATCH`). Mencatat waktu, metode `CUSTOMER_LINK`, sidik IP/UA (HMAC, 32 hex), tanda perangkat sama dengan saat agen mengajukan; memberi notifikasi agen; lalu membuat atau memakai ulang invoice Xendit bila order SUBMITTED. Idempoten bila persetujuan dengan hash sama sudah ada. Batas 20/jam/order. |
+| `record_sppa_agent_attestation` | hanya agen order itu | Cadangan "nasabah bayar di HP agen": tiga atestasi bernilai `true`, `terms_version` berlaku. Disimpan sebagai `AGENT_ATTESTED` dengan kode agen (bukan data pribadi agen). Tidak menimpa persetujuan nasabah yang masih cocok. Batas 30/jam/agen. |
+
+Batas per-IP untuk dua action publik: 60/jam (`sppa-link-ip:<ip>`).
+
+`create-xendit-invoice` (logika bersama `_shared/xenditOrderInvoice.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
+
 ### B2B single-submission (v2.9.31 — `actions/misc.ts`)
 | Action | Fungsi |
 |---|---|
@@ -78,6 +93,15 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 | `confirm_public_quotation` (public) | Konfirmasi intent nasabah; 410 bila link kedaluwarsa |
 
 > Client (`services/quotationService.ts`) memanggil **`quotations-gateway` DULU** untuk 3 action ini — data-gateway hanya fallback jaringan, karena bundle data-gateway production dideploy manual dan bisa tertinggal. Jaga `data-gateway/actions/quotations.ts` tetap sinkron dengan `quotations-gateway/index.ts`.
+
+### Profil Insurer mandiri (`actions/insurers.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS` sejak v2.34.1; sebelumnya tidak terdaftar sehingga selalu 401). Portal Insurer tidak membawa JWT: `token` sesi insurer dikirim di params dan divalidasi lewat `sp_insurer_auth_tokens`.
+
+| Action | Keterangan |
+|---|---|
+| `insurer_logo_request_upload_url` | `{token, file_name}` → `{path, token}` signed upload ke bucket publik `insurer-logos`. Hanya PNG/JPG/WebP (SVG ditolak). Limit 30/jam/insurer. |
+| `insurer_update_profile` | `{token, description?, highlight_bullets?, pic_name?, pic_email?, pic_phone?, logo_url?}`. `logo_url` wajib https di host Supabase proyek ini dengan path `/storage/v1/object/public/insurer-logos/`. Limit 40/jam/insurer. |
 
 ### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
 

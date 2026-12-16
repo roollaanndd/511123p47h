@@ -9,9 +9,17 @@
 //  - analisis AI internal (laporan fraud, rekomendasi admin) di vehicle_details;
 //  - metadata berkas mentah (nama berkas asli, EXIF perangkat, GPS).
 //
+// v2.36 — SPPA lengkap untuk asuransi: data pemegang polis (KYC), pernyataan
+// SPPA, rekam persetujuan nasabah (tanpa hash IP/perangkat) dan temuan per
+// foto survei (tanpa path, GPS, perangkat, nama berkas asli). Kontak nasabah
+// yang ternyata kontak agen pengaju dikosongkan saat dibaca (order lama).
+//
 // Modul ini murni (tanpa Deno/Supabase) supaya diuji di vitest
 // (services/__tests__/insurerView.test.ts) dan dipakai data-gateway,
 // insurer-partner-api dan submit-policy-insurer.
+
+import { sharePhotoDetail, type ForensicPhotoInput } from './surveyPhotoForensics.ts';
+import { stripAgentContactFromClient } from './clientContact.ts';
 
 /** Kolom order yang tidak pernah keluar ke asuransi, apa pun jalurnya. */
 export const INSURER_HIDDEN_ORDER_FIELDS = [
@@ -37,6 +45,7 @@ export const INSURER_ORDER_SELECT = [
   'ai_score', 'ai_verdict', 'ai_findings',
   'coverage_type', 'sum_insured', 'zone', 'addons',
   'base_premium', 'addon_premium', 'admin_fee', 'stamp_duty', 'application_fee', 'delivery_fee', 'total_premium', 'ojk_rate',
+  'delivery_method', 'delivery_region',
   'start_date', 'end_date', 'status',
   'insurer_id', 'insurer_name', 'insurer_decision', 'insurer_decision_notes', 'insurer_decision_at',
   'policy_number', 'policy_document_url', 'policy_upload_deadline',
@@ -54,7 +63,18 @@ const VEHICLE_KEYS = [
 
 const UW_KEYS = [
   'vehicle_class', 'use_category', 'is_brand_new', 'bstk_date', 'is_ev', 'is_sport_car',
-  'leasing_company', 'loading_pct', 'survey',
+  'leasing_company', 'loading_pct', 'survey', 'deductibles',
+] as const;
+
+// Data pemegang polis untuk SPPA (lihat _shared/insuredKyc.ts).
+const INSURED_KEYS = [
+  'name', 'nik', 'phone', 'email', 'birth_date', 'occupation', 'address', 'city', 'postal_code',
+] as const;
+
+// Rekam persetujuan SPPA (lihat _shared/sppaConsent.ts). Hash IP/perangkat
+// dan kecocokan perangkat dengan agen tetap di SurePath.
+const CONSENT_KEYS = [
+  'version', 'method', 'terms_version', 'content_hash', 'consented_at', 'items', 'typed_name', 'agent_code',
 ] as const;
 
 // Ringkasan skor foto survei (lihat services/surveyPhotoVerification.ts
@@ -84,7 +104,25 @@ export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, un
   const out = pick(vd, VEHICLE_KEYS);
   if (isPlainObject(vd.uw)) out.uw = pick(vd.uw, UW_KEYS);
   if (isPlainObject(vd.photo_verification)) {
-    out.photo_verification = pick(vd.photo_verification, PHOTO_VERIFICATION_KEYS);
+    const pv = pick(vd.photo_verification, PHOTO_VERIFICATION_KEYS);
+    // Temuan per foto (slot, SHA-256, hasil baca, catatan forensik tanpa
+    // perangkat/GPS/nama berkas) supaya laporan audit foto bisa dicetak.
+    const photos = vd.photo_verification.photos;
+    if (Array.isArray(photos)) {
+      pv.photos = photos.filter(isPlainObject).map((p) => sharePhotoDetail(p as ForensicPhotoInput, 'INSURER'));
+    }
+    out.photo_verification = pv;
+  }
+  if (isPlainObject(vd.insured)) out.insured = pick(vd.insured, INSURED_KEYS);
+  if (isPlainObject(vd.declarations)) {
+    const d: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(vd.declarations)) {
+      if (typeof v === 'boolean' || (k === 'accepted_at' && typeof v === 'string')) d[k.slice(0, 60)] = v;
+    }
+    out.declarations = d;
+  }
+  for (const k of ['sppa_consent', 'sppa_agent_attestation'] as const) {
+    if (isPlainObject(vd[k])) out[k] = pick(vd[k] as Record<string, unknown>, CONSENT_KEYS);
   }
   return out;
 }
@@ -100,6 +138,8 @@ export type OrderSource = 'MITRA' | 'LANGSUNG';
 export interface AgentCodeInfo {
   agent_code: string | null;
   order_source: OrderSource;
+  /** Kontak agen pengaju, hanya untuk mengosongkan kontak nasabah yang sama. Tidak pernah dikirim. */
+  contact?: { name?: unknown; phone?: unknown; email?: unknown; ktp?: unknown } | null;
 }
 
 /**
@@ -128,10 +168,34 @@ export function toInsurerOrder<T extends Record<string, unknown>>(
   const out: Record<string, unknown> = { ...order };
   for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
   if ('vehicle_details' in out) out.vehicle_details = sanitizeVehicleDetailsForInsurer(out.vehicle_details);
+  if (info?.contact) blankAgentContact(out, info.contact);
   const resolved: AgentCodeInfo = info ?? { agent_code: null, order_source: 'LANGSUNG' };
   out.agent_code = resolved.agent_code;
   out.order_source = resolved.order_source;
   return out as InsurerOrderView<T>;
+}
+
+/**
+ * Order lama bisa menyimpan kontak agen sebagai kontak nasabah (sebelum
+ * create_policy_order mengosongkannya). Saat dibaca untuk asuransi, telepon,
+ * email dan NIK itu dikosongkan, juga di data pemegang polis.
+ */
+function blankAgentContact(out: Record<string, unknown>, agent: NonNullable<AgentCodeInfo['contact']>): void {
+  const top = stripAgentContactFromClient({
+    agent,
+    client: { name: out.client_name, phone: out.client_phone, email: out.client_email, ktp: out.client_ktp },
+  });
+  for (const k of top.dropped) out[`client_${k}`] = null;
+  const vd = out.vehicle_details;
+  if (isPlainObject(vd) && isPlainObject(vd.insured)) {
+    const ins = vd.insured;
+    const r = stripAgentContactFromClient({ agent, client: { name: ins.name ?? out.client_name, phone: ins.phone, email: ins.email, ktp: ins.nik } });
+    if (r.dropped.length > 0) {
+      const next: Record<string, unknown> = { ...ins };
+      for (const k of r.dropped) delete next[k === 'ktp' ? 'nik' : k];
+      out.vehicle_details = { ...vd, insured: next };
+    }
+  }
 }
 
 /** Klien DB minimal yang dibutuhkan pencarian kode agen. */
@@ -150,10 +214,10 @@ export async function lookupAgentCodes(
   const map = new Map<string, AgentCodeInfo>();
   if (ids.length === 0) return map;
   try {
-    const { data, error } = await db.from('sp_users').select('id, role, agent_code').in('id', ids);
+    const { data, error } = await db.from('sp_users').select('id, role, agent_code, name, phone, email, ktp').in('id', ids);
     if (error) return map;
-    for (const u of (data ?? []) as Array<{ id: string; role?: string; agent_code?: string | null }>) {
-      map.set(String(u.id), agentCodeFor(u));
+    for (const u of (data ?? []) as Array<{ id: string; role?: string; agent_code?: string | null; name?: string; phone?: string; email?: string; ktp?: string }>) {
+      map.set(String(u.id), { ...agentCodeFor(u), contact: { name: u.name, phone: u.phone, email: u.email, ktp: u.ktp } });
     }
   } catch {
     // Diam: tanpa kode lebih aman daripada gagal total.

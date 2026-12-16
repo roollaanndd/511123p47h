@@ -223,11 +223,17 @@ describe('Agent Car Purchase Redesign — OJK Prudence, Flow, Admin Sync & Secur
     expect(wizard).toContain('vehicle_details: vehicleDetailsWithAI');
     expect(wizard).toContain('ojk_rate: breakdown.rate');
 
-    // Step 5 1-tap WA share with safeAgentUrl + encodeURIComponent + digits-only phone sanitization
-    expect(wizard).toContain('handlePayAndShareWa');
-    expect(wizard).toContain('safeAgentUrl(urlOverride ?? invoiceUrl)');
-    expect(wizard).toContain('encodeURIComponent');
+    // Step 5: SPPA dikirim ke WA nasabah untuk disetujui sebelum bayar (bukan
+    // tautan Xendit langsung). Invoice tetap lewat safeAgentUrl; pesan WA lewat
+    // safeWhatsAppUrl (encodeURIComponent + nomor digit saja).
+    expect(wizard).toContain('SppaHandoffPanel');
+    expect(wizard).toContain('safeAgentUrl(result?.invoice_url)');
     expect(wizard).toContain('Lihat Status Order');
+    const handoff = read('components/agent/purchase/SppaHandoffPanel.tsx');
+    expect(handoff).toContain('Kirim SPPA ke nasabah via WA');
+    expect(handoff).toContain('buildSppaWhatsAppUrl');
+    expect(handoff).toContain('encodeURIComponent');
+    expect(handoff).toContain('recordAgentAttestation');
 
     // Clear v3 & Unslop hygiene across the redesigned purchase flow
     const shell = read('components/shared/StepFlowShell.tsx');

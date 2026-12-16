@@ -15,6 +15,7 @@ export const AGENT_SCREEN_SLUGS: Record<string, string> = {
   home: '',
   policy: 'polis',
   quotes: 'buat-penawaran',
+  quick: 'hitung-cepat',
   commission: 'komisi',
   profile: 'profil',
   clients: 'klien',
