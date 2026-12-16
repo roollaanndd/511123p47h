@@ -83,6 +83,11 @@ export async function initVehicleOverrides(force = false): Promise<void> {
 
   inflight = (async () => {
     try {
+      // v2.34.1: tabel ini hanya bisa dibaca pengguna yang login (anon dicabut
+      // di 20260704_security_hardening_phase1). Tanpa sesi, query hanya
+      // menghasilkan 401 di log; App memuat ulang saat SIGNED_IN.
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session) return;
       const { data, error } = await supabase
         .from('sp_vehicle_overrides')
         .select('brand,model,ref_year,market_value_rp')

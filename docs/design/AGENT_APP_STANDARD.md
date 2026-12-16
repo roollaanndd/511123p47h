@@ -1,8 +1,54 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0. Pelengkap `docs/DESIGN_SYSTEM.md` dan `docs/AGENT_UI_KIT.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
+
+## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
+
+Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
+
+### 0.1 Warna (14 token)
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--ag-brand-900` | `#0E3B22` | Pita kepala Beranda dan Profil, kartu gelap |
+| `--ag-brand-700` | `#187038` | Tombol utama, tautan, tab aktif |
+| `--ag-brand-500` | `#3E9A5C` | Grafik, ikon aktif |
+| `--ag-brand-100` | `#E4F1E8` | Latar ubin ikon, pita layar selain Beranda |
+| `--ag-leaf` | `#7DB843` | Aksen kecil dari logo (bukan teks) |
+| `--ag-gold-700` | `#9A6A12` | Teks angka komisi dan koin, **hanya** di atas kartu putih (4.73:1) |
+| `--ag-gold-500` | `#E0A23A` | Isian emas (tombol tarik dana, lencana); teks di atasnya ink-900 |
+| `--ag-gold-100` | `#FCF1DC` | Latar lencana emas |
+| `--ag-ink-900` | `#15201A` | Teks utama |
+| `--ag-ink-600` | `#4B5A52` | Teks kedua |
+| `--ag-ink-400` | `#5E6D65` | Teks kecil dan keterangan (5.45:1 di putih) |
+| `--ag-line` | `#E5EAE6` | Garis dan batas |
+| `--ag-canvas` | `#F7F8F6` | Kanvas aplikasi |
+| `--ag-danger` | `#C93C3C` | Galat dan tindakan berisiko |
+
+Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG AA 4.5:1 di latarnya. Emas hanya untuk uang (komisi, koin, tarik dana), bukan dekorasi.
+
+### 0.2 Huruf, jarak, sudut, bayangan
+
+- Inter, dua bobot: 500 isi, 700 judul dan angka. Angka uang tabular (`ag-num`).
+- Skala (ukuran/tinggi baris): 28/34 angka utama, 20/26 judul layar, 16/22 isi besar, 14/20 isi, 12/16 keterangan. Tidak ada teks di bawah 11 px, tidak ada label HURUF BESAR SEMUA.
+- Jarak kelipatan 4 (`--ag-space-1` … `--ag-space-8`).
+- Sudut: tombol 12, kartu 16, lembar dan kartu saldo 24.
+- Dua tingkat bayangan hijau lembut: `--ag-shadow-1` (kartu), `--ag-shadow-2` (kartu saldo, lembar).
+
+### 0.3 Aturan kunjungan pertama
+
+- Sebelum masuk, layar login tampil sendirian: tidak ada lembar "Pasang aplikasi" dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`).
+- Setelah masuk, paling banyak satu gangguan per kunjungan, dan baru setelah perjanjian dan tur selesai (`AgentInstallNudge`).
+- Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
+
+### 0.4 Tahap revamp
+
+1. **Fondasi (v2.33.0):** token di atas, satu panduan gaya, perbaikan kunjungan pertama, hapus Estimasi GWP, foto hero di dalam kartu saldo.
+2. **Wajah utama:** ikon dan ilustrasi baru, Beranda enam blok, dock "Jual", foto onboarding.
+3. **Alur uang:** Jual, Dompet, Polis.
+4. **Sisanya:** layar dan keadaan (kosong, galat, memuat) yang tersisa, mode gelap.
 
 ## 1. Prinsip
 
@@ -23,13 +69,13 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 | R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
 | R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
 | R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
-| R8 | Palet dari logo: forest `#187038`, leaf `#8DC63F`, plus nada kategori sun/clay/jade/plum dari `agent-terrace.css`; kanvas `#F5F5F3` dengan pita kepala per layar (Beranda dan Profil: pita hutan); kartu konten putih; tanpa biru. Diubah v2.15.0 atas permintaan pemilik, lihat `AGENT_VISUAL_REFRESH.md` | Token `--agt-*`, `--sp-forest`, `--sp-leaf`; screenshot 13 layar terang dan gelap |
+| R8 | Palet Arah A (§0.1): 14 token `--ag-*`; kanvas `#F7F8F6`, pita hutan `#0E3B22` di Beranda dan Profil, pita hijau muda di layar lain; kartu konten putih; emas hanya untuk uang; tanpa biru. Nada kategori sun/clay/jade/plum (`--agt-*`) tetap untuk ubin ikon | Token `--ag-*` di `agent-terrace.css` §0; screenshot layar terang |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
 | R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
 | R12 | Dock selalu menunjukkan posisi: tab aktif punya pil tint di belakang ikon + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
 | R14 | Dock menyingkir saat gulir turun dan kembali sebagai pil ringkas saat gulir naik (penuh di puncak); tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
-| R13 | Radius: kartu 20 px, kolom/tombol 12 px, chip penuh. Tidak ada kotak bersudut tajam | Screenshot 12 layar |
+| R13 | Radius (§0.2): tombol 12 px, kartu 16 px, lembar dan kartu saldo 24 px, chip penuh. Tidak ada kotak bersudut tajam. Kartu lama 20 px dipindah bertahap di tahap 2–4 | Screenshot 12 layar |
 
 ## 3. Urutan Beranda (baku)
 
@@ -42,7 +88,7 @@ Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro 
 7. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
 8. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
 9. Kartu Pathy
-10. Kinerja bulan ini, Fitur mitra, promo, Komisi terbaru
+10. Kinerja Anda (komisi menunggu, konversi), Fitur mitra, promo, Komisi terbaru
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 

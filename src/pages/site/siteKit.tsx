@@ -436,10 +436,10 @@ export interface SiteProduct {
 
 export const PRODUCTS: SiteProduct[] = [
   { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#16a34a', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#14776b', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu' },
-  { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#7c3aed', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup' },
-  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#d97706', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan' },
-  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#dc2626', desc: 'Akses layanan kesehatan terbaik tanpa khawatir biaya' },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#14776b', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu', comingSoon: true },
+  { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#7c3aed', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup', comingSoon: true },
+  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#d97706', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan', comingSoon: true },
+  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#dc2626', desc: 'Bantu biaya rawat inap dan rawat jalan keluargamu', comingSoon: true },
   { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#14776b', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
@@ -447,7 +447,7 @@ export const PRODUCTS: SiteProduct[] = [
 const BANNERS = [
   { badge: 'Gratis', title: ['Konsultasi', 'dengan Mitra Kami'], sub: 'Dapatkan saran perlindungan yang tepat, tanpa tekanan dan tanpa biaya.', cta: 'Mulai Chat', icon: MessageSquare, grad: 'linear-gradient(135deg, #052e16 0%, #0f4724 100%)', accent: '#22c55e', badgeBg: 'rgba(34,197,94,0.15)', badgeColor: '#4ade80' },
   { badge: 'Referral Program', title: ['Ajak Teman,', 'Raih Keuntungan'], sub: 'Setiap referral yang bergabung memberikan keuntungan nyata untuk Anda berdua.', cta: 'Lihat Syarat', icon: Gift, grad: 'linear-gradient(135deg, #1c1917 0%, #292524 100%)', accent: '#d97706', badgeBg: 'rgba(217,119,6,0.16)', badgeColor: '#fbbf24' },
-  { badge: 'Produk Unggulan', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Satu produk untuk semua perangkat berhargamu. Mudah, terjangkau, komprehensif.', cta: 'Cek Harga', icon: Smartphone, grad: 'linear-gradient(135deg, #0d2622 0%, #143d36 100%)', accent: '#34d399', badgeBg: 'rgba(52,211,153,0.16)', badgeColor: '#6ee7b7' },
+  { badge: 'Segera Hadir', title: ['Proteksi Gadget', '& Elektronik'], sub: 'Sedang kami siapkan bersama asuransi mitra. Daftar minat untuk dikabari saat tersedia.', cta: 'Daftar Minat', icon: Smartphone, grad: 'linear-gradient(135deg, #0d2622 0%, #143d36 100%)', accent: '#34d399', badgeBg: 'rgba(52,211,153,0.16)', badgeColor: '#6ee7b7' },
 ];
 
 export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => {
@@ -494,8 +494,8 @@ export const PromoBanners: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) =
           <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2 bg-emerald-400/15 border border-emerald-400/25">
             <Award size={16} className="text-emerald-300" />
           </div>
-          <p className="text-xs font-semibold text-white leading-tight">Mitra<br />Terpercaya</p>
-          <p className="text-2xs text-emerald-200/85 mt-1">Berizin &amp; Diawasi OJK</p>
+          <p className="text-xs font-semibold text-white leading-tight">Asuransi<br />Mitra</p>
+          <p className="text-2xs text-emerald-200/85 mt-1">Polis dari asuransi berizin &amp; diawasi OJK</p>
         </div>
       </div>
     </div>

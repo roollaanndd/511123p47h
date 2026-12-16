@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
-import { Eye, EyeOff, ArrowRight, Wallet } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Wallet, Check } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -11,10 +11,13 @@ import PathyOrb from '../shared/PathyOrb';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import {
-  AgGlass, AgSection, AgButton, AgChip, AgTile, AgRow, AgEmpty, AgAmount, AgIcon, triggerAgRipple,
+  AgGlass, AgSection, AgChip, AgRow, AgEmpty, AgAmount, AgIcon, AgSegmentedTabs, triggerAgRipple,
   type AgIconName, type AgChipTone, type AgTone,
 } from './ui/kit';
-import { AgArt, type AgArtName } from './ui/art';
+import { AgArt } from './ui/art';
+import { SpGlyph, SpManagedGlyph, SpShieldTile, SpHeaderArt, type SpGlyphName } from './ui/SpGlyph';
+import { ComingSoonPill, useProductAvailability } from '../shared/ProductComingSoon';
+import { isProductComingSoon } from '../../services/productAvailability';
 
 interface Props {
   agent: any;
@@ -28,12 +31,12 @@ interface Props {
   walletBalance: number | null;
 }
 
-/* ─── Beranda Mitra — lapisan Terrace (v2.15.0) ─────────────────────────────
+/* ─── Beranda Mitra — DNA "Jalur Perlindungan" (tahap 2) ────────────────────
  *
- * Pola DANA/Gojek: pita hutan di kepala, kartu saldo putih menumpang di
- * atasnya, rel produk berilustrasi dengan nada per produk, pintasan dan fitur
- * berwarna, banner hangat untuk edukasi komisi. Urutan blok mengikuti
- * docs/design/AGENT_APP_STANDARD.md §3.
+ * Kepala hutan dengan Garis Jalur daun, kartu saldo kaca dengan empat aksi
+ * (Jual, Tarik, Komisi, Bagikan), kartu tindakan emas, lalu ubin perisai
+ * dalam dua tab (Produk / Layanan). Bentuk perisai dan tunas daun diambil dari
+ * logo; emas hanya untuk uang dan level Mitra. Lihat agent-dna.css.
  */
 
 const HIDE_BALANCE_KEY = 'sp_agent_hide_balance';
@@ -111,31 +114,41 @@ const AgentHome: React.FC<Props> = ({
 
   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
 
-  const shortcuts: Array<{ id: string; label: string; icon: AgIconName; managedId: string; target: string; tone: AgTone }> = [
-    { id: 'calc',       label: t('OJK calculator', 'Kalkulator'), icon: 'calculator', managedId: 'ojk_rates',   target: 'quotes:calc',  tone: 'jade' },
-    { id: 'quote',      label: t('PDF quote', 'Kutipan PDF'),     icon: 'quote',      managedId: 'quotes',      target: 'quotes:quote', tone: 'clay' },
-    { id: 'commission', label: t('Commission', 'Komisi'),         icon: 'commission', managedId: 'commission',  target: 'commission',   tone: 'forest' },
-    { id: 'rank',       label: t('Ranking', 'Peringkat'),         icon: 'rank',       managedId: 'leaderboard', target: 'leaderboard',  tone: 'sun' },
+  // Empat aksi di kartu saldo. Jual = aksi utama (daun); uang = emas.
+  const walletActions: Array<{ id: string; label: string; aria?: string; glyph: SpGlyphName; target: string; managedId?: string; primary?: boolean }> = [
+    { id: 'sell',       label: t('Sell', 'Jual polis'), glyph: 'jual',  target: 'quotes:buy', primary: true },
+    { id: 'withdraw',   label: t('Withdraw', 'Tarik'),  glyph: 'tarik', target: 'wallet',     managedId: 'withdraw' },
+    { id: 'commission', label: t('Commission', 'Komisi'), glyph: 'komisi', target: 'commission', managedId: 'commission' },
+    { id: 'share',      label: t('Share', 'Bagikan'),   aria: t('Share a quote', 'Bagikan penawaran'), glyph: 'bagi', target: 'quotes:quote' },
   ];
 
-  const products: Array<{ id: string; productCode: string; art: AgArtName; managedId: string; tone: AgTone; title: string; note: string }> = [
-    { id: 'car',    productCode: 'CAR',        art: 'product-car', managedId: 'car_protection',    tone: 'forest', title: t('Car', 'Mobil'),               note: t('Comprehensive & TLO', 'Comprehensive & TLO') },
-    { id: 'motor',  productCode: 'MOTORCYCLE', art: 'product-motor', managedId: 'moto_protection',  tone: 'sun',    title: t('Motorcycle', 'Motor'),        note: t('Official OJK rates', 'Tarif resmi OJK') },
-    { id: 'travel', productCode: 'TRAVEL',     art: 'product-travel', managedId: 'travel_safe', tone: 'jade',   title: t('Travel', 'Perjalanan'),       note: t('Global medical cover', 'Proteksi medis global') },
-    { id: 'pa',     productCode: 'PA',         art: 'product-pa', managedId: 'personal_safety',     tone: 'clay',   title: t('Accident', 'Kecelakaan Diri'), note: t('60-second signup', 'Daftar 60 detik') },
-    { id: 'gadget', productCode: 'MPAR',       art: 'product-gadget', managedId: 'item_shield', tone: 'plum',   title: t('Gadgets', 'Gadget'),          note: t('Devices & valuables', 'Gawai & barang berharga') },
+  // Tab Produk: lima produk + alat jual. managedId menjaga ikon unggahan admin.
+  const products: Array<{ id: string; productCode?: string; target?: string; glyph: SpGlyphName; managedId?: string; title: string; isNew?: boolean }> = [
+    { id: 'car',    productCode: 'CAR',        glyph: 'mobil',  managedId: 'car_protection',  title: t('Car', 'Mobil') },
+    { id: 'motor',  productCode: 'MOTORCYCLE', glyph: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor') },
+    { id: 'travel', productCode: 'TRAVEL',     glyph: 'jalan',  managedId: 'travel_safe',     title: t('Travel', 'Perjalanan') },
+    { id: 'pa',     productCode: 'PA',         glyph: 'sehat',  managedId: 'personal_safety', title: t('Accident', 'Kecelakaan') },
+    { id: 'gadget', productCode: 'MPAR',       glyph: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget') },
+    // Hitung cepat menggantikan ubin "Semua" (tujuannya sama dengan tombol Buat di dock).
+    { id: 'quick',  target: 'quick',           glyph: 'tinjau', title: t('Quick quote', 'Hitung cepat'), isNew: true },
+    { id: 'calc',   target: 'quotes:calc',     glyph: 'hitung', managedId: 'ojk_rates',       title: t('OJK calculator', 'Kalkulator') },
+    { id: 'quote',  target: 'quotes:quote',    glyph: 'pdf',    managedId: 'quotes',          title: t('PDF quote', 'Kutipan PDF') },
   ];
 
-  const features: Array<{ id: string; label: string; icon: AgIconName; tone: AgTone }> = [
-    { id: 'policy',       label: t('Policies', 'Polis'),          icon: 'policy',       tone: 'forest' },
-    { id: 'clients',      label: t('Clients', 'Klien'),           icon: 'clients',      tone: 'jade' },
-    { id: 'claims',       label: t('Claims', 'Klaim'),            icon: 'claims',       tone: 'clay' },
-    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   icon: 'renewals',     tone: 'sun' },
-    { id: 'network',      label: t('Network', 'Jaringan'),        icon: 'network',      tone: 'leaf' },
-    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', tone: 'plum' },
-    { id: 'wallet',       label: t('Withdraw', 'Tarik dana'),     icon: 'withdraw',     tone: 'forest' },
-    { id: 'quotes',       label: t('Quote', 'Penawaran'),         icon: 'quote',        tone: 'jade' },
+  // Tab Layanan: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
+  const features: Array<{ id: string; label: string; glyph: SpGlyphName }> = [
+    { id: 'policy',       label: t('Policies', 'Polis'),          glyph: 'polis' },
+    { id: 'clients',      label: t('Clients', 'Klien'),           glyph: 'klien' },
+    { id: 'claims',       label: t('Claims', 'Klaim'),            glyph: 'klaim' },
+    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   glyph: 'ulang' },
+    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), glyph: 'ubah' },
+    { id: 'network',      label: t('Network', 'Jaringan'),        glyph: 'jaringan' },
+    { id: 'quotes',       label: t('Quotes', 'Penawaran'),        glyph: 'penawaran' },
+    { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),       glyph: 'peringkat' },
   ];
+  const [gridTab, setGridTab] = useState<'produk' | 'layanan'>('produk');
+  // Produk yang ditandai admin "Segera hadir" tetap tampil, dengan label.
+  const { config: productAvailability } = useProductAvailability();
 
   // Lencana komisi di kartu produk memakai rata-rata riil mitra sendiri (komisi ÷ premi
   // dari riwayat). Tidak ada riwayat → tidak ada lencana: angka tarif tidak dikarang.
@@ -157,96 +170,93 @@ const AgentHome: React.FC<Props> = ({
 
   const RING = 2 * Math.PI * 22;
   const monthCommission = stats.totalCommissionMonth ?? 0;
+  const pendingCommission = stats.pendingCommission ?? 0;
 
   return (
     <div className="space-y-6 pb-6 pt-1">
-      {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
-      <div className="ag-rise px-4">
-        <div className="ag-hero p-5">
-          <span aria-hidden="true" className="ag-hero__deco" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="ag-eyebrow">{t('Wallet balance', 'Saldo dompet')}</p>
-                <button
-                  type="button"
-                  onClick={toggleHideBalance}
-                  aria-label={hideBalance ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
-                  aria-pressed={hideBalance}
-                  className="ag-press grid h-7 w-7 place-items-center rounded-full"
-                  style={{ color: 'var(--spc-text-2)' }}
-                >
-                  {hideBalance ? <Eye size={16} /> : <EyeOff size={16} />}
-                </button>
-              </div>
-
+      {/* ── Kepala hutan DNA: kartu saldo kaca + 4 aksi ─────────────────── */}
+      {/* Latar hutan memanjang ke atas di belakang bar atas (.ag-dna-head::before),
+          jadi tingginya selalu mengikuti kartu, termasuk di teks besar. */}
+      <div className="ag-dna-head ag-rise px-4">
+        <SpHeaderArt />
+        <div className="ag-hero ag-dna-wallet p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="ag-dna-wallet__eyebrow">{t('Commission balance', 'Saldo komisi')}</p>
               <button
                 type="button"
-                onClick={(e) => { triggerAgRipple(e); onNavigate('wallet'); }}
-                aria-label={t('Open wallet', 'Buka dompet')}
-                className="ag-press mt-1 flex items-center gap-1 rounded-xl text-left"
+                onClick={toggleHideBalance}
+                aria-label={hideBalance ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
+                aria-pressed={hideBalance}
+                className="ag-press ag-dna-wallet__eye grid h-8 w-8 place-items-center rounded-full"
               >
-                <span className="ag-display" style={{ color: 'var(--spc-text)' }}>
-                  {walletBalance === null
-                    ? '—'
-                    : hideBalance
-                      ? 'Rp •••••••'
-                      : <AgAmount value={walletBalance} size="xl" />}
-                </span>
-                <AgIcon name="chevron" size={18} strokeWidth={2} style={{ color: 'var(--spc-text-3)' }} />
+                {hideBalance ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
-
-              <p className="mt-2 text-[0.8125rem] leading-snug" style={{ color: 'var(--spc-text-2)' }}>
-                {t('This month', 'Komisi bulan ini')}{' '}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('commission')}
-                  className="ag-num font-semibold underline-offset-2 hover:underline"
-                  style={{ color: 'var(--spc-text)' }}
-                >
-                  {hideBalance ? '••••' : formatIDRCompact(monthCommission, lang)}
-                </button>
-                <span className="ag-num"> · {stats.policiesCount ?? 0} {t('policies', 'polis')} · {stats.clientsCount ?? 0} {t('clients', 'klien')}</span>
-              </p>
-
-              <div className="mt-3 flex items-center gap-1.5">
-                <AgChip tone="mute" icon="check">{t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}</AgChip>
-              </div>
             </div>
+            <span className="ag-dna-chip">
+              <Check size={12} strokeWidth={3} aria-hidden="true" />
+              {t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}
+            </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={(e) => { triggerAgRipple(e); onNavigate('wallet'); }}
+            aria-label={t('Open wallet', 'Buka dompet')}
+            className="ag-press mt-1 flex items-center gap-1 rounded-xl text-left"
+          >
+            <span className="ag-display ag-dna-wallet__amount">
+              {walletBalance === null
+                ? '—'
+                : hideBalance
+                  ? 'Rp •••••••'
+                  : <AgAmount value={walletBalance} size="xl" />}
+            </span>
+            <AgIcon name="chevron" size={18} strokeWidth={2} className="ag-dna-wallet__chev" />
+          </button>
+
+          <p className="ag-dna-wallet__meta">
+            {t('This month', 'Bulan ini')}{' '}
             <button
               type="button"
-              onClick={(e) => { triggerAgRipple(e); onNavigate('quotes:buy'); }}
-              className="ag-hero__pill-cta ag-press ag-ripple"
-              style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.28)' }}
+              onClick={() => onNavigate('commission')}
+              className="ag-num font-semibold underline-offset-2 hover:underline"
             >
-              <span>{t('Sell a policy', 'Jual polis')}</span>
-              <ArrowRight size={16} />
+              {hideBalance ? '••••' : formatIDRCompact(monthCommission, lang)}
             </button>
-            <AgButton variant="glass" icon="withdraw" onClick={() => onNavigate('wallet')}>
-              {t('Withdraw', 'Tarik dana')}
-            </AgButton>
+            <span className="ag-num"> · {stats.policiesCount ?? 0} {t('policies', 'polis')} · {stats.clientsCount ?? 0} {t('clients', 'klien')}</span>
+          </p>
+          {pendingCommission > 0 && (
+            <p className="ag-dna-wallet__pending ag-num">
+              +{hideBalance ? 'Rp ••••' : formatIDR(pendingCommission)} {t('waiting to be paid out', 'menunggu cair')}
+            </p>
+          )}
+
+          <div className="ag-dna-actions mt-4 grid grid-cols-4 gap-2">
+            {walletActions.map(a => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={(e) => { triggerAgRipple(e); onNavigate(a.target); }}
+                aria-label={a.aria}
+                data-primary={a.primary ? 'true' : undefined}
+                className="ag-dna-action ag-press ag-ripple"
+              >
+                <span className="ag-dna-action__icon" aria-hidden="true">
+                  {a.managedId ? <SpManagedGlyph name={a.glyph} managedId={a.managedId} size={26} /> : <SpGlyph name={a.glyph} size={26} />}
+                </span>
+                <span className="ag-dna-action__label">{a.label}</span>
+              </button>
+            ))}
           </div>
         </div>
-        <img
-          src="/art/heroes/agent-hero.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-90 dark:opacity-35 -z-10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/20 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
-        />
       </div>
 
       {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
       {(savedDraftProduct || pendingCommissionCount > 0) && (
         <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
           <div className="px-4">
-            <AgGlass strong className="overflow-hidden">
+            <AgGlass strong className="ag-dna-next overflow-hidden">
               {savedDraftProduct && (
                 <AgRow
                   icon="quote"
@@ -268,34 +278,66 @@ const AgentHome: React.FC<Props> = ({
         </AgSection>
       )}
 
-      {/* ── Jual sekarang: rel produk ─────────────────────────────────────── */}
-      <AgSection title={t('Sell now', 'Jual sekarang')} action={{ label: t('All products', 'Semua produk'), onClick: () => onNavigate('quotes') }} index={3}>
-        <div className="flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ scrollSnapType: 'x proximity', scrollPaddingInline: '1rem' }}>
-          {products.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              data-tone={p.tone}
-              onClick={(e) => {
-                triggerAgRipple(e);
-                const target = p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE'
-                  ? `quotes:buy:${p.productCode}`
-                  : `quotes:${p.productCode}`;
-                onNavigate(target);
-              }}
-              aria-label={`${p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE' ? t('Buy policy for', 'Beli polis') : t('Create a quote for', 'Buat penawaran')} ${p.title}`}
-              className="ag-prod ag-press ag-ripple"
-            >
-              <AgArt name={p.art} width={76} managedId={p.managedId} className="ag-prod__art" />
-              <span className="ag-prod__title">{p.title}</span>
-              <span className="ag-prod__note">{p.note}</span>
-              {ownRateByProduct[p.productCode] !== undefined && (
-                <AgChip tone="spark" className="mt-2">{t('Your avg', 'Rata-rata Anda')} {ownRateByProduct[p.productCode]}%</AgChip>
-              )}
-            </button>
-          ))}
+      {/* ── Jual & layanan: ubin perisai dalam dua tab ─────────────────── */}
+      <div className="ag-rise px-4" style={{ ['--i' as string]: 1 }}>
+        <div className="ag-ovo-grid-card ag-dna-grid">
+          <AgSegmentedTabs
+            variant="bar"
+            layoutId="ag-dna-tab"
+            options={[
+              { id: 'produk', label: t('Products', 'Produk') },
+              { id: 'layanan', label: t('Services', 'Layanan') },
+            ]}
+            value={gridTab}
+            onChange={setGridTab}
+          />
+          <div role="tabpanel" aria-label={gridTab === 'produk' ? t('Products', 'Produk') : t('Services', 'Layanan')} className="mt-4 grid grid-cols-4 gap-x-1 gap-y-4" key={gridTab}>
+            {gridTab === 'produk'
+              ? products.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={(e) => {
+                    triggerAgRipple(e);
+                    if (!p.productCode) { onNavigate(p.target ?? 'quotes'); return; }
+                    const target = p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE'
+                      ? `quotes:buy:${p.productCode}`
+                      : `quotes:${p.productCode}`;
+                    onNavigate(target);
+                  }}
+                  aria-label={p.productCode
+                    ? `${p.productCode === 'CAR' || p.productCode === 'MOTORCYCLE' ? t('Buy policy for', 'Beli polis') : t('Create a quote for', 'Buat penawaran')} ${p.title}${isProductComingSoon(productAvailability, p.productCode) ? ` (${t('coming soon', 'segera hadir')})` : ''}`
+                    : undefined}
+                  className="ag-dna-tile ag-press ag-ripple"
+                  style={{ ['--i' as string]: i }}
+                >
+                  <SpShieldTile name={p.glyph} tint={p.productCode ? 'forest' : 'leaf'} size={56} managedId={p.managedId} />
+                  <span className="ag-dna-tile__label">{p.title}</span>
+                  {p.isNew && <span className="ag-dna-tile__new" aria-hidden="true">Baru</span>}
+                  {p.productCode && isProductComingSoon(productAvailability, p.productCode) ? (
+                    <ComingSoonPill className="mt-0.5" />
+                  ) : p.productCode && ownRateByProduct[p.productCode] !== undefined && (
+                    <span className="ag-dna-tile__rate" title={`${t('Your avg commission', 'Rata-rata komisi Anda')} ${ownRateByProduct[p.productCode]}%`}>
+                      {ownRateByProduct[p.productCode]}%
+                    </span>
+                  )}
+                </button>
+              ))
+              : features.map((f, i) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={(e) => { triggerAgRipple(e); onNavigate(f.id); }}
+                  className="ag-dna-tile ag-press ag-ripple"
+                  style={{ ['--i' as string]: i }}
+                >
+                  <SpShieldTile name={f.glyph} tint={f.id === 'leaderboard' ? 'gold' : 'leaf'} size={56} managedId={f.id} />
+                  <span className="ag-dna-tile__label">{f.label}</span>
+                </button>
+              ))}
+          </div>
         </div>
-      </AgSection>
+      </div>
 
       {/* ── Pasang Apps Mitra (hanya ponsel, hilang setelah terpasang) ───── */}
       <AgentInstallCard userId={agentId} lang={lang} />
@@ -303,21 +345,6 @@ const AgentHome: React.FC<Props> = ({
       {/* ── Perpanjangan ─────────────────────────────────────────────────── */}
       <div className="ag-rise" style={{ ['--i' as string]: 3 }}>
         <RenewalAlerts agentId={agentId} lang={lang} onNavigate={onNavigate} />
-      </div>
-
-      {/* ── Pintasan bundar ───────────────────────────────────────────────── */}
-      <div className="ag-rise grid grid-cols-4 gap-2 px-4" style={{ ['--i' as string]: 1 }}>
-        {shortcuts.map(s => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={(e) => { triggerAgRipple(e); onNavigate(s.target); }}
-            className="ag-press flex flex-col items-center gap-2 rounded-2xl py-1"
-          >
-            <AgTile icon={s.icon} size={56} iconSize={24} managedId={s.managedId} tone={s.tone} solid />
-            <span className="w-full truncate text-center text-xs font-semibold" style={{ color: 'var(--spc-text)' }}>{s.label}</span>
-          </button>
-        ))}
       </div>
 
       <div className="ag-rise px-4">
@@ -379,14 +406,16 @@ const AgentHome: React.FC<Props> = ({
       </div>
 
       {/* ── Kinerja bulan ini: dua ubin ──────────────────────────────────── */}
-      <AgSection title={t('This month', 'Kinerja bulan ini')} index={4}>
+      <AgSection title={t('Your performance', 'Kinerja Anda')} index={4}>
         <div className="grid grid-cols-2 gap-2.5 px-4">
+          {/* Angka nyata dari getAgentStats. Ubin perkiraan GWP (komisi × 8) dihapus:
+              itu tebakan, bukan data, dan bisa menyesatkan mitra. */}
           <AgGlass className="p-4">
-            <p className="ag-eyebrow">{t('Estimated GWP', 'Estimasi GWP')}</p>
-            <p className="ag-display mt-2 truncate text-2xl" style={{ color: 'var(--spc-text)' }} title={formatIDR(monthCommission * 8)}>
-              {formatIDRCompact(monthCommission * 8, lang)}
+            <p className="ag-eyebrow">{t('Pending commission', 'Komisi menunggu')}</p>
+            <p className="ag-display mt-2 truncate text-2xl" style={{ color: 'var(--spc-text)' }} title={hideBalance ? undefined : formatIDR(pendingCommission)}>
+              {hideBalance ? '••••' : formatIDRCompact(pendingCommission, lang)}
             </p>
-            <p className="ag-caption mt-1">{t('from this month’s commission', 'dari komisi bulan ini')}</p>
+            <p className="ag-caption mt-1">{t('not in your wallet yet', 'belum masuk dompet')}</p>
           </AgGlass>
           <AgGlass className="flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
@@ -403,27 +432,6 @@ const AgentHome: React.FC<Props> = ({
               />
             </svg>
           </AgGlass>
-        </div>
-      </AgSection>
-
-      {/* ── Fitur mitra ──────────────────────────────────────────────────── */}
-      <AgSection title={t('Partner features', 'Fitur mitra')} index={5}>
-        <div className="px-4">
-          <div className="ag-ovo-grid-card">
-            <div className="grid grid-cols-4 gap-x-1 gap-y-4">
-              {features.map(f => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={(e) => { triggerAgRipple(e); onNavigate(f.id); }}
-                  className="ag-press ag-ripple flex flex-col items-center gap-2 rounded-2xl px-1 py-1"
-                >
-                  <AgTile icon={f.icon} size={48} iconSize={22} managedId={f.id} tone={f.tone} />
-                  <span className="w-full truncate text-center text-xs font-medium" style={{ color: 'var(--spc-text-2)' }}>{f.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </AgSection>
 

@@ -297,7 +297,6 @@ describe('Operator & Insurer Cross-Portal UI Interactions', () => {
           coverage_type: 'Comprehensive',
           sum_insured: 300000000,
           total_premium: 4500000,
-          net_premium: 4200000,
           status: 'SUBMITTED',
           insurer_decision: null,
           policy_number: null,

@@ -309,27 +309,6 @@ export const SpotOrders: React.FC<SpotProps> = (p) => (
   </Spot>
 );
 
-/* Clients / CRM — two people + heart */
-export const SpotClients: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.2s')}>
-      <circle cx="46" cy="46" r="17" fill="#fff" />
-      <circle cx="46" cy="41" r="7" fill="#0B3D2E" />
-      <path d="M32 58c3-9 8-12 14-12s11 3 14 12" fill="#0B3D2E" />
-      <path d="M24 96c4-20 12-28 22-28s18 8 22 28" fill="#fff" />
-    </g>
-    <g style={anim('aga-float', '3.5s', '0.4s')}>
-      <circle cx="82" cy="54" r="14" fill="rgba(255,255,255,0.55)" />
-      <circle cx="82" cy="50" r="5.5" fill="#0B3D2E" />
-      <path d="M71 63c2.5-7 6.5-9 11-9s8.5 2 11 9" fill="#0B3D2E" />
-      <path d="M64 96c3-16 9-22 18-22s15 6 18 22" fill="rgba(255,255,255,0.55)" />
-    </g>
-    <g style={anim('aga-pop', '2.2s', '0.6s')}>
-      <path d="M96 26c-4-5-12-2-12 4 0 5 7 9 12 13 5-4 12-8 12-13 0-6-8-9-12-4z" fill="#FDE047" />
-    </g>
-  </Spot>
-);
-
 /* Claims — shield with bandage/check + camera */
 export const SpotClaims: React.FC<SpotProps> = (p) => (
   <Spot {...p}>
@@ -346,89 +325,6 @@ export const SpotClaims: React.FC<SpotProps> = (p) => (
   </Spot>
 );
 
-/* Leaderboard — trophy + stars */
-export const SpotTrophy: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.2s')}>
-      <path d="M38 26h44v20c0 15-10 26-22 26S38 61 38 46V26z" fill="url(#spt-g)" />
-      <path d="M38 30H26c0 14 6 21 15 23M82 30h12c0 14-6 21-15 23" stroke="#FDE047" strokeWidth="5" strokeLinecap="round" />
-      <rect x="54" y="72" width="12" height="10" fill="#EAB308" />
-      <rect x="44" y="82" width="32" height="10" rx="4" fill="#A16207" />
-      <path d="M60 36l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1 3-7z" fill="#713F12" />
-    </g>
-    <g style={anim('aga-blink', '2.2s')}><path d="M96 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7z" fill="#FDE047" /></g>
-    <g style={anim('aga-blink', '2.8s', '0.6s')}><path d="M22 78l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5 2.5-6z" fill="rgba(255,255,255,0.8)" /></g>
-    <defs><linearGradient id="spt-g" x1="38" y1="26" x2="82" y2="72"><stop stopColor="#FDE047" /><stop offset="1" stopColor="#EAB308" /></linearGradient></defs>
-  </Spot>
-);
-
-/* Network — hub + partner nodes */
-export const SpotNetwork: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <path d="M60 52L30 88M60 52l32 36M60 52V22" stroke="rgba(255,255,255,0.45)" strokeWidth="3" strokeDasharray="6 8" style={{ animation: 'aga-dash 2.2s linear infinite' }} />
-    <g style={anim('aga-pop', '3s')}>
-      <circle cx="60" cy="52" r="17" fill="#fff" />
-      <circle cx="60" cy="48" r="5.5" fill="#00A45C" />
-      <path d="M50 62c2-6 6-8 10-8s8 2 10 8" fill="#00A45C" />
-    </g>
-    {[{ x: 30, y: 88 }, { x: 92, y: 88 }, { x: 60, y: 22 }].map((n, i) => (
-      <g key={i} style={anim('aga-float', `${2.7 + i * 0.3}s`, `${i * 0.35}s`)}>
-        <circle cx={n.x} cy={n.y} r="13" fill="rgba(255,255,255,0.28)" stroke="rgba(255,255,255,0.6)" strokeWidth="2" />
-        <circle cx={n.x} cy={n.y - 3} r="4.4" fill="#fff" />
-        <path d={`M${n.x - 7} ${n.y + 7}c1.4-4 4-6 7-6s5.6 2 7 6`} fill="#fff" />
-      </g>
-    ))}
-  </Spot>
-);
-
-/* Renewal — circular arrows + calendar */
-export const SpotRenewal: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.4s')}>
-      <rect x="28" y="30" width="64" height="60" rx="12" fill="#fff" />
-      <rect x="28" y="30" width="64" height="18" rx="9" fill="#00A45C" />
-      <rect x="40" y="24" width="7" height="13" rx="3.5" fill="#0B3D2E" />
-      <rect x="73" y="24" width="7" height="13" rx="3.5" fill="#0B3D2E" />
-      {[0, 1, 2].map(r => [0, 1, 2, 3].map(c => (
-        <rect key={`${r}${c}`} x={38 + c * 12} y={56 + r * 10} width="8" height="6" rx="2" fill={r === 1 && c === 2 ? '#00C16A' : '#DCEFE5'} />
-      )))}
-    </g>
-    <g style={anim('aga-pop', '2.6s', '0.4s')}>
-      <circle cx="88" cy="84" r="19" fill="#FDE047" />
-      <path d="M80 84a8 8 0 0 1 14-5M96 84a8 8 0 0 1-14 5" stroke="#713F12" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M94 76l1 4-4 1M82 92l-1-4 4-1" stroke="#713F12" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
-  </Spot>
-);
-
-/* Endorsement — document with pen edit */
-export const SpotEndorse: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.4s')}>
-      <rect x="26" y="18" width="58" height="76" rx="10" fill="#fff" />
-      <rect x="34" y="30" width="28" height="6" rx="3" fill="#00A45C" />
-      <rect x="34" y="44" width="42" height="5" rx="2.5" fill="#D6EAE0" />
-      <rect x="34" y="54" width="42" height="5" rx="2.5" fill="#D6EAE0" />
-      <rect x="34" y="64" width="28" height="5" rx="2.5" fill="#D6EAE0" />
-    </g>
-    <g style={anim('aga-drift', '2.8s', '0.3s')}>
-      <path d="M66 84L94 50c3-4 9-4 12 0s3 9-1 12L74 92l-12 4 4-12z" fill="#FDE047" stroke="#A16207" strokeWidth="2" strokeLinejoin="round" />
-    </g>
-  </Spot>
-);
-
-/* Notifications — bell + dot */
-export const SpotBell: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3s')}>
-      <path d="M60 22c-16 0-26 12-26 28v14l-8 14h68l-8-14V50c0-16-10-28-26-28z" fill="#fff" />
-      <path d="M50 82c1 6 5 10 10 10s9-4 10-10" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-      <rect x="56" y="14" width="8" height="10" rx="4" fill="#fff" />
-    </g>
-    <g style={anim('aga-pop', '2s', '0.3s')}><circle cx="88" cy="30" r="11" fill="#FDE047" /></g>
-  </Spot>
-);
-
 /* Profile — avatar + verified badge */
 export const SpotProfile: React.FC<SpotProps> = (p) => (
   <Spot {...p}>
@@ -441,36 +337,6 @@ export const SpotProfile: React.FC<SpotProps> = (p) => (
     <g style={anim('aga-pop', '2.5s', '0.4s')}>
       <circle cx="90" cy="70" r="15" fill="#00C16A" />
       <path d="M83 70l5 5 9-10" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-    </g>
-  </Spot>
-);
-
-/* Marketplace — storefront */
-export const SpotMarket: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.4s')}>
-      <rect x="26" y="52" width="68" height="44" rx="8" fill="#fff" />
-      <path d="M22 52l8-22h60l8 22c0 7-5 12-12 12-6 0-10-4-11-8-1 4-6 8-12 8s-11-4-12-8c-1 4-5 8-11 8-7 0-13-5-12-12z" fill="url(#spm-g)" />
-      <rect x="36" y="66" width="20" height="30" rx="4" fill="#0B3D2E" />
-      <rect x="62" y="66" width="24" height="18" rx="4" fill="#DCEFE5" />
-    </g>
-    <defs><linearGradient id="spm-g" x1="22" y1="30" x2="98" y2="64"><stop stopColor="#7DB843" /><stop offset="1" stopColor="#2B8040" /></linearGradient></defs>
-  </Spot>
-);
-
-/* Empty search / generic empty state (light background) */
-export const SpotEmpty: React.FC<SpotProps> = (p) => (
-  <Spot {...p}>
-    <g style={anim('aga-float', '3.4s')}>
-      <rect x="30" y="24" width="60" height="74" rx="12" fill="#EFF6F1" stroke="#D6E7DD" strokeWidth="2" />
-      <rect x="40" y="38" width="30" height="6" rx="3" fill="#C3DCCE" />
-      <rect x="40" y="52" width="40" height="5" rx="2.5" fill="#DCEBE2" />
-      <rect x="40" y="62" width="40" height="5" rx="2.5" fill="#DCEBE2" />
-      <rect x="40" y="72" width="24" height="5" rx="2.5" fill="#DCEBE2" />
-    </g>
-    <g style={anim('aga-pop', '2.6s', '0.3s')}>
-      <circle cx="84" cy="82" r="16" fill="#fff" stroke="#00A45C" strokeWidth="4" />
-      <path d="M95 94l10 10" stroke="#00A45C" strokeWidth="5" strokeLinecap="round" />
     </g>
   </Spot>
 );

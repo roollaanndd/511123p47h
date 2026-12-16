@@ -7,6 +7,7 @@ import '../../src/styles/agent-glass.css';
 import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
 import '../../src/styles/agent-terrace.css';
+import '../../src/styles/agent-dna.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -34,10 +35,17 @@ import {
   type AgentStats,
 } from '../../services/supabaseService';
 import AgentAgreementGate from './AgentAgreementGate';
-import { AgentVerificationBanner, AgentLockedFeature } from './AgentVerificationPending';
+import { AgentOnboardingChecklistCard, AgentLockedFeature } from './AgentVerificationPending';
+import AgentActivated from './AgentActivated';
+import {
+  buildOnboardingChecklist, markActivationSeen, notePendingSeen, shouldShowActivation,
+  type KeyValueStore,
+} from '../../services/agentOnboardingChecklist';
+import type { AccountTrustProfile } from '../../services/users';
 import AgentHome from './AgentHome';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
+import AgentQuickQuote from './quick/AgentQuickQuote';
 import AgentCommission from './AgentCommission';
 import AgentWalletView from './AgentWallet';
 import AgentLeaderboard from './AgentLeaderboard';
@@ -55,6 +63,7 @@ import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
+import { useTapHaptics } from '../ui/useHaptic';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -78,18 +87,23 @@ const TABS: AgDockTab[] = [
 
 // Urutan layar untuk arah transisi: pindah ke layar yang lebih kanan masuk
 // dari kanan, sebaliknya dari kiri.
-const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'commission', 'wallet', 'profile'];
+const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
 
 // #4 Geser antar tab: hanya tab dock tingkat atas. "Buat" sengaja dilewati —
 // itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
-const SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile']);
+const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile']);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
 // (agent_request_withdrawal). Lihat AgentVerificationPending.tsx untuk sebabnya.
+/** localStorage yang aman dipanggil: null kalau diblokir (mode privat, WebView). */
+function agentStore(): KeyValueStore | null {
+  try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
+}
+
 const LOCKED_WHILE_PENDING: Record<string, string> = {
   quotes: 'Buat',
   commission: 'Dompet',
@@ -109,6 +123,7 @@ const DOCK_PARENT: Record<string, string> = {
   network: 'home',
   leaderboard: 'home',
   endorsements: 'home',
+  quick: 'home',
   wallet: 'commission',
 };
 
@@ -170,6 +185,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // menebak "belum terverifikasi" saat jaringan gagal hanya akan mengunci mitra
   // sah dari fitur yang sebenarnya boleh mereka pakai.
   const [pendingVerification, setPendingVerification] = useState(false);
+  // v2.38.0 — profil untuk daftar langkah mitra baru dan layar "akun aktif".
+  const [trustProfile, setTrustProfile] = useState<AccountTrustProfile | null>(null);
+  const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
   const [darkMode, setDarkMode] = useDarkMode();
@@ -245,13 +263,28 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   // Tier kepercayaan datang dari server (`get_my_profile` → `trust_tier`), jadi
   // aturan tier — termasuk masa tenggang akun lama — hidup di satu tempat saja.
+  // Selama menunggu verifikasi, dibaca ulang saat pindah layar supaya daftar
+  // langkah ikut berubah setelah mitra mengunggah KTP di Profil.
   useEffect(() => {
     let cancelled = false;
     getMyAccountTrust()
-      .then(trust => { if (!cancelled && trust) setPendingVerification(trust.tier < 2); })
+      .then(trust => {
+        if (cancelled || !trust) return;
+        setPendingVerification(trust.tier < 2);
+        setTrustProfile(trust.profile ?? null);
+        const store = agentStore();
+        if (trust.tier < 2) notePendingSeen(store, agent?.id);
+        else if (shouldShowActivation(store, agent?.id, trust.tier)) setShowActivated(true);
+      })
       .catch(() => {}); // fail-open, lihat catatan pada state di atas
     return () => { cancelled = true; };
-  }, [agent?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent?.id, pendingVerification ? activeTab : null]);
+
+  const closeActivated = () => {
+    markActivationSeen(agentStore(), agent?.id);
+    setShowActivated(false);
+  };
 
   const loadData = async () => {
     if (!agent?.id) return;
@@ -315,6 +348,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,
   // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
   useEffect(() => claimPortalViewportLock(), []);
+
+  // Getar ringan di setiap menu, tab dan pilihan yang ditekan (v2.41.0).
+  // Bisa dimatikan di Profil › Getar saat menekan; diam di iPhone.
+  useTapHaptics();
 
   useEffect(() => { loadData(); }, [agent?.id]);
 
@@ -490,6 +527,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // "Ringkasan", bukan "Beranda" — nama itu milik dock.
   const menu: AgMenuItem[] = [
     { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark',        managedId: 'home' },
+    { id: 'quick',        label: t('Quick quote', 'Hitung cepat'), icon: 'calculator' },
     { id: 'clients',      label: t('Clients', 'Klien'),          icon: 'clients',      managedId: 'clients' },
     { id: 'claims',       label: t('Claims', 'Klaim'),           icon: 'claims',       managedId: 'claims' },
     { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals',     managedId: 'renewals' },
@@ -504,6 +542,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     policy: t('Policies & quotes', 'Polis & Penawaran'),
     clients: t('Clients', 'Klien'),
     quotes: t('New quote', 'Buat Penawaran'),
+    quick: t('Quick quote', 'Hitung cepat'),
     claims: t('Claims', 'Klaim'),
     commission: t('Commission', 'Komisi'),
     wallet: t('Wallet', 'Dompet'),
@@ -552,6 +591,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),
     ],
     quotes: [
+      sc('sc-quick', t('Quick quote', 'Hitung cepat'), 'calculator', () => handleTabChange('quick')),
       sc('sc-car', t('Car quote', 'Penawaran mobil'), 'car', () => handleTabChange('quotes:CAR')),
       sc('sc-motor', t('Motorcycle quote', 'Penawaran motor'), 'motor', () => handleTabChange('quotes:MOTORCYCLE')),
       sc('sc-travel', t('Travel quote', 'Penawaran perjalanan'), 'travel', () => handleTabChange('quotes:TRAVEL')),
@@ -653,6 +693,18 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             initialClientId={quoteDeepLink.clientId ?? null}
           />
         );
+      case 'quick':
+        return (
+          <AgentQuickQuote
+            agentId={agent?.id ?? ''}
+            agent={agent}
+            clients={clients}
+            lang={lang}
+            pendingVerification={pendingVerification}
+            onBack={() => handleTabChange('home')}
+            onOrderCreated={() => handleTabChange('policy')}
+          />
+        );
       case 'claims':
         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;
       case 'commission':
@@ -736,8 +788,17 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           }}
         />
       )}
+      {/* v2.38.0 — sekali, saat mitra yang tadinya menunggu sudah diverifikasi. */}
+      <AgentActivated
+        lang={lang}
+        open={showActivated && agreementOk === true && !showOnboarding}
+        agentCode={trustProfile?.agent_code ?? agent?.agent_code}
+        referralCode={trustProfile?.referral_code}
+        onClose={closeActivated}
+        onStartQuote={() => handleTabChange('quotes')}
+      />
       {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
-      {agreementOk && !showOnboarding && <AgentInstallNudge userId={agent?.id} lang={lang} />}
+      {agreementOk && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
@@ -790,9 +851,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             )}
             {pendingVerification && (
               <div className="pt-3">
-                <AgentVerificationBanner
+                <AgentOnboardingChecklistCard
                   lang={lang}
-                  onOpenProfile={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
+                  checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
+                  onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
                 />
               </div>
             )}

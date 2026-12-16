@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.31.0 - 2026-12-16
+## v2.45.0 - 2026-12-17
 
 ### Kepatuhan hukum dan keamanan (40 hal)
 
@@ -9,11 +9,170 @@ Peta lengkap dan keputusan yang ditunggu ada di `docs/COMPLIANCE_SECURITY.md`. T
 - **Banner cookie**: Google Analytics tidak dimuat sebelum pengunjung menekan Izinkan (Consent Mode v2, `ad_*` selalu ditolak). Menolak menghapus cookie `_ga`. Pilihan bisa diubah lewat "Pengaturan Cookie" di footer.
 - **Halaman hukum ditulis ulang**: Kebijakan Privasi (UU PDP: pengendali data, pemroses dan lokasinya, transfer ke luar negeri, hak, kebocoran 3 x 24 jam, usia 17+), S&K, Keamanan, Cookie, dan halaman baru **Pembatalan & Refund** (`/refund`). Klaim yang tidak bisa dibuktikan dihapus (12.000+ nasabah, berijin OJK, AES-256, PBKDF2, bug bounty, ribuan rumah sakit, AI medis 24 jam, tanpa masa tunggu, harga terbaik). Email kontak pindah ke `halo@myinsurepath.com` / `security@myinsurepath.com`.
 - **Persetujuan saat daftar**: nasabah dan mitra wajib mencentang S&K, Kebijakan Privasi dan usia minimal 17 tahun. Server menyimpan versi S&K, versi privasi dan waktu persetujuan. Kata sandi baru minimal 8 karakter dengan huruf dan angka (klien dan server).
-- **Berhenti langganan email**: setiap email kampanye membawa tautan pribadi (HMAC) dan header `List-Unsubscribe`; halaman `/berhenti-langganan`; action publik `email_unsubscribe`; kampanye mengecualikan alamat yang berhenti dan **ditolak** sampai migrasi `20261219_email_unsubscribes.sql` diterapkan.
+- **Berhenti langganan email**: setiap email kampanye membawa tautan pribadi (HMAC) dan header `List-Unsubscribe`; halaman `/berhenti-langganan`; action publik `email_unsubscribe`; kampanye mengecualikan alamat yang berhenti dan **ditolak** sampai migrasi `20261221_email_unsubscribes.sql` diterapkan.
 - **Data minim**: Sentry tidak lagi menerima email, telepon atau nama pengguna.
 - **Bersih-bersih**: `public/hero-concept.html` dihapus; `tar` dihapus dari dependensi langsung (tetap dipin lewat overrides); footer invoice B2B memakai `myinsurepath.com`.
-- **Migrasi baru**: `20261219_email_unsubscribes.sql` (tabel `sp_email_unsubscribes`, RLS aktif, tanpa akses anon/authenticated). Belum diterapkan ke produksi.
+- **Migrasi baru**: `20261221_email_unsubscribes.sql` (tabel `sp_email_unsubscribes`, RLS aktif, tanpa akses anon/authenticated). Belum diterapkan ke produksi.
 - **Uji**: `services/__tests__/complianceV2310.test.ts`.
+
+## v2.43.0 - 2026-12-17
+
+### Menu Klaim di portal Insurer dan antrean pengajuan yang lebih rapi
+
+- **Klaim**: Admin Insurer kini melihat klaim nasabah atas polisnya, lengkap dengan kronologi, lokasi, nilai estimasi, polis terkait dan foto. Asuransi bisa meninjau atau meminta dokumen, menyetujui dengan nilai klaim, atau menolak dengan alasan. Nasabah, Mitra pengaju dan Admin SurePath langsung diberi tahu. Pembayaran klaim tetap diproses tim keuangan SurePath.
+- **Data agen tetap tertutup**: klaim hanya membawa kode agen. Foto klaim disalin ke folder netral sebelum ditautkan, sehingga ID pengunggah tidak ikut terlihat. Skor AI internal tidak dikirim ke asuransi.
+- **Antrean pengajuan**: saringan Mitra atau Langsung, urutan terbaru, terlama atau premi terbesar, pencarian nomor polis dan kode agen, tampil 20 per kali, label lama menunggu (ditandai bila lewat 24 jam), dan templat alasan untuk Minta Info dan Tolak.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.42.0 - 2026-12-17
+
+### Admin dashboard fase 1: tidak ada lagi "sukses" palsu, penarikan sesuai tahap, komisi sekali bayar
+
+- **AI Admin**: rekomendasi AI tidak lagi menyetujui atau menolak polis sendiri. Sakelar lama diganti "Sorot rekomendasi": order dengan keyakinan di atas ambang hanya ditandai, lalu admin menekan "Tinjau & konfirmasi" (satu per satu atau sekaligus) dengan konfirmasi. Catatan reviewer diberi awalan "[Rekomendasi AI, dikonfirmasi admin]". Pesan berhasil hanya muncul bila server menerima perubahan.
+- **Penarikan komisi**: tombol Setujui memakai status yang dikembalikan server. Bila masih ada tahap persetujuan (L2/L3), layar menyebut tahap berikutnya dan tidak memanggil Xendit. Bila semua tahap selesai, dana dikirim ke Xendit hanya setelah jadwal 24 jam lewat; sebelumnya tombol "Cairkan" terkunci bertuliskan "Terjadwal". Filter baru: Menunggu, Siap Cair, Terjadwal, Perlu Cek (PROCESSING), Gagal, Cair, Ditolak, masing-masing dengan jumlah. Baris PROCESSING dan FAILED diberi keterangan tindak lanjut. Label "Biaya Doku" menjadi "Biaya Xendit".
+- **Dasbor Finance**: antrean penarikan memakai data nyata `admin_list_withdrawals` (status PENDING*). Tombol Setujui/Tolak di dasbor diganti "Tinjau" yang membuka menu Penarikan, supaya persetujuan selalu lewat alur bertahap. Aksi cepat membuka tab yang benar.
+- **Nonaktifkan akun**: tombol aktif/nonaktif pengguna kini benar-benar menyimpan `sp_users.is_suspended` dan memblokir login (ban di Supabase Auth) lewat aksi baru `admin_set_user_suspended`. Gateway menolak semua aksi non-publik dari akun yang dinonaktifkan (`ACCOUNT_SUSPENDED`). Menonaktifkan meminta konfirmasi.
+- **Tarif komisi mitra**: disimpan lewat aksi baru `admin_set_commission_rate` (MASTER_ADMIN, ADMIN, FINANCE_MANAGER; batas 0–50%; hanya untuk akun AGENT; tercatat di log aktivitas). Sebelumnya layar menampilkan tarif baru walau server menolak.
+- **Komisi tidak bisa dikredit dua kali**: tombol "Bayar" di Buku Komisi dan webhook pembayaran Xendit sama-sama memeriksa buku dompet (`sp_wallet_transactions`, referensi order atau id komisi) sebelum mengkredit. Kasus lama: order diterbitkan, admin menekan "Bayar", lalu pembayaran nasabah masuk dan webhook mengkredit lagi. Di produksi belum ada kejadian ganda (dicek 17 Des 2026).
+- **Pesan sukses palsu lainnya**: ubah peran, akses aplikasi, status klaim, status order (setujui, tolak, terbitkan), tier default dan status kode promo kini memeriksa jawaban server. Bila status ISSUED ditolak, baris komisi, koin, notifikasi mitra dan kiriman ke penanggung tidak dijalankan.
+- **Kirim WhatsApp**: `send-whatsapp` hanya bisa dipanggil MASTER_ADMIN, ADMIN dan OPERATOR (sebelumnya juga keuangan dan admin asuransi) dan dibatasi 60 pesan per staf per jam.
+- **Teks pembayaran**: subjudul menu Pembayaran menjadi "Pembayaran premi via Xendit".
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway`, `xendit-webhook` dan `send-whatsapp` (otomatis saat masuk `main`).
+
+## v2.41.0 - 2026-12-16
+
+### Getar ringan di setiap menu Apps Mitra dan lembar PIN yang lebih rapi
+
+- **Getar saat menekan**: setiap tombol, tab, menu dan pilihan di Apps Mitra kini bergetar ringan sekali (pilihan seperti tab dan saklar memakai getar yang lebih halus). Satu pendengar untuk seluruh portal (`useTapHaptics`), jadi menu baru otomatis ikut. Tombol yang sudah bergetar sendiri (tombol utama, papan angka PIN, tab) tidak bergetar dua kali. Elemen dinonaktifkan dan kolom ketik tidak bergetar.
+- **Bisa dimatikan**: Profil › Keamanan & Bantuan › Getar saat menekan. Di perangkat tanpa getar (iPhone/Safari) barisnya memberi tahu bahwa getar tidak didukung, dan aplikasi tetap berjalan seperti biasa.
+- **Lembar PIN baru**: tanpa kartu bertumpuk; baris atas berisi status kunci dan tombol Keluar, kepala menyapa Mitra dengan nama depan dan inisial, kolom digit di tengah dan papan angka di zona jempol bawah. Langkah buat PIN dan reset PIN menulis "Langkah 1 dari 2/3". Saat terlalu banyak PIN salah, papan angka diganti panel hitung mundur dan tombol "Reset PIN lewat email". Ukuran tombol angka mengecil sedikit di layar pendek supaya tidak perlu menggulir. Hormati pengaturan kurangi gerak.
+- Logika PIN tidak berubah: batas 5 kali salah dan kunci 15 menit tetap dijaga server, PIN tetap hanya di memori lalu dikirim ke data-gateway.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.40.1 - 2026-12-16
+
+### Website marketing: wording yang menyesatkan diperbaiki
+
+- **Posisi SurePath**: situs kini menyebut SurePath sebagai platform teknologi untuk membeli asuransi, bukan perusahaan asuransi dan bukan pialang. Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK. Kalimat seperti "Mitra Berlisensi" dan "OJK-registered and fully compliant" diganti.
+- **Schema SEO**: node `InsuranceAgency` dan `FinancialService` dihapus dari JSON-LD; tersisa `Organization` (dengan deskripsi bukan perusahaan asuransi/pialang) dan `WebSite`.
+- **Angka yang belum bisa dibuktikan dihapus**: 500+ bengkel, 3.000+ rumah sakit cashless, 18+/10+ insurer, 12.000+ mitra, komisi hingga 15%/25%, klaim 24 jam/4 jam, dan sejenisnya.
+- **Produk belum punya mitra jadi "Segera Hadir"**: Perjalanan, Kecelakaan Diri, Barang & Gadget, dan Kesehatan di halaman produk menampilkan Segera Hadir, tombol Daftar Minat dan catatan bahwa produk belum dapat dibeli. Harga mulai dan janji fitur (USD 100rb, pengganti gadget, cashless, dll.) dihapus. Asuransi kendaraan tetap bisa dibeli.
+- **Janji layanan disesuaikan**: "polis < 60 menit", "tanpa survey ulang", WELCOME10, Xendit/PCI-DSS dan pelatihan AAJI/AAUI dihapus. Teks Pathy dan penilaian foto survei mengikuti cara kerja sebenarnya.
+- `llms.txt`, meta/OG, noscript dan FAQ beranda ikut diperbarui. Tes e2e judul halaman disesuaikan.
+- Belum diubah, perlu pendapat legal: istilah "berlisensi"/"perantara" dan BMAI di Syarat & Ketentuan.
+- Tidak ada perubahan harga, pembayaran, data atau backend.
+
+## v2.40.0 - 2026-12-16
+
+### Produk "Segera hadir" baru dan kriteria siap jual di admin
+- Tujuh produk baru tampil sebagai "Segera hadir" di Apps Mitra (Beli Polis Langsung) dan di halaman produk aplikasi nasabah: Asuransi Rumah, Toko & Usaha, Properti Komersial, Kargo, Hewan Peliharaan, Kesehatan, dan Proteksi Siber. Kartunya hanya informasi: tidak bisa diklik, tanpa harga, tanpa tanggal rilis.
+- Admin › Konsol Operasi › Siaran & Kendali › Status Produk non-kendaraan kini punya enam kriteria siap jual per produk: kerja sama dengan perusahaan asuransi, laporan/persetujuan OJK, tarif-komisi-underwriting tertulis, polis standar/RIPLAY/syarat ketentuan, alur klaim, dan uji alur beli sampai pembayaran. Progres tampil per produk.
+- "Dijual" baru bisa dipilih bila produk punya alur beli dan keenam kriteria dicentang. Aturan yang sama dijaga saat menyimpan dan saat aplikasi membaca, jadi baris konfigurasi yang diubah manual tidak bisa membuka produk yang belum siap. Mencabut satu centang mengembalikan produk ke "Segera hadir".
+- Produk dikelompokkan "Sudah ada alur beli" (Perjalanan, Kecelakaan Diri, Gadget, Jiwa) dan "Belum ada alur beli" (tujuh produk baru). Ada peringatan bahwa isi kolom ini terbaca publik, jadi nama mitra yang belum diumumkan dan tarif tidak boleh ditulis di sana.
+- Aplikasi nasabah berhenti mempromosikan asuransi perjalanan selama produk itu "Segera hadir": kartu "Pilihan Untukmu", saran Pathy, dan saran "Tambah proteksi bagasi" disembunyikan, dan subjudul "Beli Proteksi" hanya menyebut produk yang dijual.
+- Tanpa migrasi database dan tanpa perubahan harga, komisi, atau pembayaran.
+
+## v2.39.0 - 2026-12-16
+
+### Beli asuransi mobil dari awal sampai e-polis, Hitung cepat, foto 5 sisi, persetujuan SPPA
+
+- **Alur beli lengkap**: data kendaraan, data dan KYC tertanggung (NIK, tanggal lahir, alamat), pilihan jaminan dan asuransi yang aktif di Admin, pernyataan tertanggung, bayar premi dan pengiriman polis dalam satu alur tanpa langkah berulang. Asuransi yang ditambah Admin otomatis muncul di Apps Mitra.
+- **Hitung cepat**: menu baru di Apps Mitra. Pindai STNK, cocokkan ke data kendaraan, pilih jaminan, bandingkan kartu asuransi (premi dan koin), simpan penawaran dan lanjutkan ke pembelian kapan saja.
+- **Foto kendaraan 5 sisi**: depan, kiri, kanan, belakang dan interior dengan panduan per sisi. Analisa AI dan forensik foto deterministik (foto yang sama selalu mendapat skor yang sama), aturan penilaian tertulis, deteksi foto hasil edit atau buatan AI, dan catatan bahwa hasil AI bisa keliru. Laporan bisa dicetak oleh Admin dan Insurer.
+- **SPPA dan syarat pembelian**: nasabah membaca dan menyetujui SPPA serta syarat dan ketentuan (draf, menunggu tinjauan hukum) di halaman `/sppa/<token>` sebelum tagihan dibuat. Pembuatan invoice Xendit ditolak tanpa persetujuan yang sah atau bila isi SPPA berubah sesudah disetujui.
+- **SPPA, Excel dan CSV**: Admin SurePath dan Admin Insurer bisa mencetak SPPA dan mengekspor order.
+- **E-polis**: polis yang diunggah Insurer langsung diterima Mitra yang menginput dan Admin. Mitra bisa mengirimnya lewat WhatsApp atau link khusus `/polis/<token>` yang hanya membuka polis tersebut.
+- **Status realtime**: linimasa status polis dengan langkah dan log yang diperbarui langsung.
+- **Kontak nasabah bukan kontak Mitra**: di alur beli Mitra, telepon, email atau NIK nasabah yang sama dengan milik Mitra ditolak dengan pesan yang jelas (`CLIENT_CONTACT_IS_AGENT`). Order lama yang terlanjur menyimpan kontak Mitra sebagai kontak nasabah dikosongkan saat dibaca Insurer.
+- **Filter Insurer diperluas**: filter bersama `_shared/insurerView.ts` kini juga membawa data tertanggung, pernyataan, bukti persetujuan SPPA (tanpa jejak perangkat) dan temuan per foto (tanpa path, GPS dan metadata mentah), karena semua itu bagian dari SPPA. Data Mitra tetap hanya `agent_code`.
+- **Bug**: order baru tidak lagi gagal karena kolom `agent_code` yang tidak ada di tabel order.
+
+### Portal Insurer: unggah logo dan simpan profil kembali jalan
+
+- **Penyebab**: portal Insurer memanggil gateway tanpa JWT (token sesi insurer dikirim di params). Aksi `insurer_logo_request_upload_url` dan `insurer_update_profile` tidak terdaftar di `PUBLIC_ACTIONS`, sehingga gateway menolak dengan 401 "missing bearer token" sebelum aksi berjalan. Unggah logo dan tombol simpan profil selalu gagal; bucket `insurer-logos` di produksi masih kosong.
+- **Perbaikan**: kedua aksi masuk `PUBLIC_ACTIONS` (tetap memvalidasi token insurer dan rate limit sendiri). Uji baru memastikan setiap aksi yang dipanggil portal Insurer terdaftar.
+- **Foto besar**: foto kamera ponsel (3–6 MB) kini diperkecil di perangkat (sisi terpanjang 1024 px, WebP) sebelum diunggah, tidak lagi ditolak batas 2 MB.
+- **Keamanan**: SVG tidak lagi diterima untuk logo (bucket publik, SVG bisa membawa skrip). `logo_url` wajib berada di penyimpanan Supabase SurePath sendiri, bukan sembarang domain dengan path `/insurer-logos/`. Migrasi `20261219_insurer_logos_mime.sql` membatasi jenis file bucket (belum diterapkan).
+- **Harga kendaraan admin**: klien tidak lagi membaca `sp_vehicle_overrides` sebelum login (selalu 401) dan memuat ulang begitu mitra login, sehingga harga dari CMS langsung dipakai tanpa menunggu aplikasi difokuskan ulang.
+
+## v2.38.1 - 2026-12-16
+
+### Produk non-kendaraan "Segera hadir" secara bawaan, Asuransi Jiwa tanpa data karangan
+
+- **Bawaan "Segera hadir"**: Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa kini tampil "Segera hadir" (catatan: Mitra asuransi sedang disiapkan) sampai admin membukanya di Status Produk non-kendaraan. Jika pengaturan gagal dimuat, produk tetap "Segera hadir". Mobil dan motor tidak berubah.
+- **Asuransi Jiwa jujur**: nama Prudential dihapus dan premi perkiraan buatan sendiri (tarif, pengali produk, biaya rider) tidak lagi dihitung atau ditampilkan. Wizard menjelaskan bahwa premi ditetapkan mitra asuransi setelah underwriting; pengajuan baru menyimpan `indicative_premium` kosong. Admin menampilkan "set by insurer after underwriting" untuk pengajuan tanpa premi.
+- **Migrasi klaim sudah diterapkan**: `20261219_claims_policy_fk_orders.sql` diterapkan ke produksi pada 2026-12-16 atas persetujuan Roland. `sp_claims.policy_id` kini merujuk `sp_policy_orders` (tabel klaim kosong, tidak ada data berubah).
+- Tidak ada perubahan harga, komisi atau pembayaran.
+
+## v2.38.0 - 2026-12-16
+
+### Langkah mitra baru sampai akun aktif
+- Mitra yang menunggu verifikasi kini melihat daftar langkah: email, perjanjian, nomor HP, foto KTP, foto profil (opsional), lalu tinjauan operator, lengkap dengan progres dan tombol ke langkah berikutnya.
+- KTP yang ditolak operator tampil dengan alasannya supaya mitra tahu apa yang perlu diunggah ulang.
+- Saat operator memverifikasi, mitra yang tadinya menunggu melihat layar "akun aktif" sekali: kode agen dengan tombol salin, tautan ajakan, dan dua langkah pertama. Mitra lama tidak melihatnya. Animasi mengikuti pengaturan kurangi gerak.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.37.0 - 2026-12-16
+
+### Kode agen di beranda Insurer, data nasabah di Travel, PA dan MPAR
+
+- **Chip kode agen**: daftar order terbaru di beranda Insurer dan antrean kerja menampilkan kode agen (misalnya SP-20810), atau "Langsung" untuk order yang dibeli nasabah sendiri. Tidak ada nama atau kontak agen.
+- **Cari dan ekspor kode agen**: pencarian di beranda Insurer kini juga mencocokkan kode agen, dan ekspor Excel/CSV punya kolom Kode Agen.
+- **Data nasabah diisi Mitra**: saat Mitra menjual Travel, PA atau MPAR, form data nasabah mulai kosong (dulu terisi data Mitra sendiri). Nama dan nomor HP nasabah wajib diisi sebelum lanjut; email dan NIK boleh kosong. Kontak Mitra tidak lagi dipakai sebagai cadangan data nasabah di order.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.36.0 - 2026-12-16
+
+### Apps Mitra: Lapor Klaim dirombak, status "Segera hadir" untuk produk non-kendaraan
+
+- **Lapor Klaim jadi 4 langkah** (Polis, Kejadian, Foto, Kirim) dengan penanda langkah. Daftar polis kini dari polis yang benar-benar terbit (`sp_policy_orders` status ISSUED, lewat gateway). Dulu daftar ini membaca tabel lama `sp_policies`, jadi polis nasabah yang asli tidak pernah muncul. Bisa dicari lewat nama, nomor polis atau pelat.
+- **Kejadian**: jenis kejadian sesuai produk (mobil/motor, perjalanan, kecelakaan diri, gadget), tanggal wajib di dalam masa polis dan tidak di masa depan, jam opsional (masuk ke baris pertama kronologi), lokasi, kronologi minimal 30 karakter dengan penghitung, perkiraan kerugian dalam format Rupiah.
+- **Foto bukti kendaraan**: 5 slot terpandu (kerusakan dekat, kerusakan jauh, pelat, lokasi, tambahan), diambil dari kamera. Foto wajib diperiksa forensik AI sebelum klaim dikirim; hasil menampilkan status, skor keaslian /100, tingkat kerusakan, perkiraan biaya dan tanda yang ditemukan, dengan catatan bahwa hasil AI bisa keliru. Menghapus foto membatalkan hasil pemeriksaan.
+- **Daftar dan detail klaim**: ringkasan Diproses, Disetujui, Dibayar; filter Dibayar ditambahkan; teks waktu berbahasa Indonesia; detail menampilkan linimasa, langkah berikutnya, foto, hasil AI dan catatan tim klaim. Warna biru dan teks kecil dihapus sesuai standar Apps Mitra. Status muat, kosong dan gagal punya tombol coba lagi.
+- **Status "Segera hadir"**: admin bisa menandai Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa sebagai "Segera hadir" di Admin › Konsol Operasi › Siaran & Kendali Platform › Status Produk non-kendaraan, dengan catatan singkat opsional. Produk yang ditandai menampilkan label "Segera hadir" di Apps Mitra dan tidak bisa dibeli dari Apps Mitra maupun aplikasi nasabah. Mobil dan motor tidak diatur di sini. Bawaan: semua tetap dijual sampai admin mengubahnya. Disimpan di `sp_website_config` (tanpa migrasi).
+- **Migrasi belum diterapkan**: `20261219_claims_policy_fk_orders.sql` memindahkan foreign key `sp_claims.policy_id` dari `sp_policies` ke `sp_policy_orders`. Tanpa migrasi ini klaim yang ditautkan ke polis asli ditolak database. Diterapkan ke produksi hanya setelah persetujuan Roland.
+- Tidak ada perubahan harga, komisi atau pembayaran.
+
+## v2.35.0 - 2026-12-16
+
+### Insurer hanya melihat kode agen
+
+- **Kode agen saja**: order yang dikirim ke portal Insurer, link review, API mitra dan adaptor REST kini membawa `agent_code` dan sumber order (MITRA atau LANGSUNG). ID agen, nama, telepon, email, komisi, koin, diskon dan premi bersih tidak lagi ikut terkirim.
+- **Kolom eksplisit**: link review Insurer tidak lagi membaca semua kolom order. Satu filter bersama (`_shared/insurerView.ts`) dipakai dasbor, review, unggah polis, API mitra dan adaptor REST.
+- **Data mentah disaring**: detail kendaraan hanya berisi identitas kendaraan, data underwriting dan ringkasan verifikasi foto (tanpa jejak foto mentah). Metadata dokumen hanya menyisakan slot; GPS dan EXIF tidak dikirim. Email pembayar dihapus dari daftar pembayaran Insurer.
+- **Kontak agen tidak tercatat sebagai nasabah**: saat Mitra membuat order untuk orang lain, telepon, email atau KTP yang sama dengan milik Mitra dikosongkan dari data nasabah, supaya tidak terkirim ke Insurer sebagai kontak nasabah.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.34.0 - 2026-12-16
+
+### DNA "Jalur Perlindungan" (tahap 3): ikon berlisensi dan portal Insurer, B2B, Admin
+
+- **Ikon duotone berlisensi**: glyph perisai kini memakai path Phosphor Icons (gaya duotone, lisensi MIT) yang diwarnai DNA: garis hijau hutan, lapisan daun atau emas. 27 ikon, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs` tanpa paket runtime baru. Lisensi di `public/art/licenses/phosphor-icons-MIT.txt` dan `public/art/LICENSE.md`. Ikon yang diunggah admin lewat Icon Manager tetap menggantikan glyph bawaan.
+- **Inti DNA bersama**: token, ubin perisai dan Garis Jalur pindah ke `components/shared/dna/` dan `src/styles/sp-dna-core.css`, dipakai Apps Mitra dan portal lain. Impor lama dari `components/agent/ui/SpGlyph` tetap jalan.
+- **Insurer**: kepala setiap tab jadi pita hutan dengan Garis Jalur; daftar, chip dan isi tetap di badan terang di bawahnya. Aksi cepat Beranda jadi ubin perisai (Review Polis, Batch B2B, Korporat B2B, Klaim Aktif, Pembayaran) dengan angka antrean. Total premi memakai Sora, cincin progres hijau daun.
+- **B2B**: kepala Beranda korporat jadi pita hutan; "Order Unit" tombol daun utama, Impor Massal, Unduh Laporan dan Lainnya bergaya kaca. Menu tarik-turun tidak lagi terpotong.
+- **Admin**: kepala Beranda jadi pita hutan di mode terang dan gelap (dulu kartu putih di mode terang), angka premi Sora, grafik tren hijau daun. Deretan aksi cepat jadi ubin perisai. Navigasi samping tetap ikon garis.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.33.0 - 2026-12-16
+
+### Apps Mitra: fondasi revamp Arah A "Hijau Hutan Premium"
+
+- **Token warna dan huruf baru**: 14 token `--ag-*` (hutan, emas untuk uang, tinta hijau tua) di `agent-terrace.css` §0. Mode terang memetakan `--spc-*` ke token ini: kanvas `#F7F8F6`, pita Beranda dan Profil hijau hutan `#0E3B22` dengan cahaya emas (dulu grafit), pita layar lain hijau muda, teks keterangan `#5E6D65` (5.45:1, dulu `#737373`/abu terang). Kartu saldo sudut 24 dengan bayangan hijau lembut. Mode gelap belum diubah.
+- **Satu panduan gaya**: `docs/design/AGENT_APP_STANDARD.md` §0 kini satu-satunya panduan Apps Mitra. `AGENT_VISUAL_REFRESH.md` dan bagian Apps Mitra di `LIVING_TERRACE.md` diarsipkan.
+- **Kunjungan pertama bersih**: layar login `/agapps` tidak lagi tertutup lembar "Pasang aplikasi" (ajakan pasang mitra tetap muncul setelah login, perjanjian dan tur). Notifikasi "Pembaruan aplikasi tersedia" tidak lagi muncul pada kunjungan pertama, saat service worker baru mengambil alih halaman.
+- **Tanpa HURUF BESAR SEMUA** di lembar pasang aplikasi dan notifikasi pembaruan; teks 9–10 px dinaikkan ke 11–12 px.
+- **Beranda**: ubin "Estimasi GWP" (komisi bulan ini × 8, angka tebakan) diganti "Komisi menunggu" dari data nyata (`pendingCommission`), ikut disembunyikan saat saldo disembunyikan. Judul bagian jadi "Kinerja Anda".
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+### Apps Mitra: DNA "Jalur Perlindungan" (tahap 2)
+
+- **Set ikon perisai SurePath** (`components/agent/ui/SpGlyph.tsx`): 24 glyph bergaris 1.8 di ubin perisai, paling banyak tiga warna (hutan, daun, emas). Ikon yang diunggah admin tetap menggantikan glyph bawaan.
+- **Kepala Beranda hijau hutan** dengan Garis Jalur daun yang tergambar sekali (1.4 detik) dan kartu saldo kaca berisi chip "Mitra aktif", komisi bulan ini dan empat aksi: Jual polis (utama, hijau daun), Tarik, Komisi, Bagikan. Foto hero Beranda Mitra dilepas; foto di portal B2B dan Insurer tetap.
+- **Satu kartu bertab Produk dan Layanan** menggantikan rel produk, pintasan bulat dan bagian "Fitur mitra". Klaim kini di tab Layanan.
+- **Kartu tindakan berikutnya** bernada emas lembut.
+- **Tombol Jual di tengah dock** berbentuk perisai logo, menggantikan maskot. Pathy tetap di kartu asisten Beranda.
+- Gaya di `src/styles/agent-dna.css`, dengan mode gelap, reduced-motion dan reduced-transparency.
 
 ## v2.30.2 - 2026-12-14
 

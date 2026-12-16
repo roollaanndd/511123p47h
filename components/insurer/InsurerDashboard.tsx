@@ -19,8 +19,11 @@ import {
   currentShift, shiftGreeting, triggerAdminRipple,
 } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import AgentCodeChip from './AgentCodeChip';
+import { agentCodeLabel, agentCodeSearchText } from '../../services/insurerAgentCode';
 import HeroArt from '../shared/HeroArt';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import type { PolicyReportSpec } from '../../services/policyReportExport';
@@ -97,6 +100,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         { header: 'No. Order', width: 18, value: (o) => o.order_number ?? o.id.slice(0, 8) },
         { header: 'No. Polis', width: 18, value: (o) => o.policy_number ?? '-' },
         { header: 'Nasabah', width: 22, value: (o) => o.client_name ?? '-' },
+        { header: 'Kode Agen', width: 14, value: (o) => agentCodeLabel(o).text },
         { header: 'Produk', width: 22, value: (o) => o.product_name ?? '-' },
         { header: 'Jaminan', width: 14, value: (o) => o.coverage_type ?? '-' },
         { header: 'Total Premi (IDR)', width: 18, align: 'right', value: (o) => o.total_premium ?? 0 },
@@ -116,7 +120,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
       ? data.orders.filter(o =>
           (o.client_name ?? '').toLowerCase().includes(q)
           || (o.order_number ?? '').toLowerCase().includes(q)
-          || (o.product_name ?? '').toLowerCase().includes(q),
+          || (o.product_name ?? '').toLowerCase().includes(q)
+          || agentCodeSearchText(o).includes(q),
         )
       : data.orders;
     return list.slice(0, 8);
@@ -168,12 +173,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
     { label: 'Declined',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
   ];
 
-  const quickActions = [
-    { id: 'orders',    label: 'Review Polis', iconId: 'policy_orders', count: data.kpi.pending,       onClick: () => onNavigate('orders:SUBMITTED') },
-    { id: 'bulk',      label: 'Batch B2B',    iconId: 'documents',     count: pendingB2BBatches,      onClick: () => onNavigate('orders:bulk') },
-    { id: 'corporate', label: 'Korporat B2B', iconId: 'insurers',      count: pendingB2BSubmissions,  onClick: () => onNavigate('orders:corporate') },
-    { id: 'claims',    label: 'Klaim Aktif',  iconId: 'claims_admin',  count: 0,                      onClick: () => onNavigate('claims') },
-    { id: 'payments',  label: 'Pembayaran',   iconId: 'withdrawals',   count: 0,                      onClick: () => onNavigate('payments') },
+  // Aksi cepat — ubin perisai DNA (v2.34.0). iconId tetap dipakai sebagai
+  // managedId agar unggahan Icon Manager admin tetap berlaku.
+  const quickActions: DnaActionTile[] = [
+    { id: 'orders',    label: 'Review Polis', glyph: 'tinjau',   tint: 'forest', managedId: 'policy_orders', count: data.kpi.pending,      onClick: () => onNavigate('orders:SUBMITTED') },
+    { id: 'bulk',      label: 'Batch B2B',    glyph: 'batch',    tint: 'forest', managedId: 'documents',     count: pendingB2BBatches,     onClick: () => onNavigate('orders:bulk') },
+    { id: 'corporate', label: 'Korporat B2B', glyph: 'korporat', tint: 'forest', managedId: 'insurers',      count: pendingB2BSubmissions, onClick: () => onNavigate('orders:corporate') },
+    { id: 'claims',    label: 'Klaim Aktif',  glyph: 'klaim',    tint: 'leaf',   managedId: 'claims_admin',  count: 0,                     onClick: () => onNavigate('claims') },
+    { id: 'payments',  label: 'Pembayaran',   glyph: 'bayar',    tint: 'gold',   managedId: 'withdrawals',   count: 0,                     onClick: () => onNavigate('payments') },
   ];
 
   return (
@@ -275,7 +282,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                   cy="32"
                   r={ringRadius}
                   fill="none"
-                  stroke="#00C46C"
+                  stroke="#8DC63F"
                   strokeWidth="5"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
@@ -291,7 +298,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               <p className="text-xs font-semibold text-neutral-500 dark:text-white/70">
                 Total Premi Portfolio
               </p>
-              <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
+              <p className="sp-dna-num mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
                 {hideAmounts ? (
                   maskAmount(fmtIdr(totalPremium), true)
                 ) : (
@@ -318,25 +325,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         </div>
       </InsurerHero>
 
-      {/* Executive Quick-Action Launch Strip — synced with live B2B counts */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="navigation" aria-label="Aksi cepat insurer">
-        {quickActions.map(act => (
-          <button
-            key={act.id}
-            type="button"
-            onClick={(e) => { triggerAdminRipple(e); act.onClick(); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-semibold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
-          >
-            <ModuleIcon id={act.iconId} size={20} />
-            <span>{act.label}</span>
-            {act.count > 0 && (
-              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-bold text-emerald-950 leading-none tabular-nums">
-                {act.count > 99 ? '99+' : act.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* Aksi cepat — ubin perisai DNA, angka antrean B2B tetap hidup */}
+      <DnaActionTiles items={quickActions} ariaLabel="Aksi cepat insurer" />
 
       <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
 
@@ -452,7 +442,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
             <input
               value={recentQuery}
               onChange={e => setRecentQuery(e.target.value)}
-              placeholder="Cari nasabah / no. order / produk…"
+              placeholder="Cari nasabah / no. order / produk / kode agen…"
               aria-label="Cari pengajuan terbaru"
               className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
             />
@@ -489,9 +479,12 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                       <p className="text-sm font-bold text-ds-ink truncate">
                         {o.client_name}
                       </p>
-                      <p className="text-2xs font-mono text-ds-ink3 truncate">
-                        {o.order_number} · {o.product_name}
-                      </p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-2xs font-mono text-ds-ink3 truncate">
+                          {o.order_number} · {o.product_name}
+                        </p>
+                        <AgentCodeChip order={o} className="shrink-0" />
+                      </div>
                       <p className="text-2xs font-semibold text-ds-ink2 mt-0.5 tabular-nums">
                         {maskAmount(fmtIdr(o.total_premium), hideAmounts)}
                         {o.insurer_decision && (

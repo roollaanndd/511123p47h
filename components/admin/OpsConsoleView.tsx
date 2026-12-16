@@ -25,6 +25,7 @@ import type { SpPolicyOrder, SpPayment } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
 import { AdminSkeleton, AdminSkeletonTable, ADMIN_ICON_STROKE } from './dashboard/ui';
 import PlatformControlCenter from './PlatformControlCenter';
+import ProductAvailabilityControl from './ProductAvailabilityControl';
 
 /** Hari penuh sejak `iso`. Null kalau tanggalnya tidak ada — dibedakan dari 0
  *  supaya baris tanpa tanggal tidak menyamar sebagai baris paling segar. */
@@ -245,7 +246,10 @@ const OpsConsoleView: React.FC = () => {
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
             transition={reduce ? { duration: 0.01 } : { duration: 0.18 }}
           >
-            <PlatformControlCenter />
+            <div className="space-y-5">
+              <PlatformControlCenter />
+              <ProductAvailabilityControl />
+            </div>
           </motion.div>
         ) : loading ? (
           <motion.div

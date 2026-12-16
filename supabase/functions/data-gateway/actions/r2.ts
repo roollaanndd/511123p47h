@@ -51,7 +51,7 @@ const IMAGE_AND_PDF = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf
 const PURPOSES: Record<string, PurposeRule> = {
   'order-document': {
     entityType: 'policy_order',
-    docTypes: ['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT', 'POLICY_PDF', 'OTHER'],
+    docTypes: ['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT', 'POLICY_PDF', 'KTP', 'OTHER'],
     mimeTypes: IMAGE_AND_PDF,
   },
   'claim-document': {

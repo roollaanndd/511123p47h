@@ -78,7 +78,8 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
     expect(leaderboard).not.toContain('<div className="bg-ds-bg min-h-screen');
 
     // Primary emerald CTA instead of low-contrast white-on-white button in AgentClaims
-    expect(claims).toContain('ag-btn ag-btn--primary ag-btn--sm ag-press ag-ripple');
+    // (v2.36.0: the shared AgButton renders the same ag-btn--primary classes).
+    expect(claims).toContain('<AgButton variant="primary" size="sm" icon="plus"');
   });
 });
 
@@ -110,7 +111,9 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     fireEvent.click(screen.getByRole('button', { name: /Buka dompet/i }));
     expect(onNavigate).toHaveBeenCalledWith('wallet');
 
-    // Feature grid button triggers pointer ripple & navigates
+    // Feature grid button triggers pointer ripple & navigates.
+    // Tahap 2 DNA: Klaim ada di tab Layanan.
+    fireEvent.click(screen.getByRole('tab', { name: /^Layanan$/i }));
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);

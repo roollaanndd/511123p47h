@@ -1,4 +1,4 @@
-// v2.31.0 — 20 hal hukum + 20 hal keamanan (docs/COMPLIANCE_SECURITY.md).
+// v2.45.0 — 20 hal hukum + 20 hal keamanan (docs/COMPLIANCE_SECURITY.md).
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -114,7 +114,7 @@ describe('email kampanye', () => {
     expect(src).toContain("from('sp_email_unsubscribes')");
     expect(src).toContain('if (!aud.unsubscribeReady)');
     expect(src).toContain("'List-Unsubscribe'");
-    const mig = read('supabase/migrations/20261219_email_unsubscribes.sql');
+    const mig = read('supabase/migrations/20261221_email_unsubscribes.sql');
     expect(mig).toContain('ENABLE ROW LEVEL SECURITY');
     expect(mig).toContain('REVOKE ALL ON public.sp_email_unsubscribes FROM anon, authenticated');
   });

@@ -114,13 +114,13 @@ const InstallPrompt: React.FC<Props> = ({ lang, offerInstall = true, deferOffer 
         <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
           {t('Update SurePath tersedia', 'SurePath update available')}
         </p>
-        <p className="text-[0.65rem] text-slate-500 dark:text-slate-400">
+        <p className="text-2xs text-neutral-500 dark:text-neutral-400">
           v{APP_VERSION} · {t('Buka ulang aplikasi untuk memperbarui', 'Reopen the app to update')}
         </p>
       </div>
       <button
         onClick={() => { setInstalledVersion(APP_VERSION); window.location.reload(); }}
-        className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider active:scale-95 transition-transform shrink-0"
+        className="px-4 py-2 rounded-xl bg-ds-green text-white text-sm font-semibold active:scale-95 transition-transform shrink-0"
       >
         {t('Buka ulang', 'Reopen')}
       </button>

@@ -26,7 +26,7 @@ import { fetchChatCompletion, resolveAiProvider, type AiProviderConfig } from '.
 import { sanitizeUwRules } from '../_shared/underwriting.ts';
 import {
   ALL_SLOTS, B2B_REQUIRED_SLOTS, EXTERIOR_SLOTS, SLOT_LABEL, SURVEY_SLOTS,
-  normalizeIdText, normalizeSlot, sanitizePhotoMeta, slotFromDoc,
+  cacheFolder, normalizeIdText, normalizeSlot, photoReadCacheKey, sanitizePhotoMeta, setReadCacheMaterial, slotFromDoc,
   type PhotoMeta, type SurveySlot,
 } from './logic.ts';
 import {
@@ -34,10 +34,11 @@ import {
   type PhotoRead, type SetRead,
 } from './pathyPhotoPrompt.ts';
 import { computeScore, type DuplicateKind, type ScoreResult, type ScoringPhoto } from './scoring.ts';
+import { sharePhotoDetail } from '../_shared/surveyPhotoForensics.ts';
 
 const ORDER_BUCKET = 'order-documents';
 const CACHE_BUCKET = 'agent-docs';
-const CACHE_PREFIX = `_pathy-cache/${PROMPT_VERSION}`;
+const CACHE_PREFIX = cacheFolder(PROMPT_VERSION);
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_PREFLIGHT_PHOTOS = 7;
 const MAX_DATA_URL_CHARS = 6_000_000;
@@ -260,12 +261,12 @@ async function evaluate(
   // Baca AI per foto (paralel) + baca konsistensi antar foto luar (maks. 3,
   // batas gambar per permintaan model).
   const readsPromise = Promise.all(prepared.map((p) => (cfg
-    ? cachedRead(db, `foto-${p.slot}-${p.sha}`, () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], 1100), normalizePhotoRead)
+    ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], 1100), normalizePhotoRead)
     : Promise.resolve(null))));
   const ext = prepared.filter((p) => EXTERIOR_SLOTS.includes(p.slot)).slice(0, 3);
   const setPromise: Promise<SetRead | null> = (async () => {
     if (!cfg || ext.length < 2) return null;
-    const key = `set-${await sha256Hex(new TextEncoder().encode(ext.map((p) => `${p.slot}:${p.sha}`).join('|')))}`;
+    const key = `set-${await sha256Hex(new TextEncoder().encode(setReadCacheMaterial(ext)))}`;
     return cachedRead(db, key, () => callVision(cfg, buildSetPrompt(ext.map((p) => p.slot)), ext.map((p) => p.dataUrl), 500), normalizeSetRead);
   })();
 
@@ -424,13 +425,24 @@ Deno.serve(async (req) => {
 
     const providerCfg = await resolveAiProvider(db);
     if (!providerCfg) console.error('verify-survey-photos: AI provider not configured');
-    const { result } = await evaluate(db, providerCfg, items, {
+    const { result, photos, setRead } = await evaluate(db, providerCfg, items, {
       requiredSlots: body.profile === 'B2B' ? B2B_REQUIRED_SLOTS : SURVEY_SLOTS,
       expected: cleanExpected(body.vehicle),
       referenceTime: new Date().toISOString(),
       excludeOrderId: null,
     });
-    return json({ success: true, data: { ...publicResult(result), ai_available: Boolean(providerCfg) } }, 200, CORS);
+    // v2.35: temuan per foto ikut dikirim agar wizard bisa menampilkan analisa
+    // lengkap. Isinya hanya foto milik pengirim sendiri (tanpa path, tanpa
+    // hash visual, tanpa sumber duplikat), lihat sharePhotoDetail.
+    return json({
+      success: true,
+      data: {
+        ...publicResult(result),
+        ai_available: Boolean(providerCfg),
+        set_read: setRead,
+        photos: photos.map((p) => sharePhotoDetail(p, 'OWNER')),
+      },
+    }, 200, CORS);
   }
 
   // ── Mode order (hasil resmi) ─────────────────────────────────────────────

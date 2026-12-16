@@ -1,5 +1,7 @@
 # Apps Mitra: penyegaran visual "Terrace" (v2.15.0)
 
+> **Diarsipkan (v2.33.0).** Arah "Terrace" diganti Arah A "Hijau Hutan Premium". Panduan yang berlaku: `docs/design/AGENT_APP_STANDARD.md` §0. Dokumen ini disimpan sebagai sejarah keputusan.
+
 Dokumen kerja lead desain untuk `/agapps`. Isinya: temuan audit sebelum perubahan,
 arah visual, daftar aset (yang sudah dibuat dan yang direncanakan), aturan latar,
 nada warna, dan hierarki. Standar wajibnya tetap `AGENT_APP_STANDARD.md`; dokumen

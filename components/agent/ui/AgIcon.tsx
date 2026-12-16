@@ -15,7 +15,7 @@
 // gambar untuk id itu, gambar admin yang tampil; kalau tidak, ikon Jalur.
 
 import React, { useEffect, useState } from 'react';
-import { getPortalIconMap, subscribePortalIcons } from '../../../services/portalIcons';
+import { useAdminIcon } from '../../shared/dna/useAdminIcon';
 
 const A = 'var(--ag-icon-accent, currentColor)';
 
@@ -137,17 +137,8 @@ export interface AgIconProps {
   managedId?: string | false;
 }
 
-/** Gambar unggahan admin (Icon Manager) untuk `id`, bila ada. */
-export function useAdminIcon(id: string | undefined): string | undefined {
-  const [src, setSrc] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    if (!id) return undefined;
-    const unsubscribe = subscribePortalIcons(map => setSrc(map[id]));
-    getPortalIconMap().catch(() => {});
-    return () => { unsubscribe(); };
-  }, [id]);
-  return id ? src : undefined;
-}
+/** Gambar unggahan admin (Icon Manager) untuk `id`, bila ada. Kini di components/shared/dna. */
+export { useAdminIcon };
 
 export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.75, managedId }) => {
   const effectiveManagedId = managedId === false ? undefined : (managedId ?? AG_ICON_MANAGED_ID[name]);
@@ -173,7 +164,5 @@ export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '',
     </svg>
   );
 };
-
-export const AG_ICON_NAMES = Object.keys(GLYPHS) as AgIconName[];
 
 export default AgIcon;

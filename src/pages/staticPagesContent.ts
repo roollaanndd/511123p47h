@@ -66,24 +66,23 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
   agents: {
     title: ['Program Mitra SurePath', 'SurePath Partner Program'],
     subtitle: [
-      'Jadilah bagian dari jaringan mitra insurtech terdepan dan paling inovatif di Indonesia.',
-      'Become part of the most advanced and innovative insurtech partner network in Indonesia.',
+      'Jual asuransi dari perusahaan asuransi berizin OJK lewat aplikasi SurePath.',
+      'Sell insurance from OJK-licensed insurers through the SurePath app.',
     ],
     sections: [
       {
         heading: ['Apa Itu Program Mitra?', 'What Is the Partner Program?'],
         body: [
-          'Program Mitra SurePath membuka peluang bagi Anda untuk memasarkan produk asuransi unggulan dari 18+ insurer terkemuka, dengan dukungan teknologi digital penuh dan pelatihan tersertifikasi. Perlu diingat: keputusan akseptasi risiko, penerbitan polis, dan klaim tetap sepenuhnya berada pada wewenang masing-masing perusahaan asuransi.',
-          'The SurePath Partner Program lets you market top insurance products from 18+ leading insurers, backed by full digital technology and certified training. Note: decisions on risk acceptance, policy issuance, and claims remain entirely the authority of each insurance company.',
+          'Program Mitra SurePath membuka peluang bagi Anda untuk memasarkan produk dari beberapa perusahaan asuransi berizin OJK yang bekerja sama dengan SurePath, dengan dukungan aplikasi Mitra. Perlu diingat: keputusan akseptasi risiko, penerbitan polis, dan klaim tetap sepenuhnya berada pada wewenang masing-masing perusahaan asuransi.',
+          'The SurePath Partner Program lets you market products from several OJK-licensed insurers that work with SurePath, supported by the Partner app. Note: decisions on risk acceptance, policy issuance, and claims remain entirely the authority of each insurance company.',
         ],
       },
       {
         heading: ['Keunggulan Menjadi Mitra SurePath', 'Benefits of Being a SurePath Partner'],
         body: [
-          ['Komisi kompetitif hingga 15% per polis yang berhasil diterbitkan', 'Competitive commission up to 15% per issued policy'],
+          ['Komisi untuk setiap polis yang diterbitkan, dengan besaran yang terlihat di aplikasi sebelum menjual', 'Commission on every issued policy, with the rate shown in the app before you sell'],
           ['Dashboard digital real-time untuk kelola klien, polis, dan komisi', 'Real-time digital dashboard to manage clients, policies, and commissions'],
-          ['Pelatihan online & offline tersertifikasi AAJI / AAUI', 'AAJI / AAUI certified online & offline training'],
-          ['Dukungan lead generation langsung dari platform SurePath', 'Lead generation support directly from the SurePath platform'],
+          ['Panduan produk dan proses penjualan di aplikasi Mitra', 'Product and sales guides in the Partner app'],
           ['Tanpa modal awal — pendaftaran sepenuhnya gratis', 'No upfront capital — registration is completely free'],
           ['Fleksibel: bisa paruh waktu sambil pekerjaan utama', 'Flexible: work part-time alongside your main job'],
         ],
@@ -101,8 +100,8 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['Proses Pendaftaran', 'Registration Process'],
         body: [
-          'Klik tombol "Daftar Jadi Mitra", isi formulir pendaftaran mitra, lalu ikuti proses onboarding dan pelatihan online. Mitra aktif akan mendapat akses penuh ke portal mitra dalam 3–5 hari kerja.',
-          'Click "Register as Partner", fill in the partner registration form, then complete onboarding and online training. Active partners get full access to the partner portal within 3–5 business days.',
+          'Klik tombol "Daftar Jadi Mitra", isi formulir pendaftaran mitra, lalu ikuti proses onboarding dan pelatihan online. Akses penuh ke portal mitra dibuka setelah data Anda diverifikasi.',
+          'Click "Register as Partner", fill in the partner registration form, then complete onboarding and online training. Full access to the partner portal opens once your details are verified.',
         ],
       },
     ],
@@ -128,11 +127,10 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['Kenapa Bermitra dengan SurePath?', 'Why Partner with SurePath?'],
         body: [
-          ['Akses ke nasabah dan jaringan mitra SurePath yang terus bertumbuh', 'Access to SurePath’s growing customers and partner network'],
           ['Infrastruktur teknologi AI dan Computer Vision yang siap pakai', 'Ready-to-use AI and Computer Vision technology infrastructure'],
-          ['Proses onboarding mitra yang cepat (2–4 minggu)', 'Fast partner onboarding (2–4 weeks)'],
+          ['Proses onboarding mitra yang terarah', 'A guided partner onboarding process'],
           ['Tim teknis, legal, dan kepatuhan yang berpengalaman', 'Experienced technical, legal, and compliance teams'],
-          ['Bekerja sama dengan perusahaan asuransi berizin dan diawasi OJK', 'Working with licensed insurers supervised by OJK'],
+          ['Bekerja sama dengan perusahaan asuransi berizin OJK', 'We work with OJK-licensed insurance companies'],
         ],
       },
       {

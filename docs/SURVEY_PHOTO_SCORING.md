@@ -107,6 +107,36 @@ Teks lengkap ada di `supabase/functions/verify-survey-photos/pathyPhotoPrompt.ts
 - Pemeriksaan kedua membandingkan foto luar sekaligus: kendaraan sama atau tidak, lokasi dan waktu
   sama atau tidak.
 
+## 5a. Laporan, catatan AI, dan siapa melihat apa (v2.36)
+
+Permintaan pemilik 16 Des 2026: hasil analisa 5 sisi (depan, kiri, kanan, belakang, interior)
+tampil lengkap dengan rincian skor, dilampirkan ke asuransi dan admin, bisa dicetak, dan diberi
+catatan bahwa hasil dicek AI sehingga bisa keliru.
+
+- **Satu sumber aturan.** Tabel poin, batas lulus, batas kelompok dan versi aturan kini ada di
+  `supabase/functions/_shared/surveyPhotoRules.ts`. `scoring.ts` mengimpor dan mengekspor ulang
+  tabel yang sama (nilainya tidak berubah). Panel "Aturan penilaian" di aplikasi dan bagian aturan
+  di laporan PDF dibangun dari tabel ini, jadi yang dibaca agen, admin dan asuransi selalu sama
+  dengan yang dipakai server.
+- **Catatan AI.** Kalimat tetap `SURVEY_AI_DISCLAIMER` ("... dibuat otomatis dengan bantuan AI
+  (Pathy) dan bisa saja keliru ...") tampil di setiap rincian skor dan di halaman pertama serta
+  kaki setiap halaman PDF. Keputusan akhir ada pada underwriter asuransi.
+- **Temuan per foto** (`components/shared/SurveyPhotoFindings.tsx`): potongan dengan kode aturan,
+  tanda forensik visual beserta buktinya, yang terbaca AI, data berkas, duplikat, sidik SHA-256,
+  dan catatan forensik **0 poin** dari `_shared/surveyPhotoForensics.ts` (misalnya data kamera,
+  tanggal EXIF atau GPS tidak ada). Catatan 0 poin tidak mengubah skor.
+- **Laporan PDF** (`services/surveyReportPdf.ts`, `buildSurveyVerificationReportModel` dan
+  `buildSurveyVerificationPdf`): ringkasan order (hanya kode agen), status, skor dan batas 80,
+  rincian potongan, pemeriksaan antar foto, temuan per foto dengan SHA-256 lengkap dan gambar kecil
+  bila bisa dimuat, rumus dan tabel aturan, versi aturan dan panduan, serta catatan AI. Admin
+  (Antrean Review) dan portal asuransi punya tombol unduh dan cetak.
+- **Asuransi tidak menerima data agen.** `toInsurerOrder` (`_shared/insurerView.ts`) kini juga
+  meredaksi `vehicle_details.photo_verification`: tanpa path, nama berkas asli, model perangkat,
+  koordinat GPS, dan pengisi penilaian; yang tersisa hanya ada atau tidaknya data itu. Meta dokumen
+  survei di `insurer_list_order_documents` diredaksi dengan cara yang sama.
+- **Pemeriksaan awal** (wizard agen) kini mengembalikan rincian per foto dan bacaan antar foto,
+  sehingga agen melihat temuan yang sama sebelum order dibuat.
+
 ## 6. Mengubah aturan
 
 - Mengubah teks panduan atau skema jawaban **wajib** menaikkan `PROMPT_VERSION`.

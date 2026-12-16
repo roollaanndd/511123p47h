@@ -1,4 +1,4 @@
-# Kepatuhan hukum dan keamanan SurePath (v2.31.0)
+# Kepatuhan hukum dan keamanan SurePath (v2.45.0)
 
 Dokumen ini memetakan 20 hal hukum dan 20 hal keamanan dari daftar periksa Roland (Desember 2026) ke kondisi SurePath, dengan bukti di kode. Status:
 
@@ -12,7 +12,7 @@ Dokumen ini memetakan 20 hal hukum dan 20 hal keamanan dari daftar periksa Rolan
 
 | # | Keputusan | Kenapa perlu |
 |---|---|---|
-| 1 | Terapkan migrasi `20261219_email_unsubscribes.sql` ke produksi | Tanpa tabel ini, kirim kampanye email **ditolak** (fail closed) supaya orang yang sudah berhenti langganan tidak dikirimi lagi. |
+| 1 | Terapkan migrasi `20261221_email_unsubscribes.sql` ke produksi | Tanpa tabel ini, kirim kampanye email **ditolak** (fail closed) supaya orang yang sudah berhenti langganan tidak dikirimi lagi. |
 | 2 | Alamat kantor terdaftar dan NIB PT Ruang Proteksi Indonesia | Wajib dicantumkan di footer dan Kebijakan Privasi (identitas pengendali data). |
 | 3 | Pastikan kotak surat `halo@myinsurepath.com` dan `security@myinsurepath.com` aktif | Semua halaman hukum kini mengarah ke dua alamat ini (alamat lama `@surepath.id` dihapus). |
 | 4 | Aturan biaya setelah polis terbit | Draf Refund: sebelum polis terbit uang kembali penuh termasuk biaya; setelah terbit mengikuti polis insurer, biaya administrasi tidak dikembalikan. Cocokkan dengan kontrak insurer. |
@@ -68,7 +68,7 @@ Dokumen ini memetakan 20 hal hukum dan 20 hal keamanan dari daftar periksa Rolan
 | 16 | Secure database | Selesai | RLS aktif; tabel baru `sp_email_unsubscribes` RLS aktif dan `REVOKE ALL` dari anon/authenticated. |
 | 17 | Hash passwords properly | Selesai | Supabase Auth (bcrypt). Kode login insurer disimpan sebagai `sha256(salt:code)`. |
 | 18 | Check git for leaked secrets | Sebagian | Hanya satu kunci nyata pernah ter-commit: Firebase web apiKey. Lihat keputusan #5. |
-| 19 | Full security audit | Selesai | Audit v2.28.1 (Desember 2026) + daftar ini. |
+| 19 | Full security audit | Selesai | Audit v2.28.1 (Desember 2026) + daftar ini. Sejak v2.40.x ada Dependabot, `SECURITY.md` dan `/.well-known/security.txt` (kontak security@myinsurepath.com). |
 | 20 | Make no mistakes | Berjalan | Uji `services/__tests__/complianceV2310.test.ts` menjaga klaim, banner, consent, token berhenti langganan dan rute agar tidak mundur. |
 
 ## Cara kerja berhenti langganan

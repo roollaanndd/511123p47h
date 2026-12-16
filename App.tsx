@@ -118,9 +118,14 @@ const App = ({ initialRoute }: AppProps = {}) => {
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refresh);
+    // Mitra yang baru login langsung memakai harga admin, tidak menunggu fokus ulang.
+    const { data: { subscription: overrideAuthSub } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN') refresh();
+    });
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', refresh);
+      overrideAuthSub.unsubscribe();
     };
   }, []);
 

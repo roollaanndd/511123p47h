@@ -18,8 +18,11 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // sudah punya policy sendiri, tetapi lewat gateway pemeriksaannya seragam.
 const SIGNABLE_BUCKETS = new Set(['order-documents', 'agent-docs', 'policy-documents']);
 
-// Tipe dokumen yang boleh dilampirkan ke order.
-const ORDER_DOC_TYPES = new Set(['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT']);
+// Tipe dokumen yang boleh dilampirkan ke order. KTP pemegang polis dan
+// BSTK (berita acara serah terima mobil baru) ikut diarsipkan sejak v2.35.0.
+// BSTK belum punya doc_type sendiri di constraint DB, jadi disimpan sebagai
+// OTHER dengan meta.kind = 'BSTK'.
+const ORDER_DOC_TYPES = new Set(['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT', 'KTP', 'OTHER']);
 
 const SIGNED_URL_TTL = 300; // detik
 
@@ -171,6 +174,12 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
               break;
             case 'SURVEY_AUDIT_REPORT':
               vd.survey_report_url = canonical;
+              break;
+            case 'KTP':
+              vd.ktp_url = canonical;
+              break;
+            case 'OTHER':
+              if (String((r.meta as any)?.kind ?? '') === 'BSTK') vd.bstk_url = canonical;
               break;
             case 'SURVEY_PHOTO': {
               const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];

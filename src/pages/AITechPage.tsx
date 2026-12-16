@@ -56,8 +56,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       Icon: ClipboardCheck, color: '#7c3aed',
       title: t('Survei kendaraan berbasis foto', 'Photo-based vehicle survey'),
       desc: t(
-        'Untuk pengajuan polis, foto kendaraan dinilai pada enam aspek terpisah — kecocokan identitas kendaraan dengan data yang Anda isi, kondisi bodi, cat, kaca, interior, dan indikasi ketidakwajaran. Hasilnya menjadi bahan pertimbangan penilai kami, dan pengajuan yang meragukan diteruskan ke pemeriksaan manusia.',
-        'For policy submissions, vehicle photos are assessed across six separate aspects — identity match against the data you entered, body, paint, glass, and interior condition, plus irregularity indicators. The result informs our reviewers, and doubtful submissions are escalated to a human check.',
+        'Untuk pengajuan polis, foto kendaraan dinilai pada enam aspek terpisah — kecocokan identitas kendaraan dengan data yang Anda isi, kondisi bodi, cat, kaca, interior, dan indikasi ketidakwajaran. AI hanya mencatat temuan dari pilihan yang sudah ditetapkan; skornya dihitung dari tabel potongan tetap, sehingga foto yang sama selalu mendapat skor yang sama. Skor di bawah 80, atau temuan yang termasuk kategori tolak, membuat pengajuan ditolak otomatis. Bila sebagian foto belum bisa dibaca, hasilnya ditandai belum dapat dinilai, bukan lolos.',
+        'For policy submissions, vehicle photos are assessed across six separate aspects — identity match against the data you entered, body, paint, glass, and interior condition, plus irregularity indicators. The AI only records findings from a fixed list; the score comes from a fixed deduction table, so the same photos always get the same score. A score below 80, or a finding in the reject category, automatically rejects the submission. If some photos cannot be read yet, the result is marked as not yet assessable rather than passed.',
       ),
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },
@@ -65,8 +65,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       Icon: MessageSquare, color: '#14776b',
       title: t('Pathy — asisten digital SurePath', 'Pathy — the SurePath digital assistant'),
       desc: t(
-        'Pathy menjawab pertanyaan seputar produk, status polis, dan proses klaim dalam bahasa sehari-hari. Ruang lingkupnya dibatasi: Pathy tidak memberi nasihat medis atau finansial, tidak menjanjikan persetujuan, dan tidak dapat mengubah data apa pun di akun Anda — hanya membacanya untuk menjawab.',
-        'Pathy answers questions about products, policy status, and the claim process in everyday language. Its scope is deliberately bounded: Pathy gives no medical or financial advice, promises no approvals, and cannot change anything in your account — it only reads it in order to answer.',
+        'Pathy menjawab pertanyaan seputar produk, status polis, dan proses klaim dalam bahasa sehari-hari. Ruang lingkupnya dibatasi: Pathy bisa membaca polis dan klaim Anda, menghitung perkiraan premi, dan menyiapkan penawaran saat Anda memintanya, tetapi tidak memberi nasihat medis atau finansial, tidak menjanjikan persetujuan, dan tidak dapat membayar, membatalkan polis, atau menyetujui klaim.',
+        'Pathy answers questions about products, policy status, and the claim process in everyday language. Its scope is deliberately bounded: Pathy can read your policies and claims, estimate a premium, and prepare a quote when you ask, but it gives no medical or financial advice, promises no approvals, and cannot pay, cancel a policy, or approve a claim.',
       ),
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },

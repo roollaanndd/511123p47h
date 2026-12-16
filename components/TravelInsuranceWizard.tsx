@@ -7,6 +7,8 @@ import { createXenditInvoice } from '../services/paymentService';
 import { TRAVEL_PRICING, TRAVEL_BENEFITS } from '../constants';
 import { TravelState, TravelPlanType, TravelRegion, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
+import { withComingSoonGate } from './shared/ProductComingSoon';
+import { cleanPhoneInput, initialContact, isClientContactComplete, isValidIdPhone, orderContactFields, sellsForClient } from '../services/clientContactForm';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -25,12 +27,12 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
     selectedPlan: null
   });
 
-  // Local state for traveler KYC data, pre-filled from currentUser
-  const [travelerData, setTravelerData] = useState({
-    name: currentUser?.name || '',
-    nik: currentUser?.ktp || '',
-    email: currentUser?.email || '',
-    birthDate: ''
+  // Data pelaku perjalanan. Nasabah: terisi dari akunnya. Mitra: kosong,
+  // karena Mitra menjual untuk orang lain (lihat services/clientContactForm.ts).
+  const forClient = sellsForClient(currentUser);
+  const [travelerData, setTravelerData] = useState(() => {
+    const init = initialContact(currentUser);
+    return { name: init.name, nik: init.ktp, email: init.email, phone: init.phone, birthDate: '' };
   });
 
   const [isSuccess, setIsSuccess] = useState(false);
@@ -255,6 +257,26 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
               className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
             />
           </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">{forClient ? 'Nomor HP Nasabah' : 'Nomor HP'}</label>
+            <input
+              type="tel"
+              inputMode="tel"
+              placeholder="08xxxxxxxxxx"
+              value={travelerData.phone}
+              onChange={(e) => setTravelerData({...travelerData, phone: cleanPhoneInput(e.target.value)})}
+              aria-invalid={travelerData.phone !== '' && !isValidIdPhone(travelerData.phone)}
+              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
+            />
+            {travelerData.phone !== '' && !isValidIdPhone(travelerData.phone) && (
+              <p className="text-xs text-rose-600">Nomor HP belum valid. Contoh: 081234567890.</p>
+            )}
+          </div>
+          {forClient && (
+            <p className="text-xs text-gray-500 leading-relaxed" data-testid="client-data-note">
+              Isi dengan data nasabah, bukan data Anda. Nama dan nomor HP nasabah wajib diisi.
+            </p>
+          )}
        </div>
 
        <div className="bg-amber-50 dark:bg-amber-950/20 p-5 rounded-[2rem] border border-amber-100 dark:border-amber-900/30 flex gap-4">
@@ -321,16 +343,15 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
 
   const handleActivate = async () => {
     if (isProcessing || !travel.selectedPlan) return;
+    if (forClient && !isClientContactComplete(travelerData)) return;
     setIsProcessing(true);
     setError(null);
     try {
       const premium = getPremium(travel.selectedPlan);
       const order = await createPolicyOrder({
         agent_id: currentUser?.id ?? '',
-        client_id: currentUser?.id,
-        client_name: travelerData.name || currentUser?.name || 'Nasabah',
-        client_phone: currentUser?.phone,
-        client_ktp: travelerData.nik || currentUser?.ktp,
+        client_id: forClient ? undefined : currentUser?.id,
+        ...orderContactFields(currentUser, { ...travelerData, ktp: travelerData.nik }),
         product_code: 'TRAVEL_INSURANCE',
         product_name: `Asuransi Perjalanan ${travel.selectedPlan.replace('_', ' ')} - ${travel.region}`,
         vehicle_type: undefined,
@@ -384,8 +405,9 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
   const canContinue = useMemo(() => {
     if (step === 0) return travel.startDate && travel.endDate;
     if (step === 1) return travel.selectedPlan !== null;
+    if (step === 2 && forClient) return isClientContactComplete(travelerData);
     return true;
-  }, [step, travel]);
+  }, [step, travel, forClient, travelerData]);
 
   if (isSuccess) {
     return (
@@ -487,4 +509,5 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
   );
 };
 
-export default TravelInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(TravelInsuranceWizard, 'TRAVEL', (p) => p.onComplete);

@@ -118,9 +118,9 @@ const ARTICLES: Article[] = [
     category: 'Karir', readTime: '4 menit', date: '5 Mei 2025', illo: 'agent', tint: 'rgba(34,197,94,0.32)',
     excerpt: 'Ingin income sampingan fleksibel? Jadi mitra asuransi di SurePath bisa kamu mulai dari nol — tanpa modal besar.',
     sections: [
-      { h: 'Syarat & Sertifikasi OJK', p: 'Untuk asuransi jiwa kamu butuh sertifikasi AAJI; untuk asuransi umum (termasuk kendaraan) butuh AAUI. SurePath menyediakan modul pelatihan online untuk bantu kamu lulus ujian.' },
+      { h: 'Syarat & Sertifikasi OJK', p: 'Untuk asuransi jiwa kamu butuh sertifikasi AAJI; untuk asuransi umum (termasuk kendaraan) butuh AAUI. Cek syarat lisensi yang berlaku sebelum mulai menjual.' },
       { h: 'Langkah Daftar di SurePath', p: '1) Klik "Daftar Mitra" di app. 2) Isi data diri & upload KTP secara sukarela — data ini akan diteruskan kepada perusahaan asuransi terkait. 3) Selesaikan training online. 4) Akun aktif dalam 3–5 hari kerja — dan kamu siap mulai jual.' },
-      { h: 'Potensi Penghasilan', p: 'Komisi mitra 5–15% per polis, tergantung produk. Banyak mitra SurePath meraih Rp 5–20 juta/bulan hanya dari waktu luang mereka.' },
+      { h: 'Potensi Penghasilan', p: 'Komisi dihitung per polis yang diterbitkan, dan besarannya tergantung produk serta perusahaan asuransi. Penghasilan tiap mitra berbeda, tergantung berapa polis yang berhasil terjual.' },
       { h: 'Keuntungan Bergabung', p: 'Jadwal fleksibel, tools gratis (CRM, kalkulator, materi marketing), dan leads organik dari platform — kamu fokus closing, SurePath urus sisanya.' },
     ],
   },
@@ -133,7 +133,7 @@ const ARTICLES: Article[] = [
       { h: 'Apa yang Ditanggung?', p: 'Kecelakaan & sakit di luar negeri, pembatalan / penundaan penerbangan, kehilangan bagasi, dan evakuasi medis darurat — semuanya ter-cover dalam satu polis.' },
       { h: 'Berapa Biayanya?', p: 'Domestik mulai Rp 15 ribu/hari; internasional mulai Rp 50 ribu/hari. Sangat murah dibanding risiko biaya RS di Singapura yang bisa tembus Rp 50–100 juta.' },
       { h: 'Kenapa Wajib, Terutama ke Luar Negeri?', p: 'Banyak negara (termasuk Schengen) mewajibkan asuransi perjalanan. Tanpa itu, satu kali dirawat di luar negeri bisa menguras tabungan bertahun-tahun.' },
-      { h: 'Beli di SurePath — Semudah Itu', p: 'Bisa dibeli menit terakhir sebelum berangkat. Pilih destinasi, durasi, lalu bayar — polis langsung dikirim ke email. Tidak perlu antri atau print.' },
+      { h: 'Beli di SurePath — Semudah Itu', p: 'Asuransi perjalanan di SurePath sedang kami siapkan bersama perusahaan asuransi mitra. Daftar minat di halaman produk, dan kami kabari saat sudah bisa dibeli.' },
     ],
   },
 ];
@@ -220,7 +220,7 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
         {/* CTA */}
         <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(141,198,63,0.14),rgba(141,198,63,0.04))', border: '1px solid rgba(141,198,63,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
           <h3 style={{ color: '#fff', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
-          <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari beberapa perusahaan asuransi berizin OJK, gratis dan cepat.</p>
+          <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari perusahaan asuransi berizin OJK, gratis dan tanpa daftar dulu.</p>
           <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: GREEN, color: '#000', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             Hitung Sekarang <ArrowRight size={16} />
           </button>
