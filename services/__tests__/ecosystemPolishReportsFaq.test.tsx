@@ -55,7 +55,7 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
 
     const portal = read('components/b2b/B2BPortal.tsx');
     expect(portal).toContain('B2BFaq');
-    expect(portal).toContain("id: 'faq'");
+    expect(portal).toContain("child('faq'");
 
     const batches = read('components/b2b/B2BBulkBatches.tsx');
     expect(batches).toContain('PolicyReportExportMenu');

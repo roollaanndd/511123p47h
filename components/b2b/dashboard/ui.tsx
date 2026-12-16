@@ -826,7 +826,9 @@ const B2BNavButton: React.FC<{
   item: B2BNavItem;
   activeId: string;
   onSelect: (id: string) => void;
-}> = ({ item, activeId, onSelect }) => {
+  /** Desktop sidebar only: a closed group opens its first page on click. */
+  openFirstChild?: boolean;
+}> = ({ item, activeId, onSelect, openFirstChild = false }) => {
   const Icon = item.icon;
   const parentActive = item.id === activeId || item.children?.some(c => c.id === activeId);
   const [open, setOpen] = useState(parentActive);
@@ -834,8 +836,17 @@ const B2BNavButton: React.FC<{
 
   useEffect(() => { if (parentActive) setOpen(true); }, [parentActive]);
 
+  // v2.32.0 — di sidebar desktop, menu bergrup langsung membuka halaman
+  // pertamanya (Beranda → Ringkasan, Pesanan → Order unit & batch); halaman
+  // lain di menu itu tampil sebagai tab. Di laci menu ponsel klik tetap hanya
+  // membuka daftar anak, karena memilih halaman menutup laci.
   const handleClick = () => {
     if (item.children?.length) {
+      if (openFirstChild && !parentActive) {
+        setOpen(true);
+        onSelect(item.children[0].id);
+        return;
+      }
       setOpen(o => !o);
     } else {
       onSelect(item.id);
@@ -944,6 +955,63 @@ const B2BNavButton: React.FC<{
         )}
       </AnimatePresence>
     </div>
+  );
+};
+
+/* ──────────────────────────────────────────────────────────────────────────
+   v2.32.0 — Tab halaman untuk menu yang memuat beberapa halaman (Beranda,
+   Pesanan, Armada, Akun perusahaan, Buat pesanan). Setiap tab adalah halaman
+   dengan alamat sendiri, jadi ini navigasi (aria-current), bukan tablist.
+────────────────────────────────────────────────────────────────────────── */
+export interface B2BSectionTab { id: string; label: string; badge?: number }
+
+export const B2BSectionTabs: React.FC<{
+  tabs: B2BSectionTab[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  ariaLabel: string;
+  className?: string;
+}> = ({ tabs, activeId, onSelect, ariaLabel, className = '' }) => {
+  const reduce = useReducedMotion();
+  if (tabs.length < 2) return null;
+  return (
+    <nav aria-label={ariaLabel} className={`max-w-7xl mx-auto ${className}`}>
+      <div className="flex gap-1 overflow-x-auto no-scrollbar rounded-2xl p-1 border b2b-alpha-divider bg-white/60 dark:bg-white/5 w-fit max-w-full">
+        {tabs.map(tab => {
+          const active = tab.id === activeId;
+          const badge = typeof tab.badge === 'number' && tab.badge > 0 ? tab.badge : 0;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              data-section-tab={tab.id}
+              onClick={() => { if (!active) onSelect(tab.id); }}
+              aria-current={active ? 'page' : undefined}
+              className={`relative shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/50 ${
+                active
+                  ? 'font-bold text-emerald-900 dark:text-emerald-100'
+                  : 'font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="b2b-section-tab-pill"
+                  className="absolute inset-0 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-700/15"
+                  transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
+                  aria-hidden
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+              {badge > 0 && (
+                <span className="relative z-10 text-2xs leading-none font-black px-1.5 py-0.5 rounded-full bg-emerald-700 text-white min-w-[18px] text-center">
+                  {badge > 99 ? '99+' : badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 };
 
@@ -1227,6 +1295,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
                 item={item}
                 activeId={activeId}
                 onSelect={(id) => { onSelect(id); setDrawerOpen(false); }}
+                openFirstChild={isDesktop}
               />
             </React.Fragment>
           );

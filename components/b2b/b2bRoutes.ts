@@ -38,3 +38,31 @@ export function b2bSectionFromPath(pathname: string): B2BSection | null {
   const rest = p.slice(B2B_BASE.length + 1);
   return KNOWN.has(rest) ? (rest as B2BSection) : null;
 }
+
+// v2.32.0 — Menu portal diringkas dari 11 menjadi 7 (permintaan Roland,
+// audit B2B). Setiap menu memuat satu atau beberapa section; section yang
+// berbagi menu tampil sebagai tab di atas halaman. Alamat tiap section tidak
+// berubah, jadi tautan lama (/b2bapps/analytics, /b2bapps/audit, …) tetap
+// terbuka di menu barunya. Section pertama adalah tujuan saat menu diklik.
+export const B2B_MENU = [
+  { id: 'menu-home',    sections: ['dashboard', 'analytics'] },
+  { id: 'menu-create',  sections: ['new-unit', 'new-quote', 'new-bulk', 'new-single'] },
+  { id: 'menu-orders',  sections: ['batches', 'submissions', 'quotes'] },
+  { id: 'payments',     sections: ['payments'] },
+  { id: 'documents',    sections: ['documents'] },
+  { id: 'menu-fleet',   sections: ['fleet', 'workshops'] },
+  { id: 'menu-account', sections: ['profile', 'audit', 'faq'] },
+] as const satisfies ReadonlyArray<{ id: string; sections: readonly B2BSection[] }>;
+
+export type B2BMenuId = typeof B2B_MENU[number]['id'];
+
+/** Menu yang memuat section ini; null bila section tidak dikenal. */
+export function b2bMenuForSection(section: string): (typeof B2B_MENU)[number] | null {
+  return B2B_MENU.find(m => (m.sections as readonly string[]).includes(section)) ?? null;
+}
+
+/** Section lain yang tampil sebagai tab bersama section ini (termasuk dirinya). */
+export function b2bSiblingSections(section: string): readonly B2BSection[] {
+  const menu = b2bMenuForSection(section);
+  return menu ? menu.sections : [];
+}
