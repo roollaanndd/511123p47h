@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.38.2 - 2026-12-16
+
+### Website marketing: wording yang menyesatkan diperbaiki
+
+- **Posisi SurePath**: situs kini menyebut SurePath sebagai platform teknologi untuk membeli asuransi, bukan perusahaan asuransi dan bukan pialang. Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK. Kalimat seperti "Mitra Berlisensi" dan "OJK-registered and fully compliant" diganti.
+- **Schema SEO**: node `InsuranceAgency` dan `FinancialService` dihapus dari JSON-LD; tersisa `Organization` (dengan deskripsi bukan perusahaan asuransi/pialang) dan `WebSite`.
+- **Angka yang belum bisa dibuktikan dihapus**: 500+ bengkel, 3.000+ rumah sakit cashless, 18+/10+ insurer, 12.000+ mitra, komisi hingga 15%/25%, klaim 24 jam/4 jam, dan sejenisnya.
+- **Produk belum punya mitra jadi "Segera Hadir"**: Perjalanan, Kecelakaan Diri, Barang & Gadget, dan Kesehatan di halaman produk menampilkan Segera Hadir, tombol Daftar Minat dan catatan bahwa produk belum dapat dibeli. Harga mulai dan janji fitur (USD 100rb, pengganti gadget, cashless, dll.) dihapus. Asuransi kendaraan tetap bisa dibeli.
+- **Janji layanan disesuaikan**: "polis < 60 menit", "tanpa survey ulang", WELCOME10, Xendit/PCI-DSS dan pelatihan AAJI/AAUI dihapus. Teks Pathy dan penilaian foto survei mengikuti cara kerja sebenarnya.
+- `llms.txt`, meta/OG, noscript dan FAQ beranda ikut diperbarui. Tes e2e judul halaman disesuaikan.
+- Belum diubah, perlu pendapat legal: istilah "berlisensi"/"perantara" dan BMAI di Syarat & Ketentuan.
+- Tidak ada perubahan harga, pembayaran, data atau backend.
+
 ## v2.38.1 - 2026-12-16
 
 ### Produk non-kendaraan "Segera hadir" secara bawaan, Asuransi Jiwa tanpa data karangan
