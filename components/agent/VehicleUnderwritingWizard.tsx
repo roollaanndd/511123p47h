@@ -46,6 +46,7 @@ import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../s
 import { applyInsurerFees } from '../../services/insurerFees';
 import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
 import { premiumBase } from '../../supabase/functions/_shared/agentEarnings';
+import { AGENT_APPLICATION_FEE } from '../../services/agentFees';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,8 @@ interface Props {
     /** v2.35.0 — asuransi yang dipilih di Penawaran (dipilih ulang otomatis). */
     insurerId?: string;
     insurerProductId?: string;
+    /** Foto STNK dari Hitung cepat, ikut diarsipkan ke order tanpa memindai ulang. */
+    stnkFile?: File | null;
   };
   onBack: () => void;
   onOrderCreated?: (orderNumber: string) => void;
@@ -178,8 +181,8 @@ for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
 // Tanggal hari ini menurut WIB (bukan UTC), sama dengan server.
 const todayISO = jakartaTodayISO();
-/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
-const AGENT_APPLICATION_FEE = 6000;
+/** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri.
+ *  Nilainya di services/agentFees.ts supaya Hitung cepat memakai angka yang sama. */
 
 
 function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
@@ -317,7 +320,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [policyStart, setPolicyStart] = useState<string>(todayISO);
   const [declarations, setDeclarations] = useState<DeclarationState>(EMPTY_DECLARATIONS);
   // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
-  const [stnkFile, setStnkFile] = useState<File | null>(null);
+  const [stnkFile, setStnkFile] = useState<File | null>(initialQuote?.stnkFile ?? null);
   const [bstkFile, setBstkFile] = useState<File | null>(null);
 
   // ── Step 1: Vehicle Details ──
