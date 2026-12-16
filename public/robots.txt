@@ -18,6 +18,7 @@ Disallow: /select-app
 # Private, single-use / tokenized pages
 Disallow: /review/
 Disallow: /q/
+Disallow: /polis/
 Disallow: /payment
 Disallow: /api/
 Disallow: /.supabase/
@@ -52,6 +53,7 @@ Disallow: /admin
 Disallow: /select-app
 Disallow: /review/
 Disallow: /q/
+Disallow: /polis/
 Disallow: /payment
 Disallow: /api/
 Disallow: /.supabase/

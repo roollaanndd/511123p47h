@@ -1,0 +1,38 @@
+// policyLinkServer.ts — sisi Deno dari tautan e-polis (v2.35.0).
+// Logika token murni ada di policyLink.ts (teruji di vitest); berkas ini hanya
+// mengambil secret dan alamat aplikasi dari lingkungan edge function.
+
+import {
+  signPolicyLinkToken,
+  verifyPolicyLinkToken,
+  policyLinkUrl,
+  resolveAppUrl,
+  type PolicyLinkVerdict,
+} from './policyLink.ts';
+
+function linkSecret(): string {
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+}
+
+/** APP_URL dari env, lalu vault (get_app_secret), lalu bawaan https://myinsurepath.com. */
+// deno-lint-ignore no-explicit-any
+export async function getAppUrl(db: any): Promise<string> {
+  const fromEnv = Deno.env.get('APP_URL');
+  if (fromEnv) return resolveAppUrl(fromEnv);
+  try {
+    const { data } = await db.rpc('get_app_secret', { secret_name: 'APP_URL' });
+    return resolveAppUrl(typeof data === 'string' ? data : null);
+  } catch {
+    return resolveAppUrl(null);
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+export async function issuePolicyLink(db: any, orderId: string): Promise<{ url: string; expires_at: string }> {
+  const { token, expiresAt } = await signPolicyLinkToken(linkSecret(), orderId);
+  return { url: policyLinkUrl(await getAppUrl(db), token), expires_at: expiresAt };
+}
+
+export function checkPolicyLink(token: string): Promise<PolicyLinkVerdict> {
+  return verifyPolicyLinkToken(linkSecret(), token);
+}

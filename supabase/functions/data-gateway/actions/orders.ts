@@ -9,6 +9,8 @@ import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
+import { issuePolicyLink, checkPolicyLink } from '../../_shared/policyLinkServer.ts';
+import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -43,6 +45,18 @@ export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
   // menyusun term tambahan atau mengosongkan value eq.
   return SAFE_OR_VALUE_RE.test(s) ? sanitizeFilterValue(s, maxLen) : '';
 };
+
+// v2.35.0: helper untuk aksi e-polis & linimasa.
+const UUID_PARAM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PUBLIC_POLICY_URL_TTL_SEC = 600;
+function isOrderOwnerOrAdmin(
+  caller: GatewayContext['caller'],
+  order: { agent_id?: unknown; client_id?: unknown },
+): boolean {
+  if (caller.isAdmin) return true;
+  return caller.ownerIds.includes(String(order.agent_id))
+    || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
+}
 
 export async function handleOrdersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -959,6 +973,146 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .limit(clampLimit(params.limit, 100, 200));
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
+      }
+
+    // ── v2.35.0: tautan khusus e-polis ──────────────────────────────────────
+    // Agen pemilik order (atau admin) membuat tautan 30 hari yang hanya membuka
+    // e-polis order ini. Hanya untuk order ISSUED yang dokumennya ada.
+    case 'create_policy_share_link': {
+        if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        const orderId = String(params.order_id ?? '');
+        if (!UUID_PARAM_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, agent_id, client_id, status, policy_document_url, deleted_at')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || !isOrderOwnerOrAdmin(caller, order)) {
+          return json({ error: 'Order tidak ditemukan' }, 404);
+        }
+        if (order.status !== 'ISSUED') return json({ error: 'E-polis belum terbit untuk order ini.' }, 409);
+        if (!policyObjectPath(order.policy_document_url, String(order.order_number))) {
+          return json({ error: 'Dokumen e-polis belum tersedia.' }, 409);
+        }
+        try {
+          const link = await issuePolicyLink(db, String(order.id));
+          return json({ data: link });
+        } catch (e) {
+          console.error('[create_policy_share_link]', e instanceof Error ? e.message : String(e));
+          return json({ error: 'Tautan e-polis gagal dibuat. Coba lagi.' }, 500);
+        }
+      }
+
+    // Publik (tanpa login): buka e-polis dari tautan. Token salah, kedaluwarsa,
+    // atau order tidak lagi ISSUED semuanya dijawab sama, tanpa data apa pun.
+    case 'get_public_policy': {
+        const INVALID = { error: 'Tautan e-polis tidak valid atau sudah kedaluwarsa.' };
+        const verdict = await checkPolicyLink(String(params.token ?? '')).catch(() => null);
+        if (!verdict || !verdict.ok) {
+          return json({ ...INVALID, code: verdict && !verdict.ok && verdict.reason === 'EXPIRED' ? 'EXPIRED' : 'INVALID' }, verdict && !verdict.ok && verdict.reason === 'EXPIRED' ? 410 : 404);
+        }
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, status, deleted_at, product_name, insurer_id, insurer_name, client_name, vehicle_details, start_date, end_date, issued_at, policy_number, policy_document_url')
+          .eq('id', verdict.orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || order.status !== 'ISSUED') return json({ ...INVALID, code: 'INVALID' }, 404);
+        const objectPath = policyObjectPath(order.policy_document_url, String(order.order_number));
+        let documentUrl: string | null = null;
+        if (objectPath) {
+          const { data: signed } = await db.storage.from('policy-documents').createSignedUrl(objectPath, PUBLIC_POLICY_URL_TTL_SEC);
+          documentUrl = signed?.signedUrl ?? null;
+        }
+        let insurerName: string | null = order.insurer_name ?? null;
+        if (!insurerName && order.insurer_id) {
+          const { data: ins } = await db.from('sp_insurers').select('name').eq('id', order.insurer_id).maybeSingle();
+          insurerName = ins?.name ?? null;
+        }
+        // deno-lint-ignore no-explicit-any
+        const vd: any = order.vehicle_details && typeof order.vehicle_details === 'object' ? order.vehicle_details : {};
+        const insuredName = (typeof vd.insured?.name === 'string' && vd.insured.name.trim()) ? vd.insured.name : order.client_name;
+        const plate = typeof vd.plate === 'string' && vd.plate.trim()
+          ? vd.plate.trim()
+          : [vd.plateCode, vd.plateNum, vd.plateSuffix].filter((x) => typeof x === 'string' && x.trim()).join(' ');
+        return json({
+          data: {
+            order_number: order.order_number,
+            policy_number: order.policy_number ?? null,
+            product_name: order.product_name ?? null,
+            insurer_name: insurerName,
+            insured_name: maskName(insuredName),
+            vehicle: {
+              plate: plate || null,
+              make: typeof vd.make === 'string' ? vd.make : null,
+              model: typeof vd.model === 'string' ? vd.model : null,
+              year: vd.year != null ? String(vd.year).slice(0, 4) : null,
+            },
+            start_date: order.start_date ?? null,
+            end_date: order.end_date ?? null,
+            issued_at: order.issued_at ?? null,
+            link_expires_at: verdict.expiresAt,
+            document_url: documentUrl,
+            document_url_expires_in: documentUrl ? PUBLIC_POLICY_URL_TTL_SEC : null,
+          },
+        });
+      }
+
+    // ── v2.35.0: linimasa status order (agen pemilik / admin) ──────────────
+    // Fakta mentah; label & langkah disusun di services/orderTimeline.ts.
+    // actor_email dari audit log TIDAK pernah dikirim.
+    case 'get_order_timeline': {
+        if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        const orderId = String(params.order_id ?? '');
+        if (!UUID_PARAM_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
+        const { data: order, error } = await db
+          .from('sp_policy_orders')
+          .select('id, order_number, agent_id, client_id, status, created_at, reviewed_at, insurer_decision, insurer_decision_at, payment_status, paid_at, issued_at, policy_number, cancel_reason, deleted_at')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (!order || order.deleted_at || !isOrderOwnerOrAdmin(caller, order)) {
+          return json({ error: 'Order tidak ditemukan' }, 404);
+        }
+        const [{ data: pays }, { data: audits }] = await Promise.all([
+          db.from('sp_payments')
+            .select('status, paid_at, created_at')
+            .eq('order_id', orderId)
+            .is('deleted_at', null)
+            .order('created_at', { ascending: false })
+            .limit(10),
+          db.from('sp_audit_log')
+            .select('created_at, from_status:old_data->>status, to_status:new_data->>status')
+            .eq('table_name', 'sp_policy_orders')
+            .eq('row_id', orderId)
+            .order('created_at', { ascending: true })
+            .limit(100),
+        ]);
+        // deno-lint-ignore no-explicit-any
+        const paidRow = (pays ?? []).find((p: any) => p.paid_at || String(p.status ?? '').toUpperCase() === 'PAID');
+        const events = (audits ?? [])
+          // deno-lint-ignore no-explicit-any
+          .filter((a: any) => a.to_status && a.to_status !== a.from_status)
+          // deno-lint-ignore no-explicit-any
+          .map((a: any) => ({ at: a.created_at, from: a.from_status ?? null, to: a.to_status }));
+        return json({
+          data: {
+            order_id: order.id,
+            order_number: order.order_number,
+            status: order.status,
+            created_at: order.created_at,
+            reviewed_at: order.reviewed_at ?? null,
+            insurer_decision: order.insurer_decision ?? null,
+            insurer_decision_at: order.insurer_decision_at ?? null,
+            payment_status: order.payment_status ?? null,
+            paid_at: paidRow?.paid_at ?? order.paid_at ?? null,
+            issued_at: order.issued_at ?? null,
+            policy_number: order.policy_number ?? null,
+            cancel_reason: order.cancel_reason ?? null,
+            events,
+          },
+        });
       }
 
     default:
