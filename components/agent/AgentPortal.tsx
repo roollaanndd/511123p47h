@@ -35,7 +35,13 @@ import {
   type AgentStats,
 } from '../../services/supabaseService';
 import AgentAgreementGate from './AgentAgreementGate';
-import { AgentVerificationBanner, AgentLockedFeature } from './AgentVerificationPending';
+import { AgentOnboardingChecklistCard, AgentLockedFeature } from './AgentVerificationPending';
+import AgentActivated from './AgentActivated';
+import {
+  buildOnboardingChecklist, markActivationSeen, notePendingSeen, shouldShowActivation,
+  type KeyValueStore,
+} from '../../services/agentOnboardingChecklist';
+import type { AccountTrustProfile } from '../../services/users';
 import AgentHome from './AgentHome';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
@@ -92,6 +98,11 @@ const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile']);
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
 // (agent_request_withdrawal). Lihat AgentVerificationPending.tsx untuk sebabnya.
+/** localStorage yang aman dipanggil: null kalau diblokir (mode privat, WebView). */
+function agentStore(): KeyValueStore | null {
+  try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
+}
+
 const LOCKED_WHILE_PENDING: Record<string, string> = {
   quotes: 'Buat',
   commission: 'Dompet',
@@ -173,6 +184,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // menebak "belum terverifikasi" saat jaringan gagal hanya akan mengunci mitra
   // sah dari fitur yang sebenarnya boleh mereka pakai.
   const [pendingVerification, setPendingVerification] = useState(false);
+  // v2.38.0 — profil untuk daftar langkah mitra baru dan layar "akun aktif".
+  const [trustProfile, setTrustProfile] = useState<AccountTrustProfile | null>(null);
+  const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
   const [darkMode, setDarkMode] = useDarkMode();
@@ -248,13 +262,28 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   // Tier kepercayaan datang dari server (`get_my_profile` → `trust_tier`), jadi
   // aturan tier — termasuk masa tenggang akun lama — hidup di satu tempat saja.
+  // Selama menunggu verifikasi, dibaca ulang saat pindah layar supaya daftar
+  // langkah ikut berubah setelah mitra mengunggah KTP di Profil.
   useEffect(() => {
     let cancelled = false;
     getMyAccountTrust()
-      .then(trust => { if (!cancelled && trust) setPendingVerification(trust.tier < 2); })
+      .then(trust => {
+        if (cancelled || !trust) return;
+        setPendingVerification(trust.tier < 2);
+        setTrustProfile(trust.profile ?? null);
+        const store = agentStore();
+        if (trust.tier < 2) notePendingSeen(store, agent?.id);
+        else if (shouldShowActivation(store, agent?.id, trust.tier)) setShowActivated(true);
+      })
       .catch(() => {}); // fail-open, lihat catatan pada state di atas
     return () => { cancelled = true; };
-  }, [agent?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent?.id, pendingVerification ? activeTab : null]);
+
+  const closeActivated = () => {
+    markActivationSeen(agentStore(), agent?.id);
+    setShowActivated(false);
+  };
 
   const loadData = async () => {
     if (!agent?.id) return;
@@ -754,8 +783,17 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           }}
         />
       )}
+      {/* v2.38.0 — sekali, saat mitra yang tadinya menunggu sudah diverifikasi. */}
+      <AgentActivated
+        lang={lang}
+        open={showActivated && agreementOk === true && !showOnboarding}
+        agentCode={trustProfile?.agent_code ?? agent?.agent_code}
+        referralCode={trustProfile?.referral_code}
+        onClose={closeActivated}
+        onStartQuote={() => handleTabChange('quotes')}
+      />
       {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
-      {agreementOk && !showOnboarding && <AgentInstallNudge userId={agent?.id} lang={lang} />}
+      {agreementOk && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
@@ -808,9 +846,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             )}
             {pendingVerification && (
               <div className="pt-3">
-                <AgentVerificationBanner
+                <AgentOnboardingChecklistCard
                   lang={lang}
-                  onOpenProfile={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
+                  checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
+                  onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
                 />
               </div>
             )}
