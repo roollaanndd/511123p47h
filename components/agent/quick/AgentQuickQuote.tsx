@@ -242,7 +242,12 @@ const AgentQuickQuote: React.FC<Props> = ({
     setScanError('');
     setOcr(null);
     setStnkFile(file);
-    setStnkPreview(URL.createObjectURL(file));
+    // Pratinjau dibuat dari salinan byte dengan tipe tetap, bukan dari objek
+    // berkas input, supaya src gambar tidak pernah berasal dari teks DOM.
+    const previewMime = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    void file.arrayBuffer()
+      .then((buf) => setStnkPreview(URL.createObjectURL(new Blob([buf], { type: previewMime }))))
+      .catch(() => setStnkPreview(null));
     setScanning(true);
     const reader = new FileReader();
     reader.onload = async () => {
@@ -585,7 +590,7 @@ const StartView: React.FC<{
         <h2 className="aqq-hero__title">Foto STNK, harga langsung muncul</h2>
         <p className="aqq-hero__body">Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan.</p>
         <div className="aqq-scan mt-4" aria-live="polite">
-          {preview && preview.startsWith('blob:') && <img src={preview} alt="Foto STNK yang dipindai" />}
+          {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
           <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
           {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
           {scanning ? (
@@ -716,7 +721,7 @@ const VehicleView: React.FC<{
       {match.source === 'STNK' && ocr && (
         <section className="aqq-card" aria-label="Hasil pindai STNK">
           <div className="flex items-start gap-3">
-            {preview && preview.startsWith('blob:')
+            {preview
               ? <img src={preview} alt="" className="h-[52px] w-[80px] shrink-0 rounded-[10px] object-cover" />
               : <span className="aqq-insurer__logo"><AgIcon name="document" size={20} /></span>}
             <div className="min-w-0 flex-1">
