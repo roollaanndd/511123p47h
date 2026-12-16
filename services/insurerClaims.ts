@@ -55,7 +55,7 @@ async function callToken<T>(action: string, params: Record<string, unknown>): Pr
     if (!res.ok || body?.error) throw new Error(String(body?.error ?? `Gagal (${res.status})`));
     return body.data as T;
   } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('Koneksi lambat. Coba lagi.');
+    if (e?.name === 'AbortError') throw new Error('Koneksi lambat. Coba lagi.', { cause: e });
     throw e;
   } finally {
     clearTimeout(timer);
