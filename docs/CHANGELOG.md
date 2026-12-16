@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.39.1 - 2026-12-16
+## v2.40.1 - 2026-12-16
 
 ### Website marketing: wording yang menyesatkan diperbaiki
 
@@ -12,6 +12,16 @@
 - `llms.txt`, meta/OG, noscript dan FAQ beranda ikut diperbarui. Tes e2e judul halaman disesuaikan.
 - Belum diubah, perlu pendapat legal: istilah "berlisensi"/"perantara" dan BMAI di Syarat & Ketentuan.
 - Tidak ada perubahan harga, pembayaran, data atau backend.
+
+## v2.40.0 - 2026-12-16
+
+### Produk "Segera hadir" baru dan kriteria siap jual di admin
+- Tujuh produk baru tampil sebagai "Segera hadir" di Apps Mitra (Beli Polis Langsung) dan di halaman produk aplikasi nasabah: Asuransi Rumah, Toko & Usaha, Properti Komersial, Kargo, Hewan Peliharaan, Kesehatan, dan Proteksi Siber. Kartunya hanya informasi: tidak bisa diklik, tanpa harga, tanpa tanggal rilis.
+- Admin › Konsol Operasi › Siaran & Kendali › Status Produk non-kendaraan kini punya enam kriteria siap jual per produk: kerja sama dengan perusahaan asuransi, laporan/persetujuan OJK, tarif-komisi-underwriting tertulis, polis standar/RIPLAY/syarat ketentuan, alur klaim, dan uji alur beli sampai pembayaran. Progres tampil per produk.
+- "Dijual" baru bisa dipilih bila produk punya alur beli dan keenam kriteria dicentang. Aturan yang sama dijaga saat menyimpan dan saat aplikasi membaca, jadi baris konfigurasi yang diubah manual tidak bisa membuka produk yang belum siap. Mencabut satu centang mengembalikan produk ke "Segera hadir".
+- Produk dikelompokkan "Sudah ada alur beli" (Perjalanan, Kecelakaan Diri, Gadget, Jiwa) dan "Belum ada alur beli" (tujuh produk baru). Ada peringatan bahwa isi kolom ini terbaca publik, jadi nama mitra yang belum diumumkan dan tarif tidak boleh ditulis di sana.
+- Aplikasi nasabah berhenti mempromosikan asuransi perjalanan selama produk itu "Segera hadir": kartu "Pilihan Untukmu", saran Pathy, dan saran "Tambah proteksi bagasi" disembunyikan, dan subjudul "Beli Proteksi" hanya menyebut produk yang dijual.
+- Tanpa migrasi database dan tanpa perubahan harga, komisi, atau pembayaran.
 
 ## v2.39.0 - 2026-12-16
 
