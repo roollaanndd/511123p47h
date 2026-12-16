@@ -12,6 +12,47 @@
  *  - Kartu kepala layar (.ag-herocard) memakai nada layar + ilustrasi besar.
  */
 
+/* ── 0. Token Arah A "Hijau Hutan Premium" (v2.33.0) ─────────────────────
+ * Satu sumber warna, huruf, jarak, sudut dan bayangan untuk Apps Mitra.
+ * Aturan pakai: docs/design/AGENT_APP_STANDARD.md §0. Kontras teks dicek
+ * WCAG AA: gold-700 hanya untuk teks di atas kartu putih (4.73:1), gold-500
+ * hanya untuk isian dengan teks ink-900 di atasnya, ink-400 5.45:1 di putih.
+ */
+.ag-app {
+  --ag-brand-900: #0E3B22;
+  --ag-brand-700: #187038;
+  --ag-brand-500: #3E9A5C;
+  --ag-brand-100: #E4F1E8;
+  --ag-leaf: #7DB843;
+  --ag-gold-700: #9A6A12;
+  --ag-gold-500: #E0A23A;
+  --ag-gold-100: #FCF1DC;
+  --ag-ink-900: #15201A;
+  --ag-ink-600: #4B5A52;
+  --ag-ink-400: #5E6D65;
+  --ag-line: #E5EAE6;
+  --ag-canvas: #F7F8F6;
+  --ag-danger: #C93C3C;
+
+  /* Huruf: Inter 500/700, angka tabular. Ukuran/tinggi baris. */
+  --ag-fs-display: 1.75rem;  --ag-lh-display: 2.125rem;   /* 28/34 */
+  --ag-fs-title: 1.25rem;    --ag-lh-title: 1.625rem;     /* 20/26 */
+  --ag-fs-body-lg: 1rem;     --ag-lh-body-lg: 1.375rem;   /* 16/22 */
+  --ag-fs-body: 0.875rem;    --ag-lh-body: 1.25rem;       /* 14/20 */
+  --ag-fs-caption: 0.75rem;  --ag-lh-caption: 1rem;       /* 12/16 */
+  --ag-fw-regular: 500;
+  --ag-fw-bold: 700;
+
+  /* Jarak kelipatan 4, sudut 12/16/24, dua tingkat bayangan. */
+  --ag-space-1: 4px; --ag-space-2: 8px; --ag-space-3: 12px; --ag-space-4: 16px;
+  --ag-space-5: 20px; --ag-space-6: 24px; --ag-space-8: 32px;
+  --ag-radius-button: 12px;
+  --ag-radius-card: 16px;
+  --ag-radius-sheet: 24px;
+  --ag-shadow-1: 0 1px 2px rgba(14, 59, 34, 0.06), 0 2px 8px rgba(14, 59, 34, 0.05);
+  --ag-shadow-2: 0 12px 32px -14px rgba(14, 59, 34, 0.22), 0 2px 8px rgba(14, 59, 34, 0.06);
+}
+
 /* ── 1. Nada ─────────────────────────────────────────────────────────────── */
 .ag-app {
   --agt-forest: #187038; --agt-forest-ink: #187038; --agt-forest-tint: #E6F2EA; --agt-forest-acc: #8DC63F;
@@ -20,7 +61,7 @@
   --agt-clay: #E2704A;   --agt-clay-ink: #A8462A;   --agt-clay-tint: #FDEBE4;   --agt-clay-acc: #E2704A;
   --agt-jade: #149080;   --agt-jade-ink: #0B6B5F;   --agt-jade-tint: #E0F3EF;   --agt-jade-acc: #22B39F;
   --agt-plum: #7A4EA3;   --agt-plum-ink: #6A3F93;   --agt-plum-tint: #F2EAF8;   --agt-plum-acc: #B48AD8;
-  --agt-band-forest: linear-gradient(155deg, #16181A 0%, #202327 55%, #2B2F34 100%);
+  --agt-band-forest: linear-gradient(155deg, var(--ag-brand-900) 0%, #124A2B 55%, #1A5C36 100%);
 }
 .dark .ag-app {
   /* §16.4 Dark mode: neutral dark graphite (never pure black, zero green wash),
@@ -49,16 +90,22 @@
 .ag-app [data-tone="jade"]   { --tone: var(--agt-jade);   --tone-ink: var(--agt-jade-ink);   --tone-tint: var(--agt-jade-tint);   --tone-acc: var(--agt-jade-acc); }
 .ag-app [data-tone="plum"]   { --tone: var(--agt-plum);   --tone-ink: var(--agt-plum-ink);   --tone-tint: var(--agt-plum-tint);   --tone-acc: var(--agt-plum-acc); }
 
-/* ── 2. Kanvas fintech netral (alabaster/porcelain, tanpa tint hijau) ────── */
+/* ── 2. Kanvas terang Arah A: putih susu, teks tinta hijau tua ───────────── */
 html:not(.dark) .ag-app {
-  --spc-canvas: #F6F6F4;
+  --spc-canvas: var(--ag-canvas);
   --spc-glass: rgba(255, 255, 255, 0.94);
   --spc-glass-strong: #FFFFFF;
-  --spc-glass-edge: rgba(22, 24, 26, 0.07);
-  --spc-surface-2: #F0F0ED;
+  --spc-glass-edge: rgba(21, 32, 26, 0.07);
+  --spc-surface-2: #EFF2EF;
+  --spc-border: var(--ag-line);
+  --spc-text: var(--ag-ink-900);
+  --spc-text-2: var(--ag-ink-600);
+  --spc-text-3: var(--ag-ink-400);
+  --spc-primary: var(--ag-brand-700);
+  --spc-accent: var(--ag-brand-700);
 }
 
-/* ── 3. Pita kepala per layar (premium fintech neutral stone/obsidian) ───── */
+/* ── 3. Pita kepala per layar: hutan di Beranda, hijau muda di layar lain ── */
 .ag-app > .ag-stage-backdrop {
   display: block !important;
   position: absolute;
@@ -68,8 +115,8 @@ html:not(.dark) .ag-app {
   border-radius: 0 0 32px 32px;
   overflow: hidden;
   pointer-events: none;
-  --tone-tint: #ECECE8;
-  background: linear-gradient(180deg, #ECECE8 0%, #F2F2EF 55%, rgba(246, 246, 244, 0) 100%);
+  --tone-tint: var(--ag-brand-100);
+  background: linear-gradient(180deg, var(--ag-brand-100) 0%, #EEF4EF 55%, rgba(247, 248, 246, 0) 100%);
 }
 .dark .ag-app > .ag-stage-backdrop:not([data-screen="home"]) {
   background: linear-gradient(180deg, #1A1C1F 0%, #15171A 55%, rgba(18, 19, 21, 0) 100%);
@@ -78,15 +125,15 @@ html:not(.dark) .ag-app {
   height: calc(env(safe-area-inset-top, 0px) + 15.75rem);
   border-radius: 0 0 32px 32px;
   background:
-    radial-gradient(60% 70% at 100% 0%, rgba(214, 184, 130, 0.16), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, rgba(224, 162, 58, 0.18), transparent 70%),
     var(--agt-band-forest);
-  box-shadow: 0 16px 36px -18px rgba(15, 18, 22, 0.20);
+  box-shadow: 0 16px 36px -18px rgba(14, 59, 34, 0.32);
 }
 .ag-app > .ag-stage-backdrop:not([data-screen="home"])::after {
   content: none;
 }
 
-/* Bar atas di atas pita obsidian Beranda: teks dan tombol terang. */
+/* Bar atas di atas pita hutan Beranda: teks dan tombol terang. */
 .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.78) !important; }
 .ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: #fff !important; }
 .ag-topbar[data-hero-stage="true"] .ag-iconbtn {
@@ -95,15 +142,15 @@ html:not(.dark) .ag-app {
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: none;
 }
-.ag-topbar[data-hero-stage="true"] .ag-avatar { color: #16181A; background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
-.ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: #16181A; }
-.ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #16181A; }
+.ag-topbar[data-hero-stage="true"] .ag-avatar { color: var(--ag-brand-900); background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
+.ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: var(--ag-brand-900); }
+.ag-topbar[data-hero-stage="true"] .ag-badge { border-color: var(--ag-brand-900); }
 .ag-topbar[data-hero-stage="true"] .ag-menu__item {
   color: rgba(255, 255, 255, 0.90);
   background: rgba(255, 255, 255, 0.10);
   border-color: rgba(255, 255, 255, 0.16);
 }
-.ag-topbar[data-hero-stage="true"] .ag-menu__item[aria-current="page"] { color: #16181A; background: transparent; border-color: transparent; }
+.ag-topbar[data-hero-stage="true"] .ag-menu__item[aria-current="page"] { color: var(--ag-brand-900); background: transparent; border-color: transparent; }
 .ag-topbar[data-hero-stage="true"] .ag-menu__pill { background: #fff; }
 
 /* ── 4. Ubin ikon berwarna ───────────────────────────────────────────────── */
@@ -125,10 +172,10 @@ html:not(.dark) .ag-app {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--ag-radius-sheet);
   background: #FFFFFF;
-  border: 1px solid rgba(22, 24, 26, 0.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.92) inset, 0 16px 36px -16px rgba(15, 18, 22, 0.14), 0 2px 10px rgba(15, 18, 22, 0.04);
+  border: 1px solid rgba(21, 32, 26, 0.06);
+  box-shadow: var(--ag-shadow-2);
 }
 .dark .ag-app .ag-hero {
   background: linear-gradient(150deg, #1E2024 0%, #17191C 100%);
@@ -195,7 +242,7 @@ html:not(.dark) .ag-app {
 .dark .ag-herocard[data-tone="clay"] { --hc-bg: linear-gradient(140deg, #3D1A0C 0%, #6A2E18 100%); --hc-text: #FFE9DF; --hc-sub: rgba(255,233,223,.75); }
 
 /* Tombol di dalam kartu kepala gelap */
-.ag-herocard[data-ink="light"] .ag-btn--primary { color: #16181A; background: #fff; }
+.ag-herocard[data-ink="light"] .ag-btn--primary { color: var(--ag-brand-900); background: #fff; }
 .ag-herocard[data-ink="light"] .ag-btn--glass { color: #fff; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
 .ag-herocard[data-ink="dark"] .ag-btn--glass { background: rgba(255, 255, 255, 0.7); border-color: rgba(0, 0, 0, 0.08); }
 
@@ -226,10 +273,10 @@ html:not(.dark) .ag-app {
   .ag-app > .ag-stage-backdrop::after { display: none; }
 }
 
-/* ── Profil: pita obsidian yang sama dengan Beranda ──────────────────────── */
+/* ── Profil: pita hutan yang sama dengan Beranda ─────────────────────────── */
 .ag-profile-band {
   background:
-    radial-gradient(60% 70% at 100% 0%, rgba(214, 184, 130, 0.16), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, rgba(224, 162, 58, 0.18), transparent 70%),
     var(--agt-band-forest);
 }
 .ag-profile-band[data-dark="true"] {

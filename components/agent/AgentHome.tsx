@@ -157,12 +157,26 @@ const AgentHome: React.FC<Props> = ({
 
   const RING = 2 * Math.PI * 22;
   const monthCommission = stats.totalCommissionMonth ?? 0;
+  const pendingCommission = stats.pendingCommission ?? 0;
 
   return (
     <div className="space-y-6 pb-6 pt-1">
       {/* ── Kartu angka: saldo dompet + komisi bulan ini ─────────────────── */}
       <div className="ag-rise px-4">
         <div className="ag-hero p-5">
+          {/* Foto hero tinggal DI DALAM kartu (.ag-hero: relative + isolation +
+              overflow hidden). Dulu ada di pembungkus tanpa posisi, sehingga
+              menempel ke layar penuh di belakang konten. */}
+          <img
+            src="/art/heroes/agent-hero.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 -z-10 h-full w-full object-cover object-right opacity-90 dark:opacity-35"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/20 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
+          />
           <span aria-hidden="true" className="ag-hero__deco" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -197,7 +211,7 @@ const AgentHome: React.FC<Props> = ({
               </button>
 
               <p className="mt-2 text-[0.8125rem] leading-snug" style={{ color: 'var(--spc-text-2)' }}>
-                {t('This month', 'Komisi bulan ini')}{' '}
+                {t('Commission this month', 'Komisi bulan ini')}{' '}
                 <button
                   type="button"
                   onClick={() => onNavigate('commission')}
@@ -230,16 +244,6 @@ const AgentHome: React.FC<Props> = ({
             </AgButton>
           </div>
         </div>
-        <img
-          src="/art/heroes/agent-hero.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-90 dark:opacity-35 -z-10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/20 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
-        />
       </div>
 
       {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
@@ -379,14 +383,16 @@ const AgentHome: React.FC<Props> = ({
       </div>
 
       {/* ── Kinerja bulan ini: dua ubin ──────────────────────────────────── */}
-      <AgSection title={t('This month', 'Kinerja bulan ini')} index={4}>
+      <AgSection title={t('Your performance', 'Kinerja Anda')} index={4}>
         <div className="grid grid-cols-2 gap-2.5 px-4">
+          {/* Angka nyata dari getAgentStats. Ubin perkiraan GWP (komisi × 8) dihapus:
+              itu tebakan, bukan data, dan bisa menyesatkan mitra. */}
           <AgGlass className="p-4">
-            <p className="ag-eyebrow">{t('Estimated GWP', 'Estimasi GWP')}</p>
-            <p className="ag-display mt-2 truncate text-2xl" style={{ color: 'var(--spc-text)' }} title={formatIDR(monthCommission * 8)}>
-              {formatIDRCompact(monthCommission * 8, lang)}
+            <p className="ag-eyebrow">{t('Pending commission', 'Komisi menunggu')}</p>
+            <p className="ag-display mt-2 truncate text-2xl" style={{ color: 'var(--spc-text)' }} title={hideBalance ? undefined : formatIDR(pendingCommission)}>
+              {hideBalance ? '••••' : formatIDRCompact(pendingCommission, lang)}
             </p>
-            <p className="ag-caption mt-1">{t('from this month’s commission', 'dari komisi bulan ini')}</p>
+            <p className="ag-caption mt-1">{t('not in your wallet yet', 'belum masuk dompet')}</p>
           </AgGlass>
           <AgGlass className="flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1">

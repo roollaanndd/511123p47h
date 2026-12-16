@@ -50,7 +50,10 @@ export const AuthEntryRoutes: React.FC<AppRouteProps> = ({
   const intendedRole: UserRole.AGENT | UserRole.CUSTOMER | undefined = pathname === '/agapps' ? UserRole.AGENT : pathname === '/custapp' ? UserRole.CUSTOMER : undefined;
   return (
     <>
-      <InstallPrompt lang={lang} />
+      {/* Apps Mitra asks to install only after login + agreement + tour
+          (AgentInstallNudge). A sheet over the sign-in form on the first
+          visit hid the very form the visitor came for. */}
+      <InstallPrompt lang={lang} offerInstall={pathname !== '/agapps'} />
       <Suspense fallback={<PortalLoader />}>
         <AuthGate
           onAuthSuccess={onAuthSuccess}

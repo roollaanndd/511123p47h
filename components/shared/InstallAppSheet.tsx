@@ -212,11 +212,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
           <div className="w-16 h-16 mx-auto rounded-[1.4rem] bg-white shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/20 flex items-center justify-center mb-3">
             <img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-11 h-12 object-contain" />
           </div>
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-ds-green mb-1">{appName}</p>
+          <p className="text-xs font-semibold text-ds-green mb-1">{appName}</p>
           <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-            {method === 'native' ? t('Pasang Aplikasinya', 'Install the App') : heading}
+            {method === 'native' ? t('Pasang aplikasinya', 'Install the app') : heading}
           </h3>
-          <p className="text-[0.6rem] text-slate-400 mt-1">v{APP_VERSION}</p>
+          <p className="text-2xs text-neutral-500 mt-1">v{APP_VERSION}</p>
         </div>
 
         {method === 'native' ? (
@@ -240,15 +240,15 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
               <button
                 onClick={handleInstall}
                 disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform disabled:opacity-60"
+                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform disabled:opacity-60"
                 style={{ background: 'linear-gradient(135deg, #2B8040, #187038)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
               >
                 <Download size={16} />
-                {busy ? t('Memasang…', 'Installing…') : t('Pasang Sekarang', 'Install Now')}
+                {busy ? t('Memasang…', 'Installing…') : t('Pasang sekarang', 'Install now')}
               </button>
               <button
                 onClick={onClose}
-                className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-500 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform"
+                className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-semibold text-sm text-neutral-600 dark:text-neutral-300 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform"
               >
                 {t('Nanti', 'Later')}
               </button>
@@ -343,16 +343,16 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
               {(method === 'ios-in-app' || method === 'unsupported') && (
                 <button
                   onClick={copyLink}
-                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform"
                   style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}
                 >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
-                  {copied ? t('Tersalin', 'Copied') : t('Salin Tautan', 'Copy Link')}
+                  {copied ? t('Tersalin', 'Copied') : t('Salin tautan', 'Copy link')}
                 </button>
               )}
               <button
                 onClick={onClose}
-                className={`${method === 'ios-in-app' || method === 'unsupported' ? '' : 'flex-1 '}flex items-center justify-center px-5 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-500 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform`}
+                className={`${method === 'ios-in-app' || method === 'unsupported' ? '' : 'flex-1 '}flex items-center justify-center px-5 py-3.5 rounded-2xl font-semibold text-sm text-neutral-600 dark:text-neutral-300 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform`}
               >
                 {t('Mengerti', 'Got it')}
               </button>

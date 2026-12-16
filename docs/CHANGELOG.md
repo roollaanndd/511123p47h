@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.33.0 - 2026-12-16
+
+### Apps Mitra: fondasi revamp Arah A "Hijau Hutan Premium"
+
+- **Token warna dan huruf baru**: 14 token `--ag-*` (hutan, emas untuk uang, tinta hijau tua) di `agent-terrace.css` §0. Mode terang memetakan `--spc-*` ke token ini: kanvas `#F7F8F6`, pita Beranda dan Profil hijau hutan `#0E3B22` dengan cahaya emas (dulu grafit), pita layar lain hijau muda, teks keterangan `#5E6D65` (5.45:1, dulu `#737373`/abu terang). Kartu saldo sudut 24 dengan bayangan hijau lembut. Mode gelap belum diubah.
+- **Satu panduan gaya**: `docs/design/AGENT_APP_STANDARD.md` §0 kini satu-satunya panduan Apps Mitra. `AGENT_VISUAL_REFRESH.md` dan bagian Apps Mitra di `LIVING_TERRACE.md` diarsipkan.
+- **Kunjungan pertama bersih**: layar login `/agapps` tidak lagi tertutup lembar "Pasang aplikasi" (ajakan pasang mitra tetap muncul setelah login, perjanjian dan tur). Notifikasi "Pembaruan aplikasi tersedia" tidak lagi muncul pada kunjungan pertama, saat service worker baru mengambil alih halaman.
+- **Tanpa HURUF BESAR SEMUA** di lembar pasang aplikasi dan notifikasi pembaruan; teks 9–10 px dinaikkan ke 11–12 px.
+- **Beranda**: ubin "Estimasi GWP" (komisi bulan ini × 8, angka tebakan) diganti "Komisi menunggu" dari data nyata (`pendingCommission`), ikut disembunyikan saat saldo disembunyikan. Judul bagian jadi "Kinerja Anda".
+- **Foto hero** kini berada di dalam kartu saldo. Dulu menempel ke pembungkus tanpa posisi, sehingga tergambar di belakang layar penuh.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.30.2 - 2026-12-14
 
 ### Apps Mitra: ikon, gerak dan alamat layar

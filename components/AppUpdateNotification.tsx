@@ -32,7 +32,13 @@ const AppUpdateNotification: React.FC = () => {
       // Storage can be unavailable in private/restricted browser contexts.
     }
 
-    const handleControllerChange = () => reveal('available');
+    // A first visit has no controller yet: the new service worker claims the
+    // page and fires controllerchange, which is NOT an update. Showing
+    // "Pembaruan aplikasi tersedia" then put a toast over the login form on a
+    // brand-new visitor's very first screen. Only a page that was already
+    // controlled when it loaded can be running an older version.
+    const hadControllerAtLoad = typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
+    const handleControllerChange = () => { if (hadControllerAtLoad) reveal('available'); };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
     }
