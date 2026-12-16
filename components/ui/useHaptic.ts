@@ -1,7 +1,8 @@
 // ─── useHaptic Hook ──────────────────────────────────────────────────────────
 //
 // Wraps navigator.vibrate with sensible defaults and a user-togglable
-// disable flag (stored in localStorage as `sp_haptics_off`).
+// disable flag (stored in localStorage as `sp_haptics_off`, set from
+// Profil › Getar saat menekan in Apps Mitra).
 //
 // Usage:
 //   const haptic = useHaptic();
@@ -12,30 +13,18 @@
 //
 // On iOS Safari, navigator.vibrate is not supported — calls are no-ops.
 // On Android Chrome (the primary SurePath platform), it works as expected.
+//
+// v2.40.0: the patterns, the off switch and the "already buzzed" clock live in
+// ./haptics so the global tap listener (useTapHaptics) never vibrates twice
+// for a press a component already handled.
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { installTapHaptics, vibrate as vibrateCore, type HapticPattern } from './haptics';
 
-export type HapticPattern = 'tap' | 'success' | 'error' | 'selection' | 'warning';
-
-const PATTERNS: Record<HapticPattern, number | number[]> = {
-  tap: 10,
-  selection: 5,
-  success: 20,
-  warning: [10, 30, 10],
-  error: [10, 40, 10],
-};
+export type { HapticPattern } from './haptics';
 
 export function useHaptic() {
-  const vibrate = useCallback((pattern: HapticPattern) => {
-    try {
-      if (typeof navigator === 'undefined' || !navigator.vibrate) return;
-      // Respect user preference
-      if (localStorage.getItem('sp_haptics_off') === 'true') return;
-      navigator.vibrate(PATTERNS[pattern]);
-    } catch {
-      // Silently ignore — haptics are a nice-to-have, not critical
-    }
-  }, []);
+  const vibrate = useCallback((pattern: HapticPattern) => { vibrateCore(pattern); }, []);
 
   return {
     tap: () => vibrate('tap'),
@@ -45,4 +34,14 @@ export function useHaptic() {
     error: () => vibrate('error'),
     raw: vibrate,
   };
+}
+
+/**
+ * Getar ringan untuk setiap tombol, tab, menu dan pilihan yang ditekan selama
+ * layar ini terpasang. Satu pendengar untuk seluruh dokumen; pasang sekali di
+ * akar portal. Elemen bisa memilih keluar dengan `data-no-haptic` atau memilih
+ * pola dengan `data-haptic="selection"`.
+ */
+export function useTapHaptics(enabled = true) {
+  useEffect(() => (enabled ? installTapHaptics() : undefined), [enabled]);
 }

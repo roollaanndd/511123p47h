@@ -63,6 +63,7 @@ import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
+import { useTapHaptics } from '../ui/useHaptic';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -347,6 +348,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,
   // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
   useEffect(() => claimPortalViewportLock(), []);
+
+  // Getar ringan di setiap menu, tab dan pilihan yang ditekan (v2.40.0).
+  // Bisa dimatikan di Profil › Getar saat menekan; diam di iPhone.
+  useTapHaptics();
 
   useEffect(() => { loadData(); }, [agent?.id]);
 

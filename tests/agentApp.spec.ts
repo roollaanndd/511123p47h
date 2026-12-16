@@ -487,7 +487,8 @@ test.describe('Apps Mitra — UI/UX', () => {
 
     await page.getByLabel('PIN 6 digit').fill('333444');
     await expect(page.getByText('Terlalu banyak PIN salah. Coba lagi dalam', { exact: false })).toBeVisible();
-    await expect(page.getByRole('button', { name: '5', exact: true })).toBeDisabled();
+    // v2.40.0: saat terkunci, papan angka diganti kartu hitung mundur.
+    await expect(page.getByRole('button', { name: '5', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reset PIN lewat email' })).toBeVisible();
     await testInfo.attach('pin-locked.png', { body: await page.screenshot(), contentType: 'image/png' });
   });

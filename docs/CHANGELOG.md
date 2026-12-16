@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.41.0 - 2026-12-16
+
+### Getar ringan di setiap menu Apps Mitra dan lembar PIN yang lebih rapi
+
+- **Getar saat menekan**: setiap tombol, tab, menu dan pilihan di Apps Mitra kini bergetar ringan sekali (pilihan seperti tab dan saklar memakai getar yang lebih halus). Satu pendengar untuk seluruh portal (`useTapHaptics`), jadi menu baru otomatis ikut. Tombol yang sudah bergetar sendiri (tombol utama, papan angka PIN, tab) tidak bergetar dua kali. Elemen dinonaktifkan dan kolom ketik tidak bergetar.
+- **Bisa dimatikan**: Profil › Keamanan & Bantuan › Getar saat menekan. Di perangkat tanpa getar (iPhone/Safari) barisnya memberi tahu bahwa getar tidak didukung, dan aplikasi tetap berjalan seperti biasa.
+- **Lembar PIN baru**: tanpa kartu bertumpuk; baris atas berisi status kunci dan tombol Keluar, kepala menyapa Mitra dengan nama depan dan inisial, kolom digit di tengah dan papan angka di zona jempol bawah. Langkah buat PIN dan reset PIN menulis "Langkah 1 dari 2/3". Saat terlalu banyak PIN salah, papan angka diganti panel hitung mundur dan tombol "Reset PIN lewat email". Ukuran tombol angka mengecil sedikit di layar pendek supaya tidak perlu menggulir. Hormati pengaturan kurangi gerak.
+- Logika PIN tidak berubah: batas 5 kali salah dan kunci 15 menit tetap dijaga server, PIN tetap hanya di memori lalu dikirim ke data-gateway.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.40.1 - 2026-12-16
 
 ### Website marketing: wording yang menyesatkan diperbaiki

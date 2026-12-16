@@ -1,5 +1,5 @@
 // PinKeypad — papan angka 3×4 untuk layar PIN (v2.25.0, animasi v2.25.1,
-// frosted glass ala iPhone v2.31.0).
+// frosted glass ala iPhone v2.31.0, ukuran ringkas di layar pendek v2.40.0).
 //
 // Tombol besar ala aplikasi bank / Lock Screen iOS, jadi PIN bisa diisi dengan
 // satu jempol tanpa keyboard HP menutupi separuh layar. Keyboard fisik tetap
@@ -55,13 +55,13 @@ const KeyButton: React.FC<{
   };
 
   const frostedDigit =
-    'mx-auto w-[72px] h-[72px] rounded-full text-ds-ink bg-white/65 dark:bg-white/10 backdrop-blur-xl ' +
+    'mx-auto w-[72px] h-[72px] [@media(max-height:680px)]:w-[62px] [@media(max-height:680px)]:h-[62px] rounded-full text-ds-ink bg-white/65 dark:bg-white/10 backdrop-blur-xl ' +
     'border border-white/75 dark:border-white/15 ' +
     'shadow-[0_10px_28px_-14px_rgba(18,22,28,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] ' +
     'hover:bg-white/85 dark:hover:bg-white/20 active:bg-white dark:active:bg-white/30';
 
   const frostedGhost =
-    'mx-auto w-[72px] h-[72px] rounded-full text-ds-ink3 hover:text-ds-ink ' +
+    'mx-auto w-[72px] h-[72px] [@media(max-height:680px)]:w-[62px] [@media(max-height:680px)]:h-[62px] rounded-full text-ds-ink3 hover:text-ds-ink ' +
     'hover:bg-white/50 dark:hover:bg-white/10';
 
   const base = surface === 'frosted'
@@ -115,7 +115,7 @@ const PinKeypad: React.FC<Props> = ({
 
   return (
     <div
-      className={`grid grid-cols-3 select-none ${frosted ? 'gap-y-3 gap-x-4 max-w-[264px] mx-auto' : 'gap-2.5'}`}
+      className={`grid grid-cols-3 select-none ${frosted ? 'gap-y-3 [@media(max-height:680px)]:gap-y-2 gap-x-5 max-w-[272px] mx-auto' : 'gap-2.5'}`}
       role="group"
       aria-label="Papan angka"
     >

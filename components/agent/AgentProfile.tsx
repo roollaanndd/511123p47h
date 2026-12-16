@@ -23,6 +23,7 @@ import { maskAccountNumber } from '../../services/agentSecurity';
 import { markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import { hapticsSupported, isHapticsOff, setHapticsOff, vibrate } from '../ui/haptics';
 
 interface Props {
   agent: any;
@@ -69,6 +70,27 @@ const ProfileRow: React.FC<{
     : <div className="ag-row">{body}</div>;
 };
 
+/** Saklar kecil untuk baris profil. role=switch supaya pembaca layar
+ *  menyebut status Aktif/Nonaktif; getarnya diatur sendiri (data-no-haptic)
+ *  agar saat dimatikan tidak ikut bergetar sekali lagi. */
+const HapticSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    aria-label={label}
+    disabled={disabled}
+    data-no-haptic
+    onClick={() => onChange(!on)}
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
+  >
+    <span
+      aria-hidden
+      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
+    />
+  </button>
+);
+
 const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, darkMode = false }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
@@ -86,6 +108,8 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [ktpUploading, setKtpUploading] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [hapticsOn, setHapticsOn] = useState(() => !isHapticsOff());
+  const canVibrate = hapticsSupported();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const ktpInputRef = useRef<HTMLInputElement>(null);
   const { tiers } = useTierDefinitions();
@@ -809,6 +833,26 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               if (agentId) markAgentPinLocked(agentId);
               window.location.reload();
             }}
+          />
+          <ProfileRow
+            icon="phone"
+            tone="leaf"
+            title={t('Vibrate on tap', 'Getar saat menekan')}
+            subtitle={canVibrate
+              ? t('A light buzz on every menu and choice', 'Getar ringan di setiap menu dan pilihan')
+              : t('This device does not support vibration', 'Perangkat ini tidak mendukung getar')}
+            trailing={(
+              <HapticSwitch
+                on={canVibrate && hapticsOn}
+                disabled={!canVibrate}
+                label={t('Vibrate on tap', 'Getar saat menekan')}
+                onChange={next => {
+                  setHapticsOff(!next);
+                  setHapticsOn(next);
+                  if (next) vibrate('selection');
+                }}
+              />
+            )}
           />
           <ProfileRow
             icon="help"
