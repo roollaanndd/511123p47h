@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.38.0 - 2026-12-16
+
+### Langkah mitra baru sampai akun aktif
+- Mitra yang menunggu verifikasi kini melihat daftar langkah: email, perjanjian, nomor HP, foto KTP, foto profil (opsional), lalu tinjauan operator, lengkap dengan progres dan tombol ke langkah berikutnya.
+- KTP yang ditolak operator tampil dengan alasannya supaya mitra tahu apa yang perlu diunggah ulang.
+- Saat operator memverifikasi, mitra yang tadinya menunggu melihat layar "akun aktif" sekali: kode agen dengan tombol salin, tautan ajakan, dan dua langkah pertama. Mitra lama tidak melihatnya. Animasi mengikuti pengaturan kurangi gerak.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.37.0 - 2026-12-16
 
 ### Kode agen di beranda Insurer, data nasabah di Travel, PA dan MPAR
