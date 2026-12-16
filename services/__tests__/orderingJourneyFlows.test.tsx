@@ -227,6 +227,6 @@ describe('Architectural separation & zero-regression contracts across Agent & B2
   it('B2BPortal exposes dedicated Kalkulator & Penawaran (new-quote) alongside Order Unit (new-unit)', () => {
     const portal = read('components/b2b/B2BPortal.tsx');
     expect(portal).toContain("'new-quote'");
-    expect(portal).toMatch(/Kalkulator & Penawaran/);
+    expect(portal).toMatch(/Kalkulator & penawaran/i);
   });
 });

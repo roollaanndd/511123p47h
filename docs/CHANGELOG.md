@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.32.0 - 2026-12-16
+
+### Portal B2B: menu diringkas dari 11 menjadi 7
+
+- **Tujuh menu**: Beranda, Buat pesanan, Pesanan, Tagihan, Polis & dokumen, Armada dan Akun perusahaan. Sebelumnya sidebar memuat 11 menu di empat kelompok, sehingga halaman yang mirip (Pembayaran dan Dokumen, Kalender Armada dan Direktori Bengkel, Riwayat Aktivitas dan Profil) tersebar.
+- **Tab halaman**: menu yang memuat beberapa halaman menampilkan tab di atas halaman. Beranda: Ringkasan dan Laporan. Pesanan: Order unit & batch, Pengajuan dan Penawaran, dengan jumlah yang perlu ditindaklanjuti. Armada: Kalender perpanjangan dan Direktori bengkel. Akun perusahaan: Profil & keamanan, Riwayat aktivitas dan Bantuan & FAQ. Buat pesanan: Order unit, Kalkulator & penawaran, Impor massal dan Pengajuan lain.
+- **Satu klik ke halaman**: di desktop, klik menu bergrup langsung membuka halaman pertamanya. Di laci menu ponsel klik tetap hanya membuka daftar halaman, supaya laci tidak tertutup sebelum memilih.
+- **Ponsel**: tab bawah jadi Beranda, Pesanan, Buat, Tagihan dan Lainnya. Lembar "Lainnya" dan palet perintah mengelompokkan halaman di bawah nama menunya.
+- **Alamat lama tetap berlaku**: setiap halaman mempertahankan alamatnya (`/b2bapps/analytics`, `/b2bapps/audit`, `/b2bapps/workshops`, …), jadi tautan dan bookmark klien tidak rusak. Label halaman, breadcrumb, tab dan pintasan memakai satu daftar nama yang sama.
+- **Uji**: `b2bRoutes.test.ts` (7 menu, setiap halaman tepat di satu menu) dan `b2bMenuSimplified.test.tsx` (tab halaman, lembar Lainnya, sidebar).
+- Tidak ada perubahan database atau server.
+
 ## v2.30.2 - 2026-12-14
 
 ### Apps Mitra: ikon, gerak dan alamat layar

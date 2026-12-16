@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { B2B_SECTIONS, b2bPathForSection, b2bSectionFromPath, isB2BPath } from '../../components/b2b/b2bRoutes';
+import {
+  B2B_MENU, B2B_SECTIONS, b2bMenuForSection, b2bPathForSection, b2bSectionFromPath, b2bSiblingSections, isB2BPath,
+} from '../../components/b2b/b2bRoutes';
 
 // v2.23.0 — Portal B2B ikut punya alamat halaman per menu (pola Admin CMS).
 describe('alamat halaman Portal B2B', () => {
@@ -39,5 +41,39 @@ describe('alamat halaman Portal B2B', () => {
     const app = readFileSync(resolve(__dirname, '../../App.tsx'), 'utf8');
     expect(routes).toContain("pathname.startsWith('/b2bapps/')");
     expect(app).toContain("b2bEntryEligible && entryPath.startsWith('/b2bapps/')");
+  });
+});
+
+// v2.32.0 — menu diringkas jadi 7; tiap section tetap punya satu rumah.
+describe('menu Portal B2B yang diringkas', () => {
+  it('ada tepat 7 menu dan setiap section masuk ke tepat satu menu', () => {
+    expect(B2B_MENU).toHaveLength(7);
+    const placed = B2B_MENU.flatMap(m => [...m.sections]);
+    expect(new Set(placed).size).toBe(placed.length);
+    expect([...placed].sort()).toEqual([...B2B_SECTIONS].sort());
+  });
+
+  it('id menu unik dan menu berisi satu section memakai id section itu', () => {
+    const ids = B2B_MENU.map(m => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const m of B2B_MENU) {
+      if (m.sections.length === 1) expect(m.id).toBe(m.sections[0]);
+      else expect(m.id.startsWith('menu-')).toBe(true);
+    }
+  });
+
+  it('section lama tetap terbuka di menu barunya', () => {
+    expect(b2bMenuForSection('analytics')?.id).toBe('menu-home');
+    expect(b2bMenuForSection('workshops')?.id).toBe('menu-fleet');
+    expect(b2bMenuForSection('audit')?.id).toBe('menu-account');
+    expect(b2bMenuForSection('quotes')?.id).toBe('menu-orders');
+    expect(b2bMenuForSection('wacrm')).toBeNull();
+    expect(b2bSiblingSections('submissions')).toEqual(['batches', 'submissions', 'quotes']);
+    expect(b2bSiblingSections('payments')).toEqual(['payments']);
+    expect(b2bSiblingSections('zzz')).toEqual([]);
+  });
+
+  it('klik menu Buat pesanan membuka Order Unit lebih dulu', () => {
+    expect(b2bMenuForSection('new-unit')?.sections[0]).toBe('new-unit');
   });
 });
