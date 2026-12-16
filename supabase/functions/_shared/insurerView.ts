@@ -1,0 +1,172 @@
+// insurerView.ts — apa yang boleh dilihat asuransi tentang sebuah order.
+//
+// Aturan bisnis (Roland, Des 2026): asuransi tidak boleh tahu data agen yang
+// mengajukan order. Yang tersampaikan hanya KODE AGEN (mis. SP-20810), atau
+// "Langsung" bila nasabah membeli sendiri. Selain itu asuransi tidak menerima:
+//  - id/nama/telepon/email agen, id akun nasabah, reviewer internal;
+//  - komisi, koin, diskon dan premi neto (diskon dibiayai dari komisi agen,
+//    jadi angkanya membuka komisi);
+//  - analisis AI internal (laporan fraud, rekomendasi admin) di vehicle_details;
+//  - metadata berkas mentah (nama berkas asli, EXIF perangkat, GPS).
+//
+// Modul ini murni (tanpa Deno/Supabase) supaya diuji di vitest
+// (services/__tests__/insurerView.test.ts) dan dipakai data-gateway,
+// insurer-partner-api dan submit-policy-insurer.
+
+/** Kolom order yang tidak pernah keluar ke asuransi, apa pun jalurnya. */
+export const INSURER_HIDDEN_ORDER_FIELDS = [
+  'agent_id', 'agent_name', 'agent_code', 'agent_phone', 'agent_email',
+  'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
+  'commission_rate', 'commission_amount', 'commission_credited_at', 'coin_reward',
+  'reviewer_id', 'reviewer_notes',
+  'discount_rate', 'discount_amount', 'net_premium', 'promo_code',
+  'ai_admin_recommendation', 'ai_admin_confidence', 'ai_admin_risk_level',
+  'ai_admin_reasoning', 'ai_admin_flags', 'ai_admin_reviewed_at',
+  'sp_policy_id', 'deleted_at', 'insurer_review_token_id',
+] as const;
+
+/**
+ * Kolom order yang dipilih untuk asuransi (halaman review bertoken dan portal).
+ * agent_id ikut dipilih hanya untuk mencari kode agen, lalu dibuang oleh
+ * toInsurerOrder(). Jangan pernah memakai select('*') untuk asuransi.
+ */
+export const INSURER_ORDER_SELECT = [
+  'id', 'order_number', 'agent_id',
+  'client_name', 'client_phone', 'client_email', 'client_ktp',
+  'product_code', 'product_name', 'vehicle_type', 'vehicle_category', 'vehicle_details', 'vehicle_image_url',
+  'ai_score', 'ai_verdict', 'ai_findings',
+  'coverage_type', 'sum_insured', 'zone', 'addons',
+  'base_premium', 'addon_premium', 'admin_fee', 'stamp_duty', 'application_fee', 'delivery_fee', 'total_premium', 'ojk_rate',
+  'start_date', 'end_date', 'status',
+  'insurer_id', 'insurer_name', 'insurer_decision', 'insurer_decision_notes', 'insurer_decision_at',
+  'policy_number', 'policy_document_url', 'policy_upload_deadline',
+  'payment_status', 'payment_due_at', 'paid_at',
+  'created_at', 'updated_at', 'reviewed_at', 'issued_at',
+].join(', ');
+
+const VEHICLE_KEYS = [
+  'make', 'model', 'year', 'variant', 'color',
+  'plate', 'plateCode', 'plateNum', 'plateSuffix',
+  'chassis', 'engine', 'usage', 'province',
+  // Nama lama yang masih dibaca sebagai cadangan oleh layar Insurer.
+  'brand', 'plate_number', 'chassis_number', 'engine_number',
+] as const;
+
+const UW_KEYS = [
+  'vehicle_class', 'use_category', 'is_brand_new', 'bstk_date', 'is_ev', 'is_sport_car',
+  'leasing_company', 'loading_pct', 'survey',
+] as const;
+
+// Ringkasan skor foto survei (lihat services/surveyPhotoVerification.ts
+// SurveyScore). Daftar foto mentah (path, sha256, EXIF/GPS) tidak ikut.
+const PHOTO_VERIFICATION_KEYS = [
+  'status', 'score', 'threshold', 'summary', 'version', 'prompt_version', 'reference_time',
+  'missing_slots', 'unread_slots', 'deductions', 'ai_available', 'checked_at',
+] as const;
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function pick(src: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (k in src && src[k] !== undefined) out[k] = src[k];
+  return out;
+}
+
+/**
+ * Data kendaraan untuk asuransi: identitas kendaraan + parameter underwriting
+ * yang memang menentukan tarif. Laporan AI internal, temuan fraud dan catatan
+ * tinjauan manual SurePath tidak ikut. Non-motor (null) tetap null.
+ */
+export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, unknown> | null {
+  if (!isPlainObject(vd)) return null;
+  const out = pick(vd, VEHICLE_KEYS);
+  if (isPlainObject(vd.uw)) out.uw = pick(vd.uw, UW_KEYS);
+  if (isPlainObject(vd.photo_verification)) {
+    out.photo_verification = pick(vd.photo_verification, PHOTO_VERIFICATION_KEYS);
+  }
+  return out;
+}
+
+/** Metadata dokumen untuk asuransi: hanya slot foto. */
+export function sanitizeDocumentMetaForInsurer(meta: unknown): { slot: string | null } {
+  const slot = isPlainObject(meta) && typeof meta.slot === 'string' ? meta.slot.slice(0, 40) : null;
+  return { slot };
+}
+
+export type OrderSource = 'MITRA' | 'LANGSUNG';
+
+export interface AgentCodeInfo {
+  agent_code: string | null;
+  order_source: OrderSource;
+}
+
+/**
+ * Kode agen per id pengaju. Pengaju berperan AGENT dengan kode → kode itu;
+ * selain itu (nasabah membeli sendiri, admin, agen tanpa kode) → tanpa kode.
+ * Agen tanpa kode tetap MITRA supaya asuransi tahu order datang dari mitra.
+ */
+export function agentCodeFor(user: { role?: unknown; agent_code?: unknown } | null | undefined): AgentCodeInfo {
+  if (!user || String(user.role ?? '').toUpperCase() !== 'AGENT') {
+    return { agent_code: null, order_source: 'LANGSUNG' };
+  }
+  const code = typeof user.agent_code === 'string' && user.agent_code.trim() ? user.agent_code.trim() : null;
+  return { agent_code: code, order_source: 'MITRA' };
+}
+
+export type InsurerOrderView<T> = T & AgentCodeInfo;
+
+/** Bentuk order yang dikirim ke asuransi. Selalu salinan. */
+export function toInsurerOrder<T extends Record<string, unknown>>(order: T, info?: AgentCodeInfo | null): InsurerOrderView<T>;
+export function toInsurerOrder(order: null | undefined, info?: AgentCodeInfo | null): null;
+export function toInsurerOrder<T extends Record<string, unknown>>(
+  order: T | null | undefined,
+  info?: AgentCodeInfo | null,
+): InsurerOrderView<T> | null {
+  if (!order) return null;
+  const out: Record<string, unknown> = { ...order };
+  for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
+  if ('vehicle_details' in out) out.vehicle_details = sanitizeVehicleDetailsForInsurer(out.vehicle_details);
+  const resolved: AgentCodeInfo = info ?? { agent_code: null, order_source: 'LANGSUNG' };
+  out.agent_code = resolved.agent_code;
+  out.order_source = resolved.order_source;
+  return out as InsurerOrderView<T>;
+}
+
+/** Klien DB minimal yang dibutuhkan pencarian kode agen. */
+// deno-lint-ignore no-explicit-any
+type MinimalDb = { from: (table: string) => any };
+
+/**
+ * Cari kode agen untuk sekumpulan order (satu query). Kegagalan baca tidak
+ * pernah membuka data agen; order dianggap tanpa kode.
+ */
+export async function lookupAgentCodes(
+  db: MinimalDb,
+  agentIds: Array<unknown>,
+): Promise<Map<string, AgentCodeInfo>> {
+  const ids = [...new Set(agentIds.filter((v) => typeof v === 'string' && v).map(String))];
+  const map = new Map<string, AgentCodeInfo>();
+  if (ids.length === 0) return map;
+  try {
+    const { data, error } = await db.from('sp_users').select('id, role, agent_code').in('id', ids);
+    if (error) return map;
+    for (const u of (data ?? []) as Array<{ id: string; role?: string; agent_code?: string | null }>) {
+      map.set(String(u.id), agentCodeFor(u));
+    }
+  } catch {
+    // Diam: tanpa kode lebih aman daripada gagal total.
+  }
+  return map;
+}
+
+/** Ubah banyak order sekaligus ke bentuk asuransi, dengan kode agen. */
+export async function toInsurerOrders<T extends Record<string, unknown>>(
+  db: MinimalDb,
+  orders: T[] | null | undefined,
+): Promise<InsurerOrderView<T>[]> {
+  const rows = orders ?? [];
+  const codes = await lookupAgentCodes(db, rows.map((o) => o.agent_id));
+  return rows.map((o) => toInsurerOrder(o, codes.get(String(o.agent_id ?? '')) ?? null));
+}

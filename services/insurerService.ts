@@ -82,8 +82,10 @@ export interface InsurerOrder {
   coverage_type: string;
   sum_insured: number | null;
   total_premium: number | null;
-  net_premium: number | null;
-  discount_amount?: number | null;
+  /** Kode agen pengaju (mis. SP-20810). Satu-satunya data agen yang diterima asuransi. */
+  agent_code?: string | null;
+  /** MITRA = lewat agen SurePath, LANGSUNG = nasabah membeli sendiri. */
+  order_source?: 'MITRA' | 'LANGSUNG';
   addons?: Record<string, any> | null;
   start_date?: string | null;
   end_date?: string | null;
@@ -138,7 +140,6 @@ export interface InsurerPayment {
   payment_channel: string | null;
   paid_amount: number | null;
   paid_at: string | null;
-  payer_email: string | null;
   created_at: string;
   updated_at: string | null;
 }

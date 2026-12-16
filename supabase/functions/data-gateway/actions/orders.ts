@@ -13,6 +13,7 @@ import { clampLimit } from '../../_shared/pagination.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
+import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Audit v2.7.14 (P1-A): FILTER INJECTION GUARD untuk nilai yang diinterpolasi
@@ -537,6 +538,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 checked_at: new Date().toISOString(),
               };
             }
+          }
+        }
+
+        // ── Kontak agen bukan kontak nasabah (v2.35.0) ─────────────────────
+        // Data nasabah diteruskan ke asuransi, yang hanya boleh tahu kode
+        // agen. Telepon/email/NIK nasabah yang ternyata milik agen pengaju
+        // dikosongkan (bukan ditolak: wizard Travel/PA/MPAR agen masih mengisi
+        // kontak akun sendiri). Aturannya ada di _shared/clientContact.ts.
+        if (caller.spUser.role === 'AGENT') {
+          const clean = stripAgentContactFromClient({
+            agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+            client: { name: p.client_name, phone: p.client_phone, email: p.client_email, ktp: p.client_ktp },
+          });
+          if (clean.dropped.length > 0) {
+            p.client_phone = clean.phone;
+            p.client_email = clean.email;
+            p.client_ktp = clean.ktp;
           }
         }
 
