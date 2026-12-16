@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
+import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   getAllOrders, updateOrderStatus, uploadPolicyDocument,
   addNotification, addCommission, awardCoins,
@@ -24,6 +25,13 @@ import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
 import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
 import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
+import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
+import {
+  listAdminOrderDocuments, orderDocumentUrl, docTypeLabel,
+  buildFullOrderReportSpec, buildSummaryOrderReportSpec,
+  type OrderDocument, type ExportableOrder,
+} from '../../services/orderExport';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -67,8 +75,41 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
   const [generatingLink, setGeneratingLink] = useState(false);
   const [insurerMsg, setInsurerMsg] = useState<{ text: string; isError: boolean } | null>(null);
   const [downloadingSlip, setDownloadingSlip] = useState(false);
+  const [printingSppa, setPrintingSppa] = useState(false);
+  const [docs, setDocs] = useState<OrderDocument[] | null>(null);
+  const [docsError, setDocsError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
+
+  // v2.35.0 — dokumen order (STNK, KTP, BSTK, foto & laporan survei).
+  useEffect(() => {
+    if (!order.order_number) { setDocs([]); return; }
+    let alive = true;
+    setDocs(null);
+    setDocsError(false);
+    listAdminOrderDocuments(order.order_number)
+      .then(list => { if (alive) setDocs(list); })
+      .catch(() => { if (alive) { setDocs([]); setDocsError(true); } });
+    return () => { alive = false; };
+  }, [order.order_number]);
+
+  // SPPA ini khusus asuransi kendaraan; order travel/PA/MPAR tidak punya data kendaraan.
+  const isVehicleOrder = order.vehicle_type === 'CAR' || order.vehicle_type === 'MOTORCYCLE'
+    || order.coverage_type === 'COMPREHENSIVE' || order.coverage_type === 'TLO';
+
+  const handlePrintSppa = async () => {
+    if (printingSppa) return;
+    setPrintingSppa(true);
+    try {
+      await downloadSppaPdf(order as ExportableOrder);
+    } catch (e) {
+      console.error('SPPA download failed:', e);
+      toast.error('Gagal menyiapkan SPPA. Coba lagi.');
+    } finally {
+      setPrintingSppa(false);
+    }
+  };
 
   const handleDownloadSlip = async () => {
     if (downloadingSlip) return;
@@ -101,8 +142,6 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       toast.error(`Clipboard diblokir browser. Link ulasan: ${url}`);
     }
   };
-
-  const v = order.vehicle_details ?? {};
 
   const handleApprove = async () => {
     setSaving(true);
@@ -229,6 +268,18 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       }
       footer={
         <div className="flex gap-3 flex-wrap">
+          {isVehicleOrder && (
+          <motion.button
+            type="button"
+            disabled={printingSppa}
+            onClick={handlePrintSppa}
+            whileTap={reduceMotion || printingSppa ? undefined : { scale: 0.96 }}
+            className="flex items-center gap-1.5 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-60 transition-colors"
+          >
+            <Printer size={12} />
+            {printingSppa ? 'Menyiapkan…' : 'Cetak SPPA'}
+          </motion.button>
+          )}
           <button
             disabled={downloadingSlip}
             onClick={handleDownloadSlip}
@@ -296,44 +347,114 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       }
     >
         <div className="space-y-5">
-          {/* Client info */}
-          <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Informasi Klien</p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['Nama', order.client_name],
-                ['Telepon', order.client_phone ?? '-'],
-                ['KTP', order.client_ktp ?? '-'],
-              ].map(([k, v]) => (
-                <div key={k} className="bg-ds-card2 rounded-2xl p-3">
-                  <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
-                  <p className="text-sm font-bold mt-0.5">{v}</p>
+          {/* v2.35.0 — Pemegang polis / tertanggung (KYC SPPA, fallback ke kolom order lama) */}
+          {(() => {
+            const ins = readInsured(order as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pemegang Polis / Tertanggung</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['Nama', ins.name],
+                    ['NIK (KTP)', ins.nik],
+                    ['Tanggal Lahir', ins.birthDate],
+                    ['Pekerjaan', ins.occupation],
+                    ['Telepon', ins.phone],
+                    ['Email', ins.email],
+                    ['Alamat', ins.address],
+                    ['Kota / Kode Pos', `${ins.city} ${ins.postalCode !== '-' ? ins.postalCode : ''}`.trim()],
+                  ].map(([k, val]) => (
+                    <div key={k} className="bg-ds-card2 rounded-2xl p-3">
+                      <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
+                      <p className="text-sm font-bold mt-0.5 break-words">{val}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            );
+          })()}
 
-          {/* Vehicle details */}
-          <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Detail Kendaraan</p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['Jenis', order.vehicle_type === 'MOTORCYCLE' ? 'Roda 2 (Motor)' : 'Roda 4 (Mobil)'],
-                ['Merk / Model', `${v.make ?? '-'} ${v.model ?? ''}`],
-                ['Tahun', v.year ?? '-'],
-                ['Warna', v.color ?? '-'],
-                ['Plat Nomor', v.plate ?? '-'],
-                ['No. Rangka', v.chassis ?? '-'],
-                ['No. Mesin', v.engine ?? '-'],
-                ['Penggunaan', v.usage ?? '-'],
-                ['Provinsi / Zona', `${v.province ?? '-'} (Zona ${order.zone})`],
-              ].map(([k, val]) => (
-                <div key={k} className="bg-ds-card2 rounded-2xl p-3">
-                  <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
-                  <p className="text-sm font-bold mt-0.5 break-all">{val}</p>
+          {/* Vehicle details — rangka/mesin dibaca dari chassis_number ?? chassis */}
+          {(() => {
+            const veh = readVehicle(order as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Detail Kendaraan</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['Jenis', veh.type],
+                    ['Merk / Model', veh.makeModel],
+                    ['Tahun', veh.year],
+                    ['Warna', veh.color],
+                    ['Plat Nomor', veh.plate],
+                    ['No. Rangka', veh.chassis],
+                    ['No. Mesin', veh.engine],
+                    ['Penggunaan', veh.use],
+                    ['Kendaraan Baru', veh.brandNew],
+                    ['Leasing', veh.leasing],
+                    ['Provinsi / Zona', `${veh.province} (Zona ${order.zone ?? '-'})`],
+                  ].map(([k, val]) => (
+                    <div key={k} className="bg-ds-card2 rounded-2xl p-3">
+                      <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
+                      <p className="text-sm font-bold mt-0.5 break-all">{val}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            );
+          })()}
+
+          {/* Pernyataan SPPA */}
+          {isVehicleOrder && (() => {
+            const dec = readDeclarations(order as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pernyataan SPPA</p>
+                <div className="bg-ds-card2 rounded-2xl p-4 space-y-2">
+                  {dec.items.map(d => (
+                    <div key={d.key} className="flex items-start gap-2 text-xs">
+                      {d.accepted
+                        ? <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        : <XCircle size={14} className="mt-0.5 shrink-0 text-ds-ink3" />}
+                      <span className={d.accepted ? 'text-ds-ink' : 'text-ds-ink3'}>{d.text}</span>
+                    </div>
+                  ))}
+                  <p className="text-[11px] text-ds-ink3 border-t border-ds-border pt-2">
+                    {dec.acceptedAt
+                      ? `Disetujui pemohon ${formatIdDate(dec.acceptedAt, true)}`
+                      : 'Pernyataan belum tercatat (order dibuat sebelum formulir SPPA digital).'}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Dokumen order */}
+          <div>
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Dokumen</p>
+            {docs === null ? (
+              <p className="text-xs text-ds-ink3">Memuat dokumen…</p>
+            ) : docs.length === 0 ? (
+              <p className="text-xs text-ds-ink3">
+                {docsError ? 'Daftar dokumen gagal dimuat. Tutup lalu buka lagi detail order ini.' : 'Belum ada dokumen untuk order ini.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {docs.map(d => {
+                  const url = orderDocumentUrl(d);
+                  return (
+                    <SecureDocLink
+                      key={d.id}
+                      url={url}
+                      className="flex items-center gap-2 bg-ds-card2 rounded-2xl px-3 py-2.5 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 transition-colors"
+                    >
+                      <FileText size={13} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                      <span className="truncate">{docTypeLabel(d.doc_type)}</span>
+                    </SecureDocLink>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Vehicle image + AI score */}
@@ -383,8 +504,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Rincian Premi</p>
             <div className="bg-ds-card2 rounded-2xl p-4 space-y-2">
               {[
-                ['Jenis Pertanggungan', order.coverage_type],
+                ['Jenis Pertanggungan', coverageLabel(order.coverage_type)],
                 ['Harga Pertanggungan', formatIDR(order.sum_insured)],
+                ['Periode', `${formatIdDate(order.start_date)} s/d ${formatIdDate(order.end_date)}`],
                 ['OJK Rate', order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between text-xs">
@@ -519,6 +641,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   const [adminNotifs, setAdminNotifs] = useState<SpAdminNotification[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
+  const listToast = useToast();
 
   const load = async () => {
     setLoading(true);
@@ -677,6 +800,31 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
         onSearchChange={setSearch}
         searchPlaceholder="Cari order, klien, KTP, plat, produk…"
         onRefresh={load}
+        extra={
+          // v2.35.0 — ekspor data SPPA lengkap untuk order yang sedang tampil.
+          // Excel/CSV memuat semua kolom; PDF memakai kolom ringkas agar terbaca.
+          <PolicyReportExportMenu<ExportableOrder>
+            label="Ekspor Order"
+            variant="compact"
+            disabled={loading || visible.length === 0}
+            getSpec={() => buildFullOrderReportSpec(visible as ExportableOrder[], {
+              audience: 'admin',
+              filenameBase: 'SurePath-Order-Polis',
+              title: 'Data Order Polis (SPPA)',
+              subtitle: `Filter: ${filterLabel(filter)}${search.trim() ? ` · Cari "${search.trim()}"` : ''}`,
+              summary: [{ label: 'Jumlah order', value: String(visible.length) }],
+            })}
+            getPdfSpec={() => buildSummaryOrderReportSpec(visible as ExportableOrder[], {
+              audience: 'admin',
+              filenameBase: 'SurePath-Order-Polis',
+              title: 'Data Order Polis',
+              subtitle: `Filter: ${filterLabel(filter)}`,
+              summary: [{ label: 'Jumlah order', value: String(visible.length) }],
+            })}
+            onExported={fmt => listToast.success(`Ekspor ${fmt.toUpperCase()} siap diunduh.`)}
+            onError={() => listToast.error('Ekspor gagal. Coba lagi.')}
+          />
+        }
       />
 
       {/* Order list */}
