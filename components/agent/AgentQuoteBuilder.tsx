@@ -526,6 +526,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           chassis: stnkOcrResult?.vin ?? '',
           engine: stnkOcrResult?.engineNo ?? '',
           color: stnkOcrResult?.color ?? '',
+          // v2.35.0 — asuransi yang dipilih di Penawaran langsung terpilih di
+          // wizard bila masih tersedia dan memenuhi syarat underwriting.
+          insurerId: selectedInsurerId || undefined,
+          insurerProductId: selectedInsurerProduct?.id,
         } : undefined}
         onBack={() => setVehicleWizardType(null)}
         onOrderCreated={() => { setVehicleWizardType(null); setQuoteTab('orders'); }}

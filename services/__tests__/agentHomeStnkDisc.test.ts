@@ -108,7 +108,8 @@ describe('photo analysis failure → manual admin approval', () => {
     // dinilai" yang dirujuk ke admin. Tanpa penilaian sama sekali = tidak bisa lanjut.
     expect(wizard).toMatch(/const aiFailed = Boolean\(aiResult && !aiResult\.success\)/);
     expect(wizard).toMatch(/const needsManualReview = aiNeedsReview \|\| aiFailed \|\| uwRefer \|\| nonSurveySkip/);
-    expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring && \(nonSurveySkip \|\| \(aiResult !== null && !aiRejected\)\)/);
+    // v2.35.0 — mobil baru tanpa survei wajib melampirkan BSTK.
+    expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring\s*&& \(nonSurveySkip \? Boolean\(bstkFile\) : \(aiResult !== null && !aiRejected\)\)/);
   });
 
   it('v2.26.0: a score under 80 (DITOLAK) blocks the order until the photos are replaced', () => {

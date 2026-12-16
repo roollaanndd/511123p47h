@@ -18,7 +18,7 @@ export const SP_PRODUCT_AVAILABILITY_UPDATED = 'sp:product-availability-updated'
 
 /** Products that already have a buy flow in the apps. */
 export type FlowProductCode = 'TRAVEL' | 'PA' | 'MPAR' | 'LIFE';
-/** Products announced as "Segera hadir" with no buy flow yet (v2.39.0). */
+/** Products announced as "Segera hadir" with no buy flow yet (v2.40.0). */
 export type PlannedProductCode = 'HOME' | 'SHOP' | 'PROPERTY' | 'CARGO' | 'PET' | 'HEALTH' | 'CYBER';
 export type GatedProductCode = FlowProductCode | PlannedProductCode;
 export type ProductAvailabilityStatus = 'live' | 'coming_soon';

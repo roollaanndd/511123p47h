@@ -2,7 +2,7 @@
 // 3 decision buttons (Setujui/Minta Info/Tolak) + policy PDF upload.
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell } from 'lucide-react';
+import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell, Printer } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
@@ -20,7 +20,12 @@ import InsurerB2BRequests from './InsurerB2BRequests';
 import ModuleIcon from '../shared/ModuleIcon';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
-import type { SurveyScore } from '../../services/surveyPhotoVerification';
+import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
+import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
+import { readSurveyPhotoVerification, type SurveyScore } from '../../services/surveyPhotoVerification';
+import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/logic';
+import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
+import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
 
 interface Props {
   authToken: string;
@@ -100,6 +105,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [insurerName, setInsurerName] = useState('');
   const [downloadingSlip, setDownloadingSlip] = useState(false);
+  const [printingSppa, setPrintingSppa] = useState(false);
   // Dokumen pelengkap pengajuan (audit 28 Okt 2026): STNK, foto survey,
   // laporan audit foto — signed URL server-side, TTL 5 menit.
   const [orderDocs, setOrderDocs] = useState<InsurerOrderDocument[]>([]);
@@ -240,6 +246,20 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     }
   };
 
+  // v2.35.0 — SPPA lengkap (KYC, kendaraan, pertanggungan, premi, pernyataan).
+  const handlePrintSppa = async (o: InsurerOrder) => {
+    if (printingSppa) return;
+    setPrintingSppa(true);
+    try {
+      await downloadSppaPdf({ ...o, insurer_name: insurerName || undefined } as unknown as ExportableOrder);
+    } catch (e) {
+      console.error('SPPA download failed:', e);
+      toast.error('Gagal menyiapkan SPPA. Coba lagi.');
+    } finally {
+      setPrintingSppa(false);
+    }
+  };
+
   const handlePolicyUpload = async () => {
     if (!selectedOrder || !file) {
       toast.error('Pilih file PDF terlebih dahulu');
@@ -292,8 +312,23 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         description="Review, putuskan, dan terbitkan polis dari penempatan SurePath."
         actions={
           viewMode === 'individual' ? (
-            <PolicyReportExportMenu
-              getSpec={() => ({
+            <PolicyReportExportMenu<any>
+              // v2.35.0 — Excel/CSV memuat data SPPA lengkap per order; PDF tetap ringkas.
+              getSpec={() => buildFullOrderReportSpec(
+                filtered.map(o => ({ ...o, insurer_name: insurerName || undefined })) as unknown as ExportableOrder[],
+                {
+                  audience: 'insurer',
+                  filenameBase: 'SurePath-Data-SPPA-Insurer',
+                  title: `Data SPPA — ${insurerName || 'Insurer'}`,
+                  subtitle: `Filter: ${activeStatus} · ${filtered.length} data`,
+                  summary: [
+                    { label: 'Filter Aktif', value: activeStatus },
+                    { label: 'Jumlah Polis', value: String(filtered.length) },
+                    { label: 'Total Premi', value: fmtIdr(filtered.reduce((s, o) => s + (o.total_premium ?? 0), 0)) },
+                  ],
+                },
+              )}
+              getPdfSpec={() => ({
                 filenameBase: 'SurePath-Daftar-Polis-Insurer',
                 title: `Daftar Polis — ${insurerName || 'Insurer'}`,
                 subtitle: `Filter: ${activeStatus} · ${filtered.length} data`,
@@ -309,6 +344,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                 columns: [
                   { header: 'No. Order', width: 18, value: (o: InsurerOrder) => o.order_number ?? o.id.slice(0, 8) },
                   { header: 'No. Polis', width: 18, value: (o: InsurerOrder) => o.policy_number ?? '-' },
+                  { header: 'Kode Agen', width: 14, value: (o: InsurerOrder) => o.agent_code ?? '-' },
                   { header: 'Nasabah', width: 22, value: (o: InsurerOrder) => o.client_name ?? '-' },
                   { header: 'Produk', width: 22, value: (o: InsurerOrder) => o.product_name ?? '-' },
                   { header: 'Jaminan', width: 14, value: (o: InsurerOrder) => o.coverage_type ?? '-' },
@@ -494,6 +530,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {/* Full SPPA & Policy Summary Card */}
                   {(() => {
                     const vd = selectedOrder.vehicle_details ?? {};
+                    const ins = readInsured(selectedOrder as unknown as ExportableOrder);
+                    const veh = readVehicle(selectedOrder as unknown as ExportableOrder);
+                    const dec = readDeclarations(selectedOrder as unknown as ExportableOrder);
                     const activeAddons = selectedOrder.addons && typeof selectedOrder.addons === 'object'
                       ? Object.entries(selectedOrder.addons)
                           .filter(([, v]) => Boolean(v) && v !== 0 && v !== 'NONE')
@@ -505,6 +544,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           <div>
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Ringkasan SPPA & Detail Polis</p>
                             <p className={`text-sm font-mono font-bold ${SHEET_TEXT} mt-0.5`}>{selectedOrder.order_number}</p>
+                            <p className={`text-2xs ${SHEET_TEXT_MUTED} mt-0.5`}>Kode agen: <span className="font-mono font-semibold">{selectedOrder.agent_code || '-'}</span></p>
                           </div>
                           <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-0.5 text-2xs font-bold text-brand-700 dark:text-emerald-300">
                             {selectedOrder.coverage_type}
@@ -514,9 +554,18 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                           <div className="space-y-1">
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Tertanggung</p>
-                            <p className={`font-bold ${SHEET_TEXT}`}>{selectedOrder.client_name}</p>
-                            {selectedOrder.client_phone && <p className={SHEET_TEXT_MUTED}>Telp/WA: {selectedOrder.client_phone}</p>}
-                            {selectedOrder.client_email && <p className={SHEET_TEXT_MUTED}>Email: {selectedOrder.client_email}</p>}
+                            <p className={`font-bold ${SHEET_TEXT}`}>{ins.name}</p>
+                            <p className={SHEET_TEXT_MUTED}>NIK: <span className="font-mono font-semibold">{ins.nik}</span></p>
+                            {(ins.birthDate !== '-' || ins.occupation !== '-') && (
+                              <p className={SHEET_TEXT_MUTED}>Lahir: {ins.birthDate} · Pekerjaan: {ins.occupation}</p>
+                            )}
+                            {ins.phone !== '-' && <p className={SHEET_TEXT_MUTED}>Telp/WA: {ins.phone}</p>}
+                            {ins.email !== '-' && <p className={SHEET_TEXT_MUTED}>Email: {ins.email}</p>}
+                            {ins.address !== '-' && (
+                              <p className={SHEET_TEXT_MUTED}>
+                                Alamat: {ins.address}{ins.city !== '-' ? `, ${ins.city}` : ''}{ins.postalCode !== '-' ? ` ${ins.postalCode}` : ''}
+                              </p>
+                            )}
                           </div>
                           <div className="space-y-1">
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Kendaraan</p>
@@ -526,11 +575,12 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             <p className={SHEET_TEXT_MUTED}>
                               Plat: <span className="font-mono font-semibold">{vd.plate_number ?? vd.plate ?? '-'}</span> · Warna: {vd.color ?? '-'}
                             </p>
-                            {(vd.chassis_number || vd.engine_number) && (
-                              <p className={`text-2xs font-mono ${SHEET_TEXT_MUTED}`}>
-                                Rangka: {vd.chassis_number ?? '-'} · Mesin: {vd.engine_number ?? '-'}
-                              </p>
-                            )}
+                            <p className={`text-2xs font-mono ${SHEET_TEXT_MUTED}`}>
+                              Rangka: {veh.chassis} · Mesin: {veh.engine}
+                            </p>
+                            <p className={SHEET_TEXT_MUTED}>
+                              Penggunaan: {veh.use}{veh.leasing !== '-' ? ` · Leasing: ${veh.leasing}` : ''}
+                            </p>
                           </div>
                         </div>
 
@@ -547,7 +597,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Periode Polis</p>
                             <p className={`font-semibold tabular-nums ${SHEET_TEXT}`}>
                               {selectedOrder.start_date
-                                ? `${new Date(selectedOrder.start_date).toLocaleDateString('id-ID')} – ${selectedOrder.end_date ? new Date(selectedOrder.end_date).toLocaleDateString('id-ID') : '1 thn'}`
+                                ? `${formatIdDate(selectedOrder.start_date)} – ${selectedOrder.end_date ? formatIdDate(selectedOrder.end_date) : '1 thn'}`
                                 : '12 Bulan'}
                             </p>
                           </div>
@@ -565,6 +615,25 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             </div>
                           </div>
                         )}
+
+                        <div className="pt-2 border-t border-black/5 dark:border-white/10">
+                          <p className={`text-2xs font-bold ${SHEET_TEXT_MUTED} mb-1`}>Pernyataan Pemohon</p>
+                          <ul className="space-y-1">
+                            {dec.items.map(d => (
+                              <li key={d.key} className="flex items-start gap-1.5 text-2xs">
+                                {d.accepted
+                                  ? <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-brand-700 dark:text-emerald-400" />
+                                  : <XCircle size={12} className={`mt-0.5 shrink-0 ${SHEET_TEXT_MUTED}`} />}
+                                <span className={d.accepted ? SHEET_TEXT : SHEET_TEXT_MUTED}>{d.text}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className={`text-2xs mt-1 ${SHEET_TEXT_MUTED}`}>
+                            {dec.acceptedAt
+                              ? `Disetujui pemohon ${formatIdDate(dec.acceptedAt, true)}`
+                              : 'Pernyataan belum tercatat (order dibuat sebelum formulir SPPA digital).'}
+                          </p>
+                        </div>
                       </div>
                     );
                   })()}
@@ -670,8 +739,20 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
                   {/* Customer info */}
                   <Section icon={<ModuleIcon id="clients" size={24} />} title="Data Nasabah" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                    <DetailRow label="Nama" value={selectedOrder.client_name} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                    <DetailRow label="Telepon" value={selectedOrder.client_phone ?? '-'} icon={<Phone size={11} />} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    {(() => {
+                      const ins = readInsured(selectedOrder as unknown as ExportableOrder);
+                      return (
+                        <>
+                          <DetailRow label="Nama" value={ins.name} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                          <DetailRow label="NIK" value={ins.nik} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                          <DetailRow label="Telepon" value={ins.phone} icon={<Phone size={11} />} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                          <DetailRow label="Email" value={ins.email} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                          {ins.address !== '-' && (
+                            <DetailRow label="Alamat" value={`${ins.address}${ins.city !== '-' ? `, ${ins.city}` : ''}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                          )}
+                        </>
+                      );
+                    })()}
                   </Section>
 
                   {/* Vehicle info */}
@@ -679,15 +760,17 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <Section icon={<ModuleIcon id="car_protection" size={24} />} title="Data Kendaraan" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                       {(() => {
                         const vd = selectedOrder.vehicle_details ?? {};
+                        const veh = readVehicle(selectedOrder as unknown as ExportableOrder);
                         return (
                           <>
                             <DetailRow label="Merk / Model" value={`${vd.make ?? '-'} ${vd.model ?? ''}`.trim()} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                             <DetailRow label="Tahun" value={vd.year ? String(vd.year) : '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                             <DetailRow label="Warna" value={vd.color ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                             <DetailRow label="No. Plat" value={(vd.plate ?? `${vd.plateCode ?? ''} ${vd.plateNum ?? ''} ${vd.plateSuffix ?? ''}`.trim()) || '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                            <DetailRow label="No. Rangka" value={vd.chassis ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                            <DetailRow label="No. Mesin" value={vd.engine ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                            <DetailRow label="Penggunaan" value={vd.usage ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                            <DetailRow label="No. Rangka" value={veh.chassis} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                            <DetailRow label="No. Mesin" value={veh.engine} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                            <DetailRow label="Penggunaan" value={veh.use} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                            {veh.leasing !== '-' && <DetailRow label="Leasing" value={veh.leasing} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />}
                           </>
                         );
                       })()}
@@ -720,9 +803,56 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {(() => {
                     const pv = selectedOrder.vehicle_details?.photo_verification as SurveyScore | undefined;
                     if (pv && typeof pv.score === 'number' && Array.isArray(pv.deductions)) {
+                      // Data foto sudah disaring server (tanpa nama berkas, perangkat,
+                      // GPS, maupun data agen). Gambar diambil dari dokumen order
+                      // yang sudah punya URL bertanda tangan.
+                      const full = readSurveyPhotoVerification(selectedOrder.vehicle_details);
+                      const photoUrlBySlot: Record<string, string> = {};
+                      for (const d of orderDocs) {
+                        if (d.doc_type !== 'SURVEY_PHOTO') continue;
+                        const slot = normalizeSlot(d.meta?.slot);
+                        const url = safeExternalUrl(d.signed_url);
+                        if (slot && url && !photoUrlBySlot[slot]) photoUrlBySlot[slot] = url;
+                      }
+                      const vdx = (selectedOrder.vehicle_details ?? {}) as Record<string, unknown>;
+                      const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
                       return (
                         <Section icon={<ModuleIcon id="security" size={24} />} title="Hasil Audit Foto AI (Pathy)" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                           <SurveyScoreBreakdown score={pv} />
+                          <SurveyReportPdfButton
+                            className="mt-3"
+                            score={full ?? pv}
+                            loadImages={async () => {
+                              const { imageUrlToJpegDataUrl } = await import('../../services/surveyReportPdf');
+                              const out: Record<string, string> = {};
+                              await Promise.all(Object.entries(photoUrlBySlot).map(async ([slot, url]) => {
+                                const data = await imageUrlToJpegDataUrl(url);
+                                if (data) out[slot] = data;
+                              }));
+                              return out;
+                            }}
+                            context={{
+                              orderNumber: selectedOrder.order_number || '-',
+                              audience: 'INSURER',
+                              productName: selectedOrder.product_name,
+                              clientName: selectedOrder.client_name,
+                              agentCode: selectedOrder.agent_code ?? null,
+                              vehicle: {
+                                make: txt(vdx.make) ?? txt(vdx.brand), model: txt(vdx.model), year: txt(vdx.year),
+                                plate: txt(vdx.plate), color: txt(vdx.color), chassis: txt(vdx.chassis_number) ?? txt(vdx.chassis),
+                              },
+                            }}
+                          />
+                          {full && full.photos.length > 0 && (
+                            <SurveyPhotoFindings
+                              className="mt-3"
+                              photos={full.photos}
+                              deductions={full.deductions}
+                              renderThumb={(p) => (photoUrlBySlot[p.slot] ? (
+                                <img src={photoUrlBySlot[p.slot]} alt={`Foto survei ${p.label}`} className="w-full h-full object-cover" loading="lazy" />
+                              ) : null)}
+                            />
+                          )}
                         </Section>
                       );
                     }
@@ -890,13 +1020,31 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
                   {/* Coverage & premium */}
                   <Section icon={<ModuleIcon id="security" size={24} />} title="Coverage & Premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                    <DetailRow label="Coverage Type" value={selectedOrder.coverage_type} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    <DetailRow label="Coverage Type" value={coverageLabel(selectedOrder.coverage_type)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                     <DetailRow label="Sum Insured" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    <DetailRow label="Periode" value={`${formatIdDate(selectedOrder.start_date)} s/d ${formatIdDate(selectedOrder.end_date)}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                     <div className={`flex justify-between gap-3 py-2 mt-1 pt-3 border-t-2 ${SHEET_BORDER}`}>
                       <span className={`text-xs font-black uppercase tracking-widest ${SHEET_TEXT}`}>Total Premi</span>
                       <span className="text-sm font-black text-ds-green dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</span>
                     </div>
                   </Section>
+
+                  {/* v2.35.0 — Cetak SPPA lengkap */}
+                  <button
+                    type="button"
+                    onClick={() => handlePrintSppa(selectedOrder)}
+                    disabled={printingSppa}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl border ${SHEET_BORDER} ${SHEET_INSET} active:scale-[0.98] transition-transform disabled:opacity-50`}
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-ds-admin-lime-tint dark:bg-lime-950/40 flex items-center justify-center">
+                      <Printer size={16} className="text-ds-admin-forest dark:text-lime-300" />
+                    </div>
+                    <div className="flex-1 min-w-0 text-left">
+                      <p className={`text-sm font-bold ${SHEET_TEXT}`}>{printingSppa ? 'Menyiapkan SPPA…' : 'Cetak SPPA (PDF)'}</p>
+                      <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Data tertanggung, kendaraan, premi, dan pernyataan</p>
+                    </div>
+                    <Download size={14} className={SHEET_TEXT_MUTED} />
+                  </button>
 
                   {/* Quotation slip download */}
                   <button

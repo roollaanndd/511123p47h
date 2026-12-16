@@ -9,6 +9,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
+import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
 // Asuransi hanya melihat kode agen, tidak pernah data agen lain (v2.35.0).
 import {
   INSURER_ORDER_SELECT, sanitizeDocumentMetaForInsurer, toInsurerOrders,
@@ -830,9 +831,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Load orders + live B2B pending counts for this insurer in parallel
         const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
           db.from('sp_policy_orders')
-            // Tanpa net_premium/discount_amount (membuka komisi agen). agent_id
-            // hanya untuk mencari kode agen, lalu dibuang toInsurerOrders().
-            .select('id, order_number, agent_id, client_name, client_phone, client_email, product_name, product_code, coverage_type, sum_insured, total_premium, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, created_at, reviewed_at, issued_at')
+            // v2.35 — kolom SPPA lengkap (KTP, rincian premi, pengiriman) supaya
+            // admin asuransi bisa mencetak SPPA dan mengekspor data lengkap.
+            // Tanpa net_premium/discount (membuka komisi agen). agent_id hanya
+            // untuk mencari kode agen, lalu dibuang toInsurerOrders().
+            .select('id, order_number, agent_id, client_name, client_phone, client_email, client_ktp, product_name, product_code, vehicle_type, coverage_type, sum_insured, zone, vehicle_category, ojk_rate, base_premium, addon_premium, admin_fee, stamp_duty, application_fee, delivery_method, delivery_region, delivery_fee, total_premium, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, paid_at, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
@@ -1406,7 +1409,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id')
+          // v2.35.0: created_at/payment_due_at/payment_status dipakai di bawah
+          // (jatuh tempo tagihan agen); sebelumnya tidak di-select sehingga
+          // jatuh tempo selalu dihitung dari waktu unggah.
+          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id, created_at, payment_due_at, payment_status')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1488,12 +1494,23 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             }).then(() => {}, () => {});
           }
         }
+        // v2.35.0: tautan khusus e-polis (30 hari, hanya membuka polis ini)
+        // ikut di WhatsApp nasabah & agen. Gagal membuat tautan tidak boleh
+        // menggagalkan penerbitan polis.
+        let shareUrl: string | null = null;
+        try {
+          shareUrl = (await issuePolicyLink(db, orderId)).url;
+        } catch (e) {
+          console.error('[insurer_upload_policy] policy link failed:', e instanceof Error ? e.message : String(e));
+        }
         // Automated WhatsApp + Telegram sync when policy is issued by Insurer
         {
           const waMsg =
             `Halo ${order.client_name ?? 'Nasabah'}, polis Anda untuk order ${order.order_number} ` +
             `telah TERBIT${policyNumber ? ` (No. Polis: ${policyNumber})` : ''}. ` +
-            `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`;
+            (shareUrl
+              ? `Lihat dan unduh e-polis Anda di: ${shareUrl}`
+              : `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`);
           if (order.client_phone) {
             dispatchAutomatedWhatsApp({
               phone: order.client_phone,
@@ -1509,7 +1526,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
                   phone: agentRow.phone,
                   contact_name: agentRow.name ?? undefined,
                   event_type: 'POLICY_ISSUED',
-                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.`,
+                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.` +
+                    (shareUrl ? ` Tautan e-polis untuk nasabah: ${shareUrl}` : ''),
                 });
               }
             }, () => {});
@@ -1537,9 +1555,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!(await checkRateLimit(`insurer_logo:${authToken.insurer_id}`, 30))) {
           return json({ error: 'Terlalu banyak permintaan unggah logo. Coba lagi nanti.' }, 429);
         }
-        const extMatch = fileName.toLowerCase().match(/\.(png|jpe?g|webp|svg)$/);
+        // SVG ditolak (v2.34.1): bucket publik, SVG bisa membawa skrip.
+        const extMatch = fileName.toLowerCase().match(/\.(png|jpe?g|webp)$/);
         if (!extMatch) {
-          return json({ error: 'Format logo harus PNG, JPG, WebP, atau SVG.' }, 400);
+          return json({ error: 'Format logo harus PNG, JPG, atau WebP.' }, 400);
         }
         const ext = extMatch[1] === 'jpeg' ? 'jpg' : extMatch[1];
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
@@ -1610,7 +1629,13 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             if (parsedUrl.protocol !== 'https:' && !rawUrl.startsWith('/')) {
               return json({ error: 'URL logo harus menggunakan HTTPS.' }, 400);
             }
-            if (parsedUrl.protocol === 'https:' && !parsedUrl.pathname.includes('/insurer-logos/')) {
+            // v2.34.1: host juga harus penyimpanan SurePath sendiri, bukan
+            // sembarang domain yang kebetulan punya path /insurer-logos/.
+            const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+            if (
+              parsedUrl.protocol === 'https:' &&
+              (!parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost)
+            ) {
               return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
             }
           }

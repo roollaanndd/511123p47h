@@ -85,6 +85,12 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Hasil disimpan server di `vehicle_details.photo_verification` (jsonb, tanpa tabel atau kolom baru). Klien tidak boleh menulisnya: `create_policy_order` membuangnya, lampiran foto baru menghapusnya, perpanjangan membuangnya.
 - Foto tetap privat (signed URL 5 menit, admin lewat `SecureDocImage`). Non-admin hanya menerima status, skor dan potongan, bukan foto orang lain. Batas 20 panggilan per jam per pengguna. Tidak ada deteksi yang 100%: metadata bisa dihapus (mis. WhatsApp) atau dipalsukan, dan deteksi AI/edit bersifat probabilistik; batasan ini ditulis di dokumen.
 
+### SPPA disetujui nasabah sebelum bayar (aturan tetap) — lihat `docs/SPPA.md`
+
+- SPPA (Surat Permintaan Penutupan Asuransi) adalah permintaan **nasabah** kepada penanggung. Agen boleh mengisi wizard, tetapi order wizard (yang membawa `vehicle_details.declarations`) hanya bisa ditagih setelah nasabah menyetujui sendiri di `/sppa/<token>` (`confirm_public_sppa`), atau agen menyimpan atestasi terpisah (`record_sppa_agent_attestation`, hanya kode agen). Invoice dibuat lewat `_shared/xenditOrderInvoice.ts` (409 `SPPA_CONSENT_REQUIRED` / `SPPA_CONTENT_CHANGED`). Jangan membuat jalur invoice lain yang melewati gerbang ini.
+- Persetujuan disimpan server di `vehicle_details.sppa_consent` (jsonb). Klien tidak boleh menulis `sppa_consent`, `sppa_agent_attestation`, `sppa_submit_fp`: `create_policy_order` membuangnya, perpanjangan membuangnya.
+- Teks S&K pembelian hanya di `supabase/functions/_shared/purchaseTerms.ts`. Mengubah teks wajib menaikkan `PURCHASE_TERMS_VERSION` dan memperbarui `docs/SYARAT_KETENTUAN_PEMBELIAN.md` (uji `sppaConsent.test.ts` membandingkannya). Teks masih DRAF sampai ditinjau konsultan hukum.
+
 ### Rincian premi dan total bayar (aturan tetap, v2.27.0)
 
 - Rincian premi tidak dikelompokkan. Setiap komponen tampil sebagai baris sendiri dengan dasar hitungnya: premi dasar (tarif OJK × harga kendaraan), tambahan usia mobil, bengkel resmi, banjir & angin topan, gempa bumi & tsunami, huru-hara (SRCC), terorisme, TPL, kecelakaan diri pengemudi dan penumpang, biaya polis, bea materai, biaya layanan aplikasi, ongkos kirim polis cetak, lalu diskon. Satu sumber: `services/premiumLines.ts` (`buildPremiumLines` untuk hitungan baru, `buildStoredOrderLines` untuk order tersimpan), ditampilkan lewat `components/shared/PremiumLinesList.tsx`. Jangan membuat label gabungan seperti "Add-on & Admin" atau "Biaya Admin + Materai + Aplikasi".

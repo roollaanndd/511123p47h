@@ -25,7 +25,7 @@ describe('product availability', () => {
       expect(isProductComingSoon(cfg, code)).toBe(true);
       expect(comingSoonNote(cfg, code)).toBe('Mitra asuransi sedang disiapkan');
     }
-    // "live" yang tersimpan membuka produk hanya bila semua kriteria terpenuhi (v2.39.0).
+    // "live" yang tersimpan membuka produk hanya bila semua kriteria terpenuhi (v2.40.0).
     const opened = parseProductAvailabilityRow({ extra_json: { products: { PA: { status: 'live', note: '', criteria: ALL_MET } } } });
     expect(isProductComingSoon(opened, 'PA')).toBe(false);
     expect(isProductComingSoon(opened, 'TRAVEL')).toBe(true);
@@ -33,7 +33,7 @@ describe('product availability', () => {
     expect(isProductComingSoon(bare, 'PA')).toBe(true);
   });
 
-  it('v2.39.0: produk baru Segera hadir dan tidak bisa dijual tanpa alur beli', () => {
+  it('v2.40.0: produk baru Segera hadir dan tidak bisa dijual tanpa alur beli', () => {
     const planned = ['HOME', 'SHOP', 'PROPERTY', 'CARGO', 'PET', 'HEALTH', 'CYBER'];
     expect(PLANNED_PRODUCTS.map(p => p.code)).toEqual(planned);
     expect(GATED_PRODUCTS).toHaveLength(11);
