@@ -1,4 +1,4 @@
-// ─── Haptics core (v2.40.0) ──────────────────────────────────────────────────
+// ─── Haptics core (v2.41.0) ──────────────────────────────────────────────────
 //
 // Satu tempat untuk getar ringan di Apps Mitra:
 //   - pola getar bersama (dipakai useHaptic),
