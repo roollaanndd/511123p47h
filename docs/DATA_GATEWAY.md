@@ -128,6 +128,16 @@ Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diter
 | `admin_email_audiences` | — → jumlah penerima per segmen + sisa kuota hari ini. |
 | `admin_email_send_campaign` | `{segment, name, subject, heading, intro, body[], ctaLabel?, ctaUrl?, note?, dryRun? , confirm, offset?}`. Penerima dihitung server; ditolak seluruhnya bila melebihi sisa kuota; dikirim per batch 20 (klien mengulang dengan `nextOffset`). `ctaUrl` wajib https myinsurepath.com. |
 
+Sejak v2.45.0: email yang ada di `sp_email_unsubscribes` dikeluarkan dari semua segmen. `admin_email_audiences` mengembalikan `unsubscribeReady`; `admin_email_send_campaign` ditolak 409 bila daftar berhenti langganan belum bisa dibaca (migrasi `20261221_email_unsubscribes.sql` belum diterapkan) atau secret tautan tidak ada. Setiap email kampanye membawa tautan `unsub_url` pribadi dan header `List-Unsubscribe`.
+
+### Berhenti langganan email (v2.45.0 — `actions/emailUnsubscribe.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS`), limit IP 20/jam.
+
+| Action | Keterangan |
+|---|---|
+| `email_unsubscribe` | `{token}` dari tautan `/berhenti-langganan?t=…`. Token = email base64url + HMAC-SHA256 (`_shared/unsubscribe.ts`, secret `EMAIL_UNSUBSCRIBE_SECRET` atau turunan service role). Token sah → email dicatat di `sp_email_unsubscribes` (source `LINK`, idempoten). Respons `{done:true, email}` dengan email disamarkan (`b***@domain`). Token salah → 400. Email polis, tagihan dan klaim tetap dikirim. |
+
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
 `admin_delete_user` (v2.9.7 — MASTER_ADMIN/ADMIN saja; menolak self-delete dan

@@ -50,6 +50,8 @@ export interface EmailMessage {
    * memilih identitas pengirim (mis. `policies@` vs `security@`).
    */
   flow?: string;
+  /** Header tambahan, mis. List-Unsubscribe untuk email kampanye. */
+  headers?: Record<string, string>;
 }
 
 export interface EmailResult {
@@ -189,6 +191,7 @@ export async function sendEmail(
   const replyTo = msg.replyTo || cfg.replyTo;
   if (replyTo) body.reply_to = replyTo;
   if (msg.tags?.length) body.tags = msg.tags.slice(0, 20);
+  if (msg.headers && Object.keys(msg.headers).length) body.headers = msg.headers;
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${cfg.apiKey}`,
