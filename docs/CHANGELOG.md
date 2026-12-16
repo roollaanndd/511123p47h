@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.36.1 - 2026-12-16
+
+### Produk non-kendaraan "Segera hadir" secara bawaan, Asuransi Jiwa tanpa data karangan
+
+- **Bawaan "Segera hadir"**: Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa kini tampil "Segera hadir" (catatan: Mitra asuransi sedang disiapkan) sampai admin membukanya di Status Produk non-kendaraan. Jika pengaturan gagal dimuat, produk tetap "Segera hadir". Mobil dan motor tidak berubah.
+- **Asuransi Jiwa jujur**: nama Prudential dihapus dan premi perkiraan buatan sendiri (tarif, pengali produk, biaya rider) tidak lagi dihitung atau ditampilkan. Wizard menjelaskan bahwa premi ditetapkan mitra asuransi setelah underwriting; pengajuan baru menyimpan `indicative_premium` kosong. Admin menampilkan "set by insurer after underwriting" untuk pengajuan tanpa premi.
+- Tanpa migrasi. Tidak ada perubahan harga, komisi atau pembayaran.
+
 ## v2.36.0 - 2026-12-16
 
 ### Apps Mitra: Lapor Klaim dirombak, status "Segera hadir" untuk produk non-kendaraan

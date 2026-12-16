@@ -37,13 +37,22 @@ export interface ProductAvailabilityConfig {
   updatedAt?: string;
 }
 
+/** Shown on a product that has no admin setting yet. */
+export const DEFAULT_COMING_SOON_NOTE = 'Mitra asuransi sedang disiapkan';
+
+/**
+ * Default when the admin has not saved a setting (v2.36.1): all four products
+ * are "Segera hadir". Their quotes, insurer names and order flow are not yet
+ * backed by a signed insurer, so they stay closed until an admin opens one in
+ * Ops Console. A product the admin sets to "Dijual" is stored explicitly.
+ */
 export function defaultProductAvailability(): ProductAvailabilityConfig {
   return {
     products: {
-      TRAVEL: { status: 'live', note: '' },
-      PA:     { status: 'live', note: '' },
-      MPAR:   { status: 'live', note: '' },
-      LIFE:   { status: 'live', note: '' },
+      TRAVEL: { status: 'coming_soon', note: DEFAULT_COMING_SOON_NOTE },
+      PA:     { status: 'coming_soon', note: DEFAULT_COMING_SOON_NOTE },
+      MPAR:   { status: 'coming_soon', note: DEFAULT_COMING_SOON_NOTE },
+      LIFE:   { status: 'coming_soon', note: DEFAULT_COMING_SOON_NOTE },
     },
   };
 }
@@ -52,7 +61,7 @@ export function isGatedProduct(code: string | null | undefined): code is GatedPr
   return !!code && GATED_SET.has(code);
 }
 
-/** Normalizes a stored `sp_website_config` row. Anything unknown falls back to live. */
+/** Normalizes a stored `sp_website_config` row. A product with no stored entry keeps the default (Segera hadir); a stored entry with an unknown status reads as live. */
 export function parseProductAvailabilityRow(row: any | null | undefined): ProductAvailabilityConfig {
   const out = defaultProductAvailability();
   const extra = row && row.extra_json && typeof row.extra_json === 'object' ? row.extra_json : {};
@@ -106,7 +115,8 @@ export async function fetchProductAvailability(force = false): Promise<ProductAv
       cached = { value: parsed, fetchedAt: Date.now() };
       return parsed;
     } catch {
-      // Fail open: a read error must not hide products that are live.
+      // Read error: keep the last value, else the default (Segera hadir), so a
+      // product that is not backed by an insurer is never sold by accident.
       return cached?.value ?? defaultProductAvailability();
     } finally {
       inflight = null;

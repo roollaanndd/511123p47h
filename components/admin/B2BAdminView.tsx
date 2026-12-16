@@ -496,7 +496,7 @@ const LifeCard: React.FC<{ app: SpLifeApplication; onUpdated: () => void; onToas
           <p className="font-bold text-ds-ink dark:text-white text-sm">{app.client_name}</p>
           <p className="text-xs text-ds-ink3">{age} yo · {app.client_gender === 'M' ? 'Male' : 'Female'} · {app.smoker ? 'Smoker' : 'Non-smoker'}</p>
           <p className="text-xs text-ds-ink3">{app.product_code.replace('_', ' ')} · UP {fmtIDR(app.sum_assured)}</p>
-          <p className="text-xs text-ds-ink3">Indicative premium/yr: {fmtIDR(app.indicative_premium)}</p>
+          <p className="text-xs text-ds-ink3">Indicative premium/yr: {app.indicative_premium != null ? fmtIDR(app.indicative_premium) : 'set by insurer after underwriting'}</p>
         </div>
         <Heart size={16} className="text-rose-700 dark:text-rose-300 flex-shrink-0 mt-1" />
       </div>
