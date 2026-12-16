@@ -30,6 +30,10 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
 import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
+import {
+  isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO, oneYearAfterISO,
+  addDaysISO, sanitizeInsured, sanitizeDeclarations, allDeclared, MAX_START_DAYS_AHEAD,
+} from '../../_shared/insuredKyc.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -448,6 +452,44 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // Predikat coverage: nilai eksak dulu, bila tidak ada baris generik 'ALL'.
         const orCoverage = `vehicle_coverage.eq.${coverageType},vehicle_coverage.eq.ALL`;
 
+        // v2.35.0 — data pemegang polis (KYC), periode polis dan pernyataan
+        // SPPA. Aturannya sama dengan wizard Apps Mitra (_shared/insuredKyc).
+        // Aturan ketat berlaku untuk order yang membawa pernyataan SPPA
+        // (wizard beli mobil Apps Mitra); wizard nasabah dan perpanjangan
+        // polis belum mengirimnya dan tetap berjalan seperti sebelumnya.
+        const vdIn = (p.vehicle_details && typeof p.vehicle_details === 'object')
+          ? p.vehicle_details as Record<string, unknown> : null;
+        const strictKyc = Boolean(vdIn && vdIn.declarations && typeof vdIn.declarations === 'object');
+        const clientKtp = p.client_ktp != null ? String(p.client_ktp).replace(/\D/g, '') : '';
+        const clientEmail = p.client_email != null ? String(p.client_email).trim() : '';
+        const insured = vdIn ? sanitizeInsured(vdIn.insured) : null;
+        const declarations = strictKyc ? sanitizeDeclarations(vdIn!.declarations) : null;
+        let policyStart: string | null = null;
+        if (strictKyc) {
+          if (!isValidNik(clientKtp)) {
+            return json({ error: 'NIK pemegang polis wajib 16 digit sesuai KTP.' }, 400);
+          }
+          if (!isValidEmail(clientEmail)) {
+            return json({ error: 'Email pemegang polis wajib diisi dengan format yang benar untuk pengiriman e-polis.' }, 400);
+          }
+          if (!allDeclared(declarations)) {
+            return json({ error: 'Semua pernyataan SPPA harus dikonfirmasi dengan nasabah sebelum order diajukan.', code: 'SPPA_DECLARATIONS_REQUIRED' }, 400);
+          }
+          if (insured?.nik && insured.nik !== clientKtp) {
+            return json({ error: 'NIK di data pemegang polis berbeda dengan NIK order.' }, 400);
+          }
+          if (p.start_date != null && p.start_date !== '' && !isStartDateAllowed(p.start_date)) {
+            return json({ error: `Tanggal mulai polis harus antara hari ini dan ${MAX_START_DAYS_AHEAD} hari ke depan.` }, 400);
+          }
+          policyStart = p.start_date ? String(p.start_date) : jakartaTodayISO();
+        } else if (isValidIsoDate(p.start_date)) {
+          // Sebelumnya tanggal mulai selalu dibuang. Kini disimpan bila wajar
+          // (mis. perpanjangan polis yang dimulai saat polis lama berakhir).
+          const today = jakartaTodayISO();
+          const start = String(p.start_date);
+          if (start >= addDaysISO(today, -1) && start <= addDaysISO(today, 400)) policyStart = start;
+        }
+
         // Server-side validation: core premium fields must be positive numbers.
         const POSITIVE_NUM = ['base_premium', 'total_premium'];
         for (const k of POSITIVE_NUM) {
@@ -571,8 +613,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           payment_due_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
           client_name:       String(p.client_name ?? '').slice(0, 200),
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
-          client_email:      p.client_email      ? String(p.client_email).slice(0, 200)   : null,
-          client_ktp:        p.client_ktp        ? String(p.client_ktp).slice(0, 50)      : null,
+          client_email:      clientEmail         ? clientEmail.slice(0, 200)              : null,
+          client_ktp:        p.client_ktp        ? (strictKyc ? clientKtp : String(p.client_ktp).slice(0, 50)) : null,
+          // v2.35.0 — periode polis: mulai dari agen (hari ini s/d +60 hari),
+          // akhir selalu dihitung server (+1 tahun).
+          start_date:        policyStart,
+          end_date:          policyStart ? oneYearAfterISO(policyStart) : null,
           product_code:      String(p.product_code ?? '').slice(0, 50),
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
@@ -581,7 +627,16 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
           // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
-                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, ...rest }) => (uwServer ? { ...rest, uw_server: uwServer } : rest))(p.vehicle_details)
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, ...rest }) => ({
+                                 ...rest,
+                                 // Nomor rangka/mesin juga disimpan dengan nama
+                                 // kolom yang dibaca portal insurer.
+                                 ...(rest.chassis && !rest.chassis_number ? { chassis_number: rest.chassis } : {}),
+                                 ...(rest.engine && !rest.engine_number ? { engine_number: rest.engine } : {}),
+                                 ...(insured ? { insured } : {}),
+                                 ...(declarations ? { declarations } : {}),
+                                 ...(uwServer ? { uw_server: uwServer } : {}),
+                               }))(p.vehicle_details)
                              : null,
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),

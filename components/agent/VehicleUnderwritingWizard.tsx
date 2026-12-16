@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
 import { validateVehiclePhoto, SurveyAnalysisResult } from '../../services/geminiService';
@@ -24,6 +24,14 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
+import type { KtpOcrResult } from '../../services/ktpOcr';
+import PolicyholderKycFields, { EMPTY_KYC_FORM, type KycFormState } from './purchase/PolicyholderKycFields';
+import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationState } from './purchase/PolicyTermsCard';
+import {
+  addDaysISO, allDeclared, birthDateFromNik, isStartDateAllowed, isValidNik,
+  jakartaTodayISO, oneYearAfterISO, startDateBounds, validateInsuredKyc,
+  SPPA_DECLARATIONS,
+} from '../../supabase/functions/_shared/insuredKyc';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
@@ -64,6 +72,9 @@ interface Props {
     chassis?: string;
     engine?: string;
     color?: string;
+    /** v2.35.0 — asuransi yang dipilih di Penawaran (dipilih ulang otomatis). */
+    insurerId?: string;
+    insurerProductId?: string;
   };
   onBack: () => void;
   onOrderCreated?: (orderNumber: string) => void;
@@ -165,12 +176,10 @@ const currentYear = new Date().getFullYear();
 const YEARS: number[] = [];
 for (let y = currentYear; y >= 2000; y--) YEARS.push(y);
 
-const todayISO = new Date().toISOString().slice(0, 10);
+// Tanggal hari ini menurut WIB (bukan UTC), sama dengan server.
+const todayISO = jakartaTodayISO();
 /** v2.27.0 — biaya layanan aplikasi, ditagih dan tampil sebagai baris sendiri. */
 const AGENT_APPLICATION_FEE = 6000;
-const oneYearLater = new Date(new Date().setFullYear(new Date().getFullYear() + 1))
-  .toISOString()
-  .slice(0, 10);
 
 
 function productInfo(vehicleType: VehicleType, coverageType: CoverageType) {
@@ -294,6 +303,23 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     ktp: initialMatchedClient?.ktp ?? '',
   });
 
+  // ── v2.35.0 — KYC pemegang polis, periode polis dan pernyataan SPPA ──
+  const kycFromClient = (c: SpClient | null): KycFormState => ({
+    ...EMPTY_KYC_FORM,
+    email: c?.email ?? '',
+    address: c?.address ?? '',
+    occupation: c?.occupation ?? '',
+    birthDate: c?.ktp && isValidNik(c.ktp) ? birthDateFromNik(c.ktp) ?? '' : '',
+  });
+  const [kycForm, setKycForm] = useState<KycFormState>(() => kycFromClient(initialMatchedClient));
+  const [ktpFile, setKtpFile] = useState<File | null>(null);
+  const [ktpPreview, setKtpPreview] = useState<string | null>(null);
+  const [policyStart, setPolicyStart] = useState<string>(todayISO);
+  const [declarations, setDeclarations] = useState<DeclarationState>(EMPTY_DECLARATIONS);
+  // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
+  const [stnkFile, setStnkFile] = useState<File | null>(null);
+  const [bstkFile, setBstkFile] = useState<File | null>(null);
+
   // ── Step 1: Vehicle Details ──
   // v2.7.50 — plat/rangka/mesin/warna ikut di-prefill dari hasil pindai STNK
   // di Penawaran (initialQuote), jadi mitra hanya melengkapi yang belum ada.
@@ -352,6 +378,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [uwProfile, setUwProfile] = useState<UwProfile>(DEFAULT_UW_PROFILE);
   const [selectedInsurerProduct, setSelectedInsurerProduct] = useState<SpInsurerProduct | null>(null);
+  const quoteInsurerApplied = useRef(false);
 
   // ── Step 3: Photo + AI ──
   const [photoFiles, setPhotoFiles] = useState<Record<string, File>>({});
@@ -453,6 +480,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     setStnkScanning(true);
     setStnkOcrResult(null);
     setStnkIdentityNote('');
+    setStnkFile(file);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const r = new FileReader();
@@ -669,6 +697,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         // Pilihan lama tetap dipertahankan bila produknya masih ada; kelayakan
         // dicek ulang di bawah (eligibilityRows) setiap data kendaraan berubah.
         setSelectedInsurerProduct(prev => (prev && products.some(p => p.id === prev.id) ? prev : null));
+        // v2.35.0 — asuransi dari Penawaran dipilih otomatis, sekali saja.
+        // Bila ternyata tidak memenuhi syarat (DECLINE), efek di bawah
+        // melepaskannya lagi dan agen memilih sendiri.
+        if (!quoteInsurerApplied.current && (initialQuote?.insurerProductId || initialQuote?.insurerId)) {
+          quoteInsurerApplied.current = true;
+          const fromQuote = products.find(p => p.id === initialQuote?.insurerProductId)
+            ?? products.find(p => p.insurer_id === initialQuote?.insurerId);
+          if (fromQuote) {
+            setSelectedInsurerProduct(prev => prev ?? fromQuote);
+            const commCap = Math.min(0.25, fromQuote.base_commission_rate ?? 0);
+            const prodCap = Math.max(0, Math.min(fromQuote.max_discount_rate ?? 0, commCap));
+            setDiscountRate(prev => Math.max(0, Math.min(prev, prodCap)));
+          }
+        }
       })
       .catch(error => {
         if (cancelled) return;
@@ -707,6 +749,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               name: clientName,
               phone: clientPhone,
               ktp: clientKtp || undefined,
+              email: kycForm.email.trim() || undefined,
+              address: kycForm.address.trim() || undefined,
+              occupation: kycForm.occupation || undefined,
               status: 'PROSPECT',
             }).catch(() => {});
           }
@@ -728,8 +773,27 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         const coinReward = Math.floor(priced.premiumBase * tierCoinRate / 1000);
 
         const uwDecision = selectedEvaluation;
+        // v2.35.0 — data pemegang polis + pernyataan SPPA untuk cetak SPPA,
+        // ekspor admin/asuransi dan pengiriman e-polis.
+        const insured = {
+          name: clientName,
+          nik: clientKtp,
+          phone: clientPhone,
+          email: kycForm.email.trim(),
+          birth_date: kycForm.birthDate,
+          occupation: kycForm.occupation,
+          address: kycForm.address.trim(),
+          city: kycForm.city.trim(),
+          postal_code: kycForm.postalCode.trim(),
+        };
+        const insuredClean = Object.fromEntries(Object.entries(insured).filter(([, v]) => v));
         const vehicleDetailsWithAI = {
           ...vehicleDetails,
+          chassis_number: vehicleDetails.chassis,
+          engine_number: vehicleDetails.engine,
+          insured: insuredClean,
+          declarations: { ...declarations, accepted_at: new Date().toISOString() },
+          ...(bstkFile ? { bstk_attached: true } : {}),
           ...(vehicleType === 'CAR' ? {
             usage: legacyUsageFor(uwProfile.useCategory),
             uw: {
@@ -765,6 +829,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           client_name: clientName,
           client_phone: clientPhone,
           client_ktp: clientKtp,
+          client_email: kycForm.email.trim() || null,
           product_code: productCode,
           product_name: productName,
           vehicle_type: vehicleType === 'CAR' ? 'CAR' : 'MOTORCYCLE',
@@ -797,8 +862,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           coin_reward: coinReward,
           insurer_id: selectedInsurerProduct?.insurer_id,
           insurer_name: selectedInsurerProduct?.insurer_name,
-          start_date: todayISO,
-          end_date: oneYearLater,
+          start_date: policyStart,
+          end_date: oneYearAfterISO(policyStart),
           status: 'SUBMITTED',
         });
 
@@ -820,6 +885,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             },
             photoFiles: photoFiles,
             aiResult: aiResult ?? undefined,
+            stnkFile,
+            ktpFile,
+            bstkFile,
           });
           if (res.failed.length > 0) {
             console.warn(`[wizard] ${res.failed.length} dokumen gagal diarsipkan:`, res.failed);
@@ -971,7 +1039,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const aiRejected = Boolean(aiResult?.success && aiVerdict === 'REJECTED');
   const aiNeedsReview = Boolean(aiResult?.success && aiVerdict === 'REVIEW_REQUIRED');
   const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
-  const canProceedStep3 = identityComplete && !aiScoring && (nonSurveySkip || (aiResult !== null && !aiRejected));
+  // v2.35.0 — mobil baru tanpa survei foto wajib melampirkan BSTK; itulah
+  // dokumen yang diperiksa admin sebagai pengganti survei.
+  const bstkRequired = nonSurveySkip;
+  const canProceedStep3 = identityComplete && !aiScoring
+    && (nonSurveySkip ? Boolean(bstkFile) : (aiResult !== null && !aiRejected));
 
   // Hanya tampilkan kartu STNK ringkas bila data sudah lengkap SEBELUM masuk Langkah 3
   // (mis. dari OCR STNK atau Penawaran), supaya form tidak tiba-tiba melipat saat agen mengetik.
@@ -983,7 +1055,37 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   }, [step]);
 
   // Step 4: Nasabah & Ringkasan — unified single form (no old/new customer split)
-  const canProceedStep4 = customerInput.name.trim().length > 0 && customerInput.phone.trim().length > 0;
+  // v2.35.0 — KYC lengkap, periode polis wajar dan kelima pernyataan SPPA
+  // dikonfirmasi. Aturannya sama dengan validasi server (_shared/insuredKyc).
+  const addressRequired = deliveryMethod !== 'DIGITAL';
+  const kycCheck = validateInsuredKyc({
+    name: customerInput.name,
+    phone: customerInput.phone,
+    nik: customerInput.ktp,
+    email: kycForm.email,
+    birth_date: kycForm.birthDate,
+    occupation: kycForm.occupation,
+    address: kycForm.address,
+    city: kycForm.city,
+    postal_code: kycForm.postalCode,
+    addressRequired,
+  });
+  const startBounds = startDateBounds();
+  const startOk = isStartDateAllowed(policyStart);
+  const declarationsOk = allDeclared(declarations);
+  const canProceedStep4 = kycCheck.ok && startOk && declarationsOk;
+  const step4Missing: string[] = [
+    ...(kycCheck.errors.name || kycCheck.errors.phone ? ['Nama dan nomor HP'] : []),
+    ...(kycCheck.errors.nik ? ['NIK 16 digit'] : []),
+    ...(kycCheck.errors.email ? ['Email'] : []),
+    ...(kycCheck.errors.birth_date ? ['Tanggal lahir'] : []),
+    ...(kycCheck.errors.occupation ? ['Pekerjaan'] : []),
+    ...(kycCheck.errors.address || kycCheck.errors.city || kycCheck.errors.postal_code ? ['Alamat pengiriman'] : []),
+    ...(!startOk ? ['Tanggal mulai polis'] : []),
+    ...(!declarationsOk
+      ? [`Pernyataan SPPA (${SPPA_DECLARATIONS.filter(d => !declarations[d.key]).length} belum)`]
+      : []),
+  ];
 
   const liveBreakdown = useMemo(
     () => (baseBreakdown ? applyUwLoading(baseBreakdown, selectedLoadingPct) : null),
@@ -1006,6 +1108,60 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       phone: client.phone ?? '',
       ktp: client.ktp ?? '',
     });
+    // Data CRM mengisi kolom KYC yang masih kosong; yang sudah diketik agen tetap.
+    const fromCrm = kycFromClient(client);
+    setKycForm(prev => ({
+      email: prev.email || fromCrm.email,
+      address: prev.address || fromCrm.address,
+      occupation: prev.occupation || fromCrm.occupation,
+      birthDate: prev.birthDate || fromCrm.birthDate,
+      city: prev.city,
+      postalCode: prev.postalCode,
+    }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** NIK berubah: tanggal lahir mengikuti NIK bila belum diisi atau berasal dari NIK lama. */
+  const handleNikChange = useCallback((nik: string) => {
+    const prevDerived = isValidNik(customerInput.ktp) ? birthDateFromNik(customerInput.ktp) : null;
+    const nextDerived = isValidNik(nik) ? birthDateFromNik(nik) : null;
+    setCustomerInput(prev => ({ ...prev, ktp: nik }));
+    if (nextDerived) {
+      setKycForm(k => (!k.birthDate || k.birthDate === prevDerived ? { ...k, birthDate: nextDerived } : k));
+    }
+  }, [customerInput.ktp]);
+
+  /** Foto KTP dipilih: arsipkan berkasnya, isi kolom yang masih kosong dari hasil baca. */
+  const handleKtpPicked = useCallback((file: File, ocr: KtpOcrResult | null) => {
+    setKtpFile(file);
+    setKtpPreview(prev => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    if (!ocr) return;
+    if (ocr.nik) handleNikChange(ocr.nik);
+    if (ocr.name) {
+      const name = ocr.name;
+      setCustomerInput(prev => (prev.name.trim() ? prev : { ...prev, name }));
+    }
+    if (ocr.address) {
+      const address = ocr.address;
+      setKycForm(prev => (prev.address.trim() ? prev : { ...prev, address }));
+    }
+  }, [handleNikChange]);
+
+  const handleKtpRemove = useCallback(() => {
+    setKtpFile(null);
+    setKtpPreview(prev => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, []);
+
+  // Lepas object URL pratinjau KTP saat wizard ditutup.
+  const ktpPreviewRef = useRef<string | null>(null);
+  ktpPreviewRef.current = ktpPreview;
+  useEffect(() => () => {
+    if (ktpPreviewRef.current) URL.revokeObjectURL(ktpPreviewRef.current);
   }, []);
 
   const handleSwitchVehicleType = useCallback((nextType: VehicleType) => {
@@ -1504,6 +1660,62 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
         )}
 
+        {/* v2.35.0 — BSTK mobil baru: diarsipkan bersama order; wajib bila survei foto dilewati */}
+        {vehicleType === 'CAR' && uwProfile.isBrandNew && (
+          <SectionCard className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-neutral-900 dark:text-white">
+                  Berita acara serah terima (BSTK) {bstkRequired ? '' : '· opsional'}
+                </p>
+                <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
+                  {bstkRequired
+                    ? 'Wajib untuk mobil baru tanpa survei foto. Foto atau PDF dari dealer.'
+                    : 'Lampirkan bila ada, supaya admin bisa mencocokkan tanggal serah terima.'}
+                </p>
+              </div>
+              <motion.label
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                className="shrink-0 inline-flex cursor-pointer items-center gap-1 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:border-brand-400 transition-colors"
+              >
+                <Upload size={13} />
+                {bstkFile ? 'Ganti' : 'Unggah'}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setBstkFile(file);
+                    e.target.value = '';
+                  }}
+                />
+              </motion.label>
+            </div>
+            {bstkFile ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
+                <span className="flex min-w-0 items-center gap-1.5 text-2xs font-semibold text-brand-700 dark:text-brand-300">
+                  <CheckCircle size={13} className="shrink-0" />
+                  <span className="truncate">{bstkFile.name}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Hapus BSTK"
+                  onClick={() => setBstkFile(null)}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-white/70 dark:hover:bg-white/10 transition-colors"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ) : bstkRequired ? (
+              <p className="flex items-center gap-1.5 text-2xs font-medium text-amber-700 dark:text-amber-300">
+                <AlertTriangle size={12} className="shrink-0" />
+                Unggah BSTK atau foto survei untuk melanjutkan.
+              </p>
+            ) : null}
+          </SectionCard>
+        )}
+
         {/* Identitas kendaraan: tampil ringkas bila sudah lengkap agar 5 slot foto langsung terlihat di atas lipatan */}
         <SectionCard>
           {showCompactIdentity ? (
@@ -1918,6 +2130,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 onClick={() => {
                   setSelectedClient(null);
                   setCustomerInput({ name: '', phone: '', ktp: '' });
+                  setKycForm(EMPTY_KYC_FORM);
+                  handleKtpRemove();
                 }}
                 className="text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:underline"
               >
@@ -1967,7 +2181,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 placeholder="Nama sesuai KTP / STNK"
               />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <Label>Nomor HP / WhatsApp</Label>
               <input
                 type="tel"
@@ -1981,21 +2195,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 placeholder="08xxxxxxxxxx"
               />
             </div>
-            <div>
-              <Label>Nomor KTP / NIK (opsional)</Label>
-              <input
-                type="text"
-                value={customerInput.ktp}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setCustomerInput((p) => ({ ...p, ktp: e.target.value.replace(/\D/g, '') }))
-                }
-                className={inputCls}
-                placeholder="16 digit NIK"
-                maxLength={16}
-                inputMode="numeric"
-              />
-            </div>
           </div>
+
+          <PolicyholderKycFields
+            nik={customerInput.ktp}
+            onNikChange={handleNikChange}
+            form={kycForm}
+            onChange={(patch) => setKycForm(prev => ({ ...prev, ...patch }))}
+            addressRequired={addressRequired}
+            errors={kycCheck.errors}
+            ktpPreview={ktpPreview}
+            onKtpPicked={handleKtpPicked}
+            onKtpRemove={handleKtpRemove}
+            inputCls={inputCls}
+            maxBirthDate={addDaysISO(todayISO, -17 * 365)}
+          />
 
           <p className="text-2xs text-brand-700 dark:text-brand-300 font-medium flex items-center gap-1.5">
             <CheckCircle className="w-3.5 h-3.5 shrink-0" />
@@ -2003,6 +2217,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               ? 'Terhubung dengan data CRM Anda — siap terbitkan polis.'
               : 'Nasabah baru otomatis tersimpan ke CRM Anda tanpa perlu daftar terpisah.'}
           </p>
+        </SectionCard>
+
+        {/* v2.35.0 — periode polis + pernyataan SPPA */}
+        <SectionCard>
+          <PolicyTermsCard
+            startDate={policyStart}
+            onStartDateChange={setPolicyStart}
+            minStart={startBounds.min}
+            maxStart={startBounds.max}
+            declarations={declarations}
+            onToggleDeclaration={(key) => setDeclarations(prev => ({ ...prev, [key]: !prev[key] }))}
+            inputCls={inputCls}
+          />
         </SectionCard>
 
         {/* Diskon Nasabah (dibiayai dari komisi agen, diverifikasi otoritatif oleh server) */}
@@ -2094,7 +2321,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
-                Total bayar ({todayISO} s/d {oneYearLater})
+                Total bayar · polis {formatDateId(policyStart)} s/d {formatDateId(oneYearAfterISO(policyStart))}
               </p>
               <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
@@ -2213,6 +2440,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             })}
           </div>
 
+          <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
+            E-polis selalu dikirim ke email dan WhatsApp nasabah.
+            {addressRequired ? ' Polis cetak dikirim ke alamat di data pemegang polis.' : ''}
+          </p>
+
           {deliveryMethod !== 'DIGITAL' && (
             <div className="grid grid-cols-2 gap-2 pt-1">
               {(['JABODETABEK', 'OUTSIDE'] as const).map(r => (
@@ -2249,6 +2481,29 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               : 'Produk ini belum bisa diberi diskon.'}
           </p>
         </StepInfoDrawer>
+
+        {/* v2.35.0 — yang masih kurang sebelum order bisa diajukan */}
+        <AnimatePresence initial={false}>
+          {step4Missing.length > 0 && (
+            <motion.div
+              key="step4-missing"
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: 6 }}
+              transition={{ duration: 0.2 }}
+              className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-900/20"
+              role="status"
+            >
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                Lengkapi dulu sebelum mengajukan
+              </p>
+              <p className="mt-1 text-2xs leading-relaxed text-amber-700 dark:text-amber-300">
+                {step4Missing.join(' · ')}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     );
   };
@@ -2441,9 +2696,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     3: {
       title: 'STNK & Foto Kendaraan',
       subtitle: nonSurveySkip
-        ? 'Pastikan identitas sesuai STNK. Mobil baru dengan BSTK: survei foto opsional.'
+        ? (bstkFile
+          ? 'Pastikan identitas sesuai STNK. BSTK terlampir, survei foto opsional.'
+          : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')
         : 'Pastikan identitas sesuai STNK, lalu unggah 5 sudut kendaraan untuk dinilai Pathy AI.',
-      nextLabel: needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
+      nextLabel: bstkRequired && !bstkFile
+        ? 'Unggah BSTK dulu'
+        : needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
     4: {
