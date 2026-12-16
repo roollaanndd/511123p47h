@@ -52,7 +52,7 @@ const COPY: Record<Phase, { title: string; subtitle: string; label: string; mask
 };
 
 /**
- * Tata letak v2.40.0: lembar penuh tanpa kartu bertumpuk. Baris atas berisi
+ * Tata letak v2.41.0: lembar penuh tanpa kartu bertumpuk. Baris atas berisi
  * status kunci dan Keluar; kepala menyapa Mitra dengan inisialnya; kolom digit
  * di tengah; papan angka di zona jempol bawah. Saat terkunci, papan angka
  * diganti panel hitung mundur dan tombol reset lewat email.

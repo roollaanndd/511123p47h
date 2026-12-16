@@ -14,7 +14,7 @@
 // On iOS Safari, navigator.vibrate is not supported — calls are no-ops.
 // On Android Chrome (the primary SurePath platform), it works as expected.
 //
-// v2.40.0: the patterns, the off switch and the "already buzzed" clock live in
+// v2.41.0: the patterns, the off switch and the "already buzzed" clock live in
 // ./haptics so the global tap listener (useTapHaptics) never vibrates twice
 // for a press a component already handled.
 

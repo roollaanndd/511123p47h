@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.43.0 - 2026-12-17
+
+### Menu Klaim di portal Insurer dan antrean pengajuan yang lebih rapi
+
+- **Klaim**: Admin Insurer kini melihat klaim nasabah atas polisnya, lengkap dengan kronologi, lokasi, nilai estimasi, polis terkait dan foto. Asuransi bisa meninjau atau meminta dokumen, menyetujui dengan nilai klaim, atau menolak dengan alasan. Nasabah, Mitra pengaju dan Admin SurePath langsung diberi tahu. Pembayaran klaim tetap diproses tim keuangan SurePath.
+- **Data agen tetap tertutup**: klaim hanya membawa kode agen. Foto klaim disalin ke folder netral sebelum ditautkan, sehingga ID pengunggah tidak ikut terlihat. Skor AI internal tidak dikirim ke asuransi.
+- **Antrean pengajuan**: saringan Mitra atau Langsung, urutan terbaru, terlama atau premi terbesar, pencarian nomor polis dan kode agen, tampil 20 per kali, label lama menunggu (ditandai bila lewat 24 jam), dan templat alasan untuk Minta Info dan Tolak.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.42.0 - 2026-12-17
 
 ### Admin dashboard fase 1: tidak ada lagi "sukses" palsu, penarikan sesuai tahap, komisi sekali bayar

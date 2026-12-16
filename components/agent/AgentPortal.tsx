@@ -349,7 +349,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).
   useEffect(() => claimPortalViewportLock(), []);
 
-  // Getar ringan di setiap menu, tab dan pilihan yang ditekan (v2.40.0).
+  // Getar ringan di setiap menu, tab dan pilihan yang ditekan (v2.41.0).
   // Bisa dimatikan di Profil › Getar saat menekan; diam di iPhone.
   useTapHaptics();
 

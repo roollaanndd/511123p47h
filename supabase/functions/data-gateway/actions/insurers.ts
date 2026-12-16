@@ -1,4 +1,4 @@
-// insurers.ts — 21 actions
+// insurers.ts — 24 actions
 // Auto-generated from data-gateway/index.ts split
 import type { GatewayContext, ActionResult } from './types.ts';
 import { clayPatch, parseHighlightBullets } from './clayFields.ts';
@@ -10,9 +10,13 @@ import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
+import {
+  INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
+  claimPhotoPath, claimPhotoUrls, decideInsurerClaim, insurerClaimNotice, neutralClaimPhotoPath, toInsurerClaim,
+} from '../../_shared/insurerClaimView.ts';
 // Asuransi hanya melihat kode agen, tidak pernah data agen lain (v2.35.0).
 import {
-  INSURER_ORDER_SELECT, sanitizeDocumentMetaForInsurer, toInsurerOrders,
+  INSURER_ORDER_SELECT, lookupAgentCodes, sanitizeDocumentMetaForInsurer, toInsurerOrders,
 } from '../../_shared/insurerView.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -1298,6 +1302,163 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           total_premium: orderMap[p.order_id]?.total_premium ?? null,
         }));
         return json({ data: { payments: enrichedPayments } });
+      }
+
+    // ── Klaim untuk insurer (token-authed, v2.43.0) ─────────────────────────
+    // Asuransi melihat klaim atas polisnya sendiri: kode agen saja, tanpa id
+    // akun, catatan internal atau analisis AI internal (insurerClaimView.ts).
+    // Klaim lama tanpa insurer_id ikut lewat policy_id ke order miliknya.
+    case 'insurer_list_claims': {
+        const token = String(params.token ?? '');
+        if (!token) return json({ error: 'token required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (checkRateLimit && !(await checkRateLimit(`insurer:${authToken.insurer_id}`, 200))) {
+          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
+        }
+        const insurerId = String(authToken.insurer_id);
+        const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
+          .select(INSURER_CLAIM_POLICY_SELECT)
+          .eq('insurer_id', insurerId);
+        if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
+        const orderMap = new Map<string, Record<string, unknown>>();
+        for (const o of (orders ?? []) as Array<Record<string, unknown>>) orderMap.set(String(o.id), o);
+        const orderIds = [...orderMap.keys()];
+
+        const [byInsurer, byPolicy] = await Promise.all([
+          db.from('sp_claims').select(INSURER_CLAIM_SELECT)
+            .eq('insurer_id', insurerId).is('deleted_at', null)
+            .order('created_at', { ascending: false }).limit(300),
+          orderIds.length > 0
+            ? db.from('sp_claims').select(INSURER_CLAIM_SELECT)
+                .is('insurer_id', null).in('policy_id', orderIds.slice(0, 500)).is('deleted_at', null)
+                .order('created_at', { ascending: false }).limit(300)
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (byInsurer.error) { const _err = safeError(byInsurer.error); return json(_err.body, _err.status); }
+        if (byPolicy.error) { const _err = safeError(byPolicy.error); return json(_err.body, _err.status); }
+        const seen = new Set<string>();
+        const rows = ([...(byInsurer.data ?? []), ...(byPolicy.data ?? [])] as Array<Record<string, unknown>>)
+          .filter((c) => {
+            const id = String(c.id);
+            if (seen.has(id) || !claimBelongsToInsurer(c, insurerId, new Set(orderIds))) return false;
+            seen.add(id);
+            return true;
+          })
+          .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+        const codes = await lookupAgentCodes(db, rows.map((c) => c.agent_id));
+        const claims = rows.map((c) => toInsurerClaim(
+          c,
+          codes.get(String(c.agent_id ?? '')) ?? null,
+          c.policy_id ? orderMap.get(String(c.policy_id)) ?? null : null,
+        ));
+        return json({ data: { claims } });
+      }
+
+    // Foto klaim: salin ke folder netral insurer-view/<id klaim>/ lalu tanda
+    // tangani 300 detik. Path asli diawali id akun pengunggah, jadi tidak
+    // pernah ditandatangani langsung untuk asuransi.
+    case 'insurer_claim_photos': {
+        const token = String(params.token ?? '');
+        const claimId = String(params.claim_id ?? '');
+        if (!token || !UUID_RE.test(claimId)) return json({ error: 'token, claim_id required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        const insurerId = String(authToken.insurer_id);
+        const { data: claim, error: cErr } = await db.from('sp_claims')
+          .select('id, insurer_id, policy_id, photo_urls, photos')
+          .eq('id', claimId).is('deleted_at', null).maybeSingle();
+        if (cErr) { const _err = safeError(cErr); return json(_err.body, _err.status); }
+        let owned = false;
+        if (claim) {
+          const c = claim as Record<string, unknown>;
+          if (c.insurer_id) owned = String(c.insurer_id) === insurerId;
+          else if (c.policy_id) {
+            const { data: o } = await db.from('sp_policy_orders').select('id').eq('id', String(c.policy_id)).eq('insurer_id', insurerId).maybeSingle();
+            owned = Boolean(o);
+          }
+        }
+        if (!claim || !owned) return json({ error: 'Klaim tidak ditemukan.' }, 404);
+        const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+        const bucket = db.storage.from('claim-photos');
+        const photos = await Promise.all(claimPhotoUrls(claim as Record<string, unknown>).map(async (url, i) => {
+          const src = claimPhotoPath(url, storageHost);
+          if (!src) return { index: i + 1, signed_url: null };
+          const dest = neutralClaimPhotoPath(claimId, i, src);
+          let { data: signed } = await bucket.createSignedUrl(dest, 300);
+          if (!signed?.signedUrl) {
+            const { error: cpErr } = await bucket.copy(src, dest);
+            if (!cpErr) ({ data: signed } = await bucket.createSignedUrl(dest, 300));
+          }
+          return { index: i + 1, signed_url: signed?.signedUrl ?? null };
+        }));
+        logActivity(insurerId, null, 'CLAIM_PHOTOS_VIEWED', { claim_id: claimId, count: photos.length });
+        return json({ data: { photos } });
+      }
+
+    // Keputusan asuransi atas klaim: tinjau / minta dokumen, setujui (dengan
+    // nilai), tolak (dengan alasan). Dibayar tetap wewenang keuangan SurePath.
+    case 'insurer_update_claim': {
+        const token = String(params.token ?? '');
+        const claimId = String(params.claim_id ?? '');
+        if (!token || !UUID_RE.test(claimId)) return json({ error: 'token, claim_id required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        const insurerId = String(authToken.insurer_id);
+        if (checkRateLimit && !(await checkRateLimit(`insurer-claim-decision:${insurerId}`, 120))) {
+          return json({ error: 'Terlalu banyak keputusan klaim dalam satu jam. Coba lagi nanti.' }, 429);
+        }
+        const { data: current, error: cErr } = await db.from('sp_claims')
+          .select('id, claim_number, claim_type, status, user_id, agent_id, insurer_id, policy_id')
+          .eq('id', claimId).is('deleted_at', null).maybeSingle();
+        if (cErr) { const _err = safeError(cErr); return json(_err.body, _err.status); }
+        const cur = current as Record<string, unknown> | null;
+        let owned = false;
+        if (cur) {
+          if (cur.insurer_id) owned = String(cur.insurer_id) === insurerId;
+          else if (cur.policy_id) {
+            const { data: o } = await db.from('sp_policy_orders').select('id').eq('id', String(cur.policy_id)).eq('insurer_id', insurerId).maybeSingle();
+            owned = Boolean(o);
+          }
+        }
+        if (!cur || !owned) return json({ error: 'Klaim tidak ditemukan.' }, 404);
+        const decision = decideInsurerClaim(cur, { action: params.action, notes: params.notes, amount_approved: params.amount_approved }, new Date().toISOString());
+        if (!decision.ok) return json({ error: decision.error }, decision.code);
+        const updates = { ...decision.updates, ...(cur.insurer_id ? {} : { insurer_id: insurerId }) };
+        // Bersyarat status: dua admin asuransi yang memutus bersamaan tidak saling timpa.
+        const { data: updated, error: upErr } = await db.from('sp_claims')
+          .update(updates)
+          .eq('id', claimId)
+          .in('status', INSURER_DECIDABLE_STATUSES as unknown as string[])
+          .select('id')
+          .maybeSingle();
+        if (upErr) { const _err = safeError(upErr); return json(_err.body, _err.status); }
+        if (!updated) return json({ error: 'Klaim baru saja diputuskan pihak lain. Muat ulang daftar.' }, 409);
+
+        const { data: ins } = await db.from('sp_insurers').select('name').eq('id', insurerId).maybeSingle();
+        const notice = insurerClaimNotice(decision, cur, String((ins as any)?.name ?? ''));
+        const meta = { claim_id: claimId, status: decision.status, source: 'INSURER' };
+        if (cur.user_id) {
+          db.from('sp_notifications').insert({ agent_id: String(cur.user_id), type: 'CLAIM_UPDATE', title: notice.customer.title, body: notice.customer.body, read: false, metadata: meta }).then(() => {}, () => {});
+        }
+        if (cur.agent_id && cur.agent_id !== cur.user_id) {
+          db.from('sp_notifications').insert({ agent_id: String(cur.agent_id), type: 'CLAIM_UPDATE', title: notice.agent.title, body: notice.agent.body, read: false, metadata: meta }).then(() => {}, () => {});
+        }
+        db.from('sp_admin_notifications').insert({
+          type: 'CLAIM_INSURER_DECISION',
+          title: `Asuransi: ${notice.agent.title.replace('Klaim Nasabah ', 'Klaim ')}`,
+          body: `${String(cur.claim_number ?? claimId)} · ${String((ins as any)?.name ?? 'Asuransi')}${decision.amount ? ` · Rp ${decision.amount.toLocaleString('id-ID')}` : ''}`,
+          read: false,
+          metadata: { ...meta, insurer_id: insurerId, amount_approved: decision.amount },
+        }).then(() => {}, () => {});
+        logActivity(insurerId, null, 'CLAIM_DECISION', { claim_id: claimId, status: decision.status, amount_approved: decision.amount, by: authToken.email });
+        return json({ data: { id: claimId, status: decision.status, amount_approved: decision.amount, adjuster_notes: decision.notes } });
       }
 
     // ── Dokumen pengajuan untuk insurer (token-authed) ──────────────────────

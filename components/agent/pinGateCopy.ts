@@ -1,4 +1,4 @@
-// Teks kecil untuk lembar PIN Mitra (v2.40.0). Dipisah dari komponen supaya
+// Teks kecil untuk lembar PIN Mitra (v2.41.0). Dipisah dari komponen supaya
 // bisa dites tanpa React.
 
 export type PinPhase = 'enter' | 'confirm' | 'pin' | 'forgot' | 'code' | 'newPin' | 'confirmNew';

@@ -1,5 +1,5 @@
 // PinKeypad — papan angka 3×4 untuk layar PIN (v2.25.0, animasi v2.25.1,
-// frosted glass ala iPhone v2.31.0, ukuran ringkas di layar pendek v2.40.0).
+// frosted glass ala iPhone v2.31.0, ukuran ringkas di layar pendek v2.41.0).
 //
 // Tombol besar ala aplikasi bank / Lock Screen iOS, jadi PIN bisa diisi dengan
 // satu jempol tanpa keyboard HP menutupi separuh layar. Keyboard fisik tetap
