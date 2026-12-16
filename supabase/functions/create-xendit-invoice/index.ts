@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { createOrReuseOrderInvoice } from '../_shared/xenditOrderInvoice.ts';
 
 // ─── Create Xendit Invoice ───────────────────────────────────────────────────
 //
@@ -17,6 +18,8 @@ import { verifyAuth } from '../_shared/auth.ts';
 //      in the DB. Ignore any client-supplied values for these fields.
 //   3. Use the DB-sourced amount for the Xendit invoice.
 //   4. Redact Xendit error details in the response (log full error server-side).
+//   5. (SPPA) Agent-wizard orders need the customer's SPPA consent first —
+//      enforced in _shared/xenditOrderInvoice.ts.
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -46,7 +49,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
     const { data: order, error: orderErr } = await supabase
       .from('sp_policy_orders')
-      .select('id, order_number, agent_id, client_id, client_name, client_phone, product_name, total_premium, status')
+      .select('id, agent_id, client_id')
       .eq('id', order_id)
       .maybeSingle();
 
@@ -65,140 +68,12 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Forbidden: you do not own this order' }, 403);
     }
 
-    // Status check: only SUBMITTED orders can have invoices created.
-    // (UNDER_REVIEW / APPROVED / ISSUED / CANCELLED / REJECTED are past the
-    // payment step or have been cancelled.)
-    if (order.status !== 'SUBMITTED') {
-      return json(CORS, { error: `Order is not in a payable state (status: ${order.status})` }, 409);
-    }
-    // One live invoice per order — reuse an active PENDING/INVOICED invoice
-    const { data: liveInvoice, error: liveErr } = await supabase
-          .from('sp_payments')
-      .select('id, invoice_url, xendit_invoice_id, external_id, status')
-      .eq('order_id', order.id)
-      .in('status', ['PENDING', 'INVOICED'])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (liveErr) {
-      console.error('create-xendit-invoice: live invoice lookup error:', liveErr);
-      return json(CORS, { error: 'Could not check existing invoices' }, 500);
-    }
-    if (liveInvoice?.invoice_url) {
-      return json(CORS, {
-        invoice_url: liveInvoice.invoice_url,
-        xendit_invoice_id: liveInvoice.xendit_invoice_id,
-        external_id: liveInvoice.external_id,
-        status: liveInvoice.status,
-        reused: true,
-      }, 200);
-    }
-    
-    // ── Server-side amount validation ──────────────────────────────────────
-    const totalPremium = Number(order.total_premium);
-    if (!Number.isFinite(totalPremium) || totalPremium <= 0) {
-      console.error(`create-xendit-invoice: order ${order_id} has invalid total_premium=${order.total_premium}`);
-      return json(CORS, { error: 'Order amount is invalid' }, 500);
-    }
-    // Xendit minimum invoice amount is Rp 1,000
-    if (totalPremium < 1000) {
-      return json(CORS, { error: 'Order amount below minimum (Rp 1,000)' }, 400);
-    }
-
-    // ── Resolve secrets from Vault ─────────────────────────────────────────
-    const [xskRes, appUrlRes] = await Promise.all([
-      supabase.rpc('get_app_secret', { secret_name: 'XENDIT_SECRET_KEY' }),
-      supabase.rpc('get_app_secret', { secret_name: 'APP_URL' }),
-    ]);
-    const XENDIT_SECRET_KEY = Deno.env.get('XENDIT_SECRET_KEY') || xskRes.data || '';
-    const APP_URL = Deno.env.get('APP_URL') || appUrlRes.data || 'https://myinsurepath.com';
-
-    if (!XENDIT_SECRET_KEY) {
-      console.error('create-xendit-invoice: XENDIT_SECRET_KEY not configured');
-      return json(CORS, { error: 'Payment service not configured' }, 500);
-    }
-
-    // ── Build Xendit invoice (all PII from DB, never from request body) ────
-    const external_id = `${order.order_number ?? order.id}-${Date.now()}`;
-    const customerPhone = order.client_phone
-      ? `+62${String(order.client_phone).replace(/^0/, '').replace(/\D/g, '')}`
-      : undefined;
-
-    const xenditPayload: Record<string, unknown> = {
-      external_id,
-      amount:           totalPremium,
-      description:      `Premi Asuransi – ${order.product_name ?? 'PT Ruang Proteksi Indonesia'}`,
-      invoice_duration: 86400, // 24 hours
-      currency:         'IDR',
-      customer: {
-        given_names:   order.client_name ?? 'Customer',
-        mobile_number: customerPhone,
-        // email deliberately omitted — Xendit sends invoice emails that could
-        // be used for phishing if a malicious actor could substitute an
-        // arbitrary email. Admin notifications go through SurePath's own
-        // notify-admin flow.
-      },
-      customer_notification_preference: {
-        invoice_created:  ['whatsapp'],
-        invoice_reminder: ['whatsapp'],
-        invoice_paid:     ['whatsapp'],
-      },
-      items: [
-        {
-          name:     order.product_name ?? 'Insurance Premium',
-          quantity: 1,
-          price:    totalPremium,
-          category: 'Insurance',
-        },
-      ],
-      payment_methods:       ['VIRTUAL_ACCOUNT', 'QR_CODE', 'EWALLET', 'CREDIT_CARD'],
-      success_redirect_url:  `${APP_URL}/payment/success?order=${order.id}`,
-      failure_redirect_url:  `${APP_URL}/payment/failed?order=${order.id}`,
-    };
-
-    const xenditRes = await fetch('https://api.xendit.co/v2/invoices', {
-      method:  'POST',
-      headers: {
-        'Content-Type':  'application/json',
-        'Authorization': `Basic ${btoa(XENDIT_SECRET_KEY + ':')}`,
-      },
-      body: JSON.stringify(xenditPayload),
-    });
-
-    if (!xenditRes.ok) {
-      const errText = await xenditRes.text();
-      console.error('create-xendit-invoice: Xendit API error:', xenditRes.status, errText);
-      // Don't echo upstream error details to the client
-      return json(CORS, { error: 'Payment provider error' }, 502);
-    }
-
-    const xenditData = await xenditRes.json();
-    const { id: xendit_invoice_id, invoice_url, status } = xenditData;
-
-    // ── Persist payment record ──────────────────────────────────────────────
-    const { error: dbErr } = await supabase.from('sp_payments').insert({
-      order_id: order.id,
-      external_id,
-      xendit_invoice_id,
-      invoice_url,
-      amount:   totalPremium,
-      currency: 'IDR',
-      status:   status ?? 'PENDING',
-    });
-
-    if (dbErr) {
-      console.error('create-xendit-invoice: DB insert error:', dbErr);
-      // Don't fail the response — the invoice was created and the user needs
-      // the URL to pay. The next webhook will reconcile.
-    }
-
-    return json(CORS, {
-      invoice_url,
-      xendit_invoice_id,
-      external_id,
-      status: 'PENDING',
-    }, 200);
+    // Status, persetujuan SPPA, invoice aktif, nominal dan panggilan Xendit
+    // ada di satu tempat (_shared/xenditOrderInvoice.ts), dipakai juga oleh
+    // halaman konfirmasi SPPA nasabah. Order wizard agen hanya bisa ditagih
+    // setelah nasabah menyetujui SPPA (409 SPPA_CONSENT_REQUIRED).
+    const outcome = await createOrReuseOrderInvoice(supabase, String(order.id));
+    return json(CORS, outcome.body, outcome.status);
   } catch (err) {
     console.error('create-xendit-invoice error:', err);
     return json(CORS, { error: 'Internal error' }, 500);

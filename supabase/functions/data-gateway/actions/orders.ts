@@ -9,7 +9,8 @@ import { findClientIdByEmail } from './clientLink.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
-import { issuePolicyLink, checkPolicyLink } from '../../_shared/policyLinkServer.ts';
+import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
+import { stripSppaServerFields, fingerprintHash } from '../../_shared/sppaConsent.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
 import { withAgentCodeOnly } from '../../_shared/insurerPrivacy.ts';
 
@@ -520,6 +521,17 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           if (start >= addDaysISO(today, -1) && start <= addDaysISO(today, 400)) policyStart = start;
         }
 
+        const submitFp = strictKyc
+          ? await (async () => {
+            const secret = consentFingerprintSecret();
+            const [ip_hash, ua_hash] = await Promise.all([
+              fingerprintHash(secret, ctx.reqIp),
+              fingerprintHash(secret, ctx.reqUserAgent),
+            ]);
+            return ip_hash || ua_hash ? { ip_hash, ua_hash } : null;
+          })()
+          : null;
+
         // Server-side validation: core premium fields must be positive numbers.
         const POSITIVE_NUM = ['base_premium', 'total_premium'];
         for (const k of POSITIVE_NUM) {
@@ -658,7 +670,9 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
                              ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, ...rest }) => ({
-                                 ...rest,
+                                 // Catatan persetujuan SPPA & sidik pengajuan hanya
+                                 // ditulis server (actions/sppa.ts, baris di bawah).
+                                 ...stripSppaServerFields(rest),
                                  // Nomor rangka/mesin juga disimpan dengan nama
                                  // kolom yang dibaca portal insurer.
                                  ...(rest.chassis && !rest.chassis_number ? { chassis_number: rest.chassis } : {}),
@@ -666,6 +680,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                                  ...(insured ? { insured } : {}),
                                  ...(declarations ? { declarations } : {}),
                                  ...(uwServer ? { uw_server: uwServer } : {}),
+                                 // Sidik tersamar perangkat agen saat mengajukan, untuk
+                                 // menandai persetujuan nasabah dari perangkat/jaringan
+                                 // yang sama (indikasi agen menyetujui sendiri).
+                                 ...(strictKyc && submitFp ? { sppa_submit_fp: submitFp } : {}),
                                }))(p.vehicle_details)
                              : null,
           sum_insured:       Number(p.sum_insured ?? 0),

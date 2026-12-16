@@ -46,9 +46,9 @@ async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Kunci tautan diturunkan dari secret, bukan secret itu sendiri. */
-async function deriveKey(secret: string): Promise<Uint8Array> {
+async function deriveKey(secret: string, label: string = POLICY_LINK_LABEL): Promise<Uint8Array> {
   if (!secret) throw new Error('policy link secret missing');
-  return hmac(enc.encode(secret), enc.encode(POLICY_LINK_LABEL));
+  return hmac(enc.encode(secret), enc.encode(label));
 }
 
 function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
@@ -61,13 +61,15 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 export async function signPolicyLinkToken(
   secret: string,
   orderId: string,
-  opts: { nowMs?: number; ttlSec?: number } = {},
+  // `label` memisahkan jenis tautan (mis. "sppa-link-v1"): token e-polis tidak
+  // pernah sah sebagai token SPPA, dan sebaliknya.
+  opts: { nowMs?: number; ttlSec?: number; label?: string } = {},
 ): Promise<{ token: string; expiresAt: string }> {
   if (!UUID_RE.test(orderId)) throw new Error('invalid order id');
   const nowSec = Math.floor((opts.nowMs ?? Date.now()) / 1000);
   const exp = nowSec + (opts.ttlSec ?? POLICY_LINK_TTL_SEC);
   const payload = enc.encode(`${orderId.toLowerCase()}.${exp}`);
-  const mac = await hmac(await deriveKey(secret), payload);
+  const mac = await hmac(await deriveKey(secret, opts.label), payload);
   return { token: `${b64url(payload)}${b64url(mac)}`, expiresAt: new Date(exp * 1000).toISOString() };
 }
 
@@ -79,6 +81,7 @@ export async function verifyPolicyLinkToken(
   secret: string,
   token: string,
   nowMs: number = Date.now(),
+  label: string = POLICY_LINK_LABEL,
 ): Promise<PolicyLinkVerdict> {
   if (typeof token !== 'string' || token.length > 300 || token.length <= MAC_B64_LEN) {
     return { ok: false, reason: 'MALFORMED' };
@@ -86,7 +89,7 @@ export async function verifyPolicyLinkToken(
   const payload = fromB64url(token.slice(0, -MAC_B64_LEN));
   const mac = fromB64url(token.slice(-MAC_B64_LEN));
   if (!payload || !mac || mac.length !== 32) return { ok: false, reason: 'MALFORMED' };
-  const expected = await hmac(await deriveKey(secret), payload);
+  const expected = await hmac(await deriveKey(secret, label), payload);
   if (!constantTimeEqual(mac, expected)) return { ok: false, reason: 'BAD_SIGNATURE' };
   const text = new TextDecoder().decode(payload);
   const m = text.match(/^([0-9a-f-]{36})\.(\d{1,12})$/);
@@ -107,6 +110,11 @@ export function resolveAppUrl(raw: string | null | undefined): string {
 
 export function policyLinkUrl(appUrl: string, token: string): string {
   return `${resolveAppUrl(appUrl)}/polis/${token}`;
+}
+
+/** Halaman konfirmasi SPPA nasabah (persetujuan sebelum bayar). */
+export function sppaLinkUrl(appUrl: string, token: string): string {
+  return `${resolveAppUrl(appUrl)}/sppa/${token}`;
 }
 
 /** Path objek di bucket policy-documents dari URL yang disimpan di order. */
