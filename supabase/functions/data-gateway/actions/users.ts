@@ -85,11 +85,19 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         }
         // Sinkronkan tc_accepted agar agen yang sudah menyetujui perjanjian
         // tidak diminta lagi menyetujui modal T&C.
+        // v2.44.0: verifikasi awal cukup data. NIK yang diisi di perjanjian
+        // disalin ke profil (hanya jika profil belum punya), supaya daftar
+        // langkah mitra dan operator melihat NIK tanpa meminta foto dulu.
+        const profilePatch: Record<string, unknown> = {};
         if (caller.spUser.tc_accepted !== true) {
-          await db.from('sp_users').update({
-            tc_accepted: true,
-            tc_accepted_at: new Date().toISOString(),
-          }).eq('id', caller.spUser.id);
+          profilePatch.tc_accepted = true;
+          profilePatch.tc_accepted_at = new Date().toISOString();
+        }
+        if (!/^[0-9]{16}$/.test(String(caller.spUser.ktp ?? ''))) {
+          profilePatch.ktp = ktpNumber;
+        }
+        if (Object.keys(profilePatch).length > 0) {
+          await db.from('sp_users').update(profilePatch).eq('id', caller.spUser.id);
         }
         return json({ data: agreement });
       }

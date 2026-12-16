@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.44.0 - 2026-12-17
+
+### Foto verifikasi Mitra diminta saat pencairan komisi pertama
+
+- **Pendaftaran tetap ringan**: Mitra baru cukup mengisi nama, NIK dan verifikasi email. NIK yang diisi saat menyetujui perjanjian kini juga tersimpan di profil, sehingga langkah "NIK (nomor KTP)" di daftar persiapan langsung selesai tanpa foto.
+- **Foto saat pencairan**: sebelum komisi dicairkan, Mitra diminta tiga foto: KTP, selfie dengan KTP dan buku tabungan. Lembar "Verifikasi foto" di Dompet memandu tiap foto, mengecilkan foto di ponsel sebelum dikirim, dan memberi getar ringan saat foto terkirim. Bila sudah ada transaksi atau saldo, Dompet menampilkan pengingat.
+- **Server ikut menjaga**: `agent_request_withdrawal` menolak penarikan dengan kode `KYC_PHOTOS_REQUIRED` selama foto belum lengkap atau ada yang ditolak, sebelum saldo dipotong. Foto lama KTP di profil tetap dihitung.
+- **Tinjauan operator**: detail Mitra di portal Operator punya bagian "Foto Verifikasi Pencairan" untuk melihat, menerima atau menolak tiap foto dengan alasan. Mitra langsung diberi tahu bila foto perlu diunggah ulang. Admin asuransi tidak punya akses ke foto ini.
+- **Keamanan unggahan**: hanya JPG, PNG atau WebP sampai 3 MB, isi file dicek, disimpan di bucket privat `kyc-documents` per akun, tautan lihat berlaku 5 menit.
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
+
 ## v2.43.0 - 2026-12-17
 
 ### Menu Klaim di portal Insurer dan antrean pengajuan yang lebih rapi
