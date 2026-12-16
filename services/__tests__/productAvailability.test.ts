@@ -81,7 +81,8 @@ describe('product availability', () => {
     });
     expect(isProductComingSoon(cfg, 'TRAVEL')).toBe(true);
     expect(comingSoonNote(cfg, 'TRAVEL')).toBe('Mitra asuransi sedang disiapkan');
-    expect(isProductComingSoon(cfg, 'PA')).toBe(false);
+    // Status asing tidak membuka produk: tetap "Segera hadir".
+    expect(isProductComingSoon(cfg, 'PA')).toBe(true);
     expect(isProductComingSoon(cfg, 'CAR')).toBe(false);
     expect(comingSoonNote(cfg, 'LIFE')).toHaveLength(MAX_COMING_SOON_NOTE);
     expect(cfg.updatedAt).toBe('2026-12-16T00:00:00Z');
