@@ -6,7 +6,7 @@ import {
   getAgentOrders, getPaymentsByOrderIds,
   type SpPolicyOrder, type SpPayment,
 } from '../../services/supabaseService';
-import { createXenditInvoice } from '../../services/paymentService';
+import { createPaymentInvoice } from '../../services/paymentService';
 import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
@@ -333,7 +333,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   const handlePay = async (order: SpPolicyOrder) => {
     setPayingOrderId(order.id);
     setPayError(null);
-    const result = await createXenditInvoice({
+    const result = await createPaymentInvoice({
       order_id: order.id,
       order_number: order.order_number ?? order.id,
       client_name: order.client_name,

@@ -142,7 +142,8 @@ const B2BBulkBatches: React.FC<Props> = ({
         payment: { invoice_url: res.invoice_url, status: 'PENDING' },
       } : prev);
       void load();
-      toast.success(t('Invoice created. Ready to pay.', 'Invoice dibuat. Siap untuk dibayar.'));
+      if (res.reused) toast.info(t('Your payment link is still valid.', 'Link bayar Anda masih berlaku.'));
+      else toast.success(t('Payment link ready.', 'Link bayar siap. Silakan bayar.'));
     } else {
       setError(t('Failed to create invoice. Try again.', 'Gagal membuat invoice. Coba lagi.'));
       toast.error(t('Failed to create invoice. Try again.', 'Gagal membuat invoice. Coba lagi.'));
@@ -386,6 +387,13 @@ const B2BBulkBatches: React.FC<Props> = ({
                 >
                   {t('Pay Now', 'Bayar Sekarang')} <ExternalLink size={13} />
                 </a>
+              )}
+              {batch.status === 'INVOICED' && !allClients && (
+                // A DOKU link lasts 24 hours; the server reuses a live one and
+                // only makes a new one after the old one has expired.
+                <B2BButton variant="ghost" onClick={handleInvoice} loading={invoiceLoading}>
+                  {t('Refresh payment link', 'Perbarui link bayar')}
+                </B2BButton>
               )}
               {batch.status === 'ISSUED' && safeMasterPolicyUrl && (
                 <a

@@ -3,7 +3,7 @@
 // (sp_b2b_fleet_rate_sets — dikelola admin di CMS: Katalog & Harga → Rate Fleet
 // B2B). Satu order = satu batch dengan 1 item, sehingga seluruh pipeline yang
 // sudah teruji terpakai tanpa jalur baru: recompute otoritatif server
-// (actions/b2bBulk.ts → b2b_bulk_create_batch), invoice Xendit per batch
+// (actions/b2bBulk.ts → b2b_bulk_create_batch), link bayar DOKU per batch
 // (create-b2b-bulk-invoice), sampai penerbitan polis induk (admin_b2b_bulk_issue).
 //
 // Angka di layar hanya PREVIEW — matematika premi tidak pernah dipercaya dari

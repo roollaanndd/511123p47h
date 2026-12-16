@@ -1,6 +1,6 @@
 // B2B bulk fleet TLO import — client wrappers over the data-gateway actions
 // in supabase/functions/data-gateway/actions/b2bBulk.ts, plus the dedicated
-// Xendit invoice edge function for a batch. See services/b2bFleetRating.ts
+// DOKU payment-link edge function for a batch. See services/b2bFleetRating.ts
 // for the rating engine and services/b2bBulkParser.ts for the file reader.
 import { callGateway, supabase } from './db';
 import { prepareB2BDocument } from './storage';
@@ -590,6 +590,7 @@ export interface XenditInvoiceResult {
   xendit_invoice_id: string;
   external_id: string;
   status: string;
+  reused?: boolean;
 }
 
 export async function createB2BBulkInvoice(batchId: string): Promise<XenditInvoiceResult | null> {

@@ -123,7 +123,7 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
             <div className="grid gap-2 p-4">
               {[
                 { label: 'Komisi Ledger', desc: 'Lihat & filter komisi' },
-                { label: 'Rekonsiliasi Xendit', desc: 'Cocokkan pembayaran' },
+                { label: 'Rekonsiliasi DOKU', desc: 'Cocokkan pembayaran' },
                 { label: 'Daftar Penarikan', desc: 'Kelola seluruh penarikan' },
                 { label: 'Laporan Keuangan', desc: 'Export harian/bulanan' },
                 { label: 'Dompet Agen', desc: 'Saldo & mutasi' },

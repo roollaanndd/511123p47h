@@ -722,7 +722,7 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
 
   // v2.9.29 — pembatalan oleh admin. Gateway menolak PAID/ISSUED (polis sudah
   // terbit) dan meminta alasan untuk audit; INVOICED boleh dibatalkan karena
-  // admin memang pemegang keputusan void invoice Xendit.
+  // admin memang pemegang keputusan void tagihan pembayaran.
   const handleCancel = async () => {
     if (cancelling) return;
     const reason = await prompt({

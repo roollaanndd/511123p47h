@@ -125,7 +125,7 @@ Shared platform behaviors (cross-surface):
 
 1. **Customer — quote → policy → payment → policy issued.** Car wizard
    (plate → KYC → pricing → insurer products → summary) → `create_policy_order`
-   (status `SUBMITTED`, commission server-computed) → Xendit invoice/checkout →
+   (status `SUBMITTED`, commission server-computed) → DOKU Checkout →
    webhook marks `PAID` → admin/insurer review → `ISSUED` (+ policy number
    via insurer link).
 2. **Customer/Agent — claim FNOL → review → payout/decision.** Claim form
@@ -136,7 +136,7 @@ Shared platform behaviors (cross-surface):
    withdrawal.** Referral/upline codes sanitize-validated; verification is a
    real gate for `create_policy_order`; order commission computed server-side
    from insurer products (base commission cap 25%); wallet → withdrawal
-   request → admin disburse (Xendit disburse).
+   request → admin disburse (Kirim DOKU).
 4. **Insurer PIC — token → review → decide.** Auth tokens issued by admin
    portal (`submit-policy-insurer`), `send-insurer-email` delivers review
    links; review updates order status; product config feeds the agent wizard
@@ -249,7 +249,7 @@ Shared platform behaviors (cross-surface):
   classified client-side and only extracted *fields* are sent — the modality
   differs per flow; never route claim forensics through chat.
 - **Secrets:** only VITE (public) Supabase URL/anon key in client; service
-  role, Xendit, provider keys in server/Vault only. `VITE_ADMIN_KEY` is
+  role, DOKU, provider keys in server/Vault only. `VITE_ADMIN_KEY` is
   dev-only and stripped from production builds.
 - **Self-host server (`server.ts`)**: internal `/api/*` (audit-log, cache
   stats, ai-admin, aistudio-test) **must** be secret-gated (fail-closed) —

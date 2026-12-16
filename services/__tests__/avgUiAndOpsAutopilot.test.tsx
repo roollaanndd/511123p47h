@@ -85,14 +85,17 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
 });
 
 describe('Pillar B — Operations Autopilot Phase 2 (doku-webhook & daily-report)', () => {
-  it('keeps B2B PAID and EXPIRED branches at top-level (not trapped inside PAID && order_id) and wires WA autopilot in doku-webhook', () => {
+  it('keeps B2B PAID branches at top-level (not trapped inside PAID && order_id) and wires WA autopilot in doku-webhook', () => {
     const webhook = readRepo('supabase/functions/doku-webhook/index.ts');
 
-    // Critical regression guard: B2B PAID + EXPIRED branches must be 4-space top-level inside try { ... }
+    // Critical regression guard: order and B2B PAID branches must be 4-space top-level inside try { ... }
     expect(webhook).toMatch(/\n {4}if \(status === 'PAID' && payment\.order_id\)/);
     expect(webhook).toMatch(/\n {4}if \(status === 'PAID' && payment\.batch_id\)/);
-    expect(webhook).toMatch(/\n {4}if \(status === 'EXPIRED' && payment\.order_id\)/);
-    expect(webhook).toMatch(/\n {4}if \(status === 'EXPIRED' && payment\.batch_id\)/);
+    // v2.29.0: DOKU Checkout sends no expiry notification, so expiry is handled
+    // when a link is reused (create-doku-invoice / create-b2b-bulk-invoice) and
+    // the webhook acts on SUCCESS only.
+    expect(webhook).not.toMatch(/status === 'EXPIRED' && payment\./);
+    expect(webhook).toContain("note.outcome !== 'PAID'");
 
     // Automated WhatsApp notifications aligned with Admin WA Automation rule keys
     expect(webhook).toContain("import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';");

@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Globe, MapPin, Users, ChevronRight, ShieldCheck, Info, Check, ChevronLeft, User, AlertCircle, Wallet, ExternalLink, ArrowRight, Loader2 } from 'lucide-react';
 import { createPolicyOrder } from '../services/supabaseService';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentInvoice } from '../services/paymentService';
 // Porting missing constants from root constants.ts
 import { TRAVEL_PRICING, TRAVEL_BENEFITS } from '../constants';
 import { TravelState, TravelPlanType, TravelRegion, Language } from '../types';
@@ -359,7 +359,7 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
-      const invoice = await createXenditInvoice({
+      const invoice = await createPaymentInvoice({
         order_id: order.id,
         order_number: order.order_number ?? order.id,
         client_name: travelerData.name || currentUser?.name || 'Nasabah',

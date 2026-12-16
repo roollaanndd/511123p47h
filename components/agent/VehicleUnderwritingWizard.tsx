@@ -22,7 +22,7 @@ import {
   listPurchasableInsurerProducts, addClient,
   type SpClient, type SpProductConfig, type SpInsurerProduct,
 } from '../../services/supabaseService';
-import { createXenditInvoice } from '../../services/paymentService';
+import { createPaymentInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -2272,7 +2272,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const clientEmail = selectedClient?.email ?? undefined;
     const { name: productName } = productInfo(vehicleType, coverageType);
     const breakdown = pricedBreakdown();
-    const result = await createXenditInvoice({
+    const result = await createPaymentInvoice({
       order_id: orderId,
       order_number: orderNumber,
       client_name: clientName,

@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { User, GraduationCap, Briefcase, ChevronRight, ChevronLeft, Check, Wallet, ShieldCheck, Heart, ExternalLink, ArrowRight, Loader2 } from 'lucide-react';
 import { createPolicyOrder } from '../services/supabaseService';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentInvoice } from '../services/paymentService';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
@@ -82,7 +82,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
-      const invoice = await createXenditInvoice({
+      const invoice = await createPaymentInvoice({
         order_id: order.id,
         order_number: order.order_number ?? order.id,
         client_name: insuredData.name || currentUser?.name || 'Nasabah',

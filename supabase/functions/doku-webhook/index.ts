@@ -1,55 +1,38 @@
-
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
-import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { dispatchPaymentEmails, dispatchInsurerReviewEmail } from '../_shared/emailNotify.ts';
+import {
+  loadCheckoutConfig,
+  parseNotification,
+  readNotificationHeaders,
+  secretReader,
+  verifyNotification,
+} from '../_shared/doku.ts';
 
-// ─── Doku Webhook ─────────────────────────────────────────────────────────────
+// ─── DOKU payment notification ────────────────────────────────────────────────
 //
-// Server-to-server: called by DOKU payment gateway notification (no browser
-// CORS needed). Replaces xendit-webhook.
+// Server-to-server: DOKU calls this when a Checkout payment completes (the
+// notification URL is set per payment by create-doku-invoice and
+// create-b2b-bulk-invoice, and can also be set in the DOKU dashboard).
 //
-// Doku sends HTTP notifications when payment status changes. The notification
-// includes a signature in headers that must be verified using the merchant
-// secret key.
+// v2.29.0: verification follows DOKU's non-SNAP notification contract:
+//   Client-Id must be ours, and Signature must equal
+//   "HMACSHA256=" + base64(HMAC-SHA256(DOKU_SECRET_KEY, component)) over
+//   Client-Id, Request-Id, Request-Timestamp, Request-Target (this path) and
+//   Digest (base64 SHA-256 of the raw body). Fail-closed on any mismatch.
 //
-// Headers:
-//   X-PARTNER-ID: merchant partner ID
-//   X-SIGNATURE: HMAC-SHA512 signature
-//   X-TIMESTAMP: client timestamp
-//
-// Body: JSON with transaction details including referenceNo, status, amount, etc.
+// Only transaction.status SUCCESS settles a payment. DOKU's guidance for
+// Checkout is to ignore FAILED, because the customer can retry another method
+// on the same page. Replays are harmless: a PAID payment is never reprocessed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function sha256Hex(data: string): Promise<string> {
-  const buf = new TextEncoder().encode(data);
-  const hash = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-async function hmacSha512Hex(key: string, data: string): Promise<string> {
-  const keyBuf = new TextEncoder().encode(key);
-  const dataBuf = new TextEncoder().encode(data);
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw',
-    keyBuf,
-    { name: 'HMAC', hash: 'SHA-512' },
-    false,
-    ['sign']
-  );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, dataBuf);
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 const CORS = { 'Content-Type': 'application/json' };
+const PUBLIC_PATH = '/functions/v1/doku-webhook';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: CORS });
 
   let paymentClaimed = false;
 
@@ -58,72 +41,50 @@ Deno.serve(async (req) => {
     const SUPABASE_SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
     const supabaseConfig = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const read = secretReader(supabaseConfig);
+    const [cfg, appUrlRaw] = await Promise.all([loadCheckoutConfig(read), read('APP_URL')]);
+    const APP_URL = (appUrlRaw || 'https://myinsurepath.com').replace(/\/+$/, '');
 
-    // Read secrets from Vault (fall back to env vars for local dev)
-    let DOKU_WEBHOOK_TOKEN = Deno.env.get('DOKU_WEBHOOK_TOKEN') ?? '';
-    let APP_URL = Deno.env.get('APP_URL') ?? '';
-    let DOKU_PARTNER_ID = Deno.env.get('DOKU_PARTNER_ID') ?? '';
-    if (!DOKU_WEBHOOK_TOKEN || !APP_URL || !DOKU_PARTNER_ID) {
-      const [wt, au, pi] = await Promise.all([
-        supabaseConfig.rpc('get_app_secret', { secret_name: 'DOKU_WEBHOOK_TOKEN' }),
-        supabaseConfig.rpc('get_app_secret', { secret_name: 'APP_URL' }),
-        supabaseConfig.rpc('get_app_secret', { secret_name: 'DOKU_PARTNER_ID' }),
-      ]);
-      if (!DOKU_WEBHOOK_TOKEN) DOKU_WEBHOOK_TOKEN = wt.data ?? '';
-      if (!APP_URL) APP_URL = au.data ?? 'https://myinsurepath.com';
-      if (!DOKU_PARTNER_ID) DOKU_PARTNER_ID = pi.data ?? '';
-    }
-
-    // Verify Doku callback signature — fail-closed
-    const callbackSignature = req.headers.get('x-signature') ?? '';
-    const callbackPartnerId = req.headers.get('x-partner-id') ?? '';
-    const callbackTimestamp = req.headers.get('x-timestamp') ?? '';
-
-    if (!DOKU_WEBHOOK_TOKEN) {
-      console.error('DOKU_WEBHOOK_TOKEN not set — rejecting webhook');
+    if (!cfg) {
+      console.error('doku-webhook: DOKU_CLIENT_ID or DOKU_SECRET_KEY not set, rejecting');
       return new Response('Server misconfiguration', { status: 500, headers: CORS });
-    }
-    if (callbackPartnerId !== DOKU_PARTNER_ID) {
-      console.warn('Invalid webhook partner ID');
-      return new Response('Unauthorized', { status: 401, headers: CORS });
     }
 
     const rawBody = await req.text();
-    // Verify HMAC signature: SHA-512(clientSecret, stringToSign)
-    const endpointUrl = new URL(req.url).pathname;
-    const bodyHash = await sha256Hex(rawBody);
-    const stringToSign = `POST:${endpointUrl}:${DOKU_PARTNER_ID}:${DOKU_WEBHOOK_TOKEN}:${callbackTimestamp}:${bodyHash}`;
-    const expectedSig = await hmacSha512Hex(DOKU_WEBHOOK_TOKEN, stringToSign);
-
-    if (!(await timingSafeEqualStr(callbackSignature, expectedSig))) {
-      console.warn('Invalid webhook signature');
+    const authentic = await verifyNotification(
+      readNotificationHeaders(req.headers),
+      rawBody,
+      [PUBLIC_PATH, new URL(req.url).pathname],
+      cfg,
+    );
+    if (!authentic) {
+      console.warn('doku-webhook: invalid client id or signature');
       return new Response('Unauthorized', { status: 401, headers: CORS });
     }
 
-    const payload = JSON.parse(rawBody);
-    console.log('Doku webhook:', {
-      referenceNo: payload?.referenceNo ?? payload?.partnerReferenceNo,
-      status: payload?.status,
-      paidAmount: payload?.paidAmount ?? payload?.amount,
-    });
+    let payload: unknown;
+    try { payload = JSON.parse(rawBody); } catch {
+      return new Response('Invalid JSON', { status: 400, headers: CORS });
+    }
+    const note = parseNotification(payload);
+    console.log('doku-webhook:', { invoice: note.invoiceNumber, outcome: note.outcome, amount: note.amount, channel: note.channel });
 
-    const external_id   = payload?.referenceNo ?? payload?.partnerReferenceNo ?? payload?.externalId;
-    const status        = typeof payload?.status === 'string' ? payload.status.toUpperCase() : 'PENDING';
-    const paidAmount    = payload?.paidAmount ?? payload?.amount ?? null;
-    // Audit 2026-12-13: DOKU SNAP sends amounts as { value: "10000.00", currency }.
-    // Number(object) is NaN and NaN never exceeded the mismatch tolerance, so an
-    // unreadable amount used to count as fully paid. Parse every shape, and
-    // treat anything unreadable as a mismatch for manual review.
+    const external_id   = note.invoiceNumber;
+    if (note.outcome !== 'PAID') {
+      // FAILED or an unknown status: acknowledge and change nothing.
+      return new Response('ok', { status: 200, headers: CORS });
+    }
+    const status        = 'PAID';
+    const paidAmount    = Number.isFinite(note.amount) ? note.amount : null;
     const parsePaid = (v: unknown): number => {
-      const raw = v && typeof v === 'object' ? (v as Record<string, unknown>).value : v;
-      if (raw == null || raw === '') return NaN;
-      return Number(String(raw).replace(/,/g, ''));
+      if (v == null || v === '') return NaN;
+      return Number(String(v).replace(/,/g, ''));
     };
-    const paymentMethod = payload?.paymentMethod ?? payload?.paymentChannel ?? null;
-    const paidAt        = payload?.paidAt ?? payload?.transactionDate ?? null;
+    const paymentMethod = note.channel;
+    const paidAt        = note.paidAt;
 
     if (!external_id) {
-      return new Response('Missing referenceNo', { status: 400, headers: CORS });
+      return new Response('Missing invoice_number', { status: 400, headers: CORS });
     }
 
     const supabase = supabaseConfig;
@@ -148,7 +109,7 @@ Deno.serve(async (req) => {
         paid_amount:     paidAmount ?? null,
         paid_at:         paidAt ? new Date(paidAt).toISOString() : null,
         payer_email:     null,
-        xendit_payload:  { external_id, status, paymentMethod, paidAmount, paidAt },
+        xendit_payload:  { provider: 'DOKU', external_id, status, paymentMethod, paidAmount, paidAt },
         updated_at:      new Date().toISOString(),
       })
       .eq('external_id', external_id)
@@ -527,7 +488,7 @@ Deno.serve(async (req) => {
           type: 'B2B_PAID_AFTER_CANCEL',
           title: `Pembayaran masuk untuk batch yang dibatalkan — ${batch.batch_number ?? ''}`,
           body: `Batch ${batch.batch_number ?? payment.batch_id} sudah dibatalkan tetapi invoice-nya dibayar Rp ${actualPaid.toLocaleString('id-ID')}. Perlu refund atau penerbitan ulang.`,
-          metadata: { batch_id: batch.id, amount: actualPaid, doku_invoice_id: payload?.invoiceId ?? null },
+          metadata: { batch_id: batch.id, amount: actualPaid, doku_invoice_number: external_id },
           read: false,
         });
         return new Response('ok', { status: 200, headers: CORS });
@@ -599,57 +560,13 @@ Deno.serve(async (req) => {
           actorEmail: null,
           action: 'bulk_paid',
           summary: `${batch.company_name ?? 'Klien B2B'} melunasi ${batch.batch_number} senilai Rp ${actualPaid.toLocaleString('id-ID')} (${batch.item_count} unit).`,
-          detail: { amount: actualPaid, payment_method: paymentMethod, doku_invoice_id: payload?.invoiceId ?? null },
+          detail: { amount: actualPaid, payment_method: paymentMethod, doku_invoice_number: external_id },
           ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
           userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
         });
       }
 
       return new Response('ok', { status: 200, headers: CORS });
-    }
-
-    if (status === 'EXPIRED' && payment.order_id) {
-      const { data: order } = await supabase
-        .from('sp_policy_orders')
-        .select('agent_id, order_number, product_name, client_name')
-        .eq('id', payment.order_id)
-        .single();
-
-      if (order?.agent_id) {
-        await supabase.from('sp_notifications').insert({
-          agent_id: order.agent_id,
-          type:     'SYSTEM',
-          title:    `Invoice Kadaluarsa – ${order.order_number ?? ''}`,
-          body:     `Invoice pembayaran untuk ${order.client_name} telah kadaluarsa. Buat invoice baru jika diperlukan.`,
-          metadata: { link: 'quotes', order_id: payment.order_id },
-          read:     false,
-        });
-      }
-    }
-
-    if (status === 'EXPIRED' && payment.batch_id) {
-      const reverted = await supabase
-        .from('sp_b2b_batches')
-        .update({ status: 'SUBMITTED', updated_at: new Date().toISOString() })
-        .eq('id', payment.batch_id)
-        .eq('status', 'INVOICED')
-        .select('id, batch_number, client_id, company_name')
-        .maybeSingle();
-
-      if (reverted.data) {
-        logB2BActivity(supabase, {
-          clientId: reverted.data.client_id,
-          batchId: reverted.data.id,
-          batchNumber: reverted.data.batch_number,
-          actorRole: 'SYSTEM',
-          actorEmail: null,
-          action: 'bulk_invoice_expired',
-          summary: `Invoice ${reverted.data.batch_number} kadaluarsa; batch dikembalikan ke SUBMITTED agar bisa ditagih ulang.`,
-          detail: { doku_invoice_id: payload?.invoiceId ?? null },
-          ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
-          userAgent: req.headers.get('user-agent')?.slice(0, 255) ?? null,
-        });
-      }
     }
 
     return new Response('ok', { status: 200, headers: CORS });
