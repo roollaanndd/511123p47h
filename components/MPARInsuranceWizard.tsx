@@ -8,6 +8,8 @@ import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
 import { withComingSoonGate } from './shared/ProductComingSoon';
+import ClientContactFields from './shared/ClientContactFields';
+import { initialContact, isClientContactComplete, orderContactFields, sellsForClient } from '../services/clientContactForm';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -34,6 +36,10 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Mitra menjual untuk nasabah: data nasabah diisi di langkah terakhir,
+  // tidak diambil dari akun Mitra (lihat services/clientContactForm.ts).
+  const forClient = sellsForClient(currentUser);
+  const [clientContact, setClientContact] = useState(() => initialContact(currentUser));
 
   const currentPremium = useMemo(() => {
     const { category, subCategory, itemPrice, periodMonths } = mpar;
@@ -60,15 +66,14 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
 
   const handleActivate = async () => {
     if (isProcessing || currentPremium === 0) return;
+    if (forClient && !isClientContactComplete(clientContact)) return;
     setIsProcessing(true);
     setSubmitError(null);
     try {
       const order = await createPolicyOrder({
         agent_id: currentUser?.id ?? '',
-        client_id: currentUser?.id,
-        client_name: currentUser?.name ?? 'Nasabah',
-        client_phone: currentUser?.phone,
-        client_ktp: currentUser?.ktp,
+        client_id: forClient ? undefined : currentUser?.id,
+        ...orderContactFields(currentUser, clientContact),
         product_code: 'MPAR_INSURANCE',
         product_name: `MPAR All-Risk ${mpar.category} - ${mpar.itemName}`,
         vehicle_type: undefined,
@@ -350,7 +355,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   );
 
   const renderStep4 = () => (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${forClient ? 'pb-28' : ''}`}>
        <p className="px-5 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Ringkasan & Pembayaran</p>
 
        <div className="mx-5 rounded-2xl bg-gray-50 border border-gray-100 p-4">
@@ -372,6 +377,12 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
           </div>
        </div>
 
+       {forClient && (
+         <div className="mx-5">
+           <ClientContactFields value={clientContact} onChange={setClientContact} />
+         </div>
+       )}
+
        {submitError && (
          <div className="mx-5 bg-rose-50 p-4 rounded-xl border border-rose-200 flex gap-3 items-center">
            <p className="text-xs text-rose-700 leading-relaxed">{submitError}</p>
@@ -381,7 +392,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
        <div className="fixed bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-white border-t border-gray-100">
          <button
            onClick={handleActivate}
-           disabled={isProcessing}
+           disabled={isProcessing || (forClient && !isClientContactComplete(clientContact))}
            className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 flex items-center justify-center gap-3"
          >
            {isProcessing ? (

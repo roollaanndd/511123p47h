@@ -22,6 +22,8 @@ import ModuleIcon from '../shared/ModuleIcon';
 import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import AgentCodeChip from './AgentCodeChip';
+import { agentCodeLabel, agentCodeSearchText } from '../../services/insurerAgentCode';
 import HeroArt from '../shared/HeroArt';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import type { PolicyReportSpec } from '../../services/policyReportExport';
@@ -98,6 +100,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         { header: 'No. Order', width: 18, value: (o) => o.order_number ?? o.id.slice(0, 8) },
         { header: 'No. Polis', width: 18, value: (o) => o.policy_number ?? '-' },
         { header: 'Nasabah', width: 22, value: (o) => o.client_name ?? '-' },
+        { header: 'Kode Agen', width: 14, value: (o) => agentCodeLabel(o).text },
         { header: 'Produk', width: 22, value: (o) => o.product_name ?? '-' },
         { header: 'Jaminan', width: 14, value: (o) => o.coverage_type ?? '-' },
         { header: 'Total Premi (IDR)', width: 18, align: 'right', value: (o) => o.total_premium ?? 0 },
@@ -117,7 +120,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
       ? data.orders.filter(o =>
           (o.client_name ?? '').toLowerCase().includes(q)
           || (o.order_number ?? '').toLowerCase().includes(q)
-          || (o.product_name ?? '').toLowerCase().includes(q),
+          || (o.product_name ?? '').toLowerCase().includes(q)
+          || agentCodeSearchText(o).includes(q),
         )
       : data.orders;
     return list.slice(0, 8);
@@ -438,7 +442,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
             <input
               value={recentQuery}
               onChange={e => setRecentQuery(e.target.value)}
-              placeholder="Cari nasabah / no. order / produk…"
+              placeholder="Cari nasabah / no. order / produk / kode agen…"
               aria-label="Cari pengajuan terbaru"
               className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
             />
@@ -475,9 +479,12 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                       <p className="text-sm font-bold text-ds-ink truncate">
                         {o.client_name}
                       </p>
-                      <p className="text-2xs font-mono text-ds-ink3 truncate">
-                        {o.order_number} · {o.product_name}
-                      </p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-2xs font-mono text-ds-ink3 truncate">
+                          {o.order_number} · {o.product_name}
+                        </p>
+                        <AgentCodeChip order={o} className="shrink-0" />
+                      </div>
                       <p className="text-2xs font-semibold text-ds-ink2 mt-0.5 tabular-nums">
                         {maskAmount(fmtIdr(o.total_premium), hideAmounts)}
                         {o.insurer_decision && (

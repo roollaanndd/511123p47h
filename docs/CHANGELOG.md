@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.37.0 - 2026-12-16
+
+### Kode agen di beranda Insurer, data nasabah di Travel, PA dan MPAR
+
+- **Chip kode agen**: daftar order terbaru di beranda Insurer dan antrean kerja menampilkan kode agen (misalnya SP-20810), atau "Langsung" untuk order yang dibeli nasabah sendiri. Tidak ada nama atau kontak agen.
+- **Cari dan ekspor kode agen**: pencarian di beranda Insurer kini juga mencocokkan kode agen, dan ekspor Excel/CSV punya kolom Kode Agen.
+- **Data nasabah diisi Mitra**: saat Mitra menjual Travel, PA atau MPAR, form data nasabah mulai kosong (dulu terisi data Mitra sendiri). Nama dan nomor HP nasabah wajib diisi sebelum lanjut; email dan NIK boleh kosong. Kontak Mitra tidak lagi dipakai sebagai cadangan data nasabah di order.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.36.0 - 2026-12-16
 
 ### Apps Mitra: Lapor Klaim dirombak, status "Segera hadir" untuk produk non-kendaraan
