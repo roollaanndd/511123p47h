@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Send, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList } from 'lucide-react';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
@@ -27,6 +27,7 @@ import { attachOrderDocuments } from '../../services/orderDocuments';
 import type { KtpOcrResult } from '../../services/ktpOcr';
 import PolicyholderKycFields, { EMPTY_KYC_FORM, type KycFormState } from './purchase/PolicyholderKycFields';
 import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationState } from './purchase/PolicyTermsCard';
+import SppaHandoffPanel from './purchase/SppaHandoffPanel';
 import {
   addDaysISO, allDeclared, birthDateFromNik, isStartDateAllowed, isValidNik,
   jakartaTodayISO, oneYearAfterISO, startDateBounds, validateInsuredKyc,
@@ -421,7 +422,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [orderError, setOrderError] = useState('');
   const orderStarted = useRef(false);
   const [payLoading, setPayLoading] = useState(false);
-  const [waPayLoading, setWaPayLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState('');
   const [payError, setPayError] = useState('');
 
@@ -2554,17 +2554,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     );
   };
 
-  const buildPaymentShareWaUrl = (urlOverride?: string) => {
-    const cleanPhone = customerInput.phone.replace(/\D/g, '').replace(/^0/, '62');
-    const breakdown = liveBreakdown;
-    const totalStr = breakdown ? formatIDR(agentPricing(pricedBreakdown()).payable) : '';
-    const link = safeAgentUrl(urlOverride ?? invoiceUrl) ?? '';
-    const msg = encodeURIComponent(
-      `Halo ${customerInput.name.trim() || 'Nasabah'},\n\nOrder asuransi ${vehicleDetails.make} ${vehicleDetails.model} (${orderNumber}) sudah tercatat di SurePath.\nTotal Premi: ${totalStr}\n\nSilakan selesaikan pembayaran melalui tautan resmi berikut:\n${link}\n\nTerima kasih.`
-    );
-    return cleanPhone ? `https://wa.me/${cleanPhone}?text=${msg}` : `https://wa.me/?text=${msg}`;
-  };
-
   const ensureInvoiceUrl = async (): Promise<string | null> => {
     if (!orderId) return null;
     if (invoiceUrl) return invoiceUrl;
@@ -2584,7 +2573,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     });
     const safeInvoice = safeAgentUrl(result?.invoice_url);
     if (!safeInvoice) {
-      setPayError('Gagal membuat invoice pembayaran. Silakan coba lagi.');
+      // Server menolak invoice tanpa persetujuan SPPA (409 SPPA_CONSENT_REQUIRED).
+      setPayError('Gagal membuat invoice pembayaran. Pastikan SPPA sudah disetujui nasabah atau atestasi tersimpan, lalu coba lagi.');
       return null;
     }
     setInvoiceUrl(safeInvoice);
@@ -2599,17 +2589,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     setPayLoading(false);
     if (safeInvoice) {
       window.open(safeInvoice, '_blank', 'noopener,noreferrer');
-    }
-  };
-
-  const handlePayAndShareWa = async () => {
-    if (!orderId) return;
-    setWaPayLoading(true);
-    setPayError('');
-    const safeInvoice = await ensureInvoiceUrl();
-    setWaPayLoading(false);
-    if (safeInvoice) {
-      window.open(buildPaymentShareWaUrl(safeInvoice), '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -2657,38 +2636,31 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <p className="text-xs text-amber-800/85 dark:text-amber-200/80 leading-relaxed">
                 Order diajukan untuk tinjauan manual. Pembayaran dibuka setelah foto dan data kendaraan disetujui admin/penanggung.
               </p>
+              <SppaHandoffPanel
+                orderId={orderId}
+                orderNumber={orderNumber}
+                clientName={customerInput.name.trim()}
+                clientPhone={customerInput.phone}
+                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
+                waitingReview
+              />
             </div>
           ) : !invoiceUrl ? (
-            <div className="flex flex-col gap-2">
-              <PrimaryBtn onClick={handlePayAndShareWa} disabled={waPayLoading || payLoading}>
-                {waPayLoading ? (
-                  <><Loader2 className="inline w-4 h-4 mr-1.5 animate-spin" />Menyiapkan Link WA…</>
-                ) : (
-                  <><Send className="inline w-3.5 h-3.5 mr-1.5" />Buat & Kirim Link Bayar via WA</>
-                )}
-              </PrimaryBtn>
-              <SecondaryBtn onClick={handlePay}>
-                {payLoading ? (
-                  <><Loader2 className="inline w-3.5 h-3.5 mr-1.5 animate-spin" />Membuat Invoice…</>
-                ) : (
-                  'Bayar Premi Sekarang'
-                )}
-              </SecondaryBtn>
-              {payError && <p className="text-xs text-rose-600 dark:text-rose-400">{payError}</p>}
-            </div>
+            <SppaHandoffPanel
+              orderId={orderId}
+              orderNumber={orderNumber}
+              clientName={customerInput.name.trim()}
+              clientPhone={customerInput.phone}
+              vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
+              onPayOnDevice={handlePay}
+              payLoading={payLoading}
+              payError={payError}
+            />
           ) : (
             <div className="p-3.5 bg-neutral-50 border border-neutral-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
               <CheckCircle className="w-7 h-7 text-brand-700 dark:text-emerald-400 mx-auto" />
               <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Invoice Pembayaran Siap</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
-                <a
-                  href={buildPaymentShareWaUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 text-xs font-semibold hover:bg-emerald-800 dark:hover:bg-emerald-300 transition-colors"
-                >
-                  <Send size={13} /> Kirim Link via WA
-                </a>
                 <button
                   type="button"
                   onClick={() => {
@@ -2700,6 +2672,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   Buka Link Pembayaran
                 </button>
               </div>
+              <SppaHandoffPanel
+                orderId={orderId}
+                orderNumber={orderNumber}
+                clientName={customerInput.name.trim()}
+                clientPhone={customerInput.phone}
+                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
+              />
             </div>
           )}
 
@@ -2752,14 +2731,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       canNext: canProceedStep3,
     },
     4: {
-      title: 'Nasabah & Ringkasan',
-      subtitle: 'Isi pemegang polis, atur diskon bila perlu, dan cek rekap sebelum pengajuan.',
-      nextLabel: 'Ajukan & Lanjut Bayar',
+      title: 'Nasabah & SPPA',
+      subtitle: 'Isi pemegang polis dan SPPA (Surat Permintaan Penutupan Asuransi). Nasabah menyetujui SPPA sendiri sebelum membayar.',
+      nextLabel: 'Ajukan SPPA',
       canNext: canProceedStep4 && identityComplete,
     },
     5: {
       title: 'Konfirmasi & Pembayaran',
-      subtitle: 'Order polis kendaraan siap dibayar atau dibagikan ke WhatsApp nasabah.',
+      subtitle: 'Kirim SPPA ke nasabah untuk disetujui, lalu nasabah membayar lewat Xendit.',
     },
   };
 

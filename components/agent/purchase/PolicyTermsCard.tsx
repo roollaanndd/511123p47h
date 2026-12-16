@@ -13,6 +13,7 @@ import {
  * Tanggal mulai: hari ini sampai 60 hari ke depan (batas yang sama dipakai
  * server). Lima pernyataan SPPA dikonfirmasi agen bersama nasabah; semuanya
  * wajib sebelum order bisa diajukan dan disimpan di vehicle_details.declarations.
+ * Persetujuan sah tetap dari nasabah sendiri di /sppa/:token (lihat docs/SPPA.md).
  */
 export type DeclarationState = Record<SppaDeclarationKey, boolean>;
 
@@ -82,7 +83,7 @@ const PolicyTermsCard: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <ScrollText size={16} strokeWidth={1.75} className="text-neutral-500 dark:text-neutral-400" />
             <p className="text-[13px] leading-[18px] font-medium text-neutral-600 dark:text-neutral-300">
-              Pernyataan nasabah (SPPA)
+              SPPA (Surat Permintaan Penutupan Asuransi)
             </p>
           </div>
           <span className={`text-2xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full ${doneCount === SPPA_DECLARATIONS.length ? 'bg-emerald-50 text-brand-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
@@ -90,9 +91,11 @@ const PolicyTermsCard: React.FC<Props> = ({
           </span>
         </div>
         <p className="mb-2 text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
-          Tanyakan satu per satu ke nasabah, lalu centang yang sudah dikonfirmasi. Semuanya wajib.
+          SPPA adalah permintaan nasabah kepada perusahaan asuransi. Tanyakan pernyataan ini satu per satu ke nasabah,
+          lalu centang yang sudah dikonfirmasi. Semuanya wajib. Setelah diajukan, nasabah membaca dan menyetujui SPPA
+          sendiri lewat tautan sebelum membayar.
         </p>
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Pernyataan nasabah">
+        <div className="flex flex-col gap-1.5" role="group" aria-label="Pernyataan SPPA nasabah">
           {SPPA_DECLARATIONS.map((d) => {
             const on = declarations[d.key];
             return (

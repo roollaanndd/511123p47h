@@ -55,6 +55,7 @@ import { handleEmailCrmAction } from './actions/emailCrm.ts';
 import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
 import { handleSignupEmailAction } from './actions/signupEmail.ts';
 import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
+import { handleSppaAction } from './actions/sppa.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
@@ -99,7 +100,10 @@ const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset',
   'insurer_logo_request_upload_url', 'insurer_update_profile',
   // v2.35.0: halaman publik /polis/:token. Token HMAC diverifikasi di
   // actions/orders.ts; tanpa token sah tidak ada data yang keluar.
-  'get_public_policy']);
+  'get_public_policy',
+  // Halaman publik /sppa/:token: nasabah membaca dan menyetujui SPPA sebelum
+  // bayar. Token HMAC (label sppa-link-v1) diverifikasi di actions/sppa.ts.
+  'get_public_sppa', 'confirm_public_sppa']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
@@ -247,6 +251,14 @@ Deno.serve(async (req) => {
           return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
         }
       }
+      if (action === 'get_public_sppa' || action === 'confirm_public_sppa') {
+        // Batas per IP tersendiri: menebak token mahal, dan halaman SPPA
+        // nasabah tidak memakan kuota portal Insurer atau e-polis.
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
+        if (!(await checkRateLimit(`sppa-link-ip:${clientIp}`, 60))) {
+          return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+        }
+      }
       caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else {
       const authHeader = req.headers.get('authorization') ?? '';
@@ -384,6 +396,7 @@ Deno.serve(async (req) => {
       await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
       await handleAccountDeletionAction(action, ctx) ??
+      await handleSppaAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
       await handleContactLeadsAction(action, ctx) ??
       await handleMiscAction(action, ctx);

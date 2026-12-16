@@ -11,6 +11,7 @@ import {
   deliveryLabel,
   readDeclarations,
   readInsured,
+  readSppaConsent,
   readVehicle,
   SPPA_DECLARATIONS,
   type SppaOrderInput,
@@ -123,6 +124,25 @@ export function buildFullOrderColumns(
       value: o => yesNo(readDeclarations(o).items[i].accepted),
     })),
     { header: 'Pernyataan Disetujui', width: 17, value: o => ymdhm(readDeclarations(o).acceptedAt) },
+    // Persetujuan elektronik SPPA (vehicle_details.sppa_consent, ditulis server).
+    {
+      header: 'Persetujuan SPPA',
+      width: 22,
+      value: o => ({ CUSTOMER: 'Disetujui pemohon', AGENT: 'Atestasi agen', NONE: 'Belum disetujui', LEGACY: 'Tidak ada (order lama)' })[readSppaConsent(o).status],
+    },
+    {
+      header: 'Waktu Persetujuan SPPA',
+      width: 17,
+      value: o => ymdhm((o.vehicle_details as Record<string, any> | null | undefined)?.sppa_consent?.consented_at ?? null),
+    },
+    {
+      header: 'Sidik SPPA',
+      width: 20,
+      value: o => {
+        const h = (o.vehicle_details as Record<string, any> | null | undefined)?.sppa_consent?.content_hash;
+        return typeof h === 'string' ? h.slice(0, 16) : '';
+      },
+    },
     // v2.35.0 — kode agen untuk kedua audiens; nama agen hanya untuk admin.
     { header: 'Kode Agen', width: 14, value: o => o.agent_code ?? '' },
   ];

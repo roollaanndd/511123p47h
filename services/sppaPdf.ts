@@ -1,14 +1,24 @@
 // services/sppaPdf.ts
-// SPPA (Surat Permohonan Penutupan Asuransi) per order kendaraan, dipakai oleh
-// Admin SurePath dan Admin Asuransi. buildSppaModel() murni (diuji unit);
+// SPPA (Surat Permintaan Penutupan Asuransi) per order kendaraan, dipakai oleh
+// Admin SurePath dan Admin Asuransi, dan sebagai tampilan baca-saja di halaman
+// konfirmasi nasabah (/sppa/:token). buildSppaModel() murni (diuji unit);
 // downloadSppaPdf() memuat jspdf secara lazy agar bundel portal tetap ringan.
 //
 // Kontrak data (v2.35.0): vehicle_details.insured berisi KYC pemegang polis,
 // vehicle_details.declarations berisi pernyataan SPPA. Order lama tidak punya
 // keduanya, jadi setiap field jatuh kembali ke kolom order (client_name, dst.).
+// vehicle_details.sppa_consent (ditulis server, lihat docs/SPPA.md) berisi
+// catatan persetujuan nasabah atau atestasi agen; ikut dicetak.
 
 import { buildStoredOrderLines, type StoredOrderForLines } from './premiumLines';
 import { UW_USE_CATEGORIES } from '../supabase/functions/_shared/underwriting';
+import {
+  AGENT_ATTESTATION_ITEMS,
+  CUSTOMER_CONSENT_ITEMS,
+  readConsentRecord,
+  requiresSppaConsent,
+} from '../supabase/functions/_shared/sppaConsent';
+import { PURCHASE_TERMS_TITLE } from '../supabase/functions/_shared/purchaseTerms';
 
 export interface SppaOrderInput extends StoredOrderForLines {
   id?: string | null;
@@ -49,6 +59,19 @@ export interface SppaDeclaration {
   accepted: boolean;
 }
 
+export type SppaConsentStatus = 'CUSTOMER' | 'AGENT' | 'NONE' | 'LEGACY';
+
+export interface SppaConsentView {
+  status: SppaConsentStatus;
+  /** Ringkasan satu kalimat. */
+  summary: string;
+  rows: SppaField[];
+  /** Butir yang dicentang saat menyetujui (teks lengkap). */
+  items: string[];
+  /** Peringatan untuk peninjau (mis. perangkat sama dengan agen). */
+  warning: string | null;
+}
+
 export interface SppaModel {
   orderNumber: string;
   title: string;
@@ -58,6 +81,7 @@ export interface SppaModel {
   premiumTotal: string;
   declarations: SppaDeclaration[];
   declarationsAcceptedAt: string | null;
+  consent: SppaConsentView;
   filename: string;
 }
 
@@ -175,6 +199,74 @@ export function readDeclarations(order: SppaOrderInput): { items: SppaDeclaratio
   };
 }
 
+/** Waktu dalam WIB, misalnya "16 Des 2026 14.05 WIB". */
+export function formatJakartaDateTime(v: unknown): string {
+  const t = str(v);
+  if (!t) return DASH;
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return t;
+  return `${d.toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  })} WIB`;
+}
+
+/** Catatan persetujuan SPPA untuk cetak dan layar admin/asuransi. */
+export function readSppaConsent(order: SppaOrderInput): SppaConsentView {
+  const vd = (order.vehicle_details ?? {}) as Record<string, any>;
+  if (!requiresSppaConsent(vd)) {
+    return {
+      status: 'LEGACY',
+      summary: 'Order dibuat sebelum persetujuan SPPA digital; tidak ada catatan persetujuan elektronik.',
+      rows: [], items: [], warning: null,
+    };
+  }
+  const rec = readConsentRecord(vd.sppa_consent);
+  if (!rec) {
+    return {
+      status: 'NONE',
+      summary: 'Belum disetujui pemohon. Pembayaran tidak dapat dibuat sebelum SPPA disetujui.',
+      rows: [], items: [], warning: null,
+    };
+  }
+  const prevAgent = rec.method === 'CUSTOMER_LINK' ? readConsentRecord(vd.sppa_agent_attestation) : null;
+  const rows: SppaField[] = [
+    {
+      label: 'Cara persetujuan',
+      value: rec.method === 'CUSTOMER_LINK'
+        ? 'Disetujui sendiri oleh pemohon melalui tautan SPPA SurePath'
+        : 'Atestasi agen: pemohon membayar di perangkat agen',
+    },
+    ...(rec.method === 'CUSTOMER_LINK'
+      ? [{ label: 'Nama yang diketik pemohon', value: orDash(rec.typed_name) }]
+      : [{ label: 'Kode agen', value: orDash(rec.agent_code) }]),
+    { label: 'Waktu persetujuan', value: formatJakartaDateTime(rec.consented_at) },
+    { label: 'Versi Syarat & Ketentuan', value: orDash(rec.terms_version) },
+    { label: 'Sidik isi SPPA (SHA-256)', value: rec.content_hash },
+    {
+      label: 'Sidik perangkat (tersamar)',
+      value: `IP ${rec.ip_hash ? rec.ip_hash.slice(0, 12) : DASH} · Perangkat ${rec.ua_hash ? rec.ua_hash.slice(0, 12) : DASH}`,
+    },
+    ...(prevAgent ? [{ label: 'Atestasi agen sebelumnya', value: formatJakartaDateTime(prevAgent.consented_at) }] : []),
+  ];
+  const catalog = rec.method === 'CUSTOMER_LINK' ? CUSTOMER_CONSENT_ITEMS : AGENT_ATTESTATION_ITEMS;
+  const items = catalog.filter(i => rec.items?.[i.key] === true).map(i => i.label);
+  const m = rec.agent_device_match;
+  const warning = m && (m.ip || m.ua)
+    ? `Perhatian: persetujuan dikirim dari ${m.ip && m.ua ? 'jaringan dan perangkat' : m.ip ? 'jaringan' : 'jenis perangkat'} yang sama dengan pengajuan agen. Pastikan pemohon benar-benar menyetujui sendiri.`
+    : rec.method === 'AGENT_ATTESTED'
+      ? 'Persetujuan dicatat oleh agen, bukan langsung oleh pemohon.'
+      : null;
+  return {
+    status: rec.method === 'CUSTOMER_LINK' ? 'CUSTOMER' : 'AGENT',
+    summary: rec.method === 'CUSTOMER_LINK'
+      ? `Disetujui pemohon pada ${formatJakartaDateTime(rec.consented_at)}.`
+      : `Diatestasi agen pada ${formatJakartaDateTime(rec.consented_at)}.`,
+    rows,
+    items,
+    warning,
+  };
+}
+
 /** Perluasan jaminan yang aktif, dari baris premi tersimpan. */
 function extensionLabels(order: SppaOrderInput): string {
   const lines = buildStoredOrderLines(order).lines.filter(l => l.group === 'extension');
@@ -262,13 +354,14 @@ export function buildSppaModel(order: SppaOrderInput): SppaModel {
   const safeNumber = orderNumber.replace(/[^A-Za-z0-9-_]/g, '') || 'order';
   return {
     orderNumber,
-    title: 'SURAT PERMOHONAN PENUTUPAN ASURANSI (SPPA)',
+    title: 'SURAT PERMINTAAN PENUTUPAN ASURANSI (SPPA)',
     insurerName,
     sections,
     premiumLines,
     premiumTotal: rupiah(order.total_premium),
     declarations: dec.items,
     declarationsAcceptedAt: dec.acceptedAt,
+    consent: readSppaConsent(order),
     filename: `SPPA-${safeNumber}.pdf`,
   };
 }
@@ -406,12 +499,60 @@ export async function buildSppaPdfDocument(order: SppaOrderInput): Promise<any> 
   doc.setTextColor(...MUTED);
   doc.text(
     model.declarationsAcceptedAt
-      ? `Pernyataan disetujui pemohon melalui mitra SurePath pada ${formatIdDate(model.declarationsAcceptedAt, true)}.`
+      ? `Pernyataan dikonfirmasi agen bersama pemohon saat pengisian pada ${formatJakartaDateTime(model.declarationsAcceptedAt)}.`
       : 'Pernyataan belum tercatat untuk order ini (order dibuat sebelum formulir SPPA digital).',
     mx + 8,
     y + 10,
   );
   y += 24;
+
+  sectionTitle('Persetujuan elektronik pemohon');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...INK);
+  {
+    const lines: string[] = doc.splitTextToSize(model.consent.summary, usableW - 16);
+    ensure(lines.length * 11.5 + 6);
+    doc.text(lines, mx + 8, y + 9);
+    y += lines.length * 11.5 + 6;
+  }
+  model.consent.rows.forEach(r => kvRow(r.label, r.value));
+  for (const item of model.consent.items) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    const lines: string[] = doc.splitTextToSize(item, usableW - 40);
+    ensure(lines.length * 11 + 6);
+    doc.setDrawColor(...EMERALD);
+    doc.rect(mx + 8, y + 1, 9, 9);
+    doc.setTextColor(...EMERALD);
+    doc.setFont('helvetica', 'bold');
+    doc.text('X', mx + 10.2, y + 8.8);
+    doc.setTextColor(...INK);
+    doc.setFont('helvetica', 'normal');
+    doc.text(lines, mx + 26, y + 9);
+    y += lines.length * 11 + 6;
+  }
+  if (model.consent.warning) {
+    doc.setFontSize(8.5);
+    const lines: string[] = doc.splitTextToSize(model.consent.warning, usableW - 16);
+    ensure(lines.length * 11 + 8);
+    doc.setTextColor(180, 83, 9);
+    doc.setFont('helvetica', 'bold');
+    doc.text(lines, mx + 8, y + 9);
+    y += lines.length * 11 + 8;
+  }
+  if (model.consent.status === 'CUSTOMER' || model.consent.status === 'AGENT') {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...MUTED);
+    const lines: string[] = doc.splitTextToSize(
+      `Pemohon menyetujui SPPA ini dan ${PURCHASE_TERMS_TITLE} secara elektronik. Sidik isi SPPA adalah SHA-256 atas isi SPPA dan versi Syarat & Ketentuan saat disetujui; pembayaran hanya dibuka bila isi order masih sama dengan sidik ini.`,
+      usableW - 16,
+    );
+    ensure(lines.length * 10.5 + 8);
+    doc.text(lines, mx + 8, y + 9);
+    y += lines.length * 10.5 + 8;
+  }
 
   ensure(24);
   doc.setFontSize(7.5);

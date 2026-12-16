@@ -22,6 +22,15 @@ import ModuleIcon from '../shared/ModuleIcon';
 import { supabase } from '../../services/db';
 import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
 import { createPolicyShareLink, buildPolicyShareMessage, buildPolicyWhatsAppUrl } from '../../services/policyShare';
+import {
+  buildSppaShareMessage, buildSppaWhatsAppUrl, consentStatusLabel, createSppaLink, readConsentRecord, requiresSppaConsent,
+} from '../../services/sppaConsent';
+
+/** Order SPPA wizard yang belum punya persetujuan nasabah/atestasi agen. */
+function awaitingSppa(order: { vehicle_details?: unknown }): boolean {
+  const vd = order.vehicle_details as Record<string, unknown> | null | undefined;
+  return requiresSppaConsent(vd) && !readConsentRecord(vd?.sppa_consent);
+}
 
 interface Props {
   agentId: string;
@@ -496,16 +505,44 @@ const OrderSheet: React.FC<{
                       {t('Continue Payment', 'Lanjutkan Pembayaran')}
                     </a>
                   </div>
+                ) : awaitingSppa(order) ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
+                      {t('Waiting for the customer to approve the SPPA', 'Menunggu nasabah menyetujui SPPA')}
+                    </p>
+                    <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+                      {t(
+                        'The customer reads and approves the SPPA through the link, then pays via Xendit.',
+                        'Nasabah membaca dan menyetujui SPPA lewat tautan, lalu membayar lewat Xendit.',
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onPay}
+                      disabled={paying}
+                      className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
+                    >
+                      {paying ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />}
+                      {paying ? t('Preparing link…', 'Menyiapkan tautan…') : t('Send SPPA via WhatsApp', 'Kirim SPPA via WhatsApp')}
+                    </button>
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={onPay}
-                    disabled={paying}
-                    className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
-                  >
-                    {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
-                    {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium Now', 'Bayar Tagihan Premi')}
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    {consentStatusLabel(order.vehicle_details) && (
+                      <p className="flex items-center gap-1.5 text-2xs font-semibold text-brand-700 dark:text-emerald-400">
+                        <Check size={12} aria-hidden /> {consentStatusLabel(order.vehicle_details)?.label}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onPay}
+                      disabled={paying}
+                      className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
+                    >
+                      {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
+                      {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium Now', 'Bayar Tagihan Premi')}
+                    </button>
+                  </div>
                 )}
               </div>
             );
@@ -568,6 +605,27 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   const handlePay = async (order: SpPolicyOrder) => {
     setPayingOrderId(order.id);
     setPayError(null);
+    // Order SPPA wizard: nasabah wajib menyetujui SPPA sendiri sebelum invoice
+    // dibuat (server menolak dengan 409 SPPA_CONSENT_REQUIRED). Kirim tautan SPPA.
+    if (awaitingSppa(order)) {
+      const { link, error } = await createSppaLink(order.id);
+      setPayingOrderId(null);
+      if (!link) {
+        setPayError(error ?? 'Tautan SPPA gagal dibuat. Coba lagi sebentar.');
+        return;
+      }
+      const vd = (order.vehicle_details ?? {}) as Record<string, any>;
+      const message = buildSppaShareMessage({
+        clientName: vd.insured?.name || order.client_name,
+        orderNumber: order.order_number ?? order.id,
+        vehicle: [vd.make, vd.model].filter(Boolean).join(' ') || null,
+        url: link.url,
+      });
+      const wa = buildSppaWhatsAppUrl(vd.insured?.phone || order.client_phone, message)
+        ?? `https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(wa, '_blank', 'noopener,noreferrer');
+      return;
+    }
     const result = await createXenditInvoice({
       order_id: order.id,
       order_number: order.order_number ?? order.id,
@@ -595,6 +653,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     } else {
       setPayError(
         `Tagihan untuk ${order.order_number ?? order.id} gagal dibuat. ` +
+        (requiresSppaConsent(order.vehicle_details) ? 'Pastikan SPPA terbaru sudah disetujui nasabah. ' : '') +
         'Klien belum ditagih dan polis belum aktif. Coba lagi sebentar; ' +
         'kalau tetap gagal, teruskan nomor pesanan ini ke tim SurePath.',
       );

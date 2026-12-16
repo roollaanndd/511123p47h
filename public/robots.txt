@@ -19,6 +19,7 @@ Disallow: /select-app
 Disallow: /review/
 Disallow: /q/
 Disallow: /polis/
+Disallow: /sppa/
 Disallow: /payment
 Disallow: /api/
 Disallow: /.supabase/
@@ -54,6 +55,7 @@ Disallow: /select-app
 Disallow: /review/
 Disallow: /q/
 Disallow: /polis/
+Disallow: /sppa/
 Disallow: /payment
 Disallow: /api/
 Disallow: /.supabase/

@@ -86,7 +86,7 @@ describe('buildSppaModel', () => {
 
   it('builds all sections, the five declarations and a safe filename', () => {
     const m = buildSppaModel(newOrder);
-    expect(m.title).toBe('SURAT PERMOHONAN PENUTUPAN ASURANSI (SPPA)');
+    expect(m.title).toBe('SURAT PERMINTAAN PENUTUPAN ASURANSI (SPPA)');
     expect(m.filename).toBe('SPPA-SP-ORD-0002.pdf');
     expect(m.sections.map(s => s.title)).toEqual([
       'Pemegang polis / tertanggung', 'Kendaraan', 'Pertanggungan', 'Order & mitra',
