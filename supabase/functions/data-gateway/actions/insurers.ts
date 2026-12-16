@@ -1537,9 +1537,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!(await checkRateLimit(`insurer_logo:${authToken.insurer_id}`, 30))) {
           return json({ error: 'Terlalu banyak permintaan unggah logo. Coba lagi nanti.' }, 429);
         }
-        const extMatch = fileName.toLowerCase().match(/\.(png|jpe?g|webp|svg)$/);
+        // SVG ditolak (v2.34.1): bucket publik, SVG bisa membawa skrip.
+        const extMatch = fileName.toLowerCase().match(/\.(png|jpe?g|webp)$/);
         if (!extMatch) {
-          return json({ error: 'Format logo harus PNG, JPG, WebP, atau SVG.' }, 400);
+          return json({ error: 'Format logo harus PNG, JPG, atau WebP.' }, 400);
         }
         const ext = extMatch[1] === 'jpeg' ? 'jpg' : extMatch[1];
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
@@ -1610,7 +1611,13 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             if (parsedUrl.protocol !== 'https:' && !rawUrl.startsWith('/')) {
               return json({ error: 'URL logo harus menggunakan HTTPS.' }, 400);
             }
-            if (parsedUrl.protocol === 'https:' && !parsedUrl.pathname.includes('/insurer-logos/')) {
+            // v2.34.1: host juga harus penyimpanan SurePath sendiri, bukan
+            // sembarang domain yang kebetulan punya path /insurer-logos/.
+            const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+            if (
+              parsedUrl.protocol === 'https:' &&
+              (!parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost)
+            ) {
               return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
             }
           }

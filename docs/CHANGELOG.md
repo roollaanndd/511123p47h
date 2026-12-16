@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.34.1 - 2026-12-16
+
+### Portal Insurer: unggah logo dan simpan profil kembali jalan
+
+- **Penyebab**: portal Insurer memanggil gateway tanpa JWT (token sesi insurer dikirim di params). Aksi `insurer_logo_request_upload_url` dan `insurer_update_profile` tidak terdaftar di `PUBLIC_ACTIONS`, sehingga gateway menolak dengan 401 "missing bearer token" sebelum aksi berjalan. Unggah logo dan tombol simpan profil selalu gagal; bucket `insurer-logos` di produksi masih kosong.
+- **Perbaikan**: kedua aksi masuk `PUBLIC_ACTIONS` (tetap memvalidasi token insurer dan rate limit sendiri). Uji baru memastikan setiap aksi yang dipanggil portal Insurer terdaftar.
+- **Foto besar**: foto kamera ponsel (3–6 MB) kini diperkecil di perangkat (sisi terpanjang 1024 px, WebP) sebelum diunggah, tidak lagi ditolak batas 2 MB.
+- **Keamanan**: SVG tidak lagi diterima untuk logo (bucket publik, SVG bisa membawa skrip). `logo_url` wajib berada di penyimpanan Supabase SurePath sendiri, bukan sembarang domain dengan path `/insurer-logos/`. Migrasi `20261219_insurer_logos_mime.sql` membatasi jenis file bucket (belum diterapkan).
+- **Harga kendaraan admin**: klien tidak lagi membaca `sp_vehicle_overrides` sebelum login (selalu 401) dan memuat ulang begitu mitra login, sehingga harga dari CMS langsung dipakai tanpa menunggu aplikasi difokuskan ulang.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.34.0 - 2026-12-16
 
 ### DNA "Jalur Perlindungan" (tahap 3): ikon berlisensi dan portal Insurer, B2B, Admin

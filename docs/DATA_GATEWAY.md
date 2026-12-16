@@ -79,6 +79,15 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 
 > Client (`services/quotationService.ts`) memanggil **`quotations-gateway` DULU** untuk 3 action ini — data-gateway hanya fallback jaringan, karena bundle data-gateway production dideploy manual dan bisa tertinggal. Jaga `data-gateway/actions/quotations.ts` tetap sinkron dengan `quotations-gateway/index.ts`.
 
+### Profil Insurer mandiri (`actions/insurers.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS` sejak v2.34.1; sebelumnya tidak terdaftar sehingga selalu 401). Portal Insurer tidak membawa JWT: `token` sesi insurer dikirim di params dan divalidasi lewat `sp_insurer_auth_tokens`.
+
+| Action | Keterangan |
+|---|---|
+| `insurer_logo_request_upload_url` | `{token, file_name}` → `{path, token}` signed upload ke bucket publik `insurer-logos`. Hanya PNG/JPG/WebP (SVG ditolak). Limit 30/jam/insurer. |
+| `insurer_update_profile` | `{token, description?, highlight_bullets?, pic_name?, pic_email?, pic_phone?, logo_url?}`. `logo_url` wajib https di host Supabase proyek ini dengan path `/storage/v1/object/public/insurer-logos/`. Limit 40/jam/insurer. |
+
 ### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
 
 Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit per email.

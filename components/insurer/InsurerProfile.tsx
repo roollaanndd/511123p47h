@@ -206,7 +206,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
             <input
               ref={logoInputRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept="image/png,image/jpeg,image/webp"
               onChange={handleLogoSelected}
               className="hidden"
             />
@@ -259,7 +259,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
             <div>
               <p className="text-sm font-bold text-ds-ink">Logo Resmi Perusahaan</p>
               <p className="text-xs text-ds-ink3 mt-0.5">
-                Format PNG, JPG, WebP, atau SVG (maks. 2 MB). Otomatis tampil pada kartu pilihan asuransi di Agent Apps, B2B Portal, dan PDF Penawaran.
+                Format PNG, JPG, atau WebP. Foto besar otomatis diperkecil. Otomatis tampil pada kartu pilihan asuransi di Agent Apps, B2B Portal, dan PDF Penawaran.
               </p>
             </div>
             <button
