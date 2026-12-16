@@ -102,6 +102,22 @@ export interface InsurerOrder {
   created_at: string;
   reviewed_at: string | null;
   issued_at: string | null;
+  // v2.35.0 — kolom SPPA lengkap dari get_insurer_dashboard.
+  client_ktp?: string | null;
+  vehicle_type?: string | null;
+  zone?: number | null;
+  vehicle_category?: string | null;
+  ojk_rate?: number | null;
+  base_premium?: number | null;
+  addon_premium?: number | null;
+  admin_fee?: number | null;
+  stamp_duty?: number | null;
+  application_fee?: number | null;
+  delivery_method?: string | null;
+  delivery_region?: string | null;
+  delivery_fee?: number | null;
+  discount_rate?: number | null;
+  paid_at?: string | null;
 }
 
 export interface InsurerKpi {

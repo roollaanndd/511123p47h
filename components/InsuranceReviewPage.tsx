@@ -28,8 +28,8 @@ function exportCSV(order: SpPolicyOrder) {
     ['Tahun', v.year ?? ''],
     ['Warna', v.color ?? ''],
     ['Plat Nomor', v.plate ?? ''],
-    ['No. Rangka', v.chassis ?? ''],
-    ['No. Mesin', v.engine ?? ''],
+    ['No. Rangka', v.chassis_number ?? v.chassis ?? ''],
+    ['No. Mesin', v.engine_number ?? v.engine ?? ''],
     ['Penggunaan', v.usage ?? ''],
     ['Provinsi', v.province ?? ''],
     ['Zona', order.zone ?? ''],
@@ -248,8 +248,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
             <InfoCard label="Tahun" value={String(v.year ?? '')} />
             <InfoCard label="Warna" value={v.color ?? ''} />
             <InfoCard label="Plat Nomor" value={v.plate ?? ''} />
-            <InfoCard label="No. Rangka" value={v.chassis ?? ''} />
-            <InfoCard label="No. Mesin" value={v.engine ?? ''} />
+            <InfoCard label="No. Rangka" value={v.chassis_number ?? v.chassis ?? ''} />
+            <InfoCard label="No. Mesin" value={v.engine_number ?? v.engine ?? ''} />
             <InfoCard label="Penggunaan" value={v.usage ?? ''} />
             <InfoCard label="Provinsi" value={v.province ?? ''} />
             <InfoCard label="Zona OJK" value={`Zona ${order.zone}`} />

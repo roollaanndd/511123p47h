@@ -836,7 +836,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Load orders + live B2B pending counts for this insurer in parallel
         const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
           db.from('sp_policy_orders')
-            .select('id, order_number, client_name, client_phone, client_email, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, created_at, reviewed_at, issued_at')
+            // v2.35.0 — kolom SPPA lengkap (KTP, rincian premi, pengiriman) supaya
+            // admin asuransi bisa mencetak SPPA dan mengekspor data lengkap.
+            .select('id, order_number, client_name, client_phone, client_email, client_ktp, product_name, product_code, vehicle_type, coverage_type, sum_insured, zone, vehicle_category, ojk_rate, base_premium, addon_premium, admin_fee, stamp_duty, application_fee, delivery_method, delivery_region, delivery_fee, discount_rate, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, paid_at, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
