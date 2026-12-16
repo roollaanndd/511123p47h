@@ -24,6 +24,7 @@ import {
   type B2BColumn, type B2BPillTone,
   humanizeStatus,
 } from './dashboard/ui';
+import DnaHero from '../shared/dna/DnaHero';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
@@ -212,80 +213,67 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Fleet Command header: terang, 2 aksi utama + menu "Lainnya".
-             Pita hijau gelap diganti kepala ringan agar "Perlu Tindakan" dan KPI
-             langsung terlihat; keempat alur kerja tetap bisa dijangkau. ── */}
-      <section aria-labelledby="b2b-dash-title" className="relative isolate overflow-hidden flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-neutral-200/80 bg-white px-6 py-6 shadow-sm sm:px-7 dark:border-neutral-800 dark:bg-neutral-900">
-        <img
-          src="/art/heroes/b2b-hero.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-right opacity-85 dark:opacity-30 -z-10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-white via-white/92 to-white/25 dark:from-neutral-900 dark:via-neutral-900/90 dark:to-neutral-900/35"
-        />
-        <div className="relative z-10 min-w-0 text-left">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-neutral-600 dark:text-neutral-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden />
-            {t('Corporate Workspace', 'Ruang Kerja Korporat')}
-          </div>
-          <h1 id="b2b-dash-title" className="mt-1 truncate text-[28px] font-bold leading-[1.15] tracking-tight text-neutral-900 dark:text-neutral-50">{companyName}</h1>
-          <p className="mt-1.5 text-[14px] leading-[1.5] text-neutral-600 dark:text-neutral-300">
-            {t('Fleet policies, quotes and bulk batches in one place.',
-               'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
-          </p>
-        </div>
-        <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-emerald-700 px-4 py-2.5 text-[14px] font-bold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97]" onClick={() => onNavigate('new-unit')}>
-            <Car size={15} strokeWidth={2} aria-hidden /> {t('Unit Order', 'Order Unit')}
-          </button>
-          <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-neutral-300/90 bg-white/95 px-4 py-2.5 text-[14px] font-bold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
-            <Upload size={15} strokeWidth={2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
-          </button>
-          <PolicyReportExportMenu
-            getSpec={() => ({
-              filenameBase: 'SurePath-Portofolio-Polis-B2B',
-              title: `Laporan Polis Armada — ${companyName}`,
-              subtitle: `Total ${bulkBatches.length} batch / order korporat`,
-              sheetName: 'Portofolio Polis',
-              summary: [
-                { label: 'Total Batch / Order', value: String(bulkBatches.length) },
-                { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter(b => b.status === 'ISSUED').length) },
-                { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
-                { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
-              ],
-              columns: [
-                { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
-                { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
-                { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
-                { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
-                { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
-                { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
-                { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
-              ],
-              rows: bulkBatches,
-            })}
-            label={t('Download Report', 'Unduh Laporan')}
-            variant="compact"
-            disabled={bulkBatches.length === 0}
-          />
-          <details className="relative">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
-              {t('More', 'Lainnya')} <ChevronDown size={14} strokeWidth={2.2} aria-hidden />
-            </summary>
-            <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
-              <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}>
-                <Calculator size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
-              </button>
-              <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}>
-                <FilePlus size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
-              </button>
-            </div>
-          </details>
-        </div>
-      </section>
+      {/* ── Kepala DNA "Jalur Perlindungan" (v2.34.0): pita hutan yang sama
+             dengan Apps Mitra. Dua aksi utama + menu "Lainnya" tetap; foto
+             armada jadi tekstur samar di balik Garis Jalur. ── */}
+      <DnaHero
+        titleId="b2b-dash-title"
+        eyebrow={t('Corporate Workspace', 'Ruang Kerja Korporat')}
+        title={companyName}
+        description={t('Fleet policies, quotes and bulk batches in one place.',
+          'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
+        photo="/art/heroes/b2b-hero.webp"
+        actions={
+          <>
+            <button type="button" className="sp-dna-primary inline-flex min-h-[44px] items-center gap-2 rounded-[12px] px-4 py-2.5 text-[14px] font-bold transition-[filter,transform] active:scale-[0.97]" onClick={() => onNavigate('new-unit')}>
+              <Car size={15} strokeWidth={2} aria-hidden /> {t('Unit Order', 'Order Unit')}
+            </button>
+            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-neutral-300/90 bg-white/95 px-4 py-2.5 text-[14px] font-bold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
+              <Upload size={15} strokeWidth={2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
+            </button>
+            <PolicyReportExportMenu
+              getSpec={() => ({
+                filenameBase: 'SurePath-Portofolio-Polis-B2B',
+                title: `Laporan Polis Armada — ${companyName}`,
+                subtitle: `Total ${bulkBatches.length} batch / order korporat`,
+                sheetName: 'Portofolio Polis',
+                summary: [
+                  { label: 'Total Batch / Order', value: String(bulkBatches.length) },
+                  { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter(b => b.status === 'ISSUED').length) },
+                  { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
+                  { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
+                ],
+                columns: [
+                  { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
+                  { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
+                  { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
+                  { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
+                  { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
+                  { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
+                  { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
+                ],
+                rows: bulkBatches,
+              })}
+              label={t('Download Report', 'Unduh Laporan')}
+              variant="compact"
+              disabled={bulkBatches.length === 0}
+            />
+            <details className="relative">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
+                {t('More', 'Lainnya')} <ChevronDown size={14} strokeWidth={2.2} aria-hidden />
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}>
+                  <Calculator size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
+                </button>
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}>
+                  <FilePlus size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
+                </button>
+              </div>
+            </details>
+          </>
+        }
+      />
 
       {/* ── Banner gagal muat ──────────────────────────────────────────── */}
       {loadError && (

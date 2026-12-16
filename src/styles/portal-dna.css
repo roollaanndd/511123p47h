@@ -1,0 +1,228 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Portal Insurer, B2B dan Admin — DNA "Jalur Perlindungan" (tahap 3)
+ *
+ * Kepala hutan (.sp-dna-hero) dan ubin aksi perisai (.sp-dna-tiles), sama
+ * dengan Beranda Apps Mitra. Token dan ubin perisai ada di sp-dna-core.css.
+ * Angka: Sora 700 (.sp-dna-num). Gerak: garis 1.4s, ubin berurutan 40ms,
+ * tekan .96, hormati reduced-motion.
+ * ───────────────────────────────────────────────────────────────────────── */
+@import './sp-dna-core.css';
+
+/* ── Kepala hutan ───────────────────────────────────────────────────────── */
+.sp-dna-hero {
+  position: relative;
+  isolation: isolate;
+  /* Tidak overflow:hidden agar menu tarik-turun (Laporan, Lainnya) tidak
+     terpotong; foto dan Garis Jalur dipotong oleh lapisan di bawah ini. */
+  z-index: 2;
+  border-radius: 24px;
+  color: #fff;
+  background: var(--sp-head-bg);
+  box-shadow: 0 18px 36px -22px rgba(10, 46, 27, 0.55);
+}
+.sp-dna-hero__layers {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sp-dna-hero__photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.16;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+  user-select: none;
+}
+.sp-dna-hero .sp-head-art {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sp-dna-hero__body {
+  position: relative;
+  padding: 1.5rem;
+}
+@media (min-width: 640px) {
+  .sp-dna-hero__body { padding: 1.75rem; }
+}
+.sp-dna-hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.sp-dna-hero__text { min-width: 0; flex: 1 1 16rem; text-align: left; }
+.sp-dna-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+.sp-dna-hero__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sp-leaf);
+  box-shadow: 0 0 0 0 rgba(141, 198, 63, 0.6);
+  animation: sp-dna-pulse 2.2s ease-out infinite;
+}
+@keyframes sp-dna-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(141, 198, 63, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 8px rgba(141, 198, 63, 0); }
+}
+.sp-dna-hero__title {
+  margin-top: 0.375rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.sp-dna-hero__desc {
+  margin-top: 0.375rem;
+  max-width: 36rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+.sp-dna-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+/* Tombol polos di pita hutan jadi kaca, apa pun kelas bawaannya. */
+.sp-dna-hero .sp-dna-hero__actions > button,
+.sp-dna-hero .sp-dna-hero__actions > div > button,
+.sp-dna-hero .sp-dna-hero__actions > details > summary {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.sp-dna-hero .sp-dna-hero__actions > button:hover,
+.sp-dna-hero .sp-dna-hero__actions > div > button:hover,
+.sp-dna-hero .sp-dna-hero__actions > details > summary:hover {
+  border-color: rgba(141, 198, 63, 0.6);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+/* Satu aksi utama: tunas daun. */
+.sp-dna-hero .sp-dna-hero__actions > .sp-dna-primary,
+.sp-dna-hero .sp-dna-hero__actions > .sp-dna-primary:hover {
+  border-color: transparent;
+  background: var(--sp-leaf);
+  color: var(--sp-forest-950);
+  box-shadow: 0 10px 22px -12px rgba(141, 198, 63, 0.9);
+}
+.sp-dna-hero .sp-dna-hero__actions > .sp-dna-primary:hover { filter: brightness(1.06); }
+
+/* Angka besar: Sora. */
+.sp-dna-num {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ── Ubin aksi perisai ──────────────────────────────────────────────────── */
+.sp-dna-tiles {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.25rem 0.125rem 0.125rem;
+}
+.sp-dna-tiles::-webkit-scrollbar { display: none; }
+.sp-dna-tile {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  width: 5.25rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.25rem;
+  border-radius: 16px;
+  transition: transform 160ms ease, background-color 160ms ease;
+  animation: sp-dna-tile-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.sp-dna-tile:hover { background: rgba(141, 198, 63, 0.08); }
+.sp-dna-tile:active { transform: scale(0.96); }
+.sp-dna-tile:focus-visible {
+  outline: 2px solid var(--sp-leaf);
+  outline-offset: 2px;
+}
+@keyframes sp-dna-tile-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.sp-dna-tile__shield { position: relative; display: inline-flex; }
+.sp-dna-tile__count {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  min-width: 1.25rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--sp-forest-950);
+  background: var(--sp-leaf);
+  box-shadow: 0 0 0 2px var(--ds-card, #fff);
+}
+.sp-dna-tile__label {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+/* ── Gerak dan aksesibilitas ────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sp-dna-hero__pulse,
+  .sp-dna-tile { animation: none; }
+  .sp-dna-tile:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sp-dna-hero .sp-dna-hero__actions > button,
+  .sp-dna-hero .sp-dna-hero__actions > div > button,
+  .sp-dna-hero .sp-dna-hero__actions > details > summary {
+    background: var(--sp-forest-800);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Pita kepala di dalam kartu (InsurerHero): kartu yang membulatkan sudut. */
+.sp-dna-hero.sp-dna-hero--band {
+  border-radius: 23px 23px 0 0;
+  box-shadow: none;
+}

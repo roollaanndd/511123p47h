@@ -11,27 +11,8 @@
  * Dimuat setelah agent-terrace.css di AgentPortal.tsx.
  * ───────────────────────────────────────────────────────────────────────── */
 
-.ag-app {
-  --sp-forest-950: #0A2E1B;
-  --sp-forest-900: #0E3B22;
-  --sp-forest-800: #17582F;
-  --sp-forest-700: #2E7D3A;
-  --sp-leaf: #8DC63F;
-  --sp-leaf-ink: #4E7F1A;
-  --sp-gold: #E0A23A;
-  --sp-gold-ink: #9A6A12;
-  --sp-tint-forest: #E4F1E8;
-  --sp-tint-leaf: #EEF7E3;
-  --sp-tint-gold: #FCF1DC;
-  --sp-head-bg:
-    radial-gradient(70% 60% at 92% 8%, rgba(141, 198, 63, 0.22), transparent 70%),
-    linear-gradient(165deg, var(--sp-forest-950) 0%, var(--sp-forest-900) 38%, var(--sp-forest-800) 74%, var(--sp-forest-700) 100%);
-}
-.dark .ag-app {
-  --sp-tint-forest: rgba(62, 154, 92, 0.20);
-  --sp-tint-leaf: rgba(141, 198, 63, 0.18);
-  --sp-tint-gold: rgba(224, 162, 58, 0.20);
-}
+/* Token warna, ubin perisai dan Garis Jalur dipakai bersama semua portal. */
+@import './sp-dna-core.css';
 
 /* ── 1. Kepala Beranda: hutan + Garis Jalur ─────────────────────────────── */
 /* Pita lama tetap ada (dipakai kerangka muat), hanya warnanya diganti DNA. */
@@ -65,13 +46,6 @@
   height: calc(100% + 6.35rem + env(safe-area-inset-top, 0px));
   pointer-events: none;
 }
-.sp-head-art__path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: sp-path-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
-  filter: drop-shadow(0 0 6px rgba(141, 198, 63, 0.45));
-}
-@keyframes sp-path-draw { to { stroke-dashoffset: 0; } }
 
 /* ── 2. Kartu saldo kaca ─────────────────────────────────────────────────── */
 .ag-app .ag-dna-head .ag-hero.ag-dna-wallet {
@@ -223,29 +197,6 @@
   box-shadow: 0 0 0 2px var(--spc-glass-strong);
 }
 
-.sp-shield {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.sp-shield__bg {
-  position: absolute;
-  inset: 0;
-  fill: var(--sp-tint-forest);
-  stroke: rgba(14, 59, 34, 0.06);
-  stroke-width: 1;
-  filter: drop-shadow(0 4px 8px rgba(14, 59, 34, 0.08));
-}
-.sp-shield[data-tint="leaf"] .sp-shield__bg { fill: var(--sp-tint-leaf); }
-.sp-shield[data-tint="gold"] .sp-shield__bg { fill: var(--sp-tint-gold); }
-.sp-shield__icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin-top: -6%;
-}
-
 /* ── 5. Dock: tombol Jual berbentuk perisai ──────────────────────────────── */
 .ag-app .ag-dock__create.ag-dock__create--shield {
   width: 48px;
@@ -270,7 +221,6 @@
 
 /* ── 6. Gerak dan aksesibilitas ──────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .sp-head-art__path { animation: none; stroke-dashoffset: 0; }
   .ag-dna-tile { animation: none; }
   .ag-dna-tile:active:not(:disabled),
   .ag-dna-action:active:not(:disabled) { transform: none; }

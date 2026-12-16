@@ -29,6 +29,8 @@ import {
   maskCurrencyDisplay,
 } from '../../services/adminSecurity';
 import SlaTimer from '../shared/SlaTimer';
+import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
+import { SpHeaderArt } from '../shared/dna/SpGlyph';
 import ModuleIcon from '../shared/ModuleIcon';
 import {
   AdminStyles, AdminCountUp, AdminSkeletonHero, AdminSkeletonKpiRow,
@@ -276,13 +278,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { label: 'Mitra Aktif', value: String(model.totals.activeAgents), iconId: 'agents', sub: `${model.totals.tierPending} tier menunggu`, tab: 'agents', series: undefined as number[] | undefined },
   ];
 
-  const quickActions = [
-    { id: 'approvals',     label: 'Review Polis', iconId: 'approvals',     count: model.totals.pendingOrders },
-    { id: 'claims_admin',  label: 'Antrean Klaim', iconId: 'claims_admin',  count: model.totals.pendingClaims },
-    { id: 'withdrawals',   label: 'Penarikan',    iconId: 'withdrawals',   count: model.totals.pendingWithdrawals },
-    { id: 'financial',     label: 'Keuangan',     iconId: 'financial',     count: 0 },
-    { id: 'user_mgmt',     label: 'Pengguna',     iconId: 'user_mgmt',     count: 0 },
-    { id: 'activity_log',  label: 'Audit Log',    iconId: 'activity_log',  count: 0 },
+  // Aksi cepat — ubin perisai DNA (v2.34.0). Navigasi Admin tetap ikon garis
+  // (IconStyleProvider "line"); perisai hanya di deretan aksi Beranda.
+  // iconId lama dipakai sebagai managedId agar unggahan Icon Manager berlaku.
+  const quickActions: DnaActionTile[] = [
+    { id: 'approvals',    label: 'Review Polis',  glyph: 'tinjau',   tint: 'forest', managedId: 'approvals',    count: model.totals.pendingOrders,      onClick: () => onNavigate('approvals') },
+    { id: 'claims_admin', label: 'Antrean Klaim', glyph: 'klaim',    tint: 'leaf',   managedId: 'claims_admin', count: model.totals.pendingClaims,      onClick: () => onNavigate('claims_admin') },
+    { id: 'withdrawals',  label: 'Penarikan',     glyph: 'tarik',    tint: 'gold',   managedId: 'withdrawals',  count: model.totals.pendingWithdrawals, onClick: () => onNavigate('withdrawals') },
+    { id: 'financial',    label: 'Keuangan',      glyph: 'keuangan', tint: 'gold',   managedId: 'financial',    count: 0,                               onClick: () => onNavigate('financial') },
+    { id: 'user_mgmt',    label: 'Pengguna',      glyph: 'klien',    tint: 'leaf',   managedId: 'user_mgmt',    count: 0,                               onClick: () => onNavigate('user_mgmt') },
+    { id: 'activity_log', label: 'Audit Log',     glyph: 'audit',    tint: 'forest', managedId: 'activity_log', count: 0,                               onClick: () => onNavigate('activity_log') },
   ];
 
   // Mitra terbaik: adminStats.topAgents sudah dihitung server-side (getAdminStats)
@@ -399,12 +404,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ) : (
       <>
       {/* ── Executive overview: satu hero editorial, bukan 4 kartu kembar ── */}
-      <section
-        className="relative overflow-hidden rounded-[1.75rem] p-6 text-white shadow-ds-md sm:p-7"
-        style={{ background: 'var(--ds-admin-hero)' }}
-      >
-        <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10" />
-        <div aria-hidden className="absolute -right-32 top-10 h-72 w-72 rounded-full border border-white/5" />
+      {/* Kepala DNA "Jalur Perlindungan" (v2.34.0): gradasi hutan, cahaya
+          daun dan Garis Jalur yang sama dengan Apps Mitra. */}
+      <section className="sp-dna sp-dna-hero p-6 text-white sm:p-7">
+        <div aria-hidden="true" className="sp-dna-hero__layers">
+          <SpHeaderArt />
+        </div>
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 flex-1">
             <p className="text-2xs font-black uppercase tracking-[0.24em] text-ds-admin-lime">
@@ -416,7 +421,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {shiftLine}
             </p>
             <p className="mt-5 text-2xs font-bold uppercase tracking-widest text-white/60">Premi Diterbitkan</p>
-            <p className="mt-1 text-4xl font-black tracking-tight sm:text-5xl tabular-nums" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <p className="sp-dna-num mt-1 text-4xl sm:text-5xl">
               {hideAmounts
                 ? 'Rp ••••••••'
                 : <AdminCountUp value={model.totals.issuedPremium} format={idr} />}
@@ -434,7 +439,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Sparkline tren 6 bulan — recharts, data sama dengan model.months */}
           <div className="flex w-full flex-col gap-2 lg:w-[280px]">
-            <div className="flex items-center justify-between text-2xs font-semibold text-neutral-600">
+            <div className="flex items-center justify-between text-2xs font-semibold text-white/70">
               <span>Tren premi 6 bulan</span>
               <div className="flex items-center gap-1.5">
                 <img
@@ -453,14 +458,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <AreaChart data={model.months} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="heroSparkline" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#187038" stopOpacity={0.32} />
+                      <stop offset="0%" stopColor="#8DC63F" stopOpacity={0.38} />
                       <stop offset="100%" stopColor="#8DC63F" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <Area
                     type="monotone"
                     dataKey="premium"
-                    stroke="#187038"
+                    stroke="#8DC63F"
                     strokeWidth={2.2}
                     fill="url(#heroSparkline)"
                     isAnimationActive
@@ -468,7 +473,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex items-center justify-between text-2xs font-semibold text-neutral-500">
+            <div className="flex items-center justify-between text-2xs font-semibold text-white/55">
               <span>{model.months[0]?.label}</span>
               <span>{model.months[model.months.length - 1]?.label}</span>
             </div>
@@ -520,25 +525,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </section>
 
-      {/* ── Executive quick-action launch strip ── */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="navigation" aria-label="Aksi cepat dashboard">
-        {quickActions.map(act => (
-          <button
-            key={act.id}
-            type="button"
-            onClick={(e) => { triggerAdminRipple(e); onNavigate(act.id); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-ds-admin-forest/40 hover:bg-ds-card2"
-          >
-            <ModuleIcon id={act.iconId} size={20} />
-            <span>{act.label}</span>
-            {act.count > 0 && (
-              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-black text-emerald-950 leading-none">
-                {act.count > 99 ? '99+' : act.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* ── Aksi cepat: ubin perisai DNA ── */}
+      <DnaActionTiles items={quickActions} ariaLabel="Aksi cepat dashboard" />
       </>
       )}
 
