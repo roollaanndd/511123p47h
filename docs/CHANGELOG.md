@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.31.0 - 2026-12-13
+## v2.31.0 - 2026-12-16
 
 ### Pembayaran premi dan pencairan komisi pindah ke DOKU
 
@@ -9,7 +9,9 @@
 - **Pencairan komisi lewat Kirim DOKU**: rekening dan nama pemilik dicek ke bank dulu, baru uang dikirim. Nama tidak cocok atau ditolak bank: saldo agen dikembalikan. Gagal sebelum transfer: penarikan kembali menunggu pencairan. Hasil yang belum pasti tetap "Diproses" untuk dicek, tidak dikembalikan otomatis.
 - **Kunci DOKU wajib diisi di Vault** sebelum dipakai; selama belum lengkap, buat link bayar dan pencairan menolak dengan jelas tanpa menggerakkan uang. Daftar kunci dan pengaturan dashboard di `docs/DOKU.md`.
 - **Xendit**: fungsi lama tetap terpasang agar tagihan Xendit yang masih berjalan tetap tercatat lunas. Tagihan dan pencairan baru tidak lagi lewat Xendit.
-- **Perlu deploy edge function**: `create-doku-invoice`, `create-b2b-bulk-invoice`, `doku-webhook`, `doku-disburse`. Tanpa migrasi database.
+- **Batas waktu 15 detik** untuk setiap panggilan ke DOKU, sesuai aturan kesiapan produksi. Bila transfer Kirim DOKU sudah dikirim lalu waktunya habis, penarikan tetap "Diproses" untuk dicek, tidak dikembalikan otomatis.
+- **Teks lain**: Pathy dan notifikasi admin untuk batch B2B yang dibatalkan kini menyebut link bayar DOKU.
+- **Perlu deploy edge function**: `create-doku-invoice`, `create-b2b-bulk-invoice`, `doku-webhook`, `doku-disburse`, `data-gateway`, `pathy-agent` (otomatis saat merge). Tanpa migrasi database.
 
 ## v2.30.2 - 2026-12-14
 

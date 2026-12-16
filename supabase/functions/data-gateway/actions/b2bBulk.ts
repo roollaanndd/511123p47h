@@ -1472,14 +1472,14 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (uErr) { const _err = safeError(uErr); return err(_err.body.error, _err.status); }
       if (!updated) return err('Status batch sudah berubah. Muat ulang lalu coba lagi.', 409);
 
-      // An INVOICED batch may still have a payable Xendit invoice. Cancelling
+      // An INVOICED batch may still have a payable DOKU (or older Xendit) link. Cancelling
       // the batch does not void it at the provider, so leave an explicit task
       // for finance instead of letting a payment arrive on a dead batch.
       if (batch.status === 'INVOICED') {
         await db.from('sp_admin_notifications').insert({
           type: 'B2B_CANCELLED_WITH_LIVE_INVOICE',
           title: `Batch dibatalkan setelah invoice terbit — ${batch.batch_number}`,
-          body: `Invoice Xendit untuk ${batch.batch_number} masih dapat dibayar. Kedaluwarsakan/void invoice tersebut agar tidak ada pembayaran masuk untuk batch yang sudah dibatalkan.`,
+          body: `Link bayar untuk ${batch.batch_number} masih dapat dibayar sampai kedaluwarsa (link DOKU berlaku 24 jam). Batalkan link tersebut di dasbor DOKU (atau Xendit untuk link lama) agar tidak ada pembayaran masuk untuk batch yang sudah dibatalkan.`,
           metadata: { batch_id: batchId },
           read: false,
         }).then(() => {}, () => {});
@@ -1503,8 +1503,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
 
     // ── Admin: sapu batch SUBMITTED yang tidak pernah dibayar ──────────────
     // Idempoten dan terbatas 200 batch per panggilan. Tidak menyentuh batch
-    // yang sudah punya invoice hidup (INVOICED) — invoice itu harus kedaluwarsa
-    // lewat webhook Xendit agar tidak ada tagihan yang masih bisa dibayar
+    // yang sudah punya invoice hidup (INVOICED) — link bayar itu harus kedaluwarsa
+    // dulu (DOKU 24 jam, Xendit lewat webhook) agar tidak ada tagihan yang masih bisa dibayar
     // padahal batch-nya sudah dibatalkan.
     case 'admin_b2b_expire_stale_batches': {
       if (!caller.isAdmin) return err('Forbidden: admin only', 403);

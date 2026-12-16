@@ -74,7 +74,7 @@ export const PRODUCT_CATALOG: CatalogLine[] = [
 export const PLATFORM_SERVICES: string[] = [
   'Pengajuan dan pelacakan klaim',
   'Perpanjangan polis dan pengingat jatuh tempo',
-  'Pembayaran premi (invoice Xendit) dan status pembayaran',
+  'Pembayaran premi (link bayar DOKU) dan status pembayaran',
   'Dompet komisi agen, penarikan dana, dan koin/reward',
   'Program referral untuk nasabah dan agen',
   'Unggah dan pembacaan dokumen (STNK, KTP, SIM, polis, invoice)',

@@ -11,7 +11,7 @@
 // and submit_claim then consumes that staged row once, by id, after checking it
 // belongs to the caller and has not expired — precisely so the fraudster the
 // feature targets cannot post `fraud_verdict: CLEAN` themselves. Paying for an
-// order goes through create-xendit-invoice. Both are single code paths with
+// order goes through create-doku-invoice. Both are single code paths with
 // guards that took real work to get right.
 //
 // Giving a chat model a second door into either of those would mean either
@@ -752,7 +752,7 @@ async function paymentHelp(_args: Record<string, unknown>, ctx: ToolContext): Pr
   }
 
   // Only ever surface an invoice that already exists. Creating one is a
-  // money-path action and stays in create-xendit-invoice.
+  // money-path action and stays in create-doku-invoice.
   const ids = orders.map(o => String(o.id));
   const { data: payments } = await ctx.db
     .from('sp_payments')
