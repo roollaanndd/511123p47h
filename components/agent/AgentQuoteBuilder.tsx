@@ -35,7 +35,7 @@ import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
 import PAInsuranceWizard from '../PAInsuranceWizard';
 import MPARInsuranceWizard from '../MPARInsuranceWizard';
-import { ComingSoonPanel, ComingSoonPill, useProductAvailability } from '../shared/ProductComingSoon';
+import { ComingSoonPanel, ComingSoonPill, UpcomingProductsList, useProductAvailability } from '../shared/ProductComingSoon';
 import { comingSoonNote, isProductComingSoon } from '../../services/productAvailability';
 import {
   VEHICLE_BRANDS, getModelsForBrand, getMarketValue, getMarketValueForYear,
@@ -1097,6 +1097,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               {isSoon('LIFE') && <ComingSoonPill className="mt-1.5" />}
             </motion.button>
           </div>
+          <UpcomingProductsList config={productAvailability} title={t('Coming soon', 'Produk lain segera hadir')} className="pt-1" />
         </div>
       )}
 

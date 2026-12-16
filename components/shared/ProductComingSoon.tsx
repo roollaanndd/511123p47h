@@ -4,11 +4,14 @@
 // customer app both stop at the same screen with no way to buy.
 
 import React, { useEffect, useState } from 'react';
+import { Building2, HeartPulse, House, PawPrint, ShieldCheck, Store, Truck, type LucideIcon } from 'lucide-react';
 import { DuotoneSvg, TINT, GOLD } from './duotone';
 import {
   type GatedProductCode,
   type ProductAvailabilityConfig,
   GATED_PRODUCTS,
+  PLANNED_PRODUCTS,
+  type PlannedProductCode,
   SP_PRODUCT_AVAILABILITY_UPDATED,
   comingSoonNote,
   fetchProductAvailability,
@@ -129,3 +132,54 @@ export function withComingSoonGate<P extends object>(
   Gated.displayName = `ComingSoonGate(${Wizard.displayName || Wizard.name || code})`;
   return Gated;
 }
+
+const PLANNED_ICON: Record<PlannedProductCode, LucideIcon> = {
+  HOME: House,
+  SHOP: Store,
+  PROPERTY: Building2,
+  CARGO: Truck,
+  PET: PawPrint,
+  HEALTH: HeartPulse,
+  CYBER: ShieldCheck,
+};
+
+/**
+ * Products announced as "Segera hadir" that have no buy flow yet (Rumah, Toko
+ * & Usaha, Properti, Kargo, Hewan peliharaan, Kesehatan, Siber). Read-only
+ * cards: nothing to tap, no price, no promise of a date. A product leaves this
+ * list on its own once it gets a buy flow and the admin sets it to "Dijual".
+ */
+export const UpcomingProductsList: React.FC<{
+  config: ProductAvailabilityConfig | null;
+  exclude?: ReadonlyArray<PlannedProductCode>;
+  title?: string;
+  className?: string;
+}> = ({ config, exclude = [], title = 'Segera hadir', className = '' }) => {
+  const items = PLANNED_PRODUCTS.filter(p => !exclude.includes(p.code as PlannedProductCode) && isProductComingSoon(config, p.code));
+  if (items.length === 0) return null;
+  return (
+    <section className={className} aria-labelledby="upcoming-products-title" data-testid="upcoming-products">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 id="upcoming-products-title" className="text-xs font-bold text-ds-ink2">{title}</h3>
+        <span className="text-[11px] text-ds-ink3">Belum bisa dibeli</span>
+      </div>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {items.map(({ code, label, desc }) => {
+          const Icon = PLANNED_ICON[code as PlannedProductCode];
+          return (
+            <li key={code} className="flex items-start gap-2.5 rounded-xl border border-ds-border bg-ds-card p-3">
+              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-ds-green" style={{ background: 'var(--ds-card2)' }} aria-hidden="true">
+                <Icon size={18} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold leading-tight text-ds-ink">{label}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-ds-ink3">{desc}</span>
+                <ComingSoonPill className="mt-1.5" />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
