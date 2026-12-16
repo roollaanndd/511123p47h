@@ -15,7 +15,7 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 export async function handleEmailUnsubscribeAction(
   action: string,
   ctx: GatewayContext,
-  env: (k: string) => string | undefined = (k) => (typeof Deno !== 'undefined' ? Deno.env.get(k) : undefined),
+  env: (k: string) => string | undefined = (k) => ((globalThis as { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env.get(k)),
 ): Promise<ActionResult | null> {
   if (action !== 'email_unsubscribe') return null;
 

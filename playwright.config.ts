@@ -23,6 +23,13 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    // v2.31.0: the cookie banner (bottom of the screen) would cover buttons
+    // that the journeys press. Start every test with a choice already made;
+    // banner behaviour is covered by services/__tests__/complianceV2310.test.ts.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'sp_cookie_consent', value: 'denied' }] }],
+    },
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },

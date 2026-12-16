@@ -266,7 +266,7 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
       if (!aud.unsubscribeReady) {
         return json({ error: 'Daftar berhenti berlangganan belum bisa dibaca, jadi kampanye ditahan. Hubungi tim teknis.' }, 409);
       }
-      const secret = await unsubscribeSecret((k) => (typeof Deno !== 'undefined' ? Deno.env.get(k) : undefined));
+      const secret = await unsubscribeSecret((k) => ((globalThis as { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env.get(k)));
       if (!secret) return json({ error: 'Tautan berhenti berlangganan belum bisa dibuat, jadi kampanye ditahan. Hubungi tim teknis.' }, 409);
       const audience = aud.rows;
       if (audience.length === 0) return json({ error: 'Segmen ini belum punya penerima beralamat email' }, 400);
