@@ -38,6 +38,8 @@ import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
+import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
+import SurveySlotGuide from './purchase/SurveySlotGuide';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
@@ -154,13 +156,18 @@ const PLATE_CODES: PlateCodeEntry[] = [
   { code: 'PB', region: 'Manokwari / Papua Barat', province: 'Papua Barat' },
 ];
 
+// v2.36 — urutan dan nama sisi mengikuti permintaan pemilik: depan, kiri,
+// kanan, belakang, interior. Id 'dashboard' dipertahankan (server memetakannya
+// ke slot interior) supaya order lama dan arsip foto tetap terbaca.
 const PHOTO_SLOTS = [
-  { id: 'front',     label: 'Depan',      desc: 'Bagian depan kendaraan' },
-  { id: 'back',      label: 'Belakang',   desc: 'Bagian belakang kendaraan' },
-  { id: 'left',      label: 'Sisi Kiri',  desc: 'Samping kiri kendaraan' },
-  { id: 'right',     label: 'Sisi Kanan', desc: 'Samping kanan kendaraan' },
-  { id: 'dashboard', label: 'Dashboard',  desc: 'Bagian dalam / kabin kendaraan' },
+  { id: 'front',     label: 'Depan',      desc: 'Bagian depan kendaraan',         hint: 'Seluruh muka mobil dan plat depan terbaca' },
+  { id: 'left',      label: 'Sisi Kiri',  desc: 'Samping kiri kendaraan',         hint: 'Dari samping kiri, ujung depan sampai belakang masuk' },
+  { id: 'right',     label: 'Sisi Kanan', desc: 'Samping kanan kendaraan',        hint: 'Dari samping kanan, ujung depan sampai belakang masuk' },
+  { id: 'back',      label: 'Belakang',   desc: 'Bagian belakang kendaraan',      hint: 'Seluruh bagian belakang dan plat belakang terbaca' },
+  { id: 'dashboard', label: 'Interior',   desc: 'Bagian dalam / kabin kendaraan', hint: 'Dashboard, setir, dan panel instrumen dari kursi belakang' },
 ] as const;
+/** Slot server (front/left/right/back/interior) ke id kotak foto di wizard. */
+const WIZARD_SLOT_FOR_SERVER: Record<string, string> = { interior: 'dashboard' };
 
 const PHOTO_GUIDELINES = [
   'Kendaraan dalam kondisi bersih sebelum difoto',
@@ -1653,11 +1660,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className={`rounded-2xl border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
             <p className={`flex items-center gap-1.5 text-xs font-semibold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
               <Info className="w-4 h-4 shrink-0" />
-              {nonSurvey ? 'Mobil baru: survei foto boleh dilewati' : 'Order ini akan direview underwriter'}
+              {nonSurvey ? 'Mobil baru: survei foto 5 sisi boleh dilewati' : 'Order ini akan direview underwriter'}
             </p>
             <p className={`text-2xs leading-relaxed ${nonSurvey ? 'text-brand-800/80 dark:text-brand-200/80' : 'text-amber-700 dark:text-amber-300'}`}>
               {nonSurvey
-                ? `BSTK masih dalam batas ${selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days ?? 7} hari kerja. Anda bisa langsung lanjut; order diperiksa admin bersama salinan BSTK sebelum pembayaran dibuka.`
+                ? `BSTK masih dalam batas ${selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days ?? 7} hari kerja, jadi foto survei tidak wajib. Anda bisa langsung lanjut; order diperiksa admin bersama salinan BSTK sebelum pembayaran dibuka. Mobil bekas dan mobil baru di luar batas ini tetap wajib 5 foto.`
                 : 'Pembayaran dibuka setelah underwriter menyetujui. Unggah foto selengkapnya supaya proses lebih cepat.'}
             </p>
           </div>
@@ -1892,12 +1899,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         </StepInfoDrawer>
 
         <SectionCard>
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sudut)</p>
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sisi)</p>
             <span className={`text-2xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-emerald-50 text-brand-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
               {photoCount}/5 foto
             </span>
           </div>
+          <p className="mb-2 text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
+            {nonSurvey
+              ? 'Opsional untuk mobil baru ber-BSTK. Bila diunggah, kelima sisi tetap dinilai.'
+              : 'Wajib untuk mobil bekas: depan, kiri, kanan, belakang, dan interior. Ambil langsung dengan kamera di lokasi mobil.'}
+          </p>
           <div className="mb-3 h-1.5 w-full rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden">
             <div
               className="h-full rounded-full bg-brand-600 transition-[width] duration-200"
@@ -1959,21 +1971,42 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       <div className="absolute bottom-1.5 left-1.5 px-2 py-0.5 bg-black/65 text-white rounded-full text-[11px] font-semibold z-10">{slot.label}</div>
                     </>
                   ) : (
-                    <label className="absolute inset-0 flex flex-col items-center justify-center gap-1 cursor-pointer p-2 text-center active:scale-95 transition-transform">
-                      <Camera className="w-4 h-4 text-neutral-400 group-hover:text-brand-600 transition-colors" />
-                      <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-200 group-hover:text-brand-700 dark:group-hover:text-brand-300">{slot.label}</span>
-                      <span className="text-[11px] text-neutral-400 dark:text-neutral-500">Ambil / pilih</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handlePhotoUpload(file, slot.id, slot.desc);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
+                    <>
+                      {/* Ketuk kotak: buka kamera belakang di ponsel (di desktop jadi pemilih berkas). */}
+                      <label className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 cursor-pointer px-2 pb-6 pt-2 text-center active:scale-95 transition-transform">
+                        <SurveySlotGuide side={slot.id} className="w-14 h-8 text-neutral-400 group-hover:text-brand-600 transition-colors" />
+                        <span className="flex items-center gap-1 text-xs font-semibold text-neutral-700 dark:text-neutral-200 group-hover:text-brand-700 dark:group-hover:text-brand-300">
+                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />{slot.label}
+                        </span>
+                        <span className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">{slot.hint}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          aria-label={`Ambil foto ${slot.label} dengan kamera`}
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handlePhotoUpload(file, slot.id, slot.desc);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <label className="absolute bottom-1 inset-x-1 z-10 cursor-pointer rounded-lg py-0.5 text-center text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-500/10 transition-colors">
+                        Pilih dari galeri
+                        <input
+                          type="file"
+                          accept="image/*"
+                          aria-label={`Pilih foto ${slot.label} dari galeri`}
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handlePhotoUpload(file, slot.id, slot.desc);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </>
                   )}
                 </div>
               );
@@ -2007,7 +2040,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
           {photoCount < 3 && (
             <p className="mt-2.5 text-center text-xs text-neutral-500 dark:text-neutral-400">
-              Unggah kelima foto. Pathy menilai otomatis begitu 5 foto dan identitas STNK lengkap.
+              Unggah kelima sisi. Pathy menilai otomatis begitu 5 foto dan identitas STNK lengkap.
             </p>
           )}
         </SectionCard>
@@ -2016,6 +2049,16 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <SectionCard className="space-y-3">
             {aiResult.success && aiResult.scoreDetail ? (
               <SurveyScoreBreakdown score={aiResult.scoreDetail} />
+            ) : null}
+            {aiResult.success && aiResult.scoreDetail?.photos && aiResult.scoreDetail.photos.length > 0 ? (
+              <SurveyPhotoFindings
+                photos={aiResult.scoreDetail.photos}
+                deductions={aiResult.scoreDetail.deductions}
+                renderThumb={(p) => {
+                  const src = photoPreviews[WIZARD_SLOT_FOR_SERVER[p.slot] ?? p.slot];
+                  return src ? <img src={src} alt={`Foto ${p.label}`} className="w-full h-full object-cover" /> : null;
+                }}
+              />
             ) : null}
 
             {aiRejected && (
@@ -2697,12 +2740,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       canNext: canProceedStep2,
     },
     3: {
-      title: 'STNK & Foto Kendaraan',
+      title: 'STNK & Foto 5 Sisi Kendaraan',
       subtitle: nonSurveySkip
         ? (bstkFile
           ? 'Pastikan identitas sesuai STNK. BSTK terlampir, survei foto opsional.'
           : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')
-        : 'Pastikan identitas sesuai STNK, lalu unggah 5 sudut kendaraan untuk dinilai Pathy AI.',
+        : 'Pastikan identitas sesuai STNK, lalu foto 5 sisi (depan, kiri, kanan, belakang, interior) untuk dinilai Pathy AI.',
       nextLabel: bstkRequired && !bstkFile
         ? 'Unggah BSTK dulu'
         : needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',

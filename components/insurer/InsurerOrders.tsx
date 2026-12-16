@@ -20,7 +20,10 @@ import InsurerB2BRequests from './InsurerB2BRequests';
 import ModuleIcon from '../shared/ModuleIcon';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
-import type { SurveyScore } from '../../services/surveyPhotoVerification';
+import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
+import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
+import { readSurveyPhotoVerification, type SurveyScore } from '../../services/surveyPhotoVerification';
+import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/logic';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
 
@@ -800,9 +803,56 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   {(() => {
                     const pv = selectedOrder.vehicle_details?.photo_verification as SurveyScore | undefined;
                     if (pv && typeof pv.score === 'number' && Array.isArray(pv.deductions)) {
+                      // Data foto sudah disaring server (tanpa nama berkas, perangkat,
+                      // GPS, maupun data agen). Gambar diambil dari dokumen order
+                      // yang sudah punya URL bertanda tangan.
+                      const full = readSurveyPhotoVerification(selectedOrder.vehicle_details);
+                      const photoUrlBySlot: Record<string, string> = {};
+                      for (const d of orderDocs) {
+                        if (d.doc_type !== 'SURVEY_PHOTO') continue;
+                        const slot = normalizeSlot(d.meta?.slot);
+                        const url = safeExternalUrl(d.signed_url);
+                        if (slot && url && !photoUrlBySlot[slot]) photoUrlBySlot[slot] = url;
+                      }
+                      const vdx = (selectedOrder.vehicle_details ?? {}) as Record<string, unknown>;
+                      const txt = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
                       return (
                         <Section icon={<ModuleIcon id="security" size={24} />} title="Hasil Audit Foto AI (Pathy)" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                           <SurveyScoreBreakdown score={pv} />
+                          <SurveyReportPdfButton
+                            className="mt-3"
+                            score={full ?? pv}
+                            loadImages={async () => {
+                              const { imageUrlToJpegDataUrl } = await import('../../services/surveyReportPdf');
+                              const out: Record<string, string> = {};
+                              await Promise.all(Object.entries(photoUrlBySlot).map(async ([slot, url]) => {
+                                const data = await imageUrlToJpegDataUrl(url);
+                                if (data) out[slot] = data;
+                              }));
+                              return out;
+                            }}
+                            context={{
+                              orderNumber: selectedOrder.order_number || '-',
+                              audience: 'INSURER',
+                              productName: selectedOrder.product_name,
+                              clientName: selectedOrder.client_name,
+                              agentCode: selectedOrder.agent_code ?? null,
+                              vehicle: {
+                                make: txt(vdx.make) ?? txt(vdx.brand), model: txt(vdx.model), year: txt(vdx.year),
+                                plate: txt(vdx.plate), color: txt(vdx.color), chassis: txt(vdx.chassis_number) ?? txt(vdx.chassis),
+                              },
+                            }}
+                          />
+                          {full && full.photos.length > 0 && (
+                            <SurveyPhotoFindings
+                              className="mt-3"
+                              photos={full.photos}
+                              deductions={full.deductions}
+                              renderThumb={(p) => (photoUrlBySlot[p.slot] ? (
+                                <img src={photoUrlBySlot[p.slot]} alt={`Foto survei ${p.label}`} className="w-full h-full object-cover" loading="lazy" />
+                              ) : null)}
+                            />
+                          )}
                         </Section>
                       );
                     }

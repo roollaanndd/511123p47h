@@ -10,6 +10,8 @@ import {
   type SurveyDeduction,
   type SurveyScore,
 } from '../../services/surveyPhotoVerification';
+import SurveyAiDisclaimer from './SurveyAiDisclaimer';
+import SurveyScoringRules from './SurveyScoringRules';
 
 const SLOT_LABEL: Record<string, string> = {
   front: 'Depan',
@@ -73,6 +75,7 @@ function DeductionRow({ d }: { d: SurveyDeduction }) {
           )}
         </div>
         {d.detail && <p className="mt-0.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">{d.detail}</p>}
+        <p className="mt-0.5 font-mono text-2xs text-neutral-500 dark:text-neutral-400">Aturan {d.code}</p>
       </div>
       <span className={`shrink-0 text-xs font-bold tabular-nums ${tone}`}>{formatPoints(d)}</span>
     </li>
@@ -83,10 +86,12 @@ export interface SurveyScoreBreakdownProps {
   score: SurveyScore;
   /** Ringkas: sembunyikan potongan bernilai 0 (hanya catatan). */
   compact?: boolean;
+  /** Tampilkan panel "Aturan penilaian" (default ya). */
+  showRules?: boolean;
   className?: string;
 }
 
-export default function SurveyScoreBreakdown({ score, compact = false, className = '' }: SurveyScoreBreakdownProps) {
+export default function SurveyScoreBreakdown({ score, compact = false, showRules = true, className = '' }: SurveyScoreBreakdownProps) {
   const style = STATUS_STYLE[score.status];
   const rows = compact ? score.deductions.filter((d) => d.hard || (d.points ?? 0) !== 0) : score.deductions;
 
@@ -168,7 +173,7 @@ export default function SurveyScoreBreakdown({ score, compact = false, className
         <div className="rounded-xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-500/10 px-3 py-2 flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-brand-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
           <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-            Keaslian Foto Terverifikasi · Tidak ditemukan indikasi gambar AI
+            Tidak ditemukan indikasi gambar AI atau penanda AI di data berkas
           </p>
         </div>
       )}
@@ -195,9 +200,13 @@ export default function SurveyScoreBreakdown({ score, compact = false, className
       <p className="pt-1 border-t border-neutral-100 dark:border-white/10 text-2xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
         <Fingerprint className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
         <span>
-          Audit Pathy ({score.version}) · Hash SHA-256 terkunci, sehingga foto yang sama selalu menghasilkan skor identik.
+          Aturan {score.version || '-'}{score.prompt_version ? ` · panduan ${score.prompt_version}` : ''} · hasil baca AI disimpan per sidik SHA-256 foto, jadi foto yang sama selalu mendapat temuan dan skor yang sama.
         </span>
       </p>
+
+      {showRules && <SurveyScoringRules highlightCodes={score.deductions.map((d) => d.code)} />}
+
+      <SurveyAiDisclaimer />
     </section>
   );
 }
