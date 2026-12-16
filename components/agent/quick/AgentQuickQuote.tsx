@@ -585,7 +585,7 @@ const StartView: React.FC<{
         <h2 className="aqq-hero__title">Foto STNK, harga langsung muncul</h2>
         <p className="aqq-hero__body">Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan.</p>
         <div className="aqq-scan mt-4" aria-live="polite">
-          {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
+          {preview && preview.startsWith('blob:') && <img src={preview} alt="Foto STNK yang dipindai" />}
           <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
           {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
           {scanning ? (
@@ -716,7 +716,7 @@ const VehicleView: React.FC<{
       {match.source === 'STNK' && ocr && (
         <section className="aqq-card" aria-label="Hasil pindai STNK">
           <div className="flex items-start gap-3">
-            {preview
+            {preview && preview.startsWith('blob:')
               ? <img src={preview} alt="" className="h-[52px] w-[80px] shrink-0 rounded-[10px] object-cover" />
               : <span className="aqq-insurer__logo"><AgIcon name="document" size={20} /></span>}
             <div className="min-w-0 flex-1">
