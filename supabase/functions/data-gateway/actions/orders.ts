@@ -12,11 +12,12 @@ import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
 import { stripSppaServerFields, fingerprintHash } from '../../_shared/sppaConsent.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
-import { withAgentCodeOnly, phoneKey, emailKey, isAgentContact } from '../../_shared/insurerPrivacy.ts';
+import { toInsurerOrders } from '../../_shared/insurerView.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
+import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Audit v2.7.14 (P1-A): FILTER INJECTION GUARD untuk nilai yang diinterpolasi
@@ -275,7 +276,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (insurerScoped) q = q.eq('insurer_id', String(caller.insurerId));
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        if (insurerScoped) return json({ data: await withAgentCodeOnly(db, (data ?? []) as Record<string, unknown>[]) });
+        if (insurerScoped) return json({ data: await toInsurerOrders(db, (data ?? []) as Record<string, unknown>[]) });
         return json({ data });
       }
 
@@ -287,7 +288,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!data) return json({ error: 'Order not found' }, 404);
         if (isInsurerScopedAdmin(caller)) {
           if (String(data.insurer_id ?? '') !== String(caller.insurerId)) return json({ error: 'Order not found' }, 404);
-          const [redacted] = await withAgentCodeOnly(db, [data as Record<string, unknown>]);
+          const [redacted] = await toInsurerOrders(db, [data as Record<string, unknown>]);
           return json({ data: redacted });
         }
         return json({ data });
@@ -513,12 +514,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // tautan SPPA dan kontak di dokumen asuransi harus sampai ke nasabah,
           // dan asuransi tidak boleh menerima nomor/email agen.
           if (caller.spUser?.role === 'AGENT') {
-            const agentContact = { phone: phoneKey(caller.spUser.phone), email: emailKey(caller.spUser.email) };
-            if (isAgentContact(p.client_phone, 'phone', agentContact) || isAgentContact(insured?.phone, 'phone', agentContact)) {
+            const own = stripAgentContactFromClient({
+              agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+              client: { name: p.client_name, phone: p.client_phone, email: clientEmail, ktp: clientKtp },
+            });
+            const ownInsured = insured ? stripAgentContactFromClient({
+              agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+              client: { name: insured.name ?? p.client_name, phone: insured.phone, email: insured.email, ktp: insured.nik },
+            }) : null;
+            const dropped = new Set([...own.dropped, ...(ownInsured?.dropped ?? [])]);
+            if (dropped.has('phone')) {
               return json({ error: 'Nomor HP nasabah tidak boleh nomor HP Anda sendiri. Isi nomor HP/WhatsApp milik nasabah.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
             }
-            if (isAgentContact(clientEmail, 'email', agentContact) || isAgentContact(insured?.email, 'email', agentContact)) {
+            if (dropped.has('email')) {
               return json({ error: 'Email nasabah tidak boleh email Anda sendiri. Isi email milik nasabah untuk pengiriman e-polis.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
+            if (dropped.has('ktp')) {
+              return json({ error: 'NIK nasabah tidak boleh NIK Anda sendiri.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
             }
           }
           if (p.start_date != null && p.start_date !== '' && !isStartDateAllowed(p.start_date)) {
@@ -633,6 +645,23 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 checked_at: new Date().toISOString(),
               };
             }
+          }
+        }
+
+        // ── Kontak agen bukan kontak nasabah (v2.35.0) ─────────────────────
+        // Data nasabah diteruskan ke asuransi, yang hanya boleh tahu kode
+        // agen. Telepon/email/NIK nasabah yang ternyata milik agen pengaju
+        // dikosongkan (bukan ditolak: wizard Travel/PA/MPAR agen masih mengisi
+        // kontak akun sendiri). Aturannya ada di _shared/clientContact.ts.
+        if (caller.spUser.role === 'AGENT') {
+          const clean = stripAgentContactFromClient({
+            agent: { name: caller.spUser.name, phone: caller.spUser.phone, email: caller.spUser.email, ktp: caller.spUser.ktp },
+            client: { name: p.client_name, phone: p.client_phone, email: p.client_email, ktp: p.client_ktp },
+          });
+          if (clean.dropped.length > 0) {
+            p.client_phone = clean.phone;
+            p.client_email = clean.email;
+            p.client_ktp = clean.ktp;
           }
         }
 

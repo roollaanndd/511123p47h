@@ -130,7 +130,7 @@ catatan bahwa hasil dicek AI sehingga bisa keliru.
   rincian potongan, pemeriksaan antar foto, temuan per foto dengan SHA-256 lengkap dan gambar kecil
   bila bisa dimuat, rumus dan tabel aturan, versi aturan dan panduan, serta catatan AI. Admin
   (Antrean Review) dan portal asuransi punya tombol unduh dan cetak.
-- **Asuransi tidak menerima data agen.** `stripAgentFields` (`_shared/insurerPrivacy.ts`) kini juga
+- **Asuransi tidak menerima data agen.** `toInsurerOrder` (`_shared/insurerView.ts`) kini juga
   meredaksi `vehicle_details.photo_verification`: tanpa path, nama berkas asli, model perangkat,
   koordinat GPS, dan pengisi penilaian; yang tersisa hanya ada atau tidaknya data itu. Meta dokumen
   survei di `insurer_list_order_documents` diredaksi dengan cara yang sama.

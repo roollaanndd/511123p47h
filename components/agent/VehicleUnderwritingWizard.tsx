@@ -34,7 +34,7 @@ import {
   SPPA_DECLARATIONS,
 } from '../../supabase/functions/_shared/insuredKyc';
 import { safeAgentUrl } from '../../services/agentSecurity';
-import { emailKey, isAgentContact, phoneKey } from '../../supabase/functions/_shared/insurerPrivacy';
+import { stripAgentContactFromClient } from '../../supabase/functions/_shared/clientContact';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
@@ -1087,9 +1087,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const declarationsOk = allDeclared(declarations);
   // v2.35 — kontak nasabah tidak boleh kontak agen sendiri (server menolak
   // dengan CLIENT_CONTACT_IS_AGENT). Dicek di sini supaya agen tahu lebih awal.
-  const agentContact = { phone: phoneKey(agent?.phone), email: emailKey(agent?.email) };
-  const phoneIsAgent = isAgentContact(customerInput.phone, 'phone', agentContact);
-  const emailIsAgent = isAgentContact(kycForm.email, 'email', agentContact);
+  const ownContact = stripAgentContactFromClient({
+    agent: { name: agent?.name, phone: agent?.phone, email: agent?.email, ktp: agent?.ktp },
+    client: { name: customerInput.name, phone: customerInput.phone, email: kycForm.email, ktp: customerInput.ktp },
+  }).dropped;
+  const phoneIsAgent = ownContact.includes('phone');
+  const emailIsAgent = ownContact.includes('email');
   const kycErrors = {
     ...kycCheck.errors,
     ...(phoneIsAgent ? { phone: 'Ini nomor HP Anda sendiri. Isi nomor HP/WhatsApp milik nasabah.' } : {}),

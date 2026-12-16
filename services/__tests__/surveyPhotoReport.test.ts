@@ -25,7 +25,7 @@ import {
   redactPhotoVerificationForInsurer,
   redactDocMetaForInsurer,
 } from '../../supabase/functions/_shared/surveyPhotoForensics';
-import { stripAgentFields } from '../../supabase/functions/_shared/insurerPrivacy';
+import { toInsurerOrder } from '../../supabase/functions/_shared/insurerView';
 import { RULES as SCORING_RULES, computeScore, type ScoringInput } from '../../supabase/functions/verify-survey-photos/scoring';
 import {
   EMPTY_META, SURVEY_SLOTS, cacheFolder, photoReadCacheKey, setReadCacheMaterial,
@@ -194,9 +194,9 @@ describe('redaksi untuk asuransi', () => {
     for (const leak of ['Budi', 'Samsung', 'u-agen-1', 'IMG_20261211', 'survey-left.jpg']) expect(json).not.toContain(leak);
   });
 
-  it('stripAgentFields ikut meredaksi vehicle_details.photo_verification', () => {
+  it('toInsurerOrder ikut meredaksi vehicle_details.photo_verification', () => {
     const order = { order_number: 'ORD-1', agent_id: 'a1', vehicle_details: { make: 'Toyota', photo_verification: storedPv() } };
-    const out = stripAgentFields(order) as Record<string, any>;
+    const out = toInsurerOrder(order) as Record<string, any>;
     expect(out).not.toHaveProperty('agent_id');
     expect(out.vehicle_details.make).toBe('Toyota');
     expect(JSON.stringify(out)).not.toContain('Samsung');

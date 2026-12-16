@@ -23,7 +23,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
-import { withAgentCodeOnly } from '../_shared/insurerPrivacy.ts';
+import { toInsurerOrders } from '../_shared/insurerView.ts';
 
 const HOURLY_LIMIT = 240;
 
@@ -209,7 +209,7 @@ Deno.serve(async (req) => {
 
     let q = db
       .from('sp_policy_orders')
-      .select('id, agent_id, order_number, status, product_code, product_name, client_name, vehicle_type, vehicle_details, coverage_type, sum_insured, zone, addons, total_premium, net_premium, start_date, end_date, ai_score, ai_verdict, policy_number, created_at, updated_at')
+      .select('id, order_number, agent_id, status, product_code, product_name, client_name, vehicle_type, vehicle_details, coverage_type, sum_insured, zone, addons, total_premium, start_date, end_date, ai_score, ai_verdict, policy_number, created_at, updated_at')
       .eq('insurer_id', insurerId)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -220,9 +220,9 @@ Deno.serve(async (req) => {
 
     const { data, error } = await q;
     if (error) return json({ error: 'Failed to load orders' }, 500);
-    // v2.35 — asuransi hanya menerima kode agen; foto forensik dan kontak
-    // agen yang terisi sebagai kontak nasabah ikut dibersihkan.
-    const orders = await withAgentCodeOnly(db, (data ?? []) as Record<string, unknown>[]);
+    // Kode agen saja; net_premium (membuka komisi) dan analisis AI internal
+    // di vehicle_details tidak ikut.
+    const orders = await toInsurerOrders(db, (data ?? []) as Record<string, unknown>[]);
     return json({ data: orders, insurer_id: insurerId });
   }
 

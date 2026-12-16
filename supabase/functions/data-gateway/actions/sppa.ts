@@ -16,7 +16,7 @@
 import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { issueSppaLink, checkSppaLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
-import { agentCodeFor } from '../../_shared/insurerPrivacy.ts';
+import { agentCodeFor } from '../../_shared/insurerView.ts';
 import { createOrReuseOrderInvoice } from '../../_shared/xenditOrderInvoice.ts';
 import { PURCHASE_TERMS_VERSION } from '../../_shared/purchaseTerms.ts';
 import {
@@ -386,7 +386,7 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
         nowIso: new Date().toISOString(),
         ipHash,
         uaHash,
-        agentCode: agentCodeFor(caller.spUser as { role?: string; agent_code?: string }),
+        agentCode: agentCodeFor(caller.spUser as { role?: string; agent_code?: string }).agent_code,
       });
       const written = await writeVehicleDetails(db, order, (cur) => ({
         ...cur,
