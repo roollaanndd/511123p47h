@@ -171,7 +171,7 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
         <AgButton
           variant="primary"
           disabled={!complete || busy !== null}
-          onClick={() => { haptic.success(); onComplete ? onComplete() : onClose(); }}
+          onClick={() => { haptic.success(); if (onComplete) onComplete(); else onClose(); }}
           className="w-full"
         >
           {reason === 'withdrawal' ? 'Lanjutkan pencairan' : 'Selesai'}
