@@ -9,8 +9,16 @@
 - **Kunjungan pertama bersih**: layar login `/agapps` tidak lagi tertutup lembar "Pasang aplikasi" (ajakan pasang mitra tetap muncul setelah login, perjanjian dan tur). Notifikasi "Pembaruan aplikasi tersedia" tidak lagi muncul pada kunjungan pertama, saat service worker baru mengambil alih halaman.
 - **Tanpa HURUF BESAR SEMUA** di lembar pasang aplikasi dan notifikasi pembaruan; teks 9–10 px dinaikkan ke 11–12 px.
 - **Beranda**: ubin "Estimasi GWP" (komisi bulan ini × 8, angka tebakan) diganti "Komisi menunggu" dari data nyata (`pendingCommission`), ikut disembunyikan saat saldo disembunyikan. Judul bagian jadi "Kinerja Anda".
-- **Foto hero** kini berada di dalam kartu saldo. Dulu menempel ke pembungkus tanpa posisi, sehingga tergambar di belakang layar penuh.
 - Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+### Apps Mitra: DNA "Jalur Perlindungan" (tahap 2)
+
+- **Set ikon perisai SurePath** (`components/agent/ui/SpGlyph.tsx`): 24 glyph bergaris 1.8 di ubin perisai, paling banyak tiga warna (hutan, daun, emas). Ikon yang diunggah admin tetap menggantikan glyph bawaan.
+- **Kepala Beranda hijau hutan** dengan Garis Jalur daun yang tergambar sekali (1.4 detik) dan kartu saldo kaca berisi chip "Mitra aktif", komisi bulan ini dan empat aksi: Jual polis (utama, hijau daun), Tarik, Komisi, Bagikan. Foto hero Beranda Mitra dilepas; foto di portal B2B dan Insurer tetap.
+- **Satu kartu bertab Produk dan Layanan** menggantikan rel produk, pintasan bulat dan bagian "Fitur mitra". Klaim kini di tab Layanan.
+- **Kartu tindakan berikutnya** bernada emas lembut.
+- **Tombol Jual di tengah dock** berbentuk perisai logo, menggantikan maskot. Pathy tetap di kartu asisten Beranda.
+- Gaya di `src/styles/agent-dna.css`, dengan mode gelap, reduced-motion dan reduced-transparency.
 
 ## v2.30.2 - 2026-12-14
 
