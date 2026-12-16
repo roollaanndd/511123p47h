@@ -92,7 +92,7 @@ describe('consent payload validation', () => {
 
     const partial = checkCustomerConsent({ ...ALL_CUSTOMER, terms: false });
     expect(partial.ok).toBe(false);
-    if (!partial.ok) expect(partial.missing).toEqual(['terms']);
+    if (!partial.ok) expect((partial as { missing: string[] }).missing).toEqual(['terms']);
 
     // "true" string, 1, dan nilai truthy lain bukan persetujuan eksplisit.
     expect(checkCustomerConsent({ ...ALL_CUSTOMER, data_processing: 'true' }).ok).toBe(false);
@@ -215,7 +215,7 @@ describe('consent record and invoice gate', () => {
 
     const missing = await evaluateConsentGate(ORDER);
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.code).toBe('SPPA_CONSENT_REQUIRED');
+    if (!missing.ok) expect((missing as { code: string }).code).toBe('SPPA_CONSENT_REQUIRED');
 
     const rec = buildConsentRecord({
       method: 'CUSTOMER_LINK', items: { terms: true }, contentHash: await sppaContentHash(ORDER),
@@ -226,7 +226,7 @@ describe('consent record and invoice gate', () => {
 
     const changed = await evaluateConsentGate({ ...consented, total_premium: 7_000_000 });
     expect(changed.ok).toBe(false);
-    if (!changed.ok) expect(changed.code).toBe('SPPA_CONTENT_CHANGED');
+    if (!changed.ok) expect((changed as { code: string }).code).toBe('SPPA_CONTENT_CHANGED');
   });
 
   it('client cannot smuggle server-only fields', () => {

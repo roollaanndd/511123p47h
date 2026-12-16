@@ -66,15 +66,22 @@ describe('alur kerja insurer', () => {
 
 describe('insurer tidak menerima data agen', () => {
   const src = read('supabase/functions/data-gateway/actions/insurers.ts');
+  // v2.35 — data agen disaring di satu tempat (_shared/insurerPrivacy):
+  // asuransi hanya menerima kode agen. agent_id boleh dibaca server untuk
+  // mencari kode itu, tetapi tidak pernah dikirim ke asuransi.
+  const privacy = read('supabase/functions/_shared/insurerPrivacy.ts');
   it('halaman review dan hasil unggah e-polis disaring', () => {
-    expect(src).toContain('order: stripAgentFields(order)');
-    expect(src).toContain('order: stripAgentFields(updated)');
-    for (const f of ['agent_id', 'agent_name', 'commission_amount', 'client_id']) expect(src).toContain(`'${f}'`);
+    expect(src).toContain('order: orderForInsurer');
+    expect(src).toContain('order: updatedForInsurer');
+    expect(src).toContain('await withAgentCodeOnly(db, [order');
+    expect(src).toContain('await withAgentCodeOnly(db, [updated');
+    for (const f of ['agent_id', 'agent_name', 'commission_amount', 'client_id']) expect(privacy).toContain(`'${f}'`);
   });
-  it('dashboard insurer tidak memilih kolom agen', () => {
+  it('dashboard insurer hanya mengirim kode agen', () => {
     const i = src.indexOf("case 'get_insurer_dashboard'");
     const slice = src.slice(i, i + 3500);
-    expect(slice).not.toMatch(/agent_id|commission/);
+    expect(slice).not.toMatch(/commission/);
+    expect(slice).toContain('withAgentCodeOnly(db, (rawOrders');
   });
   it('UI dan prompt AI insurer tidak memuat agen', () => {
     for (const f of ['components/insurer/InsurerOrders.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerWorkflowBoard.tsx', 'components/shared/InsurerAIPanel.tsx']) {

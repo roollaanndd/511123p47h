@@ -34,6 +34,7 @@ import {
   SPPA_DECLARATIONS,
 } from '../../supabase/functions/_shared/insuredKyc';
 import { safeAgentUrl } from '../../services/agentSecurity';
+import { emailKey, isAgentContact, phoneKey } from '../../supabase/functions/_shared/insurerPrivacy';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
@@ -283,6 +284,7 @@ const SecondaryBtn: React.FC<{ children: React.ReactNode; onClick?: () => void }
 
 const VehicleUnderwritingWizard: React.FC<Props> = ({
   agentId,
+  agent,
   clients,
   initialVehicleType,
   initialQuote,
@@ -1083,8 +1085,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const startBounds = startDateBounds();
   const startOk = isStartDateAllowed(policyStart);
   const declarationsOk = allDeclared(declarations);
-  const canProceedStep4 = kycCheck.ok && startOk && declarationsOk;
+  // v2.35 — kontak nasabah tidak boleh kontak agen sendiri (server menolak
+  // dengan CLIENT_CONTACT_IS_AGENT). Dicek di sini supaya agen tahu lebih awal.
+  const agentContact = { phone: phoneKey(agent?.phone), email: emailKey(agent?.email) };
+  const phoneIsAgent = isAgentContact(customerInput.phone, 'phone', agentContact);
+  const emailIsAgent = isAgentContact(kycForm.email, 'email', agentContact);
+  const kycErrors = {
+    ...kycCheck.errors,
+    ...(phoneIsAgent ? { phone: 'Ini nomor HP Anda sendiri. Isi nomor HP/WhatsApp milik nasabah.' } : {}),
+    ...(emailIsAgent ? { email: 'Ini email Anda sendiri. Isi email milik nasabah untuk pengiriman e-polis.' } : {}),
+  };
+  const canProceedStep4 = kycCheck.ok && !phoneIsAgent && !emailIsAgent && startOk && declarationsOk;
   const step4Missing: string[] = [
+    ...(phoneIsAgent || emailIsAgent ? ['Kontak milik nasabah, bukan kontak Anda'] : []),
     ...(kycCheck.errors.name || kycCheck.errors.phone ? ['Nama dan nomor HP'] : []),
     ...(kycCheck.errors.nik ? ['NIK 16 digit'] : []),
     ...(kycCheck.errors.email ? ['Email'] : []),
@@ -2237,9 +2250,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   setCustomerInput((p) => ({ ...p, phone: val }));
                   if (selectedClient && val !== selectedClient.phone) setSelectedClient(null);
                 }}
-                className={inputCls}
+                className={`${inputCls}${phoneIsAgent ? ' border-rose-400 focus:ring-rose-400 dark:border-rose-500/60' : ''}`}
+                aria-invalid={phoneIsAgent}
                 placeholder="08xxxxxxxxxx"
               />
+              {phoneIsAgent && (
+                <p role="alert" className="mt-1 text-2xs font-medium text-rose-600 dark:text-rose-400">{kycErrors.phone}</p>
+              )}
             </div>
           </div>
 
@@ -2249,7 +2266,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             form={kycForm}
             onChange={(patch) => setKycForm(prev => ({ ...prev, ...patch }))}
             addressRequired={addressRequired}
-            errors={kycCheck.errors}
+            errors={kycErrors}
             ktpPreview={ktpPreview}
             onKtpPicked={handleKtpPicked}
             onKtpRemove={handleKtpRemove}

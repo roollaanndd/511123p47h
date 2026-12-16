@@ -12,7 +12,7 @@ import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
 import { stripSppaServerFields, fingerprintHash } from '../../_shared/sppaConsent.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
-import { withAgentCodeOnly } from '../../_shared/insurerPrivacy.ts';
+import { withAgentCodeOnly, phoneKey, emailKey, isAgentContact } from '../../_shared/insurerPrivacy.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -508,6 +508,18 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
           if (insured?.nik && insured.nik !== clientKtp) {
             return json({ error: 'NIK di data pemegang polis berbeda dengan NIK order.' }, 400);
+          }
+          // v2.35 — kontak nasabah tidak boleh kontak agen sendiri: e-polis,
+          // tautan SPPA dan kontak di dokumen asuransi harus sampai ke nasabah,
+          // dan asuransi tidak boleh menerima nomor/email agen.
+          if (caller.spUser?.role === 'AGENT') {
+            const agentContact = { phone: phoneKey(caller.spUser.phone), email: emailKey(caller.spUser.email) };
+            if (isAgentContact(p.client_phone, 'phone', agentContact) || isAgentContact(insured?.phone, 'phone', agentContact)) {
+              return json({ error: 'Nomor HP nasabah tidak boleh nomor HP Anda sendiri. Isi nomor HP/WhatsApp milik nasabah.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
+            if (isAgentContact(clientEmail, 'email', agentContact) || isAgentContact(insured?.email, 'email', agentContact)) {
+              return json({ error: 'Email nasabah tidak boleh email Anda sendiri. Isi email milik nasabah untuk pengiriman e-polis.', code: 'CLIENT_CONTACT_IS_AGENT' }, 400);
+            }
           }
           if (p.start_date != null && p.start_date !== '' && !isStartDateAllowed(p.start_date)) {
             return json({ error: `Tanggal mulai polis harus antara hari ini dan ${MAX_START_DAYS_AHEAD} hari ke depan.` }, 400);

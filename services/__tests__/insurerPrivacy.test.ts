@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stripAgentFields, redactForInsurer, agentCodeFor, withAgentCodeOnly } from '../../supabase/functions/_shared/insurerPrivacy';
+import { stripAgentFields, redactForInsurer, agentCodeFor, withAgentCodeOnly, phoneKey, isAgentContact } from '../../supabase/functions/_shared/insurerPrivacy';
 
 describe('insurerPrivacy — asuransi hanya melihat kode agen', () => {
   const order = {
@@ -43,5 +43,35 @@ describe('insurerPrivacy — asuransi hanya melihat kode agen', () => {
     const rows = await withAgentCodeOnly(db, [order, { ...order, id: 'o2' }, { id: 'o3', agent_id: null }]);
     expect(calls).toEqual([['a1']]);
     expect(rows.map(r => (r as Record<string, unknown>).agent_code)).toEqual(['AG-0012', 'AG-0012', null]);
+  });
+
+  it('menormalkan nomor HP Indonesia sebelum dibandingkan', () => {
+    expect(phoneKey('+62 812-3456-7890')).toBe('081234567890');
+    expect(phoneKey('81234567890')).toBe('081234567890');
+    expect(phoneKey('0812')).toBeNull();
+    expect(isAgentContact('6281234567890', 'phone', { phone: '081234567890', email: null })).toBe(true);
+    expect(isAgentContact(' Agen@X.id ', 'email', { phone: null, email: 'agen@x.id' })).toBe(true);
+    expect(isAgentContact('nasabah@x.id', 'email', { phone: null, email: 'agen@x.id' })).toBe(false);
+  });
+
+  it('mengosongkan kontak nasabah yang ternyata kontak agen, kontak nasabah asli tetap', async () => {
+    const db = {
+      from: () => ({
+        select: () => ({
+          in: async () => ({ data: [{ id: 'a1', role: 'AGENT', agent_code: 'AG-0012', phone: '+62 812 3456 7890', email: 'agen@x.id' }] }),
+        }),
+      }),
+    };
+    const leaky = {
+      id: 'o1', agent_id: 'a1', client_name: 'Budi', client_phone: '081234567890', client_email: 'budi@x.id',
+      vehicle_details: { plate: 'B 1 AB', insured: { name: 'Budi', phone: '6281234567890', email: 'AGEN@x.id' } },
+    };
+    const [out] = await withAgentCodeOnly(db, [leaky]) as Array<Record<string, any>>;
+    expect(out.client_phone).toBeNull();
+    expect(out.client_email).toBe('budi@x.id');
+    expect(out.vehicle_details.insured).toEqual({ name: 'Budi' });
+    expect(out.vehicle_details.plate).toBe('B 1 AB');
+    expect(out.agent_code).toBe('AG-0012');
+    expect(JSON.stringify(out)).not.toMatch(/7890|agen@x/i);
   });
 });
