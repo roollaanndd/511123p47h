@@ -174,8 +174,8 @@ describe('PortalTabBar', () => {
   });
 });
 
-describe('AgDock auto-hide', () => {
-  it('hides on scroll down and returns as the compact pill on the way up', async () => {
+describe('AgDock on scroll (v2.44.0)', () => {
+  it('never hides; widens into the full-width frosted bar once scrolled, and returns to the pill at the top', async () => {
     const { container } = render(
       <AgDock
         tabs={[
@@ -187,15 +187,17 @@ describe('AgDock auto-hide', () => {
       />,
     );
     const wrap = container.querySelector('.ag-dock-wrap')!;
+    expect(wrap.getAttribute('data-wide')).toBe('false');
+    expect(wrap.hasAttribute('data-nav-hidden')).toBe(false);
     act(() => scrollWindow(0, 600));
-    expect(wrap.getAttribute('data-nav-hidden')).toBe('true');
+    await act(nextFrame);
+    expect(wrap.getAttribute('data-wide')).toBe('true');
     act(() => scrollWindow(600, 570));
     await act(nextFrame);
-    expect(wrap.getAttribute('data-nav-hidden')).toBe('false');
-    expect(wrap.getAttribute('data-compact')).toBe('true');
+    expect(wrap.getAttribute('data-wide')).toBe('true');
     act(() => scrollWindow(570, 0));
     await act(nextFrame);
-    expect(wrap.getAttribute('data-compact')).toBe('false');
+    expect(wrap.getAttribute('data-wide')).toBe('false');
   });
 });
 

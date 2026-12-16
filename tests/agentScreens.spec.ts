@@ -158,13 +158,15 @@ for (const vp of [
         await page.waitForTimeout(900);
         await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });
       }
-      await dock.getByText('Beranda', { exact: true }).click();
+      // v2.44.0: Beranda tanpa rel menu atas (pintasannya di tab "Menu cepat"),
+      // jadi rel menu dibuka dari layar Polis.
+      await dock.getByText('Polis', { exact: true }).click();
       await page.waitForTimeout(600);
       const menu = page.getByRole('navigation', { name: 'Menu fitur' });
       for (const [id, label] of MENU_SCREENS) {
         screen = id;
         const item = menu.getByText(label, { exact: true }).first();
-        if (!(await item.isVisible().catch(() => false))) { await dock.getByText('Beranda', { exact: true }).click(); await page.waitForTimeout(500); }
+        if (!(await item.isVisible().catch(() => false))) { await dock.getByText('Polis', { exact: true }).click(); await page.waitForTimeout(500); }
         await menu.getByText(label, { exact: true }).first().click();
         await page.waitForTimeout(900);
         await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });

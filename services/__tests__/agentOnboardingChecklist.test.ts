@@ -29,13 +29,13 @@ describe('buildOnboardingChecklist', () => {
     expect(buildOnboardingChecklist({ phone: '0812' }, { agreementOk: true }).next).toBe('ktp');
   });
 
-  it('a full 16-digit NIK completes the step without a photo (v2.44.0)', () => {
+  it('a full 16-digit NIK completes the step without a photo (v2.45.0)', () => {
     const c = buildOnboardingChecklist({ phone: '0812', ktp: '3171' }, { agreementOk: true });
     expect(state(c, 'ktp')).toBe('todo');
     const n = buildOnboardingChecklist({ phone: '0812', ktp: '3171012345678901' }, { agreementOk: true });
     expect(state(n, 'ktp')).toBe('done');
     expect(n.next).toBe('photo');
-    // A photo uploaded before v2.44.0 still counts.
+    // A photo uploaded before v2.45.0 still counts.
     const d = buildOnboardingChecklist({ phone: '0812', ktp_document_url: 'x/ktp.jpg' }, { agreementOk: true });
     expect(state(d, 'ktp')).toBe('done');
   });

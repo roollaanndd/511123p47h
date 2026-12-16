@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.44.0 - 2026-12-17
+## v2.45.0 - 2026-12-17
 
 ### Foto verifikasi Mitra diminta saat pencairan komisi pertama
 
@@ -10,6 +10,17 @@
 - **Tinjauan operator**: detail Mitra di portal Operator punya bagian "Foto Verifikasi Pencairan" untuk melihat, menerima atau menolak tiap foto dengan alasan. Mitra langsung diberi tahu bila foto perlu diunggah ulang. Admin asuransi tidak punya akses ke foto ini.
 - **Keamanan unggahan**: hanya JPG, PNG atau WebP sampai 3 MB, isi file dicek, disimpan di bucket privat `kyc-documents` per akun, tautan lihat berlaku 5 menit.
 - Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
+
+## v2.44.0 - 2026-12-17
+
+### Apps Mitra selalu terang, menu cepat pindah, dock kaca selebar layar
+
+- **Hero dan kartu saldo dipisah**: kartu saldo tidak lagi menumpuk di atas pita hijau tua. Pita kepala kini hijau muda lembut di belakang baris atas, dan kartu saldo berdiri sendiri sebagai kartu putih.
+- **Tanpa warna gelap**: Apps Mitra selalu memakai tema terang. Mode gelap dimatikan dan tombol temanya dihapus (pilihan tersimpan tidak dihapus). Tombol utama, pil aktif dan tombol Jual memakai hijau daun dengan teks hijau tua. Lapisan baru `src/styles/agent-light.css` juga menerangkan kelas gelap lama (hijau tua, slate, hitam, latar redup) di layar Mitra, termasuk kartu hero, pita Profil dan tirai lembar.
+- **Gerbang PIN terang**: ikon kunci, ikon berhasil dan tombol kirim memakai hijau daun dengan teks gelap, dan gerbang PIN ikut mematikan mode gelap.
+- **Menu cepat pindah**: rel pil di atas kepala Beranda dihapus. Pintasannya ada di tab "Menu cepat" tepat di bawah kartu saldo, bersama tab Jual. Layar lain tetap punya rel menunya.
+- **Dock bawah baru**: dock tidak lagi bersembunyi saat menggulir. Di posisi atas ia mengambang sebagai pil kaca. Begitu layar digulir, ia melebar selebar layar menjadi bilah kaca buram berkilau (blur, garis kilau tipis di atas), lalu kembali ke pil saat kembali ke atas. Ada cadangan untuk pengaturan kurangi gerak dan kurangi transparansi.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.43.0 - 2026-12-17
 

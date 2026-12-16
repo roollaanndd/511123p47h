@@ -112,8 +112,8 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     expect(onNavigate).toHaveBeenCalledWith('wallet');
 
     // Feature grid button triggers pointer ripple & navigates.
-    // Tahap 2 DNA: Klaim ada di tab Layanan.
-    fireEvent.click(screen.getByRole('tab', { name: /^Layanan$/i }));
+    // Tahap 2 DNA: Klaim ada di tab kedua (v2.41.0: "Menu cepat").
+    fireEvent.click(screen.getByRole('tab', { name: /^Menu cepat$/i }));
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);
