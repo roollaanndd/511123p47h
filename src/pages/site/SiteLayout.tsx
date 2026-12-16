@@ -254,7 +254,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               </span>
             </div>
             <p className="text-sm leading-relaxed max-w-xs" style={{ color: 'rgba(255,255,255,0.85)' }}>
-              {t('Platform asuransi digital yang transparan dan berpihak pada kebutuhan Anda.', 'A transparent, human-centered digital insurance platform built around your real needs.')}
+              {t('Platform teknologi untuk membeli asuransi dengan transparan dan sesuai kebutuhan Anda.', 'A transparent technology platform for buying insurance that fits your real needs.')}
             </p>
             <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>Your Path to Protection</p>
 

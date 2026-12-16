@@ -27,7 +27,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
     { title: t('Transparansi', 'Transparency'), desc: t('Tidak ada biaya tersembunyi, tidak ada klausul yang membingungkan.', 'No hidden fees, no confusing clauses.') },
     { title: t('Humanis', 'Human-Centered'),    desc: t('Di balik teknologi canggih, ada agen nyata yang siap mendampingi.', 'Behind advanced technology, real agents ready to support you.') },
     { title: t('Inovatif', 'Innovative'),        desc: t('Klaim dibantu AI, proses digital dari awal sampai akhir.', 'AI-assisted claims, digital from start to finish.') },
-    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berijin OJK.', 'Partnered with insurers fully registered and supervised by OJK.') },
+    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berijin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
   ];
 
   const FAQS = [
@@ -37,7 +37,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
     { q: 'Bagaimana cara klaim asuransi dengan cepat?', a: 'Pengajuan klaim bisa dilakukan online: lapor kejadian lewat aplikasi atau WhatsApp, upload dokumen, lalu tim klaim kami meneruskannya ke perusahaan asuransi. Lama proses bergantung pada kelengkapan dokumen dan keputusan insurer.' },
     { q: 'Apa perbedaan asuransi all risk dan TLO?', a: 'All risk menanggung semua kerusakan — dari goresan kecil sampai kecelakaan besar. TLO hanya menanggung kerugian total (kendaraan hilang atau rusak >75%). All risk lebih komprehensif tapi preminya lebih tinggi.' },
     { q: 'Apakah SurePath bekerja sama dengan perusahaan asuransi berijin OJK?', a: 'Ya, PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berijin dan diawasi oleh OJK. Seluruh produk yang kami pasarkan berasal dari mitra insurer berlisensi.' },
-    { q: 'Bagaimana cara daftar jadi mitra asuransi di SurePath?', a: 'Daftar sebagai mitra di halaman Program Mitra kami. Syarat: usia minimal 21 tahun, punya KTP, bersedia mengikuti pelatihan sertifikasi, dan secara sukarela memberikan data yang benar untuk diteruskan kepada perusahaan asuransi terkait. SurePath menyediakan pelatihan, materi, dan dukungan teknologi penuh.' },
+    { q: 'Bagaimana cara daftar jadi mitra asuransi di SurePath?', a: 'Daftar sebagai mitra di halaman Program Mitra kami. Syarat: usia minimal 21 tahun, punya KTP, dan secara sukarela memberikan data yang benar untuk diteruskan kepada perusahaan asuransi terkait. SurePath menyediakan aplikasi Mitra beserta panduan produk.' },
     { q: 'Apa manfaat asuransi perjalanan SurePath?', a: 'Menanggung: biaya medis darurat, pembatalan/keterlambatan penerbangan, kehilangan bagasi, dan evakuasi medis. Tersedia untuk perjalanan domestik maupun internasional, mulai dari Rp50.000 per perjalanan.' },
   ];
 

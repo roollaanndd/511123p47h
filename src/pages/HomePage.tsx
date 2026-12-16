@@ -37,8 +37,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
 
   const WHY = [
     { color: '#14776b', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum menawarkan produk, kami memahami kebutuhan dan kondisi Anda lebih dulu, bukan sekadar produk dengan komisi tertinggi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
-    { color: '#187038', Icon: Users,     title: t('Mitra Berlisensi', 'Licensed Partners'),               desc: t('Agen kami bersertifikat dan terus memperbarui pengetahuannya, sehingga saran yang Anda terima dapat diandalkan.', 'All our partners hold official certifications and continuously update their knowledge.') },
-    { color: '#d97706', Icon: BarChart2, title: t('Pilihan Terlengkap', 'Widest Selection'),               desc: t('Kendaraan, perjalanan, kecelakaan diri, hingga gadget, dari perusahaan asuransi berizin OJK dalam satu platform.', 'A wide range of products from trusted insurers in one platform.') },
+    { color: '#187038', Icon: Users,     title: t('Didampingi Mitra Agen', 'Agent Support'),               desc: t('Mitra agen membantu Anda memilih perlindungan dan mengisi data, sementara keputusan tetap di tangan Anda.', 'Partner agents help you choose cover and fill in your details, while the decision stays with you.') },
+    { color: '#d97706', Icon: BarChart2, title: t('Bandingkan di Satu Tempat', 'Compare in One Place'),               desc: t('Bandingkan penawaran asuransi kendaraan dari beberapa perusahaan asuransi berizin OJK dalam satu platform. Produk lain segera hadir.', 'Compare vehicle insurance offers from several OJK-licensed insurers in one platform. More products are coming soon.') },
     { color: accent,    Icon: Zap,       title: 'Digital-First, Human Touch',                              desc: t('Proses berjalan digital, dan tim kami tetap siap membantu setiap kali Anda membutuhkan.', 'Technology makes everything easy, but behind it are real humans who care and are ready to help.') },
   ];
 
@@ -61,7 +61,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
           <div className="lg:col-span-6">
             <span className="inline-block text-2xs font-black uppercase tracking-[0.26em] px-3 py-1.5 rounded-full mb-5"
               style={{ background: 'rgba(125,184,67,0.16)', border: '1px solid rgba(125,184,67,0.38)', color: 'var(--sp-logo-leaf)' }}>
-              {t('Asuransi digital berizin OJK', 'OJK-licensed digital insurance')}
+              {t('Polis dari asuransi mitra berizin OJK', 'Policies from OJK-licensed partner insurers')}
             </span>
             <h1 className="font-bold leading-[1.05] tracking-[-0.03em] mb-5 opacity-0 animate-fade-up"
               style={{ fontSize: 'clamp(2.25rem,5.5vw,4rem)', color: 'hsl(0 0% 96%)', animationDelay: '0.1s' }}>

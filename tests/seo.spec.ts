@@ -80,12 +80,12 @@ test.describe('Crawlable internal links', () => {
 
 test.describe('Per-route metadata', () => {
   const routes: [string, RegExp][] = [
-    ['/', /Asuransi Mobil, Jiwa & Properti Online/],
+    ['/', /Beli Asuransi Online Lebih Mudah/],
     ['/products', /Produk Asuransi Online/],
     ['/product/car', /Asuransi Mobil All Risk & TLO/],
     ['/kalkulator', /Kalkulator Premi Asuransi Mobil/],
     ['/ai', /Teknologi AI SurePath/],
-    ['/agents', /Daftar Jadi Agen Asuransi Online/],
+    ['/agents', /Daftar Jadi Mitra Agen Asuransi Online/],
   ];
 
   for (const [path, titlePattern] of routes) {
