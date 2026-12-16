@@ -495,6 +495,8 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <SurveyPhotoVerificationPanel
               orderNumber={order.order_number}
               vehicleDetails={order.vehicle_details}
+              productName={order.product_name}
+              clientName={order.client_name}
               onUpdated={(r) => onPhotoVerification?.(order.id, r)}
             />
           )}
