@@ -13,12 +13,11 @@
 //               "Buat" di tengah — satu-satunya oranye di navigasi.
 //
 // v2.9.32 — pola navigasi seluler (components/shared/nav):
-//   #1 Mengecil saat scroll: rel menu atas melipat, dock jadi pil ikon saja.
-//      v2.30.0: gulir turun menyingkirkan dock ke bawah layar, gulir naik
-//      memunculkannya lagi sebagai pil ringkas (useAutoHideNav).
+//   #1 Saat scroll: rel menu atas melipat. v2.44.0: dock tidak lagi menyingkir
+//      atau mengecil; ia melebar jadi bar kaca beku selebar layar.
 //   #2 Pil mengambang: dock berdiri lepas dari tepi layar.
 //   #3 Tumbuh jadi menu: geser dock ke atas, atau ketuk tombol "Semua fitur"
-//      saat dock ringkas — dock memanjang jadi lembar menu.
+//      saat dock melebar — dock memanjang jadi lembar menu.
 //   #5 Ikon beranimasi: ikon tab memantul saat menjadi aktif.
 //   #6 Cari di bawah: kolom cari ada di dasar lembar menu, dekat ibu jari.
 //   #8 Tahan untuk pintasan: tahan (atau klik kanan) ikon dock.
@@ -40,7 +39,6 @@ import {
   ShortcutMenu,
   matchesQuery,
   useLongPress,
-  useAutoHideNav,
   useScrollChrome,
   useSheetFocus,
   type ShortcutItem,
@@ -68,15 +66,17 @@ export const AgTopBar: React.FC<{
   initial: string;
   badge?: React.ReactNode;
   unreadCount: number;
-  darkMode: boolean;
+  /** Tak lagi dipakai: Agent App selalu terang (v2.44.0). Dibiarkan agar pemanggil lama tetap jalan. */
+  darkMode?: boolean;
   /** True saat berada di atas kanopi lengkung OVO sehingga header menyatu bening sebelum scroll. */
   heroStage?: boolean;
   onBellClick: () => void;
-  onToggleDark: () => void;
+  /** Bila diisi, tombol tema ditampilkan. Agent App tidak mengisinya (selalu terang). */
+  onToggleDark?: () => void;
   onAvatarClick: () => void;
   /** Avatar membuka laci akun (dialog) — diumumkan ke pembaca layar. */
   avatarExpanded?: boolean;
-  labels: { notifications: string; theme: string; profile: string; menu: string };
+  labels: { notifications: string; theme?: string; profile: string; menu: string };
   menu: AgMenuItem[];
   activeId: string;
   onSelect: (id: string) => void;
@@ -141,14 +141,16 @@ export const AgTopBar: React.FC<{
               {badge}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
-            aria-label={labels.theme}
-            className="ag-iconbtn ag-press ag-ripple shrink-0"
-          >
-            <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
-          </button>
+          {onToggleDark && (
+            <button
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
+              aria-label={labels.theme}
+              className="ag-iconbtn ag-press ag-ripple shrink-0"
+            >
+              <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => { triggerAgRipple(e); onBellClick(); }}
@@ -160,7 +162,9 @@ export const AgTopBar: React.FC<{
           </button>
         </div>
 
-        {/* #1 Rel melipat saat scroll turun; `inert` mengeluarkannya dari urutan Tab selama terlipat. */}
+        {/* #1 Rel melipat saat scroll turun; `inert` mengeluarkannya dari urutan Tab selama terlipat.
+            v2.44.0: menu kosong = tanpa rel (Beranda memindahkannya ke kisi di bawah kartu saldo). */}
+        {menu.length > 0 && (
         <nav aria-label={labels.menu} ref={railRef} className="ag-menu" inert={compact}>
           {menu.map(item => {
             const active = !item.onPress && item.id === activeId;
@@ -187,6 +191,7 @@ export const AgTopBar: React.FC<{
             );
           })}
         </nav>
+        )}
       </div>
     </div>
   );
@@ -332,18 +337,17 @@ export const AgDock: React.FC<{
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: AgDockTab; el: HTMLElement } | null>(null);
-  // v2.30.0: gulir turun → dock menyingkir ke bawah layar; gulir naik → dock
-  // kembali sebagai pil ringkas (+ gelembung "Semua fitur"); di puncak → dock
-  // penuh berlabel. Tidak pernah menyingkir saat lembar menu/pintasan terbuka.
-  const { hidden: autoHidden, reveal } = useAutoHideNav({ enabled: !expanded && !shortcutFor, resetKey: activeId });
+  // v2.44.0: dock tidak lagi menyingkir. Di puncak layar ia pil kaca
+  // mengambang; begitu layar digulir (naik atau turun) ia melebar selebar layar,
+  // menempel di tepi bawah sebagai bar kaca beku, label tetap terbaca, dengan
+  // gelembung "Semua fitur" di ujungnya. Gaya: src/styles/agent-light.css.
   const sheetId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ y: number; x: number; id: number } | null>(null);
   const canExpand = !!menu?.length && !!labels;
   useSheetFocus(expanded && canExpand, sheetRef);
-  const compact = !atTop && !expanded;
-  const hidden = autoHidden && !expanded;
+  const wide = !atTop && !expanded;
 
   // Tutup lembar saat layar berganti dari luar (mis. notifikasi).
   useEffect(() => { setExpanded(false); }, [activeId]);
@@ -384,7 +388,7 @@ export const AgDock: React.FC<{
   };
 
   return (
-    <div className="ag-dock-wrap nav-push-layer nav-autohide" data-compact={compact} data-expanded={expanded} data-nav-hidden={hidden} onFocus={reveal}>
+    <div className="ag-dock-wrap nav-push-layer" data-wide={wide} data-expanded={expanded}>
       <AnimatePresence initial={false}>
         {expanded && canExpand && labels && (
           <>
@@ -506,9 +510,9 @@ export const AgDock: React.FC<{
             />
           ))}
         </nav>
-        {/* #2 + #3 Saat dock ringkas, gelembung ini menumbuhkan menu lengkap. */}
+        {/* #2 + #3 Saat dock melebar, gelembung ini menumbuhkan menu lengkap. */}
         <AnimatePresence initial={false}>
-          {canExpand && labels && (compact || expanded) && (
+          {canExpand && labels && (wide || expanded) && (
             <motion.button
               key="ag-dock-more"
               type="button"

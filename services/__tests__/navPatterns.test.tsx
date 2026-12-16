@@ -334,14 +334,14 @@ describe('AgDock navigation patterns', () => {
     expect(onSelect).toHaveBeenCalledWith('quotes');
   });
 
-  it('#1 #2 #3 #6 compacts on scroll, grows into a menu, and searches from the bottom field', async () => {
+  it('#1 #2 #3 #6 widens on scroll, grows into a menu, and searches from the bottom field', async () => {
     const onSelect = vi.fn();
     const { container } = render(<AgDock tabs={AG_TABS} activeId="home" onSelect={onSelect} menu={AG_MENU} labels={AG_LABELS} />);
     const wrap = container.querySelector('.ag-dock-wrap')!;
-    expect(wrap.getAttribute('data-compact')).toBe('false');
+    expect(wrap.getAttribute('data-wide')).toBe('false');
 
     await act(async () => { setScrollY(60); await nextFrame(); setScrollY(160); await nextFrame(); });
-    expect(wrap.getAttribute('data-compact')).toBe('true');
+    expect(wrap.getAttribute('data-wide')).toBe('true');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Semua fitur' }));
     const sheet = await screen.findByRole('dialog', { name: 'Semua fitur' });
