@@ -39,6 +39,7 @@ import { AgentVerificationBanner, AgentLockedFeature } from './AgentVerification
 import AgentHome from './AgentHome';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
+import AgentQuickQuote from './quick/AgentQuickQuote';
 import AgentCommission from './AgentCommission';
 import AgentWalletView from './AgentWallet';
 import AgentLeaderboard from './AgentLeaderboard';
@@ -79,14 +80,14 @@ const TABS: AgDockTab[] = [
 
 // Urutan layar untuk arah transisi: pindah ke layar yang lebih kanan masuk
 // dari kanan, sebaliknya dari kiri.
-const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'commission', 'wallet', 'profile'];
+const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
 
 // #4 Geser antar tab: hanya tab dock tingkat atas. "Buat" sengaja dilewati —
 // itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
-const SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile']);
+const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile']);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
@@ -110,6 +111,7 @@ const DOCK_PARENT: Record<string, string> = {
   network: 'home',
   leaderboard: 'home',
   endorsements: 'home',
+  quick: 'home',
   wallet: 'commission',
 };
 
@@ -491,6 +493,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // "Ringkasan", bukan "Beranda" — nama itu milik dock.
   const menu: AgMenuItem[] = [
     { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark',        managedId: 'home' },
+    { id: 'quick',        label: t('Quick quote', 'Hitung cepat'), icon: 'calculator' },
     { id: 'clients',      label: t('Clients', 'Klien'),          icon: 'clients',      managedId: 'clients' },
     { id: 'claims',       label: t('Claims', 'Klaim'),           icon: 'claims',       managedId: 'claims' },
     { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals',     managedId: 'renewals' },
@@ -505,6 +508,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     policy: t('Policies & quotes', 'Polis & Penawaran'),
     clients: t('Clients', 'Klien'),
     quotes: t('New quote', 'Buat Penawaran'),
+    quick: t('Quick quote', 'Hitung cepat'),
     claims: t('Claims', 'Klaim'),
     commission: t('Commission', 'Komisi'),
     wallet: t('Wallet', 'Dompet'),
@@ -553,6 +557,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),
     ],
     quotes: [
+      sc('sc-quick', t('Quick quote', 'Hitung cepat'), 'calculator', () => handleTabChange('quick')),
       sc('sc-car', t('Car quote', 'Penawaran mobil'), 'car', () => handleTabChange('quotes:CAR')),
       sc('sc-motor', t('Motorcycle quote', 'Penawaran motor'), 'motor', () => handleTabChange('quotes:MOTORCYCLE')),
       sc('sc-travel', t('Travel quote', 'Penawaran perjalanan'), 'travel', () => handleTabChange('quotes:TRAVEL')),
@@ -652,6 +657,18 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             initialIntent={quoteDeepLink.intent ?? null}
             initialProduct={quoteDeepLink.product ?? null}
             initialClientId={quoteDeepLink.clientId ?? null}
+          />
+        );
+      case 'quick':
+        return (
+          <AgentQuickQuote
+            agentId={agent?.id ?? ''}
+            agent={agent}
+            clients={clients}
+            lang={lang}
+            pendingVerification={pendingVerification}
+            onBack={() => handleTabChange('home')}
+            onOrderCreated={() => handleTabChange('policy')}
           />
         );
       case 'claims':
