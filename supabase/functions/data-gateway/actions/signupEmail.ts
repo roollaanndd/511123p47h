@@ -74,12 +74,33 @@ export function sanitizeSignupData(raw: unknown): Record<string, string> {
   const out: Record<string, string> = { role: SELF_SIGNUP_ROLES.has(role) ? role : 'CUSTOMER' };
   const fields: Array<[string, number]> = [
     ['name', 120], ['phone', 32], ['ktp', 16], ['address', 300], ['referral_code', 40],
+    ['terms_version', 16], ['privacy_version', 16],
   ];
   for (const [k, max] of fields) {
     const v = clip(d[k], max);
     if (v) out[k] = v;
   }
+  // v2.31.0 — bukti persetujuan (UU PDP): waktu dicatat server, bukan perangkat.
+  // Belum wajib di server supaya aplikasi versi lama yang masih terbuka tetap
+  // bisa mendaftar; formulir web dan aplikasi sudah mewajibkan centang.
+  if (d.age_confirmed === 'yes' && out.terms_version && out.privacy_version) {
+    out.age_confirmed = 'yes';
+    out.consented_at = new Date().toISOString();
+  } else {
+    delete out.terms_version;
+    delete out.privacy_version;
+  }
   return out;
+}
+
+/** Aturan kata sandi pendaftaran. Sama dengan services/passwordRecovery.ts. */
+export function signupPasswordProblem(password: string): string | null {
+  if (password.length < 8) return 'Kata sandi minimal 8 karakter, dengan huruf dan angka.';
+  if (password.length > 72) return 'Kata sandi maksimal 72 karakter.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return 'Kata sandi harus berisi huruf dan angka.';
+  }
+  return null;
 }
 
 function padFrom(started: number) {
@@ -159,8 +180,8 @@ export async function handleSignupEmailAction(
 
   if (action === 'register_with_email') {
     const password = String(ctx.params.password ?? '');
-    if (password.length < 6) return json({ error: 'Kata sandi minimal 6 karakter.' }, 400);
-    if (password.length > 72) return json({ error: 'Kata sandi maksimal 72 karakter.' }, 400);
+    const pwProblem = signupPasswordProblem(password);
+    if (pwProblem) return json({ error: pwProblem }, 400);
     const data = sanitizeSignupData(ctx.params.data);
     const limited = await rateGate(ctx, 'signup', email);
     if (limited) return limited;
@@ -178,7 +199,7 @@ export async function handleSignupEmailAction(
         // tidak membocorkan keberadaan akun.
         if (/weak_password|password/i.test(res.code ?? '')) {
           await pad();
-          return json({ error: 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter dengan campuran huruf dan angka.' }, 400);
+          return json({ error: 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter dengan campuran huruf dan angka.' }, 400);
         }
         console.error('[signup] generateLink gagal', (res.code ?? '').slice(0, 80));
         await pad();

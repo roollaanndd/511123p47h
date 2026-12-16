@@ -375,12 +375,17 @@ const PAGES: Record<string, SeoDescriptor> = {
   '/security': {
     path: '/security',
     title: 'Keamanan Data & Sistem | SurePath',
-    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda — enkripsi, pembayaran PCI-DSS via Xendit, dan perlindungan berlapis di setiap lapisan.',
+    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda: koneksi terenkripsi, pembayaran lewat penyedia bersertifikat PCI-DSS, dan akses data yang diperiksa di server.',
   },
   '/cookie': {
     path: '/cookie',
     title: 'Kebijakan Cookie | SurePath',
-    description: 'Kebijakan cookie SurePath — jenis cookie yang kami gunakan dan cara Anda mengelolanya untuk pengalaman yang lebih baik.',
+    description: 'Kebijakan cookie SurePath: cookie yang dibutuhkan aplikasi, cookie analitik yang hanya dipasang dengan izin Anda, dan cara mengubah pilihan.',
+  },
+  '/refund': {
+    path: '/refund',
+    title: 'Pembatalan & Pengembalian Dana | SurePath',
+    description: 'Kapan premi asuransi yang dibeli lewat SurePath bisa dikembalikan, cara mengajukan pembatalan, dan berapa lama prosesnya.',
   },
 };
 
@@ -410,7 +415,7 @@ export function indexablePaths(): SitemapEntry[] {
   for (const [slug, post] of Object.entries(BLOG_POSTS)) {
     entries.push({ path: `/blog/${slug}`, lastmod: post.updated ?? post.date });
   }
-  for (const key of ['/about', '/contact', '/careers', '/privacy', '/terms', '/security', '/cookie'] as const) {
+  for (const key of ['/about', '/contact', '/careers', '/privacy', '/terms', '/security', '/cookie', '/refund'] as const) {
     entries.push({ path: PAGES[key].path, lastmod: SITE_LASTMOD });
   }
   return entries;
@@ -428,7 +433,7 @@ function noindexDescriptor(path: string): SeoDescriptor {
 
 const NOINDEX_PREFIXES = [
   '/login', '/custapp', '/agapps', '/operatorapp', '/insurerapp', '/insurer-portal',
-  '/admin', '/select-app', '/review/', '/q/', '/payment',
+  '/admin', '/select-app', '/review/', '/q/', '/payment', '/berhenti-langganan',
 ];
 
 /** Resolve the SEO descriptor for a given pathname. Trailing slashes and an

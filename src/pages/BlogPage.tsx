@@ -109,7 +109,7 @@ const ARTICLES: Article[] = [
       { h: 'Tarif Wilayah 1 (Sumatera & Kepulauan)', p: 'All Risk: 1,05–2,08% | TLO: 0,24–0,44%. Wilayah ini umumnya punya tarif lebih rendah karena risiko kecelakaan lebih kecil.' },
       { h: 'Tarif Wilayah 2 (DKI Jakarta, Jabar, Banten)', p: 'All Risk: 1,05–3,10% | TLO: 0,25–0,57%. Jabodetabek masuk sini — kepadatan lalu lintas tinggi membuat tarif sedikit lebih mahal.' },
       { h: 'Tarif Wilayah 3 (Selain W1 & W2)', p: 'All Risk: 1,05–4,20% | TLO: 0,28–0,69%. Contoh: mobil Rp 200 juta di Jabodetabek → All Risk sekitar Rp 2,1–6,2 juta/tahun.' },
-      { h: 'Cara Kurangi Premi', p: 'Sesuaikan uang pertanggungan dengan nilai pasar kendaraan, tambah add-on hanya yang benar-benar perlu, dan bandingkan penawaran dari 10+ insurer sekaligus di SurePath untuk dapat harga terbaik.' },
+      { h: 'Cara Kurangi Premi', p: 'Sesuaikan uang pertanggungan dengan nilai pasar kendaraan, tambah add-on hanya yang benar-benar perlu, dan bandingkan penawaran dari beberapa perusahaan asuransi sekaligus di SurePath.' },
     ],
   },
   {
@@ -220,7 +220,7 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
         {/* CTA */}
         <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(141,198,63,0.14),rgba(141,198,63,0.04))', border: '1px solid rgba(141,198,63,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
           <h3 style={{ color: '#fff', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
-          <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan dari 10+ insurer terpercaya — gratis, cepat, dan langsung dapat harga terbaik.</p>
+          <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari beberapa perusahaan asuransi berizin OJK, gratis dan cepat.</p>
           <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: GREEN, color: '#000', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             Hitung Sekarang <ArrowRight size={16} />
           </button>

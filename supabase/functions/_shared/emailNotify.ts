@@ -84,6 +84,8 @@ export interface CatalogSendOptions {
   subjectPrefix?: string;
   /** Konfigurasi yang sudah dimuat pemanggil (hindari baca ulang di loop). */
   crmConfig?: EmailCrmConfig;
+  /** Header tambahan Resend (mis. List-Unsubscribe). */
+  headers?: Record<string, string>;
 }
 
 export interface CatalogSendResult {
@@ -135,6 +137,7 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
       flow: def.flow,
       idempotencyKey: o.idempotencyKey,
       tags: [{ name: 'flow', value: def.flow }, { name: 'template', value: def.key }],
+      headers: o.headers,
     });
     await logRow(o.db, {
       template_key: o.key, flow: def.flow, to_email: to, subject, status: 'SENT',

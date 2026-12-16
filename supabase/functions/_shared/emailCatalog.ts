@@ -74,6 +74,8 @@ export interface EmailTemplateDef {
   /** Tautan kedua (mis. masuk ke portal) — variabel URL dan label tombol sekunder. */
   secondaryUrlVar?: string;
   secondaryLabel?: string;
+  /** Tautan berhenti berlangganan (v2.31.0, wajib untuk email kampanye). */
+  unsubscribeUrlVar?: string;
   defaults: EmailTemplateText;
 }
 
@@ -599,8 +601,9 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Dasar untuk pengumuman layanan ke pengguna. Isi ditulis di tab Kampanye.',
     audience: 'Pengguna', category: 'Kampanye', flow: 'notifications', locked: false,
     trigger: 'Dikirim manual oleh admin dari tab Kampanye.',
-    vars: [NAME, v('cta_url', 'Tautan tombol', APP)],
+    vars: [NAME, v('cta_url', 'Tautan tombol', APP), v('unsub_url', 'Tautan berhenti berlangganan', `${APP}/berhenti-langganan`)],
     ctaUrlVar: 'cta_url',
+    unsubscribeUrlVar: 'unsub_url',
     defaults: {
       subject: 'Kabar terbaru dari SurePath',
       preheader: 'Ada informasi yang perlu Anda ketahui.',
@@ -717,6 +720,12 @@ export function renderCatalogEmail(
     blocks.push(paragraphBlock(`Atau <a href="${escapeHtml(secUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">${escapeHtml(def.secondaryLabel as string)}</a> untuk mengelola semua pengajuan Anda.`));
   }
 
+  const unsubUrl = def.unsubscribeUrlVar ? val(def.unsubscribeUrlVar) : '';
+  const hasUnsub = Boolean(unsubUrl && isHttps(unsubUrl));
+  if (hasUnsub) {
+    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? <a href="${escapeHtml(unsubUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">Berhenti berlangganan</a>. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
+  }
+
   const subject = plain(t.subject, vars);
   const html = renderEmail({
     title: escapeHtml(subject),
@@ -750,6 +759,7 @@ export function renderCatalogEmail(
     ...(hasCode ? [CODE_LEAD, `Kode: ${code}`, ''] : []),
     ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
+    ...(hasUnsub ? ['', `Berhenti berlangganan pengumuman dan penawaran: ${unsubUrl}`] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
   ];
   return { subject, html, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() };

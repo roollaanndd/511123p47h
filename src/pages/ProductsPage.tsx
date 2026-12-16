@@ -10,7 +10,7 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
   const { cardBg, cardBorder, cardShadow, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
   const config    = useWebsiteConfig('products');
-  const subtitle  = config?.subtitle  || t('40+ produk dari 18 insurer terpercaya dalam satu platform. Bandingkan, pilih, dan beli — semuanya online.', '40+ products from 18 trusted insurers in one platform. Compare, choose, and buy — all online.');
+  const subtitle  = config?.subtitle  || t('Produk asuransi dari perusahaan asuransi berizin OJK dalam satu platform. Bandingkan, pilih, dan beli — semuanya online.', 'Insurance products from OJK-licensed insurers in one platform. Compare, choose, and buy — all online.');
   const ctaText   = config?.cta_text   || t('Konsultasi Gratis', 'Free Consultation');
 
   return (

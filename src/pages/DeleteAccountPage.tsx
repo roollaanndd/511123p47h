@@ -121,8 +121,8 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
             <Mail size={14} className="mt-0.5 shrink-0" />
             <span>
               {t(
-                'Cannot sign in? Email privacy@surepath.id from the email address on your account and we will process it the same way.',
-                'Tidak bisa masuk? Kirim email ke privacy@surepath.id dari alamat email akunmu, dan kami proses dengan cara yang sama.',
+                'Cannot sign in? Email halo@myinsurepath.com from the email address on your account and we will process it the same way.',
+                'Tidak bisa masuk? Kirim email ke halo@myinsurepath.com dari alamat email akunmu, dan kami proses dengan cara yang sama.',
               )}
             </span>
           </p>

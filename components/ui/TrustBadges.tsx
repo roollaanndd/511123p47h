@@ -28,7 +28,7 @@ export const OjkBadge: React.FC<{ className?: string; compact?: boolean }> = ({ 
 export const EncryptionBadge: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div
     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ds-card2 border border-ds-border ${className}`}
-    title="Pembayaran dienkripsi end-to-end. Data kamu tidak dibagikan ke pihak ketiga."
+    title="Pembayaran diproses lewat penyedia pembayaran bersertifikat PCI-DSS. Data kamu hanya dibagikan ke pihak yang dibutuhkan untuk layananmu."
   >
     <Lock size={12} className="text-ds-ink2" />
     <span className="text-2xs font-black uppercase tracking-wider text-ds-ink2">

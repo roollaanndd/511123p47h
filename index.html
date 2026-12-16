@@ -268,10 +268,30 @@
       .tap-feedback:active { transform: scale(0.96); transition: transform 0.1s; }
     </style>
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=%VITE_GA4_ID%"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    // Persetujuan cookie (UU PDP): Google Analytics tidak menyimpan apa pun dan
+    // skripnya tidak dimuat sampai pengunjung memilih "Izinkan" di banner cookie.
+    // Pilihan disimpan di localStorage 'sp_cookie_consent' oleh
+    // services/cookieConsent.ts, yang juga memanggil window.spLoadGtag().
+    var spConsent = null;
+    try { spConsent = localStorage.getItem('sp_cookie_consent'); } catch (e) {}
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: spConsent === 'granted' ? 'granted' : 'denied',
+    });
+    window.spLoadGtag = function () {
+      if (window.__gtagLoaded || !/^G-[A-Z0-9]+$/.test('%VITE_GA4_ID%')) return;
+      window.__gtagLoaded = true;
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=%VITE_GA4_ID%';
+      document.head.appendChild(s);
+    };
+    if (spConsent === 'granted') window.spLoadGtag();
     gtag('js', new Date());
     // Review/dashboard links carry one-time tokens; never send them to GA4.
     function spRedact(href) {

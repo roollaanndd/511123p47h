@@ -127,15 +127,15 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
     tagline: ['Individu & Keluarga', 'Individual & Family'],
     color: '#ef4444',
     description: [
-      'Kesehatan adalah aset terbesar Anda dan keluarga. Asuransi Kesehatan SurePath memberikan akses ke ribuan rumah sakit dan klinik terbaik di Indonesia, dilengkapi asisten medis AI yang siaga 24 jam.',
-      'Health is your and your family’s greatest asset. SurePath Health insurance gives access to thousands of the best hospitals and clinics in Indonesia, complete with a 24-hour AI medical assistant.',
+      'Kesehatan adalah aset terbesar Anda dan keluarga. Lewat SurePath, Anda bisa membandingkan asuransi kesehatan dari perusahaan asuransi berizin OJK, lengkap dengan jaringan rumah sakit rekanan masing-masing, dan bertanya ke asisten Pathy kapan saja.',
+      'Health is your and your family’s greatest asset. With SurePath you can compare health insurance from OJK-licensed insurers, each with its own partner hospital network, and ask the Pathy assistant any time.',
     ],
     features: [
-      ['Asisten medis AI aktif 24 jam untuk konsultasi kesehatan', 'A 24-hour AI medical assistant for health consultations'],
-      ['Cashless di 3.000+ rumah sakit dan klinik rekanan', 'Cashless at 3,000+ partner hospitals and clinics'],
+      ['Asisten Pathy siap menjelaskan manfaat dan cara klaim kapan saja (bukan pengganti dokter)', 'The Pathy assistant explains benefits and how to claim any time (not a substitute for a doctor)'],
+      ['Cashless di rumah sakit dan klinik rekanan perusahaan asuransi pilihan Anda', 'Cashless at the partner hospitals and clinics of the insurer you choose'],
       ['Manfaat rawat inap, rawat jalan, dan kesehatan gigi', 'Inpatient, outpatient, and dental benefits'],
       ['Manfaat melahirkan dan perawatan bayi baru lahir', 'Maternity and newborn care benefits'],
-      ['Tidak ada masa tunggu untuk kondisi darurat medis', 'No waiting period for medical emergencies'],
+      ['Masa tunggu dan pengecualian mengikuti polis masing-masing produk', 'Waiting periods and exclusions follow each product’s policy'],
     ],
     coverageItems: [
       { title: ['Rawat Inap', 'Inpatient Care'], desc: ['Biaya kamar, dokter, obat-obatan, dan semua tindakan medis selama dirawat', 'Room, doctor, medication, and all medical procedures during hospitalization'] },
