@@ -19,6 +19,7 @@ import {
   currentShift, shiftGreeting, triggerAdminRipple,
 } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
 import HeroArt from '../shared/HeroArt';
@@ -168,12 +169,14 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
     { label: 'Declined',   value: data.kpi.declined,     dot: 'bg-rose-500',    sub: 'tidak disetujui',  tab: 'orders:REJECTED' },
   ];
 
-  const quickActions = [
-    { id: 'orders',    label: 'Review Polis', iconId: 'policy_orders', count: data.kpi.pending,       onClick: () => onNavigate('orders:SUBMITTED') },
-    { id: 'bulk',      label: 'Batch B2B',    iconId: 'documents',     count: pendingB2BBatches,      onClick: () => onNavigate('orders:bulk') },
-    { id: 'corporate', label: 'Korporat B2B', iconId: 'insurers',      count: pendingB2BSubmissions,  onClick: () => onNavigate('orders:corporate') },
-    { id: 'claims',    label: 'Klaim Aktif',  iconId: 'claims_admin',  count: 0,                      onClick: () => onNavigate('claims') },
-    { id: 'payments',  label: 'Pembayaran',   iconId: 'withdrawals',   count: 0,                      onClick: () => onNavigate('payments') },
+  // Aksi cepat — ubin perisai DNA (v2.34.0). iconId tetap dipakai sebagai
+  // managedId agar unggahan Icon Manager admin tetap berlaku.
+  const quickActions: DnaActionTile[] = [
+    { id: 'orders',    label: 'Review Polis', glyph: 'tinjau',   tint: 'forest', managedId: 'policy_orders', count: data.kpi.pending,      onClick: () => onNavigate('orders:SUBMITTED') },
+    { id: 'bulk',      label: 'Batch B2B',    glyph: 'batch',    tint: 'forest', managedId: 'documents',     count: pendingB2BBatches,     onClick: () => onNavigate('orders:bulk') },
+    { id: 'corporate', label: 'Korporat B2B', glyph: 'korporat', tint: 'forest', managedId: 'insurers',      count: pendingB2BSubmissions, onClick: () => onNavigate('orders:corporate') },
+    { id: 'claims',    label: 'Klaim Aktif',  glyph: 'klaim',    tint: 'leaf',   managedId: 'claims_admin',  count: 0,                     onClick: () => onNavigate('claims') },
+    { id: 'payments',  label: 'Pembayaran',   glyph: 'bayar',    tint: 'gold',   managedId: 'withdrawals',   count: 0,                     onClick: () => onNavigate('payments') },
   ];
 
   return (
@@ -275,7 +278,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
                   cy="32"
                   r={ringRadius}
                   fill="none"
-                  stroke="#00C46C"
+                  stroke="#8DC63F"
                   strokeWidth="5"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
@@ -291,7 +294,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
               <p className="text-xs font-semibold text-neutral-500 dark:text-white/70">
                 Total Premi Portfolio
               </p>
-              <p className="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
+              <p className="sp-dna-num mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight tabular-nums truncate text-neutral-900 dark:text-white">
                 {hideAmounts ? (
                   maskAmount(fmtIdr(totalPremium), true)
                 ) : (
@@ -318,25 +321,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         </div>
       </InsurerHero>
 
-      {/* Executive Quick-Action Launch Strip — synced with live B2B counts */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="navigation" aria-label="Aksi cepat insurer">
-        {quickActions.map(act => (
-          <button
-            key={act.id}
-            type="button"
-            onClick={(e) => { triggerAdminRipple(e); act.onClick(); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-semibold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
-          >
-            <ModuleIcon id={act.iconId} size={20} />
-            <span>{act.label}</span>
-            {act.count > 0 && (
-              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-bold text-emerald-950 leading-none tabular-nums">
-                {act.count > 99 ? '99+' : act.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* Aksi cepat — ubin perisai DNA, angka antrean B2B tetap hidup */}
+      <DnaActionTiles items={quickActions} ariaLabel="Aksi cepat insurer" />
 
       <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
 

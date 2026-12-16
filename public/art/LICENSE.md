@@ -23,6 +23,12 @@ Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. 
 | `agent-hero.svg`, `b2b-hero.svg`, `insurer-hero.svg` dan versi `@2x.png` | Gaya sama dengan generator, kemungkinan karya internal |
 | `/bg1.mp4` sampai `/bg4.mp4`, `/hero.mp4`, `/promo.mp4`, `/promo-poster.jpg` (di luar folder ini) | Video latar dan promo, sumber belum tercatat |
 
+## Aset pihak ketiga berlisensi
+
+| File | Sumber | Lisensi | Tanggal | Ditambahkan oleh |
+|---|---|---|---|---|
+| `components/shared/dna/spGlyphPaths.ts` (27 ikon duotone, hanya path yang dipakai, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs`) | https://github.com/phosphor-icons/core (`@phosphor-icons/core@2.1.1`, gaya duotone) | MIT, salinan di `public/art/licenses/phosphor-icons-MIT.txt` | 2026-12-16 | Claude untuk SurePath |
+
 ## Logo pihak ketiga
 
 `/insurer-logos/*.png` adalah logo milik masing-masing perusahaan asuransi, dipakai hanya untuk menunjukkan kemitraan. Bukan bagian dari lisensi ini dan tidak boleh diubah.

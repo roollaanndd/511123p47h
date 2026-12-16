@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.34.0 - 2026-12-16
+
+### DNA "Jalur Perlindungan" (tahap 3): ikon berlisensi dan portal Insurer, B2B, Admin
+
+- **Ikon duotone berlisensi**: glyph perisai kini memakai path Phosphor Icons (gaya duotone, lisensi MIT) yang diwarnai DNA: garis hijau hutan, lapisan daun atau emas. 27 ikon, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs` tanpa paket runtime baru. Lisensi di `public/art/licenses/phosphor-icons-MIT.txt` dan `public/art/LICENSE.md`. Ikon yang diunggah admin lewat Icon Manager tetap menggantikan glyph bawaan.
+- **Inti DNA bersama**: token, ubin perisai dan Garis Jalur pindah ke `components/shared/dna/` dan `src/styles/sp-dna-core.css`, dipakai Apps Mitra dan portal lain. Impor lama dari `components/agent/ui/SpGlyph` tetap jalan.
+- **Insurer**: kepala setiap tab jadi pita hutan dengan Garis Jalur; daftar, chip dan isi tetap di badan terang di bawahnya. Aksi cepat Beranda jadi ubin perisai (Review Polis, Batch B2B, Korporat B2B, Klaim Aktif, Pembayaran) dengan angka antrean. Total premi memakai Sora, cincin progres hijau daun.
+- **B2B**: kepala Beranda korporat jadi pita hutan; "Order Unit" tombol daun utama, Impor Massal, Unduh Laporan dan Lainnya bergaya kaca. Menu tarik-turun tidak lagi terpotong.
+- **Admin**: kepala Beranda jadi pita hutan di mode terang dan gelap (dulu kartu putih di mode terang), angka premi Sora, grafik tren hijau daun. Deretan aksi cepat jadi ubin perisai. Navigasi samping tetap ikon garis.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.33.0 - 2026-12-16
 
 ### Apps Mitra: fondasi revamp Arah A "Hijau Hutan Premium"
