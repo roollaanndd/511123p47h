@@ -135,7 +135,7 @@ const AgentHome: React.FC<Props> = ({
     { id: 'quote',  target: 'quotes:quote',    glyph: 'pdf',    managedId: 'quotes',          title: t('PDF quote', 'Kutipan PDF') },
   ];
 
-  // Tab Layanan: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
+  // Tab Menu cepat: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
   const features: Array<{ id: string; label: string; glyph: SpGlyphName }> = [
     { id: 'policy',       label: t('Policies', 'Polis'),          glyph: 'polis' },
     { id: 'clients',      label: t('Clients', 'Klien'),           glyph: 'klien' },
@@ -252,33 +252,9 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
-      {(savedDraftProduct || pendingCommissionCount > 0) && (
-        <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
-          <div className="px-4">
-            <AgGlass strong className="ag-dna-next overflow-hidden">
-              {savedDraftProduct && (
-                <AgRow
-                  icon="quote"
-                  title={t('Continue your saved quote', 'Lanjutkan draf penawaran')}
-                  subtitle={t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}
-                  onClick={() => onNavigate('quotes')}
-                />
-              )}
-              {pendingCommissionCount > 0 && (
-                <AgRow
-                  icon="commission"
-                  title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
-                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
-                  onClick={() => onNavigate('commission')}
-                />
-              )}
-            </AgGlass>
-          </div>
-        </AgSection>
-      )}
-
-      {/* ── Jual & layanan: ubin perisai dalam dua tab ─────────────────── */}
+      {/* ── Jual & menu cepat: langsung di bawah kartu saldo (v2.44.0) ──── */}
+      {/* Menu cepat dulu berupa deret pil di atas kepala Beranda; kini jadi tab
+          kedua kisi ini, jadi Beranda punya satu tempat untuk semua pintasan. */}
       <div className="ag-rise px-4" style={{ ['--i' as string]: 1 }}>
         <div className="ag-ovo-grid-card ag-dna-grid">
           <AgSegmentedTabs
@@ -286,12 +262,12 @@ const AgentHome: React.FC<Props> = ({
             layoutId="ag-dna-tab"
             options={[
               { id: 'produk', label: t('Products', 'Produk') },
-              { id: 'layanan', label: t('Services', 'Layanan') },
+              { id: 'layanan', label: t('Quick menu', 'Menu cepat') },
             ]}
             value={gridTab}
             onChange={setGridTab}
           />
-          <div role="tabpanel" aria-label={gridTab === 'produk' ? t('Products', 'Produk') : t('Services', 'Layanan')} className="mt-4 grid grid-cols-4 gap-x-1 gap-y-4" key={gridTab}>
+          <div role="tabpanel" aria-label={gridTab === 'produk' ? t('Products', 'Produk') : t('Quick menu', 'Menu cepat')} className="mt-4 grid grid-cols-4 gap-x-1 gap-y-4" key={gridTab}>
             {gridTab === 'produk'
               ? products.map((p, i) => (
                 <button
@@ -338,6 +314,32 @@ const AgentHome: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* ── Perlu ditindak hari ini ──────────────────────────────────────── */}
+      {(savedDraftProduct || pendingCommissionCount > 0) && (
+        <AgSection title={t('Needs your attention', 'Perlu ditindak hari ini')} index={2}>
+          <div className="px-4">
+            <AgGlass strong className="ag-dna-next overflow-hidden">
+              {savedDraftProduct && (
+                <AgRow
+                  icon="quote"
+                  title={t('Continue your saved quote', 'Lanjutkan draf penawaran')}
+                  subtitle={t('Your progress is saved for this session.', 'Progres tersimpan untuk sesi ini.')}
+                  onClick={() => onNavigate('quotes')}
+                />
+              )}
+              {pendingCommissionCount > 0 && (
+                <AgRow
+                  icon="commission"
+                  title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
+                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
+                  onClick={() => onNavigate('commission')}
+                />
+              )}
+            </AgGlass>
+          </div>
+        </AgSection>
+      )}
 
       {/* ── Pasang Apps Mitra (hanya ponsel, hilang setelah terpasang) ───── */}
       <AgentInstallCard userId={agentId} lang={lang} />

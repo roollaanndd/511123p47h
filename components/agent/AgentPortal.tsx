@@ -8,6 +8,8 @@ import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
 import '../../src/styles/agent-terrace.css';
 import '../../src/styles/agent-dna.css';
+// v2.44.0 — Agent App selalu terang: tanpa latar/kartu/tombol gelap (hanya teks boleh gelap).
+import '../../src/styles/agent-light.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -65,7 +67,7 @@ import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
-import { useDarkMode } from '../shared/theme';
+import { applyDarkMode } from '../shared/theme';
 
 interface Props {
   agent: any;
@@ -190,7 +192,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
-  const [darkMode, setDarkMode] = useDarkMode();
+  // v2.44.0 — Agent App selalu terang. Mode gelap dimatikan di sini tanpa
+  // menimpa preferensi yang tersimpan untuk portal lain (sp_dark_mode).
+  const darkMode = false;
+  useEffect(() => { applyDarkMode(false); }, []);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
@@ -814,17 +819,16 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         unreadCount={unreadCount}
         darkMode={darkMode}
         onBellClick={openNotifications}
-        onToggleDark={() => setDarkMode(!darkMode)}
         onAvatarClick={() => setAccountOpen(true)}
         heroStage={activeTab === 'home'}
         avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
-          theme: t('Toggle theme', 'Ganti tema'),
           profile: t('Account menu', 'Menu akun'),
           menu: t('Feature menu', 'Menu fitur'),
         }}
-        menu={menu}
+        // v2.44.0: Beranda tanpa rel pil di atas kepala; pintasannya ada di tab "Menu cepat".
+        menu={activeTab === 'home' ? [] : menu}
         activeId={activeTab}
         onSelect={handleTabChange}
       />
@@ -929,7 +933,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],
             ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],
             ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],
-            ['theme', darkMode ? t('Light mode', 'Mode terang') : t('Dark mode', 'Mode gelap'), darkMode ? 'sun' : 'moon', () => setDarkMode(!darkMode)],
           ] as const).map(([id, label, icon, run]) => (
             <button
               key={id}
