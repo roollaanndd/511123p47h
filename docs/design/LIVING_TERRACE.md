@@ -1,5 +1,7 @@
 # Living Terrace
 
+> **Catatan v2.33.0.** Untuk Apps Mitra (`/agapps`), dokumen ini sudah diarsipkan; panduan yang berlaku `docs/design/AGENT_APP_STANDARD.md` §0. Untuk B2B dan Insurer dokumen ini masih berlaku.
+
 *Filosofi visual SurePath untuk Agent, B2B, dan Insurer apps (v2.13).*
 
 Living Terrace adalah gerakan visual tentang lahan berundak yang dirawat bertahun-tahun: setiap

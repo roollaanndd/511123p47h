@@ -44,7 +44,9 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
   });
 
   it('embeds real editorial fintech hero photographs across Agent, B2B, and Insurer portals with recorded license', () => {
-    expect(read('components/agent/AgentHome.tsx')).toContain('/art/heroes/agent-hero.webp');
+    // Tahap 2 DNA: Beranda Mitra memakai kepala hutan + Garis Jalur (SpHeaderArt),
+    // bukan foto. Foto tetap dipakai di portal B2B dan Insurer.
+    expect(read('components/agent/AgentHome.tsx')).toContain('<SpHeaderArt');
     expect(read('components/b2b/B2BDashboard.tsx')).toContain('/art/heroes/b2b-hero.webp');
     expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
     expect(read('public/art/LICENSE.md')).toContain('heroes/{agent,b2b,insurer}-hero.webp');

@@ -174,6 +174,4 @@ export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '',
   );
 };
 
-export const AG_ICON_NAMES = Object.keys(GLYPHS) as AgIconName[];
-
 export default AgIcon;

@@ -1,0 +1,285 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Apps Mitra — DNA "Jalur Perlindungan" (tahap 2)
+ *
+ * Semua bentuk dari logo SurePath:
+ * - Perisai lembut  → ubin ikon (.sp-shield) dan tombol Jual di dock.
+ * - Garis Jalur     → garis daun yang tergambar di kepala Beranda.
+ * - Tunas daun      → aksen tindakan dan sukses (#8DC63F).
+ * Emas hanya untuk uang dan level Mitra. Maksimal tiga warna ubin.
+ * Angka: Sora 700. Teks: Inter 500/700.
+ * Gerak: garis 1.4s, ubin berurutan 40ms, tekan .96, hormati reduced-motion.
+ * Dimuat setelah agent-terrace.css di AgentPortal.tsx.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+.ag-app {
+  --sp-forest-950: #0A2E1B;
+  --sp-forest-900: #0E3B22;
+  --sp-forest-800: #17582F;
+  --sp-forest-700: #2E7D3A;
+  --sp-leaf: #8DC63F;
+  --sp-leaf-ink: #4E7F1A;
+  --sp-gold: #E0A23A;
+  --sp-gold-ink: #9A6A12;
+  --sp-tint-forest: #E4F1E8;
+  --sp-tint-leaf: #EEF7E3;
+  --sp-tint-gold: #FCF1DC;
+  --sp-head-bg:
+    radial-gradient(70% 60% at 92% 8%, rgba(141, 198, 63, 0.22), transparent 70%),
+    linear-gradient(165deg, var(--sp-forest-950) 0%, var(--sp-forest-900) 38%, var(--sp-forest-800) 74%, var(--sp-forest-700) 100%);
+}
+.dark .ag-app {
+  --sp-tint-forest: rgba(62, 154, 92, 0.20);
+  --sp-tint-leaf: rgba(141, 198, 63, 0.18);
+  --sp-tint-gold: rgba(224, 162, 58, 0.20);
+}
+
+/* ── 1. Kepala Beranda: hutan + Garis Jalur ─────────────────────────────── */
+/* Pita lama tetap ada (dipakai kerangka muat), hanya warnanya diganti DNA. */
+.ag-app > .ag-stage-backdrop[data-screen="home"] {
+  background: var(--sp-head-bg);
+}
+
+/* Latar hutan memanjang ke atas di belakang bar atas, jadi tingginya selalu
+ * mengikuti kartu saldo, termasuk saat ada banner atau teks besar. */
+.ag-dna-head {
+  position: relative;
+  padding-bottom: 1.5rem;
+}
+.ag-dna-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0; right: 0; bottom: 0;
+  top: -100vh;
+  border-radius: 0 0 32px 32px;
+  background: var(--sp-head-bg);
+  box-shadow: 0 18px 36px -22px rgba(10, 46, 27, 0.55);
+  pointer-events: none;
+}
+.sp-head-art {
+  position: absolute;
+  z-index: -1;
+  left: 0; right: 0;
+  top: calc(-6.35rem - env(safe-area-inset-top, 0px));
+  width: 100%;
+  height: calc(100% + 6.35rem + env(safe-area-inset-top, 0px));
+  pointer-events: none;
+}
+.sp-head-art__path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sp-path-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  filter: drop-shadow(0 0 6px rgba(141, 198, 63, 0.45));
+}
+@keyframes sp-path-draw { to { stroke-dashoffset: 0; } }
+
+/* ── 2. Kartu saldo kaca ─────────────────────────────────────────────────── */
+.ag-app .ag-dna-head .ag-hero.ag-dna-wallet {
+  color: #fff;
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 18px 34px -20px rgba(4, 20, 11, 0.6);
+}
+.ag-dna-wallet__eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+}
+.ag-dna-wallet__eye { color: rgba(255, 255, 255, 0.78); }
+.ag-dna-wallet__eye:hover { background: rgba(255, 255, 255, 0.10); }
+.ag-dna-wallet__amount {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  color: #fff;
+}
+.ag-dna-wallet__chev { color: rgba(255, 255, 255, 0.6); }
+.ag-dna-wallet__meta {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.74);
+}
+.ag-dna-wallet__meta button { color: #fff; }
+.ag-dna-wallet__pending {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sp-leaf);
+}
+.ag-dna-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--sp-forest-900);
+  background: var(--sp-leaf);
+}
+
+/* Empat aksi: tombol putih, ikon DNA; Jual = aksi utama daun. */
+.ag-dna-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0 2px;
+  border-radius: 16px;
+  color: #fff;
+}
+.ag-dna-action__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 14px -8px rgba(4, 20, 11, 0.55);
+}
+.ag-dna-action[data-primary="true"] .ag-dna-action__icon {
+  background: var(--sp-leaf);
+  box-shadow: 0 0 0 3px rgba(141, 198, 63, 0.28), 0 8px 16px -8px rgba(4, 20, 11, 0.6);
+}
+.ag-dna-action__label {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+.ag-dna-action:active:not(:disabled) { transform: scale(0.96); }
+.ag-dna-action:focus-visible,
+.ag-dna-wallet__eye:focus-visible {
+  outline: 2px solid var(--sp-leaf);
+  outline-offset: 2px;
+}
+
+/* ── 3. Kartu tindakan: emas lembut ──────────────────────────────────────── */
+.ag-app .ag-dna-next {
+  background: linear-gradient(160deg, #FFF8EA 0%, var(--sp-tint-gold) 100%);
+  border-color: rgba(224, 162, 58, 0.35);
+}
+.dark .ag-app .ag-dna-next {
+  background: linear-gradient(160deg, rgba(224, 162, 58, 0.16) 0%, rgba(224, 162, 58, 0.08) 100%);
+  border-color: rgba(224, 162, 58, 0.30);
+}
+.ag-app .ag-dna-next .ag-tile[data-tone],
+.ag-app .ag-dna-next .ag-tile {
+  color: var(--sp-gold-ink);
+  background: #fff;
+}
+
+/* ── 4. Ubin perisai dalam tab ───────────────────────────────────────────── */
+.ag-app .ag-ovo-grid-card.ag-dna-grid { padding: 10px 10px 16px; }
+.ag-dna-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+  border-radius: 16px;
+  animation: sp-tile-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes sp-tile-in { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+.ag-dna-tile:active:not(:disabled) { transform: scale(0.96); }
+.ag-dna-tile__label {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--spc-text);
+}
+.ag-dna-tile__rate {
+  position: absolute;
+  top: -2px;
+  right: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--sp-forest-900);
+  background: var(--sp-leaf);
+  box-shadow: 0 0 0 2px var(--spc-glass-strong);
+}
+
+.sp-shield {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sp-shield__bg {
+  position: absolute;
+  inset: 0;
+  fill: var(--sp-tint-forest);
+  stroke: rgba(14, 59, 34, 0.06);
+  stroke-width: 1;
+  filter: drop-shadow(0 4px 8px rgba(14, 59, 34, 0.08));
+}
+.sp-shield[data-tint="leaf"] .sp-shield__bg { fill: var(--sp-tint-leaf); }
+.sp-shield[data-tint="gold"] .sp-shield__bg { fill: var(--sp-tint-gold); }
+.sp-shield__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: -6%;
+}
+
+/* ── 5. Dock: tombol Jual berbentuk perisai ──────────────────────────────── */
+.ag-app .ag-dock__create.ag-dock__create--shield {
+  width: 48px;
+  height: 48px;
+  margin-top: -18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 14px rgba(14, 59, 34, 0.35));
+}
+.ag-app .ag-dock__item--create[aria-current="page"] .ag-dock__create.ag-dock__create--shield {
+  box-shadow: none;
+  filter: drop-shadow(0 0 0.5px #E0A23A) drop-shadow(0 10px 16px rgba(14, 59, 34, 0.45));
+}
+.ag-app .ag-dock-wrap[data-compact="true"] .ag-dock__create.ag-dock__create--shield {
+  width: 38px;
+  height: 38px;
+  margin-top: -6px;
+}
+.ag-dock__create--shield .sp-jual-mark { width: 100%; height: 100%; }
+
+/* ── 6. Gerak dan aksesibilitas ──────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sp-head-art__path { animation: none; stroke-dashoffset: 0; }
+  .ag-dna-tile { animation: none; }
+  .ag-dna-tile:active:not(:disabled),
+  .ag-dna-action:active:not(:disabled) { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ag-app .ag-dna-head .ag-hero.ag-dna-wallet {
+    background: var(--sp-forest-800) !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ag-app .ag-dna-head .ag-hero.ag-dna-wallet { background: rgba(255, 255, 255, 0.12); }
+}
