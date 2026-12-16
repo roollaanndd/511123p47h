@@ -129,7 +129,7 @@ describe('keputusan asuransi atas klaim', () => {
     for (const s of ['APPROVED', 'REJECTED', 'PAID']) {
       const d = decideInsurerClaim({ status: s }, { action: 'APPROVE', amount_approved: 1000 }, now);
       expect(d.ok).toBe(false);
-      if (!d.ok) expect(d.code).toBe(409);
+      expect('code' in d ? d.code : null).toBe(409);
     }
     expect(decideInsurerClaim({ status: 'SUBMITTED' }, { action: 'PAID' }, now).ok).toBe(false);
   });
