@@ -97,7 +97,7 @@ export async function handleAgentKycAction(
       if (!bytes) return json({ error: 'Foto tidak terbaca. Coba unggah lagi.' }, 400);
 
       const check = checkAgentKycUpload({ docType, mime, size, bytes });
-      if (!check.ok) return json({ error: check.error, code: 'VALIDATION_FAILED' }, 400);
+      if ('error' in check) return json({ error: check.error, code: 'VALIDATION_FAILED' }, 400);
 
       const userId = String(caller.spUser.id ?? caller.ownerId);
       const path = `${userId}/${docType}/${crypto.randomUUID()}.${check.ext}`;
