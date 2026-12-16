@@ -428,7 +428,7 @@ function noindexDescriptor(path: string): SeoDescriptor {
 
 const NOINDEX_PREFIXES = [
   '/login', '/custapp', '/agapps', '/operatorapp', '/insurerapp', '/insurer-portal',
-  '/admin', '/select-app', '/review/', '/q/', '/payment',
+  '/admin', '/select-app', '/review/', '/q/', '/polis/', '/payment',
 ];
 
 /** Resolve the SEO descriptor for a given pathname. Trailing slashes and an

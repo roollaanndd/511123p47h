@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check, AlertTriangle, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check, AlertTriangle, Calendar, MessageCircle, Link2, XCircle } from 'lucide-react';
 import { getStatusMeta } from '../../lib/statusMeta';
 import { Language } from '../../types';
 import {
@@ -18,6 +19,9 @@ import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
+import { supabase } from '../../services/db';
+import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
+import { createPolicyShareLink, buildPolicyShareMessage, buildPolicyWhatsAppUrl } from '../../services/policyShare';
 
 interface Props {
   agentId: string;
@@ -38,17 +42,217 @@ export function orderStatusView(status: string): OrderStatusView {
   return { en: m.labelEn, id: m.label, color: m.badgeClass, Icon: m.Icon ?? CircleHelp };
 }
 
-const LIFECYCLE_STEPS = [
-  { key: 'SUBMITTED',    en: 'Submitted', id: 'Diajukan' },
-  { key: 'UNDER_REVIEW', en: 'Review',    id: 'Review' },
-  { key: 'APPROVED',     en: 'Approved',  id: 'Disetujui' },
-  { key: 'ISSUED',       en: 'Issued',    id: 'Terbit' },
-] as const;
+// v2.35.0: stepper 4 langkah diganti linimasa bertanggal dari gateway
+// `get_order_timeline` (services/orderTimeline.ts). Diperbarui tiap 20 detik
+// selama layar terlihat dan order belum final, plus saat notifikasi masuk.
+const TIMELINE_POLL_MS = 20_000;
 
-function lifecycleStepIndex(status: SpPolicyOrder['status']): number {
-  const idx = LIFECYCLE_STEPS.findIndex(s => s.key === status);
-  return idx >= 0 ? idx : -1;
+const STEP_LABEL_EN: Record<TimelineStepKey, string> = {
+  SUBMITTED: 'Submitted',
+  REVIEWED: 'Reviewed by SurePath',
+  INSURER: 'Insurer decision',
+  PAID: 'Paid',
+  ISSUED: 'Policy issued',
+  CLOSED: 'Closed',
+};
+
+function formatStepTime(at: string | null): string | null {
+  if (!at) return null;
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+
+const OrderTimelineView: React.FC<{
+  timeline: OrderTimeline | null;
+  loading: boolean;
+  error: string | null;
+  lang: Language;
+  onRetry: () => void;
+}> = ({ timeline, loading, error, lang, onRetry }) => {
+  const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  const reduce = useReducedMotion();
+
+  if (!timeline) {
+    return (
+      <div className="p-4 rounded-2xl" style={{ background: 'var(--ag-surface2)' }}>
+        {loading ? (
+          <p className="text-xs font-semibold flex items-center gap-2" style={{ color: 'var(--ag-ink2)' }}>
+            <Loader2 size={13} className="animate-spin motion-reduce:animate-none" />
+            {t('Loading status history…', 'Memuat riwayat status…')}
+          </p>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold" style={{ color: 'var(--ag-ink2)' }}>
+              {error ?? t('Status history is unavailable.', 'Riwayat status belum bisa dimuat.')}
+            </p>
+            <button type="button" onClick={onRetry} className="ag-press text-2xs font-bold text-brand-700 dark:text-brand-300 shrink-0">
+              {t('Try again', 'Coba lagi')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const dotClass = (st: TimelineStep['state']) =>
+    st === 'done' ? 'bg-brand-500 text-white'
+      : st === 'current' ? 'bg-amber-500 text-white ring-4 ring-amber-500/20'
+      : st === 'failed' ? 'bg-rose-500 text-white'
+      : 'bg-black/10 dark:bg-white/10 text-ds-ink3';
+
+  return (
+    <section aria-label={t('Order status timeline', 'Linimasa status order')} className="p-4 rounded-2xl" style={{ background: 'var(--ag-surface2)' }}>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <p className="text-xs font-bold" style={{ color: 'var(--ag-ink2)' }}>{t('Policy progress', 'Progres polis')}</p>
+        {!timeline.isFinal && (
+          <span className="inline-flex items-center gap-1 text-2xs font-semibold" style={{ color: 'var(--ag-ink2)' }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse motion-reduce:animate-none" aria-hidden />
+            {t('Live', 'Diperbarui otomatis')}
+          </span>
+        )}
+      </div>
+      <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden mb-4" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(timeline.progress * 100)}>
+        <motion.div
+          className="h-full rounded-full bg-brand-500"
+          initial={reduce ? false : { width: 0 }}
+          animate={{ width: `${Math.round(timeline.progress * 100)}%` }}
+          transition={reduce ? { duration: 0 } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+      <ol className="relative">
+        {timeline.steps.map((step, idx) => {
+          const last = idx === timeline.steps.length - 1;
+          const when = formatStepTime(step.at);
+          const label = lang === Language.EN ? STEP_LABEL_EN[step.key] : step.label;
+          const muted = step.state === 'pending' || step.state === 'skipped';
+          return (
+            <motion.li
+              key={step.key}
+              className="relative flex gap-3 pb-4 last:pb-0"
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reduce ? { duration: 0 } : { duration: 0.28, delay: idx * 0.05 }}
+              aria-current={step.state === 'current' ? 'step' : undefined}
+            >
+              {!last && (
+                <span
+                  aria-hidden
+                  className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step.state === 'done' ? 'bg-brand-500/60' : 'bg-black/10 dark:bg-white/10'}`}
+                />
+              )}
+              <span className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold shrink-0 ${dotClass(step.state)}`}>
+                {step.state === 'done' ? <Check size={12} />
+                  : step.state === 'failed' ? <XCircle size={12} />
+                  : step.state === 'current' ? <Loader2 size={12} className="animate-spin motion-reduce:animate-none" />
+                  : idx + 1}
+              </span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p className={`text-xs font-bold ${muted ? 'text-ds-ink3' : step.state === 'current' ? 'text-amber-700 dark:text-amber-300' : step.state === 'failed' ? 'text-rose-700 dark:text-rose-300' : 'text-ds-ink'}`}>
+                  {label}
+                  {step.state === 'current' && <span className="ml-1.5 text-2xs font-semibold">· {t('in progress', 'sedang berjalan')}</span>}
+                </p>
+                {(when || step.detail) && (
+                  <p className="text-2xs mt-0.5 tabular-nums" style={{ color: 'var(--ag-ink2)' }}>
+                    {[step.detail, when].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+            </motion.li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+/** Bagikan e-polis yang sudah terbit: WhatsApp ke nasabah dan salin tautan. */
+const PolicyShareActions: React.FC<{ order: SpPolicyOrder; lang: Language }> = ({ order, lang }) => {
+  const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  const reduce = useReducedMotion();
+  const [link, setLink] = useState<{ url: string; expires_at: string } | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [linkLoading, setLinkLoading] = useState(false);
+  const [copied, setCopied] = useState<'ok' | 'manual' | null>(null);
+
+  const fetchLink = useCallback(async () => {
+    setLinkLoading(true);
+    setLinkError(null);
+    const { link: l, error } = await createPolicyShareLink(order.id);
+    setLink(l);
+    setLinkError(l ? null : (error ?? t('Could not create the e-policy link.', 'Tautan e-polis gagal dibuat.')));
+    setLinkLoading(false);
+  }, [order.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Dibuat saat lembar dibuka supaya tombol WhatsApp membuka jendela langsung
+  // dari ketukan (tanpa await, tidak diblokir browser).
+  useEffect(() => { void fetchLink(); }, [fetchLink]);
+
+  const insured = (order.vehicle_details as any)?.insured as { name?: string; phone?: string } | undefined;
+  const customerName = insured?.name || order.client_name;
+  const customerPhone = insured?.phone || order.client_phone;
+  const message = link
+    ? buildPolicyShareMessage({ clientName: customerName, orderNumber: order.order_number ?? order.id, policyNumber: order.policy_number, url: link.url })
+    : '';
+  const waHref = link
+    ? (buildPolicyWhatsAppUrl(customerPhone, message) ?? `https://wa.me/?text=${encodeURIComponent(message)}`)
+    : null;
+
+  const copyLink = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setCopied('ok');
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setCopied('manual');
+    }
+  };
+
+  const tap = reduce ? undefined : { scale: 0.97 };
+  const expiresLabel = link ? new Date(link.expires_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <motion.a
+          whileTap={tap}
+          href={waHref ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!waHref}
+          onClick={(e) => { if (!waHref) e.preventDefault(); }}
+          className={`flex items-center justify-center gap-2 h-12 rounded-2xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 ${waHref ? '' : 'opacity-50 pointer-events-none'}`}
+        >
+          {linkLoading ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : <MessageCircle size={14} />}
+          {t('Send via WhatsApp', 'Kirim via WhatsApp')}
+        </motion.a>
+        <motion.button
+          type="button"
+          whileTap={tap}
+          onClick={copyLink}
+          disabled={!link}
+          className="flex items-center justify-center gap-2 h-12 rounded-2xl font-bold text-xs bg-brand-500/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 disabled:opacity-50"
+        >
+          {copied === 'ok' ? <Check size={14} /> : <Link2 size={14} />}
+          {copied === 'ok' ? t('Link copied', 'Tautan disalin') : t('Copy e-policy link', 'Salin link e-polis')}
+        </motion.button>
+      </div>
+      <p className="text-2xs" role="status" aria-live="polite" style={{ color: 'var(--ag-ink2)' }}>
+        {linkError ? (
+          <span className="text-rose-700 dark:text-rose-300 font-semibold">
+            {linkError}{' '}
+            <button type="button" onClick={() => void fetchLink()} className="underline font-bold">{t('Try again', 'Coba lagi')}</button>
+          </span>
+        ) : copied === 'manual' && link ? (
+          <span>{t('Copy this link manually:', 'Salin tautan ini secara manual:')} <span className="break-all select-all font-semibold">{link.url}</span></span>
+        ) : expiresLabel ? (
+          t(`The link opens only this e-policy and works until ${expiresLabel}.`, `Tautan hanya membuka e-polis ini dan berlaku sampai ${expiresLabel}.`)
+        ) : null}
+      </p>
+    </div>
+  );
+};
 
 // ── Detail Sheet ─────────────────────────────────────────────────────────────
 
@@ -59,7 +263,11 @@ const OrderSheet: React.FC<{
   payment?: SpPayment | null;
   onPay?: () => void;
   paying?: boolean;
-}> = ({ order, lang, onClose, payment, onPay, paying }) => {
+  /** Naik setiap ada notifikasi realtime untuk agen ini. */
+  refreshTick?: number;
+  /** Status di server berbeda dari baris di layar: muat ulang daftar. */
+  onStale?: () => void;
+}> = ({ order, lang, onClose, payment, onPay, paying, refreshTick = 0, onStale }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -83,9 +291,45 @@ const OrderSheet: React.FC<{
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
+  // ── Linimasa status (v2.35.0) ──────────────────────────────────────────
+  const [timeline, setTimeline] = useState<OrderTimeline | null>(null);
+  const [timelineLoading, setTimelineLoading] = useState(false);
+  const [timelineError, setTimelineError] = useState<string | null>(null);
+  const orderId = order?.id ?? null;
+  const orderStatus = order?.status ?? null;
+  const orderPaidAt = (order as unknown as { paid_at?: string | null } | null)?.paid_at ?? null;
+  const onStaleRef = useRef(onStale);
+  onStaleRef.current = onStale;
+
+  const fetchTimeline = useCallback(async () => {
+    if (!orderId) return;
+    setTimelineLoading(true);
+    const res = await getOrderTimeline(orderId);
+    setTimelineLoading(false);
+    if (res.timeline && res.facts) {
+      setTimeline(res.timeline);
+      setTimelineError(null);
+      if (res.facts.status !== orderStatus || (res.facts.paid_at && !orderPaidAt)) onStaleRef.current?.();
+    } else {
+      setTimelineError(res.error);
+    }
+  }, [orderId, orderStatus, orderPaidAt]);
+
+  useEffect(() => { setTimeline(null); setTimelineError(null); }, [orderId]);
+  useEffect(() => { void fetchTimeline(); }, [fetchTimeline, refreshTick]);
+
+  const timelineFinal = timeline?.isFinal ?? (order ? isFinalOrder({ status: order.status, paid_at: orderPaidAt, payment_status: order.payment_status }) : true);
+  useEffect(() => {
+    if (!orderId || timelineFinal) return;
+    const tick = () => { if (document.visibilityState === 'visible') void fetchTimeline(); };
+    const id = window.setInterval(tick, TIMELINE_POLL_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') void fetchTimeline(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+  }, [orderId, timelineFinal, fetchTimeline]);
+
   const meta = order ? orderStatusView(order.status) : null;
   const v    = order?.vehicle_details ?? {};
-  const stepIdx = order ? lifecycleStepIndex(order.status) : -1;
   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
 
   return (
@@ -128,28 +372,13 @@ const OrderSheet: React.FC<{
             </div>
           </div>
 
-          {/* 4-stage visual lifecycle stepper */}
-          {stepIdx >= 0 && (
-            <div className="grid grid-cols-4 gap-1.5 p-3 rounded-2xl" style={{ background: 'var(--ag-surface2)' }}>
-              {LIFECYCLE_STEPS.map((st, idx) => {
-                const done = idx <= stepIdx;
-                return (
-                  <div key={st.key} className="flex flex-col items-center gap-1 text-center">
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold transition-colors ${
-                        done ? 'bg-brand-500 text-white' : 'bg-black/10 dark:bg-white/10 text-ds-ink3'
-                      }`}
-                    >
-                      {done ? <Check size={12} /> : idx + 1}
-                    </div>
-                    <span className={`text-2xs font-semibold truncate w-full ${done ? 'text-brand-700 dark:text-brand-300' : 'text-ds-ink3'}`}>
-                      {lang === Language.EN ? st.en : st.id}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <OrderTimelineView
+            timeline={timeline}
+            loading={timelineLoading}
+            error={timelineError}
+            lang={lang}
+            onRetry={() => void fetchTimeline()}
+          />
 
           <div className="space-y-1.5">
             {[
@@ -291,6 +520,10 @@ const OrderSheet: React.FC<{
               {t('Download e-Policy PDF', 'Unduh e-Polis PDF')} — {order.policy_number}
             </SecureDocLink>
           )}
+
+          {order.status === 'ISSUED' && order.policy_document_url && (
+            <PolicyShareActions key={order.id} order={order} lang={lang} />
+          )}
         </div>
       )}
     </AgBottomSheet>
@@ -320,6 +553,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     setLoading(true);
     const data = await getAgentOrders(agentId);
     setOrders(data);
+    // Lembar detail yang terbuka ikut memakai baris terbaru (status/e-polis).
+    setSelected(prev => (prev ? data.find(o => o.id === prev.id) ?? prev : prev));
     if (data.length > 0) {
       const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
       const map: Record<string, SpPayment> = {};
@@ -368,6 +603,29 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   };
 
   useEffect(() => { load().catch(() => setLoading(false)); }, [agentId]);
+
+  // v2.35.0: notifikasi agen (keputusan insurer, polis terbit, pembayaran)
+  // memicu muat ulang daftar dan linimasa. Butuh sp_notifications di publikasi
+  // supabase_realtime (migrasi 20261220); tanpa itu polling 20 detik di
+  // lembar detail tetap jalan.
+  const [refreshTick, setRefreshTick] = useState(0);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    if (!agentId) return;
+    const channel = supabase
+      .channel(`agent-order-status-${agentId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'sp_notifications', filter: `agent_id=eq.${agentId}` },
+        () => {
+          setRefreshTick(n => n + 1);
+          loadRef.current().catch(() => setLoading(false));
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [agentId]);
 
   // Notifikasi "Polis Diterbitkan" membuka order-nya langsung, sekali per tautan.
   // Data diambil ulang supaya status Terbit dan tautan e-polis sudah terbaru,
@@ -602,6 +860,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         payment={selected ? payments[selected.id] : undefined}
         onPay={() => { if (selected) void handlePay(selected); }}
         paying={selected ? payingOrderId === selected.id : false}
+        refreshTick={refreshTick}
+        onStale={() => { load().catch(() => setLoading(false)); }}
       />
     </div>
   );

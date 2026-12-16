@@ -4,6 +4,7 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 const PaymentRedirect = lazy(() => import('../../../components/PaymentRedirect'));
 const InsuranceReviewPage = lazy(() => import('../../../components/InsuranceReviewPage'));
 const EQuotationPage = lazy(() => import('../../../components/public/EQuotationPage'));
+const PublicPolicyPage = lazy(() => import('../../../components/public/PublicPolicyPage'));
 
 export interface StandaloneRoutesProps {
   pathname: string;
@@ -32,6 +33,16 @@ export const StandaloneRoutes: React.FC<StandaloneRoutesProps> = ({ pathname }) 
     return (
       <Suspense fallback={<PortalLoader />}>
         <EQuotationPage code={eQuoteMatch[1]} />
+      </Suspense>
+    );
+  }
+
+  // v2.35.0: tautan khusus e-polis (token HMAC base64url, satu segmen).
+  const policyMatch = pathname.match(/^\/polis\/([A-Za-z0-9_-]{60,300})\/?$/);
+  if (policyMatch) {
+    return (
+      <Suspense fallback={<PortalLoader />}>
+        <PublicPolicyPage token={policyMatch[1]} />
       </Suspense>
     );
   }

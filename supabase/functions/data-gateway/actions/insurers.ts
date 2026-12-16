@@ -9,6 +9,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
+import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -1407,7 +1408,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         // Verify order belongs to this insurer
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id')
+          // v2.35.0: created_at/payment_due_at/payment_status dipakai di bawah
+          // (jatuh tempo tagihan agen); sebelumnya tidak di-select sehingga
+          // jatuh tempo selalu dihitung dari waktu unggah.
+          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id, created_at, payment_due_at, payment_status')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1489,12 +1493,23 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             }).then(() => {}, () => {});
           }
         }
+        // v2.35.0: tautan khusus e-polis (30 hari, hanya membuka polis ini)
+        // ikut di WhatsApp nasabah & agen. Gagal membuat tautan tidak boleh
+        // menggagalkan penerbitan polis.
+        let shareUrl: string | null = null;
+        try {
+          shareUrl = (await issuePolicyLink(db, orderId)).url;
+        } catch (e) {
+          console.error('[insurer_upload_policy] policy link failed:', e instanceof Error ? e.message : String(e));
+        }
         // Automated WhatsApp + Telegram sync when policy is issued by Insurer
         {
           const waMsg =
             `Halo ${order.client_name ?? 'Nasabah'}, polis Anda untuk order ${order.order_number} ` +
             `telah TERBIT${policyNumber ? ` (No. Polis: ${policyNumber})` : ''}. ` +
-            `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`;
+            (shareUrl
+              ? `Lihat dan unduh e-polis Anda di: ${shareUrl}`
+              : `Dokumen e-polis siap diunduh melalui aplikasi SurePath.`);
           if (order.client_phone) {
             dispatchAutomatedWhatsApp({
               phone: order.client_phone,
@@ -1510,7 +1525,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
                   phone: agentRow.phone,
                   contact_name: agentRow.name ?? undefined,
                   event_type: 'POLICY_ISSUED',
-                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.`,
+                  message: `Halo ${agentRow.name ?? 'Mitra'}, polis order ${order.order_number} (${order.client_name}) telah TERBIT${policyNumber ? ` (${policyNumber})` : ''} oleh penanggung.` +
+                    (shareUrl ? ` Tautan e-polis untuk nasabah: ${shareUrl}` : ''),
                 });
               }
             }, () => {});

@@ -96,7 +96,10 @@ const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset',
   // v2.34.1: portal Insurer tidak membawa JWT (token insurer di params, divalidasi
   // di actions/insurers.ts). Dua aksi profil ini dulu tidak terdaftar sehingga
   // unggah logo dan simpan profil selalu ditolak 401.
-  'insurer_logo_request_upload_url', 'insurer_update_profile']);
+  'insurer_logo_request_upload_url', 'insurer_update_profile',
+  // v2.35.0: halaman publik /polis/:token. Token HMAC diverifikasi di
+  // actions/orders.ts; tanpa token sah tidak ada data yang keluar.
+  'get_public_policy']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in
@@ -235,6 +238,14 @@ Deno.serve(async (req) => {
         const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
         const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
+      }
+      if (action === 'get_public_policy') {
+        // v2.35.0: batas per IP tersendiri supaya menebak token mahal dan
+        // pembukaan e-polis nasabah tidak memakan kuota portal Insurer.
+        const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
+        if (!(await checkRateLimit(`policy-link-ip:${clientIp}`, 60))) {
+          return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
+        }
       }
       caller = { authId: '', email: '', spUser: null, role: null, isAdmin: false, isCoreAdmin: false, isRateAdmin: false, isFinanceAdmin: false, insurerId: null, userMetadata: null, ownerId: '', ownerIds: [], emailConfirmedAt: null };
     } else {
