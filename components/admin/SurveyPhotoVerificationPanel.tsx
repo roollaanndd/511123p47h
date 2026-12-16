@@ -7,21 +7,18 @@
 // menampilkan hasil tersimpan beserta dasar tiap potongan, dan bisa meminta
 // penilaian ulang. Foto dimuat lewat signed URL pendek (SecureDocImage).
 
-import React, { useState } from 'react';
-import { RefreshCw, Copy, Clock, PenTool, ScanLine, MapPin, FileText } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { RefreshCw, ScanLine } from 'lucide-react';
 import { SecureDocImage } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
-import { orderDocCanonicalUrl } from '../../services/storage';
+import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
+import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
+import { orderDocCanonicalUrl, resolveDocumentUrl } from '../../services/storage';
 import {
   requestSurveyPhotoVerification,
   readSurveyPhotoVerification,
   type SurveyPhotoVerification,
-  type SurveyPhotoDetail,
-  type SurveyLevel,
 } from '../../services/surveyPhotoVerification';
-
-const SEVERITY_LABEL = { RINGAN: 'Ringan', SEDANG: 'Sedang', BERAT: 'Berat' } as const;
-const LEVEL_LABEL: Record<SurveyLevel, string> = { TIDAK: 'Tidak', MUNGKIN: 'Mungkin', JELAS: 'Jelas' };
 
 function formatDateTime(iso?: string | null): string {
   if (!iso) return '-';
@@ -30,97 +27,20 @@ function formatDateTime(iso?: string | null): string {
   return d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-const ReadRow: React.FC<{ label: string; value?: string | null }> = ({ label, value }) =>
-  value ? (
-    <p className="text-2xs text-ds-ink3 leading-snug">
-      {label}: <span className="font-bold text-ds-ink break-all">{value}</span>
-    </p>
-  ) : null;
-
-const PhotoCard: React.FC<{ photo: SurveyPhotoDetail; flagged: boolean }> = ({ photo, flagged }) => {
-  const read = photo.read;
-  const meta = photo.meta;
-  const damages = read?.damages ?? [];
-  const signals: Array<[string, SurveyLevel | undefined]> = [
-    ['Diedit', read?.edited],
-    ['Buatan AI', read?.aiGenerated],
-    ['Foto layar', read?.screenPhoto],
-    ['Unduhan', read?.downloaded],
-  ];
-  return (
-    <div className={`rounded-2xl border p-3 space-y-2 ${flagged ? 'border-rose-500/30 bg-rose-500/5' : 'border-ds-border bg-ds-card2'}`}>
-      <div className="aspect-[4/3] rounded-xl overflow-hidden bg-ds-border/40">
-        {photo.path ? (
-          <SecureDocImage url={orderDocCanonicalUrl(photo.path)} alt={`Foto survei ${photo.label}`} className="w-full h-full object-cover" />
-        ) : null}
-      </div>
-      <p className="text-xs font-black text-ds-ink">{photo.label}</p>
-      {read ? (
-        <div className="space-y-0.5">
-          <ReadRow label="Plat terbaca" value={read.plateText} />
-          <ReadRow label="Rangka terbaca" value={read.chassisText} />
-          <ReadRow label="Warna" value={read.bodyColor} />
-          <ReadRow label="Merek" value={read.make} />
-          <ReadRow label="Tanggal di foto" value={read.stampDate} />
-          <p className="text-2xs text-ds-ink3 leading-snug">
-            {signals
-              .filter(([, v]) => v && v !== 'TIDAK')
-              .map(([k, v]) => `${k}: ${LEVEL_LABEL[v as SurveyLevel]}`)
-              .join(' · ') || 'Tidak ada tanda edit, AI, foto layar atau unduhan.'}
-          </p>
-        </div>
-      ) : (
-        <p className="text-2xs text-amber-800 dark:text-amber-300">Foto ini belum terbaca oleh Pathy.</p>
-      )}
-      {damages.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Kerusakan terlihat</p>
-          {damages.slice(0, 4).map((d, i) => (
-            <p key={i} className="text-2xs text-ds-ink leading-snug">
-              <span className="font-bold">{d.part}</span> · {SEVERITY_LABEL[d.severity] ?? d.severity}
-              {d.description ? ` · ${d.description}` : ''}
-            </p>
-          ))}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 border-t border-ds-border">
-        {photo.duplicate && (
-          <span className="inline-flex items-center gap-1 text-2xs font-bold text-rose-700 dark:text-rose-300">
-            <Copy size={10} /> Mirip {photo.duplicate.similarity ?? ''}% ({photo.duplicate.kind})
-          </span>
-        )}
-        <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
-          <Clock size={10} /> {meta?.takenAt ? `Diambil ${formatDateTime(meta.takenAt)}` : 'Tanggal ambil tidak tercatat'}
-        </span>
-        {meta?.fileName && (
-          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3 break-all">
-            <FileText size={10} /> {meta.fileName}
-          </span>
-        )}
-        {meta?.software && (
-          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
-            <PenTool size={10} /> {meta.software}
-          </span>
-        )}
-        {meta?.gps && (
-          <span className="inline-flex items-center gap-1 text-2xs text-ds-ink3">
-            <MapPin size={10} /> {meta.gps.lat.toFixed(4)}, {meta.gps.lng.toFixed(4)}
-          </span>
-        )}
-        {meta?.device && <span className="text-2xs text-ds-ink3">{meta.device}</span>}
-      </div>
-    </div>
-  );
-};
-
 export interface SurveyPhotoVerificationPanelProps {
   orderNumber: string;
   vehicleDetails: unknown;
   /** Dipanggil setelah penilaian ulang berhasil, agar daftar ikut diperbarui. */
   onUpdated?: (result: SurveyPhotoVerification) => void;
+  /** Untuk kepala laporan PDF. Data agen hanya berupa kode. */
+  productName?: string | null;
+  clientName?: string | null;
+  agentCode?: string | null;
 }
 
-const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> = ({ orderNumber, vehicleDetails, onUpdated }) => {
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
+
+const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> = ({ orderNumber, vehicleDetails, onUpdated, productName, clientName, agentCode }) => {
   const [result, setResult] = useState<SurveyPhotoVerification | null>(() => readSurveyPhotoVerification(vehicleDetails));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +63,22 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
     }
   };
 
-  const flaggedSlots = new Set((result?.deductions ?? []).filter((d) => d.slot && (d.hard || (d.points ?? 0) < 0)).map((d) => d.slot));
+  const vd = (vehicleDetails ?? {}) as Record<string, unknown>;
+
+  // Gambar untuk PDF: URL bertanda tangan pendek, lalu diperkecil jadi JPEG.
+  const loadImages = useCallback(async (): Promise<Record<string, string>> => {
+    if (!result) return {};
+    const { imageUrlToJpegDataUrl } = await import('../../services/surveyReportPdf');
+    const out: Record<string, string> = {};
+    await Promise.all(result.photos.map(async (p) => {
+      if (!p.path) return;
+      const signed = await resolveDocumentUrl(orderDocCanonicalUrl(p.path), 300);
+      if (!signed) return;
+      const data = await imageUrlToJpegDataUrl(signed);
+      if (data) out[p.slot] = data;
+    }));
+    return out;
+  }, [result]);
 
   return (
     <section aria-labelledby="pv-title" className="space-y-3">
@@ -179,10 +114,29 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
             Dinilai {formatDateTime(result.checked_at)}
             {result.reference_time ? ` · acuan waktu unggah ${formatDateTime(result.reference_time)}` : ''}
           </p>
+          <SurveyReportPdfButton
+            score={result}
+            loadImages={loadImages}
+            context={{
+              orderNumber,
+              audience: 'ADMIN',
+              productName,
+              clientName,
+              agentCode,
+              vehicle: {
+                make: str(vd.make), model: str(vd.model), year: str(vd.year),
+                plate: str(vd.plate), color: str(vd.color), chassis: str(vd.chassis_number) ?? str(vd.chassis),
+              },
+            }}
+          />
           {result.photos.length > 0 && (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              {result.photos.map((p) => <PhotoCard key={p.slot} photo={p} flagged={flaggedSlots.has(p.slot)} />)}
-            </div>
+            <SurveyPhotoFindings
+              photos={result.photos}
+              deductions={result.deductions}
+              renderThumb={(p) => (p.path ? (
+                <SecureDocImage url={orderDocCanonicalUrl(p.path)} alt={`Foto survei ${p.label}`} className="w-full h-full object-cover" />
+              ) : null)}
+            />
           )}
         </>
       )}

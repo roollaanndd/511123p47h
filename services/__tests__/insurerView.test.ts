@@ -78,14 +78,30 @@ describe('sanitizeVehicleDetailsForInsurer', () => {
     expect(vd.uw).toEqual({ vehicle_class: 'A', is_ev: false, loading_pct: 5 });
   });
 
-  it('ringkasan skor foto tetap ada, daftar foto mentah tidak', () => {
+  it('ringkasan skor foto tetap ada, temuan per foto tanpa path dan GPS (v2.36)', () => {
     const vd = sanitizeVehicleDetailsForInsurer(fullOrder.vehicle_details)!;
     const pv = vd.photo_verification as Record<string, unknown>;
     expect(pv.score).toBe(92);
     expect(pv.deductions).toEqual([]);
-    expect(pv).not.toHaveProperty('photos');
+    const photos = pv.photos as Array<Record<string, unknown>>;
+    expect(photos).toHaveLength(1);
+    expect(photos[0]).not.toHaveProperty('path');
+    expect(JSON.stringify(photos)).not.toContain('ORD-1/x.jpg');
+    expect(JSON.stringify(photos)).not.toContain('-6.2');
     expect(pv).not.toHaveProperty('set_read');
     expect(pv).not.toHaveProperty('checked_by_role');
+  });
+
+  it('data tertanggung, pernyataan dan bukti persetujuan SPPA ikut, jejak perangkat tidak (v2.36)', () => {
+    const vd = sanitizeVehicleDetailsForInsurer({
+      make: 'Toyota',
+      insured: { name: 'Budi', nik: '3171999999999999', phone: '0811111111', birth_date: '1990-01-01', secret: 'x' },
+      declarations: { no_prior_claim: true, accepted_at: '2026-12-16T10:00:00Z', note: 'teks bebas' },
+      sppa_consent: { version: 1, method: 'LINK', content_hash: 'h', consented_at: 't', ip_hash: 'ip', ua_hash: 'ua', agent_device_match: false },
+    })!;
+    expect(vd.insured).toEqual({ name: 'Budi', nik: '3171999999999999', phone: '0811111111', birth_date: '1990-01-01' });
+    expect(vd.declarations).toEqual({ no_prior_claim: true, accepted_at: '2026-12-16T10:00:00Z' });
+    expect(vd.sppa_consent).toEqual({ version: 1, method: 'LINK', content_hash: 'h', consented_at: 't' });
   });
 
   it('non-motor (null atau bukan objek) menjadi null', () => {
@@ -125,17 +141,33 @@ describe('kode agen', () => {
     };
   }
 
-  it('satu query untuk semua order, hanya kolom id/role/agent_code', async () => {
+  it('satu query untuk semua order; kontak agen hanya dipakai untuk mengosongkan, tidak dikirim', async () => {
     const db = fakeDb([{ id: 'a1', role: 'AGENT', agent_code: 'SP-1' }, { id: 'c1', role: 'CUSTOMER', agent_code: null }]);
     const rows = await toInsurerOrders(db, [
       { id: 'o1', agent_id: 'a1' }, { id: 'o2', agent_id: 'c1' }, { id: 'o3', agent_id: 'a1' }, { id: 'o4', agent_id: null },
     ]);
     expect(db.calls).toHaveLength(1);
-    expect(db.calls[0].cols).toBe('id, role, agent_code');
+    expect(db.calls[0].cols).toBe('id, role, agent_code, name, phone, email, ktp');
     expect(db.calls[0].ids.sort()).toEqual(['a1', 'c1']);
     expect(rows.map((r) => r.agent_code)).toEqual(['SP-1', null, 'SP-1', null]);
     expect(rows.map((r) => r.order_source)).toEqual(['MITRA', 'LANGSUNG', 'MITRA', 'LANGSUNG']);
-    for (const r of rows) expect(r).not.toHaveProperty('agent_id');
+    for (const r of rows) {
+      expect(r).not.toHaveProperty('agent_id');
+      expect(r).not.toHaveProperty('contact');
+    }
+  });
+
+  it('order lama dengan kontak agen sebagai kontak nasabah dikosongkan saat dibaca asuransi', async () => {
+    const db = fakeDb([{ id: 'a1', role: 'AGENT', agent_code: 'SP-1', name: 'Rina Agen', phone: '+62 812-3456-7890', email: 'rina@mail.com', ktp: '3171012345678901' }]);
+    const [row] = await toInsurerOrders(db, [{
+      id: 'o1', agent_id: 'a1', client_name: 'Budi', client_phone: '081234567890', client_email: 'RINA@mail.com', client_ktp: '3171999999999999',
+      vehicle_details: { make: 'Toyota', insured: { name: 'Budi', phone: '6281234567890', email: 'budi@mail.com', nik: '3171012345678901' } },
+    }]) as unknown as Array<Record<string, unknown> & { vehicle_details: { insured: unknown } }>;
+    expect(row.client_phone).toBeNull();
+    expect(row.client_email).toBeNull();
+    expect(row.client_ktp).toBe('3171999999999999');
+    expect(row.vehicle_details.insured).toEqual({ name: 'Budi', email: 'budi@mail.com' });
+    expect(JSON.stringify(row)).not.toContain('Rina');
   });
 
   it('galat baca tidak membuka data agen', async () => {

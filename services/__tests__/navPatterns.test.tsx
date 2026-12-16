@@ -455,7 +455,7 @@ describe('portal wiring', () => {
     expect(agent).toContain("import '../../src/styles/nav-patterns.css'");
     expect(b2b).toContain("import '../../src/styles/nav-patterns.css'");
     expect(agent).toMatch(/SWIPE_TABS = \['home', 'policy', 'commission', 'profile'\]/);
-    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'wallet', 'profile'])");
+    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile'])");
     expect(agent).toContain('enabled: !SWIPE_EXCLUDE.has(activeTab)');
     expect(b2b).toContain("'new-unit', 'new-quote', 'new-bulk', 'new-single'");
   });

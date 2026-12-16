@@ -104,6 +104,22 @@ export interface InsurerOrder {
   created_at: string;
   reviewed_at: string | null;
   issued_at: string | null;
+  // v2.35.0 — kolom SPPA lengkap dari get_insurer_dashboard.
+  client_ktp?: string | null;
+  vehicle_type?: string | null;
+  zone?: number | null;
+  vehicle_category?: string | null;
+  ojk_rate?: number | null;
+  base_premium?: number | null;
+  addon_premium?: number | null;
+  admin_fee?: number | null;
+  stamp_duty?: number | null;
+  application_fee?: number | null;
+  delivery_method?: string | null;
+  delivery_region?: string | null;
+  delivery_fee?: number | null;
+  discount_rate?: number | null;
+  paid_at?: string | null;
 }
 
 export interface InsurerKpi {
@@ -398,6 +414,35 @@ export async function updateInsurerProfile(
   return data;
 }
 
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_MAX_EDGE = 1024;
+
+/**
+ * Perkecil gambar besar (sisi terpanjang 1024 px, WebP) sebelum diunggah.
+ * Mengembalikan file asli bila browser tidak mendukung kanvas/createImageBitmap;
+ * pemanggil lalu menolak dengan pesan batas ukuran yang jelas.
+ */
+export async function shrinkLogoImage(file: File): Promise<File> {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, LOGO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));
+    if (!blob || blob.type !== 'image/webp') return file;
+    const base = file.name.replace(/\.[^.]+$/, '') || 'logo';
+    return new File([blob], `${base}.webp`, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
 /**
  * Upload insurer logo via signed URL into public `insurer-logos` bucket,
  * then persist the resulting public URL onto sp_insurers.logo_url.
@@ -406,11 +451,14 @@ export async function uploadInsurerProfileLogo(
   token: string,
   file: File,
 ): Promise<string> {
-  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
   if (!allowedTypes.includes(file.type)) {
-    throw new Error('Format logo harus PNG, JPG, WebP, atau SVG.');
+    throw new Error('Format logo harus PNG, JPG, atau WebP.');
   }
-  if (file.size > 2 * 1024 * 1024) {
+  // Foto dari kamera ponsel biasanya 3-6 MB. Perkecil dulu di perangkat
+  // supaya tidak ditolak batas 2 MB bucket.
+  if (file.size > LOGO_MAX_BYTES) file = await shrinkLogoImage(file);
+  if (file.size > LOGO_MAX_BYTES) {
     throw new Error('Ukuran file logo maksimal 2 MB.');
   }
 

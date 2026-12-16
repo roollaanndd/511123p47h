@@ -1,5 +1,28 @@
 # SurePath - Changelog
 
+## v2.39.0 - 2026-12-16
+
+### Beli asuransi mobil dari awal sampai e-polis, Hitung cepat, foto 5 sisi, persetujuan SPPA
+
+- **Alur beli lengkap**: data kendaraan, data dan KYC tertanggung (NIK, tanggal lahir, alamat), pilihan jaminan dan asuransi yang aktif di Admin, pernyataan tertanggung, bayar premi dan pengiriman polis dalam satu alur tanpa langkah berulang. Asuransi yang ditambah Admin otomatis muncul di Apps Mitra.
+- **Hitung cepat**: menu baru di Apps Mitra. Pindai STNK, cocokkan ke data kendaraan, pilih jaminan, bandingkan kartu asuransi (premi dan koin), simpan penawaran dan lanjutkan ke pembelian kapan saja.
+- **Foto kendaraan 5 sisi**: depan, kiri, kanan, belakang dan interior dengan panduan per sisi. Analisa AI dan forensik foto deterministik (foto yang sama selalu mendapat skor yang sama), aturan penilaian tertulis, deteksi foto hasil edit atau buatan AI, dan catatan bahwa hasil AI bisa keliru. Laporan bisa dicetak oleh Admin dan Insurer.
+- **SPPA dan syarat pembelian**: nasabah membaca dan menyetujui SPPA serta syarat dan ketentuan (draf, menunggu tinjauan hukum) di halaman `/sppa/<token>` sebelum tagihan dibuat. Pembuatan invoice Xendit ditolak tanpa persetujuan yang sah atau bila isi SPPA berubah sesudah disetujui.
+- **SPPA, Excel dan CSV**: Admin SurePath dan Admin Insurer bisa mencetak SPPA dan mengekspor order.
+- **E-polis**: polis yang diunggah Insurer langsung diterima Mitra yang menginput dan Admin. Mitra bisa mengirimnya lewat WhatsApp atau link khusus `/polis/<token>` yang hanya membuka polis tersebut.
+- **Status realtime**: linimasa status polis dengan langkah dan log yang diperbarui langsung.
+- **Kontak nasabah bukan kontak Mitra**: di alur beli Mitra, telepon, email atau NIK nasabah yang sama dengan milik Mitra ditolak dengan pesan yang jelas (`CLIENT_CONTACT_IS_AGENT`). Order lama yang terlanjur menyimpan kontak Mitra sebagai kontak nasabah dikosongkan saat dibaca Insurer.
+- **Filter Insurer diperluas**: filter bersama `_shared/insurerView.ts` kini juga membawa data tertanggung, pernyataan, bukti persetujuan SPPA (tanpa jejak perangkat) dan temuan per foto (tanpa path, GPS dan metadata mentah), karena semua itu bagian dari SPPA. Data Mitra tetap hanya `agent_code`.
+- **Bug**: order baru tidak lagi gagal karena kolom `agent_code` yang tidak ada di tabel order.
+
+### Portal Insurer: unggah logo dan simpan profil kembali jalan
+
+- **Penyebab**: portal Insurer memanggil gateway tanpa JWT (token sesi insurer dikirim di params). Aksi `insurer_logo_request_upload_url` dan `insurer_update_profile` tidak terdaftar di `PUBLIC_ACTIONS`, sehingga gateway menolak dengan 401 "missing bearer token" sebelum aksi berjalan. Unggah logo dan tombol simpan profil selalu gagal; bucket `insurer-logos` di produksi masih kosong.
+- **Perbaikan**: kedua aksi masuk `PUBLIC_ACTIONS` (tetap memvalidasi token insurer dan rate limit sendiri). Uji baru memastikan setiap aksi yang dipanggil portal Insurer terdaftar.
+- **Foto besar**: foto kamera ponsel (3–6 MB) kini diperkecil di perangkat (sisi terpanjang 1024 px, WebP) sebelum diunggah, tidak lagi ditolak batas 2 MB.
+- **Keamanan**: SVG tidak lagi diterima untuk logo (bucket publik, SVG bisa membawa skrip). `logo_url` wajib berada di penyimpanan Supabase SurePath sendiri, bukan sembarang domain dengan path `/insurer-logos/`. Migrasi `20261219_insurer_logos_mime.sql` membatasi jenis file bucket (belum diterapkan).
+- **Harga kendaraan admin**: klien tidak lagi membaca `sp_vehicle_overrides` sebelum login (selalu 401) dan memuat ulang begitu mitra login, sehingga harga dari CMS langsung dipakai tanpa menunggu aplikasi difokuskan ulang.
+
 ## v2.38.1 - 2026-12-16
 
 ### Produk non-kendaraan "Segera hadir" secara bawaan, Asuransi Jiwa tanpa data karangan

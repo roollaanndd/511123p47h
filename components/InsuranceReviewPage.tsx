@@ -28,14 +28,15 @@ function exportCSV(order: SpPolicyOrder) {
     ['Tahun', v.year ?? ''],
     ['Warna', v.color ?? ''],
     ['Plat Nomor', v.plate ?? ''],
-    ['No. Rangka', v.chassis ?? ''],
-    ['No. Mesin', v.engine ?? ''],
+    ['No. Rangka', v.chassis_number ?? v.chassis ?? ''],
+    ['No. Mesin', v.engine_number ?? v.engine ?? ''],
     ['Penggunaan', v.usage ?? ''],
     ['Provinsi', v.province ?? ''],
     ['Zona', order.zone ?? ''],
     ['', ''],
     ['=== DATA POLIS ===', ''],
     ['No. Order', order.order_number ?? ''],
+    ['Kode Agen', (order as { agent_code?: string | null }).agent_code ?? ''],
     ['Produk', order.product_name ?? ''],
     ['Jenis Pertanggungan', order.coverage_type ?? ''],
     ['Harga Pertanggungan', order.sum_insured ? `Rp ${order.sum_insured.toLocaleString('id-ID')}` : ''],
@@ -217,6 +218,7 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
             </div>
             <h1 className="text-2xl font-black tracking-tight">{order.order_number ?? '—'}</h1>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{order.product_name}</p>
+            <p className="text-[10px] font-bold text-slate-400 mt-1">Kode agen: <span className="font-mono">{(order as { agent_code?: string | null }).agent_code || '-'}</span></p>
           </div>
           <div className="flex-shrink-0 flex flex-col items-end gap-2">
             <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest bg-amber-500/10 text-amber-400 px-3 py-1.5 rounded-full">
@@ -248,8 +250,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
             <InfoCard label="Tahun" value={String(v.year ?? '')} />
             <InfoCard label="Warna" value={v.color ?? ''} />
             <InfoCard label="Plat Nomor" value={v.plate ?? ''} />
-            <InfoCard label="No. Rangka" value={v.chassis ?? ''} />
-            <InfoCard label="No. Mesin" value={v.engine ?? ''} />
+            <InfoCard label="No. Rangka" value={v.chassis_number ?? v.chassis ?? ''} />
+            <InfoCard label="No. Mesin" value={v.engine_number ?? v.engine ?? ''} />
             <InfoCard label="Penggunaan" value={v.usage ?? ''} />
             <InfoCard label="Provinsi" value={v.province ?? ''} />
             <InfoCard label="Zona OJK" value={`Zona ${order.zone}`} />

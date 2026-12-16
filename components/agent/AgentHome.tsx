@@ -123,15 +123,16 @@ const AgentHome: React.FC<Props> = ({
   ];
 
   // Tab Produk: lima produk + alat jual. managedId menjaga ikon unggahan admin.
-  const products: Array<{ id: string; productCode?: string; target?: string; glyph: SpGlyphName; managedId?: string; title: string }> = [
+  const products: Array<{ id: string; productCode?: string; target?: string; glyph: SpGlyphName; managedId?: string; title: string; isNew?: boolean }> = [
     { id: 'car',    productCode: 'CAR',        glyph: 'mobil',  managedId: 'car_protection',  title: t('Car', 'Mobil') },
     { id: 'motor',  productCode: 'MOTORCYCLE', glyph: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor') },
     { id: 'travel', productCode: 'TRAVEL',     glyph: 'jalan',  managedId: 'travel_safe',     title: t('Travel', 'Perjalanan') },
     { id: 'pa',     productCode: 'PA',         glyph: 'sehat',  managedId: 'personal_safety', title: t('Accident', 'Kecelakaan') },
     { id: 'gadget', productCode: 'MPAR',       glyph: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget') },
+    // Hitung cepat menggantikan ubin "Semua" (tujuannya sama dengan tombol Buat di dock).
+    { id: 'quick',  target: 'quick',           glyph: 'tinjau', title: t('Quick quote', 'Hitung cepat'), isNew: true },
     { id: 'calc',   target: 'quotes:calc',     glyph: 'hitung', managedId: 'ojk_rates',       title: t('OJK calculator', 'Kalkulator') },
     { id: 'quote',  target: 'quotes:quote',    glyph: 'pdf',    managedId: 'quotes',          title: t('PDF quote', 'Kutipan PDF') },
-    { id: 'all',    target: 'quotes',          glyph: 'lain',   title: t('All', 'Semua') },
   ];
 
   // Tab Layanan: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
@@ -312,6 +313,7 @@ const AgentHome: React.FC<Props> = ({
                 >
                   <SpShieldTile name={p.glyph} tint={p.productCode ? 'forest' : 'leaf'} size={56} managedId={p.managedId} />
                   <span className="ag-dna-tile__label">{p.title}</span>
+                  {p.isNew && <span className="ag-dna-tile__new" aria-hidden="true">Baru</span>}
                   {p.productCode && isProductComingSoon(productAvailability, p.productCode) ? (
                     <ComingSoonPill className="mt-0.5" />
                   ) : p.productCode && ownRateByProduct[p.productCode] !== undefined && (
