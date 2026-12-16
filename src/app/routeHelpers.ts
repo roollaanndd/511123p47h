@@ -11,6 +11,15 @@ export const ADMIN_ROLES = [
   UserRole.INSURANCE_ADMIN,
 ];
 
+// v2.40.0 — Pathy Coll (WA collection reminder, demo untuk multifinance).
+// Menu terpisah di /wacrm dengan login sendiri. Untuk demo, hanya staf
+// SurePath (Master Admin, Admin, Marketing) yang boleh masuk; akun klien
+// multifinance menyusul setelah ada tenant dan perannya sendiri.
+export const WACRM_ROLES: UserRole[] = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.MARKETING];
+
+export const isWacrmPath = (path: string): boolean =>
+  path === '/wacrm' || path.startsWith('/wacrm/');
+
 export const isPublicStandalonePath = (path: string): boolean =>
   /^\/(q|review)\//.test(path) || path.startsWith('/payment/');
 
