@@ -12,7 +12,7 @@ import {
   parseProductAvailabilityRow, MAX_COMING_SOON_NOTE,
 } from '../productAvailability';
 
-// v2.35.0 — admin bisa menandai produk non-kendaraan "Segera hadir".
+// v2.36.0 — admin bisa menandai produk non-kendaraan "Segera hadir".
 
 describe('product availability', () => {
   it('bawaan: semua produk tetap dijual (tidak ada perubahan sampai admin bertindak)', () => {

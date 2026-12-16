@@ -6,7 +6,7 @@ import {
   MIN_CHRONOLOGY,
 } from '../../lib/agentClaimFlow';
 
-// v2.35.0 — Lapor Klaim Apps Mitra: aturan alur pengajuan klaim.
+// v2.36.0 — Lapor Klaim Apps Mitra: aturan alur pengajuan klaim.
 
 const order = (o: Partial<SpPolicyOrder>): SpPolicyOrder => ({
   id: 'o1', order_number: 'ORD-1', client_name: 'Budi', product_code: 'MRKBB4-COMP', product_name: 'Mobil Komprehensif',

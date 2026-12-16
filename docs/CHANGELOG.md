@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.35.0 - 2026-12-16
+## v2.36.0 - 2026-12-16
 
 ### Apps Mitra: Lapor Klaim dirombak, status "Segera hadir" untuk produk non-kendaraan
 
@@ -11,6 +11,16 @@
 - **Status "Segera hadir"**: admin bisa menandai Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa sebagai "Segera hadir" di Admin › Konsol Operasi › Siaran & Kendali Platform › Status Produk non-kendaraan, dengan catatan singkat opsional. Produk yang ditandai menampilkan label "Segera hadir" di Apps Mitra dan tidak bisa dibeli dari Apps Mitra maupun aplikasi nasabah. Mobil dan motor tidak diatur di sini. Bawaan: semua tetap dijual sampai admin mengubahnya. Disimpan di `sp_website_config` (tanpa migrasi).
 - **Migrasi belum diterapkan**: `20261219_claims_policy_fk_orders.sql` memindahkan foreign key `sp_claims.policy_id` dari `sp_policies` ke `sp_policy_orders`. Tanpa migrasi ini klaim yang ditautkan ke polis asli ditolak database. Diterapkan ke produksi hanya setelah persetujuan Roland.
 - Tidak ada perubahan harga, komisi atau pembayaran.
+
+## v2.35.0 - 2026-12-16
+
+### Insurer hanya melihat kode agen
+
+- **Kode agen saja**: order yang dikirim ke portal Insurer, link review, API mitra dan adaptor REST kini membawa `agent_code` dan sumber order (MITRA atau LANGSUNG). ID agen, nama, telepon, email, komisi, koin, diskon dan premi bersih tidak lagi ikut terkirim.
+- **Kolom eksplisit**: link review Insurer tidak lagi membaca semua kolom order. Satu filter bersama (`_shared/insurerView.ts`) dipakai dasbor, review, unggah polis, API mitra dan adaptor REST.
+- **Data mentah disaring**: detail kendaraan hanya berisi identitas kendaraan, data underwriting dan ringkasan verifikasi foto (tanpa jejak foto mentah). Metadata dokumen hanya menyisakan slot; GPS dan EXIF tidak dikirim. Email pembayar dihapus dari daftar pembayaran Insurer.
+- **Kontak agen tidak tercatat sebagai nasabah**: saat Mitra membuat order untuk orang lain, telepon, email atau KTP yang sama dengan milik Mitra dikosongkan dari data nasabah, supaya tidak terkirim ke Insurer sebagai kontak nasabah.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.34.0 - 2026-12-16
 
