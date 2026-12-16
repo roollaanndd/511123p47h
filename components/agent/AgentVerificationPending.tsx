@@ -25,8 +25,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React from 'react';
-import { Clock, Lock, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle, Camera, Check, ChevronRight, Clock, CreditCard, FileText, Lock, Mail, Phone, ShieldCheck,
+} from 'lucide-react';
 import { Language } from '../../types';
+import type { OnboardingChecklist, OnboardingStepId } from '../../services/agentOnboardingChecklist';
 
 const tx = (lang: Language, en: string, id: string) => (lang === Language.EN ? en : id);
 
@@ -111,3 +114,146 @@ export const AgentLockedFeature: React.FC<{
     </div>
   </div>
 );
+
+// ─── v2.38.0: daftar langkah sampai akun aktif ───────────────────────────────
+
+const STEP_ICON: Record<OnboardingStepId, React.ElementType> = {
+  email: Mail, agreement: FileText, phone: Phone, ktp: CreditCard, photo: Camera, review: ShieldCheck,
+};
+
+const stepCopy = (lang: Language, id: OnboardingStepId): { title: string; hint: string } => {
+  switch (id) {
+    case 'email': return {
+      title: tx(lang, 'Email confirmed', 'Email terkonfirmasi'),
+      hint: tx(lang, 'Your sign-in is protected.', 'Akun kamu sudah terlindungi.'),
+    };
+    case 'agreement': return {
+      title: tx(lang, 'Partnership agreement signed', 'Perjanjian mitra ditandatangani'),
+      hint: tx(lang, 'Read and accept it in the app.', 'Baca dan setujui di aplikasi.'),
+    };
+    case 'phone': return {
+      title: tx(lang, 'Mobile number', 'Nomor HP'),
+      hint: tx(lang, 'So the operator can reach you.', 'Supaya operator bisa menghubungi kamu.'),
+    };
+    case 'ktp': return {
+      title: tx(lang, 'ID card (KTP) photo', 'Foto KTP'),
+      hint: tx(lang, 'A clear photo, all four corners visible.', 'Foto jelas, keempat sudut terlihat.'),
+    };
+    case 'photo': return {
+      title: tx(lang, 'Profile photo', 'Foto profil'),
+      hint: tx(lang, 'Optional, but customers trust a face.', 'Opsional, tapi nasabah lebih percaya.'),
+    };
+    case 'review': return {
+      title: tx(lang, 'Operator review', 'Tinjauan operator'),
+      hint: tx(lang, 'Usually within 1 working day once the steps above are done.', 'Biasanya 1 hari kerja setelah langkah di atas lengkap.'),
+    };
+  }
+};
+
+/**
+ * Pengganti `AgentVerificationBanner` untuk mitra yang menunggu verifikasi:
+ * kartu yang sama warnanya, tapi menunjukkan langkah mana yang sudah dan belum,
+ * dan satu tombol ke langkah berikutnya.
+ */
+export const AgentOnboardingChecklistCard: React.FC<{
+  lang: Language;
+  checklist: OnboardingChecklist;
+  /** Membuka layar tempat langkah itu dikerjakan (Profil untuk HP, KTP, foto). */
+  onOpenStep?: (id: OnboardingStepId) => void;
+}> = ({ lang, checklist, onOpenStep }) => {
+  const { steps, requiredDone, requiredTotal, next } = checklist;
+  const pct = requiredTotal > 0 ? Math.round((requiredDone / requiredTotal) * 100) : 0;
+  const allOwnDone = next === null || (steps.find(s => s.id === next)?.optional ?? false);
+  const nextCopy = next ? stepCopy(lang, next) : null;
+
+  return (
+    <section aria-labelledby="agent-onboarding-title" data-testid="agent-onboarding-checklist"
+      className="mx-5 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true"
+          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ds-amber/15 text-ds-amber">
+          <Clock size={18} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="agent-onboarding-title" className="text-sm font-bold text-ds-ink">
+            {allOwnDone
+              ? tx(lang, 'All set. The operator is reviewing your account.', 'Lengkap. Operator sedang meninjau akun kamu.')
+              : tx(lang, 'A few steps until your account is active', 'Beberapa langkah lagi sampai akun kamu aktif')}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
+            {tx(lang,
+              'Issuing orders and withdrawing funds open after verification. Everything else is ready to use.',
+              'Penerbitan order dan penarikan dana terbuka setelah verifikasi. Fitur lain sudah bisa dipakai.')}
+          </p>
+          <div className="mt-3 flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ds-amber/20"
+              role="progressbar" aria-valuemin={0} aria-valuemax={requiredTotal} aria-valuenow={requiredDone}
+              aria-label={tx(lang, 'Steps completed', 'Langkah selesai')}>
+              <div className="h-full rounded-full bg-ds-amber transition-[width] duration-500 motion-reduce:transition-none"
+                style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-[11px] font-black tabular-nums text-ds-ink2">{requiredDone}/{requiredTotal}</span>
+          </div>
+        </div>
+      </div>
+
+      <ol className="mt-4 space-y-2">
+        {steps.map(step => {
+          const Icon = STEP_ICON[step.id];
+          const copy = stepCopy(lang, step.id);
+          const done = step.state === 'done';
+          const rejected = step.state === 'rejected';
+          const waiting = step.state === 'waiting';
+          const actionable = !done && !waiting && step.id !== 'email' && step.id !== 'agreement' && !!onOpenStep;
+          const body = (
+            <>
+              <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                done ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : rejected ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                  : 'bg-ds-card text-ds-ink2'}`}>
+                {done ? <Check size={16} /> : rejected ? <AlertTriangle size={16} /> : <Icon size={16} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block text-xs font-bold ${done ? 'text-ds-ink2' : 'text-ds-ink'}`}>
+                  {copy.title}
+                  {step.optional && <span className="ml-1 font-semibold text-ds-ink2">· {tx(lang, 'optional', 'opsional')}</span>}
+                </span>
+                <span className="block text-[11px] leading-snug text-ds-ink2">
+                  {rejected
+                    ? (step.note
+                      ? tx(lang, `Please re-upload: ${step.note}`, `Mohon unggah ulang: ${step.note}`)
+                      : tx(lang, 'Please re-upload a clearer photo.', 'Mohon unggah ulang foto yang lebih jelas.'))
+                    : done ? tx(lang, 'Done', 'Selesai') : copy.hint}
+                </span>
+              </span>
+              <span className="sr-only">
+                {done ? tx(lang, 'completed', 'selesai') : rejected ? tx(lang, 'needs attention', 'perlu diperbaiki')
+                  : waiting ? tx(lang, 'waiting', 'menunggu') : tx(lang, 'not done yet', 'belum')}
+              </span>
+              {actionable && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ds-ink2" />}
+            </>
+          );
+          return (
+            <li key={step.id}>
+              {actionable ? (
+                <button type="button" onClick={() => onOpenStep?.(step.id)}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-ds-card/70 px-3 py-2 text-left hover:bg-ds-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-amber">
+                  {body}
+                </button>
+              ) : (
+                <div className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {next && nextCopy && onOpenStep && next !== 'agreement' && (
+        <button type="button" onClick={() => onOpenStep(next)}
+          className="mt-3 min-h-11 w-full rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 px-4 py-2.5 text-xs font-black">
+          {tx(lang, `Next: ${nextCopy.title}`, `Lanjut: ${nextCopy.title}`)}
+        </button>
+      )}
+    </section>
+  );
+};

@@ -5,6 +5,7 @@
 // toggles, B2B profile helpers) live here.
 
 import { supabase, callGateway } from './db';
+import { pickTrustProfile, type AccountTrustProfile } from './agentOnboardingChecklist';
 import type { SpUser } from './dbTypes';
 
 // ─── Agent Profile ────────────────────────────────────────────────────────────
@@ -99,7 +100,14 @@ export interface AccountTrust {
   tier: AccountTrustTier;
   /** Alasan dari server, dalam Bahasa Indonesia. */
   reasons: string[];
+  /**
+   * v2.38.0 — potongan profil untuk daftar langkah mitra baru. Hanya field
+   * yang dibutuhkan layar itu; tidak ada rahasia (hash PIN sudah dibuang server).
+   */
+  profile?: AccountTrustProfile;
 }
+
+export type { AccountTrustProfile } from './agentOnboardingChecklist';
 
 /**
  * Tier kepercayaan caller. `null` berarti belum bisa dipastikan (jaringan,
@@ -112,7 +120,11 @@ export async function getMyAccountTrust(): Promise<AccountTrust | null> {
   if (error || !data) return null;
   const tier = (data as any).trust_tier;
   if (tier !== 0 && tier !== 1 && tier !== 2) return null;
-  return { tier, reasons: Array.isArray((data as any).trust_reasons) ? (data as any).trust_reasons : [] };
+  return {
+    tier,
+    reasons: Array.isArray((data as any).trust_reasons) ? (data as any).trust_reasons : [],
+    profile: pickTrustProfile(data),
+  };
 }
 
 export async function getUserByEmail(_email: string): Promise<SpUser | null> {
