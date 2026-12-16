@@ -2,13 +2,14 @@
 //
 // Empat tahap yang sama dengan yang dilihat admin, agen, dan nasabah:
 //   Menunggu keputusan → Disetujui (perlu e-polis) → Terbit.
-// Semua data di sini adalah data underwriting. Tidak ada nama, kode, atau
-// kontak agen — penanggung tidak perlu dan tidak boleh tahu siapa pengaju.
+// Semua data di sini adalah data underwriting. Dari sisi pengaju, penanggung
+// hanya melihat kode agen (atau "Langsung"); tidak ada nama atau kontak agen.
 import React, { useMemo } from 'react';
 import { Clock, FileUp, ShieldCheck, ChevronRight, AlertTriangle, MessageCircleQuestion } from 'lucide-react';
 import type { InsurerOrder } from '../../services/insurerService';
 import { summarizeWorkflow, ageLabel, type SlaLevel } from '../../services/insurerWorkflow';
 import { maskAmount } from '../../services/opsInsurerSecurity';
+import AgentCodeChip from './AgentCodeChip';
 
 interface Props {
   orders: InsurerOrder[];
@@ -67,7 +68,10 @@ const InsurerWorkflowBoard: React.FC<Props> = ({ orders, hideAmounts, onNavigate
           >
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink truncate">{order.client_name}</p>
-              <p className="text-2xs font-mono text-ds-ink3 truncate">{order.order_number} · {order.product_name}</p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="text-2xs font-mono text-ds-ink3 truncate">{order.order_number} · {order.product_name}</p>
+                <AgentCodeChip order={order} className="shrink-0" />
+              </div>
               <p className="text-2xs font-semibold text-ds-ink2 mt-0.5 tabular-nums">{maskAmount(fmtIdr(order.total_premium), hideAmounts)}</p>
             </div>
             <span className={`shrink-0 inline-flex items-center gap-1 text-2xs font-black px-2.5 py-1 rounded-full ${SLA_STYLE[level]}`} title={ageHint}>

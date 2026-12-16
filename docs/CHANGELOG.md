@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.36.0 - 2026-12-16
+## v2.38.0 - 2026-12-16
 
 ### Beli asuransi mobil dari awal sampai e-polis, Hitung cepat, foto 5 sisi, persetujuan SPPA
 
@@ -22,6 +22,27 @@
 - **Foto besar**: foto kamera ponsel (3–6 MB) kini diperkecil di perangkat (sisi terpanjang 1024 px, WebP) sebelum diunggah, tidak lagi ditolak batas 2 MB.
 - **Keamanan**: SVG tidak lagi diterima untuk logo (bucket publik, SVG bisa membawa skrip). `logo_url` wajib berada di penyimpanan Supabase SurePath sendiri, bukan sembarang domain dengan path `/insurer-logos/`. Migrasi `20261219_insurer_logos_mime.sql` membatasi jenis file bucket (belum diterapkan).
 - **Harga kendaraan admin**: klien tidak lagi membaca `sp_vehicle_overrides` sebelum login (selalu 401) dan memuat ulang begitu mitra login, sehingga harga dari CMS langsung dipakai tanpa menunggu aplikasi difokuskan ulang.
+
+## v2.37.0 - 2026-12-16
+
+### Kode agen di beranda Insurer, data nasabah di Travel, PA dan MPAR
+
+- **Chip kode agen**: daftar order terbaru di beranda Insurer dan antrean kerja menampilkan kode agen (misalnya SP-20810), atau "Langsung" untuk order yang dibeli nasabah sendiri. Tidak ada nama atau kontak agen.
+- **Cari dan ekspor kode agen**: pencarian di beranda Insurer kini juga mencocokkan kode agen, dan ekspor Excel/CSV punya kolom Kode Agen.
+- **Data nasabah diisi Mitra**: saat Mitra menjual Travel, PA atau MPAR, form data nasabah mulai kosong (dulu terisi data Mitra sendiri). Nama dan nomor HP nasabah wajib diisi sebelum lanjut; email dan NIK boleh kosong. Kontak Mitra tidak lagi dipakai sebagai cadangan data nasabah di order.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.36.0 - 2026-12-16
+
+### Apps Mitra: Lapor Klaim dirombak, status "Segera hadir" untuk produk non-kendaraan
+
+- **Lapor Klaim jadi 4 langkah** (Polis, Kejadian, Foto, Kirim) dengan penanda langkah. Daftar polis kini dari polis yang benar-benar terbit (`sp_policy_orders` status ISSUED, lewat gateway). Dulu daftar ini membaca tabel lama `sp_policies`, jadi polis nasabah yang asli tidak pernah muncul. Bisa dicari lewat nama, nomor polis atau pelat.
+- **Kejadian**: jenis kejadian sesuai produk (mobil/motor, perjalanan, kecelakaan diri, gadget), tanggal wajib di dalam masa polis dan tidak di masa depan, jam opsional (masuk ke baris pertama kronologi), lokasi, kronologi minimal 30 karakter dengan penghitung, perkiraan kerugian dalam format Rupiah.
+- **Foto bukti kendaraan**: 5 slot terpandu (kerusakan dekat, kerusakan jauh, pelat, lokasi, tambahan), diambil dari kamera. Foto wajib diperiksa forensik AI sebelum klaim dikirim; hasil menampilkan status, skor keaslian /100, tingkat kerusakan, perkiraan biaya dan tanda yang ditemukan, dengan catatan bahwa hasil AI bisa keliru. Menghapus foto membatalkan hasil pemeriksaan.
+- **Daftar dan detail klaim**: ringkasan Diproses, Disetujui, Dibayar; filter Dibayar ditambahkan; teks waktu berbahasa Indonesia; detail menampilkan linimasa, langkah berikutnya, foto, hasil AI dan catatan tim klaim. Warna biru dan teks kecil dihapus sesuai standar Apps Mitra. Status muat, kosong dan gagal punya tombol coba lagi.
+- **Status "Segera hadir"**: admin bisa menandai Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa sebagai "Segera hadir" di Admin › Konsol Operasi › Siaran & Kendali Platform › Status Produk non-kendaraan, dengan catatan singkat opsional. Produk yang ditandai menampilkan label "Segera hadir" di Apps Mitra dan tidak bisa dibeli dari Apps Mitra maupun aplikasi nasabah. Mobil dan motor tidak diatur di sini. Bawaan: semua tetap dijual sampai admin mengubahnya. Disimpan di `sp_website_config` (tanpa migrasi).
+- **Migrasi belum diterapkan**: `20261219_claims_policy_fk_orders.sql` memindahkan foreign key `sp_claims.policy_id` dari `sp_policies` ke `sp_policy_orders`. Tanpa migrasi ini klaim yang ditautkan ke polis asli ditolak database. Diterapkan ke produksi hanya setelah persetujuan Roland.
+- Tidak ada perubahan harga, komisi atau pembayaran.
 
 ## v2.35.0 - 2026-12-16
 
