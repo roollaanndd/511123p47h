@@ -9,6 +9,10 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
+// Asuransi hanya melihat kode agen, tidak pernah data agen lain (v2.35.0).
+import {
+  INSURER_ORDER_SELECT, sanitizeDocumentMetaForInsurer, toInsurerOrders,
+} from '../../_shared/insurerView.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -38,13 +42,6 @@ async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
     .maybeSingle();
 }
 
-// Kolom yang mengidentifikasi agen/pengaju atau memuat komisi. Insurer hanya
-// boleh melihat data underwriting — tidak boleh tahu siapa agen yang mengajukan.
-const INSURER_HIDDEN_ORDER_FIELDS = [
-  'agent_id', 'agent_name', 'agent_code', 'agent_phone', 'agent_email',
-  'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
-  'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
-];
 // v2.22.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
 // (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
 // operator dan asuransi tidak menerimanya. max_discount_rate tetap dikirim:
@@ -67,13 +64,6 @@ function stripProductTerms<T extends Record<string, unknown>>(row: T): T {
   return out as T;
 }
 const PRODUCT_CODE_RE = /^[A-Z0-9_-]{1,40}$/;
-
-function stripAgentFields<T extends Record<string, unknown> | null | undefined>(order: T): T {
-  if (!order) return order;
-  const out: Record<string, unknown> = { ...order };
-  for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
-  return out as T;
-}
 
 export async function handleInsurersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -649,8 +639,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         db.from('sp_review_tokens').update({ accessed_count: (rt.accessed_count ?? 0) + 1, last_accessed_at: new Date().toISOString() })
           .eq('id', rt.id).then(() => {}, () => {});
         // Load order
+        // Kolom eksplisit (bukan '*'): komisi, diskon, premi neto, analisis AI
+        // internal dan id akun tidak pernah dibaca untuk asuransi.
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('*')
+          .select(INSURER_ORDER_SELECT)
           .eq('id', rt.order_id)
           .maybeSingle();
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
@@ -667,8 +659,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // ── Log activity (review page opened) ───────────────────────────────
         logActivity(order.insurer_id ?? null, rt.order_id, 'REVIEW_OPENED', { token_id: rt.id, accessed_count: (rt.accessed_count ?? 0) + 1 });
         // Insurer never sees who submitted the order (agent / client account
-        // ids, agent commission, referral). They get the underwriting data only.
-        return json({ data: { token: rt, order: stripAgentFields(order), insurer } });
+        // ids, agent commission, referral). They get the underwriting data and
+        // the agent code only.
+        const [insurerOrder] = await toInsurerOrders(db, [order as Record<string, unknown>]);
+        return json({ data: { token: rt, order: insurerOrder, insurer } });
       }
 
     case 'submit_insurer_decision': {
@@ -836,7 +830,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // Load orders + live B2B pending counts for this insurer in parallel
         const [ordRes, b2bBatchesRes, b2bSubsRes] = await Promise.all([
           db.from('sp_policy_orders')
-            .select('id, order_number, client_name, client_phone, client_email, product_name, product_code, coverage_type, sum_insured, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, created_at, reviewed_at, issued_at')
+            // Tanpa net_premium/discount_amount (membuka komisi agen). agent_id
+            // hanya untuk mencari kode agen, lalu dibuang toInsurerOrders().
+            .select('id, order_number, agent_id, client_name, client_phone, client_email, product_name, product_code, coverage_type, sum_insured, total_premium, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
@@ -849,8 +845,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             .eq('insurer_id', insurer.id)
             .in('status', ['ASSIGNED', 'REQUEST_INFO']),
         ]);
-        const { data: orders, error: ordErr } = ordRes;
+        const { data: rawOrders, error: ordErr } = ordRes;
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
+        const orders = await toInsurerOrders(db, (rawOrders ?? []) as Record<string, unknown>[]);
         // KPI counts
         const kpi = {
           total: orders?.length ?? 0,
@@ -1281,7 +1278,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (orderIds.length === 0) return json({ data: { payments: [], orders: [] } });
         // Fetch payments for these orders
         const { data: payments, error: payErr } = await db.from('sp_payments')
-          .select('id, order_id, amount, currency, status, payment_method, payment_channel, paid_amount, paid_at, payer_email, created_at, updated_at')
+          // payer_email tidak ikut: bisa email agen yang membayar untuk nasabah.
+          .select('id, order_id, amount, currency, status, payment_method, payment_channel, paid_amount, paid_at, created_at, updated_at')
           .in('order_id', orderIds)
           .order('created_at', { ascending: false })
           .limit(200);
@@ -1336,7 +1334,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             const { data: sd } = await db.storage.from(d.bucket).createSignedUrl(d.path, 300);
             signedUrl = sd?.signedUrl ?? null;
           }
-          return { ...d, signed_url: signedUrl };
+          // Metadata mentah (nama berkas asli, EXIF perangkat, GPS) tidak ikut.
+          return { ...d, meta: sanitizeDocumentMetaForInsurer(d.meta), signed_url: signedUrl };
         }));
 
         // v2.28.2: e-polis tersimpan sebagai URL objek di bucket privat, jadi
@@ -1522,7 +1521,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // ── Log activity ────────────────────────────────────────────────────
         dispatchOrderOutcomeEmails({ orderId, outcome: 'ISSUED', policyNumber });
         logActivity(authToken.insurer_id, orderId, 'POLICY_UPLOADED', { policy_number: policyNumber, document_url: policyDocumentUrl });
-        return json({ data: { success: true, order: stripAgentFields(updated) } });
+        const [insurerOrder] = updated ? await toInsurerOrders(db, [updated as Record<string, unknown>]) : [null];
+        return json({ data: { success: true, order: insurerOrder } });
       }
 
     // Insurer self-service signed upload URL for logo in `insurer-logos` bucket

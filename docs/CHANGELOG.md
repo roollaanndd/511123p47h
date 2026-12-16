@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.35.0 - 2026-12-16
+
+### Insurer hanya melihat kode agen
+
+- **Kode agen saja**: order yang dikirim ke portal Insurer, link review, API mitra dan adaptor REST kini membawa `agent_code` dan sumber order (MITRA atau LANGSUNG). ID agen, nama, telepon, email, komisi, koin, diskon dan premi bersih tidak lagi ikut terkirim.
+- **Kolom eksplisit**: link review Insurer tidak lagi membaca semua kolom order. Satu filter bersama (`_shared/insurerView.ts`) dipakai dasbor, review, unggah polis, API mitra dan adaptor REST.
+- **Data mentah disaring**: detail kendaraan hanya berisi identitas kendaraan, data underwriting dan ringkasan verifikasi foto (tanpa jejak foto mentah). Metadata dokumen hanya menyisakan slot; GPS dan EXIF tidak dikirim. Email pembayar dihapus dari daftar pembayaran Insurer.
+- **Kontak agen tidak tercatat sebagai nasabah**: saat Mitra membuat order untuk orang lain, telepon, email atau KTP yang sama dengan milik Mitra dikosongkan dari data nasabah, supaya tidak terkirim ke Insurer sebagai kontak nasabah.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.34.0 - 2026-12-16
 
 ### DNA "Jalur Perlindungan" (tahap 3): ikon berlisensi dan portal Insurer, B2B, Admin

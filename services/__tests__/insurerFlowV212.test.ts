@@ -67,14 +67,20 @@ describe('alur kerja insurer', () => {
 describe('insurer tidak menerima data agen', () => {
   const src = read('supabase/functions/data-gateway/actions/insurers.ts');
   it('halaman review dan hasil unggah e-polis disaring', () => {
-    expect(src).toContain('order: stripAgentFields(order)');
-    expect(src).toContain('order: stripAgentFields(updated)');
-    for (const f of ['agent_id', 'agent_name', 'commission_amount', 'client_id']) expect(src).toContain(`'${f}'`);
+    // v2.35.0: penyaring pindah ke _shared/insurerView.ts (dipakai juga
+    // partner API dan REST adapter) dan kini menambahkan kode agen saja.
+    expect(src).toContain('await toInsurerOrders(db, [order as Record<string, unknown>])');
+    expect(src).toContain('await toInsurerOrders(db, [updated as Record<string, unknown>])');
+    const view = read('supabase/functions/_shared/insurerView.ts');
+    for (const f of ['agent_id', 'agent_name', 'commission_amount', 'client_id']) expect(view).toContain(`'${f}'`);
   });
-  it('dashboard insurer tidak memilih kolom agen', () => {
+  it('dashboard insurer tidak mengirim kolom agen', () => {
     const i = src.indexOf("case 'get_insurer_dashboard'");
-    const slice = src.slice(i, i + 3500);
-    expect(slice).not.toMatch(/agent_id|commission/);
+    const slice = src.slice(i, src.indexOf("case 'insurer_logout'"));
+    // agent_id hanya dibaca untuk mencari kode agen, lalu dibuang sebelum dikirim.
+    expect(slice).not.toMatch(/commission|agent_name|agent_phone|agent_email/);
+    expect(slice).toContain('toInsurerOrders(db, (rawOrders');
+    expect(slice).toContain('orders: orders ??');
   });
   it('UI dan prompt AI insurer tidak memuat agen', () => {
     for (const f of ['components/insurer/InsurerOrders.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerWorkflowBoard.tsx', 'components/shared/InsurerAIPanel.tsx']) {
