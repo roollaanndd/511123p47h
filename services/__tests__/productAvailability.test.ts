@@ -9,8 +9,12 @@ vi.mock('../website', () => ({
 
 import {
   comingSoonNote, defaultProductAvailability, isGatedProduct, isProductComingSoon,
-  parseProductAvailabilityRow, MAX_COMING_SOON_NOTE,
+  parseProductAvailabilityRow, saveProductAvailability, sellBlocker, criteriaProgress,
+  GATED_PRODUCTS, PLANNED_PRODUCTS, READINESS_CRITERIA, MAX_COMING_SOON_NOTE,
 } from '../productAvailability';
+import { upsertWebsiteSection } from '../website';
+
+const ALL_MET = Object.fromEntries(READINESS_CRITERIA.map(c => [c.id, true]));
 
 // v2.36.0 — admin bisa menandai produk non-kendaraan "Segera hadir".
 
@@ -21,10 +25,48 @@ describe('product availability', () => {
       expect(isProductComingSoon(cfg, code)).toBe(true);
       expect(comingSoonNote(cfg, code)).toBe('Mitra asuransi sedang disiapkan');
     }
-    // Pengaturan admin yang tersimpan "live" tetap membuka produk.
-    const opened = parseProductAvailabilityRow({ extra_json: { products: { PA: { status: 'live', note: '' } } } });
+    // "live" yang tersimpan membuka produk hanya bila semua kriteria terpenuhi (v2.39.0).
+    const opened = parseProductAvailabilityRow({ extra_json: { products: { PA: { status: 'live', note: '', criteria: ALL_MET } } } });
     expect(isProductComingSoon(opened, 'PA')).toBe(false);
     expect(isProductComingSoon(opened, 'TRAVEL')).toBe(true);
+    const bare = parseProductAvailabilityRow({ extra_json: { products: { PA: { status: 'live', note: '' } } } });
+    expect(isProductComingSoon(bare, 'PA')).toBe(true);
+  });
+
+  it('v2.39.0: produk baru Segera hadir dan tidak bisa dijual tanpa alur beli', () => {
+    const planned = ['HOME', 'SHOP', 'PROPERTY', 'CARGO', 'PET', 'HEALTH', 'CYBER'];
+    expect(PLANNED_PRODUCTS.map(p => p.code)).toEqual(planned);
+    expect(GATED_PRODUCTS).toHaveLength(11);
+    for (const code of planned) {
+      expect(isGatedProduct(code)).toBe(true);
+      expect(isProductComingSoon(defaultProductAvailability(), code)).toBe(true);
+      expect(isProductComingSoon(null, code)).toBe(true);
+      expect(sellBlocker(code as any, ALL_MET as any)).toBe('Alur beli produk ini belum dibuat');
+      // Bahkan baris yang diubah tangan tidak bisa membukanya.
+      const forced = parseProductAvailabilityRow({ extra_json: { products: { [code]: { status: 'live', criteria: ALL_MET } } } });
+      expect(isProductComingSoon(forced, code)).toBe(true);
+    }
+  });
+
+  it('kriteria siap jual dihitung dan dijaga saat menyimpan', async () => {
+    expect(READINESS_CRITERIA.map(c => c.id)).toEqual(['partner', 'regulator', 'pricing', 'documents', 'claims', 'flow_tested']);
+    expect(criteriaProgress({ ...(ALL_MET as any), claims: false })).toEqual({ done: 5, total: 6 });
+    expect(sellBlocker('TRAVEL', { ...(ALL_MET as any), claims: false })).toBe('Baru 5 dari 6 kriteria terpenuhi');
+    expect(sellBlocker('TRAVEL', ALL_MET as any)).toBeNull();
+
+    const mocked = vi.mocked(upsertWebsiteSection);
+    mocked.mockImplementationOnce(async (row: any) => ({ ...row, updated_at: '2026-12-16T00:00:00Z' }));
+    const cfg = defaultProductAvailability();
+    cfg.products.TRAVEL = { status: 'live', note: '', criteria: { ...(ALL_MET as any), pricing: false } };
+    cfg.products.PA = { status: 'live', note: '', criteria: ALL_MET as any };
+    cfg.products.HOME = { status: 'live', note: '', criteria: ALL_MET as any };
+    const res = await saveProductAvailability(cfg);
+    const sent = (mocked.mock.calls.at(-1)![0] as any).extra_json.products;
+    expect(sent.TRAVEL.status).toBe('coming_soon');
+    expect(sent.PA.status).toBe('live');
+    expect(sent.HOME.status).toBe('coming_soon');
+    expect(sent.HOME.criteria.partner).toBe(true);
+    expect(res.ok).toBe(true);
   });
 
   it('membaca baris sp_website_config dan mengabaikan nilai asing', () => {
@@ -64,5 +106,9 @@ describe('product availability', () => {
     expect(life).not.toContain('calcAnnualPremium');
     expect(life).not.toContain('getBaseRate');
     expect(read('components/admin/OpsConsoleView.tsx')).toContain('<ProductAvailabilityControl />');
+    // Produk tanpa alur beli tampil di Apps Mitra dan aplikasi nasabah.
+    expect(read('components/agent/AgentQuoteBuilder.tsx')).toContain('<UpcomingProductsList');
+    expect(read('components/customer/CustomerPortal.tsx')).toContain('<UpcomingProductsList');
+    expect(read('components/admin/ProductAvailabilityControl.tsx')).toContain('READINESS_CRITERIA');
   });
 });

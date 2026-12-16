@@ -34,6 +34,8 @@ import { parkRenewalPrefill } from '../../services/renewalHandoff';
 import ClaimTimeline from '../shared/ClaimTimeline';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
+import { ComingSoonPill, UpcomingProductsList, useProductAvailability } from '../shared/ProductComingSoon';
+import { isProductComingSoon } from '../../services/productAvailability';
 import { CLAIM_OPEN_EVENT } from '../../services/claimHandoff';
 import OrderDetailSheet from './OrderDetailSheet';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
@@ -70,6 +72,17 @@ const TABS: { id: string; labelEn: string; labelId: string; Icon: PortalTab['Ico
 
 const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  // Admin marks non-vehicle products "Segera hadir" (Ops Console). While Travel
+  // is not sold, the home screen stops promoting it.
+  const { config: productAvailability } = useProductAvailability();
+  const travelSoon = isProductComingSoon(productAvailability, 'TRAVEL');
+  const PRODUCT_CODE_BY_ID: Record<string, string> = { travel: 'TRAVEL', pa: 'PA', mpar: 'MPAR' };
+  const buySub = (() => {
+    const parts = [t('Car', 'Mobil')];
+    if (!travelSoon) parts.push('Travel');
+    if (!isProductComingSoon(productAvailability, 'MPAR')) parts.push('Gadget');
+    return parts.length === 1 ? t('Car and more soon', 'Mobil, produk lain segera hadir') : parts.join(', ');
+  })();
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('CUSTOMER'));
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -407,7 +420,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     {
                       id: 'buy',
                       label: t('Buy Protection', 'Beli Proteksi'),
-                      sub: t('Car, Travel, PA & Gadget', 'Mobil, Travel & Gadget'),
+                      sub: buySub,
                       iconId: 'product' as const,
                       tint: 'bg-emerald-50 dark:bg-emerald-500/15',
                       onClick: () => navigate('products'),
@@ -469,7 +482,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                       'Apply for motor, travel, or property protection online and track claims from one place.',
                       'Ajukan proteksi kendaraan, perjalanan, atau barang secara online dan pantau klaim dari satu tempat.'
                     )}
-                suggestion={latestPolicy ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
+                suggestion={latestPolicy && !travelSoon ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
                 cta={{ label: t('Chat with Pathy', 'Chat dengan Pathy'), onClick: openPathy }}
               />
 
@@ -479,7 +492,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 customerName={currentUser?.name?.split(' ')[0]}
               />
 
-              {/* Featured for you */}
+              {/* Featured for you (hidden while Travel is "Segera hadir") */}
+              {!travelSoon && (
               <div>
                 <SectionLabel>{t('Featured for You', 'Pilihan Untukmu')}</SectionLabel>
                 <FeaturedCard
@@ -490,6 +504,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   illustration={<Plane size={120} className="text-white/15 rotate-12" strokeWidth={1.2} />}
                 />
               </div>
+              )}
 
               {/* Recent Activity */}
               {(customerPolicies.length > 0 || customerClaims.length > 0) && (
@@ -544,7 +559,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 </h2>
               </div>
 
-              {/* AI recommendation strip */}
+              {/* AI recommendation strip (only while Travel is sold) */}
+              {!travelSoon && (
               <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-ds-green-tint">
                 <ModuleIcon id="pathy" size={28} className="flex-shrink-0" />
                 <p className="text-xs font-semibold text-ds-green flex-1">{t('Pathy recommends: add Travel protection — fits your profile', 'Pathy rekomendasikan: tambah proteksi Travel — sesuai profilmu')}</p>
@@ -552,6 +568,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <ArrowRight size={14} className="text-ds-green" />
                 </button>
               </div>
+              )}
 
               {/* Product cards */}
               <div className="grid grid-cols-1 gap-3.5">
@@ -575,7 +592,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     <div className="flex-1 min-w-0 relative z-10">
                       <div className="flex items-center gap-2 mb-1">
                         <h4 className="font-bold text-[0.95rem] text-ds-ink tracking-tight">{p.title}</h4>
-                        {p.tech && <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-ds-green-tint text-ds-green">{p.tech}</span>}
+                        {PRODUCT_CODE_BY_ID[p.id] && isProductComingSoon(productAvailability, PRODUCT_CODE_BY_ID[p.id])
+                          ? <ComingSoonPill />
+                          : p.tech && <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-ds-green-tint text-ds-green">{p.tech}</span>}
                       </div>
                       <p className="text-xs text-ds-ink2 leading-relaxed line-clamp-2">{p.desc}</p>
                     </div>
@@ -587,6 +606,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   </div>
                 ))}
               </div>
+
+              {/* Products announced, no buy flow yet */}
+              <UpcomingProductsList config={productAvailability} exclude={['HEALTH']} title={t('Coming soon', 'Segera hadir')} />
             </div>
           </PageTransition>
         );
