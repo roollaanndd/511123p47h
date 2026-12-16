@@ -1,12 +1,21 @@
 # SurePath - Changelog
 
-## v2.36.1 - 2026-12-16
+## v2.37.1 - 2026-12-16
 
 ### Produk non-kendaraan "Segera hadir" secara bawaan, Asuransi Jiwa tanpa data karangan
 
 - **Bawaan "Segera hadir"**: Asuransi Perjalanan, Kecelakaan Diri, Gadget/MPAR dan Jiwa kini tampil "Segera hadir" (catatan: Mitra asuransi sedang disiapkan) sampai admin membukanya di Status Produk non-kendaraan. Jika pengaturan gagal dimuat, produk tetap "Segera hadir". Mobil dan motor tidak berubah.
 - **Asuransi Jiwa jujur**: nama Prudential dihapus dan premi perkiraan buatan sendiri (tarif, pengali produk, biaya rider) tidak lagi dihitung atau ditampilkan. Wizard menjelaskan bahwa premi ditetapkan mitra asuransi setelah underwriting; pengajuan baru menyimpan `indicative_premium` kosong. Admin menampilkan "set by insurer after underwriting" untuk pengajuan tanpa premi.
 - Tanpa migrasi. Tidak ada perubahan harga, komisi atau pembayaran.
+
+## v2.37.0 - 2026-12-16
+
+### Kode agen di beranda Insurer, data nasabah di Travel, PA dan MPAR
+
+- **Chip kode agen**: daftar order terbaru di beranda Insurer dan antrean kerja menampilkan kode agen (misalnya SP-20810), atau "Langsung" untuk order yang dibeli nasabah sendiri. Tidak ada nama atau kontak agen.
+- **Cari dan ekspor kode agen**: pencarian di beranda Insurer kini juga mencocokkan kode agen, dan ekspor Excel/CSV punya kolom Kode Agen.
+- **Data nasabah diisi Mitra**: saat Mitra menjual Travel, PA atau MPAR, form data nasabah mulai kosong (dulu terisi data Mitra sendiri). Nama dan nomor HP nasabah wajib diisi sebelum lanjut; email dan NIK boleh kosong. Kontak Mitra tidak lagi dipakai sebagai cadangan data nasabah di order.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.36.0 - 2026-12-16
 

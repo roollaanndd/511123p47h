@@ -23,7 +23,7 @@ function calcAge(dob: string): number {
   return age;
 }
 
-// No premium is computed here (v2.36.1). Life cover is not yet backed by a
+// No premium is computed here (v2.37.1). Life cover is not yet backed by a
 // signed insurer, so the wizard shows no premium figure; the partner insurer
 // prices the application after underwriting.
 

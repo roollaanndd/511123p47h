@@ -41,7 +41,7 @@ export interface ProductAvailabilityConfig {
 export const DEFAULT_COMING_SOON_NOTE = 'Mitra asuransi sedang disiapkan';
 
 /**
- * Default when the admin has not saved a setting (v2.36.1): all four products
+ * Default when the admin has not saved a setting (v2.37.1): all four products
  * are "Segera hadir". Their quotes, insurer names and order flow are not yet
  * backed by a signed insurer, so they stay closed until an admin opens one in
  * Ops Console. A product the admin sets to "Dijual" is stored explicitly.
