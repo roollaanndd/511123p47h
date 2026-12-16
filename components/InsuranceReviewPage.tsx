@@ -36,6 +36,7 @@ function exportCSV(order: SpPolicyOrder) {
     ['', ''],
     ['=== DATA POLIS ===', ''],
     ['No. Order', order.order_number ?? ''],
+    ['Kode Agen', (order as { agent_code?: string | null }).agent_code ?? ''],
     ['Produk', order.product_name ?? ''],
     ['Jenis Pertanggungan', order.coverage_type ?? ''],
     ['Harga Pertanggungan', order.sum_insured ? `Rp ${order.sum_insured.toLocaleString('id-ID')}` : ''],
@@ -217,6 +218,7 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
             </div>
             <h1 className="text-2xl font-black tracking-tight">{order.order_number ?? '—'}</h1>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{order.product_name}</p>
+            <p className="text-[10px] font-bold text-slate-400 mt-1">Kode agen: <span className="font-mono">{(order as { agent_code?: string | null }).agent_code || '-'}</span></p>
           </div>
           <div className="flex-shrink-0 flex flex-col items-end gap-2">
             <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest bg-amber-500/10 text-amber-400 px-3 py-1.5 rounded-full">

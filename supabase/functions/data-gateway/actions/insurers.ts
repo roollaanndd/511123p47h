@@ -10,6 +10,7 @@ import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
+import { withAgentCodeOnly } from '../../_shared/insurerPrivacy.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // FIX v2.7.56 (audit): token disimpan sebagai hash SHA-256, bukan plaintext.
@@ -39,13 +40,6 @@ async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
     .maybeSingle();
 }
 
-// Kolom yang mengidentifikasi agen/pengaju atau memuat komisi. Insurer hanya
-// boleh melihat data underwriting — tidak boleh tahu siapa agen yang mengajukan.
-const INSURER_HIDDEN_ORDER_FIELDS = [
-  'agent_id', 'agent_name', 'agent_code', 'agent_phone', 'agent_email',
-  'client_id', 'created_by', 'submitted_by', 'referral_code', 'referrer_id',
-  'commission_rate', 'commission_amount', 'coin_reward', 'reviewer_id',
-];
 // v2.22.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
 // (penghasilannya sendiri), admin inti dan finance. Nasabah, B2B, mitra,
 // operator dan asuransi tidak menerimanya. max_discount_rate tetap dikirim:
@@ -68,13 +62,6 @@ function stripProductTerms<T extends Record<string, unknown>>(row: T): T {
   return out as T;
 }
 const PRODUCT_CODE_RE = /^[A-Z0-9_-]{1,40}$/;
-
-function stripAgentFields<T extends Record<string, unknown> | null | undefined>(order: T): T {
-  if (!order) return order;
-  const out: Record<string, unknown> = { ...order };
-  for (const k of INSURER_HIDDEN_ORDER_FIELDS) delete out[k];
-  return out as T;
-}
 
 export async function handleInsurersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -669,7 +656,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         logActivity(order.insurer_id ?? null, rt.order_id, 'REVIEW_OPENED', { token_id: rt.id, accessed_count: (rt.accessed_count ?? 0) + 1 });
         // Insurer never sees who submitted the order (agent / client account
         // ids, agent commission, referral). They get the underwriting data only.
-        return json({ data: { token: rt, order: stripAgentFields(order), insurer } });
+        const [orderForInsurer] = await withAgentCodeOnly(db, [order as Record<string, unknown>]);
+        return json({ data: { token: rt, order: orderForInsurer, insurer } });
       }
 
     case 'submit_insurer_decision': {
@@ -839,7 +827,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           db.from('sp_policy_orders')
             // v2.35.0 — kolom SPPA lengkap (KTP, rincian premi, pengiriman) supaya
             // admin asuransi bisa mencetak SPPA dan mengekspor data lengkap.
-            .select('id, order_number, client_name, client_phone, client_email, client_ktp, product_name, product_code, vehicle_type, coverage_type, sum_insured, zone, vehicle_category, ojk_rate, base_premium, addon_premium, admin_fee, stamp_duty, application_fee, delivery_method, delivery_region, delivery_fee, discount_rate, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, paid_at, created_at, reviewed_at, issued_at')
+            .select('id, agent_id, order_number, client_name, client_phone, client_email, client_ktp, product_name, product_code, vehicle_type, coverage_type, sum_insured, zone, vehicle_category, ojk_rate, base_premium, addon_premium, admin_fee, stamp_duty, application_fee, delivery_method, delivery_region, delivery_fee, discount_rate, total_premium, net_premium, discount_amount, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, paid_at, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
             .order('created_at', { ascending: false })
             .limit(200),
@@ -852,8 +840,10 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             .eq('insurer_id', insurer.id)
             .in('status', ['ASSIGNED', 'REQUEST_INFO']),
         ]);
-        const { data: orders, error: ordErr } = ordRes;
+        const { data: rawOrders, error: ordErr } = ordRes;
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
+        // Hanya kode agen yang sampai ke asuransi; agent_id dibuang di sini.
+        const orders = await withAgentCodeOnly(db, (rawOrders ?? []) as Record<string, unknown>[]);
         // KPI counts
         const kpi = {
           total: orders?.length ?? 0,
@@ -1540,7 +1530,8 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // ── Log activity ────────────────────────────────────────────────────
         dispatchOrderOutcomeEmails({ orderId, outcome: 'ISSUED', policyNumber });
         logActivity(authToken.insurer_id, orderId, 'POLICY_UPLOADED', { policy_number: policyNumber, document_url: policyDocumentUrl });
-        return json({ data: { success: true, order: stripAgentFields(updated) } });
+        const [updatedForInsurer] = updated ? await withAgentCodeOnly(db, [updated as Record<string, unknown>]) : [null];
+        return json({ data: { success: true, order: updatedForInsurer } });
       }
 
     // Insurer self-service signed upload URL for logo in `insurer-logos` bucket

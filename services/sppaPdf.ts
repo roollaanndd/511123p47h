@@ -15,6 +15,8 @@ export interface SppaOrderInput extends StoredOrderForLines {
   order_number?: string | null;
   agent_id?: string | null;
   agent_name?: string | null;
+  /** Kode agen: satu-satunya data agen yang boleh sampai ke asuransi. */
+  agent_code?: string | null;
   client_name?: string | null;
   client_phone?: string | null;
   client_email?: string | null;
@@ -242,7 +244,8 @@ export function buildSppaModel(order: SppaOrderInput): SppaModel {
       fields: [
         { label: 'Nomor order', value: orderNumber },
         { label: 'Tanggal pengajuan', value: formatIdDate(order.created_at, true) },
-        { label: 'Mitra / agen', value: orDash(order.agent_name, order.agent_id) },
+        // v2.35.0 — SPPA dicetak juga oleh admin asuransi: hanya kode agen.
+        { label: 'Kode agen', value: orDash(order.agent_code) },
         { label: 'Pengiriman polis', value: deliveryLabel((order as any).delivery_method) },
         ...(order.policy_number ? [{ label: 'Nomor polis', value: str(order.policy_number) }] : []),
       ],

@@ -123,6 +123,8 @@ export function buildFullOrderColumns(
       value: o => yesNo(readDeclarations(o).items[i].accepted),
     })),
     { header: 'Pernyataan Disetujui', width: 17, value: o => ymdhm(readDeclarations(o).acceptedAt) },
+    // v2.35.0 — kode agen untuk kedua audiens; nama agen hanya untuk admin.
+    { header: 'Kode Agen', width: 14, value: o => o.agent_code ?? '' },
   ];
 
   if (opts.audience === 'admin') {

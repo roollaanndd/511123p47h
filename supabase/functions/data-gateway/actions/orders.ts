@@ -11,6 +11,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink } from '../../_shared/policyLinkServer.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
+import { withAgentCodeOnly } from '../../_shared/insurerPrivacy.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -56,6 +57,11 @@ function isOrderOwnerOrAdmin(
   if (caller.isAdmin) return true;
   return caller.ownerIds.includes(String(order.agent_id))
     || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
+}
+
+/** INSURANCE_ADMIN yang terhubung ke satu asuransi (app_metadata.insurer_id). */
+function isInsurerScopedAdmin(caller: GatewayContext['caller']): boolean {
+  return caller.role === 'INSURANCE_ADMIN' && !caller.isCoreAdmin && Boolean(caller.insurerId);
 }
 
 export async function handleOrdersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -262,8 +268,13 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
         let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(clampLimit(params.limit, 200, 500));
         if (params.status) q = q.eq('status', String(params.status));
+        // v2.35.0 — akun INSURANCE_ADMIN yang terhubung ke satu asuransi hanya
+        // melihat order asuransinya sendiri, dan tanpa data agen (kode saja).
+        const insurerScoped = isInsurerScopedAdmin(caller);
+        if (insurerScoped) q = q.eq('insurer_id', String(caller.insurerId));
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (insurerScoped) return json({ data: await withAgentCodeOnly(db, (data ?? []) as Record<string, unknown>[]) });
         return json({ data });
       }
 
@@ -273,6 +284,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const { data, error } = await db.from('sp_policy_orders').select('*').eq('id', String(params.order_id)).maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Order not found' }, 404);
+        if (isInsurerScopedAdmin(caller)) {
+          if (String(data.insurer_id ?? '') !== String(caller.insurerId)) return json({ error: 'Order not found' }, 404);
+          const [redacted] = await withAgentCodeOnly(db, [data as Record<string, unknown>]);
+          return json({ data: redacted });
+        }
         return json({ data });
       }
 
@@ -674,7 +690,9 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           ai_score:          p.ai_score != null && Number.isFinite(Number(p.ai_score))
                              ? Number(p.ai_score) : null,
           ai_verdict:        p.ai_verdict        ? String(p.ai_verdict).slice(0, 30)       : null,
-          agent_code:        p.agent_code        ? String(p.agent_code).slice(0, 50)      : null,
+          // v2.35.0 — agent_code TIDAK dikirim ke insert: kolom itu tidak ada di
+          // sp_policy_orders, dan PostgREST menolak seluruh insert (PGRST204).
+          // Kode agen dibaca dari sp_users saat dibutuhkan.
           // commission_amount, coin_reward, discount_rate, discount_amount are set below (server-side)
           // policy_number, policy_document_url, reviewed_at, issued_at, client_id — NEVER accepted from client
         };

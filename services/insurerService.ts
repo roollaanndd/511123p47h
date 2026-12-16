@@ -74,6 +74,8 @@ export interface InsurerProfile {
 export interface InsurerOrder {
   id: string;
   order_number: string | null;
+  /** v2.35.0 — satu-satunya data agen yang dikirim ke asuransi. */
+  agent_code?: string | null;
   client_name: string;
   client_phone: string | null;
   client_email?: string | null;

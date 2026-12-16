@@ -341,6 +341,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                 columns: [
                   { header: 'No. Order', width: 18, value: (o: InsurerOrder) => o.order_number ?? o.id.slice(0, 8) },
                   { header: 'No. Polis', width: 18, value: (o: InsurerOrder) => o.policy_number ?? '-' },
+                  { header: 'Kode Agen', width: 14, value: (o: InsurerOrder) => o.agent_code ?? '-' },
                   { header: 'Nasabah', width: 22, value: (o: InsurerOrder) => o.client_name ?? '-' },
                   { header: 'Produk', width: 22, value: (o: InsurerOrder) => o.product_name ?? '-' },
                   { header: 'Jaminan', width: 14, value: (o: InsurerOrder) => o.coverage_type ?? '-' },
@@ -540,6 +541,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           <div>
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Ringkasan SPPA & Detail Polis</p>
                             <p className={`text-sm font-mono font-bold ${SHEET_TEXT} mt-0.5`}>{selectedOrder.order_number}</p>
+                            <p className={`text-2xs ${SHEET_TEXT_MUTED} mt-0.5`}>Kode agen: <span className="font-mono font-semibold">{selectedOrder.agent_code || '-'}</span></p>
                           </div>
                           <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-0.5 text-2xs font-bold text-brand-700 dark:text-emerald-300">
                             {selectedOrder.coverage_type}
