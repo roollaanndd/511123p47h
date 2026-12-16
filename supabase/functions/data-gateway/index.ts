@@ -48,6 +48,7 @@ import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
 import { handleAgentPinAction } from './actions/agentPin.ts';
+import { handleAgentKycAction } from './actions/agentKyc.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
@@ -406,6 +407,7 @@ Deno.serve(async (req) => {
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
+      await handleAgentKycAction(action, ctx) ??
       await handleAccountDeletionAction(action, ctx) ??
       await handleSppaAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??

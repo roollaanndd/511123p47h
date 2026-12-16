@@ -136,8 +136,8 @@ const stepCopy = (lang: Language, id: OnboardingStepId): { title: string; hint: 
       hint: tx(lang, 'So the operator can reach you.', 'Supaya operator bisa menghubungi kamu.'),
     };
     case 'ktp': return {
-      title: tx(lang, 'ID card (KTP) photo', 'Foto KTP'),
-      hint: tx(lang, 'A clear photo, all four corners visible.', 'Foto jelas, keempat sudut terlihat.'),
+      title: tx(lang, 'ID number (NIK)', 'NIK (nomor KTP)'),
+      hint: tx(lang, 'Filled in when you sign the agreement. ID photos are asked later, before your first payout.', 'Diisi saat menyetujui perjanjian. Foto KTP diminta nanti, sebelum pencairan pertama.'),
     };
     case 'photo': return {
       title: tx(lang, 'Profile photo', 'Foto profil'),

@@ -14,6 +14,8 @@ import { HoldToFill, Spinner, useShake } from '../ui';
 import { AgGlass, AgSection, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, type AgTabOption } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { AgArt } from './ui/art';
+import AgentKycSheet from './AgentKycSheet';
+import { getAgentKycStatus, type AgentKycStatus } from '../../services/agentKyc';
 
 const BANKS = [
   { code: 'BCA',     name: 'BCA' },
@@ -126,6 +128,16 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   const [err, setErr] = useState('');
   const [showTnC, setShowTnC] = useState(false);
   const [addingNew, setAddingNew] = useState(savedAccounts.length === 0);
+  // v2.44.0: foto verifikasi wajib sebelum pencairan pertama. `null` berarti
+  // status belum diketahui; server tetap memeriksa, jadi formulir tidak
+  // menunggu status ini untuk bisa dipakai.
+  const [kycComplete, setKycComplete] = useState<boolean | null>(null);
+  const [showKyc, setShowKyc] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getAgentKycStatus().then(s => { if (alive && s) setKycComplete(s.complete); });
+    return () => { alive = false; };
+  }, []);
 
   const amt = parseInt(amount.replace(/\D/g, '')) || 0;
   const fee = 5000;
@@ -166,6 +178,9 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
           onSaveAccount({ bank_code: bankCode, account_number: accNum.trim(), account_holder_name: accName.trim(), label: accLabel.trim() || undefined });
         }
         onSuccess();
+      } else if (res.code === 'KYC_PHOTOS_REQUIRED') {
+        setKycComplete(false);
+        setShowKyc(true);
       } else {
         setErr(res.error ?? 'Terjadi kesalahan');
       }
@@ -190,6 +205,10 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
       setErr(check.error);
       return;
     }
+    if (kycComplete === false) {
+      setShowKyc(true);
+      return;
+    }
     setShowTnC(true);
   };
 
@@ -201,6 +220,12 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         fee={fee}
         onAccept={() => { setShowTnC(false); void doSubmit(); }}
         onCancel={() => setShowTnC(false)}
+      />
+      <AgentKycSheet
+        open={showKyc}
+        reason="withdrawal"
+        onClose={() => setShowKyc(false)}
+        onComplete={() => { setShowKyc(false); setKycComplete(true); setShowTnC(true); }}
       />
       <div className="space-y-4 px-4">
         {/* Registered bank accounts */}
@@ -360,6 +385,8 @@ const AgentWalletView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [coinBalance, setCoinBalance] = useState(0);
+  const [kyc, setKyc] = useState<AgentKycStatus | null>(null);
+  const [showKycSheet, setShowKycSheet] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => {
     try {
       const raw = BANK_STORAGE?.getItem(SAVED_BANKS_KEY);
@@ -411,6 +438,8 @@ const AgentWalletView: React.FC = () => {
       setTxns(t);
       setWithdrawals(wd);
       setCoinBalance(cb);
+      // Status foto tidak boleh menggagalkan Dompet: cukup tidak menampilkan pengingat.
+      getAgentKycStatus().then(setKyc).catch(() => {});
     } catch (err) {
       console.error('Error loading agent wallet:', err);
       setLoadError(true);
@@ -585,6 +614,34 @@ const AgentWalletView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* v2.44.0: pengingat foto verifikasi. Muncul setelah transaksi
+          pertama atau saat sudah ada saldo, karena di situlah foto dibutuhkan. */}
+      {kyc && !kyc.complete && (kyc.first_transaction_done || (wallet?.balance ?? 0) > 0) && (
+        <div className="mx-4 mt-4 ag-rise">
+          <button
+            type="button"
+            onClick={() => setShowKycSheet(true)}
+            className="ag-press flex w-full items-center gap-3 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4 text-left"
+          >
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-ds-amber/20 text-ds-amber">
+              <AgIcon name="camera" size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-ds-ink">Lengkapi foto verifikasi</span>
+              <span className="block text-2xs leading-relaxed text-ds-ink3">
+                {kyc.missing.length} dari 3 foto belum ada. Komisi baru bisa dicairkan setelah lengkap.
+              </span>
+            </span>
+            <AgIcon name="chevron" size={16} />
+          </button>
+        </div>
+      )}
+      <AgentKycSheet
+        open={showKycSheet}
+        reason="reminder"
+        onClose={() => { setShowKycSheet(false); getAgentKycStatus().then(setKyc).catch(() => {}); }}
+      />
 
       {/* Registered accounts summary */}
       {savedAccounts.length > 0 && (
