@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.51.0 - 2026-12-17
+
+### Apps Mitra: layar Komisi di Dompet dirapikan, rekening pencairan terlihat, cek nama pemilik rekening
+
+- **Layar Komisi (dock "Dompet")**: kartu putih lama diganti kartu brankas DNA hijau hutan yang sama dengan Tarik Dana. Statistik "Bulan ini" dan "Koin SurePath" yang dulu kartu terpisah kini jadi ubin di dalam kartu, Simulator Komisi dilipat secara bawaan, dan jarak antar bagian dirapatkan (dari 20px ke 12px), sehingga daftar komisi terlihat tanpa banyak menggulir. Skeleton memakai kartu hutan yang sama.
+- **Rekening pencairan terlihat**: baris "Rekening pencairan" (bank, nomor tersamar, nama pemilik) kini ada di bawah kartu Komisi dan kartu Tarik Dana, dengan tombol Kelola yang membuka tab Rekening. Di formulir Tarik Dana, rekening terakhir dipakai langsung terpilih.
+- **Rekening tidak hilang lagi**: daftar rekening digabung dengan rekening yang pernah dipakai di riwayat penarikan (data server), jadi tetap tampil setelah aplikasi ditutup. Profil dan Dompet kini memakai satu daftar dan kode bank yang sama dengan server (sebelumnya Profil menyimpan "Mandiri"/"CIMB Niaga" di kunci terpisah). Data rekening di HP tetap hanya di sessionStorage.
+- **Cek nama pemilik rekening**: nama pemilik dibandingkan dengan nama akun Mitra (huruf besar, gelar seperti Ir./H./S.E., tanda baca dan urutan kata diabaikan; inisial dihitung mirip). Mitra melihat catatan bila nama berbeda atau hanya mirip, tetapi pencairan tetap bisa diajukan. Antrean pencairan operator menampilkan tanda "Nama cocok", "Nama mirip, cek" atau "Nama beda, cek" di daftar dan di detail, untuk dicocokkan dengan foto buku tabungan.
+- Hanya tampilan dan perilaku klien. Tidak ada perubahan harga, komisi, pembayaran, server, data atau migrasi.
+
 ## v2.50.0 - 2026-12-17
 
 ### Apps Mitra: hijau hutan kembali jadi warna utama, kartu Dompet DNA, skeleton, link rekrutmen dan getar
