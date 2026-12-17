@@ -16,17 +16,35 @@ import AgIcon from './ui/AgIcon';
 import { AgArt } from './ui/art';
 import AgentKycSheet from './AgentKycSheet';
 import { getAgentKycStatus, type AgentKycStatus } from '../../services/agentKyc';
+import {
+  BANK_OPTIONS as BANKS, bankName, loadDeviceAccounts, saveDeviceAccounts, mergeAccounts,
+  accountKey, loadHiddenAccountKeys, hideAccountKey, matchHolderName, WALLET_TAB_HINT_KEY,
+  type SavedBankAccount, type NameMatch,
+} from '../../services/agentBankAccounts';
 
-const BANKS = [
-  { code: 'BCA',     name: 'BCA' },
-  { code: 'MANDIRI', name: 'Mandiri' },
-  { code: 'BNI',     name: 'BNI' },
-  { code: 'BRI',     name: 'BRI' },
-  { code: 'CIMB',    name: 'CIMB Niaga' },
-  { code: 'PERMATA', name: 'Permata' },
-  { code: 'DANAMON', name: 'Danamon' },
-  { code: 'BSI',     name: 'BSI' },
-];
+
+/** Pesan kecocokan nama rekening dengan nama akun. Tidak memblokir pencairan. */
+const NameMatchNote: React.FC<{ holder: string; profileName?: string; compact?: boolean }> = ({ holder, profileName, compact }) => {
+  if (!profileName || !holder.trim()) return null;
+  const m: NameMatch = matchHolderName(holder, profileName);
+  if (m === 'match') {
+    return compact ? null : (
+      <p className="text-2xs font-semibold flex items-center gap-1" style={{ color: 'var(--spc-success)' }}>
+        <CheckCircle2 size={11} /> Nama rekening sama dengan nama akun
+      </p>
+    );
+  }
+  if (m === 'unknown') return null;
+  return (
+    <p className="text-2xs text-ds-amber flex items-start gap-1 leading-relaxed">
+      <AlertCircle size={11} className="mt-0.5 shrink-0" />
+      <span>
+        {m === 'partial' ? 'Nama rekening mirip, tapi tidak sama persis' : 'Nama rekening berbeda'} dengan nama akun ({profileName}).
+        {' '}Pencairan tetap bisa diajukan, dan tim Keuangan akan mencocokkannya dengan foto buku tabungan.
+      </span>
+    </p>
+  );
+};
 
 const IDR = (n: number) => 'Rp ' + Math.abs(n).toLocaleString('id-ID');
 
@@ -50,12 +68,7 @@ const statusBadge = (status: string) => {
   return { cls: map[status] ?? 'bg-neutral-500/10 text-neutral-500', label: label[status] ?? status };
 };
 
-interface SavedAccount {
-  bank_code: string;
-  account_number: string;
-  account_holder_name: string;
-  label?: string;
-}
+type SavedAccount = SavedBankAccount;
 
 // ─── T&C Bottom Sheet (animated + accessible checkbox + Esc dismiss) ────────
 const WithdrawalTnCModal: React.FC<{
@@ -128,6 +141,16 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   const [err, setErr] = useState('');
   const [showTnC, setShowTnC] = useState(false);
   const [addingNew, setAddingNew] = useState(savedAccounts.length === 0);
+  // Rekening terakhir dipakai langsung terpilih, supaya Mitra tinggal isi jumlah.
+  useEffect(() => {
+    const first = savedAccounts[0];
+    if (first && !bankCode && !accNum) {
+      setBankCode(first.bank_code);
+      setAccNum(first.account_number);
+      setAccName(first.account_holder_name);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // v2.44.0: foto verifikasi wajib sebelum pencairan pertama. `null` berarti
   // status belum diketahui; server tetap memeriksa, jadi formulir tidak
   // menunggu status ini untuk bisa dipakai.
@@ -235,8 +258,8 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
             {savedAccounts.map((acc, idx) => (
               <div key={idx} className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition-colors ${bankCode === acc.bank_code && accNum === acc.account_number ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-ds-border bg-ds-card'}`}>
                 <button type="button" className="flex-1 text-left" onClick={() => fillAccount(acc)}>
-                  <p className="text-xs font-bold text-ds-ink ag-num">{acc.bank_code} · {maskAccountNumber(acc.account_number)}</p>
-                  <p className="text-2xs text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
+                  <p className="text-xs font-bold text-ds-ink ag-num">{bankName(acc.bank_code)} · {maskAccountNumber(acc.account_number)}</p>
+                  <p className="text-2xs text-ds-ink3">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}{acc.source === 'history' ? ' · pernah dipakai' : ''}</p>
                 </button>
                 <button type="button" onClick={() => onDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-1.5 rounded-xl bg-ds-card2 text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={14} />
@@ -250,6 +273,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
             >
               + Tambah Rekening Baru
             </button>
+            {!addingNew && accName && <NameMatchNote holder={accName} profileName={profileName} compact />}
           </div>
         )}
 
@@ -264,9 +288,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={accNum} onChange={e => setAccNum(e.target.value.replace(/\D/g, ''))} />
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder="Nama Pemegang (sesuai buku tabungan)" value={accName} onChange={e => setAccName(e.target.value)} />
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder='Label (opsional, cth: "Rekening Utama")' value={accLabel} onChange={e => setAccLabel(e.target.value)} />
-            {accName && profileName && accName.toUpperCase() !== profileName.toUpperCase() && (
-              <p className="text-2xs text-ds-amber flex items-center gap-1"><AlertCircle size={11} />Nama tidak cocok dengan nama terdaftar: {profileName}</p>
-            )}
+            <NameMatchNote holder={accName} profileName={profileName} />
             {bankCode && accNum.trim() && accName.trim() && (
               <AgButton
                 variant="primary"
@@ -363,19 +385,19 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   );
 };
 
-const SAVED_BANKS_KEY = 'SUREPATH_SAVED_BANKS';
-// FIX v1.42.0: bank account PII moved from localStorage to sessionStorage.
-// sessionStorage is cleared when the tab closes, limiting XSS exfiltration window.
-// Previously bank account numbers + holder names persisted indefinitely in localStorage.
-const BANK_STORAGE: Storage | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-
 type WalletTab = 'ledger' | 'withdrawals' | 'accounts';
 
 const AgentWalletView: React.FC = () => {
   const [wallet, setWallet] = useState<AgentWallet | null>(null);
   const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [tab, setTab] = useState<WalletTab>('ledger');
+  const [tab, setTab] = useState<WalletTab>(() => {
+    try {
+      const hint = sessionStorage.getItem(WALLET_TAB_HINT_KEY);
+      sessionStorage.removeItem(WALLET_TAB_HINT_KEY);
+      return hint === 'accounts' || hint === 'withdrawals' ? hint : 'ledger';
+    } catch { return 'ledger'; }
+  });
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
   const [hideSensitive, setHideSensitive] = useState(false);
   // Bank account management (accounts tab)
@@ -387,19 +409,14 @@ const AgentWalletView: React.FC = () => {
   const [coinBalance, setCoinBalance] = useState(0);
   const [kyc, setKyc] = useState<AgentKycStatus | null>(null);
   const [showKycSheet, setShowKycSheet] = useState(false);
-  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => {
-    try {
-      const raw = BANK_STORAGE?.getItem(SAVED_BANKS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      // migrate old single-account format
-      if (Array.isArray(parsed)) return parsed;
-      if (parsed?.bank_code) return [parsed];
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  // v2.51.0: rekening di HP digabung dengan rekening dari riwayat penarikan,
+  // jadi tetap terlihat walau aplikasi sudah ditutup.
+  const [deviceAccounts, setDeviceAccounts] = useState<SavedAccount[]>(() => loadDeviceAccounts());
+  const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => loadHiddenAccountKeys());
+  const savedAccounts = useMemo(
+    () => mergeAccounts(deviceAccounts, withdrawals, hiddenKeys),
+    [deviceAccounts, withdrawals, hiddenKeys],
+  );
 
   const profileName: string | undefined = (() => {
     try {
@@ -410,15 +427,22 @@ const AgentWalletView: React.FC = () => {
   })();
 
   const handleSaveAccount = (account: SavedAccount) => {
-    const updated = [...savedAccounts, account];
-    BANK_STORAGE?.setItem(SAVED_BANKS_KEY, JSON.stringify(updated));
-    setSavedAccounts(updated);
+    const k = accountKey(account);
+    const updated = [{ ...account, source: 'device' as const }, ...deviceAccounts.filter(a => accountKey(a) !== k)];
+    saveDeviceAccounts(updated);
+    setDeviceAccounts(updated);
   };
 
   const handleDeleteAccount = (idx: number) => {
-    const updated = savedAccounts.filter((_, i) => i !== idx);
-    BANK_STORAGE?.setItem(SAVED_BANKS_KEY, JSON.stringify(updated));
-    setSavedAccounts(updated);
+    const target = savedAccounts[idx];
+    if (!target) return;
+    const k = accountKey(target);
+    const updated = deviceAccounts.filter(a => accountKey(a) !== k);
+    saveDeviceAccounts(updated);
+    setDeviceAccounts(updated);
+    // Rekening dari riwayat penarikan hanya disembunyikan dari daftar di HP ini.
+    hideAccountKey(k);
+    setHiddenKeys(loadHiddenAccountKeys());
   };
 
   const load = async () => {
@@ -611,10 +635,39 @@ const AgentWalletView: React.FC = () => {
         </div>
       </div>
 
+      {/* v2.51.0: rekening pencairan selalu terlihat di bawah kartu saldo. */}
+      <div className="mx-4 mt-3 ag-rise" style={{ ['--i' as string]: 1 }}>
+        <button
+          type="button"
+          onClick={() => setTab('accounts')}
+          className="ag-press ag-glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
+          aria-label="Kelola rekening pencairan"
+        >
+          <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={24} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-2xs font-semibold text-ds-ink3">Rekening pencairan</span>
+            {savedAccounts[0] ? (
+              <>
+                <span className="block truncate text-sm font-bold text-ds-ink ag-num">
+                  {bankName(savedAccounts[0].bank_code)} · {maskAccountNumber(savedAccounts[0].account_number)}
+                </span>
+                <span className="block truncate text-2xs text-ds-ink3">
+                  a.n. {savedAccounts[0].account_holder_name}
+                  {savedAccounts.length > 1 ? ` · +${savedAccounts.length - 1} rekening lain` : ''}
+                </span>
+              </>
+            ) : (
+              <span className="block text-sm font-bold text-ds-ink">Belum ada rekening, tambahkan dulu</span>
+            )}
+          </span>
+          <span className="text-xs font-bold text-brand-700 dark:text-brand-300 shrink-0">{savedAccounts[0] ? 'Kelola' : 'Tambah'}</span>
+        </button>
+      </div>
+
       {/* v2.44.0: pengingat foto verifikasi. Muncul setelah transaksi
           pertama atau saat sudah ada saldo, karena di situlah foto dibutuhkan. */}
       {kyc && !kyc.complete && (kyc.first_transaction_done || (wallet?.balance ?? 0) > 0) && (
-        <div className="mx-4 mt-4 ag-rise">
+        <div className="mx-4 mt-3 ag-rise">
           <button
             type="button"
             onClick={() => setShowKycSheet(true)}
@@ -640,7 +693,7 @@ const AgentWalletView: React.FC = () => {
       />
 
       {/* Animated Segmented Tabs */}
-      <div className="mx-4 mt-7">
+      <div className="mx-4 mt-5">
         <AgSegmentedTabs
           options={tabOptions}
           value={tab}
@@ -742,22 +795,26 @@ const AgentWalletView: React.FC = () => {
       {tab === 'accounts' && (
         <div className="space-y-3 mx-4 mt-5">
           {savedAccounts.length === 0 ? (
-            <div className="text-center py-12 text-ds-ink3 text-sm">
+            <div className="text-center py-8 text-ds-ink3 text-sm">
               <ModuleIcon id="bank" glyph="bank" size={56} className="mx-auto mb-3 opacity-80" />
               <p>Belum ada rekening tersimpan</p>
               <p className="text-2xs mt-1">Tambahkan rekening untuk memudahkan penarikan</p>
             </div>
           ) : (
             savedAccounts.map((acc, idx) => (
-              <div key={idx} className="ag-glass flex items-center gap-3 p-4 rounded-2xl">
+              <div key={accountKey(acc)} className="ag-glass flex items-center gap-3 p-4 rounded-2xl">
                 <div className="ag-tile w-11 h-11 shrink-0">
                   <ModuleIcon id="bank" glyph="bank" size={30} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-ds-ink ag-num truncate">
-                    {acc.bank_code} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
+                    {bankName(acc.bank_code)} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
                   </p>
-                  <p className="text-2xs text-ds-ink3 truncate">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
+                  <p className="text-2xs text-ds-ink3 truncate">
+                    {acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}
+                    {idx === 0 ? ' · Utama' : ''}{acc.source === 'history' ? ' · dari riwayat penarikan' : ''}
+                  </p>
+                  <div className="mt-1"><NameMatchNote holder={acc.account_holder_name} profileName={profileName} compact /></div>
                 </div>
                 <button type="button" onClick={() => handleDeleteAccount(idx)} aria-label="Hapus rekening" className="ag-press p-2 rounded-xl text-ds-ink3 hover:text-ds-red transition-colors">
                   <XCircle size={16} />
@@ -773,7 +830,8 @@ const AgentWalletView: React.FC = () => {
               {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
             <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition ag-num" inputMode="numeric" placeholder="Nomor Rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder="Nama Pemegang Rekening" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
+            <input className="w-full h-12 px-4 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 outline-none transition" placeholder="Nama pemilik (sesuai buku tabungan)" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
+            <NameMatchNote holder={newAccName} profileName={profileName} />
             {newBankCode && newAccNum.trim().length >= 6 && newAccName.trim().length >= 2 && (
               <AgButton
                 variant="primary"
