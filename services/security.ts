@@ -81,12 +81,13 @@ export function handleDecoyRoute(path: string, req: Request): Response {
     ip: req.headers.get('x-forwarded-for') ?? null,
     userAgent: req.headers.get('user-agent') ?? null,
   });
+  // Respons harus TIDAK bisa dibedakan dari 401 asli: tidak ada header yang
+  // menandai ini jebakan. Deteksi tetap jalan lewat tulisan ke sp_audit_log.
   return new Response(JSON.stringify(result), {
     status: 401,
     headers: {
       'Content-Type': 'application/json',
       'Retry-After': String(result.retry_after),
-      'X-Decoy': 'true',
     },
   });
 }
@@ -137,7 +138,9 @@ export function isAuthorizedForAdmin(user: { role?: string | null } | null): boo
 // 3. HONEYTOKEN — canary acak untuk mendeteksi bocor data
 // ═════════════════════════════════════════════════════════════════════════════
 
-const HONEYTOKEN_HEADER = 'x-surepath-canary';
+// Nama header dibuat netral (menyerupai request-id) supaya bait tidak
+// mengumumkan dirinya sebagai canary kepada penyerang.
+const HONEYTOKEN_HEADER = 'x-sp-rid';
 
 /**
  * Buat honeytoken acak untuk setiap respons API internal.
@@ -147,7 +150,9 @@ const HONEYTOKEN_HEADER = 'x-surepath-canary';
 export function generateHoneytoken(): string {
   const arr = new Uint8Array(16);
   crypto.getRandomValues(arr);
-  return 'sp-canary-' + Array.from(arr)
+  // Nilai buram tanpa kata "canary" — jika muncul di log/forum/korpus AI,
+  // tandanya data bocor, tanpa memberi tahu penyerang bahwa itu bait.
+  return Array.from(arr)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
@@ -160,7 +165,6 @@ export function withHoneytoken(response: Response): Response {
   const token = generateHoneytoken();
   const headers = new Headers(response.headers);
   headers.set(HONEYTOKEN_HEADER, token);
-  headers.set('X-Surepath-Security', 'v1');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
