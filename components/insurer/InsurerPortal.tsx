@@ -24,6 +24,8 @@ import InsurerPayments from './InsurerPayments';
 import InsurerProfile from './InsurerProfile';
 import InsurerNotifications from './InsurerNotifications';
 import { useDarkMode } from '../shared/theme';
+import ScreenWatermark, { sessionMarker } from '../shared/dna/ScreenWatermark';
+import PortalSideRail from '../shared/dna/PortalSideRail';
 import '../../src/styles/portal-modernization.css';
 import '../../src/styles/portal-clear.css';
 
@@ -53,6 +55,15 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [insurerName, setInsurerName] = useState(() => sessionStorage.getItem('SUREPATH_INSURER_NAME') ?? 'Insurer');
+  const [insurerLogo, setInsurerLogo] = useState<string | null>(null);
+  // Penanda sesi untuk watermark: potongan hash token, bukan token atau email.
+  const [sessionMark, setSessionMark] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    void sessionMarker(authToken).then(m => { if (alive) setSessionMark(m ?? ''); });
+    return () => { alive = false; };
+  }, [authToken]);
 
   const handleTabChange = (rawTarget: string) => {
     const [tab, filter] = rawTarget.split(':');
@@ -88,6 +99,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
           setInsurerName(d.insurer.name);
           try { sessionStorage.setItem('SUREPATH_INSURER_NAME', d.insurer.name); } catch { /* ignore */ }
         }
+        setInsurerLogo(d.insurer?.logo_url ?? null);
         const b2b = d.b2b ?? { pendingBatches: 0, pendingSubmissions: 0 };
         const next = `${b2b.pendingBatches}:${b2b.pendingSubmissions}|`
           + d.orders.map(o => `${o.id}:${o.status}:${o.insurer_decision ?? ''}`).sort().join('|');
@@ -152,7 +164,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app sp-insurer-premium min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
+    <div className="sp-modern-app sp-insurer-premium sp-portal-railed min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
@@ -171,8 +183,19 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         labels={{ notifications: 'Notifikasi', theme: 'Ganti tema', profile: 'Profil' }}
       />
 
+      {/* Navigasi samping layar lebar (lg+), co-brand mitra asuransi */}
+      <PortalSideRail
+        tabs={TABS.map(({ id, labelId, Icon }) => ({ id, label: labelId, Icon }))}
+        activeId={activeTab}
+        onSelect={handleTabChange}
+        portalLabel="Portal Insurer"
+        partnerName={insurerName}
+        partnerLogoUrl={insurerLogo}
+        ariaLabel="Navigasi portal insurer"
+      />
+
       {/* Main Content */}
-      <main className="relative z-10 pb-32 min-h-[100dvh] max-w-4xl mx-auto" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
+      <main className="relative z-10 pb-32 lg:pb-12 min-h-[100dvh] max-w-4xl mx-auto lg:max-w-6xl lg:pl-[16rem]" style={{ paddingTop: "calc(4rem + env(safe-area-inset-top, 0px))" }}>
         <PlatformBroadcastBanner target="insurer" wrapperClassName="px-4 pt-3" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -187,13 +210,18 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         </AnimatePresence>
       </main>
 
-      {/* Floating bottom tab nav — bank-style pills (emerald identity) */}
-      <PortalTabBar
-        tabs={TABS.map(({ id, labelId, Icon, glyph }) => ({ id, label: labelId, Icon, glyph }))}
-        activeId={activeTab}
-        onSelect={handleTabChange}
-        modernIcons
-      />
+      {/* Floating bottom tab nav — bank-style pills (emerald identity); disembunyikan di lg+ */}
+      <div className="sp-portal-tabbar">
+        <PortalTabBar
+          tabs={TABS.map(({ id, labelId, Icon, glyph }) => ({ id, label: labelId, Icon, glyph }))}
+          activeId={activeTab}
+          onSelect={handleTabChange}
+          modernIcons
+        />
+      </div>
+
+      {/* Watermark tipis: logo + identitas tersamar, agar tangkapan layar bisa dilacak */}
+      <ScreenWatermark identity={sessionMark ? `${insurerName} · sesi ${sessionMark}` : insurerName} />
 
       {/* Notification drawer */}
       {showNotifications && (

@@ -1,0 +1,192 @@
+/* sp-portal-dna.css — DNA SurePath untuk portal Insurer & Admin (v2.48.0).
+ * Navigasi samping layar lebar, kartu kaca, dan blok "Perlu tindakan hari ini".
+ * Mengikuti docs/DESIGN_SYSTEM.md §16.6: tablet ke bawah tetap tab bar bawah,
+ * desktop memakai sidebar. Motion ease-out, hanya transform/opacity. */
+@import './sp-dna-core.css';
+
+/* ── Side rail (lg+) ───────────────────────────────────────────── */
+.sp-rail { display: none; }
+
+@media (min-width: 1024px) {
+  .sp-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    top: calc(4rem + env(safe-area-inset-top, 0px));
+    bottom: 0;
+    width: 15rem;
+    padding: 24px 16px;
+    background: rgba(255, 255, 255, 0.72);
+    border-right: 1px solid rgba(14, 59, 34, 0.08);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .dark .sp-rail {
+    background: rgba(22, 27, 24, 0.78);
+    border-right-color: rgba(236, 242, 238, 0.08);
+  }
+  .sp-portal-railed .sp-portal-tabbar { display: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sp-rail { background: #FFFFFF; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dark .sp-rail { background: #161B18; }
+}
+
+.sp-rail__brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.sp-rail__logo { width: 32px; height: 32px; border-radius: 10px; }
+.sp-rail__name { font-size: 16px; font-weight: 700; line-height: 1.2; color: var(--sp-forest-900); }
+.sp-rail__portal { font-size: 12px; font-weight: 500; color: #5B6B61; }
+.dark .sp-rail__name { color: #ECF2EE; }
+.dark .sp-rail__portal { color: #A6B5AC; }
+
+.sp-rail__partner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--sp-tint-forest);
+}
+.sp-rail__partner-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: var(--sp-forest-800);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(14, 59, 34, 0.10);
+}
+.sp-rail__partner-mark img { width: 100%; height: 100%; object-fit: contain; }
+.dark .sp-rail__partner-mark { background: #1E2521; color: #ECF2EE; }
+.sp-rail__partner-text { display: flex; flex-direction: column; min-width: 0; }
+.sp-rail__partner-label { font-size: 12px; font-weight: 500; color: #5B6B61; }
+.sp-rail__partner-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sp-forest-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dark .sp-rail__partner-label { color: #A6B5AC; }
+.dark .sp-rail__partner-name { color: #ECF2EE; }
+
+.sp-rail__list { display: flex; flex-direction: column; gap: 4px; }
+.sp-rail__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #3D4A42;
+  text-align: left;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sp-rail__item:hover { background: rgba(14, 59, 34, 0.05); }
+.sp-rail__item:active { transform: scale(0.97); }
+.sp-rail__item:focus-visible { outline: 2px solid var(--sp-leaf); outline-offset: 2px; }
+.sp-rail__item[aria-current='page'] {
+  background: var(--sp-head-bg);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(14, 59, 34, 0.18);
+}
+.dark .sp-rail__item { color: #A6B5AC; }
+.dark .sp-rail__item:hover { background: rgba(236, 242, 238, 0.06); }
+.dark .sp-rail__item[aria-current='page'] { color: #FFFFFF; }
+
+/* ── Kartu kaca DNA ────────────────────────────────────────────── */
+.sp-glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 24px rgba(14, 59, 34, 0.08);
+}
+.dark .sp-glass-card {
+  background: rgba(30, 37, 33, 0.78);
+  box-shadow: 0 1px 0 rgba(236, 242, 238, 0.05) inset, 0 8px 24px rgba(0, 0, 0, 0.20);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sp-glass-card { background: #FFFFFF; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dark .sp-glass-card { background: #1E2521; }
+}
+
+/* ── Blok "Perlu tindakan hari ini" (Admin) ────────────────────── */
+.sp-today {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 24px;
+  color: #FFFFFF;
+  background: var(--sp-head-bg);
+  box-shadow: 0 12px 32px rgba(14, 59, 34, 0.20);
+}
+.sp-today::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(141, 198, 63, 0.28), rgba(141, 198, 63, 0) 70%);
+  pointer-events: none;
+}
+.sp-today__title { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.sp-today__sub { margin-top: 4px; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
+.sp-today__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (min-width: 768px) { .sp-today__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sp-today__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 88px;
+  padding: 16px;
+  border-radius: 16px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sp-today-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sp-today__item:nth-child(2) { animation-delay: 35ms; }
+.sp-today__item:nth-child(3) { animation-delay: 70ms; }
+.sp-today__item:nth-child(4) { animation-delay: 105ms; }
+.sp-today__item:hover { background: rgba(255, 255, 255, 0.18); }
+.sp-today__item:active { transform: scale(0.97); }
+.sp-today__item:focus-visible { outline: 2px solid var(--sp-leaf); outline-offset: 2px; }
+.sp-today__item[data-urgent='true'] { border-color: rgba(224, 162, 58, 0.55); }
+.sp-today__count { font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.sp-today__label { font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.86); }
+.sp-today__empty { position: relative; z-index: 1; margin-top: 16px; font-size: 14px; color: rgba(255, 255, 255, 0.86); }
+
+@keyframes sp-today-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-today__item { animation: none; transition: none; }
+  .sp-rail__item { transition: none; }
+}

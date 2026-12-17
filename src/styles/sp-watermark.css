@@ -1,0 +1,31 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Tanda air layar SurePath (v2.48.0) untuk portal Insurer dan Admin.
+ * Sangat samar supaya teks tetap terbaca di mode terang dan gelap, tetapi
+ * tetap terlihat pada tangkapan layar dan foto layar. Lihat ScreenWatermark.tsx.
+ * ───────────────────────────────────────────────────────────────────────── */
+.sp-wm {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.sp-wm svg { display: block; width: 100%; height: 100%; }
+.sp-wm__logo { opacity: 0.07; }
+.sp-wm__text {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  fill: rgba(28, 28, 28, 0.075);
+}
+.sp-wm__text--strong { font-weight: 700; fill: rgba(24, 112, 56, 0.09); }
+.dark .sp-wm__logo { opacity: 0.08; }
+.dark .sp-wm__text { fill: rgba(236, 242, 238, 0.06); }
+.dark .sp-wm__text--strong { fill: rgba(141, 198, 63, 0.08); }
+@media print {
+  .sp-wm { position: fixed; }
+  .sp-wm__logo { opacity: 0.12; }
+  .sp-wm__text { fill: rgba(28, 28, 28, 0.14); }
+}
