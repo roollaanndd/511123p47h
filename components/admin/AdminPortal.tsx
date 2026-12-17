@@ -6,6 +6,14 @@ import '../../src/styles/admin-craft.css';
 import '../../src/styles/admin-v4.css';
 import '../../src/styles/dash-terrace.css';
 import { IconStyleProvider } from '../shared/iconStyle';
+import ScreenWatermark, { maskIdentity } from '../shared/dna/ScreenWatermark';
+
+/** Identitas watermark: email tersamar + potongan ID, tanpa data pribadi utuh. */
+function adminWatermarkIdentity(user: { email?: string | null; name?: string | null; id?: string | null } | null | undefined): string {
+  const who = maskIdentity(user?.email || user?.name);
+  const id = (user?.id ?? '').replace(/-/g, '').slice(0, 6);
+  return id ? `${who} · ID ${id}` : who;
+}
 import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert, ChevronDown } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 import InsurerAppShortcut from './InsurerAppShortcut';
@@ -963,6 +971,8 @@ const AdminPortal = ({
     <AdminStyles />
     <IconStyleProvider value="line">
     <div className={`sp-modern-app sp-admin-root adm4 flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
+      {/* Watermark tipis (v2.48.0): logo + identitas admin tersamar agar tangkapan layar bisa dilacak */}
+      <ScreenWatermark identity={adminWatermarkIdentity(currentUser)} />
       {/* ── Animated background ───────────────────────────────────────────── */}
       <style>{`
         @keyframes orb1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(60px,-40px) scale(1.15)} }

@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.48.0 - 2026-12-17
+
+### Welcome screen layar penuh, onboarding kaca, portal Insurer dan Admin dengan DNA SurePath, watermark layar
+
+- **Welcome screen baru**: layar pembuka layar penuh bergradasi hutan dengan Garis Jalur yang tergambar, ubin logo kaca dengan kilau, nama dan tagline yang muncul bertahap, bilah progres, pilihan ID/EN dan tombol Lewati. Berjalan sekitar 2,6 detik (1,2 detik dengan `prefers-reduced-motion`, tanpa animasi).
+- **Onboarding Apps Mitra**: latar hutan dengan Garis Jalur yang bergeser per langkah, ilustrasi di ubin kaca, teks dan tombol di lembar bawah putih (gelap di mode gelap) dengan spasi lebih lega. Progres langkah aktif berwarna daun. Logika, label dan ARIA tidak berubah.
+- **Watermark layar Insurer dan Admin**: pola logo SurePath yang sangat samar dan miring di seluruh layar, dengan identitas tersamar dan waktu (per menit). Insurer: nama perusahaan + penanda sesi 6 karakter dari hash token. Admin: email tersamar (mis. `ro***@g***`) + potongan ID pengguna. Token dan email utuh tidak pernah ditampilkan. Tidak menghalangi klik, disembunyikan dari pembaca layar, ikut tercetak.
+- **Portal Insurer di layar lebar**: mulai 1024px muncul navigasi samping kaca dengan logo SurePath dan co-brand mitra asuransi (logo perusahaan bila ada), konten melebar ke `max-w-6xl`, tab bar bawah disembunyikan. Ponsel dan tablet tidak berubah.
+- **Antrean keputusan dengan chip SLA**: Beranda Insurer menampilkan pengajuan yang belum diputuskan, yang paling lama menunggu di atas, dengan chip "Masuk … lalu", "Menunggu … jam" (4 jam ke atas) dan "Lewat 24 jam".
+- **Admin: Perlu tindakan hari ini**: blok hutan di atas dashboard merangkum ajuan polis, penarikan komisi, klaim dan naik tier mitra yang menunggu, dari data dashboard yang sudah dimuat. Ajuan yang lewat 24 jam ditandai. Jarak antar bagian dashboard jadi 24px.
+- Hanya tampilan. Tidak ada perubahan data, harga, komisi, pembayaran atau migrasi.
+
 ## v2.47.0 - 2026-12-17
 
 ### Apps Mitra "Rapi penuh": menu atas sepuluh tujuan dihapus

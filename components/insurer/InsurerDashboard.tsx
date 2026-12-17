@@ -22,6 +22,7 @@ import ModuleIcon from '../shared/ModuleIcon';
 import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import InsurerDecisionQueue from './InsurerDecisionQueue';
 import AgentCodeChip from './AgentCodeChip';
 import { agentCodeLabel, agentCodeSearchText } from '../../services/insurerAgentCode';
 import HeroArt from '../shared/HeroArt';
@@ -327,6 +328,9 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
       {/* Aksi cepat — ubin perisai DNA, angka antrean B2B tetap hidup */}
       <DnaActionTiles items={quickActions} ariaLabel="Aksi cepat insurer" />
+
+      {/* Antrean keputusan dengan chip SLA — yang paling lama menunggu di atas (v2.48.0) */}
+      <InsurerDecisionQueue orders={data.orders} hideAmounts={hideAmounts} onNavigate={onNavigate} />
 
       <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
 
