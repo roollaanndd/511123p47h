@@ -114,6 +114,10 @@ describe('kode cadangan (v2.22.0)', () => {
     expect(bad.text).not.toContain('Kode:');
     const noCta = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'javascript:x', kode: '482915' });
     expect(noCta.html).not.toContain('482915');
+     // v2.51.1: hanya tepat 6 angka, sama dengan kolom kode di aplikasi.
+    const long = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '12345678' });
+    expect(long.html).not.toContain('12345678');
+    expect(long.text).not.toContain('Kode:');
   });
 
   it('dipasang di email verifikasi, tautan masuk dan atur ulang kata sandi', () => {
