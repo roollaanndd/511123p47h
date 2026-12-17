@@ -113,7 +113,7 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
   Form kata sandi baru menampilkan email akun, kolom ulangi, dan syarat minimal 8
   karakter berisi huruf dan angka. Setelah `updateUser` berhasil: `signOut({scope:'others'})`,
   hapus `?reset=1`, lalu `resolveAndLogin` mengarahkan ke aplikasi sesuai role.
-- Pengaturan Supabase yang diandalkan (tidak diubah dari kode): Email OTP Length = 6,
+- Pengaturan Supabase yang diandalkan (tidak diubah dari kode): Email OTP Length = 8 (sama dengan `EMAIL_CODE_LENGTH` di services/emailCode.ts dan data-gateway),
   dan Redirect URLs berisi `https://myinsurepath.com?reset=1`.
 
 ### 6. Login Admin (`components/admin/AdminLogin.tsx`)

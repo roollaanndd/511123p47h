@@ -197,7 +197,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk mengaktifkan akun baru (Nasabah atau Mitra) yang mendaftar sendiri. Selalu aktif.',
     audience: 'Pengguna', category: 'Akun', flow: 'welcome', locked: true,
     trigger: 'Pengunjung mendaftar dengan email dan kata sandi, atau menekan "Kirim ulang email".',
-    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com'), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com'), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'verify_url',
     codeVar: 'kode',
     defaults: {
@@ -255,7 +255,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan masuk yang dikirim ke pemilik akun saat memilih login lewat email.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna memilih "Masuk dengan email" di halaman login.',
-    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60'), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60'), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'login_url',
     codeVar: 'kode',
     defaults: {
@@ -277,7 +277,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk membuat kata sandi baru, dikirim lewat Resend.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna menekan "Lupa kata sandi?" atau admin mengirim tautan setel ulang.',
-    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'reset_url',
     codeVar: 'kode',
     defaults: {
@@ -706,8 +706,8 @@ export function renderCatalogEmail(
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
   // Kode cadangan hanya menyertai tombol: tanpa tautan, kode juga tidak ada.
   const code = def.codeVar ? val(def.codeVar) : '';
-  // v2.51.1: tepat 6 angka, sama dengan kolom kode di aplikasi.
-  const hasCode = hasCta && /^\d{6}$/.test(code);
+  // 6–10 angka: rentang yang bisa disetel Supabase Auth (produksi: 8).
+  const hasCode = hasCta && /^\d{6,10}$/.test(code);
   if (hasCode) {
     blocks.push(paragraphBlock(CODE_LEAD));
     blocks.push(tokenBlock(code));

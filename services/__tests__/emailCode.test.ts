@@ -49,7 +49,7 @@ describe('emailCode', () => {
   });
 
   it('v2.25.0: hanya kode salah yang dihitung ke batas, bukan koneksi atau batas server', () => {
-    expect(EMAIL_CODE_LENGTH).toBe(6);
+    expect(EMAIL_CODE_LENGTH).toBe(8);
     expect(MAX_WRONG_EMAIL_CODES).toBe(5);
     expect(emailCodeFailureKind({ message: 'Token has expired or is invalid', status: 403 })).toBe('wrong');
     expect(emailCodeFailureKind({ status: 429 })).toBe('rate');

@@ -42,36 +42,36 @@ function firstName(full: unknown, fallback = 'Kak'): string {
 export interface EmailLink { link: string; otp: string | null }
 
 /**
- * Panjang kode yang diterima kolom kode di semua aplikasi (enam kotak,
- * `EMAIL_CODE_LENGTH` di services/emailCode.ts). Harus sama dengan setelan
- * Supabase Auth "Email OTP Length".
+ * Panjang kode yang ditampilkan kolom kode di semua aplikasi
+ * (`EMAIL_CODE_LENGTH` di services/emailCode.ts). Sama dengan setelan
+ * Supabase Auth "Email OTP Length" produksi, yaitu 8 (v2.52.1, keputusan
+ * pemilik: aplikasi mengikuti setelan, setelan tidak diubah).
  */
-export const EMAIL_CODE_LENGTH = 6;
+export const EMAIL_CODE_LENGTH = 8;
 
 /**
  * Kode yang ikut terbit bersama tautan (`properties.email_otp`). Tautan dan
  * kode adalah token yang SAMA: memakai salah satunya menghabiskan keduanya,
  * dan masa berlakunya sama (setelan "Email OTP Expiration" di Supabase Auth).
  *
- * v2.51.1: hanya kode TEPAT 6 angka yang ikut ke email. Bila setelan Supabase
- * menerbitkan kode lebih panjang (mis. 8 angka), kode tidak dikirim, karena
- * kolom di aplikasi hanya menerima 6 angka dan pengguna akan terjebak dengan
- * kode yang tidak bisa diketik. Email tetap membawa tombol/tautan, yang
- * berlaku untuk panjang kode berapa pun. Yang dicatat hanya panjangnya,
- * tidak pernah kodenya.
+ * Kode 6–10 angka (rentang yang bisa disetel GoTrue) ikut ke email. Kolom di
+ * aplikasi menerima 6–10 angka lewat tombol, dan memeriksa otomatis begitu
+ * EMAIL_CODE_LENGTH angka terisi. Bila panjangnya berbeda dari
+ * EMAIL_CODE_LENGTH, kode tetap dikirim dan log mencatat panjangnya saja
+ * (tidak pernah kodenya), supaya ketidakcocokan setelan cepat ketahuan.
  */
 export function otpFrom(data: unknown): string | null {
   const otp = String((data as { properties?: { email_otp?: unknown } })?.properties?.email_otp ?? '');
-  if (otp.length === EMAIL_CODE_LENGTH && /^\d+$/.test(otp)) return otp;
-  if (otp) {
+  if (!/^\d{6,10}$/.test(otp)) return null;
+  if (otp.length !== EMAIL_CODE_LENGTH) {
     console.warn(JSON.stringify({
       event: 'email_otp_length_mismatch',
       expected: EMAIL_CODE_LENGTH,
       got: otp.length,
-      fix: 'Supabase Auth > Email OTP Length = 6',
+      fix: 'Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length',
     }));
   }
-  return null;
+  return otp;
 }
 
 async function generateLinkWithCode(
