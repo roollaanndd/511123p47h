@@ -108,7 +108,7 @@ describe('vibrate and the off switch', () => {
 
   it('vibrates and stamps the clock', () => {
     expect(vibrate('tap')).toBe(true);
-    expect(calls).toEqual([10]);
+    expect(calls).toEqual([18]);
     expect(getLastHapticAt()).toBeGreaterThan(-Infinity);
   });
   it('respects sp_haptics_off', () => {
@@ -137,13 +137,13 @@ describe('vibrate and the off switch', () => {
     const button = el({ tagName: 'button' });
     listeners.pointerdown[0]({});
     listeners.click[0]({ target: button });
-    expect(calls).toEqual([10]);
+    expect(calls).toEqual([18]);
 
     // Komponen sudah bergetar sendiri dalam tekanan yang sama: tidak dobel.
     listeners.pointerdown[0]({});
     vibrate('selection');
     listeners.click[0]({ target: button });
-    expect(calls).toEqual([10, 5]);
+    expect(calls).toEqual([18, 14]);
 
     a();
     expect(listeners.click).toHaveLength(1);

@@ -14,7 +14,7 @@ import {
  * supabase/functions/_shared/priorPolicyWaiver.ts.
  *
  * Belum diatur = bawaan: produk OONA menerima copy polis sebelumnya dari
- * asuransi mana pun (v2.50.0), produk asuransi lain tidak menerima. Admin bisa
+ * asuransi mana pun (v2.51.0), produk asuransi lain tidak menerima. Admin bisa
  * memilih "asuransi mana pun" atau "hanya asuransi tertentu".
  */
 

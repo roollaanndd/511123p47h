@@ -477,18 +477,18 @@ const AgentWalletView: React.FC = () => {
   if (loading) {
     return (
       <div role="status" aria-live="polite" aria-label="Memuat data dompet…" className="space-y-5 px-4 pt-4 pb-24 ag-rise">
-        <div className="ag-hero p-5 space-y-4">
+        <div className="ag-dna-vault ag-dna-vault--skel space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-2 flex-1">
               <div className="ag-skel h-3.5 w-28 rounded-full" />
               <div className="ag-skel h-9 w-48 rounded-xl" />
               <div className="ag-skel h-3 w-40 rounded-full" />
             </div>
-            <div className="ag-skel h-16 w-16 rounded-2xl shrink-0" />
+            <div className="ag-skel h-16 w-16 shrink-0" style={{ borderRadius: '40%' }} />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="ag-skel h-16 rounded-2xl" />
+              <div key={i} className="ag-skel h-16 rounded-[18px]" />
             ))}
           </div>
           <div className="ag-skel h-12 w-full rounded-full" />
@@ -542,62 +542,58 @@ const AgentWalletView: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-28">
-      {/* Balance card — SurePath Clear Wealth Vault with original illustration */}
-      <div className="ag-rise mx-4 mt-4 ag-hero ag-hero--ovo p-5">
-        <span className="ag-hero__sheen" aria-hidden="true" />
-        <span className="ag-hero__deco" aria-hidden="true" />
-        <div className="space-y-4 relative z-10">
+      {/* Kartu saldo DNA SurePath (v2.50.0): kaca hijau hutan seperti kartu
+          saldo di Beranda. Emas hanya untuk koin dan dana yang menunggu. */}
+      <div className="ag-rise mx-4 mt-4 ag-dna-vault">
+        <span className="ag-dna-vault__sheen" aria-hidden="true" />
+        <div className="relative z-10">
           <div className="flex justify-between items-start gap-3">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/25">
-                  Saldo Tersedia
-                </span>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="ag-dna-vault__eyebrow">Saldo tersedia</span>
                 <button
                   type="button"
                   onClick={() => setHideSensitive(v => !v)}
                   aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
                   aria-pressed={hideSensitive}
-                  className="ag-press w-7 h-7 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-white transition-colors"
+                  className="ag-press ag-dna-vault__eye"
                 >
                   {hideSensitive ? <Eye size={15} /> : <EyeOff size={15} />}
                 </button>
               </div>
-              <h2 className="ag-display text-neutral-900 dark:text-white tracking-tight">
+              <h2 className="ag-display ag-dna-vault__amount tracking-tight">
                 {hideSensitive ? 'Rp •••••••' : <AgAmount value={wallet?.balance ?? 0} size="xl" />}
               </h2>
-              <p className="ag-caption mt-1 text-left">
-                Dompet Komisi Mitra · SurePath Cash
-              </p>
+              <p className="ag-dna-vault__meta mt-1.5">Dompet Komisi Mitra · SurePath Cash</p>
             </div>
             <div className="shrink-0 -mr-1 -mt-1">
-              <AgArt name="hero-wallet" width={92} className="pointer-events-none select-none drop-shadow-sm" />
+              <AgArt name="hero-wallet" width={84} className="pointer-events-none select-none drop-shadow-md" />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
-              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400">Total Diterima</p>
-              <p className="text-neutral-900 dark:text-white mt-1">
+          <div className="ag-dna-vault__grid">
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">Total diterima</p>
+              <p className="ag-dna-vault__value">
                 {hideSensitive ? '••••' : <AgAmount value={wallet?.total_earned ?? 0} size="md" showDecimals={false} />}
               </p>
             </div>
-            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
-              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400">Total Ditarik</p>
-              <p className="text-neutral-900 dark:text-white mt-1">
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">Total ditarik</p>
+              <p className="ag-dna-vault__value">
                 {hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} />}
               </p>
             </div>
-            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
-              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mb-0.5">Saldo Koin</p>
-              <p className="ag-num text-[16px] font-bold leading-[1.25] text-amber-700 dark:text-amber-300">
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">Saldo koin</p>
+              <p className="ag-dna-vault__value ag-dna-vault__value--gold ag-num">
                 {coinBalance.toLocaleString('id-ID')} Poin
               </p>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 font-normal">≈ {IDR(coinBalance * 1000)}</p>
+              <p className="ag-dna-vault__label mt-0.5">≈ {IDR(coinBalance * 1000)}</p>
             </div>
-            <div className="ag-hero__glass rounded-[14px] p-3.5 border border-neutral-200/60 dark:border-white/10 text-left">
-              <p className="text-xs font-normal text-neutral-500 dark:text-neutral-400 mb-0.5">Pending Tarik</p>
-              <p className="text-orange-600 dark:text-orange-300 mt-1">
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">Menunggu dicairkan</p>
+              <p className="ag-dna-vault__value ag-dna-vault__value--gold">
                 {hideSensitive ? '••••' : <AgAmount value={pendingWithdrawTotal} size="md" showDecimals={false} />}
               </p>
             </div>
@@ -607,7 +603,7 @@ const AgentWalletView: React.FC = () => {
             type="button"
             onClick={() => setShowWithdrawForm(true)}
             disabled={(wallet?.balance ?? 0) < 10000}
-            className="ag-hero__pill-cta ag-press ag-ripple disabled:opacity-45"
+            className="ag-dna-vault__cta ag-press ag-ripple disabled:opacity-45"
           >
             <ArrowUpRight size={18} />
             Tarik Dana
@@ -643,30 +639,8 @@ const AgentWalletView: React.FC = () => {
         onClose={() => { setShowKycSheet(false); getAgentKycStatus().then(setKyc).catch(() => {}); }}
       />
 
-      {/* Registered accounts summary */}
-      {savedAccounts.length > 0 && (
-        <AgSection title="Rekening Terdaftar" className="mt-6" index={0}>
-          <div className="ag-stagger space-y-2 px-4">
-            {savedAccounts.map((acc, idx) => (
-              <AgGlass key={idx} className="flex items-center gap-3 px-4 py-3">
-                <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold truncate ag-num" style={{ color: 'var(--ag-ink)' }}>
-                    {acc.bank_code} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
-                  </p>
-                  <p className="ag-caption truncate">{acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}</p>
-                </div>
-                <button type="button" onClick={() => handleDeleteAccount(idx)} className="ag-iconbtn ag-press shrink-0" aria-label="Hapus rekening">
-                  <AgIcon name="close" size={16} strokeWidth={2} />
-                </button>
-              </AgGlass>
-            ))}
-          </div>
-        </AgSection>
-      )}
-
       {/* Animated Segmented Tabs */}
-      <div className="mx-4 mt-6">
+      <div className="mx-4 mt-7">
         <AgSegmentedTabs
           options={tabOptions}
           value={tab}
@@ -691,7 +665,7 @@ const AgentWalletView: React.FC = () => {
               )}
               {txns.map(tx => (
                 <div key={tx.id} className="ag-row" style={{ borderBottom: '1px solid var(--ag-hairline)' }}>
-                  <span className="ag-tile h-9 w-9 shrink-0" style={{ borderRadius: 12 }}>
+                  <span className="ag-tile h-9 w-9 shrink-0">
                     <AgIcon name={tx.amount > 0 ? 'download' : 'withdraw'} size={17} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -776,7 +750,7 @@ const AgentWalletView: React.FC = () => {
           ) : (
             savedAccounts.map((acc, idx) => (
               <div key={idx} className="ag-glass flex items-center gap-3 p-4 rounded-2xl">
-                <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center">
+                <div className="ag-tile w-11 h-11 shrink-0">
                   <ModuleIcon id="bank" glyph="bank" size={30} />
                 </div>
                 <div className="flex-1 min-w-0">

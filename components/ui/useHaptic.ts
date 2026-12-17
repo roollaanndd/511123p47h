@@ -11,7 +11,7 @@
 //   haptic.error();     // [10,40,10] — error pattern (validation failed)
 //   haptic.selection(); // 5ms — selection change (radio, segment)
 //
-// On iOS Safari, navigator.vibrate is not supported — calls are no-ops.
+// On iOS Safari there is no navigator.vibrate; iOS 18+ gets a system switch tick (see ./haptics).
 // On Android Chrome (the primary SurePath platform), it works as expected.
 //
 // v2.41.0: the patterns, the off switch and the "already buzzed" clock live in
