@@ -174,8 +174,8 @@ describe('PortalTabBar', () => {
   });
 });
 
-describe('AgDock on scroll (v2.44.0)', () => {
-  it('never hides; widens into the full-width frosted bar once scrolled, and returns to the pill at the top', async () => {
+describe('AgDock on scroll (v2.46.0, gaya iPhone)', () => {
+  it('slides away on scroll down, returns on scroll up, and marks the page as scrolled for the blur band', async () => {
     const { container } = render(
       <AgDock
         tabs={[
@@ -187,17 +187,20 @@ describe('AgDock on scroll (v2.44.0)', () => {
       />,
     );
     const wrap = container.querySelector('.ag-dock-wrap')!;
-    expect(wrap.getAttribute('data-wide')).toBe('false');
-    expect(wrap.hasAttribute('data-nav-hidden')).toBe(false);
+    expect(wrap.classList.contains('nav-autohide')).toBe(true);
+    expect(wrap.getAttribute('data-nav-hidden')).toBe('false');
+    expect(wrap.getAttribute('data-scrolled')).toBe('false');
     act(() => scrollWindow(0, 600));
     await act(nextFrame);
-    expect(wrap.getAttribute('data-wide')).toBe('true');
+    expect(wrap.getAttribute('data-nav-hidden')).toBe('true');
+    expect(wrap.getAttribute('data-scrolled')).toBe('true');
     act(() => scrollWindow(600, 570));
     await act(nextFrame);
-    expect(wrap.getAttribute('data-wide')).toBe('true');
+    expect(wrap.getAttribute('data-nav-hidden')).toBe('false');
+    expect(wrap.getAttribute('data-scrolled')).toBe('true');
     act(() => scrollWindow(570, 0));
     await act(nextFrame);
-    expect(wrap.getAttribute('data-wide')).toBe('false');
+    expect(wrap.getAttribute('data-scrolled')).toBe('false');
   });
 });
 

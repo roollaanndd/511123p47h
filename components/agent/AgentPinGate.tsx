@@ -9,7 +9,6 @@ import { isWeakPin } from '../../services/agentSecurity';
 import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
 import PinKeypad from '../shared/PinKeypad';
 import { Mascot } from '../ui/Mascot';
-import { applyDarkMode } from '../shared/theme';
 import { useHaptic, useTapHaptics } from '../ui/useHaptic';
 import { eyebrowFor, initialsOf, stepOf, type PinPhase } from './pinGateCopy';
 
@@ -83,9 +82,6 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   // PIN pertama dan kode reset dari fase sebelumnya — hanya di memori.
   const firstPin = useRef('');
   const resetCode = useRef('');
-
-  // v2.44.0: Agent App selalu terang, termasuk gerbang PIN yang dirender di luar .ag-app.
-  useEffect(() => { applyDarkMode(false); }, []);
 
   useEffect(() => {
     setEffectiveMode(mode);
@@ -311,9 +307,9 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
             transition={{ duration: 0.4 }}
             className={`relative mb-3 flex h-16 w-16 [@media(max-height:680px)]:h-14 [@media(max-height:680px)]:w-14 items-center justify-center rounded-full ring-4 transition-colors duration-300 ${
               success
-                ? 'bg-[#E4F1DA] text-[#0E3B22] ring-[#8DC63F]/50'
+                ? 'bg-[#E4F1DA] text-[#0E3B22] ring-[#8DC63F]/50 dark:bg-[#8DC63F]/20 dark:text-[#CFEAA8] dark:ring-[#8DC63F]/30'
                 : showGreetingAvatar
-                  ? 'bg-gradient-to-br from-[#B5DE7A] to-[#8DC63F] text-[#0E3B22] ring-white/70'
+                  ? 'bg-gradient-to-br from-[#B5DE7A] to-[#8DC63F] text-[#0E3B22] ring-white/70 dark:ring-white/10'
                   : 'bg-white/70 text-brand-700 ring-white/70 backdrop-blur-xl dark:bg-white/10 dark:text-brand-300 dark:ring-white/10'
             }`}
           >
@@ -495,7 +491,7 @@ const PrimaryButton: React.FC<{ onClick: () => void; loading?: boolean; children
     type="button"
     onClick={onClick}
     disabled={loading}
-    className="ag-press w-full min-h-[48px] rounded-2xl bg-[#8DC63F] py-3.5 text-sm font-bold tracking-wide text-[#0E3B22] transition hover:bg-[#9FD155] disabled:opacity-50"
+    className="ag-press w-full min-h-[48px] rounded-2xl bg-[#8DC63F] py-3.5 text-sm font-bold tracking-wide text-[#0E3B22] transition hover:bg-[#9FD155] disabled:opacity-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_10px_22px_-12px_rgba(78,127,26,0.7)]"
   >
     {loading ? <Loader2 size={18} className="mx-auto animate-spin" /> : children}
   </button>

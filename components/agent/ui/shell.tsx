@@ -38,6 +38,7 @@ import {
   AnimatedNavIcon,
   ShortcutMenu,
   matchesQuery,
+  useAutoHideNav,
   useLongPress,
   useScrollChrome,
   useSheetFocus,
@@ -292,7 +293,7 @@ const DockButton: React.FC<{
       )}
       <motion.span
         aria-hidden="true"
-        animate={reduce ? undefined : { scale: active ? 1.04 : 1 }}
+        animate={reduce ? undefined : { scale: active ? 1.12 : 1, y: active ? -1 : 0 }}
         transition={ICON_HOP}
         className="inline-flex items-center justify-center"
       >
@@ -337,17 +338,18 @@ export const AgDock: React.FC<{
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: AgDockTab; el: HTMLElement } | null>(null);
-  // v2.44.0: dock tidak lagi menyingkir. Di puncak layar ia pil kaca
-  // mengambang; begitu layar digulir (naik atau turun) ia melebar selebar layar,
-  // menempel di tepi bawah sebagai bar kaca beku, label tetap terbaca, dengan
-  // gelembung "Semua fitur" di ujungnya. Gaya: src/styles/agent-light.css.
+  // v2.46.0 gaya iPhone: pil kaca beku mengambang. Gulir turun → dock turun
+  // menghilang dengan halus; gulir naik (atau tiba di dasar) → muncul lagi,
+  // dan saat layar sudah digulir, konten di belakangnya tampak sedikit kabur.
+  // Gaya: src/styles/agent-light.css (bagian 4).
   const sheetId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ y: number; x: number; id: number } | null>(null);
   const canExpand = !!menu?.length && !!labels;
   useSheetFocus(expanded && canExpand, sheetRef);
-  const wide = !atTop && !expanded;
+  const scrolled = !atTop && !expanded;
+  const { hidden, reveal } = useAutoHideNav({ resetKey: activeId, enabled: !expanded });
 
   // Tutup lembar saat layar berganti dari luar (mis. notifikasi).
   useEffect(() => { setExpanded(false); }, [activeId]);
@@ -388,7 +390,13 @@ export const AgDock: React.FC<{
   };
 
   return (
-    <div className="ag-dock-wrap nav-push-layer" data-wide={wide} data-expanded={expanded}>
+    <div
+      className="ag-dock-wrap nav-push-layer nav-autohide"
+      data-scrolled={scrolled}
+      data-nav-hidden={hidden && !expanded}
+      data-expanded={expanded}
+      onFocusCapture={reveal}
+    >
       <AnimatePresence initial={false}>
         {expanded && canExpand && labels && (
           <>
@@ -512,7 +520,7 @@ export const AgDock: React.FC<{
         </nav>
         {/* #2 + #3 Saat dock melebar, gelembung ini menumbuhkan menu lengkap. */}
         <AnimatePresence initial={false}>
-          {canExpand && labels && (wide || expanded) && (
+          {canExpand && labels && (scrolled || expanded) && (
             <motion.button
               key="ag-dock-more"
               type="button"

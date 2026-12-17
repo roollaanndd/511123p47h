@@ -173,7 +173,7 @@ const AgentHome: React.FC<Props> = ({
   const pendingCommission = stats.pendingCommission ?? 0;
 
   return (
-    <div className="space-y-6 pb-6 pt-1">
+    <div className="ag-home pb-6 pt-1">
       {/* ── Kepala hutan DNA: kartu saldo kaca + 4 aksi ─────────────────── */}
       {/* Latar hutan memanjang ke atas di belakang bar atas (.ag-dna-head::before),
           jadi tingginya selalu mengikuti kartu, termasuk di teks besar. */}
@@ -232,7 +232,7 @@ const AgentHome: React.FC<Props> = ({
             </p>
           )}
 
-          <div className="ag-dna-actions mt-4 grid grid-cols-4 gap-2">
+          <div className="ag-dna-actions mt-5 grid grid-cols-4 gap-2">
             {walletActions.map(a => (
               <button
                 key={a.id}
@@ -252,6 +252,10 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* ── Lembar Beranda (v2.46.0) ───────────────────────────────────── */}
+      {/* Seperti aplikasi dompet: kartu saldo kaca di atas latar gradasi, lalu
+          satu lembar bersudut bulat yang memuat kisi layanan dan bagian lain. */}
+      <div className="ag-home-sheet">
       {/* ── Jual & menu cepat: langsung di bawah kartu saldo (v2.44.0) ──── */}
       {/* Menu cepat dulu berupa deret pil di atas kepala Beranda; kini jadi tab
           kedua kisi ini, jadi Beranda punya satu tempat untuk semua pintasan. */}
@@ -259,6 +263,7 @@ const AgentHome: React.FC<Props> = ({
         <div className="ag-ovo-grid-card ag-dna-grid">
           <AgSegmentedTabs
             variant="bar"
+            className="ag-home-tabs"
             layoutId="ag-dna-tab"
             options={[
               { id: 'produk', label: t('Products', 'Produk') },
@@ -267,7 +272,7 @@ const AgentHome: React.FC<Props> = ({
             value={gridTab}
             onChange={setGridTab}
           />
-          <div role="tabpanel" aria-label={gridTab === 'produk' ? t('Products', 'Produk') : t('Quick menu', 'Menu cepat')} className="mt-4 grid grid-cols-4 gap-x-1 gap-y-4" key={gridTab}>
+          <div role="tabpanel" aria-label={gridTab === 'produk' ? t('Products', 'Produk') : t('Quick menu', 'Menu cepat')} className="mt-5 grid grid-cols-4 gap-x-2 gap-y-6" key={gridTab}>
             {gridTab === 'produk'
               ? products.map((p, i) => (
                 <button
@@ -474,6 +479,7 @@ const AgentHome: React.FC<Props> = ({
           </AgGlass>
         </div>
       </AgSection>
+      </div>
     </div>
   );
 };

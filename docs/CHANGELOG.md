@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.46.0 - 2026-12-17
+
+### Apps Mitra "Sinar Kaca": warna merek, mode gelap, Beranda kaca dan dock gaya iPhone
+
+- **Warna merek dan mode gelap kembali**: aturan "selalu terang" dari v2.44.0 dicabut. Tombol tema dan entri tema di laci muncul lagi, dan `applyDarkMode(false)` dihapus dari portal dan layar PIN. Aturan khusus terang kini diawali `html:not(.dark)`, dan mode gelap punya lapisan sendiri (hutan malam dengan cahaya aurora).
+- **Beranda mengikuti tata letak aplikasi dompet**: latar gradasi daun bermotif Garis Jalur, kartu saldo kaca hijau mengkilap (sorot kaca di separuh atas, cahaya emas dan daun, `backdrop-filter`) dengan empat aksi di dalamnya, lalu lembar putih bersudut atas bulat (gelap di mode gelap) berisi tab pil dan grid layanan.
+- **Kaca buram gaya iPhone di kartu saldo**: empat aksi kini duduk di baki kaca buram yang sama dengan bilah navigasi bawah.
+- **Spasi lebih lega**: jarak antar bagian di lembar Beranda 36px, grid layanan `gap-y-6`, judul bagian diberi ruang 16px.
+- **Dock gaya iPhone**: bilah kaca buram turun saat digulir ke bawah dan naik lagi saat digulir ke atas (`useAutoHideNav`), dengan pita blur halus di belakangnya setelah halaman digulir. Ganti menu: sorotan pindah dengan pegas dan ikon terpilih membesar dengan warna berbeda. Pada `prefers-reduced-motion` bilah hanya memudar, dan pada `prefers-reduced-transparency` kaca diganti warna padat.
+- **Kontras**: teks putih di kartu saldo minimal 4,5:1 di setiap titik gradasi, dijaga oleh tes `agentSinarKaca.test.tsx` (pengganti `agentAlwaysLight.test.tsx`).
+- Hanya tampilan. Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.45.0 - 2026-12-17
 
 ### Foto verifikasi Mitra diminta saat pencairan komisi pertama
