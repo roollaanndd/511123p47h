@@ -39,6 +39,7 @@ import {
   triggerAdminRipple, useAdminToast,
   currentShift, shiftGreeting,
 } from './dashboard/ui';
+import AdminTodayActions from './dashboard/AdminTodayActions';
 
 type TaskFilter = 'ALL' | DashboardTask['kind'];
 
@@ -381,7 +382,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, [calendarDay, orders, now]);
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       <AdminStyles />
 
       {/* Sticky focus bar — only mounts when there are urgent approvals
@@ -403,6 +404,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </>
       ) : (
       <>
+      {/* Perlu tindakan hari ini — antrean yang menunggu keputusan, di atas segalanya (v2.48.0) */}
+      <AdminTodayActions
+        pendingOrders={model.totals.pendingOrders}
+        pendingClaims={model.totals.pendingClaims}
+        pendingWithdrawals={model.totals.pendingWithdrawals}
+        tierPending={model.totals.tierPending}
+        lateOrders={urgentApprovals}
+        onNavigate={onNavigate}
+      />
+
       {/* ── Executive overview: satu hero editorial, bukan 4 kartu kembar ── */}
       {/* Kepala DNA "Jalur Perlindungan" (v2.34.0): gradasi hutan, cahaya
           daun dan Garis Jalur yang sama dengan Apps Mitra. */}
