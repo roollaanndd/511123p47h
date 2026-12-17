@@ -20,6 +20,7 @@ import DeleteAccountSheet from '../shared/DeleteAccountSheet';
 import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgScreenSkeleton, type AgTone, type AgIconName } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
+import { BANK_OPTIONS, bankName, loadDeviceAccounts, saveDeviceAccounts, accountKey } from '../../services/agentBankAccounts';
 import { markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
@@ -117,28 +118,26 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [form, setForm] = useState({ name: '', phone: '', address: '' });
 
   interface BankAccount { bank_code: string; account_number: string; account_holder_name: string; }
-  const BANK_STORAGE_KEY = 'SUREPATH_SAVED_BANK';
-  // FIX v1.42.0: use sessionStorage instead of localStorage for bank PII.
-  const BANK_STORAGE: Storage | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-  const [savedAccount, setSavedAccount] = useState<BankAccount | null>(() => {
-    try { return JSON.parse(BANK_STORAGE?.getItem(BANK_STORAGE_KEY) ?? 'null'); } catch { return null; }
-  });
+  // v2.51.0: Profil dan Dompet memakai satu daftar rekening dan kode bank yang
+  // sama dengan server (services/agentBankAccounts). Rekening utama = yang pertama.
+  const [savedAccount, setSavedAccount] = useState<BankAccount | null>(() => loadDeviceAccounts()[0] ?? null);
   const [showBankForm, setShowBankForm] = useState(false);
   const [bankForm, setBankForm] = useState({ bank_code: '', account_number: '', account_holder_name: '' });
 
-  const INDONESIAN_BANKS = ['BCA', 'BRI', 'BNI', 'Mandiri', 'CIMB Niaga', 'BSI', 'Permata'];
-
   const saveBankAccount = () => {
     if (!bankForm.bank_code || !bankForm.account_number || !bankForm.account_holder_name) return;
-    BANK_STORAGE?.setItem(BANK_STORAGE_KEY, JSON.stringify(bankForm));
-    setSavedAccount(bankForm);
+    const k = accountKey(bankForm);
+    saveDeviceAccounts([bankForm, ...loadDeviceAccounts().filter(a => accountKey(a) !== k)]);
+    setSavedAccount(loadDeviceAccounts()[0] ?? null);
     setShowBankForm(false);
     setBankForm({ bank_code: '', account_number: '', account_holder_name: '' });
   };
 
   const deleteBankAccount = () => {
-    BANK_STORAGE?.removeItem(BANK_STORAGE_KEY);
-    setSavedAccount(null);
+    if (!savedAccount) return;
+    const k = accountKey(savedAccount);
+    saveDeviceAccounts(loadDeviceAccounts().filter(a => accountKey(a) !== k));
+    setSavedAccount(loadDeviceAccounts()[0] ?? null);
   };
 
   useEffect(() => {
@@ -487,7 +486,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             <ProfileRow
               icon="bank"
               tone="forest"
-              title={<span className="ag-num">{savedAccount.bank_code} · {maskAccountNumber(savedAccount.account_number)}</span>}
+              title={<span className="ag-num">{bankName(savedAccount.bank_code)} · {maskAccountNumber(savedAccount.account_number)}</span>}
               subtitle={savedAccount.account_holder_name}
               trailing={
                 <button type="button" onClick={deleteBankAccount} className="ag-press shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ag-prof-danger">
@@ -523,7 +522,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             <label className="text-2xs font-bold text-ds-ink3 block mb-1">Bank</label>
             <select value={bankForm.bank_code} onChange={e => setBankForm(p => ({ ...p, bank_code: e.target.value }))} className={inputCls}>
               <option value="">— Pilih Bank —</option>
-              {INDONESIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
+              {BANK_OPTIONS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
           </div>
           <div>

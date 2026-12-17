@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { RefreshCw, ArrowDownToLine, TrendingUp, Clock, Download } from 'lucide-react';
+import { RefreshCw, ArrowUpRight, TrendingUp, Download, ChevronDown } from 'lucide-react';
 import { Language } from '../../types';
-import { getAgentCommissions, getAgentCoinBalance, getAgentCoinLedger, getMyWithdrawals, type SpCommission, type SpCoinLedger } from '../../services/supabaseService';
-import { sanitizeCsvCell } from '../../services/agentSecurity';
+import { getAgentCommissions, getAgentCoinBalance, getAgentCoinLedger, getMyWithdrawals, type SpCommission, type SpCoinLedger, type Withdrawal } from '../../services/supabaseService';
+import { sanitizeCsvCell, maskAccountNumber } from '../../services/agentSecurity';
+import { bankName, loadDeviceAccounts, loadHiddenAccountKeys, mergeAccounts, WALLET_TAB_HINT_KEY } from '../../services/agentBankAccounts';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgTile, AgAmount, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgAmount, type AgTabOption } from './ui/kit';
 import { AgArt } from './ui/art';
 
 interface Props {
@@ -38,6 +39,8 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
   const [coinBalance, setCoinBalance] = useState(0);
   const [coinLedger, setCoinLedger] = useState<SpCoinLedger[]>([]);
   const [totalWithdrawn, setTotalWithdrawn] = useState(0);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [simOpen, setSimOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('all');
 
@@ -55,6 +58,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       setCoinBalance(balance);
       setCoinLedger(ledger);
       setTotalWithdrawn(withdrawals.filter(w => w.status === 'DISBURSED').reduce((a, w) => a + (w.amount ?? 0), 0));
+      setWithdrawals(withdrawals);
     } finally {
       setLoading(false);
     }
@@ -112,6 +116,16 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
     onNavigate?.('wallet');
   };
 
+  // v2.51.0: rekening pencairan terlihat langsung di Komisi.
+  const payoutAccount = useMemo(
+    () => mergeAccounts(loadDeviceAccounts(), withdrawals, loadHiddenAccountKeys())[0] ?? null,
+    [withdrawals],
+  );
+  const openAccounts = () => {
+    try { sessionStorage.setItem(WALLET_TAB_HINT_KEY, 'accounts'); } catch { /* abaikan */ }
+    onNavigate?.('wallet');
+  };
+
   const exportCsv = () => {
     const header = ['Tanggal', 'Klien', 'Produk', 'Premi (IDR)', 'Komisi (IDR)', 'Status'].map(h => sanitizeCsvCell(h, true)).join(',');
     const rows = commissions.map(c => [
@@ -146,8 +160,8 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
   if (loading && commissions.length === 0) {
     return (
-      <div role="status" aria-live="polite" aria-label={t('Loading commission…', 'Memuat data komisi…')} className="space-y-5 px-4 pt-4 pb-24 ag-rise">
-        <div className="ag-hero p-5 space-y-4">
+      <div role="status" aria-live="polite" aria-label={t('Loading commission…', 'Memuat data komisi…')} className="space-y-3 px-4 pt-4 pb-24 ag-rise">
+        <div className="ag-dna-vault ag-dna-vault--skel space-y-4">
           <div className="flex items-end justify-between gap-3">
             <div className="space-y-2 flex-1">
               <div className="ag-skel h-3.5 w-32 rounded-full" />
@@ -174,125 +188,143 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
   return (
     <div className="sp-agent-commission min-h-screen pb-28">
 
-      {/* Balance Hero Card — OVO-style high-contrast Wealth Vault card */}
-      <div className="ag-rise mx-4 mt-4 ag-hero ag-hero--ovo p-5 space-y-4">
-        <span className="ag-hero__sheen" aria-hidden="true" />
-        <span className="ag-hero__deco" aria-hidden="true" />
-        <div className="relative z-10 flex items-end justify-between gap-3">
-          <div className="min-w-0 text-left">
-            <p className="ag-caption">{t('Total Earned', 'Total Komisi Dibayar')}</p>
-            <p className="ag-display text-slate-900 dark:text-white mt-1"><AgAmount value={totalEarned} size="xl" /></p>
-          </div>
-          <AgArt name="hero-wallet" width={104} className="shrink-0 -mb-2 -mr-1" />
-        </div>
-
-        <div className="relative z-10 grid grid-cols-2 gap-2.5">
-          <div className="ag-hero__glass rounded-[14px] px-4 py-3 text-left">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Clock size={12} className="text-amber-600 dark:text-amber-300" />
-              <p className="text-amber-700 dark:text-amber-200 text-xs font-bold">{t('Pending', 'Menunggu')}</p>
+      {/* Kartu komisi DNA SurePath (v2.51.0): sama dengan kartu Dompet.
+          Statistik bulan dan koin digabung ke kartu ini supaya layar tidak
+          berisi banyak kartu terpisah. Emas hanya untuk dana menunggu dan koin. */}
+      <div className="ag-rise mx-4 mt-4 ag-dna-vault">
+        <span className="ag-dna-vault__sheen" aria-hidden="true" />
+        <div className="relative z-10">
+          <div className="flex justify-between items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="ag-dna-vault__eyebrow mb-2">{t('Total commission paid', 'Total komisi dibayar')}</p>
+              <h2 className="ag-display ag-dna-vault__amount tracking-tight"><AgAmount value={totalEarned} size="xl" /></h2>
+              <p className="ag-dna-vault__meta mt-1.5">
+                {paid.length} {t('paid policies', 'polis dibayar')} · {t('rate', 'rate')} {(histRate ?? 10).toFixed(1)}%
+              </p>
             </div>
-            <p className="text-slate-900 dark:text-white"><AgAmount value={totalPending} size="sm" showDecimals={false} /></p>
+            <div className="shrink-0 -mr-1 -mt-1">
+              <AgArt name="hero-wallet" width={84} className="pointer-events-none select-none drop-shadow-md" />
+            </div>
           </div>
-          <div className="ag-hero__glass rounded-[14px] px-4 py-3 text-left">
-            <p className="text-slate-500 dark:text-slate-400 text-xs font-bold mb-1">{t('Withdrawn', 'Dicairkan')}</p>
-            <p className="text-slate-900 dark:text-white"><AgAmount value={totalWithdrawn} size="sm" showDecimals={false} /></p>
-          </div>
-        </div>
 
+          <div className="ag-dna-vault__grid">
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">{t('Pending', 'Menunggu')}</p>
+              <p className="ag-dna-vault__value ag-dna-vault__value--gold"><AgAmount value={totalPending} size="md" showDecimals={false} /></p>
+            </div>
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">{t('Withdrawn', 'Dicairkan')}</p>
+              <p className="ag-dna-vault__value"><AgAmount value={totalWithdrawn} size="md" showDecimals={false} /></p>
+            </div>
+            <div className="ag-dna-vault__stat">
+              <p className="ag-dna-vault__label">{t('This month', 'Bulan ini')}</p>
+              <p className="ag-dna-vault__value"><AgAmount value={thisMonth} size="md" showDecimals={false} /></p>
+              {monthGrowth !== 0 && (
+                <p className="ag-dna-vault__label mt-0.5 flex items-center gap-1">
+                  <TrendingUp size={10} className={monthGrowth < 0 ? 'rotate-180' : ''} />
+                  {monthGrowth > 0 ? '+' : ''}{monthGrowth}% {t('vs last month', 'vs bulan lalu')}
+                </p>
+              )}
+            </div>
+            <button type="button" onClick={() => setActiveTab('coins')} className="ag-dna-vault__stat ag-press text-left" aria-label={t('Open coin history', 'Buka riwayat koin')}>
+              <p className="ag-dna-vault__label">{t('SurePath coins', 'Koin SurePath')}</p>
+              <p className="ag-dna-vault__value ag-dna-vault__value--gold ag-num">{coinBalance.toLocaleString('id-ID')} {t('coins', 'koin')}</p>
+              <p className="ag-dna-vault__label mt-0.5">≈ {formatIDR(coinBalance * 1000)}</p>
+            </button>
+          </div>
+
+          <button type="button" onClick={handleWithdraw} className="ag-dna-vault__cta ag-press ag-ripple">
+            <ArrowUpRight size={18} />
+            {t('Withdraw', 'Tarik Dana')}
+          </button>
+        </div>
+      </div>
+
+      {/* Rekening pencairan: di mana komisi akan dikirim. */}
+      <div className="ag-rise mx-4 mt-3" style={{ ['--i' as string]: 1 }}>
         <button
           type="button"
-          onClick={handleWithdraw}
-          className="ag-hero__pill-cta ag-press ag-ripple relative z-10"
+          onClick={openAccounts}
+          className="ag-press ag-glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
+          aria-label={t('Manage payout account', 'Kelola rekening pencairan')}
         >
-          <ArrowDownToLine size={15} />
-          {t('Request Withdrawal', 'Minta Pencairan')}
+          <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={24} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-2xs font-semibold text-ds-ink3">{t('Payout account', 'Rekening pencairan')}</span>
+            {payoutAccount ? (
+              <>
+                <span className="block truncate text-sm font-bold text-ds-ink ag-num">
+                  {bankName(payoutAccount.bank_code)} · {maskAccountNumber(payoutAccount.account_number)}
+                </span>
+                <span className="block truncate text-2xs text-ds-ink3">a.n. {payoutAccount.account_holder_name}</span>
+              </>
+            ) : (
+              <span className="block text-sm font-bold text-ds-ink">{t('No account yet, add one', 'Belum ada rekening, tambahkan dulu')}</span>
+            )}
+          </span>
+          <span className="text-xs font-bold text-brand-700 dark:text-brand-300 shrink-0">{payoutAccount ? t('Manage', 'Kelola') : t('Add', 'Tambah')}</span>
         </button>
       </div>
 
-      {/* Commission Simulator — motivation that is measurable */}
-      <div className="ag-rise mx-4 mt-5 ag-glass rounded-[20px] p-4" style={{ ['--i' as string]: 1 }}>
-        <p className="text-[0.9375rem] font-bold text-ds-ink">{t('Commission Simulator', 'Simulator Komisi')}</p>
-        <p className="text-ds-ink3 text-2xs mt-1 mb-3">
-          {histRate !== null
-            ? t(`Rate from your history: ${histRate.toFixed(1)}%`, `Rate dari riwayat Anda: ${histRate.toFixed(1)}%`)
-            : t('Using the standard rate of 10%', 'Memakai rate standar 10%')}
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block">
-            <span className="text-xs font-semibold text-ds-ink3">{t('Policies / month', 'Polis / bulan')}</span>
-            <input
-              type="number" min={0} max={200} value={simCount}
-              onChange={e => setSimCount(Number(e.target.value))}
-              className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-              inputMode="numeric"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-semibold text-ds-ink3">{t('Avg premium', 'Rata-rata premi')}</span>
-            <input
-              type="number" min={0} step={500000} value={simPremium}
-              onChange={e => setSimPremium(Number(e.target.value))}
-              className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-              inputMode="numeric"
-            />
-          </label>
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
-            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
-            <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.monthlyCommission)}</p>
-          </div>
-          <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
-            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
-            <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.yearlyCommission)}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Coins Balance Card */}
-      <div className="ag-rise mx-4 mt-5 ag-glass rounded-[20px] p-4" style={{ ['--i' as string]: 2 }}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <AgTile icon="coin" size={36} iconSize={20} tone="sun" />
-            <p className="text-[0.9375rem] font-bold text-ds-ink">{t('SurePath Coins', 'Koin SurePath')}</p>
-          </div>
-          <button type="button" onClick={() => setActiveTab('coins')} className="ag-press text-xs font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200 transition-colors">
-            {t('History', 'Riwayat')} →
-          </button>
-        </div>
-        <div className="flex items-end gap-3">
-          <div>
-            <p className="ag-num font-bold text-3xl tracking-tight text-ds-amber">{coinBalance.toLocaleString('id-ID')}</p>
-            <p className="text-ds-ink3 text-2xs font-bold mt-0.5">{t('coins', 'koin')} · {formatIDR(coinBalance * 1000)} {t('value', 'nilai')}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Month Stats */}
-      <div className="ag-rise grid grid-cols-2 gap-3 mx-4 mt-5" style={{ ['--i' as string]: 3 }}>
-        <div className="ag-glass rounded-[20px] p-4">
-          <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('This Month', 'Bulan Ini')}</p>
-          <p className="ag-num font-bold text-lg tracking-tight text-ds-ink">{formatIDR(thisMonth)}</p>
-          {monthGrowth !== 0 && (
-            <div className={`flex items-center gap-1 mt-1 text-2xs font-black ${monthGrowth > 0 ? 'text-brand-700 dark:text-brand-300' : 'text-ds-red'}`}>
-              <TrendingUp size={10} />
-              {monthGrowth > 0 ? '+' : ''}{monthGrowth}% {t('vs last month', 'vs bulan lalu')}
+      {/* Simulator komisi: dilipat secara bawaan supaya layar tidak panjang. */}
+      <div className="ag-rise mx-4 mt-3 ag-glass rounded-2xl" style={{ ['--i' as string]: 2 }}>
+        <button
+          type="button"
+          onClick={() => setSimOpen(v => !v)}
+          aria-expanded={simOpen}
+          className="ag-press flex w-full items-center gap-3 px-4 py-3 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-ds-ink">{t('Commission simulator', 'Simulator komisi')}</span>
+            <span className="block text-2xs text-ds-ink3 ag-num truncate">
+              {simCount} {t('policies', 'polis')} × {formatIDR(simPremium)} ≈ {formatIDR(sim.monthlyCommission)}/{t('mo', 'bln')}
+            </span>
+          </span>
+          <ChevronDown size={18} className={`text-ds-ink3 shrink-0 transition-transform ${simOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {simOpen && (
+          <div className="px-4 pb-4">
+            <p className="text-ds-ink3 text-2xs mb-2">
+              {histRate !== null
+                ? t(`Rate from your history: ${histRate.toFixed(1)}%`, `Rate dari riwayat Anda: ${histRate.toFixed(1)}%`)
+                : t('Using the standard rate of 10%', 'Memakai rate standar 10%')}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="text-xs font-semibold text-ds-ink3">{t('Policies / month', 'Polis / bulan')}</span>
+                <input
+                  type="number" min={0} max={200} value={simCount}
+                  onChange={e => setSimCount(Number(e.target.value))}
+                  className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  inputMode="numeric"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs font-semibold text-ds-ink3">{t('Avg premium', 'Rata-rata premi')}</span>
+                <input
+                  type="number" min={0} step={500000} value={simPremium}
+                  onChange={e => setSimPremium(Number(e.target.value))}
+                  className="w-full mt-1 h-12 px-3 rounded-xl border border-ds-border bg-ds-card text-ds-ink text-base font-bold ag-num focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  inputMode="numeric"
+                />
+              </label>
             </div>
-          )}
-        </div>
-        <div className="ag-glass rounded-[20px] p-4">
-          <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('Last Month', 'Bulan Lalu')}</p>
-          <p className="ag-num font-bold text-lg tracking-tight text-ds-ink">{formatIDR(lastMonth)}</p>
-          <p className="text-2xs text-ds-ink3 font-bold mt-1">{paid.filter(c => {
-            const d = new Date(c.created_at ?? 0);
-            return d >= startOfLastMonth && d < startOfMonth;
-          }).length} {t('transactions', 'transaksi')}</p>
-        </div>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
+                <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per month', 'Per bulan')}</p>
+                <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.monthlyCommission)}</p>
+              </div>
+              <div className="rounded-2xl px-4 py-3" style={{ background: 'var(--spc-surface-2)' }}>
+                <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{t('Per year', 'Per tahun')}</p>
+                <p className="text-base font-black ag-num text-ds-ink mt-0.5 whitespace-nowrap">{formatIDR(sim.yearlyCommission)}</p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Animated Filter Tabs */}
-      <div className="px-4 mt-5">
+      <div className="px-4 mt-4">
         <AgSegmentedTabs
           options={tabOptions}
           value={activeTab}

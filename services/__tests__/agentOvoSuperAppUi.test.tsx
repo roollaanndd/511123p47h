@@ -71,7 +71,8 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
     // v2.50.0: kartu saldo Dompet memakai kartu brankas DNA hijau hutan.
     expect(wallet).toContain('ag-dna-vault');
     expect(commission).not.toContain('ag-hero p-5 text-white');
-    expect(commission).toContain('ag-hero ag-hero--ovo');
+    // v2.51.0: layar Komisi memakai kartu brankas DNA yang sama dengan Dompet.
+    expect(commission).toContain('ag-dna-vault');
 
     // No opaque bg-ds-bg wrappers slicing through .ag-stage-backdrop
     expect(commission).not.toContain('sp-agent-commission bg-ds-bg');
