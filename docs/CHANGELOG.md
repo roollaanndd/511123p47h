@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.52.0 - 2026-12-17
+
+### Copy polis sebelumnya: boleh dari asuransi mana pun saat membeli produk OONA
+
+- **Bawaan diubah**: produk OONA kini menerima copy polis sebelumnya dari asuransi mana pun, bukan hanya dari OONA. Produk asuransi lain tetap tidak menerimanya sampai admin mengaktifkannya.
+- **Agent App**: kartu "Masih punya copy polis sebelumnya?" menjelaskan bahwa polis boleh dari asuransi mana pun. Agen bisa mengetik nama asuransi asal polis (opsional, maks. 120 karakter); pilihan daftar hanya muncul bila admin membatasi ke beberapa asuransi.
+- **Pengaturan admin**: bagian "Copy polis sebelumnya" di Aturan Underwriting kini punya pilihan "Asuransi mana pun" atau "Hanya asuransi tertentu" (`uw_rules.prior_policy_waiver.any_insurer`). Daftar asuransi tetap berlaku untuk mode "Hanya asuransi tertentu".
+- **Server**: `data-gateway` menerima copy polis dari asuransi mana pun untuk produk dengan mode bebas, membersihkan nama yang diketik agen, dan tidak menyimpan nama bila kosong. Mode daftar tetap menolak asuransi di luar daftar (`PRIOR_POLICY_NOT_ACCEPTED`).
+- Tanpa migrasi database. Penilaian foto survei tidak berubah.
+
 ## v2.51.1 - 2026-12-17
 
 ### Kode di email atur ulang kata sandi selalu 6 angka

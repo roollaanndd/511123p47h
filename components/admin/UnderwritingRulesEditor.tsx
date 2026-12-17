@@ -141,7 +141,7 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
           Belum ada aturan: produk selalu dianggap memenuhi syarat (hanya batas usia kendaraan di atas yang berlaku).
           {' '}
           {resolvePriorPolicyWaiver({ insurer_name: insurerName }).enabled
-            ? 'Copy polis sebelumnya diterima dari OONA saja (bawaan). Aktifkan aturan untuk mengubahnya.'
+            ? 'Copy polis sebelumnya diterima dari asuransi mana pun (bawaan produk OONA). Aktifkan aturan untuk mengubahnya.'
             : 'Copy polis sebelumnya tidak diterima. Aktifkan aturan untuk mengaturnya.'}
         </p>
       ) : (

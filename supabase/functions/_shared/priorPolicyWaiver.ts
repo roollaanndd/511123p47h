@@ -1,4 +1,4 @@
-// v2.49.0 — "Masih punya copy polis sebelumnya?"
+// v2.49.0, v2.52.0 (asal polis bebas) — "Masih punya copy polis sebelumnya?"
 //
 // Untuk produk mobil tertentu, salinan polis periode sebelumnya boleh
 // menggantikan survei foto 5 sisi: foto kendaraan menjadi opsional dan order
@@ -7,16 +7,20 @@
 //
 // Pengaturannya per produk di Admin → Asuransi → Produk, disimpan di
 // `sp_insurer_products.uw_rules.prior_policy_waiver`:
-//   { enabled: boolean, accepted_insurers: string[] }
-// `accepted_insurers` adalah asuransi asal polis sebelumnya yang diterima
-// (nama yang dilihat agen). Bila produk belum diatur, berlaku bawaan: hanya
-// produk OONA yang menerima, dan hanya polis sebelumnya dari OONA (keputusan
-// Roland, 17 Des 2026). Wizard Agent App dan create_policy_order memakai
-// fungsi yang sama, jadi gateway menolak order yang tidak sesuai pengaturan.
+//   { enabled: boolean, any_insurer?: boolean, accepted_insurers: string[] }
+// `any_insurer` = polis sebelumnya boleh dari asuransi mana pun. Bila false,
+// hanya asuransi di `accepted_insurers` (nama yang dilihat agen).
+// Bila produk belum diatur, berlaku bawaan (keputusan Roland, 17 Des 2026):
+// opsi ini hanya ada saat membeli produk OONA, dan copy polisnya boleh dari
+// asuransi mana pun. Produk lain tidak menerimanya sampai admin mengaktifkan.
+// Wizard Agent App dan create_policy_order memakai fungsi yang sama, jadi
+// gateway menolak order yang tidak sesuai pengaturan.
 
 export interface UwPriorPolicyWaiver {
   /** Copy polis sebelumnya boleh menggantikan foto survei untuk produk ini. */
   enabled: boolean;
+  /** Polis sebelumnya boleh dari asuransi mana pun (daftar diabaikan). */
+  any_insurer?: boolean;
   /** Asuransi asal polis sebelumnya yang diterima, mis. "OONA Insurance". */
   accepted_insurers: string[];
 }
@@ -29,6 +33,8 @@ export interface PriorPolicyProduct {
 
 export interface PriorPolicyWaiverConfig {
   enabled: boolean;
+  /** Asal polis bebas; nama asuransi asal hanya catatan (opsional). */
+  anyInsurer: boolean;
   acceptedInsurers: string[];
   /** ADMIN = diatur di produk; DEFAULT = bawaan (OONA saja). */
   source: 'ADMIN' | 'DEFAULT';
@@ -40,7 +46,7 @@ export const DEFAULT_PRIOR_POLICY_INSURER = 'OONA Insurance';
 
 const norm = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** True bila asuransi ini termasuk bawaan (OONA). */
+/** True bila produk dari asuransi ini menerima copy polis secara bawaan (OONA). */
 export function isDefaultPriorPolicyInsurer(insurer?: { insurer_code?: string | null; insurer_name?: string | null } | null): boolean {
   if (!insurer) return false;
   const code = String(insurer.insurer_code ?? '').trim().toUpperCase();
@@ -67,41 +73,59 @@ export function cleanInsurerList(raw: unknown, maxItems = 30, maxLen = 120): str
 export function sanitizePriorPolicyWaiver(raw: unknown): UwPriorPolicyWaiver | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  return { enabled: r.enabled === true, accepted_insurers: cleanInsurerList(r.accepted_insurers) };
+  return {
+    enabled: r.enabled === true,
+    any_insurer: r.any_insurer === true,
+    accepted_insurers: cleanInsurerList(r.accepted_insurers),
+  };
+}
+
+/** Nama asuransi asal yang diketik agen, dibersihkan; '' bila kosong. */
+export function cleanPriorInsurerName(raw: unknown, maxLen = 120): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/\p{Cc}/gu, ' ').trim().slice(0, maxLen).replace(/\s+/g, ' ').trim();
 }
 
 /** Pengaturan yang berlaku untuk satu produk. */
 export function resolvePriorPolicyWaiver(product?: PriorPolicyProduct | null): PriorPolicyWaiverConfig {
-  if (!product) return { enabled: false, acceptedInsurers: [], source: 'DEFAULT' };
+  const off: PriorPolicyWaiverConfig = { enabled: false, anyInsurer: false, acceptedInsurers: [], source: 'DEFAULT' };
+  if (!product) return off;
   const set = sanitizePriorPolicyWaiver(product.uw_rules?.prior_policy_waiver);
   if (set) {
-    return { enabled: set.enabled && set.accepted_insurers.length > 0, acceptedInsurers: set.accepted_insurers, source: 'ADMIN' };
-  }
-  if (isDefaultPriorPolicyInsurer(product)) {
-    const name = String(product.insurer_name ?? '').trim();
+    const any = set.any_insurer === true;
     return {
-      enabled: true,
-      acceptedInsurers: [DEFAULT_NAME_PATTERN.test(name) ? name : DEFAULT_PRIOR_POLICY_INSURER],
-      source: 'DEFAULT',
+      enabled: set.enabled && (any || set.accepted_insurers.length > 0),
+      anyInsurer: any,
+      acceptedInsurers: any ? [] : set.accepted_insurers,
+      source: 'ADMIN',
     };
   }
-  return { enabled: false, acceptedInsurers: [], source: 'DEFAULT' };
+  if (isDefaultPriorPolicyInsurer(product)) {
+    return { enabled: true, anyInsurer: true, acceptedInsurers: [], source: 'DEFAULT' };
+  }
+  return off;
 }
 
-/** Nama asuransi persis seperti di daftar yang diterima, atau null bila tidak diterima. */
+/**
+ * Nama asal polis yang diterima: untuk daftar, nama persis seperti di daftar;
+ * untuk "asuransi mana pun", nama yang diketik agen (boleh ''). null = ditolak.
+ */
 export function matchAcceptedPriorInsurer(config: PriorPolicyWaiverConfig, name: unknown): string | null {
+  if (!config.enabled) return null;
+  if (config.anyInsurer) return cleanPriorInsurerName(name);
   const k = norm(name);
-  if (!config.enabled || !k) return null;
+  if (!k) return null;
   return config.acceptedInsurers.find(a => norm(a) === k) ?? null;
 }
 
 /**
- * Asuransi asal polis sebelumnya yang dipakai: otomatis bila hanya satu yang
- * diterima, selain itu harus pilihan agen yang ada di daftar.
+ * Asuransi asal polis sebelumnya yang dipakai. Asal bebas: nama ketikan agen
+ * (boleh kosong, ''). Daftar satu asuransi: otomatis. Daftar lebih dari satu:
+ * harus pilihan agen yang ada di daftar. null = belum memenuhi syarat.
  */
 export function effectivePriorInsurer(config: PriorPolicyWaiverConfig, chosen: unknown): string | null {
   if (!config.enabled) return null;
-  if (config.acceptedInsurers.length === 1) return config.acceptedInsurers[0];
+  if (!config.anyInsurer && config.acceptedInsurers.length === 1) return config.acceptedInsurers[0];
   return matchAcceptedPriorInsurer(config, chosen);
 }
 
