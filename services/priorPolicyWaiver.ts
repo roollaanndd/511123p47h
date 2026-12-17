@@ -7,6 +7,7 @@
 export {
   DEFAULT_PRIOR_POLICY_INSURER,
   cleanInsurerList,
+  cleanPriorInsurerName,
   effectivePriorInsurer,
   isDefaultPriorPolicyInsurer,
   matchAcceptedPriorInsurer,

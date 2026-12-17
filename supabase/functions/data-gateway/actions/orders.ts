@@ -679,9 +679,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
               uw_rules: ppRow?.uw_rules ? sanitizeUwRules(ppRow.uw_rules) : null,
             });
             const accepted = matchAcceptedPriorInsurer(config, vdPp.prior_policy_insurer);
-            if (!accepted) return notAccepted();
-            // Simpan nama persis dari daftar admin, bukan teks kiriman klien.
-            vdPp.prior_policy_insurer = accepted;
+            if (accepted === null) return notAccepted();
+            // Daftar admin: simpan nama persis dari daftar, bukan teks kiriman
+            // klien. Asal bebas: nama ketikan agen yang sudah dibersihkan, atau
+            // tidak disimpan bila kosong.
+            if (accepted) vdPp.prior_policy_insurer = accepted;
+            else delete vdPp.prior_policy_insurer;
           }
         }
 

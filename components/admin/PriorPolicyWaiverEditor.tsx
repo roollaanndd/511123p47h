@@ -13,8 +13,9 @@ import {
  * dan create_policy_order membaca nilai yang sama lewat
  * supabase/functions/_shared/priorPolicyWaiver.ts.
  *
- * Belum diatur = bawaan: produk OONA menerima polis sebelumnya dari OONA saja,
- * produk asuransi lain tidak menerima.
+ * Belum diatur = bawaan: produk OONA menerima copy polis sebelumnya dari
+ * asuransi mana pun (v2.50.0), produk asuransi lain tidak menerima. Admin bisa
+ * memilih "asuransi mana pun" atau "hanya asuransi tertentu".
  */
 
 interface Props {
@@ -46,7 +47,8 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
 
   // Yang sedang berlaku: pengaturan admin, atau bawaan bila belum diatur.
   const effective = resolvePriorPolicyWaiver({ insurer_name: insurerName, uw_rules: value ? { prior_policy_waiver: value } : null });
-  const current: UwPriorPolicyWaiver = value ?? { enabled: effective.enabled, accepted_insurers: effective.acceptedInsurers };
+  const current: UwPriorPolicyWaiver = value ?? { enabled: effective.enabled, any_insurer: effective.anyInsurer, accepted_insurers: effective.acceptedInsurers };
+  const anyInsurer = current.any_insurer === true;
   const isDefault = !value;
 
   // Nama di luar daftar mitra SurePath (polis lama dari asuransi lain).
@@ -58,7 +60,7 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
   const [othersText, setOthersText] = useState<string | null>(null);
 
   const commit = (next: UwPriorPolicyWaiver) =>
-    onChange({ enabled: next.enabled, accepted_insurers: cleanInsurerList(next.accepted_insurers) });
+    onChange({ enabled: next.enabled, any_insurer: next.any_insurer === true, accepted_insurers: cleanInsurerList(next.accepted_insurers) });
 
   const togglePartner = (name: string) => {
     const on = current.accepted_insurers.some(a => sameName(a, name));
@@ -77,7 +79,7 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
     commit({ ...current, accepted_insurers: [...fromPartners, ...typed] });
   };
 
-  const noneAccepted = current.enabled && current.accepted_insurers.length === 0;
+  const noneAccepted = current.enabled && !anyInsurer && current.accepted_insurers.length === 0;
 
   return (
     <div className="space-y-3 rounded-xl border border-ds-border bg-ds-card2 p-3">
@@ -112,9 +114,33 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
       </label>
 
       {current.enabled && (
+        <fieldset className="space-y-1.5">
+          <legend className={labelCls}>Polis sebelumnya dari</legend>
+          <label className="flex items-center gap-2 text-xs font-semibold text-ds-ink2">
+            <input
+              type="radio"
+              name="prior-policy-source"
+              checked={anyInsurer}
+              onChange={() => commit({ ...current, any_insurer: true })}
+            />
+            Asuransi mana pun
+          </label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-ds-ink2">
+            <input
+              type="radio"
+              name="prior-policy-source"
+              checked={!anyInsurer}
+              onChange={() => commit({ ...current, any_insurer: false })}
+            />
+            Hanya asuransi tertentu
+          </label>
+        </fieldset>
+      )}
+
+      {current.enabled && !anyInsurer && (
         <>
           <div>
-            <p className={labelCls}>Polis sebelumnya dari</p>
+            <p className={labelCls}>Asuransi yang diterima</p>
             <div className="flex flex-wrap gap-2">
               {partners.map(name => {
                 const on = current.accepted_insurers.some(a => sameName(a, name));
@@ -153,10 +179,14 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
           ? 'Pilih minimal satu asuransi. Tanpa itu, agen tetap wajib foto survei.'
           : isDefault
           ? (effective.enabled
-            ? `Bawaan: hanya polis sebelumnya dari ${effective.acceptedInsurers.join(', ')}.`
+            ? (effective.anyInsurer
+              ? 'Bawaan: produk ini menerima copy polis sebelumnya dari asuransi mana pun.'
+              : `Bawaan: hanya polis sebelumnya dari ${effective.acceptedInsurers.join(', ')}.`)
             : 'Bawaan: produk ini tidak menerima copy polis sebelumnya. Agen wajib foto survei.')
           : current.enabled
-          ? `Agen bisa memilih: ${current.accepted_insurers.join(', ')}.`
+          ? (anyInsurer
+            ? 'Agen bisa melampirkan copy polis dari asuransi mana pun.'
+            : `Agen bisa memilih: ${current.accepted_insurers.join(', ')}.`)
           : 'Produk ini tidak menerima copy polis sebelumnya. Agen wajib foto survei.'}
       </p>
     </div>

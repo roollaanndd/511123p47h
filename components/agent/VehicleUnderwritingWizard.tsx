@@ -811,7 +811,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           insured: insuredClean,
           declarations: { ...declarations, accepted_at: new Date().toISOString() },
           ...(bstkFile ? { bstk_attached: true } : {}),
-          ...(priorPolicyReady ? { prior_policy_attached: true, prior_policy_insurer: priorInsurerName } : {}),
+          ...(priorPolicyReady ? { prior_policy_attached: true, ...(priorInsurerName ? { prior_policy_insurer: priorInsurerName } : {}) } : {}),
           ...(vehicleType === 'CAR' ? {
             usage: legacyUsageFor(uwProfile.useCategory),
             uw: {
@@ -923,7 +923,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : priorPolicySkip ? ` (tanpa foto survei, cek copy polis sebelumnya dari ${priorInsurerName})` : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : priorPolicySkip ? ` (tanpa foto survei, cek copy polis sebelumnya${priorInsurerName ? ` dari ${priorInsurerName}` : ''})` : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -1061,7 +1061,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const priorPolicyConfig = resolvePriorPolicyWaiver(vehicleType === 'CAR' ? selectedInsurerProduct : null);
   const priorPolicyAllowed = priorPolicyConfig.enabled;
   const priorInsurerName = effectivePriorInsurer(priorPolicyConfig, priorPolicyInsurer);
-  const priorPolicyReady = Boolean(priorPolicyAllowed && priorPolicyFile && priorInsurerName);
+  const priorPolicyReady = Boolean(priorPolicyAllowed && priorPolicyFile && priorInsurerName !== null);
   const priorPolicySkip = priorPolicySkipsPhotos({
     config: priorPolicyConfig,
     priorInsurer: priorPolicyInsurer,
@@ -1948,7 +1948,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   Masih punya copy polis sebelumnya?
                 </p>
                 <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
-                  {priorPolicyConfig.acceptedInsurers.length === 1
+                  {priorPolicyConfig.anyInsurer
+                    ? 'Polis sebelumnya boleh dari asuransi mana pun. '
+                    : priorPolicyConfig.acceptedInsurers.length === 1
                     ? `Hanya polis sebelumnya dari ${priorPolicyConfig.acceptedInsurers[0]}. `
                     : 'Hanya polis sebelumnya dari asuransi di daftar. '}
                   Lampirkan copy polisnya (foto atau PDF), maka foto survei 5 sisi jadi opsional. Order diperiksa admin sebelum pembayaran dibuka.
@@ -1973,7 +1975,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 />
               </motion.label>
             </div>
-            {priorPolicyConfig.acceptedInsurers.length > 1 && (
+            {priorPolicyConfig.anyInsurer && (
+              <div>
+                <Label>Polis sebelumnya dari (opsional)</Label>
+                <input
+                  type="text"
+                  value={priorPolicyInsurer}
+                  maxLength={120}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPriorPolicyInsurer(e.target.value)}
+                  placeholder="Nama asuransi di copy polis"
+                  className={inputCls}
+                  aria-label="Asuransi polis sebelumnya"
+                />
+              </div>
+            )}
+            {!priorPolicyConfig.anyInsurer && priorPolicyConfig.acceptedInsurers.length > 1 && (
               <div>
                 <Label>Polis sebelumnya dari</Label>
                 <select
@@ -2006,7 +2022,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   </button>
                 </div>
                 <p className="text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
-                  {!priorInsurerName
+                  {priorInsurerName === null
                     ? 'Pilih asuransi polis sebelumnya supaya foto survei jadi opsional.'
                     : photoCount === 0
                     ? 'Foto survei sekarang opsional. Anda bisa langsung lanjut ke data nasabah.'

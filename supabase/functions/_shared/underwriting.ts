@@ -94,6 +94,8 @@ export interface UwRules {
 
 export interface UwPriorPolicyWaiver {
   enabled: boolean;
+  /** Polis sebelumnya boleh dari asuransi mana pun (daftar diabaikan). */
+  any_insurer?: boolean;
   /** Asuransi asal polis sebelumnya yang diterima, mis. "OONA Insurance". */
   accepted_insurers: string[];
 }
@@ -376,7 +378,7 @@ export function sanitizeUwRules(raw: unknown): UwRules | null {
     const accepted = cleanList(ppw.accepted_insurers, 30, 120)
       .map(x => x.replace(/\s+/g, ' '))
       .filter(x => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-    out.prior_policy_waiver = { enabled: ppw.enabled === true, accepted_insurers: accepted };
+    out.prior_policy_waiver = { enabled: ppw.enabled === true, any_insurer: ppw.any_insurer === true, accepted_insurers: accepted };
   }
   return out;
 }
