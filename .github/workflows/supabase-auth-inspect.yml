@@ -43,7 +43,7 @@ jobs:
           # v2.51.1: panjang & masa berlaku kode email (angka konfigurasi, bukan rahasia).
           otp_len=$(jq -r '.mailer_otp_length | tostring' /tmp/auth.json)
           otp_exp=$(jq -r '.mailer_otp_exp | tostring' /tmp/auth.json)
-          echo "::notice::mailer_otp_length=${otp_len} (aplikasi butuh 6)"
+          echo "::notice::mailer_otp_length=${otp_len} (aplikasi: EMAIL_CODE_LENGTH = 8)"
           echo "::notice::mailer_otp_exp_seconds=${otp_exp}"
           # ── Perilaku nyata (agregat, TANPA PII): berapa akun baru yang
           #    terkonfirmasi <5 detik = auto-confirm masih menyala.

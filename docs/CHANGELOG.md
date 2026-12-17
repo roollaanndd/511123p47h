@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.52.1 - 2026-12-17
+
+### Kode email 8 angka: aplikasi mengikuti setelan Supabase
+
+- **Keputusan**: setelan Supabase Auth "Email OTP Length" produksi tetap 8 angka, dan aplikasi yang menyesuaikan.
+- **Kolom kode jadi 8 kotak** di semua layar yang memakai kode dari email: atur ulang kata sandi, verifikasi email dan tautan masuk (Nasabah, Mitra, Admin, B2B). Kode diperiksa otomatis begitu 8 angka terisi. Kotak sedikit dirapatkan supaya tetap satu baris di HP sempit. Petunjuk di layar menyebut 8 angka.
+- **Kode kembali muncul di email** atur ulang kata sandi, verifikasi dan tautan masuk, di bawah tombol. Tombol "Buat kata sandi baru" tetap berlaku seperti biasa.
+- **Tahan perubahan setelan**: email membawa kode 6–10 angka (rentang yang bisa disetel Supabase), dan tombol Verifikasi menerima 6–10 angka, jadi bila setelan berubah lagi pengguna tetap bisa masuk. Log server mencatat bila panjang kode tidak sama dengan yang diharapkan (panjangnya saja, tidak pernah kodenya).
+- Workflow `Set Supabase Auth email code length` dari v2.51.1 dihapus karena setelan tidak diubah.
+- Tidak ada perubahan data, migrasi atau setelan Supabase.
+
 ## v2.52.0 - 2026-12-17
 
 ### Copy polis sebelumnya: boleh dari asuransi mana pun saat membeli produk OONA
