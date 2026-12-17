@@ -3,7 +3,7 @@
 // hijau dengan aksi di dalamnya, lembar bersudut bulat dengan tab pil), dan
 // dock bawah gaya iPhone yang turun saat digulir ke bawah.
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AgTopBar } from '../../components/agent/ui/shell';
@@ -100,18 +100,18 @@ describe('Beranda "Sinar Kaca"', () => {
     expect(css).toMatch(/\.ag-home \.ag-dna-actions \{[^}]*backdrop-filter: blur\(20px\) saturate\(180%\)/);
   });
 
-  it('drops the top pill rail on Beranda only', () => {
-    expect(read('components/agent/AgentPortal.tsx')).toContain("menu={activeTab === 'home' ? [] : menu}");
+  it('has no top pill rail anywhere (v2.47.0 Rapi penuh)', () => {
+    const portal = read('components/agent/AgentPortal.tsx');
+    expect(portal).not.toContain('menu={activeTab');
+    expect(read('components/agent/ui/shell.tsx')).not.toContain('ag-menu');
     const props = {
       eyebrow: 'Halo', title: 'Rina', initial: 'R', unreadCount: 0,
       onBellClick: vi.fn(), onAvatarClick: vi.fn(),
-      labels: { notifications: 'Notifikasi', profile: 'Akun', menu: 'Menu fitur' },
-      activeId: 'home', onSelect: vi.fn(),
+      labels: { notifications: 'Notifikasi', profile: 'Akun' },
     };
-    const { container, rerender } = render(<AgTopBar {...props} menu={[]} />);
-    expect(container.querySelector('.ag-menu')).toBeNull();
-    rerender(<AgTopBar {...props} menu={[{ id: 'clients', label: 'Klien', icon: 'clients' }]} />);
-    expect(container.querySelector('.ag-menu')).not.toBeNull();
+    render(<AgTopBar {...props} />);
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Akun' })).toBeTruthy();
   });
 });
 
