@@ -1025,6 +1025,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             ? `Foto Survey — ${d.meta?.slot ?? ''}`
                             : d.doc_type === 'VEHICLE_PHOTO'
                             ? 'Foto Kendaraan'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'PRIOR_POLICY'
+                            ? 'Copy Polis Sebelumnya'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'BSTK'
+                            ? 'BSTK (Serah Terima Kendaraan Baru)'
                             : d.doc_type;
                           const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT' || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
                           const safeSignedUrl = safeExternalUrl(d.signed_url);

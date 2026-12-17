@@ -109,7 +109,10 @@ describe('photo analysis failure → manual admin approval', () => {
     expect(wizard).toMatch(/const aiFailed = Boolean\(aiResult && !aiResult\.success\)/);
     expect(wizard).toMatch(/const needsManualReview = aiNeedsReview \|\| aiFailed \|\| uwRefer \|\| nonSurveySkip/);
     // v2.35.0 — mobil baru tanpa survei wajib melampirkan BSTK.
-    expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring\s*&& \(nonSurveySkip \? Boolean\(bstkFile\) : \(aiResult !== null && !aiRejected\)\)/);
+    // v2.49.0 — copy polis sebelumnya tanpa foto (produk yang diizinkan admin) juga lewat review manual.
+    expect(wizard).toMatch(/canProceedStep3 = identityComplete && !aiScoring\s*&& \(priorPolicySkip \|\| \(nonSurveySkip \? Boolean\(bstkFile\) : \(aiResult !== null && !aiRejected\)\)\)/);
+    expect(wizard).toMatch(/const needsManualReview = [^;]*\|\| priorPolicySkip;/);
+    expect(wizard).toContain("'PRIOR_POLICY'");
   });
 
   it('v2.26.0: a score under 80 (DITOLAK) blocks the order until the photos are replaced', () => {

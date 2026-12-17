@@ -180,6 +180,7 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
               break;
             case 'OTHER':
               if (String((r.meta as any)?.kind ?? '') === 'BSTK') vd.bstk_url = canonical;
+              else if (String((r.meta as any)?.kind ?? '') === 'PRIOR_POLICY') vd.prior_policy_url = canonical;
               break;
             case 'SURVEY_PHOTO': {
               const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];

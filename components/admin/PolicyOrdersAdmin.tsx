@@ -27,7 +27,7 @@ import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import {
-  listAdminOrderDocuments, orderDocumentUrl, docTypeLabel,
+  listAdminOrderDocuments, orderDocumentUrl, orderDocumentLabel,
   buildFullOrderReportSpec, buildSummaryOrderReportSpec,
   type OrderDocument, type ExportableOrder,
 } from '../../services/orderExport';
@@ -454,7 +454,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                       className="flex items-center gap-2 bg-ds-card2 rounded-2xl px-3 py-2.5 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 transition-colors"
                     >
                       <FileText size={13} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-                      <span className="truncate">{docTypeLabel(d.doc_type)}</span>
+                      <span className="truncate">{orderDocumentLabel(d)}</span>
                     </SecureDocLink>
                   );
                 })}

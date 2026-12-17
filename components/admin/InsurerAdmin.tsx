@@ -737,6 +737,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             value={form.uw_rules}
             onChange={next => set('uw_rules', next)}
             coverage={form.vehicle_coverage}
+            insurerName={insurerName}
           />
         )}
 

@@ -117,6 +117,11 @@ describe('sanitizeDocumentMetaForInsurer', () => {
       .toEqual({ slot: 'depan' });
     expect(sanitizeDocumentMetaForInsurer(null)).toEqual({ slot: null });
   });
+  it('jenis dokumen pelengkap yang dikenal ikut, lainnya dibuang', () => {
+    expect(sanitizeDocumentMetaForInsurer({ kind: 'PRIOR_POLICY', file: 'polis-Budi.pdf' })).toEqual({ slot: null, kind: 'PRIOR_POLICY' });
+    expect(sanitizeDocumentMetaForInsurer({ kind: 'BSTK' })).toEqual({ slot: null, kind: 'BSTK' });
+    expect(sanitizeDocumentMetaForInsurer({ kind: 'AGENT_NOTE' })).toEqual({ slot: null });
+  });
 });
 
 describe('kode agen', () => {

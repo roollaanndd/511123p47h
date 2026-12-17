@@ -9,6 +9,8 @@ import {
   type UwRules,
   type UwUseCategory,
 } from '../../supabase/functions/_shared/underwriting';
+import PriorPolicyWaiverEditor from './PriorPolicyWaiverEditor';
+import { resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 
 /**
  * v2.19.0 — editor aturan underwriting & T&C per produk asuransi.
@@ -23,6 +25,8 @@ interface Props {
   value: UwRules | null | undefined;
   onChange: (next: UwRules | null) => void;
   coverage: string;
+  /** Nama asuransi produk ini, untuk bawaan copy polis sebelumnya (OONA). */
+  insurerName?: string;
 }
 
 const inputCls =
@@ -78,7 +82,7 @@ const ListArea: React.FC<{
   );
 };
 
-const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage }) => {
+const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, insurerName = '' }) => {
   const rules = value ?? null;
   // Kunci render ulang textarea saat preset dimuat (teks mentah di-reset).
   const [revision, setRevision] = useState(0);
@@ -88,7 +92,9 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage })
 
   const loadPreset = () => {
     const key = coverage === 'TLO' ? 'TLO' : 'COMPREHENSIVE';
-    onChange(sanitizeUwRules(OONA_BINDER_PRESETS[key]));
+    const preset = sanitizeUwRules(OONA_BINDER_PRESETS[key]);
+    // Pengaturan copy polis sebelumnya bukan bagian dari binder: dipertahankan.
+    onChange(preset && rules?.prior_policy_waiver ? { ...preset, prior_policy_waiver: rules.prior_policy_waiver } : preset);
     setRevision(r => r + 1);
   };
 
@@ -133,6 +139,10 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage })
       {!enabled ? (
         <p className="rounded-xl bg-ds-card2 px-3 py-2 text-2xs text-ds-ink3">
           Belum ada aturan: produk selalu dianggap memenuhi syarat (hanya batas usia kendaraan di atas yang berlaku).
+          {' '}
+          {resolvePriorPolicyWaiver({ insurer_name: insurerName }).enabled
+            ? 'Copy polis sebelumnya diterima dari OONA saja (bawaan). Aktifkan aturan untuk mengubahnya.'
+            : 'Copy polis sebelumnya tidak diterima. Aktifkan aturan untuk mengaturnya.'}
         </p>
       ) : (
         <div key={revision} className="space-y-4">
@@ -213,6 +223,16 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage })
               Terima mobil listrik (EV)
             </label>
           </div>
+
+          <PriorPolicyWaiverEditor
+            value={rules?.prior_policy_waiver}
+            insurerName={insurerName}
+            onChange={next => {
+              const base = { ...(rules ?? EMPTY_RULES), version: 1 as const };
+              if (next) onChange({ ...base, prior_policy_waiver: next });
+              else { const { prior_policy_waiver: _drop, ...rest } = base; onChange(rest); }
+            }}
+          />
 
           <div>
             <div className="mb-1 flex items-center justify-between">

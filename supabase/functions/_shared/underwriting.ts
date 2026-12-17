@@ -85,6 +85,17 @@ export interface UwRules {
   clauses?: string[];
   exclusions?: string[];
   subjectivities?: string[];
+  /**
+   * v2.49.0 — copy polis sebelumnya pengganti foto survei. Tidak ada = bawaan
+   * (OONA saja). Logika lengkapnya di _shared/priorPolicyWaiver.ts.
+   */
+  prior_policy_waiver?: UwPriorPolicyWaiver;
+}
+
+export interface UwPriorPolicyWaiver {
+  enabled: boolean;
+  /** Asuransi asal polis sebelumnya yang diterima, mis. "OONA Insurance". */
+  accepted_insurers: string[];
 }
 
 export interface UwInput {
@@ -357,6 +368,16 @@ export function sanitizeUwRules(raw: unknown): UwRules | null {
     exclusions: cleanList(r.exclusions, 60, 300),
     subjectivities: cleanList(r.subjectivities, 40, 300),
   };
+  // Hanya disertakan bila sudah diatur admin, supaya aturan lama (dan preset
+  // binder) tetap sama persis setelah dinormalisasi.
+  const ppw = r.prior_policy_waiver;
+  if (ppw && typeof ppw === 'object' && !Array.isArray(ppw)) {
+    const seen = new Set<string>();
+    const accepted = cleanList(ppw.accepted_insurers, 30, 120)
+      .map(x => x.replace(/\s+/g, ' '))
+      .filter(x => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    out.prior_policy_waiver = { enabled: ppw.enabled === true, accepted_insurers: accepted };
+  }
   return out;
 }
 
