@@ -706,7 +706,9 @@ export function renderCatalogEmail(
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
   // Kode cadangan hanya menyertai tombol: tanpa tautan, kode juga tidak ada.
   const code = def.codeVar ? val(def.codeVar) : '';
-  const hasCode = hasCta && /^\d{6,10}$/.test(code);
+  // Hanya kode tepat 6 digit yang dirender; panjang lain disembunyikan agar
+  // email tidak pernah menampilkan angka lebih dari 6 karakter.
+  const hasCode = hasCta && /^\d{6}$/.test(code);
   if (hasCode) {
     blocks.push(paragraphBlock(CODE_LEAD));
     blocks.push(tokenBlock(code));

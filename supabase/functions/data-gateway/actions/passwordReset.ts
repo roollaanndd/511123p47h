@@ -45,11 +45,14 @@ export interface EmailLink { link: string; otp: string | null }
  * Kode yang ikut terbit bersama tautan (`properties.email_otp`). Tautan dan
  * kode adalah token yang SAMA: memakai salah satunya menghabiskan keduanya,
  * dan masa berlakunya sama (setelan "Email OTP Expiration" di Supabase Auth).
- * Hanya angka 6–10 digit yang dianggap kode; selain itu diabaikan.
+ * Hanya angka TEPAT 6 digit yang dianggap kode; panjang lain diabaikan supaya
+ * email tidak pernah menampilkan angka lebih dari 6 karakter. Panjang kode
+ * sendiri diatur di Supabase Auth → "Email OTP Length" (harus 6). Bila setelan
+ * itu > 6, kode tidak ikut tampil (email memakai tautan saja, reset tetap jalan).
  */
 export function otpFrom(data: unknown): string | null {
   const otp = String((data as { properties?: { email_otp?: unknown } })?.properties?.email_otp ?? '');
-  return /^\d{6,10}$/.test(otp) ? otp : null;
+  return /^\d{6}$/.test(otp) ? otp : null;
 }
 
 async function generateLinkWithCode(
