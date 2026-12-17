@@ -40,6 +40,11 @@ jobs:
           echo "::notice::mailer_allow_unverified_email_sign_ins=${allow_unv}"
           echo "::notice::external_email_enabled=${ext_email}"
           echo "::notice::custom_smtp_configured=${has_smtp}"
+          # v2.51.1: panjang & masa berlaku kode email (angka konfigurasi, bukan rahasia).
+          otp_len=$(jq -r '.mailer_otp_length | tostring' /tmp/auth.json)
+          otp_exp=$(jq -r '.mailer_otp_exp | tostring' /tmp/auth.json)
+          echo "::notice::mailer_otp_length=${otp_len} (aplikasi butuh 6)"
+          echo "::notice::mailer_otp_exp_seconds=${otp_exp}"
           # ── Perilaku nyata (agregat, TANPA PII): berapa akun baru yang
           #    terkonfirmasi <5 detik = auto-confirm masih menyala.
           q='select to_jsonb(x) from (select count(*)::int as total_users, count(*) filter (where created_at > now() - interval '"'"'30 days'"'"')::int as created_30d, count(*) filter (where created_at > now() - interval '"'"'30 days'"'"' and email_confirmed_at is not null and extract(epoch from (email_confirmed_at - created_at)) < 5)::int as sub5s_30d, count(*) filter (where created_at > now() - interval '"'"'30 days'"'"' and email_confirmed_at is not null)::int as confirmed_30d) x;'

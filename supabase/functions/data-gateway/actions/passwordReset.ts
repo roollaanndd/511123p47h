@@ -42,14 +42,36 @@ function firstName(full: unknown, fallback = 'Kak'): string {
 export interface EmailLink { link: string; otp: string | null }
 
 /**
+ * Panjang kode yang diterima kolom kode di semua aplikasi (enam kotak,
+ * `EMAIL_CODE_LENGTH` di services/emailCode.ts). Harus sama dengan setelan
+ * Supabase Auth "Email OTP Length".
+ */
+export const EMAIL_CODE_LENGTH = 6;
+
+/**
  * Kode yang ikut terbit bersama tautan (`properties.email_otp`). Tautan dan
  * kode adalah token yang SAMA: memakai salah satunya menghabiskan keduanya,
  * dan masa berlakunya sama (setelan "Email OTP Expiration" di Supabase Auth).
- * Hanya angka 6–10 digit yang dianggap kode; selain itu diabaikan.
+ *
+ * v2.51.1: hanya kode TEPAT 6 angka yang ikut ke email. Bila setelan Supabase
+ * menerbitkan kode lebih panjang (mis. 8 angka), kode tidak dikirim, karena
+ * kolom di aplikasi hanya menerima 6 angka dan pengguna akan terjebak dengan
+ * kode yang tidak bisa diketik. Email tetap membawa tombol/tautan, yang
+ * berlaku untuk panjang kode berapa pun. Yang dicatat hanya panjangnya,
+ * tidak pernah kodenya.
  */
 export function otpFrom(data: unknown): string | null {
   const otp = String((data as { properties?: { email_otp?: unknown } })?.properties?.email_otp ?? '');
-  return /^\d{6,10}$/.test(otp) ? otp : null;
+  if (otp.length === EMAIL_CODE_LENGTH && /^\d+$/.test(otp)) return otp;
+  if (otp) {
+    console.warn(JSON.stringify({
+      event: 'email_otp_length_mismatch',
+      expected: EMAIL_CODE_LENGTH,
+      got: otp.length,
+      fix: 'Supabase Auth > Email OTP Length = 6',
+    }));
+  }
+  return null;
 }
 
 async function generateLinkWithCode(

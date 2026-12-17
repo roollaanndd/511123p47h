@@ -10,6 +10,15 @@
 - **Server**: `data-gateway` menerima copy polis dari asuransi mana pun untuk produk dengan mode bebas, membersihkan nama yang diketik agen, dan tidak menyimpan nama bila kosong. Mode daftar tetap menolak asuransi di luar daftar (`PRIOR_POLICY_NOT_ACCEPTED`).
 - Tanpa migrasi database. Penilaian foto survei tidak berubah.
 
+## v2.51.1 - 2026-12-17
+
+### Kode di email atur ulang kata sandi selalu 6 angka
+
+- **Masalah**: email "Atur ulang kata sandi" (juga email verifikasi dan tautan masuk) membawa kode yang lebih dari 6 angka, padahal kolom kode di aplikasi hanya punya 6 kotak. Kode itu diterbitkan Supabase Auth bersama tautannya, dan panjangnya mengikuti setelan Supabase "Email OTP Length" yang ternyata bukan 6.
+- **Perbaikan**: data-gateway hanya menaruh kode di email bila tepat 6 angka, dan template email hanya menampilkan kode 6 angka. Bila Supabase menerbitkan kode lebih panjang, email tetap membawa tombol "Buat kata sandi baru" (berlaku untuk panjang kode berapa pun), tanpa kode yang tidak bisa diketik. Log mencatat panjangnya saja, tidak pernah kodenya.
+- **Supaya kode muncul lagi**: setelan Supabase Auth "Email OTP Length" perlu 6. Workflow baru `Set Supabase Auth email code length` (manual, bawaan hanya membaca) bisa mengubahnya setelah disetujui pemilik. Workflow `Inspect Supabase Auth config` kini juga menampilkan panjang dan masa berlaku kode.
+- Tidak ada perubahan data, migrasi atau tampilan aplikasi.
+
 ## v2.51.0 - 2026-12-17
 
 ### Apps Mitra: layar Komisi di Dompet dirapikan, rekening pencairan terlihat, cek nama pemilik rekening
