@@ -67,7 +67,7 @@ import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
-import { applyDarkMode } from '../shared/theme';
+import { useDarkMode } from '../shared/theme';
 
 interface Props {
   agent: any;
@@ -192,10 +192,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
-  // v2.44.0 — Agent App selalu terang. Mode gelap dimatikan di sini tanpa
-  // menimpa preferensi yang tersimpan untuk portal lain (sp_dark_mode).
-  const darkMode = false;
-  useEffect(() => { applyDarkMode(false); }, []);
+  // v2.46.0 — mode gelap kembali (pemilik: "mode gelap tidak masalah, asal tampak
+  // premium"). Tampilan dua mode: src/styles/agent-light.css.
+  const [darkMode, setDarkMode] = useDarkMode();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
@@ -819,11 +818,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         unreadCount={unreadCount}
         darkMode={darkMode}
         onBellClick={openNotifications}
+        onToggleDark={() => setDarkMode(!darkMode)}
         onAvatarClick={() => setAccountOpen(true)}
         heroStage={activeTab === 'home'}
         avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
+          theme: t('Toggle theme', 'Ganti tema'),
           profile: t('Account menu', 'Menu akun'),
           menu: t('Feature menu', 'Menu fitur'),
         }}
@@ -933,6 +934,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],
             ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],
             ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],
+            ['theme', darkMode ? t('Light mode', 'Mode terang') : t('Dark mode', 'Mode gelap'), darkMode ? 'sun' : 'moon', () => setDarkMode(!darkMode)],
           ] as const).map(([id, label, icon, run]) => (
             <button
               key={id}
