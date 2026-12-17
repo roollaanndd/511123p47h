@@ -74,4 +74,15 @@ describe('kode cadangan', () => {
       key: 'login-magic-link', vars: expect.objectContaining({ kode: '445566' }),
     }));
   });
+  // v2.51.1 — kolom kode di aplikasi hanya 6 kotak.
+  it('kode yang bukan 6 angka (mis. 8) tidak ikut, tautan tetap terkirim', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { ctx, send } = makeCtx({ email: 'a@b.co', otp: '12345678' });
+    await handlePasswordResetAction('request_password_reset', ctx);
+    const vars = ((send.mock.calls[0] as unknown[])[0] as { vars: Record<string, string> }).vars;
+    expect(vars.kode).toBeUndefined();
+    expect(vars.reset_url).toBe('https://auth.example/verify#t');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('12345678');
+    warn.mockRestore();
+  });
 });
