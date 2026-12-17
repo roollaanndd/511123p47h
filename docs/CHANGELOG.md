@@ -12,6 +12,18 @@
 - **Admin: Perlu tindakan hari ini**: blok hutan di atas dashboard merangkum ajuan polis, penarikan komisi, klaim dan naik tier mitra yang menunggu, dari data dashboard yang sudah dimuat. Ajuan yang lewat 24 jam ditandai. Jarak antar bagian dashboard jadi 24px.
 - Hanya tampilan. Tidak ada perubahan data, harga, komisi, pembayaran atau migrasi.
 
+## v2.47.0 - 2026-12-17
+
+### Apps Mitra "Rapi penuh": menu atas sepuluh tujuan dihapus
+
+- **Tanpa rel menu atas**: deretan pil Ringkasan, Hitung cepat, Klien, Klaim, Perpanjangan, Jaringan, Peringkat, Endorsemen, Tarik Dana dan Pathy di bawah judul dihapus dari semua layar. Semua tujuan tetap ada di lembar "Semua fitur" dock, pintasan tahan-ikon dock dan grid Beranda.
+- **Pilihan bagian**: Klaim, Perpanjangan dan Endorsemen kini dipilih dari baris Polis | Klaim | Perpanjangan | Endorsemen di bawah judul tab Polis. Tarik dana dan Peringkat dari baris Komisi | Tarik dana | Peringkat di tab Dompet. Indikator dock ikut menunjuk Polis atau Dompet.
+- **Tombol kembali**: layar Klien dan Jaringan memakai tombol kembali di kiri atas sebagai ganti avatar. Jaringan juga tetap ada di daftar Profil, dan indikator dock-nya kini Profil.
+- **Mode fokus**: Buat Penawaran dan Hitung cepat tampil tanpa dock, dengan tombol tutup di kiri atas yang kembali ke layar sebelumnya. Bila akun masih menunggu verifikasi, layar terkunci tetap memakai dock.
+- **Jarak atas**: layar tanpa baris pilihan memakai jarak atas 4rem (sebelumnya 6.35rem untuk memberi ruang rel). Beranda tetap 6.35rem.
+- Tes: `agentNavRapiPenuh.test.tsx` baru; `tests/agentScreens.spec.ts` kini membuka layar lewat pilihan bagian, alamat layar dan tombol kembali/tutup.
+- Hanya tampilan dan navigasi. Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.46.0 - 2026-12-17
 
 ### Apps Mitra "Sinar Kaca": warna merek, mode gelap, Beranda kaca dan dock gaya iPhone

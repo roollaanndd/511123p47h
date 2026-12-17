@@ -134,10 +134,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
           onBellClick={vi.fn()}
           onToggleDark={vi.fn()}
           onAvatarClick={vi.fn()}
-          labels={{ notifications: 'Notifikasi', theme: 'Tema', profile: 'Profil', menu: 'Menu fitur' }}
-          menu={[{ id: 'home', label: 'Ringkasan', icon: 'spark' }]}
-          activeId="home"
-          onSelect={onSelect}
+          labels={{ notifications: 'Notifikasi', theme: 'Tema', profile: 'Profil' }}
         />
         <AgDock
           tabs={[
