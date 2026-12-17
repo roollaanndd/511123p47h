@@ -307,7 +307,7 @@
 .ag-tile--sky, .ag-tile--amber, .ag-tile--teal, .ag-tile--rose,
 .ag-tile--blue, .ag-tile--gold, .ag-tile--mint {
   display: grid; place-items: center;
-  border-radius: 14px;
+  border-radius: 40%; /* v2.50.0: squircle bulat sesuai DNA, bukan kotak */
   color: var(--spc-text);
   background: var(--spc-surface-2);
   border: 1px solid transparent;

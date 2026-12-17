@@ -11,16 +11,19 @@
 // melewati klik yang sudah bergetar selama tekanan yang sama. Label tidak
 // didaftarkan: klik label memicu klik pada kotak centang/radio-nya sendiri.
 //
-// iOS Safari tidak punya navigator.vibrate: semua panggilan diam tanpa error.
+// iOS Safari tidak punya navigator.vibrate: di iOS 18+ kita pakai ketukan
+// sakelar sistem (lihat iosSwitchTick); di versi lama diam tanpa error.
 
 export type HapticPattern = 'tap' | 'success' | 'error' | 'selection' | 'warning';
 
+// v2.50.0: denyut 5–10 ms terlalu pendek untuk motor getar kebanyakan ponsel
+// Android (tidak terasa sama sekali). 14–30 ms masih halus tapi terasa.
 export const HAPTIC_PATTERNS: Record<HapticPattern, number | number[]> = {
-  tap: 10,
-  selection: 5,
-  success: 20,
-  warning: [10, 30, 10],
-  error: [10, 40, 10],
+  tap: 18,
+  selection: 14,
+  success: 30,
+  warning: [20, 40, 20],
+  error: [24, 50, 24],
 };
 
 export const HAPTICS_OFF_KEY = 'sp_haptics_off';
@@ -59,10 +62,54 @@ export function setHapticsOff(off: boolean): void {
   }
 }
 
+/**
+ * iPhone (Safari 18+, termasuk PWA di layar utama) tidak punya
+ * navigator.vibrate, tapi mengetuk sakelar `<input type="checkbox" switch>`
+ * memberi satu ketukan haptic sistem. Kita klik label sakelar tersembunyi di
+ * dalam klik pengguna yang sama. Versi iOS lama: diam tanpa error.
+ */
+export function isAppleTouch(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua)) return true;
+  // iPadOS menyamar sebagai Mac; bedakan lewat layar sentuh.
+  return /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+}
+
+let iosSwitchLabel: HTMLLabelElement | null = null;
+
+function iosSwitchTick(): boolean {
+  if (typeof document === 'undefined' || !document.body || !isAppleTouch()) return false;
+  try {
+    if (!iosSwitchLabel || !iosSwitchLabel.isConnected) {
+      const label = document.createElement('label');
+      label.setAttribute('aria-hidden', 'true');
+      label.setAttribute('data-no-haptic', '');
+      label.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:-9px;';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      label.appendChild(input);
+      document.body.appendChild(label);
+      iosSwitchLabel = label;
+    }
+    iosSwitchLabel.click();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Getar sekali. Mengembalikan true bila perangkat benar-benar diminta bergetar. */
 export function vibrate(pattern: HapticPattern): boolean {
   try {
-    if (!hapticsSupported() || isHapticsOff()) return false;
+    if (isHapticsOff()) return false;
+    if (!hapticsSupported()) {
+      if (!iosSwitchTick()) return false;
+      lastHapticAt = nowMs();
+      return true;
+    }
     lastHapticAt = nowMs();
     return navigator.vibrate(HAPTIC_PATTERNS[pattern]) !== false;
   } catch {

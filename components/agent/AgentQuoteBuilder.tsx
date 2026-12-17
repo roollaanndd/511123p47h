@@ -1064,7 +1064,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       setActiveProduct('buy_MPAR');
                     }
                   }}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
+                  className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
                 >
                   <span className="ag-qb-art mb-2" data-tone={p.tone}>
                     <AgArt name={p.art} width={48} managedId={PRODUCT_MANAGED_ID[p.type]} />
@@ -1083,7 +1083,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               type="button"
               whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               onClick={() => { setProduct(null); setActiveProduct('life'); }}
-              className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
+              className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
             >
               <span className="ag-qb-art mb-2" data-tone="leaf">
                 <AgArt name="product-life" width={48} managedId="family_health" />
@@ -1146,7 +1146,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         setStep('inputs');
                       }
                     }}
-                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                    className={`p-3.5 rounded-[20px] border text-left transition-all ${
                       active
                         ? 'border-2 border-brand-500 bg-brand-50 dark:bg-brand-500/15'
                         : 'border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 hover:border-brand-300'
@@ -1168,7 +1168,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   </motion.button>
                 );
               })}
+              {/* v2.50.0: sama dengan jalur Beli Polis, Asuransi Jiwa dan produk
+                  lain yang segera hadir juga tampil di Buat Penawaran. */}
+              <motion.button
+                type="button"
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                onClick={() => { setProduct(null); setActiveProduct('life'); }}
+                className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 hover:border-brand-300 text-left transition-all"
+              >
+                <span className="ag-qb-art mb-2" data-tone="leaf">
+                  <AgArt name="product-life" width={48} managedId="family_health" />
+                </span>
+                <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
+                  {lang === Language.EN ? 'Life Insurance' : 'Asuransi Jiwa'}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                  {lang === Language.EN ? 'Term, Whole Life & Unit Link' : 'Jiwa, Seumur Hidup & Unit Link'}
+                </p>
+                {isSoon('LIFE') && <ComingSoonPill className="mt-1.5" />}
+              </motion.button>
             </div>
+          )}
+          {step === 'product' && (
+            <UpcomingProductsList config={productAvailability} title={t('Coming soon', 'Produk lain segera hadir')} className="pt-3" />
           )}
 
           {/* ─── STEP 2: INSURER SELECTION (1-Tap Auto-Advance + Shimmer Skeleton) ─── */}

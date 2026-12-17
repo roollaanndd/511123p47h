@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.50.0 - 2026-12-17
+
+### Apps Mitra: hijau hutan kembali jadi warna utama, kartu Dompet DNA, skeleton, link rekrutmen dan getar
+
+- **Hijau hutan sebagai warna utama**: mode terang tidak lagi memakai lime dan emas sebagai warna utama. Kepala layar, langit Beranda, tombol utama, dock dan kartu hero memakai gradasi hutan DNA (#0A2E1B → #0E3B22 → #17582F, tombol #23864A → #187038 dengan teks putih). Lime (#8DC63F) tinggal sebagai aksen: Garis Jalur, daun, ikon aksi utama dan tombol Tarik Dana. Mode gelap ikut: tombol utama dan pil dock jadi hutan.
+- **Kartu Profil**: gradasi oranye dan emas dihapus; pita profil memakai kepala hutan DNA dengan teks putih dan cincin avatar daun.
+- **Kartu Dompet**: kartu saldo putih polos diganti kartu brankas DNA (kaca hijau hutan, radius 28px): saldo besar, empat ubin statistik kaca, emas hanya untuk koin dan dana yang menunggu dicairkan, tombol Tarik Dana penuh. Ringkasan "Rekening Terdaftar" ganda di atas tab dihapus (tetap ada di tab Rekening). Jarak antar bagian lebih lega.
+- **Skeleton saat pindah layar**: Jaringan, Endorsemen, Perpanjangan dan Profil kini menampilkan kerangka layar (`AgScreenSkeleton`) alih-alih spinner.
+- **Lebih bulat**: ubin ikon `.ag-tile`, ilustrasi produk dan AgTile memakai squircle 40%; ubin produk di Buat Penawaran radius 20px; aksi cepat Beranda 52px radius 20px.
+- **Link rekrutmen**: tautan referral kini langsung ke `myinsurepath.com/agapps?ref=KODE` (layar daftar Mitra), bukan halaman depan situs. "Salin Tautan" menyalin tautan lengkap dengan cadangan untuk WebView yang menolak Clipboard API dan pesan bila gagal. "Bagikan" memakai lembar bagikan bawaan ponsel, lalu WhatsApp; di aplikasi native tautan dibuka lewat navigasi biasa. Tombol nonaktif dengan penjelasan bila kode belum siap. Kartu referral memakai kartu brankas DNA.
+- **Getar**: denyut dinaikkan ke 14–30 ms (5–10 ms tidak terasa di kebanyakan ponsel Android). iPhone (Safari 18+/PWA) kini mendapat ketukan haptic sistem lewat sakelar tersembunyi, sehingga saklar "Getar saat menekan" di Profil aktif di iPhone. iOS lama tetap diam tanpa error.
+- **Buat Penawaran**: Asuransi Jiwa dan daftar "Produk lain segera hadir" kini juga tampil di jalur penawaran, sama dengan jalur Beli Polis.
+- Hanya tampilan dan perilaku klien. Tidak ada perubahan harga, komisi, pembayaran, data atau migrasi.
+
 ## v2.49.0 - 2026-12-17
 
 ### Beli asuransi mobil: foto dari galeri dan copy polis sebelumnya (default OONA, bisa diatur admin)

@@ -14,6 +14,7 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
+import { AgScreenSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -97,7 +98,13 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
     getAgentOrders(agentId).then(setAllOrders);
   }, [downlines, agentId]);
 
-  const referralLink = `https://myinsurepath.com?ref=${referralCode ?? ''}`;
+  // v2.50.0: tautan langsung ke Apps Mitra (/agapps), bukan halaman depan
+  // situs, supaya calon mitra mendarat di layar daftar Mitra. App.tsx tetap
+  // menyimpan ?ref ke SUREPATH_REF dan mengikatnya saat mendaftar.
+  const referralLink = referralCode
+    ? `https://myinsurepath.com/agapps?ref=${encodeURIComponent(referralCode)}`
+    : '';
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
   // Roadmap #6 — the QR a prospect can SCAN off the agent's phone screen.
   // Same canonical link as the WhatsApp share; scan → ?ref= lands on the
@@ -124,31 +131,72 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       .reduce((s, o) => s + (o.total_premium ?? 0), 0);
   }
 
-  function copyCode() {
-    if (!referralCode) return;
-    navigator.clipboard.writeText(referralCode)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {});
+  function flashNote(msg: string) {
+    setShareNote(msg);
+    setTimeout(() => setShareNote(null), 3200);
   }
 
-  function shareWhatsApp() {
-    const msg = encodeURIComponent(
-      `Halo! Bergabunglah bersama saya di SurePath Insurance sebagai agen.\n\nGunakan kode referral saya: *${referralCode}*\n\nDaftar di: ${referralLink}\n\nBersama kita bisa menghasilkan lebih! 🚀`,
-    );
-    window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener,noreferrer');
+  /** Salin teks; fallback textarea untuk WebView yang menolak Clipboard API. */
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch { /* jatuh ke fallback */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function copyCode() {
+    if (!referralCode) return;
+    const ok = await copyText(referralLink);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      flashNote(t('Copy failed. Hold the link above to copy it.', 'Gagal menyalin. Tekan lama tautan di atas untuk menyalin.'));
+    }
+  }
+
+  async function shareWhatsApp() {
+    if (!referralCode) return;
+    const text = `Halo! Bergabunglah bersama saya di SurePath Insurance sebagai mitra.\n\nKode referral saya: *${referralCode}*\n\nDaftar di sini: ${referralLink}`;
+    // Lembar bagikan bawaan ponsel dulu (WhatsApp, Telegram, dll.).
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Gabung SurePath', text, url: referralLink });
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      }
+    }
+    // Tanpa lembar bagikan: buka WhatsApp lewat tautan biasa. window.open
+    // ditolak di WebView aplikasi, jadi pakai navigasi langsung.
+    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    // Aplikasi native (Capacitor) menyerahkan tautan luar ke WhatsApp lewat
+    // navigasi biasa; di browser buka tab baru tanpa akses ke jendela ini.
+    const isNativeApp = !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor?.isNativePlatform?.();
+    if (isNativeApp) window.location.href = wa;
+    else window.open(wa, '_blank', 'noopener,noreferrer');
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div
-          className="w-10 h-10 rounded-full border-4 animate-spin motion-reduce:animate-none"
-          style={{ borderColor: 'var(--spc-accent-tint)', borderTopColor: 'var(--spc-accent)' }}
-        />
-      </div>
+      <AgScreenSkeleton label={t('Loading your network…', 'Memuat jaringan Anda…')} hero={176} rows={4} />
     );
   }
 
@@ -223,7 +271,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       )}
 
       {/* ── Referral Code Card ──────────────────────────────────────────── */}
-      <div className="bg-ds-navy rounded-[20px] p-5 text-white shadow-ds-navy">
+      <div className="ag-dna-vault ag-dna-vault--referral">
+        <span className="ag-dna-vault__sheen" aria-hidden />
         <p className="text-sm font-bold opacity-80 mb-1">
           {t('Your Referral Code', 'Kode Referral Anda')}
         </p>
@@ -251,19 +300,29 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         <div className="flex gap-2 mt-3">
           <button
             onClick={copyCode}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition"
+            disabled={!referralCode}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-full font-black text-xs transition disabled:opacity-50"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? t('Copied!', 'Tersalin!') : t('Copy Code', 'Salin Kode')}
+            {copied ? t('Copied!', 'Tersalin!') : t('Copy link', 'Salin Tautan')}
           </button>
           <button
             onClick={shareWhatsApp}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-black text-xs transition"
+            disabled={!referralCode}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-full font-black text-xs transition disabled:opacity-50"
           >
             <Share2 size={14} />
-            {t('Share via WA', 'Bagikan WA')}
+            {t('Share', 'Bagikan')}
           </button>
         </div>
+        {shareNote && (
+          <p role="status" className="text-xs font-bold mt-2 m-0 opacity-90">{shareNote}</p>
+        )}
+        {!referralCode && (
+          <p className="text-xs mt-2 m-0 opacity-80">
+            {t('Your referral code is not ready yet. Pull to refresh in a moment.', 'Kode referral Anda belum siap. Coba buka ulang layar ini sebentar lagi.')}
+          </p>
+        )}
 
         <div className="flex justify-between mt-4 pt-4 border-t border-white/20">
           <div className="text-center">

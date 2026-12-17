@@ -387,7 +387,7 @@ export const AgTile: React.FC<{
       className={cx('ag-tile shrink-0', !terrace && tone !== 'emerald' && `ag-tile--${tone}`, className)}
       data-tone={terrace ? tone : undefined}
       data-solid={terrace && solid ? 'true' : undefined}
-      style={{ width: size, height: size, borderRadius: Math.max(10, Math.round(size * 0.32)) }}
+      style={{ width: size, height: size, borderRadius: Math.max(12, Math.round(size * 0.4)) }}
     >
       <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
     </span>
@@ -475,12 +475,41 @@ export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSPropert
   <span aria-hidden="true" className={cx('ag-skel block', className)} style={style} />
 );
 
+/** Kerangka layar dalam (v2.50.0): kartu kepala, baris pil dan daftar.
+ *  Dipakai saat layar baru memuat datanya, sehingga perpindahan layar tidak
+ *  menampilkan pemutar atau layar kosong. `hero` = tinggi kartu kepala. */
+export const AgScreenSkeleton: React.FC<{ label: string; hero?: number; rows?: number; chips?: boolean }> = ({
+  label, hero = 148, rows = 4, chips = true,
+}) => (
+  <div role="status" aria-live="polite" aria-label={label} className="ag-screen-skel space-y-5 px-4 pt-4 pb-24">
+    {hero > 0 && <AgSkeleton className="w-full" style={{ height: hero, borderRadius: 28 }} />}
+    {chips && (
+      <div className="flex gap-2">
+        {[84, 72, 96].map((w, i) => <AgSkeleton key={i} className="h-9" style={{ width: w, borderRadius: 999 }} />)}
+      </div>
+    )}
+    <div className="space-y-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="ag-screen-skel__row flex items-center gap-3 rounded-[22px] p-3.5">
+          <AgSkeleton className="h-11 w-11 shrink-0" style={{ borderRadius: '40%' }} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <AgSkeleton className="h-3.5 rounded-full" style={{ width: `${70 - i * 8}%` }} />
+            <AgSkeleton className="h-3 w-2/5 rounded-full" />
+          </div>
+          <AgSkeleton className="h-6 w-14 shrink-0 rounded-full" />
+        </div>
+      ))}
+    </div>
+    <span className="sr-only">{label}</span>
+  </div>
+);
+
 /** Kerangka Beranda: bentuknya mengikuti layar yang akan muncul. */
 export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => (
   <div role="status" aria-label={label} className="space-y-5 px-4 pt-5">
     <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 28 }} />
     <div className="grid grid-cols-4 gap-3">
-      {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 16 }} />)}
+      {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 22 }} />)}
     </div>
     <AgSkeleton className="h-[132px] w-full" style={{ borderRadius: 24 }} />
     <AgSkeleton className="h-[96px] w-full" style={{ borderRadius: 24 }} />
