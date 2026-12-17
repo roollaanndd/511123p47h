@@ -33,6 +33,7 @@ import { handleAdminAction } from './actions/admin.ts';
 import { handleContactLeadsAction } from './actions/contactLeads.ts';
 import { handleMiscAction } from './actions/misc.ts';
 import { checkRateLimit as sharedCheckRateLimit } from '../_shared/rateLimit.ts';
+import { watchBulkRead } from '../_shared/bulkReadWatch.ts';
 import { isNoiseAction, buildActivityDetail, resolveActivityTarget } from '../_shared/activity.ts';
 import { handleTiersAction } from './actions/tiers.ts';
 // migration-apply removed v1.53.0 — the migration it applied has been
@@ -416,6 +417,15 @@ Deno.serve(async (req) => {
 
     if (result) {
       recordActivity(caller, result.status < 400 ? 'OK' : 'DENIED', result.status);
+      // Pengawas baca/ekspor massal — fire-and-forget, hanya mengamati hasil
+      // yang sukses; tidak pernah mengubah atau menggagalkan respons.
+      if (result.status < 400) {
+        watchBulkRead(
+          { db, sendTelegram, actorId: caller?.spUser?.id ?? null, actorEmail: caller?.email || null, actorRole: caller?.role ?? null, ip: reqIp },
+          action,
+          result.body,
+        ).then(() => {}, () => {});
+      }
       return json(result.body, result.status);
     }
     recordActivity(caller, 'ERROR', 400);
