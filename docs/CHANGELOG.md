@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.49.0 - 2026-12-17
+
+### Beli asuransi mobil: foto dari galeri dan copy polis sebelumnya (default OONA, bisa diatur admin)
+
+- **Kamera atau galeri, setara**: setiap kotak foto survei kini punya dua tombol, "Kamera" dan "Galeri". Tautan kecil "Pilih dari galeri" yang mudah terlewat diganti. Teks panduan menjelaskan bahwa foto galeri harus foto asli yang diambil dalam 5 hari terakhir.
+- **Penilaian tetap sama**: foto galeri dinilai dengan tabel poin yang sama (lulus minimal 80). Foto lebih dari 5 hari -25 per foto, screenshot -60, aplikasi edit -30, PNG/WEBP -20. Foto yang dikirim lewat WhatsApp kehilangan info kamera, dan itu hanya dicatat, tidak mengurangi skor.
+- **Copy polis sebelumnya**: bila produk menerima copy polis, langkah foto menampilkan kartu "Masih punya copy polis sebelumnya?". Setelah copy polis (foto atau PDF) dilampirkan, foto survei 5 sisi jadi opsional. Tanpa foto, order masuk review manual admin dengan alasan `PRIOR_POLICY` sebelum pembayaran dibuka. Bila tetap ada foto, foto itu dinilai seperti biasa.
+- **Bawaan hanya OONA**: produk OONA menerima copy polis sebelumnya dari OONA saja. Produk asuransi lain tidak menerimanya sampai admin mengaktifkannya.
+- **Pengaturan admin per produk**: Admin › Asuransi › Produk › Aturan Underwriting kini punya bagian "Copy polis sebelumnya": aktif/nonaktif dan daftar asuransi asal polis yang diterima (pilih dari mitra asuransi atau ketik nama lain). Disimpan di `uw_rules.prior_policy_waiver`; "Kembalikan ke bawaan" kembali ke aturan OONA. Agent App mengikuti pengaturan ini: bila daftar berisi lebih dari satu asuransi, agen memilih asal polis dulu.
+- **Dicek di server**: `data-gateway` menolak order dengan copy polis dari asuransi di luar daftar (`PRIOR_POLICY_NOT_ACCEPTED`) dan menyimpan nama asuransi asal polis (`vehicle_details.prior_policy_insurer`), yang juga tampil di portal Insurer.
+- **Arsip dan visibilitas**: copy polis diarsipkan sebagai dokumen order (`OTHER`, `kind: PRIOR_POLICY`) dan tercatat di `vehicle_details.prior_policy_url`. Admin dan portal Insurer menampilkannya sebagai "Copy polis sebelumnya". Portal Insurer kini juga mengenali BSTK, dan menerima penanda `bstk_attached` / `prior_policy_attached`; data agen tetap tidak ikut.
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
+
 ## v2.48.0 - 2026-12-17
 
 ### Welcome screen layar penuh, onboarding kaca, portal Insurer dan Admin dengan DNA SurePath, watermark layar

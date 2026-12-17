@@ -35,6 +35,7 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // diam-diam dipaksa jadi nilai lain.
 import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
 import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
+import { matchAcceptedPriorInsurer, resolvePriorPolicyWaiver } from '../../_shared/priorPolicyWaiver.ts';
 import {
   isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO, oneYearAfterISO,
   addDaysISO, sanitizeInsured, sanitizeDeclarations, allDeclared, MAX_START_DAYS_AHEAD,
@@ -645,6 +646,42 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 checked_at: new Date().toISOString(),
               };
             }
+          }
+        }
+
+        // v2.49.0 — copy polis sebelumnya pengganti foto survei hanya untuk
+        // produk yang menerimanya, dan hanya polis dari asuransi yang diizinkan
+        // admin (bawaan: OONA saja). Diperiksa ulang di sini supaya order lewat
+        // gateway langsung tidak bisa melewati foto dengan polis yang tidak sah.
+        {
+          const vdPp = (p.vehicle_details && typeof p.vehicle_details === 'object')
+            ? p.vehicle_details as Record<string, unknown> : null;
+          if (vdPp && (vdPp.prior_policy_attached !== undefined || vdPp.prior_policy_insurer !== undefined)) {
+            const notAccepted = () => json({
+              error: 'Copy polis sebelumnya tidak diterima untuk produk ini. Lampirkan foto survei kendaraan.',
+              code: 'PRIOR_POLICY_NOT_ACCEPTED',
+            }, 400);
+            if (vdPp.prior_policy_attached !== true || p.vehicle_type !== 'CAR' || !p.insurer_id) return notAccepted();
+            const [{ data: insRow, error: insErr }, { data: ppRows, error: ppErr }] = await Promise.all([
+              db.from('sp_insurers').select('code, name').eq('id', p.insurer_id).maybeSingle(),
+              db.from('sp_insurer_products')
+                .select('vehicle_coverage, uw_rules')
+                .eq('insurer_id', p.insurer_id)
+                .eq('product_type', 'CAR')
+                .eq('is_active', true)
+                .or(orCoverage),
+            ]);
+            if (insErr || ppErr) return json({ error: 'Gagal memeriksa pengaturan copy polis. Coba lagi.' }, 500);
+            const ppRow = (ppRows ?? []).find((r: any) => r.vehicle_coverage === coverageType) ?? (ppRows ?? [])[0];
+            const config = resolvePriorPolicyWaiver({
+              insurer_code: (insRow as any)?.code ?? null,
+              insurer_name: (insRow as any)?.name ?? null,
+              uw_rules: ppRow?.uw_rules ? sanitizeUwRules(ppRow.uw_rules) : null,
+            });
+            const accepted = matchAcceptedPriorInsurer(config, vdPp.prior_policy_insurer);
+            if (!accepted) return notAccepted();
+            // Simpan nama persis dari daftar admin, bukan teks kiriman klien.
+            vdPp.prior_policy_insurer = accepted;
           }
         }
 
