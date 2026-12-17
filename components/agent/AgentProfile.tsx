@@ -17,13 +17,13 @@ import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
 import DeleteAccountSheet from '../shared/DeleteAccountSheet';
-import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, type AgTone, type AgIconName } from './ui/kit';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgScreenSkeleton, type AgTone, type AgIconName } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
-import { hapticsSupported, isHapticsOff, setHapticsOff, vibrate } from '../ui/haptics';
+import { hapticsSupported, isAppleTouch, isHapticsOff, setHapticsOff, vibrate } from '../ui/haptics';
 
 interface Props {
   agent: any;
@@ -109,7 +109,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [hapticsOn, setHapticsOn] = useState(() => !isHapticsOff());
-  const canVibrate = hapticsSupported();
+  const canVibrate = hapticsSupported() || isAppleTouch();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const ktpInputRef = useRef<HTMLInputElement>(null);
   const { tiers } = useTierDefinitions();
@@ -246,10 +246,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-        <Loader2 className="w-10 h-10 text-brand-500 animate-spin motion-reduce:animate-none" />
-        <p className="text-ds-ink3 text-sm">{t('Loading profile…', 'Memuat profil…')}</p>
-      </div>
+      <AgScreenSkeleton label={t('Loading profile…', 'Memuat profil…')} hero={236} rows={5} chips={false} />
     );
   }
 
@@ -751,7 +748,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
         <AgGlass className="overflow-hidden">
           <div className="ag-row">
-            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 14 }}>
+            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 16 }}>
               <FileCheck2 className="w-5 h-5" />
             </span>
             <div className="min-w-0 flex-1">

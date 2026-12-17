@@ -68,7 +68,8 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
 
     // No white-on-white .ag-hero cards
     expect(wallet).not.toContain('ag-hero p-5 text-white');
-    expect(wallet).toContain('ag-hero ag-hero--ovo');
+    // v2.50.0: kartu saldo Dompet memakai kartu brankas DNA hijau hutan.
+    expect(wallet).toContain('ag-dna-vault');
     expect(commission).not.toContain('ag-hero p-5 text-white');
     expect(commission).toContain('ag-hero ag-hero--ovo');
 

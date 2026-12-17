@@ -33,23 +33,26 @@ html:not(.dark) .ag-app.ag-app.ag-app {
   --agl-ink-2: #3F5A48;
   --agl-frost: rgba(255, 255, 255, 0.66);
 
-  --spc-primary: var(--agl-leaf);
-  --spc-on-primary: var(--agl-ink);
-  --spc-accent: #3B7F2B;
-  --ag-green-deep: var(--agl-leaf);
+  /* v2.50.0: hijau hutan adalah warna utama, daun hanya aksen (DNA SurePath). */
+  --agl-forest: #187038;
+  --agl-forest-btn: linear-gradient(170deg, #2A9354 0%, #23864A 45%, #187038 100%);
+  --spc-primary: var(--agl-forest);
+  --spc-on-primary: #FFFFFF;
+  --spc-accent: #187038;
+  --ag-green-deep: var(--agl-forest);
 
-  /* Pita kepala layar lain (Profil, Hitung cepat): daun cerah + cahaya emas. */
+  /* Pita kepala layar lain (Profil, Hitung cepat): hutan DNA, cahaya daun tipis. */
   --sp-head-bg:
-    radial-gradient(55% 75% at 100% 0%, rgba(255, 214, 120, 0.55), transparent 70%),
-    radial-gradient(60% 90% at 0% 0%, rgba(255, 255, 255, 0.40), transparent 65%),
-    linear-gradient(165deg, #C3E58F 0%, #9ED25B 48%, #84C548 100%);
+    radial-gradient(60% 70% at 100% 0%, rgba(141, 198, 63, 0.20), transparent 70%),
+    radial-gradient(50% 80% at 0% 0%, rgba(255, 255, 255, 0.08), transparent 65%),
+    linear-gradient(165deg, #0A2E1B 0%, #0E3B22 38%, #17582F 76%, #1E6B39 100%);
   --agt-band-forest: var(--sp-head-bg);
 }
-/* Tombol utama: daun mengkilap dengan kilau putih di tepi atas. */
+/* Tombol utama: hutan mengkilap dengan kilau putih di tepi atas. */
 html:not(.dark) .ag-app .ag-btn--primary {
-  color: var(--agl-ink);
-  background: linear-gradient(170deg, #C2E68C 0%, #9BD04E 52%, #84BF3A 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 -1px 0 rgba(14, 59, 34, 0.10), 0 10px 20px -12px rgba(78, 127, 26, 0.65);
+  color: #FFFFFF;
+  background: var(--agl-forest-btn);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 10px 20px -12px rgba(14, 80, 40, 0.70);
 }
 
 /* ── 2. Beranda "Sinar Kaca" ────────────────────────────────────────────── */
@@ -57,15 +60,15 @@ html:not(.dark) .ag-app .ag-btn--primary {
  * dengan kilau emas, sorot putih, kontur Terrace dan tepi kaca. */
 .ag-app .ag-home {
   --agh-sky:
-    radial-gradient(15rem 13rem at right -3rem bottom 15rem, rgba(255, 214, 120, 0.62), transparent 70%),
-    radial-gradient(18rem 12rem at left -4rem bottom 19rem, rgba(255, 255, 255, 0.65), transparent 70%),
-    linear-gradient(180deg, #A4D766 0, #B9E085 calc(100% - 26rem), #D2ECB1 calc(100% - 14rem), #E8F5D8 calc(100% - 5rem), #F2F9EA 100%);
+    radial-gradient(16rem 12rem at right -3rem bottom 14rem, rgba(141, 198, 63, 0.24), transparent 70%),
+    radial-gradient(18rem 12rem at left -4rem bottom 20rem, rgba(255, 255, 255, 0.07), transparent 70%),
+    linear-gradient(180deg, #0A2E1B 0, #0E3B22 calc(100% - 24rem), #134A2A calc(100% - 12rem), #17582F 100%);
   --agh-sheet: #FFFFFF;
   --agh-sheet-edge: rgba(14, 59, 34, 0.06);
   --agh-sheet-shadow: 0 -10px 28px -18px rgba(14, 59, 34, 0.28);
   --agh-tab-idle: rgba(14, 59, 34, 0.05);
   --agh-tab-ink: #3F5A48;
-  --agh-card-glow: 0 24px 44px -22px rgba(14, 80, 40, 0.75), 0 6px 14px -8px rgba(14, 80, 40, 0.35);
+  --agh-card-glow: 0 24px 44px -22px rgba(2, 18, 9, 0.70), 0 6px 14px -8px rgba(2, 18, 9, 0.30);
 }
 
 /* Latar: memanjang ke atas di belakang bar atas, dan sedikit ke bawah lembar
@@ -84,25 +87,25 @@ html:not(.dark) .ag-app .ag-btn--primary {
   box-shadow: none;
 }
 /* Garis Jalur sebagai motif: kontur dan jalur putih, tunas krem emas. */
-.ag-app .ag-home .sp-head-art g { stroke: rgba(255, 255, 255, 0.5); }
+.ag-app .ag-home .sp-head-art g { stroke: rgba(255, 255, 255, 0.14); }
 .ag-app .ag-home .sp-head-art__path {
-  stroke: #FFFFFF;
-  filter: drop-shadow(0 0 6px rgba(255, 236, 170, 0.9));
+  stroke: #B7E07A;
+  filter: drop-shadow(0 0 7px rgba(141, 198, 63, 0.75));
 }
-.ag-app .ag-home .sp-head-art > path:last-child { fill: #FFF3D2; }
+.ag-app .ag-home .sp-head-art > path:last-child { fill: #8DC63F; }
 
 /* Kartu saldo kaca. */
 .ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet {
   color: #fff;
-  border-radius: 26px;
+  border-radius: 28px;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 210, 110, 0.42), transparent 52%),
-    radial-gradient(80% 70% at 0% 0%, rgba(255, 255, 255, 0.20), transparent 60%),
+    radial-gradient(80% 70% at 0% 0%, rgba(255, 255, 255, 0.10), transparent 60%),
     url('/art/agent/terrace-band.svg') right -90px bottom -120px / 440px auto no-repeat,
-    linear-gradient(140deg, #0D5530 0%, #146B3B 42%, #1F7F3E 78%, #26823A 100%);
+    linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.07) 100%),
+    linear-gradient(160deg, #0E3B22 0%, #134A2A 50%, #17582F 100%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.38),
     inset 0 -1px 0 rgba(0, 0, 0, 0.18),
@@ -164,7 +167,7 @@ html:not(.dark) .ag-app .ag-btn--primary {
 .ag-app .ag-home .ag-dna-action__label { color: #fff; }
 .ag-app .ag-home .ag-dna-action__label { font-weight: 600; }
 .ag-app .ag-home .ag-dna-action__icon {
-  width: 50px; height: 50px; border-radius: 17px;
+  width: 52px; height: 52px; border-radius: 20px;
   background: linear-gradient(170deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 230, 0.92) 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 16px -10px rgba(0, 0, 0, 0.55);
 }
@@ -242,17 +245,17 @@ html:not(.dark) .ag-app .ag-btn--primary {
 }
 
 /* ── 3. Bar atas di atas pita ───────────────────────────────────────────── */
-html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: #1F4A2E !important; }
-html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: var(--agl-ink) !important; }
+html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.72) !important; }
+html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: #FFFFFF !important; }
 html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-iconbtn {
-  color: var(--agl-ink);
-  background: rgba(255, 255, 255, 0.72);
-  border-color: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 12px -8px rgba(14, 59, 34, 0.35);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar { color: var(--agl-ink); background: var(--agl-leaf); box-shadow: 0 0 0 2px #fff; }
-html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: #fff; }
-html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #fff; }
+html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar { color: var(--agl-ink); background: #B7E07A; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: #0E3B22; }
+html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #0E3B22; }
 
 /* ── 4. Dock bawah gaya iPhone ──────────────────────────────────────────── */
 /* Pil kaca beku mengambang (bukan bar penuh). Gulir turun: dock turun dan
@@ -311,23 +314,23 @@ html:not(.dark) .ag-app .ag-dock-more {
     0 2px 8px rgba(14, 59, 34, 0.06);
 }
 html:not(.dark) .ag-app .ag-dock__item { color: var(--agl-ink-2); }
-html:not(.dark) .ag-app .ag-dock__item[aria-current] { color: var(--agl-ink); }
+html:not(.dark) .ag-app .ag-dock__item[aria-current] { color: #FFFFFF; }
 html:not(.dark) .ag-app .ag-dock__pill {
-  background: linear-gradient(175deg, #C2E68C 0%, #9BD04E 55%, #8DC63F 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 14px -8px rgba(78, 127, 26, 0.65);
+  background: var(--agl-forest-btn);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 14px -8px rgba(14, 80, 40, 0.65);
 }
 html:not(.dark) .ag-app .ag-dock__item--create[aria-current="page"] { color: var(--agl-ink); }
 html:not(.dark) .ag-app .ag-dock__item--create[aria-current="page"] .ag-dock__create {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(141, 198, 63, 0.45);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(24, 112, 56, 0.35);
 }
 html:not(.dark) .ag-app .ag-dock__create:not(.ag-dock__create--shield) {
-  color: var(--agl-ink);
-  background: linear-gradient(145deg, #A6D763 0%, var(--agl-leaf) 100%);
+  color: #FFFFFF;
+  background: var(--agl-forest-btn);
 }
-html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:first-child { stop-color: #B5DE7A; }
-html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:last-child { stop-color: #8DC63F; }
-html:not(.dark) .ag-app .sp-jual-mark path:last-child { stroke: var(--agl-ink); }
-html:not(.dark) .ag-app .ag-dock__create.ag-dock__create--shield { filter: drop-shadow(0 8px 14px rgba(78, 127, 26, 0.35)); }
+html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:first-child { stop-color: #23864A; }
+html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:last-child { stop-color: #0E3B22; }
+html:not(.dark) .ag-app .sp-jual-mark path:last-child { stroke: #B7E07A; }
+html:not(.dark) .ag-app .ag-dock__create.ag-dock__create--shield { filter: drop-shadow(0 8px 14px rgba(14, 80, 40, 0.40)); }
 html:not(.dark) .ag-app .ag-dock-scrim {
   background: rgba(241, 248, 234, 0.55);
   -webkit-backdrop-filter: blur(6px) saturate(140%);
@@ -343,14 +346,14 @@ html:not(.dark) .ag-app .ag-dock-scrim {
 /* Tiap layar punya nada sendiri yang jenuh tapi terang (v2.46.0), dengan
  * kilau putih di kiri atas, kontur Terrace, dan ilustrasi di kanan bawah.
  * Teks gelap senada; kontras teks >= 5:1 di ujung gradasi tergelap. */
-html:not(.dark) .ag-app .ag-herocard[data-tone="forest"],
-html:not(.dark) .ag-app .ag-herocard[data-tone="emerald"] { --hc-bg: linear-gradient(140deg, #D7EFBC 0%, #A9DA74 55%, #7FC24A 100%); --hc-text: var(--agl-ink); --hc-sub: #1F4A2E; --hc-shadow: rgba(78, 127, 26, 0.38); }
-html:not(.dark) .ag-app .ag-herocard[data-tone="night"] { --hc-bg: linear-gradient(140deg, #F7ECD3 0%, #EED7A6 55%, #DDB872 100%); --hc-text: #3B2E12; --hc-sub: #5A4825; --hc-shadow: rgba(140, 104, 40, 0.32); }
+html:not(.dark) .ag-app .ag-herocard[data-tone="forest"] { --hc-bg: linear-gradient(150deg, #0E3B22 0%, #17582F 60%, #1E6B39 100%); --hc-text: #FFFFFF; --hc-sub: rgba(255, 255, 255, 0.78); --hc-shadow: rgba(10, 46, 27, 0.55); }
+html:not(.dark) .ag-app .ag-herocard[data-tone="emerald"] { --hc-bg: linear-gradient(150deg, #0E3B22 0%, #17582F 60%, #1E6B39 100%); --hc-text: #FFFFFF; --hc-sub: rgba(255, 255, 255, 0.78); --hc-shadow: rgba(10, 46, 27, 0.55); }
+html:not(.dark) .ag-app .ag-herocard[data-tone="night"] { --hc-bg: linear-gradient(150deg, #0E3B22 0%, #17582F 60%, #1E6B39 100%); --hc-text: #FFFFFF; --hc-sub: rgba(255, 255, 255, 0.78); --hc-shadow: rgba(10, 46, 27, 0.55); }
 html:not(.dark) .ag-app .ag-herocard[data-tone="jade"] { --hc-bg: linear-gradient(140deg, #D9F4EE 0%, #A4E2D4 55%, #66C9B4 100%); --hc-text: #06372E; --hc-sub: #164B40; --hc-shadow: rgba(20, 144, 128, 0.34); }
 html:not(.dark) .ag-app .ag-herocard[data-tone="plum"],
 html:not(.dark) .ag-app .ag-herocard[data-tone="purple"] { --hc-bg: linear-gradient(140deg, #F0E6FA 0%, #D9C2F0 55%, #BE98E2 100%); --hc-text: #2E1548; --hc-sub: #45285F; --hc-shadow: rgba(122, 78, 163, 0.34); }
-html:not(.dark) .ag-app .ag-herocard[data-tone="sun"] { --hc-bg: linear-gradient(140deg, #FFF3D6 0%, #FFDF9A 55%, #F2B640 100%); --hc-text: #3A2A06; --hc-sub: #5C4410; --hc-shadow: rgba(217, 142, 11, 0.36); }
-html:not(.dark) .ag-app .ag-herocard[data-tone="clay"] { --hc-bg: linear-gradient(140deg, #FFF0E8 0%, #FCD6C3 55%, #F4A98A 100%); --hc-text: #3D1A0C; --hc-sub: #5E2E1A; --hc-shadow: rgba(181, 80, 46, 0.32); }
+html:not(.dark) .ag-app .ag-herocard[data-tone="sun"] { --hc-bg: linear-gradient(140deg, #FFF8E8 0%, #FCEBC4 60%, #F6D58E 100%); --hc-text: #3A2A06; --hc-sub: #6B4E12; --hc-shadow: rgba(160, 110, 20, 0.26); }
+html:not(.dark) .ag-app .ag-herocard[data-tone="clay"] { --hc-bg: linear-gradient(140deg, #F2FAF4 0%, #CFEBDA 55%, #8FD3A8 100%); --hc-text: #0E3B22; --hc-sub: #3F5A48; --hc-shadow: rgba(14, 59, 34, 0.22); }
 html:not(.dark) .ag-app .ag-herocard {
   box-shadow: 0 18px 36px -20px var(--hc-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
@@ -369,52 +372,52 @@ html:not(.dark) .ag-app .ag-herocard::after {
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.45), transparent);
   pointer-events: none;
 }
-html:not(.dark) .ag-app .ag-herocard .ag-btn--primary { color: var(--hc-text); background: #fff; box-shadow: 0 6px 14px -8px var(--hc-shadow); }
+html:not(.dark) .ag-app .ag-herocard .ag-btn--primary { color: var(--hc-btn-ink, var(--hc-text)); background: #fff; box-shadow: 0 6px 14px -8px var(--hc-shadow); }
 html:not(.dark) .ag-app .ag-herocard .ag-btn--glass { color: var(--hc-text); background: rgba(255, 255, 255, 0.7); border-color: rgba(0, 0, 0, 0.08); }
+/* Kartu nada hutan: kilau kaca tipis (bukan sapuan putih) dan tombol bertinta hutan. */
+html:not(.dark) .ag-app .ag-herocard:is([data-tone="forest"], [data-tone="emerald"], [data-tone="night"]) {
+  --hc-btn-ink: #0E3B22;
+  box-shadow: 0 18px 36px -20px var(--hc-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+html:not(.dark) .ag-app .ag-herocard:is([data-tone="forest"], [data-tone="emerald"], [data-tone="night"])::before {
+  opacity: 0.9;
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgba(141, 198, 63, 0.22), transparent 65%),
+    url('/art/agent/terrace-band.svg') left -60px bottom -120px / 420px auto no-repeat;
+}
+html:not(.dark) .ag-app .ag-herocard:is([data-tone="forest"], [data-tone="emerald"], [data-tone="night"])::after {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.10), transparent);
+}
+html:not(.dark) .ag-app .ag-herocard:is([data-tone="forest"], [data-tone="emerald"], [data-tone="night"]) .ag-btn--glass {
+  color: #fff; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.22);
+}
 
+/* Profil (v2.50.0): kartu identitas hutan DNA dengan teks putih, tanpa cahaya
+ * emas atau jingga. Gaya teks putih bawaan agent-profile.css dipakai lagi. */
 html:not(.dark) .ag-app .ag-profile-band,
 html:not(.dark) .ag-app .ag-profile-band[data-dark="true"] {
-  color: var(--agl-ink);
+  color: #fff;
   background: var(--sp-head-bg);
 }
-/* Layar selain Beranda: pita daun muda yang memudar, dengan cahaya emas. */
+/* Layar selain Beranda: pita mint lembut yang memudar, tanpa cahaya emas. */
 html:not(.dark) .ag-app > .ag-stage-backdrop:not([data-screen="home"]) {
   background:
-    radial-gradient(60% 80% at 100% 0%, rgba(224, 162, 58, 0.14), transparent 70%),
-    linear-gradient(180deg, #D9EEC3 0%, #EAF5DE 50%, rgba(247, 248, 246, 0) 100%);
+    radial-gradient(60% 80% at 100% 0%, rgba(141, 198, 63, 0.10), transparent 70%),
+    linear-gradient(180deg, #E4F1E8 0%, #EEF6F0 50%, rgba(247, 248, 246, 0) 100%);
 }
-html:not(.dark) .ag-app .ag-profile-hero { box-shadow: 0 14px 30px -20px rgba(78, 127, 26, 0.45), inset 0 0 0 1px rgba(14, 59, 34, 0.06); }
-html:not(.dark) .ag-app .ag-profile-band .text-white { color: var(--agl-ink); }
-html:not(.dark) .ag-app .ag-prof-avatar { color: var(--agl-ink); background: #fff; box-shadow: 0 0 0 3px rgba(141, 198, 63, 0.45); }
-html:not(.dark) .ag-app .ag-prof-avatar .bg-black\/50 { background: rgba(255, 255, 255, 0.7); }
-html:not(.dark) .ag-app .ag-prof-avatar .border-white\/20 { border-color: rgba(14, 59, 34, 0.15); }
-html:not(.dark) .ag-app .ag-prof-avatar .border-t-white { border-top-color: var(--agl-ink); }
-html:not(.dark) .ag-app .ag-prof-avatar__cam { color: var(--agl-ink); background: var(--agl-leaf); }
-html:not(.dark) .ag-app .ag-prof-code,
-html:not(.dark) .ag-app .ag-prof-pill { color: var(--agl-ink); background: rgba(255, 255, 255, 0.72); border-color: rgba(14, 59, 34, 0.10); }
-html:not(.dark) .ag-app .ag-prof-pill--leaf { color: #3E6A12; }
-html:not(.dark) .ag-app .ag-prof-pill--sun { color: #8A5A06; }
-html:not(.dark) .ag-app .ag-prof-copy { color: var(--agl-ink-2); }
-html:not(.dark) .ag-app .ag-prof-copy:hover { color: var(--agl-ink); background: rgba(255, 255, 255, 0.7); }
-html:not(.dark) .ag-app .ag-profile-band .text-\[\#B9DD8A\] { color: #4E7F1A; }
-html:not(.dark) .ag-app .ag-prof-meta > div { background: rgba(255, 255, 255, 0.7); border-color: rgba(14, 59, 34, 0.08); }
-html:not(.dark) .ag-app .ag-prof-meta dt { color: var(--agl-ink-2); }
-html:not(.dark) .ag-app .ag-prof-meta dd { color: var(--agl-ink); }
-html:not(.dark) .ag-app .ag-prof-progress > span { background: linear-gradient(90deg, #B5DE7A, var(--agl-leaf)); }
-html:not(.dark) .ag-app .ag-prof-addbtn { color: var(--agl-ink); background: var(--agl-leaf-soft); }
+html:not(.dark) .ag-app .ag-profile-hero { box-shadow: 0 18px 36px -22px rgba(10, 46, 27, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+html:not(.dark) .ag-app .ag-prof-avatar { box-shadow: 0 0 0 3px rgba(183, 224, 122, 0.55); }
+html:not(.dark) .ag-app .ag-prof-progress > span { background: linear-gradient(90deg, #8DC63F, #B7E07A); }
 
-html:not(.dark) .ag-app .aqq-hero { color: var(--agl-ink); }
-html:not(.dark) .ag-app .aqq-hero__eyebrow,
-html:not(.dark) .ag-app .aqq-hero__body { color: var(--agl-ink-2); }
-html:not(.dark) .ag-app .aqq-hero .ag-btn--quiet { color: var(--agl-ink); }
+/* Kartu Hitung cepat memakai pita hutan dengan teks putih bawaan agent-quick.css. */
 html:not(.dark) .ag-app .aqq-scan { background: radial-gradient(120% 120% at 20% 0%, #F4FAEE 0%, #DDEFCB 75%); }
 html:not(.dark) .ag-app .aqq-scan__status { color: var(--agl-ink); background: rgba(255, 255, 255, 0.82); }
 html:not(.dark) .ag-app .aqq-steps__bar > span,
 html:not(.dark) .ag-app .aqq-option[aria-pressed="true"] .aqq-option__check,
-html:not(.dark) .ag-app .aqq-option[aria-checked="true"] .aqq-option__check { background: var(--agl-leaf); border-color: var(--agl-leaf); }
-html:not(.dark) .ag-app .aqq-option__check { color: var(--agl-ink); }
-html:not(.dark) .ag-app .aqq-chip[aria-pressed="true"] { color: var(--agl-ink); background: var(--agl-leaf); border-color: var(--agl-leaf); }
-html:not(.dark) .ag-app .aqq-saved__tick { color: var(--agl-ink); background: var(--agl-leaf); box-shadow: 0 8px 22px -10px rgba(78, 127, 26, 0.6); }
+html:not(.dark) .ag-app .aqq-option[aria-checked="true"] .aqq-option__check { background: var(--agl-forest); border-color: var(--agl-forest); }
+html:not(.dark) .ag-app .aqq-option__check { color: #fff; }
+html:not(.dark) .ag-app .aqq-chip[aria-pressed="true"] { color: #fff; background: var(--agl-forest); border-color: var(--agl-forest); }
+html:not(.dark) .ag-app .aqq-saved__tick { color: #fff; background: var(--agl-forest); box-shadow: 0 8px 22px -10px rgba(14, 80, 40, 0.6); }
 
 html:not(.dark) .ag-app .ag-tile[data-tone][data-solid="true"] {
   color: var(--tone-ink);
@@ -423,7 +426,7 @@ html:not(.dark) .ag-app .ag-tile[data-tone][data-solid="true"] {
   --ag-icon-accent: var(--tone-ink);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 6px 14px -10px rgba(14, 59, 34, 0.30);
 }
-html:not(.dark) .ag-app .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble { color: var(--agl-ink); background: var(--agl-leaf); }
+html:not(.dark) .ag-app .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble { color: #fff; background: var(--agl-forest); }
 
 /* ── 6. Mode gelap ──────────────────────────────────────────────────────── */
 /* Hutan malam dengan cahaya aurora daun dan emas; kartu saldo tetap kaca
@@ -500,4 +503,128 @@ html.dark .ag-app .ag-dock__pill {
 @media (prefers-reduced-transparency: reduce) {
   html.dark .ag-app .ag-dock-wrap .ag-dock,
   html.dark .ag-app .ag-dock-more { background: #1A201D; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── 7. Kartu brankas DNA (v2.50.0) ────────────────────────────────────────
+   Dompet dan kartu referral Jaringan: kaca hijau hutan, teks putih, ubin
+   statistik kaca, emas hanya untuk angka uang yang menunggu atau koin.
+   Berlaku di mode terang dan gelap. */
+.ag-app .ag-dna-vault {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 1.5rem 1.375rem 1.375rem;
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(141, 198, 63, 0.22) 0%, rgba(141, 198, 63, 0) 55%),
+    linear-gradient(160deg, #0E3B22 0%, #134A2A 45%, #17582F 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 22px 40px -22px rgba(10, 46, 27, 0.65);
+}
+.ag-app .ag-dna-vault__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 42%),
+    repeating-linear-gradient(-28deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 22px);
+}
+.ag-app .ag-dna-vault > :not(.ag-dna-vault__sheen) { position: relative; z-index: 1; }
+.ag-app .ag-dna-vault .ag-amount,
+.ag-app .ag-dna-vault .ag-amount__cur,
+.ag-app .ag-dna-vault .ag-amount__dec { color: inherit; }
+.ag-app .ag-dna-vault__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.76);
+}
+.ag-app .ag-dna-vault__eye {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.ag-app .ag-dna-vault__amount { color: #fff; line-height: 1.1; }
+.ag-app .ag-dna-vault__meta { font-size: 0.75rem; color: rgba(255, 255, 255, 0.66); }
+.ag-app .ag-dna-vault__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+.ag-app .ag-dna-vault__stat {
+  padding: 0.75rem 0.875rem;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.ag-app .ag-dna-vault__label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.68);
+}
+.ag-app .ag-dna-vault__value {
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.ag-app .ag-dna-vault__value--gold { color: #F6C776; }
+.ag-app .ag-dna-vault__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 1.125rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  color: #0E3B22;
+  background: linear-gradient(175deg, #D8F0B5 0%, #B7E07A 50%, #8DC63F 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 22px -12px rgba(141, 198, 63, 0.7);
+}
+.ag-app .ag-dna-vault--skel .ag-skel {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.10) 20%, rgba(255, 255, 255, 0.22) 40%, rgba(255, 255, 255, 0.10) 60%);
+  background-size: 220% 100%;
+}
+/* Kartu referral di Jaringan memakai badan yang sama. */
+.ag-app .ag-dna-vault--referral { padding: 1.375rem; }
+
+/* Baris kerangka layar (AgScreenSkeleton). */
+.ag-app .ag-screen-skel__row {
+  background: var(--spc-surface, #fff);
+  border: 1px solid var(--spc-border, rgba(14, 59, 34, 0.08));
+  box-shadow: 0 6px 18px -14px rgba(14, 59, 34, 0.35);
+}
+html.dark .ag-app .ag-screen-skel__row {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+/* Mode gelap: hijau hutan tetap warna utama, lime hanya aksen. */
+html.dark .ag-app .ag-btn--primary {
+  background: linear-gradient(170deg, #2E9C5A 0%, #23864A 50%, #187038 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 22px -12px rgba(35, 134, 74, 0.7);
+}
+html.dark .ag-app .ag-dock__item[aria-current] { color: #fff; }
+html.dark .ag-app .ag-dock__pill {
+  background: linear-gradient(175deg, #2E9C5A 0%, #23864A 55%, #187038 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 16px -4px rgba(141, 198, 63, 0.45);
 }
