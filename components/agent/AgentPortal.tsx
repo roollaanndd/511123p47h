@@ -735,7 +735,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       case 'claims':
         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;
       case 'commission':
-        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} />;
+        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} availableBalance={walletBalance} />;
       case 'wallet':
         return <AgentWalletView />;
       case 'leaderboard':

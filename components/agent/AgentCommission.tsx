@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { RefreshCw, ArrowUpRight, TrendingUp, Download, ChevronDown } from 'lucide-react';
+import { RefreshCw, ArrowUpRight, Download, ChevronDown } from 'lucide-react';
 import { Language } from '../../types';
 import { getAgentCommissions, getAgentCoinBalance, getAgentCoinLedger, getMyWithdrawals, type SpCommission, type SpCoinLedger, type Withdrawal } from '../../services/supabaseService';
 import { sanitizeCsvCell, maskAccountNumber } from '../../services/agentSecurity';
@@ -15,6 +15,7 @@ interface Props {
   agentId: string;
   lang: Language;
   onNavigate?: (tab: string) => void;
+  availableBalance?: number | null;
 }
 
 type TabId = 'all' | 'pending' | 'paid' | 'byproduct' | 'coins';
@@ -32,13 +33,12 @@ const productColors: Record<string, string> = {
   MPAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
 };
 
-const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
+const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, availableBalance = null }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [commissions, setCommissions] = useState<SpCommission[]>([]);
   const [coinBalance, setCoinBalance] = useState(0);
   const [coinLedger, setCoinLedger] = useState<SpCoinLedger[]>([]);
-  const [totalWithdrawn, setTotalWithdrawn] = useState(0);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [simOpen, setSimOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -57,7 +57,6 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
       setCommissions(data);
       setCoinBalance(balance);
       setCoinLedger(ledger);
-      setTotalWithdrawn(withdrawals.filter(w => w.status === 'DISBURSED').reduce((a, w) => a + (w.amount ?? 0), 0));
       setWithdrawals(withdrawals);
     } finally {
       setLoading(false);
@@ -66,30 +65,11 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-
   const paid = commissions.filter(c => c.status === 'PAID');
   const pending = commissions.filter(c => c.status === 'PENDING');
 
   const totalEarned = paid.reduce((s, c) => s + c.commission_amount, 0);
   const totalPending = pending.reduce((s, c) => s + c.commission_amount, 0);
-
-  const thisMonth = paid
-    .filter(c => new Date(c.created_at ?? 0) >= startOfMonth)
-    .reduce((s, c) => s + c.commission_amount, 0);
-
-  const lastMonth = paid
-    .filter(c => {
-      const d = new Date(c.created_at ?? 0);
-      // Use the start of this month as an exclusive upper bound. Comparing
-      // against endOfLastMonth at midnight excluded almost the entire final day.
-      return d >= startOfLastMonth && d < startOfMonth;
-    })
-    .reduce((s, c) => s + c.commission_amount, 0);
-
-  const monthGrowth = lastMonth > 0 ? Math.round(((thisMonth - lastMonth) / lastMonth) * 100) : 0;
 
   // Roadmap #7 — the simulator runs at the agent's OWN blended rate from real
   // commission history; standard 10% only when history is too thin to measure.
@@ -150,13 +130,18 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
     return new Date(dateStr).toLocaleDateString(lang === Language.EN ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  const tabOptions: Array<AgTabOption<TabId>> = useMemo(() => [
+  const tabOptions: Array<AgTabOption<Exclude<TabId, 'coins'>>> = useMemo(() => [
     { id: 'all',       label: t('All', 'Semua'),            count: commissions.length },
-    { id: 'pending',   label: t('Pending', 'Pending'),      count: pending.length },
+    { id: 'pending',   label: t('Awaiting payment', 'Menunggu'), count: pending.length },
     { id: 'paid',      label: t('Paid', 'Dibayar'),         count: paid.length },
     { id: 'byproduct', label: t('By Product', 'Per Produk') },
-    { id: 'coins',     label: t('Coins', 'Koin'),           count: coinLedger.length },
-  ], [commissions.length, pending.length, paid.length, coinLedger.length, lang]);
+  ], [commissions.length, pending.length, paid.length, lang]);
+
+  const sectionOptions: Array<AgTabOption<'commission' | 'coins'>> = useMemo(() => [
+    { id: 'commission', label: t('Commission', 'Komisi') },
+    { id: 'coins', label: t('Coins', 'Koin'), count: coinLedger.length },
+  ], [coinLedger.length, lang]);
+  const activeSection = activeTab === 'coins' ? 'coins' : 'commission';
 
   if (loading && commissions.length === 0) {
     return (
@@ -169,9 +154,10 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
             </div>
             <div className="ag-skel h-16 w-16 rounded-2xl shrink-0" />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="ag-skel h-16 rounded-2xl" />
-            <div className="ag-skel h-16 rounded-2xl" />
+          <div className="space-y-2">
+            <div className="ag-skel h-14 rounded-2xl" />
+            <div className="ag-skel h-14 rounded-2xl" />
+            <div className="ag-skel h-14 rounded-2xl" />
           </div>
           <div className="ag-skel h-12 w-full rounded-full" />
         </div>
@@ -187,61 +173,73 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
 
   return (
     <div className="sp-agent-commission min-h-screen pb-28">
-
-      {/* Kartu komisi DNA SurePath (v2.51.0): sama dengan kartu Dompet.
-          Statistik bulan dan koin digabung ke kartu ini supaya layar tidak
-          berisi banyak kartu terpisah. Emas hanya untuk dana menunggu dan koin. */}
-      <div className="ag-rise mx-4 mt-4 ag-dna-vault">
-        <span className="ag-dna-vault__sheen" aria-hidden="true" />
-        <div className="relative z-10">
-          <div className="flex justify-between items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="ag-dna-vault__eyebrow mb-2">{t('Total commission paid', 'Total komisi dibayar')}</p>
-              <h2 className="ag-display ag-dna-vault__amount tracking-tight"><AgAmount value={totalEarned} size="xl" /></h2>
-              <p className="ag-dna-vault__meta mt-1.5">
-                {paid.length} {t('paid policies', 'polis dibayar')} · {t('rate', 'rate')} {(histRate ?? 10).toFixed(1)}%
-              </p>
+      {activeSection === 'commission' ? (
+        <section aria-label={t('Commission summary', 'Ringkasan komisi')} className="ag-rise mx-4 mt-4 ag-dna-vault">
+          <span className="ag-dna-vault__sheen" aria-hidden="true" />
+          <div className="relative z-10">
+            <div className="mb-4">
+              <p className="ag-dna-vault__eyebrow">{t('Commission summary', 'Ringkasan komisi')}</p>
+              <p className="ag-dna-vault__meta mt-1">{t('Follow each step from client payment to withdrawal.', 'Pantau alur komisi sejak pembayaran klien hingga pencairan.')}</p>
             </div>
-            <div className="shrink-0 -mr-1 -mt-1">
-              <AgArt name="hero-wallet" width={84} className="pointer-events-none select-none drop-shadow-md" />
-            </div>
-          </div>
-
-          <div className="ag-dna-vault__grid">
-            <div className="ag-dna-vault__stat">
-              <p className="ag-dna-vault__label">{t('Pending', 'Menunggu')}</p>
-              <p className="ag-dna-vault__value ag-dna-vault__value--gold"><AgAmount value={totalPending} size="md" showDecimals={false} /></p>
-            </div>
-            <div className="ag-dna-vault__stat">
-              <p className="ag-dna-vault__label">{t('Withdrawn', 'Dicairkan')}</p>
-              <p className="ag-dna-vault__value"><AgAmount value={totalWithdrawn} size="md" showDecimals={false} /></p>
-            </div>
-            <div className="ag-dna-vault__stat">
-              <p className="ag-dna-vault__label">{t('This month', 'Bulan ini')}</p>
-              <p className="ag-dna-vault__value"><AgAmount value={thisMonth} size="md" showDecimals={false} /></p>
-              {monthGrowth !== 0 && (
-                <p className="ag-dna-vault__label mt-0.5 flex items-center gap-1">
-                  <TrendingUp size={10} className={monthGrowth < 0 ? 'rotate-180' : ''} />
-                  {monthGrowth > 0 ? '+' : ''}{monthGrowth}% {t('vs last month', 'vs bulan lalu')}
+            <div className="space-y-2">
+              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="ag-dna-vault__label">{t('Awaiting client payment', 'Menunggu pembayaran klien')}</p>
+                  <p className="ag-dna-vault__label mt-0.5">{pending.length} {t('commissions', 'komisi')}</p>
+                </div>
+                <p className="ag-dna-vault__value ag-dna-vault__value--gold shrink-0"><AgAmount value={totalPending} size="md" showDecimals={false} /></p>
+              </div>
+              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="ag-dna-vault__label">{t('Paid commissions', 'Komisi dibayar')}</p>
+                  <p className="ag-dna-vault__label mt-0.5">{paid.length} {t('commissions', 'komisi')}</p>
+                </div>
+                <p className="ag-dna-vault__value shrink-0"><AgAmount value={totalEarned} size="md" showDecimals={false} /></p>
+              </div>
+              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="ag-dna-vault__label">{t('Available to withdraw', 'Siap ditarik')}</p>
+                  <p className="ag-dna-vault__label mt-0.5">{t('Current wallet balance', 'Saldo dompet saat ini')}</p>
+                </div>
+                <p className="ag-dna-vault__value shrink-0">
+                  {availableBalance === null || availableBalance === undefined
+                    ? <span className="ag-num">Rp —</span>
+                    : <AgAmount value={availableBalance} size="md" showDecimals={false} />}
                 </p>
-              )}
+              </div>
             </div>
-            <button type="button" onClick={() => setActiveTab('coins')} className="ag-dna-vault__stat ag-press text-left" aria-label={t('Open coin history', 'Buka riwayat koin')}>
-              <p className="ag-dna-vault__label">{t('SurePath coins', 'Koin SurePath')}</p>
-              <p className="ag-dna-vault__value ag-dna-vault__value--gold ag-num">{coinBalance.toLocaleString('id-ID')} {t('coins', 'koin')}</p>
-              <p className="ag-dna-vault__label mt-0.5">≈ {formatIDR(coinBalance * 1000)}</p>
+            <button type="button" onClick={handleWithdraw} className="ag-dna-vault__cta ag-commission__cta ag-press ag-ripple">
+              <ArrowUpRight size={18} />
+              {t('Withdraw funds', 'Tarik dana')}
             </button>
           </div>
+        </section>
+      ) : (
+        <section aria-label={t('Coin balance', 'Saldo koin')} className="ag-rise mx-4 mt-4 ag-dna-vault">
+          <span className="ag-dna-vault__sheen" aria-hidden="true" />
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <div>
+              <p className="ag-dna-vault__eyebrow">{t('SurePath coin balance', 'Saldo koin SurePath')}</p>
+              <p className="ag-display ag-dna-vault__amount mt-2"><span className="ag-num">{coinBalance.toLocaleString(lang === Language.EN ? 'en-US' : 'id-ID')}</span> <span className="text-base font-bold">{t('coins', 'koin')}</span></p>
+              <p className="ag-dna-vault__meta mt-1">≈ {formatIDR(coinBalance * 1000)}</p>
+            </div>
+            <ModuleIcon id="commission" size={52} className="shrink-0 text-amber-200" />
+          </div>
+        </section>
+      )}
 
-          <button type="button" onClick={handleWithdraw} className="ag-dna-vault__cta ag-press ag-ripple">
-            <ArrowUpRight size={18} />
-            {t('Withdraw', 'Tarik Dana')}
-          </button>
-        </div>
+      <div className="px-4 mt-4">
+        <AgSegmentedTabs
+          variant="bar"
+          options={sectionOptions}
+          value={activeSection}
+          onChange={section => setActiveTab(section === 'coins' ? 'coins' : 'all')}
+          layoutId="ag-commission-section"
+        />
       </div>
 
-      {/* Rekening pencairan: di mana komisi akan dikirim. */}
-      <div className="ag-rise mx-4 mt-3" style={{ ['--i' as string]: 1 }}>
+      {/* Rekening pencairan tetap mudah ditemukan pada tab komisi. */}
+      {activeSection === 'commission' && <div className="ag-rise mx-4 mt-3" style={{ ['--i' as string]: 1 }}>
         <button
           type="button"
           onClick={openAccounts}
@@ -264,10 +262,10 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
           </span>
           <span className="text-xs font-bold text-brand-700 dark:text-brand-300 shrink-0">{payoutAccount ? t('Manage', 'Kelola') : t('Add', 'Tambah')}</span>
         </button>
-      </div>
+      </div>}
 
       {/* Simulator komisi: dilipat secara bawaan supaya layar tidak panjang. */}
-      <div className="ag-rise mx-4 mt-3 ag-glass rounded-2xl" style={{ ['--i' as string]: 2 }}>
+      {activeSection === 'commission' && <div className="ag-rise mx-4 mt-3 ag-glass rounded-2xl" style={{ ['--i' as string]: 2 }}>
         <button
           type="button"
           onClick={() => setSimOpen(v => !v)}
@@ -321,20 +319,20 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Animated Filter Tabs */}
-      <div className="px-4 mt-4">
+      {activeSection === 'commission' && <div className="px-4 mt-4">
         <AgSegmentedTabs
           options={tabOptions}
-          value={activeTab}
+          value={activeTab === 'coins' ? 'all' : activeTab}
           onChange={setActiveTab}
           layoutId="ag-commission-tabs"
         />
-      </div>
+      </div>}
 
       {/* Refresh + CSV export */}
-      <div className="flex items-center justify-end gap-3 px-4 mt-2 mb-1">
+      {activeSection === 'commission' && <div className="flex items-center justify-end gap-3 px-4 mt-2 mb-1">
         {commissions.length > 0 && (
           <button type="button" onClick={exportCsv} className="ag-press flex items-center gap-1.5 text-xs font-bold text-brand-700 dark:text-brand-300 hover:opacity-80 transition-opacity">
             <Download size={12} />
@@ -345,7 +343,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
           <RefreshCw size={12} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
           {t('Refresh', 'Perbarui')}
         </button>
-      </div>
+      </div>}
 
       {/* By Product View */}
       {activeTab === 'byproduct' && (
