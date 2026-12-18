@@ -3,9 +3,14 @@ import { motion, useReducedMotion } from 'motion/react';
 import { CalendarDays, Check, ScrollText } from 'lucide-react';
 import {
   SPPA_DECLARATIONS,
-  oneYearAfterISO,
   type SppaDeclarationKey,
 } from '../../../supabase/functions/_shared/insuredKyc';
+import {
+  MULTI_YEAR_SI_DEPRECIATION,
+  policyEndISO,
+  termSchedule,
+} from '../../../supabase/functions/_shared/policyTerm';
+import { formatIDR } from '../../car-wizard/WizardUI';
 
 /**
  * v2.35.0 — periode polis dan pernyataan SPPA di langkah Nasabah.
@@ -36,14 +41,22 @@ interface Props {
   declarations: DeclarationState;
   onToggleDeclaration: (key: SppaDeclarationKey) => void;
   inputCls: string;
+  /** v2.53.0 — masa pertanggungan. Pilihan >1 tahun hanya mobil baru + OONA. */
+  termYears?: number;
+  termChoices?: number[];
+  onTermYearsChange?: (years: number) => void;
+  sumInsured?: number;
 }
 
 const PolicyTermsCard: React.FC<Props> = ({
   startDate, onStartDateChange, minStart, maxStart, declarations, onToggleDeclaration, inputCls,
+  termYears = 1, termChoices = [1], onTermYearsChange, sumInsured = 0,
 }) => {
   const reduceMotion = useReducedMotion();
   const doneCount = SPPA_DECLARATIONS.filter((d) => declarations[d.key]).length;
-  const endDate = startDate ? oneYearAfterISO(startDate) : '';
+  const endDate = startDate ? policyEndISO(startDate, termYears) : '';
+  const canChooseTerm = termChoices.length > 1 && Boolean(onTermYearsChange);
+  const schedule = startDate && termYears > 1 && sumInsured > 0 ? termSchedule(startDate, termYears, sumInsured) : [];
 
   return (
     <div className="space-y-4">
@@ -76,6 +89,68 @@ const PolicyTermsCard: React.FC<Props> = ({
             <span className="block text-2xs text-neutral-500 dark:text-neutral-400">Bisa dimulai hari ini sampai 60 hari ke depan.</span>
           </p>
         </div>
+      </div>
+
+      <div>
+        <p id="policy-term-label" className="mb-1.5 text-[13px] leading-[18px] font-medium text-neutral-600 dark:text-neutral-300">
+          Masa pertanggungan
+        </p>
+        {canChooseTerm ? (
+          <>
+            <div
+              className="grid gap-2"
+              style={{ gridTemplateColumns: `repeat(${termChoices.length}, minmax(0, 1fr))` }}
+              role="radiogroup"
+              aria-labelledby="policy-term-label"
+            >
+              {termChoices.map((y) => {
+                const on = y === termYears;
+                return (
+                  <motion.button
+                    key={y}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+                    onClick={() => onTermYearsChange?.(y)}
+                    className={`min-h-[48px] rounded-xl border px-3 text-sm font-semibold transition-colors ${
+                      on
+                        ? 'border-brand-500 bg-brand-50 text-brand-800 dark:border-brand-500/50 dark:bg-brand-500/15 dark:text-brand-200'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:border-brand-300 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200'
+                    }`}
+                  >
+                    {y} tahun
+                  </motion.button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
+              Mobil baru dengan OONA bisa dilindungi sampai {termChoices.length} tahun dalam satu polis.
+              {' '}Nilai pertanggungan turun {Math.round(MULTI_YEAR_SI_DEPRECIATION * 100)}% per tahun, dan premi seluruh tahun dibayar di depan.
+            </p>
+            {schedule.length > 0 && (
+              <ul className="mt-2 divide-y divide-neutral-100 rounded-xl border border-neutral-200 text-xs dark:divide-white/10 dark:border-white/10">
+                {schedule.map((row) => (
+                  <li key={row.year} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-neutral-600 dark:text-neutral-300">
+                      <strong className="font-semibold text-neutral-900 dark:text-white">Tahun {row.year}</strong>
+                      {' · '}
+                      <span className="tabular-nums">{formatDateId(row.start)} s/d {formatDateId(row.end)}</span>
+                    </span>
+                    <span className="tabular-nums font-semibold text-neutral-900 dark:text-white">{formatIDR(row.sumInsured)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
+            <strong className="font-semibold text-neutral-900 dark:text-white">1 tahun</strong>
+            <span className="block text-2xs text-neutral-500 dark:text-neutral-400">
+              Lebih dari 1 tahun hanya untuk mobil baru dengan asuransi OONA (maks. 3 tahun).
+            </span>
+          </p>
+        )}
       </div>
 
       <div>

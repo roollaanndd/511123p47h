@@ -37,9 +37,13 @@ import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
 import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
 import { matchAcceptedPriorInsurer, resolvePriorPolicyWaiver } from '../../_shared/priorPolicyWaiver.ts';
 import {
-  isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO, oneYearAfterISO,
+  isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO,
   addDaysISO, sanitizeInsured, sanitizeDeclarations, allDeclared, MAX_START_DAYS_AHEAD,
 } from '../../_shared/insuredKyc.ts';
+import {
+  normalizeTermYears, termYearsError, policyEndISO, addMonthsISO, toIsoDate,
+  DEFAULT_TERM_YEARS, MULTI_YEAR_MAX_YEARS,
+} from '../../_shared/policyTerm.ts';
 
 const SAFE_OR_VALUE_RE = /^[\p{L}\p{N}_-]+$/u;
 export const sanitizeOrValue = (raw: unknown, maxLen = 30): string => {
@@ -545,6 +549,56 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           const start = String(p.start_date);
           if (start >= addDaysISO(today, -1) && start <= addDaysISO(today, 400)) policyStart = start;
         }
+        // v2.53.0 — setiap order wajib punya tanggal efektif. Wizard nasabah
+        // lama mengirim timestamp ISO (mis. 2026-12-18T01:02:03Z) yang dulu
+        // dibuang sehingga start_date/end_date order kosong. Kini tanggalnya
+        // diambil dari timestamp itu bila wajar, atau hari ini (WIB).
+        if (!policyStart) {
+          const today = jakartaTodayISO();
+          const loose = toIsoDate(p.start_date);
+          policyStart = loose && loose >= addDaysISO(today, -1) && loose <= addDaysISO(today, 400) ? loose : today;
+        }
+
+        // v2.53.0 — masa pertanggungan. Normal 1 tahun; mobil baru dengan
+        // asuransi OONA boleh sampai 3 tahun (aturan owner 18 Des 2026,
+        // _shared/policyTerm.ts). Kode asuransi dibaca dari sp_insurers, status
+        // mobil baru dari data underwriting order, bukan dari klaim klien.
+        const policyTermYears = normalizeTermYears(p.policy_term_years);
+        if (policyTermYears === null) {
+          return json({ error: `Masa pertanggungan harus 1 sampai ${MULTI_YEAR_MAX_YEARS} tahun.`, code: 'POLICY_TERM_INVALID' }, 400);
+        }
+        if (policyTermYears !== DEFAULT_TERM_YEARS) {
+          const uwT = (vdIn?.uw && typeof vdIn.uw === 'object') ? vdIn.uw as Record<string, unknown> : {};
+          const jakartaYear = Number(jakartaTodayISO().slice(0, 4));
+          const modelYear = Number(vdIn?.year ?? 0);
+          const isBrandNew = uwT.is_brand_new === true && modelYear >= jakartaYear - 1;
+          let insurerCode: string | null = null;
+          let insurerName: string | null = null;
+          if (p.insurer_id) {
+            const { data: insT } = await db.from('sp_insurers').select('code, name').eq('id', String(p.insurer_id)).maybeSingle();
+            insurerCode = insT?.code ?? null;
+            insurerName = insT?.name ?? null;
+          }
+          const termErr = termYearsError(policyTermYears, {
+            insurerCode, insurerName, vehicleType: p.vehicle_type ? String(p.vehicle_type) : null, isBrandNew,
+          });
+          if (termErr) return json({ error: termErr, code: 'POLICY_TERM_NOT_ALLOWED' }, 400);
+        }
+        // Akhir periode selalu dihitung server. Perjalanan memakai tanggal
+        // pulang (maks. 1 tahun), MPAR memakai periode 6/12 bulan produknya.
+        const policyEnd = (() => {
+          const ct = String(p.coverage_type ?? '').toUpperCase();
+          if (ct === 'TRAVEL') {
+            const tripEnd = toIsoDate(p.end_date);
+            const cap = policyEndISO(policyStart!, 1);
+            return tripEnd && tripEnd >= policyStart! && tripEnd <= cap ? tripEnd : cap;
+          }
+          if (ct === 'MPAR') {
+            const months = Number((p.addons as Record<string, unknown> | null)?.periodMonths);
+            return months === 6 || months === 12 ? addMonthsISO(policyStart!, months) : policyEndISO(policyStart!, 1);
+          }
+          return policyEndISO(policyStart!, policyTermYears);
+        })();
 
         const submitFp = strictKyc
           ? await (async () => {
@@ -738,10 +792,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
           client_email:      clientEmail         ? clientEmail.slice(0, 200)              : null,
           client_ktp:        p.client_ktp        ? (strictKyc ? clientKtp : String(p.client_ktp).slice(0, 50)) : null,
-          // v2.35.0 — periode polis: mulai dari agen (hari ini s/d +60 hari),
-          // akhir selalu dihitung server (+1 tahun).
+          // v2.35.0 — periode polis: mulai dari agen (hari ini s/d +60 hari).
+          // v2.53.0 — akhir dihitung server dari masa pertanggungan.
           start_date:        policyStart,
-          end_date:          policyStart ? oneYearAfterISO(policyStart) : null,
+          end_date:          policyEnd,
           product_code:      String(p.product_code ?? '').slice(0, 50),
           product_name:      String(p.product_name ?? '').slice(0, 200),
           coverage_type:     coverageType,
@@ -750,7 +804,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
           // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
-                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, ...rest }) => ({
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, policy_term_years: _rawTerm, ...rest }) => ({
                                  // Catatan persetujuan SPPA & sidik pengajuan hanya
                                  // ditulis server (actions/sppa.ts, baris di bawah).
                                  ...stripSppaServerFields(rest),
@@ -761,6 +815,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                                  ...(insured ? { insured } : {}),
                                  ...(declarations ? { declarations } : {}),
                                  ...(uwServer ? { uw_server: uwServer } : {}),
+                                 // v2.53.0 — masa pertanggungan, selalu dari server.
+                                 policy_term_years: policyTermYears,
                                  // Sidik tersamar perangkat agen saat mengajukan, untuk
                                  // menandai persetujuan nasabah dari perangkat/jaringan
                                  // yang sama (indikasi agen menyetujui sendiri).

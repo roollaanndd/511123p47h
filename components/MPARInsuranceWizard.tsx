@@ -7,6 +7,8 @@ import { analyzeVehicleSurvey } from '../services/geminiService';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
+import { localTodayISO, addMonthsISO } from '../supabase/functions/_shared/policyTerm';
 import { withComingSoonGate } from './shared/ProductComingSoon';
 import ClientContactFields from './shared/ClientContactFields';
 import { initialContact, isClientContactComplete, orderContactFields, sellsForClient } from '../services/clientContactForm';
@@ -17,6 +19,8 @@ const STEPS = ['Select Category', 'Item Registry', 'Select Term', 'Proses Scanni
 
 const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
+  // v2.53.0 — tanggal mulai berlaku dipilih di langkah Review; masa sesuai paket (6/12 bulan).
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [loading, setLoading] = useState(false);
   const [mpar, setMpar] = useState<MPARState>({
     category: 'GADGET',
@@ -97,8 +101,8 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
         coin_reward: 0,
         insurer_name: 'SurePath MPAR',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setMonth(new Date().getMonth() + mpar.periodMonths)).toISOString(),
+        start_date: policyStart,
+        end_date: addMonthsISO(policyStart, mpar.periodMonths),
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
@@ -357,6 +361,14 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   const renderStep4 = () => (
     <div className={`space-y-4 ${forClient ? 'pb-28' : ''}`}>
        <p className="px-5 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Ringkasan & Pembayaran</p>
+
+       <CoveragePeriodCard
+         className="mx-5"
+         startDate={policyStart}
+         onStartDateChange={setPolicyStart}
+         endDate={addMonthsISO(policyStart, mpar.periodMonths)}
+         periodLabel={mpar.periodMonths === 6 ? '6 bulan' : '1 tahun'}
+       />
 
        <div className="mx-5 rounded-2xl bg-gray-50 border border-gray-100 p-4">
           <div className="flex justify-between py-2 border-b border-gray-100">
