@@ -14,6 +14,7 @@
 
 import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
+import { normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import {
   agentKycState, checkAgentKycUpload, isAgentKycDocType, AGENT_KYC_LABEL,
   type AgentKycDocEntry,
@@ -99,10 +100,13 @@ export async function handleAgentKycAction(
       const check = checkAgentKycUpload({ docType, mime, size, bytes });
       if ('error' in check) return json({ error: check.error, code: 'VALIDATION_FAILED' }, 400);
 
+      const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000, maxEdge: 2400 });
+      if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
+
       const userId = String(caller.spUser.id ?? caller.ownerId);
-      const path = `${userId}/${docType}/${crypto.randomUUID()}.${check.ext}`;
+      const path = `${userId}/${docType}/${crypto.randomUUID()}.${normalized.ext}`;
       const { error: upErr } = await db.storage.from('kyc-documents')
-        .upload(path, bytes, { contentType: mime, upsert: false });
+        .upload(path, normalized.bytes, { contentType: normalized.mime, upsert: false });
       if (upErr) {
         console.error('[agentKyc] upload failed:', upErr.message);
         return json({ error: 'Foto gagal disimpan. Coba lagi.' }, 500);
@@ -122,8 +126,8 @@ export async function handleAgentKycAction(
         ...docs,
         [docType]: {
           path,
-          size_bytes: size,
-          mime,
+          size_bytes: normalized.bytes.length,
+          mime: normalized.mime,
           uploaded_at: new Date().toISOString(),
           uploaded_by: 'self',
           status: 'SUBMITTED',

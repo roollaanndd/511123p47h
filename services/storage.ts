@@ -7,12 +7,24 @@ import { supabase, callGateway } from './db';
 import { UPLOAD_RULES, validateUpload } from './uploadGuard';
 import { uploadToR2, getR2DownloadUrl, isR2Ref, r2Accepts } from './r2Upload';
 
-const ALLOWED_IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'heic'];
-const ALLOWED_PDF_TYPES   = ['pdf'];
-
-function safeExt(filename: string, allowed: string[], fallback: string): string {
-  const raw = filename.split('.').pop()?.toLowerCase() ?? fallback;
-  return allowed.includes(raw) ? raw : fallback;
+export async function uploadFileViaGateway(
+  blob: Blob,
+  bucket: string,
+  entityId: string,
+  extra: Record<string, unknown> = {},
+  maxBytes = 4 * 1024 * 1024,
+): Promise<{ path: string; url: string; signed_url?: string | null; size_bytes: number; mime: string } | null> {
+  if (blob.size > maxBytes) return null;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+  }
+  const response = await callGateway('upload_validated_document', {
+    bucket, entity_id: entityId, mime_type: blob.type.toLowerCase(), file_b64: btoa(binary), ...extra,
+  });
+  if (response.error) { console.error('uploadFileViaGateway:', response.error); return null; }
+  return response.data ?? null;
 }
 
 // ─── Vehicle / policy uploads ─────────────────────────────────────────────────
@@ -20,42 +32,25 @@ function safeExt(filename: string, allowed: string[], fallback: string): string 
 export async function uploadVehicleImage(file: File, orderId: string): Promise<string | null> {
   const check = validateUpload(file, UPLOAD_RULES.vehicleImage);
   if (!check.ok) { console.warn('uploadVehicleImage rejected:', check.reason); return null; }
-  const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'jpg');
-  const path = `${orderId}/vehicle.${ext}`;
-  const { error } = await supabase.storage
-    .from('vehicle-images')
-    .upload(path, file, { upsert: true });
-  if (error) { console.error('uploadVehicleImage:', error); return null; }
-  const { data } = supabase.storage.from('vehicle-images').getPublicUrl(path);
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'vehicle-images', orderId);
+  return uploaded?.url ?? null;
 }
 
-export async function uploadClaimPhoto(file: File, userId: string, index: number): Promise<string | null> {
+export async function uploadClaimPhoto(file: File, userId: string, _index: number): Promise<string | null> {
   const check = validateUpload(file, UPLOAD_RULES.claimPhoto);
   if (!check.ok) { console.warn('uploadClaimPhoto rejected:', check.reason); return null; }
-  const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'jpg');
-  const path = `${userId}/${Date.now()}-${index}.${ext}`;
-  const { error } = await supabase.storage
-    .from('claim-photos')
-    .upload(path, file, { upsert: true });
-  if (error) { console.error('uploadClaimPhoto:', error); return null; }
+  const uploaded = await uploadFileViaGateway(file, 'claim-photos', userId);
+  if (!uploaded) return null;
   // Bucket privat: URL bergaya publik ini hanya penanda lokasi objek. Tampilkan
   // lewat resolveDocumentUrl / SecureDocImage (signed URL berumur pendek).
-  const { data } = supabase.storage.from('claim-photos').getPublicUrl(path);
-  return data.publicUrl;
+  return uploaded.url;
 }
 
 export async function uploadPolicyDocument(file: File, orderNumber: string): Promise<string | null> {
   const check = validateUpload(file, UPLOAD_RULES.policyDocument);
   if (!check.ok) { console.warn('uploadPolicyDocument rejected:', check.reason); return null; }
-  const ext = safeExt(file.name, ALLOWED_PDF_TYPES, 'pdf');
-  const path = `${orderNumber}/policy.${ext}`;
-  const { error } = await supabase.storage
-    .from('policy-documents')
-    .upload(path, file, { upsert: true, contentType: 'application/pdf' });
-  if (error) { console.error('uploadPolicyDocument:', error); return null; }
-  const { data } = await supabase.storage.from('policy-documents').getPublicUrl(path);
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'policy-documents', orderNumber);
+  return uploaded?.url ?? null;
 }
 
 // ─── Order submission documents (private bucket `order-documents`) ──────────
@@ -78,31 +73,21 @@ export function orderDocCanonicalUrl(path: string): string {
 export async function uploadOrderDocumentObject(
   blob: Blob,
   orderNumber: string,
-  fileName: string,
+  _fileName: string,
 ): Promise<UploadedOrderDoc | null> {
-  // Sanitasi fileName mencegah path traversal (mis. "../../etc/passwd")
-  const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180);
-  const path = `${orderNumber}/${safeFileName}`;
-  const { error } = await supabase.storage
-    .from('order-documents')
-    .upload(path, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' });
-  if (error) { console.error('uploadOrderDocumentObject:', error); return null; }
-  return { path, size: blob.size, mime: blob.type || 'application/octet-stream' };
+  const uploaded = await uploadFileViaGateway(blob, 'order-documents', orderNumber);
+  if (uploaded) return { path: uploaded.path, size: uploaded.size_bytes, mime: uploaded.mime };
+  return null;
 }
 
 /** Arsipkan PDF perjanjian mitra ke bucket privat agent-docs. */
 export async function uploadAgentAgreementPdfBlob(
   blob: Blob,
   agentId: string,
-  agreementNo: string,
+  _agreementNo: string,
 ): Promise<{ path: string; size: number } | null> {
-  const safeNo = agreementNo.replace(/[^A-Za-z0-9_-]/g, '_');
-  const path = `${agentId}/agreement-${safeNo}.pdf`;
-  const { error } = await supabase.storage
-    .from('agent-docs')
-    .upload(path, blob, { upsert: true, contentType: 'application/pdf' });
-  if (error) { console.error('uploadAgentAgreementPdfBlob:', error); return null; }
-  return { path, size: blob.size };
+  const uploaded = await uploadFileViaGateway(blob, 'agent-docs', agentId, { document_kind: 'agreement' });
+  return uploaded ? { path: uploaded.path, size: uploaded.size_bytes } : null;
 }
 
 // policy-documents dan agent-docs privat dengan policy klien masing-masing
@@ -163,27 +148,15 @@ export async function resolveDocumentUrl(rawUrl: string | null | undefined, expi
 export async function uploadInsurerLogo(insurerId: string, file: File): Promise<string | null> {
   const check = validateUpload(file, UPLOAD_RULES.siteLogo);
   if (!check.ok) { console.warn('uploadInsurerLogo rejected:', check.reason); return null; }
-  const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
-  const path = `${insurerId}/logo.${ext}`;
-  const { error } = await supabase.storage
-    .from('insurer-logos')
-    .upload(path, file, { upsert: true });
-  if (error) { console.error('uploadInsurerLogo:', error); return null; }
-  const { data } = supabase.storage.from('insurer-logos').getPublicUrl(path);
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'insurer-logos', insurerId);
+  return uploaded?.url ?? null;
 }
 
 export async function uploadLogoImage(file: File): Promise<string | null> {
   const check = validateUpload(file, UPLOAD_RULES.siteLogo);
   if (!check.ok) { console.warn('uploadLogoImage rejected:', check.reason); return null; }
-  const ext  = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
-  const path = `logo/logo.${ext}`;
-  const { error } = await supabase.storage
-    .from('website-assets')
-    .upload(path, file, { upsert: true });
-  if (error) { console.error('uploadLogoImage:', error); return null; }
-  const { data } = supabase.storage.from('website-assets').getPublicUrl(path);
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'website-assets', 'site-logo', { asset_type: 'logo' });
+  return uploaded?.url ?? null;
 }
 
 const WEBSITE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -207,37 +180,22 @@ export async function uploadSectionImage(file: File, sectionKey: string): Promis
     return null;
   }
 
-  const safeSectionKey = sectionKey.replace(/[^a-z0-9_-]/gi, '_').slice(0, 64);
-  const path = `sections/${safeSectionKey}.${ext}`;
-  const { error } = await supabase.storage
-    .from('website-assets')
-    .upload(path, file, { upsert: true, contentType, cacheControl: '3600' });
-  if (error) { console.error('uploadSectionImage:', error); return null; }
-  const { data } = supabase.storage.from('website-assets').getPublicUrl(path);
-  return data.publicUrl;
+  const normalizedFile = file.type ? file : new File([file], file.name, { type: contentType });
+  const uploaded = await uploadFileViaGateway(normalizedFile, 'website-assets', sectionKey, { asset_type: 'section' }, WEBSITE_IMAGE_MAX_BYTES);
+  return uploaded?.url ?? null;
 }
 
 // ─── Agent Avatar & KTP Upload ────────────────────────────────────────────────
 
-export async function uploadAgentAvatar(agentId: string, base64: string): Promise<string | null> {
-  const parts = base64.split(',');
-  const byteStr = atob(parts[1] ?? parts[0]);
-  if (byteStr.length <= 0 || byteStr.length > UPLOAD_RULES.avatar.maxBytes) {
+export async function uploadAgentAvatar(base64: string): Promise<string | null> {
+  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(base64);
+  if (!match || match[1].length > Math.ceil(UPLOAD_RULES.avatar.maxBytes / 3) * 4) {
     console.warn('uploadAgentAvatar rejected: invalid avatar size');
     return null;
   }
-  const arr = new Uint8Array(byteStr.length);
-  for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
-  const blob = new Blob([arr], { type: 'image/jpeg' });
-  const path = `${agentId}/avatar.jpg`;
-  const { error } = await supabase.storage.from('agent-profiles').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-  if (error) { console.error('uploadAgentAvatar:', error); return null; }
-  const { data } = supabase.storage.from('agent-profiles').getPublicUrl(path);
-  // Add cache-busting timestamp so the browser fetches the new image
-  // instead of showing the old cached version
-  const cacheBustUrl = `${data.publicUrl}?t=${Date.now()}`;
-  await callGateway('update_my_profile', { profile_photo_url: cacheBustUrl }).then(() => {}, () => {});
-  return cacheBustUrl;
+  const { data, error } = await callGateway('upload_my_avatar', { image_b64: match[1] });
+  if (error) { console.warn('uploadAgentAvatar:', error); return null; }
+  return (data as any)?.profile_photo_url ?? null;
 }
 
 export async function uploadAgentKtp(agentId: string, file: File): Promise<string | null> {
@@ -252,15 +210,10 @@ export async function uploadAgentKtp(agentId: string, file: File): Promise<strin
     }
     if ('error' in r2) console.warn('uploadAgentKtp(R2):', r2.error);
   }
-  const rawExt = file.name.split('.').pop() ?? 'jpg';
-  // Hanya ekstensi huruf, tanpa path traversal
-  const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'jpg';
-  const path = `${agentId}/ktp.${ext}`;
-  const { error } = await supabase.storage.from('agent-docs').upload(path, file, { upsert: true, contentType: file.type });
-  if (error) { console.error('uploadAgentKtp:', error); return null; }
-  const { data } = supabase.storage.from('agent-docs').getPublicUrl(path);
-  await callGateway('update_my_profile', { ktp_document_url: data.publicUrl }).catch(() => {});
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'agent-docs', agentId);
+  if (!uploaded) return null;
+  await callGateway('update_my_profile', { ktp_document_url: uploaded.url }).catch(() => {});
+  return uploaded.url;
 }
 
 // ─── B2B Document Upload ──────────────────────────────────────────────────────
@@ -311,18 +264,11 @@ export async function uploadB2BDocument(
   const prepared = prepareB2BDocument(file);
   if ('error' in prepared) { lastB2BUploadError = prepared.error; return null; }
 
-  // Sanitasi docType agar tidak bisa digunakan untuk path traversal
-  // (mis. "../../etc/passwd"). Hanya alfanumerik, underscore, strip, max 64 char.
-  const safeDocType = docType.replace(/[^a-z0-9_-]/gi, '_').slice(0, 64);
-  const ext  = (file.name.split('.').pop() ?? 'bin').toLowerCase();
-  const path = `${clientId}/${submissionId}/${safeDocType}-${Date.now()}.${ext}`;
-
-  const { error: upErr } = await supabase.storage
-    .from('b2b-documents')
-    .upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
-  if (upErr) {
-    console.error('uploadB2BDocument storage:', upErr);
-    lastB2BUploadError = `Unggah ditolak server: ${upErr.message}`;
+  const uploaded = await uploadFileViaGateway(prepared.file, 'b2b-documents', clientId, {
+    namespace: 'submission', record_id: submissionId, slot: docType,
+  }, B2B_DOC_MAX_BYTES);
+  if (!uploaded) {
+    lastB2BUploadError = 'Unggah ditolak server. Periksa format dan ukuran file.';
     return null;
   }
 
@@ -330,13 +276,13 @@ export async function uploadB2BDocument(
     submission_id: submissionId,
     doc_type:      docType,
     file_name:     file.name,
-    file_path:     path,
-    file_size:     file.size,
-    mime_type:     prepared.file.type,
+    file_path:     uploaded.path,
+    file_size:     uploaded.size_bytes,
+    mime_type:     uploaded.mime,
   });
   if (dbErr) console.warn('sp_b2b_documents insert:', dbErr);
 
-  return path;
+  return uploaded.path;
 }
 
 
@@ -354,20 +300,10 @@ export async function uploadB2BVehiclePhoto(
   if (!prepared.file.type.startsWith('image/')) {
     return { error: 'Foto kendaraan harus berupa JPG atau PNG.' };
   }
-  const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase();
   const safeSlot = (slot || 'foto').replace(/[^a-z0-9-]/gi, '').slice(0, 24) || 'foto';
-  const path = `${clientId}/vehicle-photos/${safeSlot}-${Date.now()}.${ext}`;
-  const { error: upErr } = await supabase.storage
-    .from('b2b-documents')
-    .upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
-  if (upErr) return { error: `Unggah ditolak server: ${upErr.message}` };
-  // 60 hari (= 5_184_000 detik) — cukup bagi admin memroses order, tidak
-  // mengekspos file lebih lama dari yang perlu.
-  const { data, error } = await supabase.storage
-    .from('b2b-documents')
-    .createSignedUrl(path, 60 * 24 * 60 * 60);
-  if (error || !data?.signedUrl) return { error: `Gagal membuat URL foto: ${error?.message ?? 'URL kosong'}` };
-  return { url: data.signedUrl, size_bytes: prepared.file.size };
+  const uploaded = await uploadFileViaGateway(prepared.file, 'b2b-documents', clientId, { namespace: 'vehicle-photo', slot: safeSlot }, B2B_DOC_MAX_BYTES);
+  if (!uploaded?.signed_url) return { error: 'Unggah atau validasi gambar gagal.' };
+  return { url: uploaded.signed_url, size_bytes: uploaded.size_bytes };
 }
 
 /** v2.9.13 — lampiran order unit B2B selain foto (BSTK/faktur/copy polis).
@@ -383,31 +319,14 @@ export async function uploadB2BUnitDocument(
   if (!/^image\//.test(prepared.file.type) && prepared.file.type !== 'application/pdf') {
     return { error: 'Lampiran harus berupa PDF, JPG, atau PNG.' };
   }
-  const ext = (file.name.split('.').pop() ?? 'pdf').toLowerCase();
   const safeSlot = (slot || 'dokumen').replace(/[^a-z0-9-]/gi, '').slice(0, 24) || 'dokumen';
-  const path = `${clientId}/unit-documents/${safeSlot}-${Date.now()}.${ext}`;
-  const { error: upErr } = await supabase.storage
-    .from('b2b-documents')
-    .upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
-  if (upErr) return { error: `Unggah ditolak server: ${upErr.message}` };
-  const { data, error } = await supabase.storage
-    .from('b2b-documents')
-    .createSignedUrl(path, 60 * 24 * 60 * 60);
-  if (error || !data?.signedUrl) return { error: `Gagal membuat URL lampiran: ${error?.message ?? 'URL kosong'}` };
-  return { url: data.signedUrl, size_bytes: prepared.file.size };
+  const uploaded = await uploadFileViaGateway(prepared.file, 'b2b-documents', clientId, { namespace: 'unit-document', slot: safeSlot }, B2B_DOC_MAX_BYTES);
+  if (!uploaded?.signed_url) return { error: 'Unggah atau validasi lampiran gagal.' };
+  return { url: uploaded.signed_url, size_bytes: uploaded.size_bytes };
 }
 
 /** Upload an app navigation icon managed from the admin dashboard. */
 export async function uploadPortalIcon(file: File, iconKey: string): Promise<string | null> {
-  const ext = safeExt(file.name, ALLOWED_IMAGE_TYPES, 'png');
-  const safeIconKey = iconKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-  const path = `app-icons/${safeIconKey}-${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('website-assets').upload(path, file, {
-    upsert: false,
-    contentType: file.type || 'image/png',
-    cacheControl: '31536000',
-  });
-  if (error) { console.error('uploadPortalIcon:', error); return null; }
-  const { data } = supabase.storage.from('website-assets').getPublicUrl(path);
-  return data.publicUrl;
+  const uploaded = await uploadFileViaGateway(file, 'website-assets', iconKey, { asset_type: 'portal-icon' });
+  return uploaded?.url ?? null;
 }

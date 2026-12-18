@@ -9,7 +9,17 @@
 //      data pribadi agen).
 //   4. Penolakan wajib beralasan dan memberi tahu Mitra.
 //   5. Pencairan komisi ditahan dengan kode KYC_PHOTOS_REQUIRED sampai lengkap.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+vi.mock('../../supabase/functions/_shared/fileUploadSecurity.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../supabase/functions/_shared/fileUploadSecurity.ts')>();
+  return {
+    ...actual,
+    normalizeRasterImage: vi.fn(async (bytes: Uint8Array, mime: string) => {
+      if (actual.detectRasterMime(bytes) !== mime) return null;
+      return { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), mime: 'image/jpeg' as const, ext: 'jpg' as const, width: 1, height: 1 };
+    }),
+  };
+});
 import {
   agentKycState, checkAgentKycUpload, kycWithdrawalMessage,
 } from '../../supabase/functions/_shared/agentKyc.ts';

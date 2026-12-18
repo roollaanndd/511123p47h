@@ -72,7 +72,8 @@ export async function uploadToR2(input: R2UploadInput): Promise<R2UploadResult> 
     key: d.key, purpose, mime_type: mime, size_bytes: file.size,
   });
   if (confirmed.error) return { ok: false, unavailable: false, error: confirmed.error };
-  return { ok: true, key: d.key, ref: toR2Ref(d.key) };
+  const finalKey = String(confirmed.data?.key ?? d.key);
+  return { ok: true, key: finalKey, ref: toR2Ref(finalKey) };
 }
 
 /** URL unduh pendek (5 menit). null bila ditolak. */

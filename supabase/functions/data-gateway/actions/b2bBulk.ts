@@ -27,10 +27,27 @@ import {
 } from '../../_shared/b2bBatchIntegrity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
+import { matchesFileSignature } from '../../_shared/fileUploadSecurity.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
 const err = (message: string, status = 400): ActionResult => json({ error: message }, status);
+
+async function verifyAndPromoteMasterPolicy(db: any, sourcePath: string, batchId: string): Promise<string | null> {
+  if (!sourcePath.startsWith(`${batchId}/`) || sourcePath.includes('..') || !sourcePath.toLowerCase().endsWith('.pdf')) return null;
+  const { data: file, error } = await db.storage.from('b2b-documents').download(sourcePath);
+  if (error || !file || file.size <= 0 || file.size > 20 * 1024 * 1024) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesFileSignature(bytes, 'application/pdf')) return null;
+  // Keep the registered key unreachable by any still-live signed PUT URL.
+  const finalPath = `${batchId}/verified-master-policy-${crypto.randomUUID()}.pdf`;
+  const { error: saveError } = await db.storage.from('b2b-documents').upload(finalPath, bytes, {
+    contentType: 'application/pdf', upsert: false,
+  });
+  if (saveError) return null;
+  await db.storage.from('b2b-documents').remove([sourcePath]).catch(() => {});
+  return finalPath;
+}
 
 // v2.20.0 — produk CAR aktif sebuah asuransi untuk penilaian unit B2B.
 // Kolom uw_rules dibaca terpisah: bila migration 20261213 belum diapply,
@@ -799,7 +816,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: batch } = await db.from('sp_b2b_batches').select('id').eq('id', batchId).maybeSingle();
       if (!batch) return err('Batch not found', 404);
       const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
-      const path = `${batchId}/master-policy-${Date.now()}.${ext}`;
+      if (ext !== 'pdf') return err('Polis induk harus berformat PDF.', 400);
+      const path = `${batchId}/master-policy-${crypto.randomUUID()}.${ext}`;
       const { data: signed, error: signErr } = await db.storage.from('b2b-documents').createSignedUploadUrl(path);
       if (signErr || !signed) return err(signErr?.message ?? 'Gagal membuat signed upload URL', 400);
       return ok({ path, signed_url: signed.signedUrl, token: signed.token });
@@ -831,6 +849,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (batch.status !== 'PAID' && batch.status !== 'ISSUED') {
         return err(`Batch belum dibayar (status: ${batch.status}). Polis hanya dapat diterbitkan untuk batch PAID.`, 409);
       }
+      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, masterPolicyPath, batchId);
+      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
 
       // v2.9.28 — nomor polis per unit + peringatan copy polis kedaluwarsa
       // (v2.9.29: peringatan, bukan penghalang — lihat resolveUnitPolicyNumbers).
@@ -844,7 +864,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: updated, error: updErr } = await db.from('sp_b2b_batches').update({
         status: 'ISSUED',
         master_policy_number: policyNumber,
-        master_policy_document_url: masterPolicyPath,
+        master_policy_document_url: verifiedMasterPolicyPath,
         insurer_name: insurerName,
         issued_at: ts,
         updated_at: ts,
@@ -888,7 +908,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         }, () => {});
       }
 
-      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(masterPolicyPath, 300);
+      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(verifiedMasterPolicyPath, 300);
 
       // v2.9.29 — copy polis kedaluwarsa dilaporkan ke admin agar bisa ditagih
       // ulang ke klien; polis tetap terbit karena batch sudah dibayar.
@@ -1066,9 +1086,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: batch } = await db.from('sp_b2b_batches').select('id, status, insurer_id').eq('id', batchId).maybeSingle();
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
-
       const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
-      const path = `${batchId}/master-policy-${Date.now()}.${ext}`;
+      if (ext !== 'pdf') return err('Polis induk harus berformat PDF.', 400);
+      const path = `${batchId}/master-policy-${crypto.randomUUID()}.${ext}`;
       const { data: signed, error: signErr } = await db.storage.from('b2b-documents').createSignedUploadUrl(path);
       if (signErr || !signed) return err(signErr?.message ?? 'Gagal membuat signed upload URL', 400);
       return ok({ path, signed_url: signed.signedUrl, token: signed.token });
@@ -1094,6 +1114,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
 
+      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, path, batchId);
+      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
+
       // v2.9.28 — nomor polis per unit + peringatan copy polis kedaluwarsa
       // (v2.9.29: peringatan, bukan penghalang — lihat resolveUnitPolicyNumbers).
       const resolved = await resolveUnitPolicyNumbers(db, batchId, policyNumber, params.unit_policy_numbers);
@@ -1105,7 +1128,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: updated, error: updErr } = await db.from('sp_b2b_batches').update({
         status: 'ISSUED',
         master_policy_number: policyNumber || null,
-        master_policy_document_url: path,
+        master_policy_document_url: verifiedMasterPolicyPath,
         issued_at: ts,
         updated_at: ts,
       }).eq('id', batchId).select().maybeSingle();
@@ -1172,7 +1195,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         userAgent: ctx.reqUserAgent,
       });
 
-      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(path, 300);
+      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(verifiedMasterPolicyPath, 300);
       return ok({
         ...updated,
         master_policy_signed_url: signed?.signedUrl ?? null,

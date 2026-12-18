@@ -75,7 +75,7 @@ describe('gateway contract (v2.28.2)', () => {
     expect(slice).toContain('findInsurerAuthToken(db, token)');
     expect(slice).toContain(".eq('insurer_id', authToken.insurer_id)");
     expect(slice).toContain("order.status !== 'APPROVED' && order.status !== 'ISSUED'");
-    expect(slice).toContain('`${order.order_number}/policy-${Date.now()}.${ext}`');
+    expect(slice).toContain('`${order.order_number}/policy-${crypto.randomUUID()}.${ext}`');
     expect(slice).toContain("createSignedUploadUrl(path)");
   });
 

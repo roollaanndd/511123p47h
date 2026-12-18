@@ -110,7 +110,7 @@ describe('R2 — jalur simpan berkas', () => {
   });
 
   it('konfigurasi tidak lengkap menjadi 503, bukan 500 bocor', () => {
-    expect(src.match(/Penyimpanan objek belum dikonfigurasi/g)?.length).toBe(2);
+    expect(src.match(/Penyimpanan objek belum dikonfigurasi/g)?.length).toBe(3);
     expect(src).toContain('}, 503)');
   });
 

@@ -144,14 +144,16 @@ describe('migrasi 20261218_b2b_access_hardening', () => {
   });
 });
 
-describe('unggahan B2B tidak menimpa berkas', () => {
-  it('dokumen pengajuan dan berkas sumber memakai upsert:false', () => {
+describe('unggahan B2B memakai gateway tervalidasi', () => {
+  it('dokumen pengajuan dan berkas sumber tidak menulis Storage dari klien', () => {
     const storage = read('services/storage.ts');
     const docFn = storage.slice(storage.indexOf('export async function uploadB2BDocument'));
-    expect(docFn.slice(0, 2500)).toContain('upsert: false');
+    expect(docFn.slice(0, 2500)).toContain('uploadFileViaGateway');
+    expect(docFn.slice(0, 2500)).not.toContain('.upload(');
     const bulk = read('services/b2bBulk.ts');
     const fn = bulk.slice(bulk.indexOf('export async function uploadB2BBulkSourceFile'));
-    expect(fn.slice(0, 2500)).toContain('upsert: false');
+    expect(fn.slice(0, 2500)).toContain('uploadFileViaGateway');
+    expect(fn.slice(0, 2500)).not.toContain('.upload(');
     expect(fn.slice(0, 2500)).not.toContain('upsert: true');
   });
 });

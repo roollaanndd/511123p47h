@@ -52,7 +52,10 @@ describe('uploadInsurerProfileLogo (klien)', () => {
       if (body.action === 'insurer_logo_request_upload_url') {
         return new Response(JSON.stringify({ data: { path: 'oona/logo-1.png', token: 'signed-tok' } }), { status: 200 });
       }
-      return new Response(JSON.stringify({ data: { id: 'ins-1' } }), { status: 200 });
+      return new Response(JSON.stringify({ data: {
+        id: 'ins-1',
+        logo_url: 'https://x.supabase.co/storage/v1/object/public/insurer-logos/oona/verified-logo-01234567-89ab-cdef-0123-456789abcdef.png?v=1760000000000',
+      } }), { status: 200 });
     }));
   });
 
@@ -64,8 +67,8 @@ describe('uploadInsurerProfileLogo (klien)', () => {
     const url = await uploadInsurerProfileLogo('ins-token', file);
     expect(calls.map((c) => c.action)).toEqual(['insurer_logo_request_upload_url', 'insurer_update_profile']);
     expect(uploadToSignedUrl).toHaveBeenCalledWith('oona/logo-1.png', 'signed-tok', file, expect.objectContaining({ contentType: 'image/png' }));
-    expect(url).toMatch(/^https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/insurer-logos\/oona\/logo-1\.png\?v=\d+$/);
-    expect(calls[1].params).toMatchObject({ token: 'ins-token', logo_url: url });
+    expect(url).toMatch(/^https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/insurer-logos\/oona\/verified-logo-[0-9a-f-]+\.png\?v=\d+$/);
+    expect(calls[1].params).toMatchObject({ token: 'ins-token', logo_url: 'staging:oona/logo-1.png' });
   });
 
   it('SVG ditolak sebelum menyentuh jaringan', async () => {

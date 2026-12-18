@@ -220,7 +220,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       };
       reader.readAsDataURL(file);
     });
-    const publicUrl = await uploadAgentAvatar(agentId, url);
+    const publicUrl = await uploadAgentAvatar(url);
     if (publicUrl) {
       setProfile(p => p ? { ...p, profile_photo_url: publicUrl } as any : p);
     }
