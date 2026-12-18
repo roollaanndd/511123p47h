@@ -29,6 +29,7 @@ import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
 import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
 import { readSurveyPhotoVerification, type SurveyScore } from '../../services/surveyPhotoVerification';
 import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/logic';
+import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
 
@@ -469,6 +470,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
                     <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    {o.start_date && o.end_date && (
+                      <PolicyPeriodSummary variant="compact" className="mt-2" start={o.start_date} end={o.end_date} />
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0">
                     <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
@@ -648,11 +652,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           </div>
                           <div>
                             <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Periode Polis</p>
-                            <p className={`font-semibold tabular-nums ${SHEET_TEXT}`}>
-                              {selectedOrder.start_date
-                                ? `${formatIdDate(selectedOrder.start_date)} – ${selectedOrder.end_date ? formatIdDate(selectedOrder.end_date) : '1 thn'}`
-                                : '12 Bulan'}
-                            </p>
+                            <PolicyPeriodSummary variant="compact" start={selectedOrder.start_date} end={selectedOrder.end_date} />
                           </div>
                         </div>
 
@@ -1093,7 +1093,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   <Section icon={<ModuleIcon id="security" size={24} />} title="Coverage & Premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     <DetailRow label="Coverage Type" value={coverageLabel(selectedOrder.coverage_type)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                     <DetailRow label="Sum Insured" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                    <DetailRow label="Periode" value={`${formatIdDate(selectedOrder.start_date)} s/d ${formatIdDate(selectedOrder.end_date)}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    {/* v2.55.0 — periode polis lengkap: status berjalan, lama, dan jadwal TSI multi-tahun. */}
+                    <PolicyPeriodSummary
+                      className="my-2"
+                      start={selectedOrder.start_date}
+                      end={selectedOrder.end_date}
+                      sumInsured={selectedOrder.sum_insured}
+                      formatMoney={fmtIdr}
+                    />
                     <div className={`flex justify-between gap-3 py-2 mt-1 pt-3 border-t-2 ${SHEET_BORDER}`}>
                       <span className={`text-xs font-black uppercase tracking-widest ${SHEET_TEXT}`}>Total Premi</span>
                       <span className="text-sm font-black text-ds-green dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</span>

@@ -321,6 +321,16 @@ export interface InsurerBulkBatch {
   master_policy_number: string | null;
   master_policy_signed_url: string | null;
   created_at: string;
+  /** v2.55.0 — ringkasan periode unit di batch (dihitung server). */
+  period_summary?: {
+    start_min: string | null;
+    end_max: string | null;
+    /** jumlah unit per jangka waktu (bulan), mis. { "12": 8, "36": 2 } */
+    terms: Record<string, number>;
+    multi_year_units: number;
+    /** penyusutan TSI per tahun tertinggi di unit multi-tahun (0 = tanpa penyusutan) */
+    multi_year_depreciation?: number;
+  } | null;
 }
 
 export async function listInsurerBulkBatches(token: string): Promise<InsurerBulkBatch[]> {

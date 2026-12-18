@@ -360,6 +360,22 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
       {detailField(t('Estimated Fleet Value (IDR)', 'Nilai Armada (IDR)'), 'fleet_value', 'number')}
       {detailSelect(t('Coverage Type', 'Jenis Pertanggungan'), 'coverage_type', ['Comprehensive', 'TLO'])}
       {detailField(t('Locations of Use', 'Lokasi Operasional'), 'locations', 'text', 'Jakarta, Surabaya…')}
+      {/* v2.55.0 — periode pertanggungan yang diminta. Multi-tahun (maks. 3
+          tahun) untuk mobil baru; Zurich multi-tahun hanya lewat pengajuan ini. */}
+      <div className="rounded-2xl border border-neutral-200 p-4 space-y-4">
+        <p className="text-sm font-semibold text-neutral-900">{t('Coverage period', 'Periode pertanggungan')}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {detailField(t('Effective date', 'Tanggal efektif'), 'coverage_start', 'date')}
+          {detailSelect(t('Coverage length', 'Masa pertanggungan'), 'policy_term', ['1 tahun', '2 tahun', '3 tahun'])}
+        </div>
+        {detailSelect(t('Vehicle condition', 'Kondisi kendaraan'), 'vehicle_condition', ['Baru', 'Bekas', 'Campuran'])}
+        <p className="text-xs text-neutral-500 leading-snug">
+          {t(
+            'More than 1 year (up to 3 years) is for new cars. Zurich multi-year cover is only available through this request; the insurer confirms it before you order.',
+            'Lebih dari 1 tahun (maks. 3 tahun) untuk mobil baru. Polis multi-tahun Zurich hanya bisa lewat pengajuan ini, dan asuransi mengonfirmasinya sebelum Anda memesan.',
+          )}
+        </p>
+      </div>
     </div>
   );
 

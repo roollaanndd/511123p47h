@@ -32,6 +32,7 @@ import {
   humanizeStatus,
 } from './dashboard/ui';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
+import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 
 interface Props {
   clientId: string;
@@ -592,11 +593,16 @@ const B2BBulkBatches: React.FC<Props> = ({
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-neutral-600 hidden md:table-cell">
-                      <span className="whitespace-nowrap tabular-nums">
-                        {it.coverage_start_date && it.coverage_end_date
-                          ? `${fmtDate(it.coverage_start_date)} – ${fmtDate(it.coverage_end_date)}`
-                          : `${it.tenor_months} ${t('mo', 'bln')}`}
-                      </span>
+                      {it.coverage_start_date && it.coverage_end_date ? (
+                        <PolicyPeriodSummary
+                          variant="compact"
+                          start={it.coverage_start_date}
+                          end={it.coverage_end_date}
+                          lang={lang === Language.EN ? 'EN' : 'ID'}
+                        />
+                      ) : (
+                        <span className="whitespace-nowrap tabular-nums">{it.tenor_months} {t('mo', 'bln')}</span>
+                      )}
                       {it.depreciation_rate > 0 && (
                         <span className="block text-2xs text-jade-700 font-bold mt-0.5">
                           {t('Sum insured decreases', 'Nilai pertanggungan turun')} {Number((it.depreciation_rate * 100).toFixed(2))}%{t('/yr', '/thn')}

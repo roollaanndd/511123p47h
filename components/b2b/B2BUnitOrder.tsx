@@ -1153,6 +1153,11 @@ const B2BUnitOrder: React.FC<Props> = ({
             <span className={labelCls}>{t('Ends', 'Berakhir')}</span>
             <div className="rounded-xl border border-dashed border-ds-border px-3 py-2 text-xs sm:text-sm font-bold text-ds-ink dark:text-white flex items-center gap-1.5">
               <CalendarDays size={13} className="text-ds-ink3" /> {fmtDate(endDate, lang)}
+              <span className="ml-auto text-2xs font-semibold text-ds-ink3 tabular-nums">
+                {tenorMonths % 12 === 0
+                  ? t(`${tenorMonths / 12} yr`, `${tenorMonths / 12} thn`)
+                  : t(`${tenorMonths} mo`, `${tenorMonths} bln`)}
+              </span>
             </div>
           </div>
         </div>
@@ -1218,7 +1223,9 @@ const B2BUnitOrder: React.FC<Props> = ({
       {/* Multi-year depreciation collapsed into StepInfoDrawer so step stays 1 screen */}
       {isMultiYear && (
         <StepInfoDrawer
-          title={t(`Multi-year depreciation schedule (${tenorMonths} mo)`, `Jadwal penyusutan multi-tahun (${tenorMonths} bln)`)}
+          title={tenorMonths % 12 === 0
+            ? t(`Year-by-year schedule (${tenorMonths / 12} years)`, `Jadwal per tahun (${tenorMonths / 12} tahun)`)
+            : t(`Year-by-year schedule (${tenorMonths} months)`, `Jadwal per tahun (${tenorMonths} bulan)`)}
           summary={`-${MULTI_YEAR_DEPRECIATION_RATE * 100}% / ${t('yr', 'thn')}`}
         >
           <div className="space-y-2 pt-1">

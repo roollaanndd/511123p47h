@@ -7,6 +7,18 @@
 - Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
+## v2.55.0 - 2026-12-18
+
+### Tampilan periode polis di portal B2B dan portal asuransi
+
+- **Komponen baru `PolicyPeriodSummary`**: periode mulai–berakhir, lama pertanggungan (penanda "multi-tahun" untuk lebih dari 1 tahun), status (mulai N hari lagi / berlaku, sisa N hari / sudah berakhir) dan, untuk polis multi-tahun, nilai pertanggungan per tahun.
+- **Portal asuransi, Order**: kartu daftar menampilkan periode dan lamanya; detail order memakai ringkasan periode lengkap dengan jadwal per tahun. `vehicle_details.policy_term_years` ikut dikirim ke asuransi (`_shared/insurerView.ts`).
+- **Portal asuransi, Batch B2B**: tiap batch menampilkan periode pertanggungan (tanggal efektif paling awal s/d akhir paling lambat), jumlah unit per jangka waktu dan penyusutan untuk unit multi-tahun, supaya polis induk diterbitkan dengan periode yang benar (`insurer_list_bulk_batches` mengirim `period_summary`).
+- **Portal asuransi, Pengajuan B2B**: rincian pengajuan memakai label bahasa Indonesia, periode di urutan teratas, nominal dalam rupiah.
+- **Portal B2B, Pengajuan armada**: isian baru Tanggal efektif, Masa pertanggungan (1–3 tahun) dan Kondisi kendaraan, dengan penjelasan jalur multi-tahun Zurich. Label ikut tampil di daftar pengajuan klien.
+- **Portal B2B, Riwayat batch**: kolom periode memakai ringkasan yang sama. **Order unit**: kotak "Berakhir" menyebut lamanya, jadwal per tahun diberi judul yang lebih jelas.
+- Tanpa migrasi.
+
 ## v2.54.0 - 2026-12-18
 
 ### B2B multi-tahun: OONA dan Intra Asia, Zurich lewat Pengajuan
