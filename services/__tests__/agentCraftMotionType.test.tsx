@@ -43,14 +43,27 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
     expect(terrace).not.toContain('#0F4724');
   });
 
-  it('embeds real editorial fintech hero photographs across Agent, B2B, and Insurer portals with recorded license', () => {
-    // Tahap 2 DNA: Beranda Mitra memakai kepala hutan + Garis Jalur (SpHeaderArt),
-    // bukan foto. Foto tetap dipakai di portal B2B dan Insurer.
+  it('uses the SurePath workspace treatment for B2B and licensed editorial heroes where designed', () => {
+    // Beranda Mitra and B2B use their product-specific workspace treatments;
+    // the insurer portal retains the editorial photograph and its license.
     expect(read('components/agent/AgentHome.tsx')).toContain('<SpHeaderArt');
-    expect(read('components/b2b/B2BDashboard.tsx')).toContain('/art/heroes/b2b-hero.webp');
+    const b2bDashboard = read('components/b2b/B2BDashboard.tsx');
+    expect(b2bDashboard).toContain('id="b2b-dash-title"');
+    expect(b2bDashboard).toContain("t('Request progress', 'Progres pengajuan')");
+    expect(b2bDashboard).not.toContain('/art/heroes/b2b-hero.webp');
     expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
     expect(read('public/art/LICENSE.md')).toContain('heroes/{agent,b2b,insurer}-hero.webp');
-    expect(read('src/styles/b2b-craft.css')).toContain('--b2b-canvas: oklch(0.974 0.002 90);');
+    expect(read('src/styles/b2b-craft.css')).toContain('--b2b-canvas: #FFFFFF;');
+  });
+
+  it('animates B2B page changes accessibly and keeps loading skeletons', () => {
+    const shell = read('components/b2b/dashboard/ui.tsx');
+    expect(shell).toContain('key={activeId}');
+    expect(shell).toContain("transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}");
+    expect(shell).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(shell).toContain('export const B2BPageSkeleton');
+    expect(shell).toContain('export const B2BTableSkeleton');
+    expect(shell).toContain('b2b-skel');
   });
 
   it('opens Agent bottom dock sheet from contextual origin with staggered items', () => {
