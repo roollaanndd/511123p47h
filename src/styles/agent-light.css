@@ -634,3 +634,184 @@ html.dark .ag-app .ag-dock__pill {
   background: linear-gradient(175deg, #2E9C5A 0%, #23864A 55%, #187038 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 16px -4px rgba(141, 198, 63, 0.45);
 }
+
+/* ── 8. Dompet: Tarik dana (v2.56.0) ───────────────────────────────────────
+   Tombol utama hijau hutan seperti layar Komisi, formulir dengan nominal
+   besar, ringkasan biaya, dan daftar syarat yang tenang (tanpa oranye/merah
+   untuk tahap persetujuan biasa). */
+.ag-app .ag-dna-vault__cta.ag-wallet__cta {
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(170deg, #2E9C5A 0%, #23864A 50%, #187038 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 22px -12px rgba(10, 46, 27, 0.8);
+}
+.ag-app .ag-dna-vault__cta.ag-wallet__cta:disabled {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ag-app .ag-wd-label {
+  display: block;
+  padding: 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--spc-text);
+}
+.ag-app .ag-wd-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(160deg, #0E3B22 0%, #134A2A 45%, #17582F 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 28px -20px rgba(10, 46, 27, 0.7);
+}
+.ag-app .ag-wd-balance__label { font-size: 0.75rem; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+.ag-app .ag-wd-balance__value { font-size: 1.0625rem; font-weight: 800; }
+
+.ag-app .ag-wd-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ag-hairline, rgba(14, 59, 34, 0.1));
+}
+.ag-app .ag-wd-amount__cur { font-size: 1.125rem; font-weight: 700; color: var(--spc-text-3); }
+.ag-app .ag-wd-amount__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--spc-text);
+}
+.ag-app .ag-wd-amount__input::placeholder { color: var(--spc-text-3); opacity: 0.6; }
+.ag-app .ag-wd-amount:focus-within { border-bottom-color: #23864A; }
+
+.ag-app .ag-wd-preset {
+  padding: 0.5rem 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #187038;
+  background: rgba(35, 134, 74, 0.08);
+  border: 1px solid rgba(35, 134, 74, 0.16);
+}
+html.dark .ag-app .ag-wd-preset { color: #B7E07A; background: rgba(141, 198, 63, 0.1); border-color: rgba(141, 198, 63, 0.2); }
+
+.ag-app .ag-wd-summary { display: grid; gap: 0.375rem; }
+.ag-app .ag-wd-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--spc-text-2);
+}
+.ag-app .ag-wd-summary__row--total {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--ag-hairline, rgba(14, 59, 34, 0.14));
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--spc-text);
+}
+
+.ag-app .ag-wd-note {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 16px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--spc-text-2);
+  background: rgba(35, 134, 74, 0.07);
+  border: 1px solid rgba(35, 134, 74, 0.14);
+}
+.ag-app .ag-wd-note > svg { color: #187038; }
+.ag-app .ag-wd-note--muted { background: var(--spc-surface-2); border-color: var(--spc-border, rgba(14, 59, 34, 0.08)); }
+.ag-app .ag-wd-note--muted > svg { color: var(--spc-text-3); }
+html.dark .ag-app .ag-wd-note > svg { color: #8DC63F; }
+
+.ag-app .ag-wd-account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0.75rem 0.875rem;
+  border-radius: 20px;
+  background: var(--spc-surface);
+  border: 1px solid var(--spc-border, rgba(14, 59, 34, 0.08));
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ag-app .ag-wd-account.is-selected {
+  border-color: rgba(35, 134, 74, 0.55);
+  background: rgba(35, 134, 74, 0.06);
+  box-shadow: 0 0 0 3px rgba(35, 134, 74, 0.1);
+}
+.ag-app .ag-wd-account__radio {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--spc-border-strong, rgba(14, 59, 34, 0.22));
+  color: #187038;
+}
+.ag-app .ag-wd-account.is-selected .ag-wd-account__radio { border-color: transparent; }
+html.dark .ag-app .ag-wd-account.is-selected .ag-wd-account__radio { color: #8DC63F; }
+.ag-app .ag-wd-add {
+  width: 100%;
+  padding: 0.75rem 0;
+  border-radius: 18px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #187038;
+  border: 1px dashed rgba(35, 134, 74, 0.35);
+}
+html.dark .ag-app .ag-wd-add { color: #B7E07A; border-color: rgba(141, 198, 63, 0.35); }
+
+.ag-app .ag-wd-field {
+  width: 100%;
+  height: 3rem;
+  padding: 0 1rem;
+  border-radius: 14px;
+  font-size: 1rem;
+  color: var(--spc-text);
+  background: var(--spc-surface);
+  border: 1px solid var(--spc-border, rgba(14, 59, 34, 0.12));
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ag-app .ag-wd-field:focus { border-color: #23864A; box-shadow: 0 0 0 3px rgba(35, 134, 74, 0.14); }
+
+.ag-app .ag-wd-terms { display: grid; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.ag-app .ag-wd-terms li {
+  display: flex;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--spc-text-2);
+}
+.ag-app .ag-wd-terms b { color: var(--spc-text); font-weight: 700; }
+.ag-app .ag-wd-terms__num {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #187038;
+  background: rgba(35, 134, 74, 0.1);
+}
+html.dark .ag-app .ag-wd-terms__num { color: #B7E07A; background: rgba(141, 198, 63, 0.14); }

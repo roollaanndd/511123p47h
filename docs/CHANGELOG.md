@@ -7,6 +7,17 @@
 - Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
+## v2.56.0 - 2026-12-18
+
+### Agent App: halaman Dompet (Tarik dana) dirapikan
+
+- **Kartu saldo** mengikuti Ringkasan komisi di layar Komisi: angka saldo besar, lalu tiga baris bertumpuk (Menunggu dicairkan dengan jumlah pengajuan, Total komisi masuk, Total sudah ditarik). Saldo koin pindah ke satu baris kecil di bawah saldo. Tombol "Tarik dana" hijau hutan; bila saldo di bawah Rp10.000 tombol nonaktif dengan keterangan minimal penarikan.
+- **Formulir tarik dana**: saldo yang bisa ditarik di atas, nominal besar dengan tombol 25% / 50% / Semua, rincian biaya transfer dan jumlah yang diterima, lalu pilihan rekening tujuan dengan tanda terpilih. Catatan persetujuan L2/L3 dan catatan koin memakai satu gaya info yang tenang.
+- **Syarat penarikan**: satu daftar bernomor yang mudah dibaca, ditambah rincian jumlah, biaya dan yang diterima.
+- **Riwayat**: judul ganda dihapus (tab sudah menamai isinya), dana keluar tidak lagi berwarna oranye, kartu penarikan menampilkan nama bank, jumlah diterima dan status. Tahap persetujuan memakai satu warna "menunggu"; merah hanya untuk gagal atau ditolak.
+- **Rekening**: daftar dan formulir tambah rekening memakai kartu kaca yang sama, rekening pertama diberi tanda "Utama".
+- Tidak ada perubahan pada aturan pencairan, biaya, validasi, KYC atau data.
+
 ## v2.55.0 - 2026-12-18
 
 ### Tampilan periode polis di portal B2B dan portal asuransi
