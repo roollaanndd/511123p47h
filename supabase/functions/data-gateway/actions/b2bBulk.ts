@@ -1089,15 +1089,40 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         .order('created_at', { ascending: false });
       if (batchesErr) { const _err = safeError(batchesErr); return err(_err.body.error, _err.status); }
 
+      // v2.55.0 — ringkasan periode per batch untuk menerbitkan polis induk:
+      // tanggal efektif paling awal, akhir paling lambat, dan jumlah unit per
+      // jangka waktu (unit multi-tahun terlihat jelas). Hanya kolom periode.
+      const batchIds = (batches ?? []).map((b: any) => b.id);
+      const periodByBatch = new Map<string, { start_min: string | null; end_max: string | null; terms: Record<string, number>; multi_year_units: number; multi_year_depreciation: number }>();
+      if (batchIds.length > 0) {
+        const { data: periodRows } = await db.from('sp_b2b_batch_items')
+          .select('batch_id, coverage_start_date, coverage_end_date, tenor_months, depreciation_rate')
+          .in('batch_id', batchIds);
+        for (const r of periodRows ?? []) {
+          const cur = periodByBatch.get(r.batch_id) ?? { start_min: null, end_max: null, terms: {}, multi_year_units: 0, multi_year_depreciation: 0 };
+          const st = r.coverage_start_date ? String(r.coverage_start_date).slice(0, 10) : null;
+          const en = r.coverage_end_date ? String(r.coverage_end_date).slice(0, 10) : null;
+          if (st && (!cur.start_min || st < cur.start_min)) cur.start_min = st;
+          if (en && (!cur.end_max || en > cur.end_max)) cur.end_max = en;
+          const m = Number(r.tenor_months) || 12;
+          cur.terms[String(m)] = (cur.terms[String(m)] ?? 0) + 1;
+          if (m > 12) {
+            cur.multi_year_units += 1;
+            cur.multi_year_depreciation = Math.max(cur.multi_year_depreciation, Number(r.depreciation_rate) || 0);
+          }
+          periodByBatch.set(r.batch_id, cur);
+        }
+      }
+
       // Sign whichever ISSUED batches already have a master policy path, so
       // the dashboard can offer a working download link without a second
       // round trip (same inline-signing shape as insurer_list_order_documents).
       const withUrls = await Promise.all((batches ?? []).map(async (b: any) => {
         if (!b.master_policy_document_url || b.master_policy_document_url.startsWith('http')) {
-          return { ...b, master_policy_signed_url: null };
+          return { ...b, master_policy_signed_url: null, period_summary: periodByBatch.get(b.id) ?? null };
         }
         const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(b.master_policy_document_url, 300);
-        return { ...b, master_policy_signed_url: signed?.signedUrl ?? null };
+        return { ...b, master_policy_signed_url: signed?.signedUrl ?? null, period_summary: periodByBatch.get(b.id) ?? null };
       }));
       return ok(withUrls);
     }

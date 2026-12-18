@@ -142,3 +142,23 @@ describe('premi multi-tahun', () => {
     expect(lines[0].note).toMatch(/jumlah 3 tahun/);
   });
 });
+
+import { periodMonths, periodLengthLabel, periodPhase } from '../../components/shared/PolicyPeriodSummary';
+
+describe('PolicyPeriodSummary helpers', () => {
+  it('lama periode dari tanggal', () => {
+    expect(periodMonths('2026-12-18', '2027-12-18')).toBe(12);
+    expect(periodMonths('2026-12-18', '2029-12-18')).toBe(36);
+    expect(periodMonths('2027-01-31', '2027-07-31')).toBe(6);
+    expect(periodMonths('2028-02-29', '2029-02-28')).toBe(12);
+    expect(periodLengthLabel(36)).toBe('3 tahun');
+    expect(periodLengthLabel(18)).toBe('18 bulan');
+  });
+
+  it('status periode', () => {
+    const now = new Date(2026, 11, 18);
+    expect(periodPhase('2026-12-20', '2027-12-20', 'ID', now).key).toBe('upcoming');
+    expect(periodPhase('2026-12-18', '2027-12-18', 'ID', now).label).toBe('Berlaku, sisa 365 hari');
+    expect(periodPhase('2025-12-01', '2026-12-01', 'ID', now).key).toBe('ended');
+  });
+});

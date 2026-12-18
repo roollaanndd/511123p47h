@@ -61,6 +61,8 @@ const VEHICLE_KEYS = [
   'brand', 'plate_number', 'chassis_number', 'engine_number',
   // v2.49.0 — dokumen pengganti survei: BSTK mobil baru, copy polis lama (OONA).
   'bstk_attached', 'prior_policy_attached', 'prior_policy_insurer',
+  // v2.55.0 — masa pertanggungan (tahun) yang dihitung server.
+  'policy_term_years',
 ] as const;
 
 const UW_KEYS = [
