@@ -4,6 +4,7 @@ import {
   allowedTermYears,
   isMultiYearEligible,
   maxTermMonths,
+  needsMultiYearSubmission,
   normalizeTermYears,
   policyEndISO,
   termMonthsError,
@@ -79,6 +80,36 @@ describe('policyTerm — aturan masa pertanggungan (owner 18 Des 2026)', () => {
     const s = termSchedule('2026-12-18', 3, 300_000_000);
     expect(s.map(r => r.sumInsured)).toEqual([300_000_000, 270_000_000, 243_000_000]);
     expect(s[2]).toMatchObject({ start: '2028-12-18', end: '2029-12-18' });
+  });
+});
+
+describe('policyTerm — B2B (owner 18 Des 2026: OONA & Intra Asia, Zurich lewat Pengajuan)', () => {
+  const b2b = (insurerCode: string, isBrandNew = true) => ({ insurerCode, vehicleType: 'CAR', isBrandNew, channel: 'B2B' as const });
+
+  it('OONA dan Intra Asia boleh sampai 36 bulan untuk mobil baru', () => {
+    expect(maxTermMonths(b2b('OONA'))).toBe(36);
+    expect(maxTermMonths(b2b('intra'))).toBe(36);
+    expect(termMonthsError(36, b2b('intra'))).toBeNull();
+    expect(isMultiYearEligible({ insurerName: 'Intra Asia', vehicleType: 'CAR', isBrandNew: true, channel: 'B2B' })).toBe(true);
+  });
+
+  it('Intra Asia tetap 1 tahun di Agent App dan wizard nasabah', () => {
+    expect(allowedTermYears({ insurerCode: 'intra', vehicleType: 'CAR', isBrandNew: true })).toEqual([1]);
+  });
+
+  it('Zurich multi-tahun ditolak dengan arahan ke Pengajuan', () => {
+    for (const code of ['ZAI', 'zurich']) {
+      expect(maxTermMonths(b2b(code))).toBe(12);
+      expect(needsMultiYearSubmission(b2b(code))).toBe(true);
+      expect(termMonthsError(24, b2b(code))).toMatch(/Pengajuan/);
+    }
+    expect(termMonthsError(48, b2b('ZAI'))).not.toMatch(/Pengajuan/);
+  });
+
+  it('mobil bekas dan asuransi lain tetap 12 bulan', () => {
+    expect(termMonthsError(24, b2b('OONA', false))).toMatch(/OONA atau Intra Asia/);
+    expect(termMonthsError(24, b2b('sompo'))).toMatch(/OONA atau Intra Asia/);
+    expect(needsMultiYearSubmission(b2b('ZAI', false))).toBe(false);
   });
 });
 

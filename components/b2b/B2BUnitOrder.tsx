@@ -68,7 +68,7 @@ import { formatIDR } from '../../src/i18n';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 import { assessInsurerProduct } from '../../services/purchaseEligibility';
 import { listPurchasableInsurerProducts } from '../../services/supabaseService';
-import { maxTermMonths } from '../../supabase/functions/_shared/policyTerm';
+import { maxTermMonths, needsMultiYearSubmission } from '../../supabase/functions/_shared/policyTerm';
 import type { SpInsurerProduct } from '../../services/dbTypes';
 import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
 import {
@@ -380,12 +380,15 @@ const B2BUnitOrder: React.FC<Props> = ({
   const isMultiYear = tenorMonths > 12;
   // v2.53.0 — tenor > 12 bulan hanya mobil baru + asuransi pilihan OONA.
   const termInsurer = insurers.find(i => i.id === preferredInsurerId) ?? null;
-  const maxTenorMonths = maxTermMonths({
+  const termCtx = {
     insurerCode: termInsurer?.code,
     insurerName: termInsurer?.name,
     vehicleType: vehicleClass,
     isBrandNew: vehicleCondition === 'BARU',
-  });
+    channel: 'B2B' as const,
+  };
+  const maxTenorMonths = maxTermMonths(termCtx);
+  const multiYearViaSubmission = needsMultiYearSubmission(termCtx);
   const durationOptions = DURATION_OPTIONS.filter(o => o.months <= maxTenorMonths);
   useEffect(() => {
     if (tenorMonths > maxTenorMonths) setTenorMonths(12);
@@ -1186,8 +1189,10 @@ const B2BUnitOrder: React.FC<Props> = ({
         </div>
         <p className="mt-1.5 text-2xs text-ds-ink3 leading-snug">
           {maxTenorMonths > 12
-            ? t('New car with OONA: up to 3 years. Sum insured reduces 10% each year.', 'Mobil baru dengan OONA: bisa sampai 3 tahun. Nilai pertanggungan turun 10% per tahun.')
-            : t('Up to 1 year. Multi-year (max 3 years) is only for new cars insured with OONA.', 'Paling lama 1 tahun. Multi-tahun (maks. 3 tahun) hanya untuk mobil baru dengan asuransi OONA.')}
+            ? t(`New car with ${termInsurer?.name ?? 'this insurer'}: up to 3 years. Sum insured reduces 10% each year.`, `Mobil baru dengan ${termInsurer?.name ?? 'asuransi ini'}: bisa sampai 3 tahun. Nilai pertanggungan turun 10% per tahun.`)
+            : multiYearViaSubmission
+              ? t('Up to 1 year here. For a Zurich policy longer than 1 year, send it first through the Requests menu.', 'Di sini paling lama 1 tahun. Untuk polis Zurich lebih dari 1 tahun, ajukan dulu lewat menu Pengajuan.')
+              : t('Up to 1 year. Multi-year (max 3 years) is only for new cars insured with OONA or Intra Asia.', 'Paling lama 1 tahun. Multi-tahun (maks. 3 tahun) hanya untuk mobil baru dengan asuransi OONA atau Intra Asia.')}
         </p>
       </div>
 
