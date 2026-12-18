@@ -153,6 +153,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [loadErrorDetail, setLoadErrorDetail] = useState('');
+  const [dataRefreshing, setDataRefreshing] = useState(false);
+  const [lastDataUpdatedAt, setLastDataUpdatedAt] = useState<number | null>(null);
+  const dataLoadInFlight = useRef(false);
+  const lastDataSuccessAt = useRef(0);
 
   // In-app notifications (backed by sp_notifications via data-gateway)
   const [notifOpen, setNotifOpen] = useState(false);
@@ -163,10 +167,13 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const lastActivityRef = useRef<number>(Date.now());
   const [idleWarningSec, setIdleWarningSec] = useState<number | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (!client?.id) return;
+  const loadData = useCallback(async (silent = false) => {
+    if (!client?.id || dataLoadInFlight.current) return;
+    dataLoadInFlight.current = true;
+    if (silent) setDataRefreshing(true);
     setLoadError(false);
     setLoadErrorDetail('');
+    let succeeded = false;
     try {
       if (isMaster) {
         const [subs, qs, batches, clients] = await Promise.all([
@@ -181,23 +188,30 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         setCompanyByClient(Object.fromEntries(
           clients.map(c => [c.id, c.company_name || c.name || '—']),
         ));
-        setInitialLoading(false);
-        return;
+        succeeded = true;
+      } else {
+        const [subs, qs, batches] = await Promise.all([
+          getB2BSubmissions(client.id),
+          getB2BQuotes(client.id),
+          getB2BBulkBatches(),
+        ]);
+        setSubmissions(subs);
+        setQuotes(qs);
+        setBulkBatches(batches);
+        succeeded = true;
       }
-      const [subs, qs, batches] = await Promise.all([
-        getB2BSubmissions(client.id),
-        getB2BQuotes(client.id),
-        getB2BBulkBatches(),
-      ]);
-      setSubmissions(subs);
-      setQuotes(qs);
-      setBulkBatches(batches);
-      setInitialLoading(false);
     } catch (error) {
       console.error('Unable to load B2B portal data:', error);
       setLoadErrorDetail('Gagal memuat data. Silakan coba lagi nanti.');
       setLoadError(true);
+    } finally {
       setInitialLoading(false);
+      setDataRefreshing(false);
+      dataLoadInFlight.current = false;
+      if (succeeded) {
+        lastDataSuccessAt.current = Date.now();
+        setLastDataUpdatedAt(lastDataSuccessAt.current);
+      }
     }
   }, [client?.id, isMaster]);
 
@@ -215,6 +229,22 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   }, [client?.id]);
 
   useEffect(() => { void loadData(); }, [loadData]);
+  // Table changes are available through the authenticated gateway reads. B2B
+  // clients cannot receive direct-table Realtime events, so refresh visible
+  // sessions periodically and when users return to the portal.
+  useEffect(() => {
+    const refreshIfStale = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastDataSuccessAt.current < 15_000) return;
+      void loadData(true);
+    };
+    const timer = window.setInterval(refreshIfStale, 60_000);
+    document.addEventListener('visibilitychange', refreshIfStale);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfStale);
+    };
+  }, [loadData]);
   useEffect(() => {
     void loadNotifications();
     const poll = window.setInterval(() => { if (document.visibilityState === 'visible') void loadNotifications(); }, 60_000);
@@ -546,9 +576,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             companyByClient={companyByClient}
             lang={lang}
             loading={initialLoading}
+            refreshing={dataRefreshing}
+            lastUpdatedAt={lastDataUpdatedAt}
             loadError={loadError}
             loadErrorDetail={loadErrorDetail}
             onRetry={() => { void loadData(); }}
+            onRefresh={() => { void loadData(true); }}
           />
         );
       case 'new-quote':
@@ -745,7 +778,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     <B2BToastProvider>
       <div
         className="sp-b2b-root b2b-dvh-min relative transition-colors duration-200"
-        style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
+        style={{ fontFamily: 'var(--spc-font, Inter, system-ui, sans-serif)' }}
       >
         <B2BAmbient />
         <B2BCommandPalette nav={nav} onSelect={handleSelect} extraActions={commandActions} />
@@ -769,11 +802,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               type="button"
               onClick={openPathy}
               data-pressable
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-[transform,filter] duration-150 hover:scale-[1.03] active:scale-95"
-              style={{
-                background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)',
-                boxShadow: '0 6px 16px -6px rgba(5,150,105,0.4)',
-              }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-ds-on-green transition-transform hover:scale-[1.02] active:scale-95"
+              style={{ background: 'var(--spc-primary)' }}
               aria-label={t('Ask Pathy', 'Tanya Pathy')}
             >
               <MessageSquare size={13} strokeWidth={B2B_ICON_STROKE} />

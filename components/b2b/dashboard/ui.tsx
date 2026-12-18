@@ -60,10 +60,7 @@ export const B2BIconSwap: React.FC<{
 };
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Ambient background + global animations.
-   Mounted once per portal by <B2BShell>. The dot grid + two drifting blobs
-   echo B2BLogin so the signed-in surface feels like the same product as the
-   signed-out one. Uses multiply blending in light mode / screen in dark mode.
+   Shared B2B motion and surface styles, mounted once by the portal.
 ────────────────────────────────────────────────────────────────────────── */
 export const B2BAmbient: React.FC = () => (
   <>
@@ -151,20 +148,6 @@ export const B2BAmbient: React.FC = () => (
         .b2b-ripple-container.is-rippling::after { animation: none !important }
       }
     `}</style>
-    <div aria-hidden className="b2b-blend-ambient fixed inset-0 pointer-events-none z-0" style={{
-      backgroundImage: 'radial-gradient(var(--b2b-border-alpha, rgba(6,78,59,0.07)) 1px, transparent 1px)',
-      backgroundSize: '28px 28px',
-    }} />
-    <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
-      top: '-20%', left: '-10%', width: '55%', height: '55%',
-      background: 'radial-gradient(ellipse, var(--b2b-accent-soft, rgba(5,150,105,0.09)) 0%, transparent 70%)',
-      animation: 'b2b-drift-a 20s ease-in-out infinite',
-    }} />
-    <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
-      bottom: '-25%', right: '-15%', width: '60%', height: '60%',
-      background: 'radial-gradient(ellipse, var(--b2b-emerald-soft, rgba(78,154,58,0.07)) 0%, transparent 72%)',
-      animation: 'b2b-drift-b 22s ease-in-out infinite',
-    }} />
   </>
 );
 
@@ -1153,6 +1136,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
   mobileTabs, mobileLabels, swipeExcludeIds, children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const reduce = useReducedMotion();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const surfaceRef = useRef<HTMLDivElement>(null);
   const swipeBackRef = useRef<HTMLDivElement>(null);
@@ -1187,17 +1171,13 @@ export const B2BShell: React.FC<B2BShellProps> = ({
       {/* Brand */}
       <div className="px-5 py-5 flex items-center gap-3 border-b b2b-alpha-divider">
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{
-            background: 'linear-gradient(115deg, #187038 0%, #2B8040 100%)',
-            boxShadow: '0 8px 20px -8px rgba(4,120,87,0.5)',
-          }}
+          className="w-10 h-10 rounded-2xl bg-ds-green-tint flex items-center justify-center flex-shrink-0 p-1.5"
         >
-          <span className="text-white font-black text-xs tracking-wider">SP</span>
+          <img src="/favicon-64.png" alt="" className="w-full h-full object-contain" />
         </div>
         <div className="min-w-0">
           <div className="text-sm font-black text-neutral-900" style={{ letterSpacing: '-0.015em' }}>
-            Sure<span style={{ color: 'var(--b2b-emerald, #2B8040)' }}>Path</span>
+            Sure<span style={{ color: 'var(--spc-accent, #187038)' }}>Path</span>
           </div>
           <div className="text-2xs font-bold text-neutral-400 uppercase tracking-widest">Korporat</div>
         </div>
@@ -1264,7 +1244,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
   return (
     <div
       className="b2b-dvh-min flex relative z-10"
-      style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
+      style={{ fontFamily: 'var(--spc-font, Inter, system-ui, sans-serif)' }}
     >
       {/* Sidebar — desktop */}
       <aside
@@ -1313,7 +1293,17 @@ export const B2BShell: React.FC<B2BShellProps> = ({
 
         {/* Content */}
         <main className={`flex-1 p-4 lg:p-6 b2b-safe-pb ${mobileTabs ? 'b2b-main-mobile-pad' : ''}`}>
-          {children}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeId}
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
