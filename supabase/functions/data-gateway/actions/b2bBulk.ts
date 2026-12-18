@@ -1086,9 +1086,6 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: batch } = await db.from('sp_b2b_batches').select('id, status, insurer_id').eq('id', batchId).maybeSingle();
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
-      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, path, batchId);
-      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
-
       const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
       if (ext !== 'pdf') return err('Polis induk harus berformat PDF.', 400);
       const path = `${batchId}/master-policy-${crypto.randomUUID()}.${ext}`;
@@ -1116,6 +1113,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (batchErr) { const _err = safeError(batchErr); return err(_err.body.error, _err.status); }
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
+
+      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, path, batchId);
+      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
 
       // v2.9.28 — nomor polis per unit + peringatan copy polis kedaluwarsa
       // (v2.9.29: peringatan, bukan penghalang — lihat resolveUnitPolicyNumbers).

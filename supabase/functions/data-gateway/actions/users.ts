@@ -69,6 +69,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         try {
           // Decode and encode on the server. The saved JPEG contains only decoded pixels,
           // so appended payloads and image metadata are discarded.
+          // @ts-ignore -- Deno resolves the npm: specifier; root tsc does not.
           const { Image } = await import('npm:imagescript@1.3.0');
           const image = await Image.decode(bytes);
           const scale = Math.min(1, 400 / Math.max(image.width, image.height));
@@ -105,7 +106,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         const previousUrl = String(caller.spUser.profile_photo_url ?? '');
         try {
           const previous = new URL(previousUrl);
-          const storageBase = new URL(Deno.env.get('SUPABASE_URL') ?? '');
+          const storageBase = new URL(String((globalThis as any).Deno?.env.get('SUPABASE_URL') ?? ''));
           const prefix = '/storage/v1/object/public/agent-profiles/';
           if (previous.origin === storageBase.origin && previous.pathname.startsWith(prefix)) {
             const previousPath = decodeURIComponent(previous.pathname.slice(prefix.length));
