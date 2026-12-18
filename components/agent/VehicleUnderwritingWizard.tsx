@@ -31,9 +31,11 @@ import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationStat
 import SppaHandoffPanel from './purchase/SppaHandoffPanel';
 import {
   addDaysISO, allDeclared, birthDateFromNik, isStartDateAllowed, isValidNik,
-  jakartaTodayISO, oneYearAfterISO, startDateBounds, validateInsuredKyc,
+  jakartaTodayISO, startDateBounds, validateInsuredKyc,
   SPPA_DECLARATIONS,
 } from '../../supabase/functions/_shared/insuredKyc';
+import { allowedTermYears, policyEndISO, termSchedule } from '../../supabase/functions/_shared/policyTerm';
+import { combineTermBreakdowns } from '../../services/policyTermPricing';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { stripAgentContactFromClient } from '../../supabase/functions/_shared/clientContact';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -329,6 +331,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(null);
   const [policyStart, setPolicyStart] = useState<string>(todayISO);
+  // v2.53.0 — masa pertanggungan (tahun). >1 hanya mobil baru + OONA.
+  const [policyTermYears, setPolicyTermYears] = useState<number>(1);
   const [declarations, setDeclarations] = useState<DeclarationState>(EMPTY_DECLARATIONS);
   // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
   const [stnkFile, setStnkFile] = useState<File | null>(initialQuote?.stnkFile ?? null);
@@ -884,7 +888,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           insurer_id: selectedInsurerProduct?.insurer_id,
           insurer_name: selectedInsurerProduct?.insurer_name,
           start_date: policyStart,
-          end_date: oneYearAfterISO(policyStart),
+          end_date: policyEnd,
+          policy_term_years: termYears,
           status: 'SUBMITTED',
         });
 
@@ -988,6 +993,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const selectedLoadingPct = selectedEvaluation?.loadingPct ?? 0;
   const uwRefer = selectedEvaluation?.decision === 'REFER';
   const nonSurvey = selectedEvaluation?.survey === 'NON_SURVEY';
+  // v2.53.0 — pilihan masa pertanggungan (aturan yang sama dipakai server).
+  const termChoices = allowedTermYears({
+    insurerCode: selectedInsurerProduct?.insurer_code,
+    insurerName: selectedInsurerProduct?.insurer_name,
+    vehicleType,
+    isBrandNew: vehicleType === 'CAR' && uwProfile.isBrandNew,
+  });
+  const termYears = termChoices.includes(policyTermYears) ? policyTermYears : 1;
+  const policyEnd = policyEndISO(policyStart, termYears);
   const selectedDeductibles = selectedInsurerProduct?.uw_rules?.deductibles ?? [];
   const selectedClauses = selectedInsurerProduct?.uw_rules?.clauses ?? [];
   const selectedSubjectivities = selectedInsurerProduct?.uw_rules?.subjectivities ?? [];
@@ -1005,7 +1019,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
    * agen sama dengan yang ditagihkan (OONA: Rp 45.000 + Rp 10.000).
    */
   const pricedBreakdown = () => applyInsurerFees(
-    applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
+    termYears > 1
+      // v2.53.0 — polis multi-tahun: premi tiap tahun atas nilai pertanggungan
+      // yang menyusut, dijumlahkan; biaya polis & materai sekali.
+      ? combineTermBreakdowns(termSchedule(policyStart, termYears, sumInsured).map(y =>
+          applyUwLoading(calcPremium(vehicleType, coverageType, y.sumInsured, zone, addons), selectedLoadingPct)))
+      : applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
     selectedInsurerProduct,
   );
 
@@ -2316,6 +2335,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       deliveryFee,
       discountAmount: discountAmt,
       discountRate: priced.discountRateApplied,
+      termYears,
     }).lines;
 
     return (
@@ -2433,6 +2453,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <PolicyTermsCard
             startDate={policyStart}
             onStartDateChange={setPolicyStart}
+            termYears={termYears}
+            termChoices={termChoices}
+            onTermYearsChange={setPolicyTermYears}
+            sumInsured={sumInsured}
             minStart={startBounds.min}
             maxStart={startBounds.max}
             declarations={declarations}
@@ -2530,7 +2554,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
-                Total bayar · polis {formatDateId(policyStart)} s/d {formatDateId(oneYearAfterISO(policyStart))}
+                Total bayar · polis {termYears > 1 ? `${termYears} tahun, ` : ''}{formatDateId(policyStart)} s/d {formatDateId(policyEnd)}
               </p>
               <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}

@@ -235,6 +235,12 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
               {order.insurer_name && (
                 <div className="flex justify-between"><span className="text-xs text-ds-ink3">{t('Insurer', 'Penanggung')}</span><span className="text-xs font-bold text-ds-ink">{order.insurer_name}</span></div>
               )}
+              {order.start_date && (
+                <div className="flex justify-between">
+                  <span className="text-xs text-ds-ink3">{t('Starts', 'Mulai berlaku')}</span>
+                  <span className="text-xs font-bold text-ds-ink">{new Date(`${String(order.start_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                </div>
+              )}
               {order.end_date && (
                 <div className="flex justify-between">
                   <span className="text-xs text-ds-ink3">{t('Expiry', 'Berakhir')}</span>

@@ -28,6 +28,8 @@ import {
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 import { matchesFileSignature } from '../../_shared/fileUploadSecurity.ts';
+import { termMonthsError } from '../../_shared/policyTerm.ts';
+import { jakartaTodayISO } from '../../_shared/insuredKyc.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
@@ -122,6 +124,8 @@ interface ClientItemInput {
   // Order unit (v2.8.23) — semuanya opsional; baris impor massal tidak
   // mengirimnya dan diperlakukan persis seperti sebelumnya.
   coverageStartDate?: string;      // "YYYY-MM-DD", tanggal efektif pertanggungan
+  /** v2.53.0 — mobil baru: order unit kondisi BARU, atau baris impor dengan tahun model >= tahun lalu. */
+  brandNew?: boolean;
   multiYearDepreciation?: boolean; // true → TSI menyusut 10%/tahun (rate dari server)
   discountRate?: number;           // diskon pilihan klien; dijepit ke diskon rate set
   discountShownOnPolicy?: boolean; // diskon dicetak di polis atau tidak
@@ -334,6 +338,9 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
       vehiclePhotos,
       vehicleCondition,
       policyCopyExpiry,
+      brandNew: isUnitOrder
+        ? vehicleCondition === 'BARU'
+        : Number(r.modelYear) >= Number(jakartaTodayISO().slice(0, 4)) - 1,
     },
   };
 }
@@ -401,15 +408,19 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // waktu meng-assign insurer. Status insurer harus aktif.
       let preferredInsurerNote: string | null = null;
       let preferredInsurerId: string | null = null;
+      let preferredInsurerCode: string | null = null;
+      let preferredInsurerName: string | null = null;
       if (params.preferred_insurer_id) {
         const { data: insurer } = await db
           .from('sp_insurers')
-          .select('id, name, is_active')
+          .select('id, name, code, is_active')
           .eq('id', String(params.preferred_insurer_id))
           .maybeSingle();
         if (insurer && insurer.is_active) {
           preferredInsurerNote = `Pilihan asuransi klien: ${insurer.name}`;
           preferredInsurerId = insurer.id;
+          preferredInsurerCode = insurer.code ?? null;
+          preferredInsurerName = insurer.name ?? null;
         }
       }
 
@@ -418,6 +429,22 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         const v = validateItem(rawItems[i], i);
         if ('error' in v && !('item' in v)) return err(v.error, 400);
         validated.push((v as { item: ClientItemInput }).item);
+      }
+
+      // v2.53.0 — masa pertanggungan (aturan owner 18 Des 2026, _shared/
+      // policyTerm.ts): normal 12 bulan; lebih dari itu hanya mobil baru
+      // dengan asuransi pilihan OONA, maks. 36 bulan. Setiap unit wajib punya
+      // tanggal efektif; baris tanpa tanggal mulai hari ini (WIB).
+      for (let i = 0; i < validated.length; i++) {
+        const it = validated[i];
+        const termErr = termMonthsError(it.tenorMonths, {
+          insurerCode: preferredInsurerCode,
+          insurerName: preferredInsurerName,
+          vehicleType: it.vehicleClass === 'CAR' ? 'CAR' : it.vehicleClass,
+          isBrandNew: it.brandNew === true,
+        });
+        if (termErr) return json({ error: `Baris ${i + 1}: ${termErr}`, code: 'POLICY_TERM_NOT_ALLOWED' }, 400);
+        if (!it.coverageStartDate) it.coverageStartDate = jakartaTodayISO();
       }
 
       // v2.20.0 — bila klien memilih asuransi, unit mobil dinilai dengan aturan

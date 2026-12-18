@@ -7,6 +7,21 @@
 - Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
+## v2.53.0 - 2026-12-18
+
+### Tanggal efektif polis di semua alur beli, multi-tahun khusus OONA mobil baru
+
+- **Aturan owner (18 Des 2026)**: masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun, maksimal 3 tahun, khusus asuransi OONA. Asuransi dan produk lain hanya 1 tahun. Satu sumber aturan: `supabase/functions/_shared/policyTerm.ts` (dipakai klien dan server).
+- **Masalah yang ditemukan**: wizard beli nasabah (mobil, PA, MPAR, produk khusus) tidak punya pilihan tanggal mulai dan mengirim timestamp ISO yang dibuang server, jadi `start_date`/`end_date` order kosong. Server juga selalu menulis akhir periode +1 tahun, sehingga tanggal pulang asuransi perjalanan dan periode 6 bulan MPAR hilang.
+- **Server (`create_policy_order`)**: setiap order kini punya tanggal efektif (tanggal pilihan, tanggal dari timestamp lama, atau hari ini WIB). Akhir periode selalu dihitung server: `policy_term_years` (1 bawaan, 2–3 hanya mobil baru + OONA, kode asuransi dibaca dari `sp_insurers`, status mobil baru dari `vehicle_details.uw.is_brand_new` dan tahun model). Selain itu 400 `POLICY_TERM_NOT_ALLOWED` / `POLICY_TERM_INVALID`. Perjalanan memakai tanggal pulang (maks. 1 tahun), MPAR memakai periode 6/12 bulan. Masa pertanggungan disimpan server di `vehicle_details.policy_term_years`.
+- **Server (B2B order unit & impor massal)**: tenor lebih dari 12 bulan hanya untuk mobil baru dengan asuransi pilihan OONA, maks. 36 bulan (sebelumnya sampai 72 bulan untuk semua). Baris tanpa tanggal efektif mulai hari ini (WIB).
+- **Agent App**: kartu periode polis di langkah Nasabah kini punya "Masa pertanggungan". Mobil baru dengan OONA bisa memilih 1, 2 atau 3 tahun, lengkap dengan jadwal per tahun (periode dan nilai pertanggungan). Lainnya menampilkan "1 tahun" dan alasannya.
+- **Wizard nasabah/mitra**: kartu baru "Periode pertanggungan" (pilih tanggal mulai hari ini s/d 60 hari, lihat tanggal berakhir) di langkah ringkasan mobil, PA, MPAR dan produk khusus. Mobil baru dengan OONA bisa memilih 1–3 tahun.
+- **Premi multi-tahun**: premi tiap tahun = tarif OJK atas nilai pertanggungan tahun itu (turun 10% per tahun, sama dengan aturan order unit B2B), dijumlahkan; biaya polis dan materai sekali. Binder OONA tidak menyebut dasar premi tahun ke-2 dan ke-3, jadi angka ini bawaan yang perlu dikonfirmasi ke OONA (`MULTI_YEAR_SI_DEPRECIATION`).
+- **Tampilan**: detail order Agent App menampilkan "Periode polis"; detail order nasabah menampilkan "Mulai berlaku". Portal asuransi, admin, operator, SPPA dan ekspor sudah menampilkan periode.
+- Order unit B2B: pilihan tenor 4, 5 dan 6 tahun dihapus; 18 bulan, 2 dan 3 tahun hanya muncul untuk mobil baru + OONA.
+- Tanpa migrasi database (kolom `start_date`/`end_date` sudah ada).
+
 ## v2.52.1 - 2026-12-17
 
 ### Kode email 8 angka: aplikasi mengikuti setelan Supabase
