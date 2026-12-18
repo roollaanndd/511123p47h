@@ -20,8 +20,15 @@
 export const DEFAULT_TERM_YEARS = 1;
 export const MULTI_YEAR_MAX_YEARS = 3;
 export const MULTI_YEAR_MAX_MONTHS = MULTI_YEAR_MAX_YEARS * 12;
-/** Kode asuransi (sp_insurers.code) yang boleh multi-tahun. */
+/** Kode asuransi (sp_insurers.code) yang boleh multi-tahun di Agent App dan wizard nasabah. */
 export const MULTI_YEAR_INSURER_CODES: readonly string[] = ['OONA'];
+/**
+ * v2.54.0 — B2B (order unit & impor massal), arahan owner 18 Des 2026:
+ * OONA dan Intra Asia sudah konfirmasi multi-tahun; Zurich harus lewat
+ * Pengajuan B2B dulu (tidak bisa dipesan langsung).
+ */
+export const B2B_MULTI_YEAR_INSURER_CODES: readonly string[] = ['OONA', 'INTRA'];
+export const B2B_MULTI_YEAR_SUBMISSION_CODES: readonly string[] = ['ZAI', 'ZURICH'];
 /** Penyusutan nilai pertanggungan per tahun untuk polis multi-tahun. */
 export const MULTI_YEAR_SI_DEPRECIATION = 0.10;
 /** Batas umum polis non multi-tahun: 1 tahun. */
@@ -35,20 +42,33 @@ export interface TermContext {
   vehicleType?: string | null;
   /** Mobil baru (BSTK/faktur, kondisi BARU). */
   isBrandNew?: boolean | null;
+  /** 'B2B' memakai daftar asuransi B2B; bawaan = Agent App & nasabah. */
+  channel?: 'RETAIL' | 'B2B';
+}
+
+function insurerIn(ctx: TermContext, codes: readonly string[]): boolean {
+  const code = String(ctx.insurerCode ?? '').trim().toUpperCase();
+  if (code && codes.includes(code)) return true;
+  const name = String(ctx.insurerName ?? '').trim().toUpperCase();
+  return Boolean(name) && codes.some((c) => name === c || name.startsWith(`${c} `));
 }
 
 function isMultiYearInsurer(ctx: TermContext): boolean {
-  const code = String(ctx.insurerCode ?? '').trim().toUpperCase();
-  if (code && MULTI_YEAR_INSURER_CODES.includes(code)) return true;
-  const name = String(ctx.insurerName ?? '').trim().toUpperCase();
-  return Boolean(name) && MULTI_YEAR_INSURER_CODES.some((c) => name === c || name.startsWith(`${c} `));
+  return insurerIn(ctx, ctx.channel === 'B2B' ? B2B_MULTI_YEAR_INSURER_CODES : MULTI_YEAR_INSURER_CODES);
 }
 
-/** Boleh multi-tahun: mobil baru + asuransi OONA. */
+function isNewCar(ctx: TermContext): boolean {
+  return String(ctx.vehicleType ?? '').toUpperCase() === 'CAR' && ctx.isBrandNew === true;
+}
+
+/** Boleh multi-tahun: mobil baru + asuransi yang diizinkan untuk kanalnya. */
 export function isMultiYearEligible(ctx: TermContext): boolean {
-  return String(ctx.vehicleType ?? '').toUpperCase() === 'CAR'
-    && ctx.isBrandNew === true
-    && isMultiYearInsurer(ctx);
+  return isNewCar(ctx) && isMultiYearInsurer(ctx);
+}
+
+/** B2B: multi-tahun asuransi ini harus lewat Pengajuan dulu (Zurich). */
+export function needsMultiYearSubmission(ctx: TermContext): boolean {
+  return ctx.channel === 'B2B' && isNewCar(ctx) && insurerIn(ctx, B2B_MULTI_YEAR_SUBMISSION_CODES);
 }
 
 /** Pilihan masa pertanggungan (tahun) untuk konteks ini. */
@@ -84,9 +104,15 @@ export function termYearsError(years: number, ctx: TermContext): string | null {
 export function termMonthsError(months: number, ctx: TermContext): string | null {
   const max = maxTermMonths(ctx);
   if (months <= max) return null;
-  return max === SINGLE_TERM_MAX_MONTHS
-    ? 'Jangka waktu lebih dari 12 bulan hanya untuk mobil baru dengan asuransi OONA (maks. 36 bulan). Selain itu paling lama 12 bulan.'
-    : `Jangka waktu paling lama ${MULTI_YEAR_MAX_MONTHS} bulan.`;
+  if (max === SINGLE_TERM_MAX_MONTHS && months <= MULTI_YEAR_MAX_MONTHS && needsMultiYearSubmission(ctx)) {
+    return 'Polis multi-tahun Zurich harus diajukan dulu lewat menu Pengajuan. Order langsung paling lama 12 bulan.';
+  }
+  if (max === SINGLE_TERM_MAX_MONTHS) {
+    return ctx.channel === 'B2B'
+      ? 'Jangka waktu lebih dari 12 bulan hanya untuk mobil baru dengan asuransi OONA atau Intra Asia (maks. 36 bulan). Selain itu paling lama 12 bulan.'
+      : 'Jangka waktu lebih dari 12 bulan hanya untuk mobil baru dengan asuransi OONA (maks. 36 bulan). Selain itu paling lama 12 bulan.';
+  }
+  return `Jangka waktu paling lama ${MULTI_YEAR_MAX_MONTHS} bulan.`;
 }
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;

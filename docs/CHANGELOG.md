@@ -7,6 +7,16 @@
 - Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
+## v2.54.0 - 2026-12-18
+
+### B2B multi-tahun: OONA dan Intra Asia, Zurich lewat Pengajuan
+
+- **Arahan owner (18 Des 2026)**: polis multi-tahun B2B sudah dikonfirmasi OONA dan Intra Asia; Zurich harus diajukan dulu.
+- **Order unit & impor massal B2B**: tenor lebih dari 12 bulan (maks. 36) kini boleh untuk mobil baru dengan asuransi pilihan OONA atau Intra Asia. Zurich multi-tahun ditolak dengan arahan ke menu Pengajuan (400 `POLICY_TERM_NEEDS_SUBMISSION`); order langsung Zurich tetap bisa 12 bulan.
+- **Layar order unit**: petunjuk di bawah pilihan jangka waktu menyebut nama asuransinya, dan untuk Zurich mengarahkan ke menu Pengajuan.
+- Agent App dan wizard nasabah tidak berubah: multi-tahun tetap khusus OONA mobil baru.
+- Satu sumber aturan tetap `_shared/policyTerm.ts` (`B2B_MULTI_YEAR_INSURER_CODES`, `B2B_MULTI_YEAR_SUBMISSION_CODES`). Tanpa migrasi.
+
 ## v2.53.0 - 2026-12-18
 
 ### Tanggal efektif polis di semua alur beli, multi-tahun khusus OONA mobil baru

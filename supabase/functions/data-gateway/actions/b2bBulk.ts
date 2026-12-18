@@ -433,7 +433,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
 
       // v2.53.0 — masa pertanggungan (aturan owner 18 Des 2026, _shared/
       // policyTerm.ts): normal 12 bulan; lebih dari itu hanya mobil baru
-      // dengan asuransi pilihan OONA, maks. 36 bulan. Setiap unit wajib punya
+      // dengan asuransi pilihan OONA atau Intra Asia (v2.54.0), maks. 36
+      // bulan. Zurich multi-tahun harus lewat Pengajuan B2B dulu. Setiap unit wajib punya
       // tanggal efektif; baris tanpa tanggal mulai hari ini (WIB).
       for (let i = 0; i < validated.length; i++) {
         const it = validated[i];
@@ -442,8 +443,15 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
           insurerName: preferredInsurerName,
           vehicleType: it.vehicleClass === 'CAR' ? 'CAR' : it.vehicleClass,
           isBrandNew: it.brandNew === true,
+          channel: 'B2B',
         });
-        if (termErr) return json({ error: `Baris ${i + 1}: ${termErr}`, code: 'POLICY_TERM_NOT_ALLOWED' }, 400);
+        if (termErr) {
+          const submission = termErr.includes('Pengajuan');
+          return json({
+            error: `Baris ${i + 1}: ${termErr}`,
+            code: submission ? 'POLICY_TERM_NEEDS_SUBMISSION' : 'POLICY_TERM_NOT_ALLOWED',
+          }, 400);
+        }
         if (!it.coverageStartDate) it.coverageStartDate = jakartaTodayISO();
       }
 

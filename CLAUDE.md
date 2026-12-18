@@ -100,7 +100,7 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 ### Tanggal efektif dan masa pertanggungan (aturan tetap, v2.53.0)
 
 - Setiap pembelian wajib punya tanggal efektif (mulai hari ini s/d 60 hari ke depan) dan tanggal berakhir yang dihitung server. Satu sumber aturan: `supabase/functions/_shared/policyTerm.ts`, dipakai wizard agen, wizard nasabah, B2B dan `create_policy_order` / `b2b_bulk_create_batch`.
-- Masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun maks. 3 tahun KHUSUS OONA (aturan owner 18 Des 2026). Asuransi dan produk lain hanya 1 tahun; tenor B2B maks. 12 bulan kecuali mobil baru + OONA (maks. 36 bulan). Server menolak selebihnya (`POLICY_TERM_NOT_ALLOWED`).
+- Masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun maks. 3 tahun KHUSUS OONA (aturan owner 18 Des 2026). Asuransi dan produk lain hanya 1 tahun; tenor B2B maks. 12 bulan kecuali mobil baru + OONA atau Intra Asia (maks. 36 bulan, v2.54.0); Zurich multi-tahun B2B harus lewat menu Pengajuan dulu (`POLICY_TERM_NEEDS_SUBMISSION`). Server menolak selebihnya (`POLICY_TERM_NOT_ALLOWED`).
 - Premi multi-tahun = jumlah premi OJK tiap tahun atas nilai pertanggungan yang turun `MULTI_YEAR_SI_DEPRECIATION` (10%) per tahun; biaya polis dan materai sekali. Mengubah aturan ini butuh persetujuan owner.
 
 ### Bahasa di aplikasi
