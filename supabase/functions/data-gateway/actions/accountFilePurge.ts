@@ -7,7 +7,7 @@
 //
 // Yang dihapus (semua tempat yang menyimpan file milik akun itu sendiri):
 //   - Supabase Storage, folder `{userId}/` di:
-//       agent-profiles  → foto profil (avatar.jpg)
+//       agent-profiles  → foto profil (random JPEG object per upload)
 //       agent-docs      → foto KTP mitra (ktp.*)
 //       kyc-documents   → dokumen KYC yang diunggah admin ({userId}/{doc_type}/{uuid}.*)
 //   - Cloudflare R2: objek dengan sp_documents.entity_type = 'agent' dan

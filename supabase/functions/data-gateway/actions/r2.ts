@@ -27,6 +27,7 @@
 
 import type { GatewayContext, ActionResult } from './types.ts';
 import { presignR2Url, r2ConfigFromEnv } from '../../_shared/r2.ts';
+import { matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -190,6 +191,9 @@ export async function handleR2Action(action: string, ctx: GatewayContext): Promi
     case 'r2_confirm_upload': {
       if (!caller.spUser) return json({ error: 'No profile' }, 403);
 
+      const cfg = r2ConfigFromEnv();
+      if (!cfg) return json({ error: 'Penyimpanan objek belum dikonfigurasi' }, 503);
+
       const key = String(params.key ?? '');
       const parsed = parseKey(key);
       if (!parsed) return json({ error: 'key tidak valid' }, 400);
@@ -211,16 +215,56 @@ export async function handleR2Action(action: string, ctx: GatewayContext): Promi
       const size = Number.isFinite(sizeRaw) && sizeRaw > 0 && sizeRaw <= MAX_UPLOAD_BYTES
         ? Math.round(sizeRaw)
         : null;
+      if (!rule.mimeTypes.includes(mime) || !size) return json({ error: 'Jenis atau ukuran berkas tidak diizinkan' }, 400);
+
+      // Verify the stored bytes, not browser supplied metadata. Re-encode
+      // raster images to discard appended payloads and metadata before registry.
+      let download: Response;
+      try {
+        const sourceUrl = await presignR2Url(cfg, { method: 'GET', key, expiresIn: 60 });
+        download = await fetch(sourceUrl);
+      } catch { return json({ error: 'Berkas belum tersedia untuk diverifikasi' }, 400); }
+      if (!download.ok) return json({ error: 'Berkas belum tersedia untuk diverifikasi' }, 400);
+      const actualLength = Number(download.headers.get('content-length') ?? 0);
+      if (!actualLength || actualLength > MAX_UPLOAD_BYTES || actualLength !== size) {
+        return json({ error: 'Ukuran berkas yang tersimpan tidak cocok' }, 400);
+      }
+      const sourceBytes = new Uint8Array(await download.arrayBuffer());
+      if (!sourceBytes.length || sourceBytes.length > MAX_UPLOAD_BYTES || sourceBytes.length !== size) {
+        return json({ error: 'Ukuran berkas yang tersimpan tidak cocok' }, 400);
+      }
+
+      let storedBytes = sourceBytes;
+      let storedMime = mime;
+      let finalExt = parsed.file.split('.').pop() ?? '';
+      if (mime.startsWith('image/')) {
+        const normalized = await normalizeRasterImage(sourceBytes, mime, { maxBytes: MAX_UPLOAD_BYTES, maxPixels: 24_000_000, maxEdge: 3000 });
+        if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung' }, 400);
+        storedBytes = normalized.bytes;
+        storedMime = normalized.mime;
+        finalExt = normalized.ext;
+      } else if (!matchesFileSignature(sourceBytes, mime)) {
+        return json({ error: 'Berkas PDF tidak valid' }, 400);
+      }
+
+      // Never register the presigned PUT key: that short-lived URL is reusable
+      // until expiry. Move every verified object to a fresh server-only key.
+      const finalKey = `${parsed.entityType}/${parsed.entityId}/${parsed.docType}/${crypto.randomUUID()}.${finalExt}`;
+      const finalUrl = await presignR2Url(cfg, { method: 'PUT', key: finalKey, expiresIn: 60 });
+      const saved = await fetch(finalUrl, { method: 'PUT', headers: { 'Content-Type': storedMime }, body: storedBytes });
+      if (!saved.ok) return json({ error: 'Berkas gagal dinormalisasi' }, 500);
+      const deleteUrl = await presignR2Url(cfg, { method: 'DELETE', key, expiresIn: 60 });
+      await fetch(deleteUrl, { method: 'DELETE' }).catch(() => {});
 
       const { error } = await db.from('sp_documents').upsert({
         entity_type: parsed.entityType,
         entity_id: parsed.entityId,
         doc_type: parsed.docType,
         bucket: 'r2',
-        path: key,
+        path: finalKey,
         url: null,
-        mime_type: rule.mimeTypes.includes(mime) ? mime : null,
-        size_bytes: size,
+        mime_type: storedMime,
+        size_bytes: storedBytes.length,
         uploaded_by: caller.authId,
         uploaded_by_role: caller.role,
         meta: { provider: 'r2', purpose },
@@ -235,7 +279,7 @@ export async function handleR2Action(action: string, ctx: GatewayContext): Promi
         provider: 'r2',
       });
 
-      return json({ data: { registered: true, key } });
+      return json({ data: { registered: true, key: finalKey } });
     }
 
     // ── 3. Unduh: URL pendek + jejak per unduhan ────────────────────────────
