@@ -9,6 +9,7 @@ import { generateUniqueUserCode } from '../../_shared/referral.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 import { stripUserSecrets, canUseEmailIdentity, normaliseIdentityEmail } from '../../_shared/identity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -40,44 +41,16 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         } catch {
           return json({ error: 'Foto profil tidak terbaca.' }, 400);
         }
-        if (!bytes.length || bytes.length > 2 * 1024 * 1024 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+        if (!bytes.length || bytes.length > 2 * 1024 * 1024) {
           return json({ error: 'Unggah foto JPEG yang valid, maksimum 2 MB.' }, 400);
         }
 
-        // Bound decoded pixels before invoking the image decoder to limit memory use.
-        let dimensions: { width: number; height: number } | null = null;
-        for (let i = 2; i + 9 < bytes.length;) {
-          if (bytes[i] !== 0xff) { i++; continue; }
-          while (bytes[i] === 0xff) i++;
-          const marker = bytes[i++];
-          if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) continue;
-          if (i + 1 >= bytes.length) break;
-          const segmentLength = (bytes[i] << 8) | bytes[i + 1];
-          if (segmentLength < 2 || i + segmentLength > bytes.length) break;
-          if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
-            if (segmentLength < 8) break;
-            dimensions = { height: (bytes[i + 3] << 8) | bytes[i + 4], width: (bytes[i + 5] << 8) | bytes[i + 6] };
-            break;
-          }
-          i += segmentLength;
-        }
-        if (!dimensions || dimensions.width < 1 || dimensions.height < 1 || dimensions.width * dimensions.height > 8_000_000) {
-          return json({ error: 'Ukuran piksel foto tidak didukung.' }, 400);
-        }
-
-        let normalized: Uint8Array;
-        try {
-          // Decode and encode on the server. The saved JPEG contains only decoded pixels,
-          // so appended payloads and image metadata are discarded.
-          // @ts-ignore -- Deno resolves the npm: specifier; root tsc does not.
-          const { Image } = await import('npm:imagescript@1.3.0');
-          const image = await Image.decode(bytes);
-          const scale = Math.min(1, 400 / Math.max(image.width, image.height));
-          image.resize(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
-          normalized = await image.encodeJPEG(82);
-        } catch {
-          return json({ error: 'Berkas bukan foto yang valid.' }, 400);
-        }
+        // The shared decoder checks signatures and pixel bounds before encoding.
+        const normalizedImage = await normalizeRasterImage(bytes, 'image/jpeg', {
+          maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 400,
+        });
+        if (!normalizedImage) return json({ error: 'Berkas bukan foto JPEG yang valid atau ukuran piksel tidak didukung.' }, 400);
+        const normalized = new Uint8Array(normalizedImage.bytes);
 
         const userId = String(caller.spUser.id);
         const path = `${userId}/avatar-${crypto.randomUUID()}.jpg`;

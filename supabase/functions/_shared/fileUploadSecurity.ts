@@ -1,4 +1,5 @@
 export type RasterMime = 'image/jpeg' | 'image/png' | 'image/webp';
+const IMAGE_SCRIPT_MODULE: string = 'npm:imagescript@1.3.0';
 
 export interface NormalizedImage {
   bytes: Uint8Array;
@@ -77,8 +78,7 @@ export async function normalizeRasterImage(
   if (!dimensions || dimensions.width < 1 || dimensions.height < 1 || dimensions.width * dimensions.height > maxPixels) return null;
 
   try {
-    // @ts-ignore -- Deno resolves the npm: specifier; root tsc does not.
-    const { Image } = await import('npm:imagescript@1.3.0');
+    const { Image } = await import(/* @vite-ignore */ IMAGE_SCRIPT_MODULE);
     const image = await Image.decode(input);
     if (image.width !== dimensions.width || image.height !== dimensions.height) return null;
     const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
