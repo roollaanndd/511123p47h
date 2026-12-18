@@ -1,7 +1,7 @@
 {
   "name": "surepath---neural-insurtech",
   "private": true,
-  "version": "2.9.30",
+  "version": "2.25.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

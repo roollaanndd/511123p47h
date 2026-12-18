@@ -108,7 +108,7 @@
 
 | Dokumen | Isi |
 |---|---|
-| [PLAY_STORE.md](PLAY_STORE.md) | Rencana & status distribusi Play Store |
+| [STORE_RELEASE.md](STORE_RELEASE.md) | Kesiapan & langkah listing Google Play dan App Store |
 | docs/play-store-aso.md | Catatan ASO (App Store Optimization) |
 
 Catatan: deskripsi di atas diturunkan dari judul berkas; bila isi berkas

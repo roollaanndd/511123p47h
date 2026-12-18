@@ -8,9 +8,18 @@
 // package.json had its own drift (still "2.7.17" while the app shipped 2.8.6),
 // so it is synced here too — one APP_VERSION, three files, zero drift.
 //
-// versionName mirrors APP_VERSION exactly. versionCode is independent: Play
-// requires it to increase on every upload and never reuses a number, so this
-// only ever bumps it by one and refuses to lower it.
+// versionName mirrors APP_VERSION exactly.
+//
+// versionCode is DERIVED from APP_VERSION (v2.25 store-readiness fix):
+//   major * 1_000_000 + minor * 1_000 + patch   →   2.24.0 = 2024000
+// The old rule ("current code + 1 whenever the name drifts") ran only inside
+// CI and was never committed, so every CI build started from the same stale
+// file and produced the SAME versionCode (89) for every release. Play rejects
+// a second upload with a versionCode it has already seen, so the second store
+// release would have failed. A derived code is identical on every machine for
+// the same version, always grows when APP_VERSION grows, and never needs a
+// commit back from CI. It is never lowered: if the file already holds a
+// larger code (a manual bump), that one is kept.
 //
 //   node scripts/sync-android-version.mjs          # apply
 //   node scripts/sync-android-version.mjs --check  # fail if out of step (CI)
@@ -21,6 +30,21 @@ const GRADLE = 'android/app/build.gradle';
 const VERSION_TS = 'src/version.ts';
 const PACKAGE_JSON = 'package.json';
 const checkOnly = process.argv.includes('--check');
+
+/** Play's hard ceiling for versionCode. */
+const MAX_VERSION_CODE = 2_100_000_000;
+
+export function versionCodeFor(version) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!m) throw new Error(`APP_VERSION "${version}" bukan format x.y.z`);
+  const [major, minor, patch] = m.slice(1).map(Number);
+  if (minor > 999 || patch > 999) {
+    throw new Error(`APP_VERSION "${version}": minor/patch maksimal 999 untuk versionCode`);
+  }
+  const code = major * 1_000_000 + minor * 1_000 + patch;
+  if (code > MAX_VERSION_CODE) throw new Error(`versionCode ${code} melebihi batas Play`);
+  return code;
+}
 
 const appVersion = readFileSync(VERSION_TS, 'utf8').match(
   /APP_VERSION\s*=\s*['"]([^'"]+)['"]/,
@@ -41,9 +65,13 @@ if (!nameMatch || !codeMatch) {
 const pkg = JSON.parse(readFileSync(PACKAGE_JSON, 'utf8'));
 const currentName = nameMatch[1];
 const currentCode = Number(codeMatch[1]);
+const derivedCode = versionCodeFor(appVersion);
+const targetCode = Math.max(currentCode, derivedCode);
 const oldPkgVersion = pkg.version;
+
 const drifts = [];
-if (currentName !== appVersion) drifts.push(`${GRADLE} "${currentName}"`);
+if (currentName !== appVersion) drifts.push(`${GRADLE} versionName "${currentName}"`);
+if (currentCode !== targetCode) drifts.push(`${GRADLE} versionCode ${currentCode} (harusnya ${targetCode})`);
 if (oldPkgVersion !== appVersion) drifts.push(`${PACKAGE_JSON} "${oldPkgVersion}"`);
 
 if (drifts.length === 0) {
@@ -60,15 +88,14 @@ if (checkOnly) {
   process.exit(1);
 }
 
-if (currentName !== appVersion) {
-  const nextCode = currentCode + 1;
+if (currentName !== appVersion || currentCode !== targetCode) {
   const updated = gradle
     .replace(/versionName\s+"[^"]+"/, `versionName "${appVersion}"`)
-    .replace(/versionCode\s+\d+/, `versionCode ${nextCode}`);
+    .replace(/versionCode\s+\d+/, `versionCode ${targetCode}`);
   writeFileSync(GRADLE, updated);
   console.log(
     `✓ Versi Android disinkronkan: ${currentName} → ${appVersion} ` +
-    `(versionCode ${currentCode} → ${nextCode})`,
+    `(versionCode ${currentCode} → ${targetCode})`,
   );
 }
 
