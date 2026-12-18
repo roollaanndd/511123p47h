@@ -4,7 +4,7 @@
 
 - Profile photos, order photos (including STNK, KTP, survey and vehicle images), claim photos, agent KTP and agreement PDFs, B2B documents, policy PDFs, and public branding images pass through authenticated data-gateway actions with ownership or admin checks, size limits, and random object names. Insurer signed uploads are checked and copied to server-only random keys before they are accepted.
 - Raster uploads are checked against their actual file signature and dimensions, decoded and re-encoded server-side. PDF uploads are signature checked. R2 uploads are inspected at confirmation; images are normalized before registry.
-- Direct authenticated writes to the profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migration so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
+- Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
 ## v2.52.1 - 2026-12-17
