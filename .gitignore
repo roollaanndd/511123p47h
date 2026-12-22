@@ -15,7 +15,6 @@ dist-ssr
 .env.*
 !.env.example
 !.env.*.example
-!.env.development
 
 # Secrets and credentials (aturan keamanan §0.6) — never commit
 *.pem

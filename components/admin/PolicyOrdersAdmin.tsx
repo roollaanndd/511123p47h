@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  getAllOrders, updateOrderStatus, uploadPolicyDocument,
+  getOrderPage, updateOrderStatus, uploadPolicyDocument,
   addNotification, addCommission, awardCoins,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
@@ -639,6 +639,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPending = false }) => {
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreOrders, setHasMoreOrders] = useState(true);
+  const [visibleLimit, setVisibleLimit] = useState(30);
   // Mode antrean: dipakai oleh menu "Antrean Review". Semua keputusan tetap
   // terjadi di satu layar ini — tidak ada lagi view persetujuan terpisah yang
   // menyembunyikan dokumen dan riwayat order.
@@ -650,21 +653,57 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
   const listToast = useToast();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    const [data, notifs] = await Promise.all([getAllOrders(), getAdminNotifications()]);
-    setOrders(data);
-    setAdminNotifs(notifs);
-    if (data.length > 0) {
-      const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
-      const map: Record<string, SpPayment> = {};
-      pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
-      setPayments(map);
+    setVisibleLimit(30);
+    try {
+      const [data, notifs] = await Promise.all([getOrderPage(100, 0, true), getAdminNotifications()]);
+      setOrders(data);
+      setHasMoreOrders(data.length === 100);
+      setAdminNotifs(notifs);
+      if (data.length > 0) {
+        const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
+        const map: Record<string, SpPayment> = {};
+        pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
+        setPayments(map);
+      } else {
+        setPayments({});
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat daftar polis.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, [listToast]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const loadMoreOrders = async () => {
+    if (loadingMore) return;
+    if (visibleLimit < visible.length) {
+      setVisibleLimit(limit => Math.min(limit + 30, visible.length));
+      return;
+    }
+    if (!hasMoreOrders) return;
+    setLoadingMore(true);
+    try {
+      const page = await getOrderPage(100, orders.length, true);
+      setOrders(current => [...current, ...page.filter(order => !current.some(existing => existing.id === order.id))]);
+      setHasMoreOrders(page.length === 100);
+      if (page.length > 0) {
+        const pmts = await getPaymentsByOrderIds(page.map(order => order.id));
+        setPayments(current => {
+          const next = { ...current };
+          pmts.forEach(payment => { if (!next[payment.order_id]) next[payment.order_id] = payment; });
+          return next;
+        });
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat order berikutnya.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const unreadCount = adminNotifs.filter(n => !n.read).length;
 
@@ -708,6 +747,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       plate.includes(q)
     );
   });
+  const renderedOrders = visible.slice(0, visibleLimit);
 
   const counts: Record<string, number> = { ALL: orders.length };
   FILTERS.slice(1).forEach(f => {
@@ -838,6 +878,11 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
           />
         }
       />
+      {!loading && (
+        <p className="text-2xs text-ds-ink3">
+          {orders.length} order dimuat bertahap{hasMoreOrders ? ' · masih ada data berikutnya' : ''}; filter, ringkasan, dan ekspor berlaku untuk order yang sudah dimuat.
+        </p>
+      )}
 
       {/* Order list */}
       {loading ? (
@@ -852,7 +897,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
         />
       ) : (
         <div className="space-y-3">
-          {visible.map(order => {
+          {renderedOrders.map(order => {
             const m = statusMetaFor(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
@@ -909,6 +954,19 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
               </div>
             );
           })}
+          {(visibleLimit < visible.length || hasMoreOrders) && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <p className="text-2xs text-ds-ink3">Menampilkan {renderedOrders.length} dari {visible.length} order yang sudah dimuat.</p>
+              <button
+                type="button"
+                onClick={() => void loadMoreOrders()}
+                disabled={loadingMore}
+                className="rounded-xl border border-ds-border bg-ds-card px-4 py-2 text-xs font-bold text-ds-ink transition-colors hover:bg-ds-card2 disabled:opacity-60"
+              >
+                {loadingMore ? 'Memuat…' : visibleLimit < visible.length ? 'Tampilkan 30 order lagi' : 'Muat 100 order berikutnya'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

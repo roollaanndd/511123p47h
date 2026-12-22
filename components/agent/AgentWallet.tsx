@@ -740,7 +740,7 @@ const AgentWalletView: React.FC = () => {
 
       {/* Ledger */}
       {tab === 'ledger' && (
-        <section aria-label="Riwayat mutasi" className="ag-rise mx-4 mt-4" style={{ ['--i' as string]: 1 }}>
+        <section aria-label="Riwayat mutasi" className="ag-rise ag-wallet-panel mx-4 mt-4" style={{ ['--i' as string]: 1 }}>
           {txns.length > 0 && (
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <p className="ag-caption">{txns.length} mutasi terakhir</p>
@@ -779,7 +779,7 @@ const AgentWalletView: React.FC = () => {
 
       {/* Withdrawals */}
       {tab === 'withdrawals' && (
-        <section aria-label="Riwayat penarikan" className="ag-rise mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
+        <section aria-label="Riwayat penarikan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
           {withdrawals.length === 0 && (
             <AgGlass>
               <AgEmpty icon="wallet" title="Belum ada penarikan" body="Setelah kamu menarik dana, statusnya bisa dipantau di sini." />
@@ -823,7 +823,7 @@ const AgentWalletView: React.FC = () => {
 
       {/* Accounts tab: rekening tersimpan dan tambah rekening */}
       {tab === 'accounts' && (
-        <section aria-label="Rekening pencairan" className="ag-rise mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
+        <section aria-label="Rekening pencairan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
           {savedAccounts.length === 0 ? (
             <AgGlass>
               <AgEmpty icon="wallet" title="Belum ada rekening" body="Tambahkan rekening atas nama kamu supaya penarikan berikutnya tinggal isi jumlah." />

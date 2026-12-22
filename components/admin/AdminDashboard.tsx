@@ -7,7 +7,7 @@
 // fetched by AdminPortal. No new gateway calls, no invented numbers —
 // `topAgents` was already in AdminStats and unused here; `notifications` is
 // newly passed down from AdminPortal's existing poll, nothing new fetched.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip,
 } from 'recharts';
@@ -171,8 +171,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     [hideAmounts],
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const loadInFlight = useRef(false);
+  const load = useCallback(async (silent = false) => {
+    if (loadInFlight.current) return;
+    loadInFlight.current = true;
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       const rows = await getAllOrders(500, true);
@@ -181,11 +184,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } catch (e: any) {
       setLoadError(e?.message ?? 'Gagal memuat pesanan.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+      loadInFlight.current = false;
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
   const model = useMemo(() => buildDashboardModel({
     orders: orders ?? [],
@@ -286,9 +296,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'approvals',    label: 'Review Polis',  glyph: 'tinjau',   tint: 'forest', managedId: 'approvals',    count: model.totals.pendingOrders,      onClick: () => onNavigate('approvals') },
     { id: 'claims_admin', label: 'Antrean Klaim', glyph: 'klaim',    tint: 'leaf',   managedId: 'claims_admin', count: model.totals.pendingClaims,      onClick: () => onNavigate('claims_admin') },
     { id: 'withdrawals',  label: 'Penarikan',     glyph: 'tarik',    tint: 'gold',   managedId: 'withdrawals',  count: model.totals.pendingWithdrawals, onClick: () => onNavigate('withdrawals') },
-    { id: 'financial',    label: 'Keuangan',      glyph: 'keuangan', tint: 'gold',   managedId: 'financial',    count: 0,                               onClick: () => onNavigate('financial') },
-    { id: 'user_mgmt',    label: 'Pengguna',      glyph: 'klien',    tint: 'leaf',   managedId: 'user_mgmt',    count: 0,                               onClick: () => onNavigate('user_mgmt') },
-    { id: 'activity_log', label: 'Audit Log',     glyph: 'audit',    tint: 'forest', managedId: 'activity_log', count: 0,                               onClick: () => onNavigate('activity_log') },
+    { id: 'financial',    label: 'Keuangan',      glyph: 'keuangan', tint: 'gold',   managedId: 'financial',    onClick: () => onNavigate('financial') },
+    { id: 'user_mgmt',    label: 'Pengguna',      glyph: 'klien',    tint: 'leaf',   managedId: 'user_mgmt',    onClick: () => onNavigate('user_mgmt') },
+    { id: 'activity_log', label: 'Audit Log',     glyph: 'audit',    tint: 'forest', managedId: 'activity_log', onClick: () => onNavigate('activity_log') },
   ];
 
   // Mitra terbaik: adminStats.topAgents sudah dihitung server-side (getAdminStats)
@@ -547,6 +557,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button onClick={() => void load()} className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200 hover:text-rose-700">
             Coba lagi
           </button>
+        </div>
+      )}
+
+      {(orders?.length ?? 0) >= 500 && (
+        <div role="status" className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-200">
+          Dashboard memakai maksimal 500 order terbaru untuk tren dan ekspor. Buka Daftar Polis untuk menelusuri data lainnya.
         </div>
       )}
 

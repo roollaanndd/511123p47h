@@ -83,7 +83,7 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
       setItems(await listInsurerB2BSubmissions(authToken));
     } catch (error) {
       console.error('Insurer B2B queue load failed:', error);
-      if (!silent) setLoadError(true);
+      setLoadError(true);
     } finally {
       if (!silent) setLoading(false);
     }
