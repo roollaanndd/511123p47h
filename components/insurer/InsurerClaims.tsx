@@ -67,19 +67,25 @@ const InsurerClaims: React.FC<Props> = ({ authToken, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       setClaims(await listInsurerClaims(authToken));
     } catch (e: any) {
       setLoadError(e?.message ?? 'Gagal memuat klaim.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [authToken]);
 
-  useEffect(() => { void load(); }, [load, refreshTick]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load, refreshTick]);
 
   const counts = useMemo(() => {
     const open = claims.filter((c) => OPEN_CLAIM_STATUSES.includes(c.status)).length;

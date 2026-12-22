@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## Unreleased — refresh dan integritas dashboard Admin/Insurer
+
+- Dashboard Admin memperbarui data saat tab aktif dan menyatakan batas 500 order pada tren/ekspor; ia tidak mengunduh seluruh riwayat sekaligus. Daftar Polis memuat 100 order per permintaan dan merender 30 kartu per langkah, dengan tombol untuk memuat batch selanjutnya. Ubin Keuangan, Pengguna, dan Audit Log tidak lagi menampilkan angka antrean nol yang dibuat-buat.
+- Klaim, pembayaran, dan antrean B2B Insurer memperbarui data berkala saat tab terlihat; kegagalan refresh menampilkan peringatan agar data lama tidak dianggap terbaru.
+- File `.env.development` dikeluarkan dari Git dan kini diabaikan, sementara contoh env tetap terlacak. Kunci Google yang pernah ada di riwayat Git tetap perlu dicabut/dibatasi oleh pemilik proyek di Google Cloud Console.
+- Wallet Agent mendapat transisi halus, fokus keyboard yang terlihat, tombol nominal dengan area sentuh lebih besar, dan dukungan reduced motion.
+- Pemeriksaan: edge-function consistency dan `git diff --check` lulus. TypeScript/build belum bisa dijalankan karena dependency lokal tidak tersedia dan pnpm tidak dapat membuat symlink project di sandbox.
+
 ## Unreleased — hardened customer image and document uploads
 
 - Profile photos, order photos (including STNK, KTP, survey and vehicle images), claim photos, agent KTP and agreement PDFs, B2B documents, policy PDFs, and public branding images pass through authenticated data-gateway actions with ownership or admin checks, size limits, and random object names. Insurer signed uploads are checked and copied to server-only random keys before they are accepted.

@@ -273,7 +273,9 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
     case 'admin_list_orders': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
-        let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(clampLimit(params.limit, 200, 500));
+        const pageSize = clampLimit(params.limit, 200, 500);
+        const offset = Math.max(0, Math.floor(Number(params.offset) || 0));
+        let q = db.from('sp_policy_orders').select('*').is('deleted_at', null).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + pageSize - 1);
         if (params.status) q = q.eq('status', String(params.status));
         // v2.35.0 — akun INSURANCE_ADMIN yang terhubung ke satu asuransi hanya
         // melihat order asuransinya sendiri, dan tanpa data agen (kode saja).
