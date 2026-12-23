@@ -6,7 +6,6 @@
 // the active tab and fires popup toasts for new orders.
 
 import React, { useState, useEffect } from 'react';
-import { Home, FileText, ShieldAlert, Wallet, User } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { scrollPortalToTop } from '../shared/scrollReset';
@@ -28,6 +27,7 @@ import ScreenWatermark, { sessionMarker } from '../shared/dna/ScreenWatermark';
 import PortalSideRail from '../shared/dna/PortalSideRail';
 import '../../src/styles/portal-modernization.css';
 import '../../src/styles/portal-clear.css';
+import { IcyBackdrop, GiHome, GiPolicy, GiClaim, GiPayments, GiProfile } from '../shared/glass';
 
 interface Props {
   authToken: string;
@@ -36,11 +36,13 @@ interface Props {
 }
 
 const TABS: { id: string; labelId: string; Icon: PortalTab['Icon']; glyph: PortalTab['glyph'] }[] = [
-  { id: 'home',       labelId: 'Beranda', Icon: Home,        glyph: 'home' },
-  { id: 'orders',     labelId: 'Polis',   Icon: FileText,    glyph: 'document' },
-  { id: 'claims',     labelId: 'Klaim',   Icon: ShieldAlert, glyph: 'shield' },
-  { id: 'payments',   labelId: 'Bayar',   Icon: Wallet,      glyph: 'payment' },
-  { id: 'profile',    labelId: 'Profil',  Icon: User,        glyph: 'people' },
+  // Ikon keluarga Kristal (kaca es, v2.57.0). Ikon unggahan admin tetap menang
+  // lewat ManagedPortalIcon di tab bar.
+  { id: 'home',       labelId: 'Beranda', Icon: GiHome,     glyph: 'home' },
+  { id: 'orders',     labelId: 'Polis',   Icon: GiPolicy,   glyph: 'document' },
+  { id: 'claims',     labelId: 'Klaim',   Icon: GiClaim,    glyph: 'shield' },
+  { id: 'payments',   labelId: 'Bayar',   Icon: GiPayments, glyph: 'payment' },
+  { id: 'profile',    labelId: 'Profil',  Icon: GiProfile,  glyph: 'people' },
 ];
 
 const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
@@ -164,9 +166,9 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
-    <div className="sp-modern-app sp-insurer-premium sp-portal-railed min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
+    <div className="sp-modern-app sp-insurer-premium sp-icy-glass sp-portal-railed min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
       <AdminStyles />
-      <div aria-hidden className="sp-ambient" />
+      <IcyBackdrop />
       {showOnboarding && (
         <OnboardingFlow role="INSURER" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />
       )}
@@ -200,10 +202,11 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${activeTab}-${tabKey}`}
-            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            // Geser + skala halus tanpa `filter` (filter memutus blur kaca anak).
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.995 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.997 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
           >
             {renderTab()}
           </motion.div>

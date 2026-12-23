@@ -26,9 +26,13 @@ import {
 } from '../../shared/nav';
 import { B2BMobileTabBar, type B2BMobileTab, type B2BMobileNavLabels } from './mobileNav';
 import { EmptyState } from '../../ui/EmptyState';
+import { GlassIconTile } from '../../shared/glass';
 
 /** Matched Lucide stroke weight calibrated to Sora's geometric letter stems. */
 export const B2B_ICON_STROKE = 1.75;
+
+/** Ikon menu: Lucide atau keluarga Kristal (components/shared/glass). */
+export type B2BIconType = React.ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>;
 
 /* ──────────────────────────────────────────────────────────────────────────
    Blurred Icon Swap — smooth state morph (Sun↔Moon, Menu↔X, Check↔Shield,
@@ -164,9 +168,13 @@ export const B2BGlass: React.FC<{
   <div
     className={`b2b-concentric-card transition-colors duration-200 ${className}`}
     style={{
-      background: strong ? 'var(--b2b-glass-strong, rgba(255,255,255,0.90))' : 'var(--b2b-glass, rgba(255,255,255,0.78))',
-      backdropFilter: 'blur(20px) saturate(145%)',
-      WebkitBackdropFilter: 'blur(20px) saturate(145%)',
+      // Di dalam `.sp-icy-glass` isi kaca jadi gradien berkilau (--b2b-glass-fill);
+      // di luar itu jatuh ke warna kaca lama.
+      background: strong
+        ? 'var(--b2b-glass-strong-fill, var(--b2b-glass-strong, rgba(255,255,255,0.90)))'
+        : 'var(--b2b-glass-fill, var(--b2b-glass, rgba(255,255,255,0.78)))',
+      backdropFilter: 'var(--icy-blur, blur(20px) saturate(145%))',
+      WebkitBackdropFilter: 'var(--icy-blur, blur(20px) saturate(145%))',
       border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.09))',
       boxShadow: strong
         ? 'var(--b2b-shadow-strong, 0 20px 48px -28px rgba(28, 28, 28,0.22))'
@@ -788,14 +796,14 @@ export const B2BConfirmModal: React.FC<{
 export interface B2BNavItem {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   badge?: number;
   /** Primary CTA — aksen oranye + indikator kecil berdenyut. */
   featured?: boolean;
   /** Pengelompokan visual: label section di atas item. */
   groupLabel?: string;
   /** `icon` is optional: the sidebar ignores it, the mobile menu uses it (falls back to the parent's). */
-  children?: { id: string; label: string; icon?: LucideIcon }[];
+  children?: { id: string; label: string; icon?: B2BIconType }[];
 }
 
 /* v2.9.5 — Nav button dengan animasi keren:
@@ -825,7 +833,7 @@ const B2BNavButton: React.FC<{
     }
   };
 
-  const base = 'relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200';
+  const base = 'relative w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] rounded-xl text-left transition-[color,background-color] duration-200';
   const featured = item.featured;
 
   return (
@@ -842,10 +850,10 @@ const B2BNavButton: React.FC<{
         {parentActive && (
           <motion.span
             layoutId="b2b-nav-pill"
-            className="absolute inset-0 rounded-xl"
-            style={{ background: featured
-              ? 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))'
-              : 'linear-gradient(115deg, rgba(4,120,87,0.13), rgba(78,154,58,0.07))' }}
+            className={`absolute inset-0 rounded-xl ${featured ? '' : 'icy-nav-pill'}`}
+            style={featured
+              ? { background: 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))' }
+              : undefined}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
             aria-hidden
           />
@@ -865,7 +873,9 @@ const B2BNavButton: React.FC<{
           animate={parentActive && !reduce ? { rotate: [0, -6, 0] } : {}}
           transition={{ duration: 0.4, ease: 'easeOut' }}
         >
-          <Icon size={16} strokeWidth={B2B_ICON_STROKE} />
+          <GlassIconTile active={!!parentActive} tone={featured ? 'featured' : undefined} size={28}>
+            <Icon size={16} strokeWidth={B2B_ICON_STROKE} />
+          </GlassIconTile>
         </motion.span>
         <span className="relative z-10 text-xs tracking-wide flex-1 flex items-center gap-1.5">
           {item.label}
@@ -1535,10 +1545,21 @@ export const B2BPageSkeleton: React.FC<{ variant?: 'dashboard' | 'list' | 'form'
   if (variant === 'form') {
     return (
       <div className="max-w-3xl mx-auto b2b-stagger space-y-4 py-3">
-        <div className="space-y-2">
-          <B2BSkeleton width="55%" height={22} />
-          <B2BSkeleton width="80%" height={12} />
-        </div>
+        <B2BGlass className="p-4 sm:p-5 space-y-3">
+          <div className="space-y-2">
+            <B2BSkeleton width="55%" height={22} />
+            <B2BSkeleton width="80%" height={12} />
+          </div>
+          {/* Bentuk stepper kaca: titik + rel */}
+          <div className="flex items-center gap-2 pt-1" aria-hidden>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <React.Fragment key={i}>
+                <B2BSkeleton width={30} height={30} rounded="full" className="shrink-0" />
+                {i < 4 && <B2BSkeleton height={3} rounded="full" className="flex-1" />}
+              </React.Fragment>
+            ))}
+          </div>
+        </B2BGlass>
         <B2BGlass className="p-5 space-y-4">
           <B2BSkeleton width="40%" height={11} />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1776,7 +1797,7 @@ export interface B2BCommandAction {
   id: string;
   label: string;
   group: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   onRun: () => void;
 }
 export const B2BCommandPalette: React.FC<{
@@ -1804,7 +1825,7 @@ export const B2BCommandPalette: React.FC<{
 
   useEffect(() => { if (open) { setQ(''); setCursor(0); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
 
-  const entries: Array<{ id: string; label: string; group: string; icon: LucideIcon; run: () => void }> = [];
+  const entries: Array<{ id: string; label: string; group: string; icon: B2BIconType; run: () => void }> = [];
   for (const item of nav) {
     if (item.children?.length) {
       for (const c of item.children) {

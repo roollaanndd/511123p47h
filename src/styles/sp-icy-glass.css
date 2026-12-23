@@ -1,0 +1,476 @@
+/* ══ SurePath Kaca Es (Icy Glass) — Portal B2B & Portal Asuransi (v2.57.0) ══
+ *
+ * Permintaan owner 23 Des 2026: portal B2B (termasuk menu order B2B) dan
+ * portal asuransi dibuat "full glass glossy" dengan latar es bening yang
+ * transparan dan blur, tetap sesuai DNA SurePath. Dokumentasi:
+ * docs/DESIGN_SYSTEM.md §17.
+ *
+ * Aturan yang tetap berlaku:
+ *  - Logo tidak berubah. Tidak ada biru: "es" di sini adalah putih beku
+ *    dengan kilau hijau daun/hutan dari logo, bukan biru dingin.
+ *  - Abu-abu netral. Hijau hanya muncul sebagai cahaya tipis di latar
+ *    (≤ 34% di tint paling pucat) dan di elemen kecil (aksi, ikon aktif).
+ *  - Kaca harus bisa dibaca: isi kaca ≥ 62% putih, garis tepi netral, dan
+ *    fallback solid untuk `prefers-reduced-transparency` dan peramban tanpa
+ *    backdrop-filter.
+ *  - Gerak menghormati `prefers-reduced-motion` (hanya opacity).
+ *
+ * Cakupan: hanya elemen di dalam `.sp-icy-glass` (dipasang oleh B2BPortal
+ * dan InsurerPortal). Agent, Customer, Operator dan Admin tidak tersentuh.
+ */
+
+/* ── 1. Token ─────────────────────────────────────────────────────────── */
+.sp-icy-glass {
+  --icy-base: #ffffff;
+  --icy-frost: #f5f7f4;                                   /* putih beku, netral */
+  --icy-glow-leaf: rgb(var(--spc-brand-100, 225 240 214) / 0.62);
+  --icy-glow-mint: rgb(var(--spc-brand-200, 195 226 172) / 0.34);
+  --icy-glow-white: rgba(255, 255, 255, 0.95);
+  --icy-grain-opacity: 0.045;
+
+  --icy-glass: rgba(255, 255, 255, 0.66);
+  --icy-glass-top: rgba(255, 255, 255, 0.86);
+  --icy-glass-strong: rgba(255, 255, 255, 0.84);
+  --icy-glass-strong-top: rgba(255, 255, 255, 0.96);
+  --icy-edge: rgba(255, 255, 255, 0.78);                  /* tepi kilau */
+  --icy-hairline: rgba(28, 28, 28, 0.07);                 /* tepi netral agar terbaca di putih */
+  --icy-blur: blur(22px) saturate(175%);
+  --icy-shadow:
+    0 1px 2px rgba(28, 28, 28, 0.04),
+    0 16px 36px -22px rgba(28, 28, 28, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+  --icy-shadow-strong:
+    0 1px 2px rgba(28, 28, 28, 0.05),
+    0 24px 52px -26px rgba(28, 28, 28, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+  --icy-shadow-hover:
+    0 2px 4px rgba(28, 28, 28, 0.05),
+    0 22px 44px -22px rgba(28, 28, 28, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  --icy-skel-base: rgba(28, 28, 28, 0.055);
+  --icy-skel-sheen: rgba(255, 255, 255, 0.85);
+  --icy-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark .sp-icy-glass {
+  --icy-base: #121412;
+  --icy-frost: #161816;
+  --icy-glow-leaf: rgb(var(--spc-brand-800, 19 90 45) / 0.34);
+  --icy-glow-mint: rgb(var(--spc-brand-600, 43 128 64) / 0.16);
+  --icy-glow-white: rgba(255, 255, 255, 0.05);
+  --icy-grain-opacity: 0.06;
+
+  --icy-glass: rgba(30, 32, 30, 0.62);
+  --icy-glass-top: rgba(44, 46, 44, 0.72);
+  --icy-glass-strong: rgba(30, 32, 30, 0.86);
+  --icy-glass-strong-top: rgba(46, 48, 46, 0.92);
+  --icy-edge: rgba(255, 255, 255, 0.09);
+  --icy-hairline: rgba(255, 255, 255, 0.06);
+  --icy-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 18px 40px -22px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --icy-shadow-strong:
+    0 1px 2px rgba(0, 0, 0, 0.22),
+    0 26px 56px -26px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --icy-shadow-hover: var(--icy-shadow-strong);
+  --icy-skel-base: rgba(255, 255, 255, 0.06);
+  --icy-skel-sheen: rgba(255, 255, 255, 0.12);
+}
+
+/* Isi kaca: gradien dari atas (kilau) ke bawah (lebih bening). */
+.sp-icy-glass {
+  --icy-fill: linear-gradient(180deg, var(--icy-glass-top) 0%, var(--icy-glass) 62%);
+  --icy-fill-strong: linear-gradient(180deg, var(--icy-glass-strong-top) 0%, var(--icy-glass-strong) 70%);
+}
+
+/* ── 2. Latar es (IcyBackdrop) ───────────────────────────────────────── */
+.sp-icy-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(52% 44% at 8% 0%, var(--icy-glow-leaf) 0%, transparent 72%),
+    radial-gradient(38% 34% at 94% 10%, var(--icy-glow-white) 0%, transparent 70%),
+    radial-gradient(46% 40% at 82% 86%, var(--icy-glow-mint) 0%, transparent 72%),
+    linear-gradient(168deg, var(--icy-base) 0%, var(--icy-frost) 58%, var(--icy-base) 100%);
+}
+/* Dua cahaya lembut yang bergeser sangat pelan, seperti pantulan di es. */
+.sp-icy-backdrop__glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(64px);
+  will-change: transform;
+}
+.sp-icy-backdrop__glow--a {
+  width: 46vmax; height: 46vmax; left: -12vmax; top: 22%;
+  background: var(--icy-glow-mint);
+  animation: icy-drift-a 38s var(--icy-ease) infinite alternate;
+}
+.sp-icy-backdrop__glow--b {
+  width: 38vmax; height: 38vmax; right: -10vmax; top: -8vmax;
+  background: var(--icy-glow-white);
+  animation: icy-drift-b 46s var(--icy-ease) infinite alternate;
+}
+/* Kristal: bidang miring tipis yang memberi kesan permukaan es bersegi. */
+.sp-icy-backdrop__facets {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background:
+    linear-gradient(118deg, transparent 0 34%, rgba(255, 255, 255, 0.55) 34.2% 34.6%, transparent 35% 100%),
+    linear-gradient(118deg, transparent 0 61%, rgba(255, 255, 255, 0.4) 61.2% 61.5%, transparent 62% 100%),
+    linear-gradient(62deg, transparent 0 72%, rgba(255, 255, 255, 0.35) 72.2% 72.5%, transparent 73% 100%);
+  mask-image: radial-gradient(80% 70% at 50% 30%, #000 0%, transparent 80%);
+  -webkit-mask-image: radial-gradient(80% 70% at 50% 30%, #000 0%, transparent 80%);
+}
+.dark .sp-icy-backdrop__facets { opacity: 0.08; }
+/* Butiran beku (noise) supaya kaca terasa nyata, bukan plastik. */
+.sp-icy-backdrop__grain {
+  position: absolute;
+  inset: 0;
+  opacity: var(--icy-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.11 0 0 0 0 0.11 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes icy-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(8vmax, -6vmax, 0) scale(1.12); } }
+@keyframes icy-drift-b { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-6vmax, 8vmax, 0) scale(1.08); } }
+
+/* ── 3. Kanvas portal jadi transparan agar latar es terlihat ─────────── */
+.sp-b2b-root.sp-icy-glass,
+:root:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass,
+.dark .sp-modern-app.sp-insurer-premium.sp-icy-glass {
+  background: var(--icy-base) !important;
+  background-image: none !important;
+}
+
+/* ── 4. Kaca dasar yang bisa dipakai di mana saja dalam cakupan ──────── */
+.sp-icy-glass .icy-glass,
+.sp-icy-glass .icy-glass-strong {
+  background: var(--icy-fill);
+  -webkit-backdrop-filter: var(--icy-blur);
+  backdrop-filter: var(--icy-blur);
+  border: 1px solid var(--icy-edge);
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+.sp-icy-glass .icy-glass-strong {
+  background: var(--icy-fill-strong);
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow-strong);
+}
+.sp-icy-glass .icy-lift {
+  transition: transform 220ms var(--icy-ease), box-shadow 220ms var(--icy-ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sp-icy-glass .icy-lift:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow-hover); }
+}
+
+/* ── 5. Portal B2B: token kaca diganti ke kaca es ─────────────────────── */
+.sp-b2b-root.sp-icy-glass {
+  --b2b-glass: var(--icy-glass);
+  --b2b-glass-strong: var(--icy-glass-strong);
+  --b2b-glass-fill: var(--icy-fill);
+  --b2b-glass-strong-fill: var(--icy-fill-strong);
+  --b2b-surface: var(--icy-glass-strong);
+  --b2b-sidebar: rgba(255, 255, 255, 0.58);
+  --b2b-topbar: rgba(255, 255, 255, 0.6);
+  --b2b-border-alpha: var(--icy-edge);
+  --b2b-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+  --b2b-shadow-strong: 0 0 0 1px var(--icy-hairline), var(--icy-shadow-strong);
+  --b2b-skel-base: var(--icy-skel-base);
+  --b2b-skel-peak: var(--icy-skel-sheen);
+}
+.dark .sp-b2b-root.sp-icy-glass {
+  --b2b-sidebar: rgba(22, 24, 22, 0.66);
+  --b2b-topbar: rgba(22, 24, 22, 0.64);
+}
+/* Sidebar & topbar: tepi kilau di sisi dalam. */
+.sp-b2b-root.sp-icy-glass aside[class*="w-60"] {
+  box-shadow: inset -1px 0 0 var(--icy-edge), 1px 0 0 var(--icy-hairline);
+}
+.sp-b2b-root.sp-icy-glass .b2b-topbar {
+  box-shadow: inset 0 -1px 0 var(--icy-edge), 0 1px 0 var(--icy-hairline);
+}
+/* Kartu putih polos di layar B2B (wizard order, dasbor) ikut jadi kaca.
+   Kolom isian tetap putih pekat supaya teks yang diketik jelas. */
+/* Seluruh selektor di dalam :where() (spesifisitas 0) supaya utilitas
+   Tailwind seperti focus-visible:ring-*, hover:border-* dan shadow-* tetap
+   menang; hanya isi latar yang dipaksa. */
+:where(.sp-b2b-root.sp-icy-glass) :where(div, section, article, li):where(.bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"][class*="border"]) {
+  background: var(--icy-fill) !important;
+  -webkit-backdrop-filter: var(--icy-blur);
+  backdrop-filter: var(--icy-blur);
+  border-color: var(--icy-edge);
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+/* Tombol dan baris pilihan: isi kaca tanpa blur sendiri (hemat GPU di ponsel). */
+:where(.sp-b2b-root.sp-icy-glass) :where(button, label, summary):where(.bg-white):where([class*="rounded-xl"], [class*="rounded-full"]):where([class*="border"]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7)) !important;
+  box-shadow: inset 0 1px 0 #fff;
+}
+/* Mode gelap: kalahkan aturan global `.dark .bg-white` (hanya latar, tanpa
+   menyentuh box-shadow agar cincin fokus tetap terlihat). */
+.dark .sp-b2b-root.sp-icy-glass :where(div, section, article, li):where(.bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"][class*="border"]) {
+  background: var(--icy-fill) !important;
+}
+.dark .sp-b2b-root.sp-icy-glass :where(button, label, summary):where(.bg-white):where([class*="rounded-xl"], [class*="rounded-full"]):where([class*="border"]) {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* ── 6. Portal asuransi: kartu ds-card jadi kaca es ──────────────────── */
+:root:not(.dark) .sp-insurer-premium.sp-icy-glass {
+  --ds-bg: transparent;
+  --ds-card: rgba(255, 255, 255, 0.72);
+  --ds-card2: rgba(255, 255, 255, 0.5);
+  --ds-border: rgba(255, 255, 255, 0.8);
+}
+.dark .sp-insurer-premium.sp-icy-glass {
+  --ds-card: rgba(32, 34, 32, 0.7);
+  --ds-card2: rgba(255, 255, 255, 0.04);
+}
+:where(.sp-insurer-premium.sp-icy-glass) :where(div, section, article, li, button):where(.bg-ds-card):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"]) {
+  background: var(--icy-fill) !important;
+  -webkit-backdrop-filter: var(--icy-blur);
+  backdrop-filter: var(--icy-blur);
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+/* Hero (kartu besar dengan --ds-admin-hero) jadi kaca kuat. */
+:root:not(.dark) .sp-insurer-premium.sp-icy-glass :where(section, div)[style*="--ds-admin-hero"] {
+  background: var(--icy-fill-strong) !important;
+  -webkit-backdrop-filter: var(--icy-blur);
+  backdrop-filter: var(--icy-blur);
+  border-color: var(--icy-edge) !important;
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow-strong) !important;
+}
+/* Header, tab bar dan rail samping: kaca es, bukan putih 90%. */
+:root:not(.dark) .sp-insurer-premium.sp-icy-glass :where(.sp-glass, .sp-glass-strong) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6)) !important;
+  border-color: var(--icy-edge) !important;
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+@media (min-width: 1024px) {
+  .sp-insurer-premium.sp-icy-glass .sp-rail {
+    background: var(--icy-fill);
+    -webkit-backdrop-filter: var(--icy-blur);
+    backdrop-filter: var(--icy-blur);
+    border-right-color: var(--icy-edge);
+    box-shadow: 1px 0 0 var(--icy-hairline), inset -1px 0 0 rgba(255, 255, 255, 0.5);
+  }
+}
+.sp-insurer-premium.sp-icy-glass .sp-rail__item[aria-current='page'] {
+  background: linear-gradient(180deg, rgb(var(--spc-brand-600, 43 128 64)), rgb(var(--spc-brand-700, 24 112 56)));
+  box-shadow: 0 10px 22px -12px rgb(var(--spc-brand-700, 24 112 56) / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.sp-insurer-premium.sp-icy-glass .sp-glass-card {
+  background: var(--icy-fill);
+  border-color: var(--icy-edge);
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+.sp-insurer-premium.sp-icy-glass .bg-ds-green-tint { background-color: rgb(var(--spc-brand-50, 242 248 238) / 0.7) !important; }
+
+/* ── 7. Ubin ikon kaca (GlassIconTile) ───────────────────────────────── */
+.icy-tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--icy-tile-r, 10px);
+  width: var(--icy-tile, 28px);
+  height: var(--icy-tile, 28px);
+  color: var(--spc-text-2, #525252);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.07), 0 4px 10px -6px rgba(28, 28, 28, 0.22), inset 0 1px 0 #fff;
+  transition: background 200ms var(--icy-ease, ease), color 200ms var(--icy-ease, ease), box-shadow 200ms var(--icy-ease, ease), transform 200ms var(--icy-ease, ease);
+}
+.dark .icy-tile {
+  color: #d4d4d4;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.icy-tile[data-active="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, rgb(var(--spc-brand-600, 43 128 64)) 0%, rgb(var(--spc-brand-700, 24 112 56)) 100%);
+  box-shadow: 0 0 0 1px rgb(var(--spc-brand-800, 19 90 45) / 0.5), 0 6px 14px -6px rgb(var(--spc-brand-700, 24 112 56) / 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.dark .icy-tile[data-active="true"] {
+  color: #10200f;
+  background: linear-gradient(180deg, #9fcf78 0%, #7db843 100%);
+}
+.icy-tile[data-tone="featured"]:not([data-active="true"]) { color: #c2410c; }
+/* Kilau kaca pada ubin aktif. */
+.icy-tile::after {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 50% 1px;
+  border-radius: inherit;
+  border-bottom-left-radius: 40% 30%;
+  border-bottom-right-radius: 40% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.icy-tile[data-active="true"]::after { opacity: 1; }
+
+/* ── 8. Stepper kaca (GlassStepper) ──────────────────────────────────── */
+.icy-stepper { --icy-dot: 32px; list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.icy-stepper__item { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.icy-stepper__btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 0 4px;
+  background: none; border: 0; color: inherit; font: inherit; cursor: default;
+  border-radius: 12px;
+}
+.icy-stepper__btn[data-clickable="true"] { cursor: pointer; }
+.icy-stepper__btn:focus-visible { outline: 2px solid rgb(var(--spc-brand-600, 43 128 64)); outline-offset: 2px; }
+.icy-stepper__dot {
+  position: relative; z-index: 1;
+  width: var(--icy-dot); height: var(--icy-dot); border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--spc-text-3, #737373);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.6));
+  box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.1), 0 4px 10px -6px rgba(28, 28, 28, 0.25), inset 0 1px 0 #fff;
+  transition: background 260ms var(--icy-ease, ease), color 260ms var(--icy-ease, ease), box-shadow 260ms var(--icy-ease, ease), transform 260ms var(--icy-ease, ease);
+}
+.dark .icy-stepper__dot { color: #a3a3a3; background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.icy-stepper__item[data-state="done"] .icy-stepper__dot {
+  color: rgb(var(--spc-brand-700, 24 112 56));
+  background: linear-gradient(180deg, rgb(var(--spc-brand-50, 242 248 238)), rgb(var(--spc-brand-100, 225 240 214)));
+  box-shadow: 0 0 0 1px rgb(var(--spc-brand-600, 43 128 64) / 0.45), inset 0 1px 0 #fff;
+}
+.dark .icy-stepper__item[data-state="done"] .icy-stepper__dot { color: #9fcf78; background: rgba(125, 184, 67, 0.14); box-shadow: 0 0 0 1px rgba(125, 184, 67, 0.45); }
+.icy-stepper__item[data-state="current"] .icy-stepper__dot {
+  color: #fff;
+  background: linear-gradient(180deg, rgb(var(--spc-brand-600, 43 128 64)), rgb(var(--spc-brand-700, 24 112 56)));
+  box-shadow: 0 0 0 4px rgb(var(--spc-brand-400, 125 184 67) / 0.22), 0 8px 18px -8px rgb(var(--spc-brand-700, 24 112 56) / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: scale(1.06);
+}
+.dark .icy-stepper__item[data-state="current"] .icy-stepper__dot { color: #10200f; background: linear-gradient(180deg, #9fcf78, #7db843); }
+.icy-stepper__item[data-state="blocked"] .icy-stepper__dot { color: var(--spc-danger, #e5484d); box-shadow: 0 0 0 1px rgb(229 72 77 / 0.45); }
+.icy-stepper__label {
+  font-size: 12px; line-height: 16px; font-weight: 600;
+  color: var(--spc-text-3, #737373);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: color 200ms ease;
+}
+.icy-stepper__item[data-state="current"] .icy-stepper__label { color: var(--spc-text, #1c1c1c); font-weight: 700; }
+.icy-stepper__item[data-state="done"] .icy-stepper__label { color: var(--spc-text-2, #525252); }
+.dark .icy-stepper__item[data-state="current"] .icy-stepper__label { color: #fafafa; }
+.dark .icy-stepper__item[data-state="done"] .icy-stepper__label { color: #d4d4d4; }
+.icy-stepper__hint { font-size: 11px; line-height: 14px; color: var(--spc-text-3, #737373); }
+/* Rel penghubung: dasar abu + isi hijau yang tumbuh. */
+.icy-stepper__rail {
+  position: absolute; z-index: 0;
+  top: calc(var(--icy-dot) / 2 - 1.5px);
+  left: calc(50% + var(--icy-dot) / 2 + 4px);
+  right: calc(-50% + var(--icy-dot) / 2 + 4px);
+  height: 3px; border-radius: 999px;
+  background: rgba(28, 28, 28, 0.08);
+  overflow: hidden;
+}
+.dark .icy-stepper__rail { background: rgba(255, 255, 255, 0.1); }
+.icy-stepper__rail-fill {
+  display: block; height: 100%; width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--icy-fill-x, 0));
+  background: linear-gradient(90deg, rgb(var(--spc-brand-600, 43 128 64)), rgb(var(--spc-brand-400, 125 184 67)));
+  transition: transform 420ms var(--icy-ease, ease);
+}
+.icy-stepper--compact .icy-stepper__label,
+.icy-stepper--compact .icy-stepper__hint { display: none; }
+@media (max-width: 639.98px) {
+  .icy-stepper { --icy-dot: 28px; }
+  .icy-stepper:not(.icy-stepper--labels-always) .icy-stepper__label,
+  .icy-stepper .icy-stepper__hint { display: none; }
+}
+
+/* ── 9. Skeleton kaca: kilau berjalan di atas bidang beku ────────────── */
+@keyframes icy-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.icy-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--icy-skel-base, rgba(28, 28, 28, 0.055));
+}
+.icy-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, var(--icy-skel-sheen, rgba(255, 255, 255, 0.85)) 50%, transparent 80%);
+  animation: icy-sheen 1.5s var(--icy-ease, ease) infinite;
+}
+/* Kilau yang sama untuk skeleton B2B lama (.b2b-skel). */
+.sp-b2b-root.sp-icy-glass .b2b-skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--icy-skel-base) !important;
+  animation: none !important;
+}
+.sp-b2b-root.sp-icy-glass .b2b-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, var(--icy-skel-sheen) 50%, transparent 80%);
+  animation: icy-sheen 1.5s var(--icy-ease) infinite;
+}
+
+/* ── 10. Transisi halaman ─────────────────────────────────────────────── */
+/* Tanpa `filter`: filter pada leluhur memutus backdrop-filter kartu kaca. */
+@keyframes icy-page-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+.icy-page-in { animation: icy-page-in 360ms var(--icy-ease, ease) both; }
+.icy-stagger > * { animation: icy-page-in 420ms var(--icy-ease, ease) both; }
+.icy-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.icy-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.icy-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.icy-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.icy-stagger > *:nth-child(n+6) { animation-delay: 200ms; }
+
+/* ── 11. Aksesibilitas & fallback ────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sp-icy-backdrop__glow { animation: none !important; }
+  .icy-skel::after,
+  .sp-b2b-root.sp-icy-glass .b2b-skel::after { animation: none !important; opacity: 0; }
+  .icy-page-in, .icy-stagger > * { animation: icy-fade 1ms linear both !important; }
+  .icy-stepper__dot, .icy-stepper__rail-fill, .icy-tile, .sp-icy-glass .icy-lift { transition: none !important; transform: none !important; }
+  .icy-stepper__rail-fill { transform: scaleX(var(--icy-fill-x, 0)) !important; }
+}
+@keyframes icy-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Tanpa backdrop-filter atau bila pengguna minta transparansi dikurangi:
+   kaca menjadi permukaan solid, latar es jadi putih polos. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sp-icy-glass { --icy-glass: rgba(255, 255, 255, 0.96); --icy-glass-top: #fff; --icy-glass-strong: #fff; --icy-glass-strong-top: #fff; }
+  .dark .sp-icy-glass { --icy-glass: #1e201e; --icy-glass-top: #242624; --icy-glass-strong: #222422; --icy-glass-strong-top: #262826; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sp-icy-glass { --icy-glass: #fff; --icy-glass-top: #fff; --icy-glass-strong: #fff; --icy-glass-strong-top: #fff; --icy-blur: none; }
+  .dark .sp-icy-glass { --icy-glass: #1e201e; --icy-glass-top: #1e201e; --icy-glass-strong: #222422; --icy-glass-strong-top: #222422; }
+  .sp-icy-backdrop { background: var(--icy-base); }
+  .sp-icy-backdrop > * { display: none; }
+}
+@media (forced-colors: active) {
+  .sp-icy-backdrop { display: none; }
+  .icy-stepper__dot { forced-color-adjust: auto; border: 1px solid CanvasText; }
+}
+
+/* ── 12. Pil menu aktif di sidebar B2B: kaca kuat, bukan tint hijau ─── */
+.icy-nav-pill {
+  background: linear-gradient(115deg, rgba(4, 120, 87, 0.13), rgba(78, 154, 58, 0.07));
+}
+.sp-icy-glass .icy-nav-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.62));
+  box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.06), 0 8px 18px -12px rgba(28, 28, 28, 0.28), inset 0 1px 0 #fff;
+}
+.dark .sp-icy-glass .icy-nav-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}

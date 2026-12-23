@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-17 (v2.42.0 admin dashboard fase 1)
+**Updated:** 2026-12-23 (v2.57.0 kaca es portal B2B & asuransi)
+
+## 23 Des 2026 — v2.57.0 kaca es (Portal B2B & Portal Asuransi)
+
+- Owner minta portal B2B, menu order B2B dan portal asuransi "full glass glossy" dengan latar es transparan blur. Aturan di `docs/DESIGN_SYSTEM.md` §17; token di `src/styles/sp-icy-glass.css`; komponen `components/shared/glass/` (IcyBackdrop, GlassIconTile, GlassStepper, GlassSkeleton*, ikon Kristal `Gi*`).
+- Cakupan hanya kelas `sp-icy-glass` di akar B2BPortal dan InsurerPortal. `StepFlowShell appearance="glass"` hanya dipakai B2BUnitOrder; agent tetap 'default'.
+- Jangan animasikan `filter` di wadah kaca: memutus `backdrop-filter` anak.
+- PR #515 (menu B2B 7 item) belum di-merge; bila dilanjutkan perlu rebase ke ikon Kristal di `B2BPortal.tsx`/`dashboard/ui.tsx`.
 
 ## 17 Des 2026 — v2.42.0 admin dashboard fase 1
 

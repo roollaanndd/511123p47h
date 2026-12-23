@@ -15,6 +15,19 @@
 - Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
 - No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
 
+## v2.57.0 - 2026-12-23
+
+### Portal B2B, menu order B2B dan Portal Asuransi: gaya kaca es
+
+- **Latar es bening** di kedua portal: putih beku dengan cahaya tipis hijau logo, bidang kristal dan butiran halus, tanpa biru (`IcyBackdrop`, `src/styles/sp-icy-glass.css`). Diam dengan reduced-motion, putih polos dengan reduced-transparency.
+- **Kaca penuh berkilau**: kartu, sidebar, topbar, rail samping, tab bar dan hero memakai kaca es (gradien putih 66–96%, blur 22px, tepi kilau + garis rambut netral). Kolom isian tetap putih pekat. Fallback solid bila peramban tidak mendukung blur.
+- **Ikon khusus "Kristal"** (21 ikon, garis 1.75 dengan faset tipis) untuk menu B2B (Dashboard, Kalender Armada, Analitik, Buat order, Kalkulator & Penawaran, Order Unit, Impor Massal, Pengajuan Lain, Riwayat, Pembayaran, Dokumen, Bengkel, Aktivitas, Bantuan, Profil) dan tab Portal Asuransi. Ikon sidebar B2B duduk di ubin kaca; menu aktif = ubin hijau hutan.
+- **Stepper kaca** di Order Unit dan Kalkulator & Penawaran B2B, Impor Massal dan Pengajuan Lain; detail order Portal Asuransi menampilkan tahap Diajukan → Keputusan → Unggah e-polis → Terbit (ditolak/dibatalkan ditandai berhenti).
+- **Skeleton kaca** berbentuk isi asli menggantikan tiga kartu abu-abu di Beranda, Polis, Klaim, Bayar, Batch B2B dan Pengajuan B2B Portal Asuransi; skeleton B2B mendapat kilau yang sama.
+- **Transisi halus**: ganti halaman dan langkah memakai geser + skala tanpa `filter` (supaya blur kaca tidak terputus), 260ms; hover kartu naik 2px. Semua menghormati reduced-motion.
+- Menu sidebar B2B: target sentuh minimal 44px. PR #515 (menu 7 item) tidak ikut di rilis ini; struktur menu tetap 11 item.
+- Tidak ada perubahan aturan bisnis, harga, data, alur, atau migrasi database. Panduan: `docs/DESIGN_SYSTEM.md` §17. Uji: `services/__tests__/icyGlassPortals.test.tsx`.
+
 ## v2.56.0 - 2026-12-18
 
 ### Agent App: halaman Dompet (Tarik dana) dirapikan

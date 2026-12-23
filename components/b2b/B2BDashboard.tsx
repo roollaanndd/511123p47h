@@ -11,9 +11,9 @@
 
 import React, { useMemo } from 'react';
 import {
-  FileCheck, FilePlus, Layers, Upload, MessageSquare, ArrowRight, Clock,
-  TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator, ChevronDown, RefreshCw,
+  FileCheck, Layers, MessageSquare, ArrowRight, Clock, TrendingUp, AlertTriangle, CreditCard, BellRing, ChevronDown, RefreshCw,
 } from 'lucide-react';
+import { GiOrderUnit, GiBulkImport, GiQuote, GiSubmission } from '../shared/glass';
 import { motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import type { SpB2BSubmission, SpB2BQuote, SpB2BBatch } from '../../services/supabaseService';
@@ -236,8 +236,8 @@ const B2BDashboard: React.FC<Props> = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {onRefresh && <button type="button" onClick={onRefresh} disabled={refreshing} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden />{t('Refresh', 'Perbarui')}</button>}
-            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900" onClick={() => onNavigate('new-unit')}><Car size={15} aria-hidden />{t('Order unit', 'Order unit')}</button>
-            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-800 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}><Upload size={15} aria-hidden />{t('Bulk upload', 'Upload massal')}</button>
+            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900" onClick={() => onNavigate('new-unit')}><GiOrderUnit size={17} />{t('Order unit', 'Order unit')}</button>
+            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-800 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}><GiBulkImport size={17} />{t('Bulk upload', 'Upload massal')}</button>
             <PolicyReportExportMenu getSpec={() => ({
               filenameBase: 'SurePath-Portofolio-Polis-B2B', title: `Laporan Polis Armada — ${companyName}`,
               subtitle: `Total ${bulkBatches.length} batch / order korporat`, sheetName: 'Portofolio Polis',
@@ -260,8 +260,8 @@ const B2BDashboard: React.FC<Props> = ({
             <details className="relative">
               <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">{t('More', 'Lainnya')} <ChevronDown size={14} aria-hidden /></summary>
               <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
-                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}><Calculator size={15} className="text-emerald-700 dark:text-emerald-400" aria-hidden />{t('Calculator & quote', 'Kalkulator & penawaran')}</button>
-                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}><FilePlus size={15} className="text-emerald-700 dark:text-emerald-400" aria-hidden />{t('Other request', 'Pengajuan lain')}</button>
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}><GiQuote size={17} className="text-emerald-700 dark:text-emerald-400" />{t('Calculator & quote', 'Kalkulator & penawaran')}</button>
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}><GiSubmission size={17} className="text-emerald-700 dark:text-emerald-400" />{t('Other request', 'Pengajuan lain')}</button>
               </div>
             </details>
           </div>

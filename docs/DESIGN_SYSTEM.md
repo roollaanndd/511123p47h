@@ -398,3 +398,46 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 4. **Breakpoint berbasis konten, bukan merek perangkat:** Geser lebar jendela — titik di mana tata letak mulai patah/sempit itulah breakpoint yang dipakai.
 
 
+
+## 17. Kaca Es (Icy Glass) — Portal B2B dan Portal Asuransi (v2.57.0)
+
+**Keputusan owner (23 Des 2026):** UI portal B2B, menu order B2B dan portal asuransi dibuat lebih modern: kaca penuh yang berkilau (glossy) di atas latar es bening yang transparan dan blur, tetap sesuai DNA SurePath, dengan ikon khusus, transisi halus, skeleton loading dan stepper. Ini pengecualian sadar dari §3 ("tidak ada atmosfer berwarna") **khusus untuk dua portal ini**; Agent, Customer, Operator dan Admin tetap memakai kanvas putih §3.
+
+**Sumber:** `src/styles/sp-icy-glass.css` (token dan kelas `.icy-*`), komponen di `components/shared/glass/`. Cakupan dipasang dengan kelas `sp-icy-glass` di akar `B2BPortal` (`.sp-b2b-root`) dan `InsurerPortal` (`.sp-insurer-premium`). Di luar cakupan itu kelas `.icy-*` tidak punya efek.
+
+### 17.1 Latar es (`IcyBackdrop`)
+- Putih beku netral (`#FFFFFF` → `#F5F7F4`) dengan cahaya tipis dari hijau logo (brand-100 62%, brand-200 34%) di dua sudut, satu kilau putih, bidang kristal miring tipis dan butiran beku 4,5%. **Tidak ada biru.**
+- Dua cahaya bergeser sangat pelan (38–46 detik). Dengan `prefers-reduced-motion` latar diam; dengan `prefers-reduced-transparency` latar menjadi putih polos.
+
+### 17.2 Kaca
+| Token | Terang | Gelap |
+|---|---|---|
+| `--icy-glass` / `-top` | putih 66% → 86% (gradien atas ke bawah) | `#1E201E` 62% → 72% |
+| `--icy-glass-strong` / `-top` | putih 84% → 96% | `#1E201E` 86% → 92% |
+| `--icy-edge` | putih 78% (tepi kilau) | putih 9% |
+| `--icy-hairline` | ink 7% (tepi netral agar terbaca di putih) | putih 6% |
+| `--icy-blur` | `blur(22px) saturate(175%)` | sama |
+
+- Kartu = isi gradien + tepi kilau + garis rambut netral + bayangan netral lembut + sorot dalam 1px di atas (glossy). Bayangan tidak pernah berwarna kecuali tombol/ubin hijau aktif.
+- Di Portal B2B token `--b2b-glass*`, sidebar, topbar dan skeleton diarahkan ke token es; `B2BGlass` membaca `--b2b-glass-fill`. Kartu `bg-white` berbentuk kartu (rounded-2xl/3xl, atau rounded-xl berborder) ikut menjadi kaca; **kolom isian tetap putih pekat**.
+- Di Portal Asuransi `--ds-card`/`--ds-card2` menjadi transparan dan kartu `bg-ds-card` berbentuk kartu menjadi kaca; hero `--ds-admin-hero`, header, tab bar dan rail samping memakai kaca es.
+- **Jangan pakai `filter` (mis. `blur()`) di animasi wadah**: `filter` dan `opacity < 1` yang menetap pada leluhur memutus `backdrop-filter` kartu kaca di dalamnya. Transisi memakai geser + skala + opacity saja.
+- Fallback: tanpa dukungan `backdrop-filter` atau dengan `prefers-reduced-transparency`, kaca menjadi permukaan solid.
+
+### 17.3 Ikon Kristal (`GlassIcons`)
+- Digambar sendiri di grid 24, garis 1.75, ujung membulat, satu bidang faset `currentColor` 14%. Satu warna, mengikuti teks. Tanda tangan props sama dengan Lucide sehingga dipakai langsung di `B2BNavItem`, `PortalTabBar` dan `PortalSideRail`.
+- Ikon menu sidebar B2B duduk di `GlassIconTile` (kapsul kaca 28px; aktif = gradien hijau hutan dengan ikon putih, sesuai §7). Ikon unggahan admin (`ManagedPortalIcon`) tetap menang di tab bar asuransi.
+- Ikon baru masuk ke `GLASS_ICONS` dan diuji di `services/__tests__/icyGlassPortals.test.tsx`.
+
+### 17.4 Stepper (`GlassStepper`)
+- `<ol>` dengan `aria-current="step"`; titik bernomor 32px (28px di ponsel), selesai = centang hijau di tint brand-50, aktif = gradien hijau dengan cincin daun, berhenti = silang merah + teks. Rel penghubung terisi lewat `scaleX` (tanpa animasi saat reduced-motion).
+- Langkah selesai bisa dipilih untuk kembali bila layar memberi `onStepSelect`; langkah depan tidak bisa dilompati.
+- Di ponsel label disembunyikan dan diganti satu baris "Langkah N dari M · nama" (kecuali `labelsAlways` untuk 3–4 langkah pendek).
+- Dipakai di: Order Unit dan Kalkulator & Penawaran B2B (`StepFlowShell appearance="glass"`), Impor Massal, Pengajuan Lain, dan detail order Portal Asuransi (Diajukan → Keputusan → Unggah e-polis → Terbit, tahap dari `services/insurerWorkflow.ts`). Agent app tetap memakai stepper bar §6.
+
+### 17.5 Skeleton (`GlassSkeleton`)
+- Bidang beku netral dengan kilau putih yang lewat (1,5 detik), bentuk mengikuti isi asli: `GlassSkeletonDashboard`, `GlassSkeletonList`, `GlassSkeletonForm`, `GlassSkeletonCard`. Satu `role="status"` per preset dengan teks "Memuat …"; bentuknya `aria-hidden`.
+- Skeleton B2B lama (`.b2b-skel`) mendapat kilau yang sama di dalam cakupan; skeleton formulir B2B memuat bentuk stepper.
+
+### 17.6 Transisi
+- Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.

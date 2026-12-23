@@ -4,7 +4,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, Clock, Eye, EyeOff, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { useT } from '../../src/i18n';
 import { listInsurerPayments, type InsurerPayment } from '../../services/insurerService';
 import {
@@ -129,10 +130,8 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
 
   if (loading) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={4} label="Memuat pembayaran…" />
       </div>
     );
   }
