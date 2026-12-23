@@ -36,13 +36,15 @@ export interface AgentWelcomeTourProps {
   agentName?: string | null;
   /** Akun belum diverifikasi operator: langkah terakhir menawarkan aksi yang tidak terkunci. */
   pendingVerification?: boolean;
+  /** v2.60.0 — data KYC lengkap: order terbuka walau masih menunggu operator. */
+  canOrder?: boolean;
   /** Dipanggil saat selesai/dilewati. `target` = tab tujuan (format handleTabChange) bila mitra memilih aksi. */
   onComplete: (target?: string) => void;
 }
 
 const SWIPE_THRESHOLD = 48;
 
-const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pendingVerification = false, onComplete }) => {
+const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pendingVerification = false, canOrder = false, onComplete }) => {
   const en = lang === 'EN';
   const t = (enStr: string, id: string) => (en ? enStr : id);
 
@@ -239,14 +241,14 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       }
       case 'start':
       default:
-        return pendingVerification
+        return pendingVerification && !canOrder
           ? {
               art: 'onb-verify',
               eyebrow: t('Account check', 'Verifikasi akun'),
               title: t('Your account is being verified', 'Akun Anda sedang diverifikasi'),
               body: t(
-                'Our team is checking your details. Meanwhile, add your first clients. Issuing policies and withdrawing funds open once you are verified.',
-                'Tim kami sedang memeriksa data Anda. Sambil menunggu, tambahkan klien pertama. Penerbitan polis dan penarikan dana terbuka setelah verifikasi.',
+                'Sign the agreement with your ID number and add your mobile number, and orders open right away. Withdrawing funds opens once you are verified.',
+                'Tanda tangani perjanjian dengan NIK dan isi nomor HP, lalu order langsung terbuka. Penarikan dana terbuka setelah verifikasi.',
               ),
               primary: { label: t('Add a client', 'Tambah klien'), icon: <ChevronRight size={18} aria-hidden />, onClick: () => finish('clients') },
               secondary: { label: t('Check status in Profile', 'Cek status di Profil'), onClick: () => finish('profile') },

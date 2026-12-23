@@ -97,7 +97,7 @@ interface Props {
   agent: any;
   clients: SpClient[];
   lang: Language;
-  /** Akun belum diverifikasi: hitung dan simpan boleh, beli belum. */
+  /** Data KYC belum lengkap (v2.60.0): hitung dan simpan boleh, beli belum. */
   pendingVerification?: boolean;
   onBack: () => void;
   /** Order dibuat dari wizard pembelian. */
@@ -394,7 +394,7 @@ const AgentQuickQuote: React.FC<Props> = ({
   // ── Lanjut beli ──
   const startPurchase = (data: QuickQuoteData, savedId: string | null) => {
     if (pendingVerification) {
-      toast.info('Pembelian terbuka setelah akun Anda diverifikasi. Hitungan tetap tersimpan.');
+      toast.info('Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP. Hitungan tetap tersimpan.');
       return;
     }
     const photo = (savedId ? stnkPhotoCache.get(savedId) : null) ?? (match.source === 'STNK' ? stnkFile : null);
@@ -1120,7 +1120,7 @@ const DetailSheet: React.FC<{
           <div className="flex flex-col gap-2 pt-1">
             <AgButton onClick={onSave} loading={saving} icon="download">Simpan hitungan</AgButton>
             <AgButton variant="glass" onClick={onBuy} disabled={pendingVerification} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
-            {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah akun Anda diverifikasi.</p>}
+            {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP.</p>}
           </div>
         </div>
       )}
@@ -1192,7 +1192,7 @@ const SavedView: React.FC<{
 
       <div className="flex flex-col gap-2">
         <AgButton onClick={onBuy} disabled={pendingVerification || unavailable} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
-        {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah akun Anda diverifikasi.</p>}
+        {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP.</p>}
         <div className="grid grid-cols-2 gap-2">
           <a href={waHref} target="_blank" rel="noopener noreferrer" className="ag-btn ag-btn--glass ag-press">
             <AgIcon name="chat" size={18} strokeWidth={2} />Kirim ke WhatsApp

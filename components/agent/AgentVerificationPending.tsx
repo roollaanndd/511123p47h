@@ -17,7 +17,9 @@
 // penuh. Yang dikunci hanya dua permukaan yang aksi intinya memang DITOLAK
 // server pada tier ini, supaya UI tidak pernah menjanjikan yang server tolak:
 //
-//   Buat   → create_policy_order (menerbitkan polis sungguhan)
+//   Buat   → create_policy_order (menerbitkan polis sungguhan). Sejak v2.60.0
+//            terbuka begitu data KYC lengkap (perjanjian, NIK, nomor HP),
+//            tanpa menunggu operator.
 //   Dompet → agent_request_withdrawal (uang keluar)
 //
 // Beranda, Polis, Profil, notifikasi dan Pathy tetap terbuka: mitra bisa
@@ -77,7 +79,12 @@ export const AgentLockedFeature: React.FC<{
   /** Nama fitur seperti yang tertulis di bar navigasi, mis. "Dompet". */
   feature: string;
   onOpenProfile?: () => void;
-}> = ({ lang, feature, onOpenProfile }) => (
+  /**
+   * v2.60.0 — `kyc_data`: layar Buat terkunci karena data KYC belum lengkap.
+   * `operator` (bawaan): menunggu persetujuan operator, seperti Dompet.
+   */
+  reason?: 'kyc_data' | 'operator';
+}> = ({ lang, feature, onOpenProfile, reason = 'operator' }) => (
   <div className="px-5 pt-6 pb-10">
     <div className="mx-auto max-w-md rounded-2xl border border-ds-border bg-ds-card p-6 text-center">
       <span aria-hidden="true"
@@ -85,12 +92,18 @@ export const AgentLockedFeature: React.FC<{
         <Lock size={26} />
       </span>
       <h2 className="text-base font-black text-ds-ink">
-        {tx(lang, `${feature} opens after verification`, `${feature} terbuka setelah verifikasi`)}
+        {reason === 'kyc_data'
+          ? tx(lang, `${feature} opens once your details are complete`, `${feature} terbuka setelah data kamu lengkap`)
+          : tx(lang, `${feature} opens after verification`, `${feature} terbuka setelah verifikasi`)}
       </h2>
       <p className="mt-2 text-xs leading-relaxed text-ds-ink2">
-        {tx(lang,
-          'An operator still has to approve your partner account. Until then, issuing orders and moving money stay closed — for your protection as much as ours.',
-          'Operator masih perlu menyetujui akun mitra kamu. Sampai itu selesai, penerbitan order dan perpindahan dana tetap tertutup — demi keamanan kamu sekaligus kami.')}
+        {reason === 'kyc_data'
+          ? tx(lang,
+            'Sign the partnership agreement with your ID number (NIK) and add your mobile number. Orders open right away after that, no need to wait for an operator.',
+            'Tanda tangani perjanjian mitra dengan NIK dan isi nomor HP. Setelah itu order langsung terbuka, tanpa menunggu operator.')
+          : tx(lang,
+            'An operator still has to approve your partner account. Until then, withdrawing commission stays closed, for your protection as much as ours.',
+            'Operator masih perlu menyetujui akun mitra kamu. Sampai itu selesai, pencairan komisi tetap tertutup, demi keamanan kamu sekaligus kami.')}
       </p>
 
       <div className="mt-5 rounded-xl bg-slate-50 dark:bg-white/5 p-4 text-left">
@@ -160,7 +173,9 @@ export const AgentOnboardingChecklistCard: React.FC<{
   checklist: OnboardingChecklist;
   /** Membuka layar tempat langkah itu dikerjakan (Profil untuk HP, KTP, foto). */
   onOpenStep?: (id: OnboardingStepId) => void;
-}> = ({ lang, checklist, onOpenStep }) => {
+  /** v2.60.0 — data KYC lengkap: order sudah terbuka, tinggal pencairan yang menunggu operator. */
+  canOrder?: boolean;
+}> = ({ lang, checklist, onOpenStep, canOrder = false }) => {
   const { steps, requiredDone, requiredTotal, next } = checklist;
   const pct = requiredTotal > 0 ? Math.round((requiredDone / requiredTotal) * 100) : 0;
   const allOwnDone = next === null || (steps.find(s => s.id === next)?.optional ?? false);
@@ -181,9 +196,13 @@ export const AgentOnboardingChecklistCard: React.FC<{
               : tx(lang, 'A few steps until your account is active', 'Beberapa langkah lagi sampai akun kamu aktif')}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
-            {tx(lang,
-              'Issuing orders and withdrawing funds open after verification. Everything else is ready to use.',
-              'Penerbitan order dan penarikan dana terbuka setelah verifikasi. Fitur lain sudah bisa dipakai.')}
+            {canOrder
+              ? tx(lang,
+                'You can already create orders. Withdrawing commission opens after the operator approves your account, and ID photos are asked before your first payout.',
+                'Kamu sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun kamu, dan foto KTP diminta sebelum pencairan pertama.')
+              : tx(lang,
+                'Orders open once your agreement, ID number and mobile number are complete. Withdrawing funds opens after verification.',
+                'Order terbuka begitu perjanjian, NIK dan nomor HP lengkap. Penarikan dana terbuka setelah verifikasi.')}
           </p>
           <div className="mt-3 flex items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ds-amber/20"
