@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  getAllOrders, updateOrderStatus, uploadPolicyDocument,
+  getOrderPage, updateOrderStatus, uploadPolicyDocument,
   addNotification, addCommission, awardCoins,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
@@ -27,7 +27,7 @@ import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import {
-  listAdminOrderDocuments, orderDocumentUrl, docTypeLabel,
+  listAdminOrderDocuments, orderDocumentUrl, orderDocumentLabel,
   buildFullOrderReportSpec, buildSummaryOrderReportSpec,
   type OrderDocument, type ExportableOrder,
 } from '../../services/orderExport';
@@ -57,7 +57,7 @@ const AI_SCORE_COLOR = (score?: number) => {
 interface DetailProps {
   order: SpPolicyOrder;
   onClose: () => void;
-  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => void;
+  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => Promise<boolean>;
   payment?: SpPayment | null;
   onPhotoVerification?: (id: string, result: SurveyPhotoVerification) => void;
 }
@@ -145,15 +145,17 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 
   const handleApprove = async () => {
     setSaving(true);
-    await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
     setSaving(false);
+    if (ok) toast.success('Order disetujui.');
   };
 
   const handleReject = async () => {
     if (!notes.trim()) { toast.error('Wajib isi catatan penolakan.'); return; }
     setSaving(true);
-    await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
     setSaving(false);
+    if (ok) toast.success('Order ditolak.');
   };
 
   const handleReview = async () => {
@@ -173,10 +175,13 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     const policyNumber = order.policy_number
       ?? `SP-${(order.product_code ?? 'MRKB').replace(/_/g, '-')}-${Date.now().toString(36).toUpperCase()}`;
 
-    await onStatusChange(order.id, 'ISSUED', {
+    const issued = await onStatusChange(order.id, 'ISSUED', {
       policy_number: policyNumber,
       policy_document_url: docUrl,
     });
+    // v2.41.0 — bila server menolak status ISSUED, berhenti di sini: tanpa
+    // baris komisi, koin, notifikasi ke mitra, atau kiriman ke penanggung.
+    if (!issued) { setUploading(false); return; }
 
     // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
     // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
@@ -449,7 +454,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                       className="flex items-center gap-2 bg-ds-card2 rounded-2xl px-3 py-2.5 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 transition-colors"
                     >
                       <FileText size={13} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-                      <span className="truncate">{docTypeLabel(d.doc_type)}</span>
+                      <span className="truncate">{orderDocumentLabel(d)}</span>
                     </SecureDocLink>
                   );
                 })}
@@ -634,6 +639,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPending = false }) => {
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreOrders, setHasMoreOrders] = useState(true);
+  const [visibleLimit, setVisibleLimit] = useState(30);
   // Mode antrean: dipakai oleh menu "Antrean Review". Semua keputusan tetap
   // terjadi di satu layar ini — tidak ada lagi view persetujuan terpisah yang
   // menyembunyikan dokumen dan riwayat order.
@@ -645,30 +653,71 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
   const listToast = useToast();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    const [data, notifs] = await Promise.all([getAllOrders(), getAdminNotifications()]);
-    setOrders(data);
-    setAdminNotifs(notifs);
-    if (data.length > 0) {
-      const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
-      const map: Record<string, SpPayment> = {};
-      pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
-      setPayments(map);
+    setVisibleLimit(30);
+    try {
+      const [data, notifs] = await Promise.all([getOrderPage(100, 0, true), getAdminNotifications()]);
+      setOrders(data);
+      setHasMoreOrders(data.length === 100);
+      setAdminNotifs(notifs);
+      if (data.length > 0) {
+        const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
+        const map: Record<string, SpPayment> = {};
+        pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
+        setPayments(map);
+      } else {
+        setPayments({});
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat daftar polis.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, [listToast]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const loadMoreOrders = async () => {
+    if (loadingMore) return;
+    if (visibleLimit < visible.length) {
+      setVisibleLimit(limit => Math.min(limit + 30, visible.length));
+      return;
+    }
+    if (!hasMoreOrders) return;
+    setLoadingMore(true);
+    try {
+      const page = await getOrderPage(100, orders.length, true);
+      setOrders(current => [...current, ...page.filter(order => !current.some(existing => existing.id === order.id))]);
+      setHasMoreOrders(page.length === 100);
+      if (page.length > 0) {
+        const pmts = await getPaymentsByOrderIds(page.map(order => order.id));
+        setPayments(current => {
+          const next = { ...current };
+          pmts.forEach(payment => { if (!next[payment.order_id]) next[payment.order_id] = payment; });
+          return next;
+        });
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat order berikutnya.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const unreadCount = adminNotifs.filter(n => !n.read).length;
 
   const handleStatusChange = async (id: string, status: SpPolicyOrder['status'], extras?: any) => {
-    await updateOrderStatus(id, status, extras);
+    const ok = await updateOrderStatus(id, status, extras);
+    if (!ok) {
+      listToast.error('Status order tidak berubah karena server menolak perubahan ini. Muat ulang lalu coba lagi.');
+      return false;
+    }
     setOrders(prev => prev.map(o =>
       o.id === id ? { ...o, status, ...extras } : o
     ));
     setSelected(prev => prev && prev.id === id ? { ...prev, status, ...extras } : prev);
+    return true;
   };
 
   const FILTERS = ['ALL', 'PENDING', 'PHOTO_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'];
@@ -698,6 +747,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       plate.includes(q)
     );
   });
+  const renderedOrders = visible.slice(0, visibleLimit);
 
   const counts: Record<string, number> = { ALL: orders.length };
   FILTERS.slice(1).forEach(f => {
@@ -828,6 +878,11 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
           />
         }
       />
+      {!loading && (
+        <p className="text-2xs text-ds-ink3">
+          {orders.length} order dimuat bertahap{hasMoreOrders ? ' · masih ada data berikutnya' : ''}; filter, ringkasan, dan ekspor berlaku untuk order yang sudah dimuat.
+        </p>
+      )}
 
       {/* Order list */}
       {loading ? (
@@ -842,7 +897,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
         />
       ) : (
         <div className="space-y-3">
-          {visible.map(order => {
+          {renderedOrders.map(order => {
             const m = statusMetaFor(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
@@ -899,6 +954,19 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
               </div>
             );
           })}
+          {(visibleLimit < visible.length || hasMoreOrders) && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <p className="text-2xs text-ds-ink3">Menampilkan {renderedOrders.length} dari {visible.length} order yang sudah dimuat.</p>
+              <button
+                type="button"
+                onClick={() => void loadMoreOrders()}
+                disabled={loadingMore}
+                className="rounded-xl border border-ds-border bg-ds-card px-4 py-2 text-xs font-bold text-ds-ink transition-colors hover:bg-ds-card2 disabled:opacity-60"
+              >
+                {loadingMore ? 'Memuat…' : visibleLimit < visible.length ? 'Tampilkan 30 order lagi' : 'Muat 100 order berikutnya'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

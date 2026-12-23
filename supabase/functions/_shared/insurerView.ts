@@ -59,6 +59,10 @@ const VEHICLE_KEYS = [
   'chassis', 'engine', 'usage', 'province',
   // Nama lama yang masih dibaca sebagai cadangan oleh layar Insurer.
   'brand', 'plate_number', 'chassis_number', 'engine_number',
+  // v2.49.0 — dokumen pengganti survei: BSTK mobil baru, copy polis lama (OONA).
+  'bstk_attached', 'prior_policy_attached', 'prior_policy_insurer',
+  // v2.55.0 — masa pertanggungan (tahun) yang dihitung server.
+  'policy_term_years',
 ] as const;
 
 const UW_KEYS = [
@@ -127,10 +131,14 @@ export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, un
   return out;
 }
 
-/** Metadata dokumen untuk asuransi: hanya slot foto. */
-export function sanitizeDocumentMetaForInsurer(meta: unknown): { slot: string | null } {
+// Jenis dokumen pelengkap yang boleh dikenali asuransi (bukan data agen).
+const INSURER_DOC_KINDS = new Set(['BSTK', 'PRIOR_POLICY']);
+
+/** Metadata dokumen untuk asuransi: slot foto, dan jenis dokumen pelengkap bila dikenal. */
+export function sanitizeDocumentMetaForInsurer(meta: unknown): { slot: string | null; kind?: string } {
   const slot = isPlainObject(meta) && typeof meta.slot === 'string' ? meta.slot.slice(0, 40) : null;
-  return { slot };
+  const kind = isPlainObject(meta) && typeof meta.kind === 'string' && INSURER_DOC_KINDS.has(meta.kind) ? meta.kind : null;
+  return kind ? { slot, kind } : { slot };
 }
 
 export type OrderSource = 'MITRA' | 'LANGSUNG';

@@ -173,36 +173,38 @@
   animation: ag-pop 0.36s var(--spc-ease-spring) both;
 }
 
-.ag-menu {
-  display: flex; gap: 6px;
-  padding: 2px 16px 10px;
+/* v2.47.0 "Rapi penuh": rel pil sepuluh tujuan diganti pilihan bagian.
+ * Satu jalur kaca, item selebar isinya, pil hijau meluncur ke bagian aktif. */
+.ag-seg { padding: 0 16px 8px; }
+.ag-seg__track {
+  display: flex; gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--spc-glass);
+  border: 1px solid var(--spc-glass-edge);
   overflow-x: auto;
   scrollbar-width: none;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
 }
-.ag-menu::-webkit-scrollbar { display: none; }
-.ag-menu__item {
+.ag-seg__track::-webkit-scrollbar { display: none; }
+.ag-seg__item {
   position: relative;
   isolation: isolate;
-  flex: none;
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 32px; padding: 0 12px;
+  flex: 1 1 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 30px; padding: 0 10px;
   border-radius: 999px;
   font-size: 0.8125rem; font-weight: 600;
   color: var(--spc-text-2);
-  background: var(--spc-glass);
-  border: 1px solid var(--spc-glass-edge);
-  scroll-snap-align: start;
   white-space: nowrap;
-  transition: color var(--spc-dur) var(--spc-ease), background var(--spc-dur) var(--spc-ease);
+  transition: color var(--spc-dur) var(--spc-ease);
 }
-.ag-menu__item[aria-current="page"] { color: var(--spc-on-primary); background: transparent; border-color: transparent; }
-.ag-menu__pill {
+.ag-seg__item[aria-current="page"] { color: var(--spc-on-primary); }
+.ag-seg__item:focus-visible { outline: 2px solid var(--spc-accent); outline-offset: 1px; }
+.ag-seg__pill {
   position: absolute; inset: 0; z-index: -1;
   border-radius: 999px;
   background: var(--spc-primary);
+  box-shadow: 0 6px 14px -10px rgba(14, 59, 34, 0.55);
 }
 
 /* ── 6. Dock: pill kaca kuat, aktif = kapsul ink ─────────────────────────── */
@@ -305,7 +307,7 @@
 .ag-tile--sky, .ag-tile--amber, .ag-tile--teal, .ag-tile--rose,
 .ag-tile--blue, .ag-tile--gold, .ag-tile--mint {
   display: grid; place-items: center;
-  border-radius: 14px;
+  border-radius: 40%; /* v2.50.0: squircle bulat sesuai DNA, bukan kotak */
   color: var(--spc-text);
   background: var(--spc-surface-2);
   border: 1px solid transparent;
@@ -759,10 +761,6 @@
 .ag-dock-search__clear { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--ag-ink3); }
 .ag-dock-search__clear:hover { background: rgba(28, 28, 28, 0.06); }
 
-/* #1 Rel menu atas melipat saat scroll turun, kembali saat scroll naik. */
-.ag-menu { max-height: 64px; transition: max-height 0.32s var(--ag-ease), opacity 0.2s ease, padding 0.32s var(--ag-ease); }
-.ag-topbar[data-condensed="true"] .ag-menu { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; pointer-events: none; }
-
 /* #7 Laci akun push-over. */
 .ag-account-drawer {
   color: var(--ag-ink);
@@ -792,7 +790,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ag-dock-wrap, .ag-dock-wrap .ag-dock, .ag-dock__item, .ag-dock__label, .ag-dock__create,
-  .ag-menu, .ag-dock-search, .ag-dock-sheet__item { transition: none !important; }
+  .ag-seg__item, .ag-dock-search, .ag-dock-sheet__item { transition: none !important; }
 }
 
 /* Lembar menu terbuka harus di atas FAB Pathy & popup notifikasi (z-60). */

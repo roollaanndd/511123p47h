@@ -13,10 +13,13 @@ import { supabase } from './db';
 export type EmailCodeType = 'signup' | 'magiclink' | 'recovery';
 
 /**
- * Panjang kode yang ditampilkan dan dikirim otomatis begitu lengkap (v2.25.0).
- * Harus sama dengan setelan Supabase Auth "Email OTP Length" (bawaan 6).
+ * Jumlah kotak kode, dan panjang yang dikirim otomatis begitu lengkap.
+ * Sama dengan setelan Supabase Auth "Email OTP Length" produksi: 8 (v2.52.1;
+ * sebelumnya 6 sehingga kode 8 angka di email tidak bisa diketik). Kode lain
+ * 6–10 angka tetap bisa dikirim lewat tombol, jadi perubahan setelan tidak
+ * mengunci pengguna.
  */
-export const EMAIL_CODE_LENGTH = 6;
+export const EMAIL_CODE_LENGTH = 8;
 
 /**
  * Batas kode salah per email yang dikirim. Setelah ini layar meminta email baru,

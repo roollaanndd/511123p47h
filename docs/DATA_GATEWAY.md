@@ -36,7 +36,7 @@ Origin yang diizinkan:
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
 | `get_leaderboard` | Top 10 agent bulan ini. v2.28.1: hanya AGENT dan admin (403 untuk peran lain) |
 | `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
-| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
+| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. v2.53.0: `start_date` selalu terisi (pilihan klien, tanggal dari timestamp, atau hari ini WIB) dan `end_date` dihitung server dari `policy_term_years` (1 bawaan; 2–3 hanya mobil baru + OONA, lainnya 400 `POLICY_TERM_NOT_ALLOWED`); TRAVEL memakai tanggal pulang (maks. 1 tahun), MPAR periode 6/12 bulan. Lihat `_shared/policyTerm.ts`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
@@ -141,6 +141,16 @@ non-master menghapus MASTER_ADMIN; menghapus `sp_users` + akun auth),
 `admin_financial_detail`, `admin_analytics_data`, `admin_list_commissions`,
 `admin_update_commission`, `admin_list_notifications`, `admin_mark_notification_read`,
 `admin_create_notification`, `admin_security_stats`, `admin_traffic_stats`.
+
+### Status akun dan tarif komisi (v2.42.0 — `actions/admin.ts`)
+| Action | Role | Keterangan |
+|---|---|---|
+| `admin_set_user_suspended` | Admin inti (isCoreAdmin) | `{ user_id, suspended: boolean }`. Menyimpan `sp_users.is_suspended` dan memasang atau mencabut ban di Supabase Auth. Mengikuti `checkUserUpdateAuthority`. Rate limit 30/jam. Gateway menolak aksi non-publik dari akun yang `is_suspended = true` dengan kode `ACCOUNT_SUSPENDED` (403). |
+| `admin_set_commission_rate` | MASTER_ADMIN, ADMIN, FINANCE_MANAGER | `{ agent_id, rate }`, rate 0–0,5, dibulatkan 4 desimal. Target harus `role = 'AGENT'`. Nilai lama dan baru dicatat di log aktivitas. |
+
+`admin_update_commission` (status PAID) tidak mengkredit dompet bila buku dompet
+sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
+`already_credited: true`. Webhook Xendit memakai pemeriksaan yang sama.
 
 ### Direktori bengkel rekanan (v2.9.19 — `actions/workshopPartners.ts`)
 

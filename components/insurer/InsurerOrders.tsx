@@ -1,11 +1,13 @@
 // InsurerOrders.tsx — Polis tab. List + filter + detail sheet with
 // 3 decision buttons (Setujui/Minta Info/Tolak) + policy PDF upload.
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell, Printer } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell, Printer, Clock } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
+import { useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
+import { GlassSkeletonList, GlassStepper } from '../shared/glass';
+import { insurerStage } from '../../services/insurerWorkflow';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, submitInsurerDecisionAuthed, uploadInsurerPolicy, listInsurerOrderDocuments, type InsurerOrder, type InsurerOrderDocument } from '../../services/insurerService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
@@ -14,6 +16,11 @@ import { getStatusMeta } from '../../lib/statusMeta';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import InsurerHero from './InsurerHero';
+import AgentCodeChip from './AgentCodeChip';
+import {
+  ORDER_DECISION_TEMPLATES, appendTemplate, filterInsurerOrders, pageOf, waitingLabel,
+  type OrderSort, type OrderSourceFilter,
+} from '../../services/insurerOrderQueue';
 import InsurerAIPanel from '../shared/InsurerAIPanel';
 import InsurerBulkBatches from './InsurerBulkBatches';
 import InsurerB2BRequests from './InsurerB2BRequests';
@@ -24,6 +31,7 @@ import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
 import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
 import { readSurveyPhotoVerification, type SurveyScore } from '../../services/surveyPhotoVerification';
 import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/logic';
+import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
 
@@ -33,6 +41,35 @@ interface Props {
   refreshTick: number;
   initialFilter?: string;
 }
+
+
+/** Tahap order di mata penanggung: Diajukan → Keputusan → Unggah e-polis → Terbit. */
+const OrderStageStepper: React.FC<{ order: InsurerOrder }> = ({ order }) => {
+  const stage = insurerStage(order);
+  const steps = [
+    { label: 'Diajukan' },
+    { label: 'Keputusan', hint: stage === 'INFO' ? 'Menunggu info nasabah' : undefined },
+    { label: 'Unggah e-polis' },
+    { label: 'Terbit' },
+  ];
+  const current = stage === 'DECISION' || stage === 'INFO' ? 1 : stage === 'EPOLICY' ? 2 : stage === 'ISSUED' ? steps.length : 1;
+  return (
+    <div className="py-1">
+      <GlassStepper
+        steps={steps}
+        current={current}
+        blockedIndex={stage === 'CLOSED' ? 1 : undefined}
+        labelsAlways
+        ariaLabel="Tahap order"
+      />
+      {stage === 'CLOSED' && (
+        <p className="mt-2 text-center text-xs font-semibold text-rose-700 dark:text-rose-300">
+          {order.status === 'CANCELLED' ? 'Order dibatalkan.' : 'Order ditolak.'}
+        </p>
+      )}
+    </div>
+  );
+};
 
 const STATUS_TABS = [
   { id: 'SUBMITTED',     label: 'Baru' },
@@ -86,6 +123,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   });
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  // v2.43.0: saringan sumber, urutan dan halaman antrean.
+  const [source, setSource] = useState<OrderSourceFilter>('ALL');
+  const [sort, setSort] = useState<OrderSort>('newest');
+  const [pages, setPages] = useState(1);
   // Batch B2B lives inside this tab rather than a 6th bottom-nav entry —
   // PortalTabBar is already full at 5 (same reasoning as B2BPortal.tsx's
   // bulkMode toggle this session).
@@ -170,15 +211,12 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     return () => { cancelled = true; };
   }, [authToken, selectedOrder?.order_number, selectedOrder?.policy_document_url, docsReloadTick]);
 
-  const filtered = allOrders.filter(o => {
-    const matchStatus = activeStatus === 'ALL' || o.status === activeStatus;
-    if (!matchStatus) return false;
-    if (!query) return true;
-    const q = query.toLowerCase();
-    return (o.order_number ?? '').toLowerCase().includes(q)
-      || (o.client_name ?? '').toLowerCase().includes(q)
-      || (o.product_name ?? '').toLowerCase().includes(q);
-  });
+  const filtered: InsurerOrder[] = useMemo(
+    () => filterInsurerOrders(allOrders, { status: activeStatus, query, source, sort }),
+    [allOrders, activeStatus, query, source, sort],
+  );
+  useEffect(() => { setPages(1); }, [activeStatus, query, source, sort, viewMode]);
+  const paged = pageOf(filtered, pages);
 
   const handleDownloadHighRes = async (url: string, filename: string) => {
     try {
@@ -296,10 +334,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
   if (loading) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={5} label="Memuat daftar polis…" />
       </div>
     );
   }
@@ -387,7 +423,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Cari order / nasabah / produk…"
+          placeholder="Cari order, polis, nasabah, produk, kode agen…"
           aria-label="Cari pengajuan polis"
           className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
         />
@@ -416,15 +452,45 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         className="w-full"
       />
 
+      <div className="flex items-center gap-2">
+        <div role="group" aria-label="Saring sumber pengajuan" className="flex gap-1 rounded-xl bg-ds-card2 p-1">
+          {([['ALL', 'Semua'], ['MITRA', 'Mitra'], ['LANGSUNG', 'Langsung']] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={source === id}
+              onClick={() => setSource(id)}
+              className={`rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${source === id ? 'bg-ds-card text-ds-ink shadow-ds-sm' : 'text-ds-ink3 hover:text-ds-ink2'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="ml-auto flex items-center gap-1.5 text-2xs font-bold text-ds-ink3">
+          Urutkan
+          <select
+            value={sort}
+            onChange={e => setSort(e.target.value as OrderSort)}
+            aria-label="Urutkan pengajuan"
+            className="rounded-lg border border-ds-border bg-ds-card px-2 py-1 text-2xs font-bold text-ds-ink outline-none focus:border-ds-admin-forest"
+          >
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama dulu</option>
+            <option value="premium">Premi terbesar</option>
+          </select>
+        </label>
+      </div>
+
       {filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada order"
-          desc="Tidak ada pengajuan untuk status ini."
+          desc={query || source !== 'ALL' ? 'Tidak ada pengajuan yang cocok dengan saringan ini.' : 'Tidak ada pengajuan untuk status ini.'}
         />
       ) : (
         <div className="space-y-3">
-          {filtered.map(o => {
+          {paged.items.map(o => {
             const meta = getStatusMeta(o.status);
+            const waiting = waitingLabel(o);
             return (
               <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
@@ -433,11 +499,22 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
                     <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    {o.start_date && o.end_date && (
+                      <PolicyPeriodSummary variant="compact" className="mt-2" start={o.start_date} end={o.end_date} />
+                    )}
                   </div>
-                  <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
+                      {meta.label}
+                    </span>
+                    <AgentCodeChip order={o} />
+                  </div>
                 </div>
+                {waiting && (
+                  <p className={`mt-2 inline-flex items-center gap-1 text-2xs font-bold ${waiting.late ? 'text-amber-700 dark:text-amber-300' : 'text-ds-ink3'}`}>
+                    <Clock size={11} /> {waiting.text}{waiting.late ? ' · lewat 24 jam' : ''}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-ds-border">
                   <button
@@ -469,6 +546,15 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
               </div>
             );
           })}
+          {paged.hasMore && (
+            <button
+              type="button"
+              onClick={() => setPages(n => n + 1)}
+              className="w-full rounded-2xl border border-ds-border bg-ds-card py-2.5 text-xs font-bold text-ds-ink2 hover:border-ds-admin-forest transition-colors"
+            >
+              Tampilkan {Math.min(paged.remaining, 20)} lagi · sisa {paged.remaining}
+            </button>
+          )}
         </div>
       )}
 
@@ -551,6 +637,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           </span>
                         </div>
 
+                        {/* Alur kerja penanggung sebagai stepper kaca (v2.57.0): tahap yang sama dengan papan beranda */}
+                        <OrderStageStepper order={selectedOrder} />
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                           <div className="space-y-1">
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Tertanggung</p>
@@ -595,11 +684,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           </div>
                           <div>
                             <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Periode Polis</p>
-                            <p className={`font-semibold tabular-nums ${SHEET_TEXT}`}>
-                              {selectedOrder.start_date
-                                ? `${formatIdDate(selectedOrder.start_date)} – ${selectedOrder.end_date ? formatIdDate(selectedOrder.end_date) : '1 thn'}`
-                                : '12 Bulan'}
-                            </p>
+                            <PolicyPeriodSummary variant="compact" start={selectedOrder.start_date} end={selectedOrder.end_date} />
                           </div>
                         </div>
 
@@ -681,6 +766,20 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <label className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED} block mb-2`}>
                       Catatan {(decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') ? '(wajib — min 5 karakter)' : '(opsional)'}
                     </label>
+                    {(decisionMode === 'REQUEST_INFO' || decisionMode === 'DECLINED') && (
+                      <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Templat catatan">
+                        {ORDER_DECISION_TEMPLATES[decisionMode].map(t => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setNotes(n => appendTemplate(n, t))}
+                            className={`rounded-full border ${SHEET_BORDER} px-2.5 py-1 text-2xs font-semibold text-left ${SHEET_TEXT_MUTED} hover:border-emerald-500`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <textarea
                       ref={notesShake.ref}
                       value={notes}
@@ -958,6 +1057,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             ? `Foto Survey — ${d.meta?.slot ?? ''}`
                             : d.doc_type === 'VEHICLE_PHOTO'
                             ? 'Foto Kendaraan'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'PRIOR_POLICY'
+                            ? 'Copy Polis Sebelumnya'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'BSTK'
+                            ? 'BSTK (Serah Terima Kendaraan Baru)'
                             : d.doc_type;
                           const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT' || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
                           const safeSignedUrl = safeExternalUrl(d.signed_url);
@@ -1022,7 +1125,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   <Section icon={<ModuleIcon id="security" size={24} />} title="Coverage & Premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     <DetailRow label="Coverage Type" value={coverageLabel(selectedOrder.coverage_type)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                     <DetailRow label="Sum Insured" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                    <DetailRow label="Periode" value={`${formatIdDate(selectedOrder.start_date)} s/d ${formatIdDate(selectedOrder.end_date)}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    {/* v2.55.0 — periode polis lengkap: status berjalan, lama, dan jadwal TSI multi-tahun. */}
+                    <PolicyPeriodSummary
+                      className="my-2"
+                      start={selectedOrder.start_date}
+                      end={selectedOrder.end_date}
+                      sumInsured={selectedOrder.sum_insured}
+                      formatMoney={fmtIdr}
+                    />
                     <div className={`flex justify-between gap-3 py-2 mt-1 pt-3 border-t-2 ${SHEET_BORDER}`}>
                       <span className={`text-xs font-black uppercase tracking-widest ${SHEET_TEXT}`}>Total Premi</span>
                       <span className="text-sm font-black text-ds-green dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</span>

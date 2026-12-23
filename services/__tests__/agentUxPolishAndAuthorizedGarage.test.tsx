@@ -45,9 +45,10 @@ describe('Agent App UX Polish, Mascot Dock, Wallet & Authorized Garage', () => {
 
   it('prevents white-text-on-white visibility bugs in agent menu & car purchase toggles', () => {
     const glassCss = read('src/styles/agent-glass.css');
+    // v2.47.0: rel menu atas diganti pilihan bagian; aturan yang sama berlaku.
     const menuRule = glassCss.slice(
-      glassCss.indexOf('.ag-menu__item {'),
-      glassCss.indexOf('.ag-menu__item[aria-current="page"]'),
+      glassCss.indexOf('.ag-seg__item {'),
+      glassCss.indexOf('.ag-seg__item[aria-current="page"]'),
     );
     expect(menuRule).toContain('isolation: isolate');
 

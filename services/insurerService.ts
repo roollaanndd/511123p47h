@@ -321,6 +321,16 @@ export interface InsurerBulkBatch {
   master_policy_number: string | null;
   master_policy_signed_url: string | null;
   created_at: string;
+  /** v2.55.0 — ringkasan periode unit di batch (dihitung server). */
+  period_summary?: {
+    start_min: string | null;
+    end_max: string | null;
+    /** jumlah unit per jangka waktu (bulan), mis. { "12": 8, "36": 2 } */
+    terms: Record<string, number>;
+    multi_year_units: number;
+    /** penyusutan TSI per tahun tertinggi di unit multi-tahun (0 = tanpa penyusutan) */
+    multi_year_depreciation?: number;
+  } | null;
 }
 
 export async function listInsurerBulkBatches(token: string): Promise<InsurerBulkBatch[]> {
@@ -444,8 +454,8 @@ export async function shrinkLogoImage(file: File): Promise<File> {
 }
 
 /**
- * Upload insurer logo via signed URL into public `insurer-logos` bucket,
- * then persist the resulting public URL onto sp_insurers.logo_url.
+ * Upload to a private staging bucket, then let the gateway normalize and
+ * publish a fresh image under `insurer-logos`.
  */
 export async function uploadInsurerProfileLogo(
   token: string,
@@ -469,14 +479,12 @@ export async function uploadInsurerProfileLogo(
   if (signErr || !signed) throw new Error(signErr ?? 'Gagal menyiapkan unggahan logo.');
 
   const { error: upErr } = await supabase.storage
-    .from('insurer-logos')
+    .from('insurer-logo-staging')
     .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type, upsert: true });
   if (upErr) throw new Error(`Upload logo gagal: ${upErr.message}`);
 
-  const { data: urlData } = supabase.storage.from('insurer-logos').getPublicUrl(signed.path);
-  const publicUrl = `${urlData.publicUrl}?v=${Date.now()}`;
-
-  await updateInsurerProfile(token, { logo_url: publicUrl });
-  return publicUrl;
+  const updated = await updateInsurerProfile(token, { logo_url: `staging:${signed.path}` });
+  if (!updated.logo_url) throw new Error('Logo tidak berhasil diterbitkan.');
+  return updated.logo_url;
 }
 

@@ -9,7 +9,8 @@ import { isWeakPin } from '../../services/agentSecurity';
 import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
 import PinKeypad from '../shared/PinKeypad';
 import { Mascot } from '../ui/Mascot';
-import { useHaptic } from '../ui/useHaptic';
+import { useHaptic, useTapHaptics } from '../ui/useHaptic';
+import { eyebrowFor, initialsOf, stepOf, type PinPhase } from './pinGateCopy';
 
 interface Props {
   /** 'setup' = PIN belum ada; 'unlock' = PIN sudah dibuat / layar idle. */
@@ -28,7 +29,7 @@ interface Props {
  *   unlock : pin → verifikasi
  *   lupa   : forgot → code → newPin → confirmNew → simpan
  */
-type Phase = 'enter' | 'confirm' | 'pin' | 'forgot' | 'code' | 'newPin' | 'confirmNew';
+type Phase = PinPhase;
 
 const WEAK_PIN_MSG = 'PIN ini terlalu mudah ditebak (angka sama, berurutan atau berulang). Pilih kombinasi lain.';
 
@@ -51,6 +52,11 @@ const COPY: Record<Phase, { title: string; subtitle: string; label: string; mask
 };
 
 /**
+ * Tata letak v2.41.0: lembar penuh tanpa kartu bertumpuk. Baris atas berisi
+ * status kunci dan Keluar; kepala menyapa Mitra dengan inisialnya; kolom digit
+ * di tengah; papan angka di zona jempol bawah. Saat terkunci, papan angka
+ * diganti panel hitung mundur dan tombol reset lewat email.
+ *
  * Full-screen blocking gate untuk portal agen. PIN mentah hanya hidup di memori
  * komponen dan dikirim langsung ke data-gateway — tidak ditulis ke storage/audit.
  * Batas percobaan dijaga server (5 salah → kunci 15 menit); layar ini menampilkan
@@ -70,6 +76,8 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
   const [now, setNow] = useState(() => Date.now());
   const digitsRef = useRef<CodeDigitsHandle>(null);
   const haptic = useHaptic();
+  // Tombol di lembar PIN (Lupa PIN, Keluar, Kirim kode) ikut bergetar ringan.
+  useTapHaptics();
   const busy = useRef(false);
   // PIN pertama dan kode reset dari fase sebelumnya — hanya di memori.
   const firstPin = useRef('');
@@ -237,107 +245,122 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
 
   const copy = COPY[phase];
   const inputDisabled = loading || isLocked || success;
-  const stepDots: Phase[] = effectiveMode === 'setup'
-    ? ['enter', 'confirm']
-    : phase === 'code' || phase === 'newPin' || phase === 'confirmNew'
-      ? ['code', 'newPin', 'confirmNew']
-      : [];
+  const step = stepOf(effectiveMode, phase);
   const savedPin = effectiveMode === 'setup' || phase === 'confirmNew';
+  const eyebrow = eyebrowFor(effectiveMode, phase, name, email);
+  const showGreetingAvatar = effectiveMode === 'unlock' && (phase === 'pin' || phase === 'forgot');
+  const lockedOnPin = isLocked && phase === 'pin';
 
   return (
     <motion.div
       animate={success && !reduce ? { y: -24, opacity: 0, scale: 1.02 } : { y: 0, opacity: 1, scale: 1 }}
       transition={success ? { duration: 0.34, delay: 0.38, ease: [0.22, 1, 0.36, 1] } : { duration: 0.2 }}
-      className="fixed inset-0 z-[5000] flex items-center justify-center px-5 py-6 bg-[var(--spc-canvas)] transition-colors overflow-y-auto"
-      style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))', paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+      className="fixed inset-0 z-[5000] flex flex-col bg-[var(--spc-canvas)] transition-colors overflow-y-auto overscroll-contain"
+      style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="agent-pin-title"
     >
-      {/* Ambient vibrance orbs behind frosted glass veil (SurePath emerald + leaf + warm amber, zero blue) */}
+      {/* Latar: dua cahaya lembut di balik kaca buram (jade + amber, tanpa biru).
+          Bergerak pelan; diam bila pengguna memilih kurangi gerak. */}
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
         <motion.span
-          animate={reduce ? undefined : { x: [0, 26, -14, 0], y: [0, -18, 22, 0], scale: [1, 1.08, 0.96, 1] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-24 -left-20 h-80 w-80 rounded-full bg-brand-500/25 dark:bg-brand-500/20 blur-3xl"
-        />
-        <motion.span
-          animate={reduce ? undefined : { x: [0, -24, 18, 0], y: [0, 20, -16, 0], scale: [1, 0.94, 1.1, 1] }}
+          animate={reduce ? undefined : { x: [0, 22, -12, 0], y: [0, -16, 18, 0] }}
           transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-24 -right-20 h-96 w-96 rounded-full bg-emerald-400/25 dark:bg-emerald-500/15 blur-3xl"
+          className="absolute -top-28 -left-24 h-80 w-80 rounded-full bg-brand-500/25 dark:bg-brand-500/20 blur-3xl"
         />
         <motion.span
-          animate={reduce ? undefined : { x: [0, 16, -20, 0], y: [0, 14, -14, 0] }}
+          animate={reduce ? undefined : { x: [0, -18, 14, 0], y: [0, 16, -12, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-1/3 right-1/4 h-56 w-56 rounded-full bg-amber-400/20 dark:bg-amber-500/10 blur-3xl"
+          className="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-amber-400/20 dark:bg-emerald-500/15 blur-3xl"
         />
-        <div className="absolute inset-0 backdrop-blur-3xl bg-white/45 dark:bg-neutral-950/65" />
+        <div className="absolute inset-0 backdrop-blur-3xl bg-white/50 dark:bg-neutral-950/70" />
+      </div>
+
+      {/* Baris atas: status kunci di kiri, keluar di kanan — tidak lagi di dalam kartu. */}
+      <div className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between px-4">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 dark:border-white/15 bg-white/60 dark:bg-white/10 backdrop-blur-xl px-3 py-1 text-2xs font-semibold text-ds-ink3">
+          {success
+            ? <Unlock size={12} className="text-emerald-600 dark:text-emerald-400" />
+            : <Lock size={12} className="text-brand-700 dark:text-brand-400" />}
+          <span>{success ? 'Akses terbuka' : 'Portal Mitra terkunci'}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="ag-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-bold text-ds-ink3 hover:text-rose-600"
+        >
+          <LogOut size={14} /> Keluar
+        </button>
       </div>
 
       <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-        transition={reduce ? { duration: 0 } : { duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-sm"
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduce ? { duration: 0 } : { duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-5"
       >
-        {/* Visible security status pill */}
-        <div className="flex justify-center mb-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 dark:border-white/15 bg-white/60 dark:bg-white/10 backdrop-blur-xl px-3 py-1 text-2xs font-semibold text-ds-ink3 shadow-xs">
-            {success ? (
-              <Unlock size={11} className="text-emerald-600 dark:text-emerald-400" />
-            ) : (
-              <Lock size={11} className="text-brand-700 dark:text-brand-400" />
-            )}
-            <span>{success ? 'Akses terbuka' : 'Terenkripsi · Kunci Sesi'}</span>
-          </span>
-        </div>
-
-        <div className="text-center mb-4">
+        {/* Kepala: avatar/ikon, sapaan, judul, langkah */}
+        <div className="flex flex-col items-center pt-6 [@media(max-height:680px)]:pt-2 text-center">
           <motion.div
-            animate={success && !reduce ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+            animate={success && !reduce ? { scale: [1, 1.1, 1] } : { scale: 1 }}
             transition={{ duration: 0.4 }}
-            className={`w-16 h-16 mx-auto rounded-[22px] flex items-center justify-center mb-3.5 shadow-[0_14px_34px_-12px_rgba(18,22,28,0.28)] ring-1 transition-colors duration-300 ${
+            className={`relative mb-3 flex h-16 w-16 [@media(max-height:680px)]:h-14 [@media(max-height:680px)]:w-14 items-center justify-center rounded-full ring-4 transition-colors duration-300 ${
               success
-                ? 'bg-emerald-500 text-white ring-emerald-400/40'
-                : 'bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-white/40 dark:from-brand-400 dark:to-brand-600'
+                ? 'bg-[#E4F1DA] text-[#0E3B22] ring-[#8DC63F]/50 dark:bg-[#8DC63F]/20 dark:text-[#CFEAA8] dark:ring-[#8DC63F]/30'
+                : showGreetingAvatar
+                  ? 'bg-gradient-to-br from-[#B5DE7A] to-[#8DC63F] text-[#0E3B22] ring-white/70 dark:ring-white/10'
+                  : 'bg-white/70 text-brand-700 ring-white/70 backdrop-blur-xl dark:bg-white/10 dark:text-brand-300 dark:ring-white/10'
             }`}
           >
             <AnimatePresence mode="wait" initial={false}>
               {success ? (
                 <motion.span key="ok" initial={false} className="flex items-center justify-center">
-                  <Mascot pose="celebrate" size={58} eager />
+                  <Mascot pose="celebrate" size={56} eager />
                 </motion.span>
               ) : (
                 <motion.span
-                  key="icon"
-                  className="flex"
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, rotate: -20 }}
-                  transition={{ duration: 0.15 }}
+                  key={showGreetingAvatar ? 'avatar' : phase}
+                  className="flex items-center justify-center"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.16 }}
                 >
-                  {effectiveMode === 'setup' ? <KeyRound size={28} /> : <ShieldCheck size={28} />}
+                  {showGreetingAvatar
+                    ? <span className="text-lg font-bold tracking-wide">{initialsOf(name, email)}</span>
+                    : phase === 'code' || phase === 'forgot'
+                      ? <MailCheck size={26} />
+                      : <KeyRound size={26} />}
                 </motion.span>
               )}
             </AnimatePresence>
           </motion.div>
-          <AnimatePresence mode="wait">
+
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={success ? 'success' : phase}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
               transition={reduce ? { duration: 0 } : { duration: 0.18 }}
+              className="min-h-[4.5rem]"
             >
-              <h1 className="text-xl font-bold tracking-tight text-ds-ink">
+              <p className="text-2xs font-bold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">
+                {success ? 'Selamat datang kembali' : eyebrow}
+              </p>
+              <h1 id="agent-pin-title" className="mt-1 text-xl font-bold tracking-tight text-ds-ink">
                 {success ? (savedPin ? 'PIN tersimpan' : 'PIN benar') : copy.title}
               </h1>
-              <p className="text-xs text-ds-ink3 mt-1 leading-relaxed">
-                {success ? 'Membuka portal agen…' : copy.subtitle}
+              <p className="mt-1 text-xs leading-relaxed text-ds-ink3">
+                {success ? 'Membuka portal Mitra…' : copy.subtitle}
               </p>
             </motion.div>
           </AnimatePresence>
-          {(name || email) && (
-            <p className="text-2xs font-bold text-brand-700 dark:text-brand-300 mt-2.5 truncate">{name || email}</p>
-          )}
-          {stepDots.length > 0 && (
-            <div className="flex justify-center gap-1.5 mt-3" aria-hidden>
-              {stepDots.map(p => (
+
+          {step && !success && (
+            <div className="mt-2 flex justify-center gap-1.5" aria-hidden>
+              {step.phases.map(p => (
                 <span
                   key={p}
                   className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -349,133 +372,130 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           )}
         </div>
 
-        <div className="rounded-[28px] border border-white/75 dark:border-white/15 bg-white/55 dark:bg-neutral-900/55 backdrop-blur-2xl shadow-[0_24px_60px_-24px_rgba(18,22,28,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] p-5 sm:p-6 space-y-4">
-          {notice && !error && (
-            <div className="flex items-start gap-2 rounded-2xl bg-brand-50/90 text-brand-800 dark:bg-white/10 dark:text-brand-200 px-3 py-2.5">
-              <MailCheck size={15} className="mt-0.5 shrink-0" />
-              <p className="text-2xs leading-relaxed">{notice}</p>
-            </div>
-          )}
-
-          <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={phase}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 28 }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, x: -28 }}
-            transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-4"
-          >
-          {phase === 'forgot' ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl bg-white/70 dark:bg-white/10 border border-white/70 dark:border-white/15 px-4 py-3">
-                <p className="text-2xs font-bold text-ds-ink3">Email akun</p>
-                <p className="text-sm font-bold text-ds-ink mt-1 break-all">{email || 'Akun ini'}</p>
-              </div>
-              {error && <ErrorLine id="pin-error" message={error} />}
-              <button
-                type="button"
-                onClick={() => void sendResetCode()}
-                disabled={loading}
-                className="ag-press w-full py-3.5 rounded-2xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-50 transition"
-              >
-                {loading ? <Loader2 size={18} className="animate-spin mx-auto" /> : 'Kirim kode reset'}
-              </button>
-            </div>
-          ) : (
-            <>
-              <CodeDigits
-                ref={digitsRef}
-                id="agent-pin-digits"
-                value={value}
-                onChange={update}
-                length={PIN_LENGTH}
-                masked={copy.masked}
-                variant={copy.masked ? 'dots' : 'boxes'}
-                disabled={inputDisabled}
-                invalid={!!error}
-                errorKey={errorKey}
-                checking={loading}
-                success={success}
-                autoFocus
-                label={copy.label}
-                describedBy={error ? 'pin-error' : undefined}
-                oneTimeCode={phase === 'code'}
-              />
-
-              <div className="min-h-[2rem] flex items-center justify-center" aria-live="polite">
-                {loading ? (
-                  <span className="inline-flex items-center gap-2 text-xs font-bold text-ds-ink3">
-                    <Loader2 size={15} className="animate-spin" /> Memeriksa…
-                  </span>
-                ) : isLocked ? (
-                  <div className="w-full rounded-2xl bg-amber-500/15 text-amber-800 dark:text-amber-300 px-3 py-2 text-center backdrop-blur-md" role="alert">
-                    <p className="text-2xs font-bold">Terlalu banyak PIN salah. Coba lagi dalam</p>
-                    <p className="font-mono text-lg font-black tracking-widest">{fmtCountdown(remainingLock)}</p>
-                  </div>
-                ) : error ? (
-                  <ErrorLine id="pin-error" message={error} />
-                ) : null}
-              </div>
-
-              <PinKeypad
-                surface="frosted"
-                disabled={inputDisabled}
-                onDigit={d => update(value + d)}
-                onBackspace={() => update(value.slice(0, -1))}
-                extra={phase === 'pin' ? (
-                  <button
-                    type="button"
-                    onClick={() => go('forgot')}
-                    className="ag-press text-2xs font-bold text-brand-700 dark:text-brand-300 hover:underline px-1 leading-tight"
-                  >
-                    Lupa PIN?
-                  </button>
-                ) : undefined}
-              />
-            </>
-          )}
-          </motion.div>
-          </AnimatePresence>
-
-          {effectiveMode === 'unlock' && phase !== 'pin' && (
-            <button
-              type="button"
-              onClick={backToPin}
-              className="ag-press w-full flex items-center justify-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-ds-ink"
-            >
-              <ArrowLeft size={14} /> Kembali ke PIN
-            </button>
-          )}
-
-          {isLocked && phase === 'pin' && (
-            <button
-              type="button"
-              onClick={() => go('forgot')}
-              className="ag-press w-full text-center text-xs font-bold text-brand-700 dark:text-brand-300 hover:underline"
-            >
-              Reset PIN lewat email
-            </button>
-          )}
-
-          <div className="pt-3 border-t border-neutral-200/60 dark:border-white/10 text-center">
-            <button
-              type="button"
-              onClick={onLogout}
-              className="ag-press inline-flex items-center gap-1.5 text-xs font-bold text-ds-ink3 hover:text-rose-600"
-            >
-              <LogOut size={14} /> Keluar dari akun ini
-            </button>
+        {notice && !error && (
+          <div className="mx-auto mt-3 flex max-w-sm items-start gap-2 rounded-2xl border border-white/70 bg-white/65 px-3 py-2.5 text-brand-800 backdrop-blur-xl dark:border-white/10 dark:bg-white/10 dark:text-brand-200">
+            <MailCheck size={15} className="mt-0.5 shrink-0" />
+            <p className="text-2xs leading-relaxed">{notice}</p>
           </div>
-        </div>
+        )}
 
-        <p className="text-center text-2xs text-ds-ink3 mt-4 leading-relaxed">
-          PIN kamu hanya tersimpan sebagai hash di server. SurePath tidak pernah meminta PIN lewat email atau pesan.
+        {/* Isi fase: kolom digit di tengah, papan angka di zona jempol bawah */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={phase === 'forgot' ? 'forgot' : lockedOnPin ? 'locked' : 'digits'}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 }}
+            transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-1 flex-col"
+          >
+            {phase === 'forgot' ? (
+              <div className="mx-auto mt-6 w-full max-w-sm space-y-4">
+                <div className="rounded-2xl border border-white/70 bg-white/65 px-4 py-3 backdrop-blur-xl dark:border-white/15 dark:bg-white/10">
+                  <p className="text-2xs font-bold text-ds-ink3">Kode dikirim ke email akun</p>
+                  <p className="mt-1 break-all text-sm font-bold text-ds-ink">{email || 'Akun ini'}</p>
+                </div>
+                {error && <ErrorLine id="pin-error" message={error} />}
+                <PrimaryButton loading={loading} onClick={() => void sendResetCode()}>Kirim kode reset</PrimaryButton>
+              </div>
+            ) : lockedOnPin ? (
+              <div className="mx-auto mt-6 w-full max-w-sm space-y-4" role="alert">
+                <div className="rounded-3xl border border-amber-300/50 bg-amber-50/80 px-5 py-5 text-center backdrop-blur-xl dark:border-amber-400/20 dark:bg-amber-500/10">
+                  <Lock size={22} className="mx-auto text-amber-700 dark:text-amber-300" />
+                  <p className="mt-2 text-xs font-bold text-amber-800 dark:text-amber-200">Terlalu banyak PIN salah. Coba lagi dalam</p>
+                  <p className="mt-1 font-mono text-3xl font-black tracking-widest text-amber-900 tabular-nums dark:text-amber-100">{fmtCountdown(remainingLock)}</p>
+                  <p className="mt-1 text-2xs text-amber-800/80 dark:text-amber-200/80">Kolom PIN terbuka lagi setelah hitungan ini selesai.</p>
+                </div>
+                <PrimaryButton onClick={() => go('forgot')}>Reset PIN lewat email</PrimaryButton>
+              </div>
+            ) : (
+              <>
+                <div className="mt-6 [@media(max-height:680px)]:mt-3">
+                  <CodeDigits
+                    ref={digitsRef}
+                    id="agent-pin-digits"
+                    value={value}
+                    onChange={update}
+                    length={PIN_LENGTH}
+                    masked={copy.masked}
+                    variant={copy.masked ? 'dots' : 'boxes'}
+                    disabled={inputDisabled}
+                    invalid={!!error}
+                    errorKey={errorKey}
+                    checking={loading}
+                    success={success}
+                    autoFocus
+                    label={copy.label}
+                    describedBy={error ? 'pin-error' : undefined}
+                    oneTimeCode={phase === 'code'}
+                  />
+                </div>
+
+                <div className="flex min-h-[2.5rem] items-center justify-center" aria-live="polite">
+                  {loading ? (
+                    <span className="inline-flex items-center gap-2 text-xs font-bold text-ds-ink3">
+                      <Loader2 size={15} className="animate-spin" /> Memeriksa…
+                    </span>
+                  ) : isLocked ? (
+                    <p role="alert" className="text-center text-xs font-bold text-amber-800 dark:text-amber-300">
+                      Terlalu banyak percobaan. Coba lagi dalam <span className="font-mono tabular-nums">{fmtCountdown(remainingLock)}</span>
+                    </p>
+                  ) : error ? (
+                    <ErrorLine id="pin-error" message={error} />
+                  ) : null}
+                </div>
+
+                <div className="mt-auto pt-2">
+                  <PinKeypad
+                    surface="frosted"
+                    disabled={inputDisabled}
+                    onDigit={d => update(value + d)}
+                    onBackspace={() => update(value.slice(0, -1))}
+                    extra={phase === 'pin' ? (
+                      <button
+                        type="button"
+                        onClick={() => go('forgot')}
+                        className="ag-press min-h-[44px] px-1 text-2xs font-bold leading-tight text-brand-700 hover:underline dark:text-brand-300"
+                      >
+                        Lupa PIN?
+                      </button>
+                    ) : undefined}
+                  />
+                </div>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {effectiveMode === 'unlock' && phase !== 'pin' && (
+          <button
+            type="button"
+            onClick={backToPin}
+            className="ag-press mx-auto mt-3 inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-bold text-ds-ink3 hover:text-ds-ink"
+          >
+            <ArrowLeft size={14} /> Kembali ke PIN
+          </button>
+        )}
+
+        <p className="mx-auto mt-3 max-w-xs text-center text-2xs leading-relaxed text-ds-ink3">
+          <ShieldCheck size={12} className="-mt-0.5 mr-1 inline text-brand-700 dark:text-brand-300" aria-hidden />
+          SurePath tidak pernah meminta PIN lewat email, telepon atau pesan.
         </p>
       </motion.div>
     </motion.div>
   );
 };
+
+const PrimaryButton: React.FC<{ onClick: () => void; loading?: boolean; children: React.ReactNode }> = ({ onClick, loading, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={loading}
+    className="ag-press w-full min-h-[48px] rounded-2xl bg-[#8DC63F] py-3.5 text-sm font-bold tracking-wide text-[#0E3B22] transition hover:bg-[#9FD155] disabled:opacity-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_10px_22px_-12px_rgba(78,127,26,0.7)]"
+  >
+    {loading ? <Loader2 size={18} className="mx-auto animate-spin" /> : children}
+  </button>
+);
 
 const ErrorLine: React.FC<{ id: string; message: string }> = ({ id, message }) => (
   <p id={id} role="alert" className="flex items-start justify-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-300 text-center">

@@ -396,6 +396,10 @@ const OrderSheet: React.FC<{
               [t('Plate', 'Plat'), v.plate ?? '-'],
               [t('Coverage', 'Pertanggungan'), order.coverage_type],
               [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
+              // v2.53.0 — tanggal efektif dan akhir pertanggungan.
+              [t('Policy period', 'Periode polis'), order.start_date
+                ? `${new Date(`${String(order.start_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} s/d ${order.end_date ? new Date(`${String(order.end_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}`
+                : '-'],
               [t('Zone', 'Zona'), `Zona ${order.zone}`],
               [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
               [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],

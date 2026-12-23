@@ -9,6 +9,7 @@ import { generateUniqueUserCode } from '../../_shared/referral.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 import { stripUserSecrets, canUseEmailIdentity, normaliseIdentityEmail } from '../../_shared/identity.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -20,6 +21,77 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
   const { db, params, caller, sendTelegram } = ctx;
 
   switch (action) {
+    case 'upload_my_avatar': {
+        if (!caller.spUser || caller.spUser.role !== 'AGENT') return json({ error: 'Forbidden' }, 403);
+        if (!(await ctx.checkRateLimit(`avatar-upload:${caller.ownerId}`, 10))) {
+          return json({ error: 'Terlalu banyak unggahan foto profil. Coba lagi nanti.', code: 'RATE_LIMITED' }, 429);
+        }
+
+        // This server-side limit is authoritative; client checks only improve UX.
+        const encoded = typeof params.image_b64 === 'string' ? params.image_b64 : '';
+        if (!encoded || encoded.length > 2_800_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+          return json({ error: 'Foto profil tidak valid atau terlalu besar. Maksimum 2 MB.' }, 400);
+        }
+
+        let bytes: Uint8Array;
+        try {
+          const binary = atob(encoded);
+          bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        } catch {
+          return json({ error: 'Foto profil tidak terbaca.' }, 400);
+        }
+        if (!bytes.length || bytes.length > 2 * 1024 * 1024) {
+          return json({ error: 'Unggah foto JPEG yang valid, maksimum 2 MB.' }, 400);
+        }
+
+        // The shared decoder checks signatures and pixel bounds before encoding.
+        const normalizedImage = await normalizeRasterImage(bytes, 'image/jpeg', {
+          maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 400,
+        });
+        if (!normalizedImage) return json({ error: 'Berkas bukan foto JPEG yang valid atau ukuran piksel tidak didukung.' }, 400);
+        const normalized = new Uint8Array(normalizedImage.bytes);
+
+        const userId = String(caller.spUser.id);
+        const path = `${userId}/avatar-${crypto.randomUUID()}.jpg`;
+        const { error: uploadErr } = await db.storage.from('agent-profiles').upload(path, normalized, {
+          contentType: 'image/jpeg', upsert: false,
+        });
+        if (uploadErr) {
+          console.error('[users] avatar upload failed:', uploadErr.message);
+          return json({ error: 'Foto profil gagal disimpan. Coba lagi.' }, 500);
+        }
+
+        const { data: publicData } = db.storage.from('agent-profiles').getPublicUrl(path);
+        const profilePhotoUrl = `${publicData.publicUrl}?t=${Date.now()}`;
+        const { data: updatedProfile, error: profileErr } = await db.from('sp_users').update({
+          profile_photo_url: profilePhotoUrl,
+          updated_at: new Date().toISOString(),
+        }).eq('id', userId).select('id').maybeSingle();
+        if (profileErr || !updatedProfile) {
+          await db.storage.from('agent-profiles').remove([path]).catch(() => {});
+          if (!profileErr) return json({ error: 'Profil tidak ditemukan.' }, 404);
+          const _err = safeError(profileErr);
+          return json(_err.body, _err.status);
+        }
+
+        // Remove only the caller's prior object in this bucket; legacy or external URLs are untouched.
+        const previousUrl = String(caller.spUser.profile_photo_url ?? '');
+        try {
+          const previous = new URL(previousUrl);
+          const storageBase = new URL(String((globalThis as any).Deno?.env.get('SUPABASE_URL') ?? ''));
+          const prefix = '/storage/v1/object/public/agent-profiles/';
+          if (previous.origin === storageBase.origin && previous.pathname.startsWith(prefix)) {
+            const previousPath = decodeURIComponent(previous.pathname.slice(prefix.length));
+            if (previousPath.startsWith(`${userId}/`) && !previousPath.split('/').some((part) => part === '..')) {
+              await db.storage.from('agent-profiles').remove([previousPath]).catch(() => {});
+            }
+          }
+        } catch { /* malformed or legacy URL: leave it alone */ }
+
+        return json({ data: { profile_photo_url: profilePhotoUrl } });
+      }
+
     case 'get_my_profile': {
         if (!caller.spUser) return json({ error: 'No SurePath profile linked to this account' }, 404);
         // Tier kepercayaan ikut dikembalikan supaya klien tidak perlu menyalin
@@ -85,11 +157,19 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         }
         // Sinkronkan tc_accepted agar agen yang sudah menyetujui perjanjian
         // tidak diminta lagi menyetujui modal T&C.
+        // v2.44.0: verifikasi awal cukup data. NIK yang diisi di perjanjian
+        // disalin ke profil (hanya jika profil belum punya), supaya daftar
+        // langkah mitra dan operator melihat NIK tanpa meminta foto dulu.
+        const profilePatch: Record<string, unknown> = {};
         if (caller.spUser.tc_accepted !== true) {
-          await db.from('sp_users').update({
-            tc_accepted: true,
-            tc_accepted_at: new Date().toISOString(),
-          }).eq('id', caller.spUser.id);
+          profilePatch.tc_accepted = true;
+          profilePatch.tc_accepted_at = new Date().toISOString();
+        }
+        if (!/^[0-9]{16}$/.test(String(caller.spUser.ktp ?? ''))) {
+          profilePatch.ktp = ktpNumber;
+        }
+        if (Object.keys(profilePatch).length > 0) {
+          await db.from('sp_users').update(profilePatch).eq('id', caller.spUser.id);
         }
         return json({ data: agreement });
       }
@@ -382,13 +462,12 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
 
     case 'update_my_profile': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
-        const SAFE_BASE = ['name', 'phone', 'address', 'profile_photo_url', 'ktp_document_url'];
+        const SAFE_BASE = ['name', 'phone', 'address', 'ktp_document_url'];
         const SAFE_B2B  = ['company_name', 'company_reg_no', 'company_industry'];
         const MAX_LEN: Record<string, number> = {
           name: 120,
           phone: 32,
           address: 500,
-          profile_photo_url: 500,
           ktp_document_url: 500,
           company_name: 160,
           company_reg_no: 80,
@@ -409,7 +488,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
             return json({ error: `Field ${k} tidak valid` }, 400);
           }
           const trimmed = raw.trim().slice(0, MAX_LEN[k] ?? 200);
-          if (k === 'profile_photo_url' || k === 'ktp_document_url') {
+          if (k === 'ktp_document_url') {
             try {
               const parsed = new URL(trimmed);
               if (parsed.protocol !== 'https:') {

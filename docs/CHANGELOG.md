@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.41.0 - 2026-12-16
+## v2.58.0 - 2026-12-24
 
 ### Pathy Coll: demo pengingat penagihan WhatsApp di /wacrm
 
@@ -10,6 +10,241 @@
 - **Pengingat**: jadwal H-7 sampai H+7, template yang bisa diedit dengan pemeriksa kata terlarang, pratinjau gelembung WhatsApp, jam penagihan POJK 22/2023 (Senin sampai Sabtu 08.00 sampai 20.00 WIB), dan gerbang sebelum kirim yang melewati debitur sudah bayar, minta berhenti, salah nomor, minta keringanan atau punya janji bayar. Pola gerbang diadaptasi dari proyek MIT penagihan-piutang.
 - **Balasan dan laporan**: balasan diberi label (sudah bayar, janji bayar, keringanan, salah nomor, berhenti, bertanya) dengan saran langkah; laporan dari terkirim sampai sudah bayar per kelompok tunggakan.
 - **Rencana**: `docs/WACRM_COLLECTION_DEMO.md`.
+
+## Unreleased — refresh dan integritas dashboard Admin/Insurer
+
+- Dashboard Admin memperbarui data saat tab aktif dan menyatakan batas 500 order pada tren/ekspor; ia tidak mengunduh seluruh riwayat sekaligus. Daftar Polis memuat 100 order per permintaan dan merender 30 kartu per langkah, dengan tombol untuk memuat batch selanjutnya. Ubin Keuangan, Pengguna, dan Audit Log tidak lagi menampilkan angka antrean nol yang dibuat-buat.
+- Klaim, pembayaran, dan antrean B2B Insurer memperbarui data berkala saat tab terlihat; kegagalan refresh menampilkan peringatan agar data lama tidak dianggap terbaru.
+- File `.env.development` dikeluarkan dari Git dan kini diabaikan, sementara contoh env tetap terlacak. Kunci Google yang pernah ada di riwayat Git tetap perlu dicabut/dibatasi oleh pemilik proyek di Google Cloud Console.
+- Wallet Agent mendapat transisi halus, fokus keyboard yang terlihat, tombol nominal dengan area sentuh lebih besar, dan dukungan reduced motion.
+- Pemeriksaan: edge-function consistency dan `git diff --check` lulus. TypeScript/build belum bisa dijalankan karena dependency lokal tidak tersedia dan pnpm tidak dapat membuat symlink project di sandbox.
+
+## Unreleased — hardened customer image and document uploads
+
+- Profile photos, order photos (including STNK, KTP, survey and vehicle images), claim photos, agent KTP and agreement PDFs, B2B documents, policy PDFs, and public branding images pass through authenticated data-gateway actions with ownership or admin checks, size limits, and random object names. Insurer signed uploads are checked and copied to server-only random keys before they are accepted.
+- Raster uploads are checked against their actual file signature and dimensions, decoded and re-encoded server-side. PDF uploads are signature checked. R2 uploads are inspected at confirmation; images are normalized before registry.
+- Direct authenticated upload/overwrite paths for profile, order-document, claim-photo, vehicle-image, agent-document, policy-document, B2B document and branding buckets are disabled by the migrations so callers cannot bypass those checks. Signed insurer upload sources are rotated after verification.
+- No malware scanner is configured; format validation and re-encoding are the active controls for the covered image paths.
+
+## v2.57.0 - 2026-12-23
+
+### Portal B2B, menu order B2B dan Portal Asuransi: gaya kaca es
+
+- **Latar es bening** di kedua portal: putih beku dengan cahaya tipis hijau logo, bidang kristal dan butiran halus, tanpa biru (`IcyBackdrop`, `src/styles/sp-icy-glass.css`). Diam dengan reduced-motion, putih polos dengan reduced-transparency.
+- **Kaca penuh berkilau**: kartu, sidebar, topbar, rail samping, tab bar dan hero memakai kaca es (gradien putih 66–96%, blur 22px, tepi kilau + garis rambut netral). Kolom isian tetap putih pekat. Fallback solid bila peramban tidak mendukung blur.
+- **Ikon khusus "Kristal"** (21 ikon, garis 1.75 dengan faset tipis) untuk menu B2B (Dashboard, Kalender Armada, Analitik, Buat order, Kalkulator & Penawaran, Order Unit, Impor Massal, Pengajuan Lain, Riwayat, Pembayaran, Dokumen, Bengkel, Aktivitas, Bantuan, Profil) dan tab Portal Asuransi. Ikon sidebar B2B duduk di ubin kaca; menu aktif = ubin hijau hutan.
+- **Stepper kaca** di Order Unit dan Kalkulator & Penawaran B2B, Impor Massal dan Pengajuan Lain; detail order Portal Asuransi menampilkan tahap Diajukan → Keputusan → Unggah e-polis → Terbit (ditolak/dibatalkan ditandai berhenti).
+- **Skeleton kaca** berbentuk isi asli menggantikan tiga kartu abu-abu di Beranda, Polis, Klaim, Bayar, Batch B2B dan Pengajuan B2B Portal Asuransi; skeleton B2B mendapat kilau yang sama.
+- **Transisi halus**: ganti halaman dan langkah memakai geser + skala tanpa `filter` (supaya blur kaca tidak terputus), 260ms; hover kartu naik 2px. Semua menghormati reduced-motion.
+- Menu sidebar B2B: target sentuh minimal 44px. PR #515 (menu 7 item) tidak ikut di rilis ini; struktur menu tetap 11 item.
+- Tidak ada perubahan aturan bisnis, harga, data, alur, atau migrasi database. Panduan: `docs/DESIGN_SYSTEM.md` §17. Uji: `services/__tests__/icyGlassPortals.test.tsx`.
+
+## v2.56.0 - 2026-12-18
+
+### Agent App: halaman Dompet (Tarik dana) dirapikan
+
+- **Kartu saldo** mengikuti Ringkasan komisi di layar Komisi: angka saldo besar, lalu tiga baris bertumpuk (Menunggu dicairkan dengan jumlah pengajuan, Total komisi masuk, Total sudah ditarik). Saldo koin pindah ke satu baris kecil di bawah saldo. Tombol "Tarik dana" hijau hutan; bila saldo di bawah Rp10.000 tombol nonaktif dengan keterangan minimal penarikan.
+- **Formulir tarik dana**: saldo yang bisa ditarik di atas, nominal besar dengan tombol 25% / 50% / Semua, rincian biaya transfer dan jumlah yang diterima, lalu pilihan rekening tujuan dengan tanda terpilih. Catatan persetujuan L2/L3 dan catatan koin memakai satu gaya info yang tenang.
+- **Syarat penarikan**: satu daftar bernomor yang mudah dibaca, ditambah rincian jumlah, biaya dan yang diterima.
+- **Riwayat**: judul ganda dihapus (tab sudah menamai isinya), dana keluar tidak lagi berwarna oranye, kartu penarikan menampilkan nama bank, jumlah diterima dan status. Tahap persetujuan memakai satu warna "menunggu"; merah hanya untuk gagal atau ditolak.
+- **Rekening**: daftar dan formulir tambah rekening memakai kartu kaca yang sama, rekening pertama diberi tanda "Utama".
+- Tidak ada perubahan pada aturan pencairan, biaya, validasi, KYC atau data.
+
+## v2.55.0 - 2026-12-18
+
+### Tampilan periode polis di portal B2B dan portal asuransi
+
+- **Komponen baru `PolicyPeriodSummary`**: periode mulai–berakhir, lama pertanggungan (penanda "multi-tahun" untuk lebih dari 1 tahun), status (mulai N hari lagi / berlaku, sisa N hari / sudah berakhir) dan, untuk polis multi-tahun, nilai pertanggungan per tahun.
+- **Portal asuransi, Order**: kartu daftar menampilkan periode dan lamanya; detail order memakai ringkasan periode lengkap dengan jadwal per tahun. `vehicle_details.policy_term_years` ikut dikirim ke asuransi (`_shared/insurerView.ts`).
+- **Portal asuransi, Batch B2B**: tiap batch menampilkan periode pertanggungan (tanggal efektif paling awal s/d akhir paling lambat), jumlah unit per jangka waktu dan penyusutan untuk unit multi-tahun, supaya polis induk diterbitkan dengan periode yang benar (`insurer_list_bulk_batches` mengirim `period_summary`).
+- **Portal asuransi, Pengajuan B2B**: rincian pengajuan memakai label bahasa Indonesia, periode di urutan teratas, nominal dalam rupiah.
+- **Portal B2B, Pengajuan armada**: isian baru Tanggal efektif, Masa pertanggungan (1–3 tahun) dan Kondisi kendaraan, dengan penjelasan jalur multi-tahun Zurich. Label ikut tampil di daftar pengajuan klien.
+- **Portal B2B, Riwayat batch**: kolom periode memakai ringkasan yang sama. **Order unit**: kotak "Berakhir" menyebut lamanya, jadwal per tahun diberi judul yang lebih jelas.
+- Tanpa migrasi.
+
+## v2.54.0 - 2026-12-18
+
+### B2B multi-tahun: OONA dan Intra Asia, Zurich lewat Pengajuan
+
+- **Arahan owner (18 Des 2026)**: polis multi-tahun B2B sudah dikonfirmasi OONA dan Intra Asia; Zurich harus diajukan dulu.
+- **Order unit & impor massal B2B**: tenor lebih dari 12 bulan (maks. 36) kini boleh untuk mobil baru dengan asuransi pilihan OONA atau Intra Asia. Zurich multi-tahun ditolak dengan arahan ke menu Pengajuan (400 `POLICY_TERM_NEEDS_SUBMISSION`); order langsung Zurich tetap bisa 12 bulan.
+- **Layar order unit**: petunjuk di bawah pilihan jangka waktu menyebut nama asuransinya, dan untuk Zurich mengarahkan ke menu Pengajuan.
+- Agent App dan wizard nasabah tidak berubah: multi-tahun tetap khusus OONA mobil baru.
+- Satu sumber aturan tetap `_shared/policyTerm.ts` (`B2B_MULTI_YEAR_INSURER_CODES`, `B2B_MULTI_YEAR_SUBMISSION_CODES`). Tanpa migrasi.
+
+## v2.53.0 - 2026-12-18
+
+### Tanggal efektif polis di semua alur beli, multi-tahun khusus OONA mobil baru
+
+- **Aturan owner (18 Des 2026)**: masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun, maksimal 3 tahun, khusus asuransi OONA. Asuransi dan produk lain hanya 1 tahun. Satu sumber aturan: `supabase/functions/_shared/policyTerm.ts` (dipakai klien dan server).
+- **Masalah yang ditemukan**: wizard beli nasabah (mobil, PA, MPAR, produk khusus) tidak punya pilihan tanggal mulai dan mengirim timestamp ISO yang dibuang server, jadi `start_date`/`end_date` order kosong. Server juga selalu menulis akhir periode +1 tahun, sehingga tanggal pulang asuransi perjalanan dan periode 6 bulan MPAR hilang.
+- **Server (`create_policy_order`)**: setiap order kini punya tanggal efektif (tanggal pilihan, tanggal dari timestamp lama, atau hari ini WIB). Akhir periode selalu dihitung server: `policy_term_years` (1 bawaan, 2–3 hanya mobil baru + OONA, kode asuransi dibaca dari `sp_insurers`, status mobil baru dari `vehicle_details.uw.is_brand_new` dan tahun model). Selain itu 400 `POLICY_TERM_NOT_ALLOWED` / `POLICY_TERM_INVALID`. Perjalanan memakai tanggal pulang (maks. 1 tahun), MPAR memakai periode 6/12 bulan. Masa pertanggungan disimpan server di `vehicle_details.policy_term_years`.
+- **Server (B2B order unit & impor massal)**: tenor lebih dari 12 bulan hanya untuk mobil baru dengan asuransi pilihan OONA, maks. 36 bulan (sebelumnya sampai 72 bulan untuk semua). Baris tanpa tanggal efektif mulai hari ini (WIB).
+- **Agent App**: kartu periode polis di langkah Nasabah kini punya "Masa pertanggungan". Mobil baru dengan OONA bisa memilih 1, 2 atau 3 tahun, lengkap dengan jadwal per tahun (periode dan nilai pertanggungan). Lainnya menampilkan "1 tahun" dan alasannya.
+- **Wizard nasabah/mitra**: kartu baru "Periode pertanggungan" (pilih tanggal mulai hari ini s/d 60 hari, lihat tanggal berakhir) di langkah ringkasan mobil, PA, MPAR dan produk khusus. Mobil baru dengan OONA bisa memilih 1–3 tahun.
+- **Premi multi-tahun**: premi tiap tahun = tarif OJK atas nilai pertanggungan tahun itu (turun 10% per tahun, sama dengan aturan order unit B2B), dijumlahkan; biaya polis dan materai sekali. Binder OONA tidak menyebut dasar premi tahun ke-2 dan ke-3, jadi angka ini bawaan yang perlu dikonfirmasi ke OONA (`MULTI_YEAR_SI_DEPRECIATION`).
+- **Tampilan**: detail order Agent App menampilkan "Periode polis"; detail order nasabah menampilkan "Mulai berlaku". Portal asuransi, admin, operator, SPPA dan ekspor sudah menampilkan periode.
+- Order unit B2B: pilihan tenor 4, 5 dan 6 tahun dihapus; 18 bulan, 2 dan 3 tahun hanya muncul untuk mobil baru + OONA.
+- Tanpa migrasi database (kolom `start_date`/`end_date` sudah ada).
+
+## v2.52.1 - 2026-12-17
+
+### Kode email 8 angka: aplikasi mengikuti setelan Supabase
+
+- **Keputusan**: setelan Supabase Auth "Email OTP Length" produksi tetap 8 angka, dan aplikasi yang menyesuaikan.
+- **Kolom kode jadi 8 kotak** di semua layar yang memakai kode dari email: atur ulang kata sandi, verifikasi email dan tautan masuk (Nasabah, Mitra, Admin, B2B). Kode diperiksa otomatis begitu 8 angka terisi. Kotak sedikit dirapatkan supaya tetap satu baris di HP sempit. Petunjuk di layar menyebut 8 angka.
+- **Kode kembali muncul di email** atur ulang kata sandi, verifikasi dan tautan masuk, di bawah tombol. Tombol "Buat kata sandi baru" tetap berlaku seperti biasa.
+- **Tahan perubahan setelan**: email membawa kode 6–10 angka (rentang yang bisa disetel Supabase), dan tombol Verifikasi menerima 6–10 angka, jadi bila setelan berubah lagi pengguna tetap bisa masuk. Log server mencatat bila panjang kode tidak sama dengan yang diharapkan (panjangnya saja, tidak pernah kodenya).
+- Workflow `Set Supabase Auth email code length` dari v2.51.1 dihapus karena setelan tidak diubah.
+- Tidak ada perubahan data, migrasi atau setelan Supabase.
+
+## v2.52.0 - 2026-12-17
+
+### Copy polis sebelumnya: boleh dari asuransi mana pun saat membeli produk OONA
+
+- **Bawaan diubah**: produk OONA kini menerima copy polis sebelumnya dari asuransi mana pun, bukan hanya dari OONA. Produk asuransi lain tetap tidak menerimanya sampai admin mengaktifkannya.
+- **Agent App**: kartu "Masih punya copy polis sebelumnya?" menjelaskan bahwa polis boleh dari asuransi mana pun. Agen bisa mengetik nama asuransi asal polis (opsional, maks. 120 karakter); pilihan daftar hanya muncul bila admin membatasi ke beberapa asuransi.
+- **Pengaturan admin**: bagian "Copy polis sebelumnya" di Aturan Underwriting kini punya pilihan "Asuransi mana pun" atau "Hanya asuransi tertentu" (`uw_rules.prior_policy_waiver.any_insurer`). Daftar asuransi tetap berlaku untuk mode "Hanya asuransi tertentu".
+- **Server**: `data-gateway` menerima copy polis dari asuransi mana pun untuk produk dengan mode bebas, membersihkan nama yang diketik agen, dan tidak menyimpan nama bila kosong. Mode daftar tetap menolak asuransi di luar daftar (`PRIOR_POLICY_NOT_ACCEPTED`).
+- Tanpa migrasi database. Penilaian foto survei tidak berubah.
+
+## v2.51.1 - 2026-12-17
+
+### Kode di email atur ulang kata sandi selalu 6 angka
+
+- **Masalah**: email "Atur ulang kata sandi" (juga email verifikasi dan tautan masuk) membawa kode yang lebih dari 6 angka, padahal kolom kode di aplikasi hanya punya 6 kotak. Kode itu diterbitkan Supabase Auth bersama tautannya, dan panjangnya mengikuti setelan Supabase "Email OTP Length" yang ternyata bukan 6.
+- **Perbaikan**: data-gateway hanya menaruh kode di email bila tepat 6 angka, dan template email hanya menampilkan kode 6 angka. Bila Supabase menerbitkan kode lebih panjang, email tetap membawa tombol "Buat kata sandi baru" (berlaku untuk panjang kode berapa pun), tanpa kode yang tidak bisa diketik. Log mencatat panjangnya saja, tidak pernah kodenya.
+- **Supaya kode muncul lagi**: setelan Supabase Auth "Email OTP Length" perlu 6. Workflow baru `Set Supabase Auth email code length` (manual, bawaan hanya membaca) bisa mengubahnya setelah disetujui pemilik. Workflow `Inspect Supabase Auth config` kini juga menampilkan panjang dan masa berlaku kode.
+- Tidak ada perubahan data, migrasi atau tampilan aplikasi.
+
+## v2.51.0 - 2026-12-17
+
+### Apps Mitra: layar Komisi di Dompet dirapikan, rekening pencairan terlihat, cek nama pemilik rekening
+
+- **Layar Komisi (dock "Dompet")**: kartu putih lama diganti kartu brankas DNA hijau hutan yang sama dengan Tarik Dana. Statistik "Bulan ini" dan "Koin SurePath" yang dulu kartu terpisah kini jadi ubin di dalam kartu, Simulator Komisi dilipat secara bawaan, dan jarak antar bagian dirapatkan (dari 20px ke 12px), sehingga daftar komisi terlihat tanpa banyak menggulir. Skeleton memakai kartu hutan yang sama.
+- **Rekening pencairan terlihat**: baris "Rekening pencairan" (bank, nomor tersamar, nama pemilik) kini ada di bawah kartu Komisi dan kartu Tarik Dana, dengan tombol Kelola yang membuka tab Rekening. Di formulir Tarik Dana, rekening terakhir dipakai langsung terpilih.
+- **Rekening tidak hilang lagi**: daftar rekening digabung dengan rekening yang pernah dipakai di riwayat penarikan (data server), jadi tetap tampil setelah aplikasi ditutup. Profil dan Dompet kini memakai satu daftar dan kode bank yang sama dengan server (sebelumnya Profil menyimpan "Mandiri"/"CIMB Niaga" di kunci terpisah). Data rekening di HP tetap hanya di sessionStorage.
+- **Cek nama pemilik rekening**: nama pemilik dibandingkan dengan nama akun Mitra (huruf besar, gelar seperti Ir./H./S.E., tanda baca dan urutan kata diabaikan; inisial dihitung mirip). Mitra melihat catatan bila nama berbeda atau hanya mirip, tetapi pencairan tetap bisa diajukan. Antrean pencairan operator menampilkan tanda "Nama cocok", "Nama mirip, cek" atau "Nama beda, cek" di daftar dan di detail, untuk dicocokkan dengan foto buku tabungan.
+- Hanya tampilan dan perilaku klien. Tidak ada perubahan harga, komisi, pembayaran, server, data atau migrasi.
+
+## v2.50.0 - 2026-12-17
+
+### Apps Mitra: hijau hutan kembali jadi warna utama, kartu Dompet DNA, skeleton, link rekrutmen dan getar
+
+- **Hijau hutan sebagai warna utama**: mode terang tidak lagi memakai lime dan emas sebagai warna utama. Kepala layar, langit Beranda, tombol utama, dock dan kartu hero memakai gradasi hutan DNA (#0A2E1B → #0E3B22 → #17582F, tombol #23864A → #187038 dengan teks putih). Lime (#8DC63F) tinggal sebagai aksen: Garis Jalur, daun, ikon aksi utama dan tombol Tarik Dana. Mode gelap ikut: tombol utama dan pil dock jadi hutan.
+- **Kartu Profil**: gradasi oranye dan emas dihapus; pita profil memakai kepala hutan DNA dengan teks putih dan cincin avatar daun.
+- **Kartu Dompet**: kartu saldo putih polos diganti kartu brankas DNA (kaca hijau hutan, radius 28px): saldo besar, empat ubin statistik kaca, emas hanya untuk koin dan dana yang menunggu dicairkan, tombol Tarik Dana penuh. Ringkasan "Rekening Terdaftar" ganda di atas tab dihapus (tetap ada di tab Rekening). Jarak antar bagian lebih lega.
+- **Skeleton saat pindah layar**: Jaringan, Endorsemen, Perpanjangan dan Profil kini menampilkan kerangka layar (`AgScreenSkeleton`) alih-alih spinner.
+- **Lebih bulat**: ubin ikon `.ag-tile`, ilustrasi produk dan AgTile memakai squircle 40%; ubin produk di Buat Penawaran radius 20px; aksi cepat Beranda 52px radius 20px.
+- **Link rekrutmen**: tautan referral kini langsung ke `myinsurepath.com/agapps?ref=KODE` (layar daftar Mitra), bukan halaman depan situs. "Salin Tautan" menyalin tautan lengkap dengan cadangan untuk WebView yang menolak Clipboard API dan pesan bila gagal. "Bagikan" memakai lembar bagikan bawaan ponsel, lalu WhatsApp; di aplikasi native tautan dibuka lewat navigasi biasa. Tombol nonaktif dengan penjelasan bila kode belum siap. Kartu referral memakai kartu brankas DNA.
+- **Getar**: denyut dinaikkan ke 14–30 ms (5–10 ms tidak terasa di kebanyakan ponsel Android). iPhone (Safari 18+/PWA) kini mendapat ketukan haptic sistem lewat sakelar tersembunyi, sehingga saklar "Getar saat menekan" di Profil aktif di iPhone. iOS lama tetap diam tanpa error.
+- **Buat Penawaran**: Asuransi Jiwa dan daftar "Produk lain segera hadir" kini juga tampil di jalur penawaran, sama dengan jalur Beli Polis.
+- Hanya tampilan dan perilaku klien. Tidak ada perubahan harga, komisi, pembayaran, data atau migrasi.
+
+## v2.49.0 - 2026-12-17
+
+### Beli asuransi mobil: foto dari galeri dan copy polis sebelumnya (default OONA, bisa diatur admin)
+
+- **Kamera atau galeri, setara**: setiap kotak foto survei kini punya dua tombol, "Kamera" dan "Galeri". Tautan kecil "Pilih dari galeri" yang mudah terlewat diganti. Teks panduan menjelaskan bahwa foto galeri harus foto asli yang diambil dalam 5 hari terakhir.
+- **Penilaian tetap sama**: foto galeri dinilai dengan tabel poin yang sama (lulus minimal 80). Foto lebih dari 5 hari -25 per foto, screenshot -60, aplikasi edit -30, PNG/WEBP -20. Foto yang dikirim lewat WhatsApp kehilangan info kamera, dan itu hanya dicatat, tidak mengurangi skor.
+- **Copy polis sebelumnya**: bila produk menerima copy polis, langkah foto menampilkan kartu "Masih punya copy polis sebelumnya?". Setelah copy polis (foto atau PDF) dilampirkan, foto survei 5 sisi jadi opsional. Tanpa foto, order masuk review manual admin dengan alasan `PRIOR_POLICY` sebelum pembayaran dibuka. Bila tetap ada foto, foto itu dinilai seperti biasa.
+- **Bawaan hanya OONA**: produk OONA menerima copy polis sebelumnya dari OONA saja. Produk asuransi lain tidak menerimanya sampai admin mengaktifkannya.
+- **Pengaturan admin per produk**: Admin › Asuransi › Produk › Aturan Underwriting kini punya bagian "Copy polis sebelumnya": aktif/nonaktif dan daftar asuransi asal polis yang diterima (pilih dari mitra asuransi atau ketik nama lain). Disimpan di `uw_rules.prior_policy_waiver`; "Kembalikan ke bawaan" kembali ke aturan OONA. Agent App mengikuti pengaturan ini: bila daftar berisi lebih dari satu asuransi, agen memilih asal polis dulu.
+- **Dicek di server**: `data-gateway` menolak order dengan copy polis dari asuransi di luar daftar (`PRIOR_POLICY_NOT_ACCEPTED`) dan menyimpan nama asuransi asal polis (`vehicle_details.prior_policy_insurer`), yang juga tampil di portal Insurer.
+- **Arsip dan visibilitas**: copy polis diarsipkan sebagai dokumen order (`OTHER`, `kind: PRIOR_POLICY`) dan tercatat di `vehicle_details.prior_policy_url`. Admin dan portal Insurer menampilkannya sebagai "Copy polis sebelumnya". Portal Insurer kini juga mengenali BSTK, dan menerima penanda `bstk_attached` / `prior_policy_attached`; data agen tetap tidak ikut.
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
+
+## v2.48.0 - 2026-12-17
+
+### Welcome screen layar penuh, onboarding kaca, portal Insurer dan Admin dengan DNA SurePath, watermark layar
+
+- **Welcome screen baru**: layar pembuka layar penuh bergradasi hutan dengan Garis Jalur yang tergambar, ubin logo kaca dengan kilau, nama dan tagline yang muncul bertahap, bilah progres, pilihan ID/EN dan tombol Lewati. Berjalan sekitar 2,6 detik (1,2 detik dengan `prefers-reduced-motion`, tanpa animasi).
+- **Onboarding Apps Mitra**: latar hutan dengan Garis Jalur yang bergeser per langkah, ilustrasi di ubin kaca, teks dan tombol di lembar bawah putih (gelap di mode gelap) dengan spasi lebih lega. Progres langkah aktif berwarna daun. Logika, label dan ARIA tidak berubah.
+- **Watermark layar Insurer dan Admin**: pola logo SurePath yang sangat samar dan miring di seluruh layar, dengan identitas tersamar dan waktu (per menit). Insurer: nama perusahaan + penanda sesi 6 karakter dari hash token. Admin: email tersamar (mis. `ro***@g***`) + potongan ID pengguna. Token dan email utuh tidak pernah ditampilkan. Tidak menghalangi klik, disembunyikan dari pembaca layar, ikut tercetak.
+- **Portal Insurer di layar lebar**: mulai 1024px muncul navigasi samping kaca dengan logo SurePath dan co-brand mitra asuransi (logo perusahaan bila ada), konten melebar ke `max-w-6xl`, tab bar bawah disembunyikan. Ponsel dan tablet tidak berubah.
+- **Antrean keputusan dengan chip SLA**: Beranda Insurer menampilkan pengajuan yang belum diputuskan, yang paling lama menunggu di atas, dengan chip "Masuk … lalu", "Menunggu … jam" (4 jam ke atas) dan "Lewat 24 jam".
+- **Admin: Perlu tindakan hari ini**: blok hutan di atas dashboard merangkum ajuan polis, penarikan komisi, klaim dan naik tier mitra yang menunggu, dari data dashboard yang sudah dimuat. Ajuan yang lewat 24 jam ditandai. Jarak antar bagian dashboard jadi 24px.
+- Hanya tampilan. Tidak ada perubahan data, harga, komisi, pembayaran atau migrasi.
+
+## v2.47.0 - 2026-12-17
+
+### Apps Mitra "Rapi penuh": menu atas sepuluh tujuan dihapus
+
+- **Tanpa rel menu atas**: deretan pil Ringkasan, Hitung cepat, Klien, Klaim, Perpanjangan, Jaringan, Peringkat, Endorsemen, Tarik Dana dan Pathy di bawah judul dihapus dari semua layar. Semua tujuan tetap ada di lembar "Semua fitur" dock, pintasan tahan-ikon dock dan grid Beranda.
+- **Pilihan bagian**: Klaim, Perpanjangan dan Endorsemen kini dipilih dari baris Polis | Klaim | Perpanjangan | Endorsemen di bawah judul tab Polis. Tarik dana dan Peringkat dari baris Komisi | Tarik dana | Peringkat di tab Dompet. Indikator dock ikut menunjuk Polis atau Dompet.
+- **Tombol kembali**: layar Klien dan Jaringan memakai tombol kembali di kiri atas sebagai ganti avatar. Jaringan juga tetap ada di daftar Profil, dan indikator dock-nya kini Profil.
+- **Mode fokus**: Buat Penawaran dan Hitung cepat tampil tanpa dock, dengan tombol tutup di kiri atas yang kembali ke layar sebelumnya. Bila akun masih menunggu verifikasi, layar terkunci tetap memakai dock.
+- **Jarak atas**: layar tanpa baris pilihan memakai jarak atas 4rem (sebelumnya 6.35rem untuk memberi ruang rel). Beranda tetap 6.35rem.
+- Tes: `agentNavRapiPenuh.test.tsx` baru; `tests/agentScreens.spec.ts` kini membuka layar lewat pilihan bagian, alamat layar dan tombol kembali/tutup.
+- Hanya tampilan dan navigasi. Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.46.0 - 2026-12-17
+
+### Apps Mitra "Sinar Kaca": warna merek, mode gelap, Beranda kaca dan dock gaya iPhone
+
+- **Warna merek dan mode gelap kembali**: aturan "selalu terang" dari v2.44.0 dicabut. Tombol tema dan entri tema di laci muncul lagi, dan `applyDarkMode(false)` dihapus dari portal dan layar PIN. Aturan khusus terang kini diawali `html:not(.dark)`, dan mode gelap punya lapisan sendiri (hutan malam dengan cahaya aurora).
+- **Beranda mengikuti tata letak aplikasi dompet**: latar gradasi daun bermotif Garis Jalur, kartu saldo kaca hijau mengkilap (sorot kaca di separuh atas, cahaya emas dan daun, `backdrop-filter`) dengan empat aksi di dalamnya, lalu lembar putih bersudut atas bulat (gelap di mode gelap) berisi tab pil dan grid layanan.
+- **Kaca buram gaya iPhone di kartu saldo**: empat aksi kini duduk di baki kaca buram yang sama dengan bilah navigasi bawah.
+- **Spasi lebih lega**: jarak antar bagian di lembar Beranda 36px, grid layanan `gap-y-6`, judul bagian diberi ruang 16px.
+- **Dock gaya iPhone**: bilah kaca buram turun saat digulir ke bawah dan naik lagi saat digulir ke atas (`useAutoHideNav`), dengan pita blur halus di belakangnya setelah halaman digulir. Ganti menu: sorotan pindah dengan pegas dan ikon terpilih membesar dengan warna berbeda. Pada `prefers-reduced-motion` bilah hanya memudar, dan pada `prefers-reduced-transparency` kaca diganti warna padat.
+- **Kontras**: teks putih di kartu saldo minimal 4,5:1 di setiap titik gradasi, dijaga oleh tes `agentSinarKaca.test.tsx` (pengganti `agentAlwaysLight.test.tsx`).
+- Hanya tampilan. Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.45.0 - 2026-12-17
+
+### Foto verifikasi Mitra diminta saat pencairan komisi pertama
+
+- **Pendaftaran tetap ringan**: Mitra baru cukup mengisi nama, NIK dan verifikasi email. NIK yang diisi saat menyetujui perjanjian kini juga tersimpan di profil, sehingga langkah "NIK (nomor KTP)" di daftar persiapan langsung selesai tanpa foto.
+- **Foto saat pencairan**: sebelum komisi dicairkan, Mitra diminta tiga foto: KTP, selfie dengan KTP dan buku tabungan. Lembar "Verifikasi foto" di Dompet memandu tiap foto, mengecilkan foto di ponsel sebelum dikirim, dan memberi getar ringan saat foto terkirim. Bila sudah ada transaksi atau saldo, Dompet menampilkan pengingat.
+- **Server ikut menjaga**: `agent_request_withdrawal` menolak penarikan dengan kode `KYC_PHOTOS_REQUIRED` selama foto belum lengkap atau ada yang ditolak, sebelum saldo dipotong. Foto lama KTP di profil tetap dihitung.
+- **Tinjauan operator**: detail Mitra di portal Operator punya bagian "Foto Verifikasi Pencairan" untuk melihat, menerima atau menolak tiap foto dengan alasan. Mitra langsung diberi tahu bila foto perlu diunggah ulang. Admin asuransi tidak punya akses ke foto ini.
+- **Keamanan unggahan**: hanya JPG, PNG atau WebP sampai 3 MB, isi file dicek, disimpan di bucket privat `kyc-documents` per akun, tautan lihat berlaku 5 menit.
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
+
+## v2.44.0 - 2026-12-17
+
+### Apps Mitra selalu terang, menu cepat pindah, dock kaca selebar layar
+
+- **Hero dan kartu saldo dipisah**: kartu saldo tidak lagi menumpuk di atas pita hijau tua. Pita kepala kini hijau muda lembut di belakang baris atas, dan kartu saldo berdiri sendiri sebagai kartu putih.
+- **Tanpa warna gelap**: Apps Mitra selalu memakai tema terang. Mode gelap dimatikan dan tombol temanya dihapus (pilihan tersimpan tidak dihapus). Tombol utama, pil aktif dan tombol Jual memakai hijau daun dengan teks hijau tua. Lapisan baru `src/styles/agent-light.css` juga menerangkan kelas gelap lama (hijau tua, slate, hitam, latar redup) di layar Mitra, termasuk kartu hero, pita Profil dan tirai lembar.
+- **Gerbang PIN terang**: ikon kunci, ikon berhasil dan tombol kirim memakai hijau daun dengan teks gelap, dan gerbang PIN ikut mematikan mode gelap.
+- **Menu cepat pindah**: rel pil di atas kepala Beranda dihapus. Pintasannya ada di tab "Menu cepat" tepat di bawah kartu saldo, bersama tab Jual. Layar lain tetap punya rel menunya.
+- **Dock bawah baru**: dock tidak lagi bersembunyi saat menggulir. Di posisi atas ia mengambang sebagai pil kaca. Begitu layar digulir, ia melebar selebar layar menjadi bilah kaca buram berkilau (blur, garis kilau tipis di atas), lalu kembali ke pil saat kembali ke atas. Ada cadangan untuk pengaturan kurangi gerak dan kurangi transparansi.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.43.0 - 2026-12-17
+
+### Menu Klaim di portal Insurer dan antrean pengajuan yang lebih rapi
+
+- **Klaim**: Admin Insurer kini melihat klaim nasabah atas polisnya, lengkap dengan kronologi, lokasi, nilai estimasi, polis terkait dan foto. Asuransi bisa meninjau atau meminta dokumen, menyetujui dengan nilai klaim, atau menolak dengan alasan. Nasabah, Mitra pengaju dan Admin SurePath langsung diberi tahu. Pembayaran klaim tetap diproses tim keuangan SurePath.
+- **Data agen tetap tertutup**: klaim hanya membawa kode agen. Foto klaim disalin ke folder netral sebelum ditautkan, sehingga ID pengunggah tidak ikut terlihat. Skor AI internal tidak dikirim ke asuransi.
+- **Antrean pengajuan**: saringan Mitra atau Langsung, urutan terbaru, terlama atau premi terbesar, pencarian nomor polis dan kode agen, tampil 20 per kali, label lama menunggu (ditandai bila lewat 24 jam), dan templat alasan untuk Minta Info dan Tolak.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.42.0 - 2026-12-17
+
+### Admin dashboard fase 1: tidak ada lagi "sukses" palsu, penarikan sesuai tahap, komisi sekali bayar
+
+- **AI Admin**: rekomendasi AI tidak lagi menyetujui atau menolak polis sendiri. Sakelar lama diganti "Sorot rekomendasi": order dengan keyakinan di atas ambang hanya ditandai, lalu admin menekan "Tinjau & konfirmasi" (satu per satu atau sekaligus) dengan konfirmasi. Catatan reviewer diberi awalan "[Rekomendasi AI, dikonfirmasi admin]". Pesan berhasil hanya muncul bila server menerima perubahan.
+- **Penarikan komisi**: tombol Setujui memakai status yang dikembalikan server. Bila masih ada tahap persetujuan (L2/L3), layar menyebut tahap berikutnya dan tidak memanggil Xendit. Bila semua tahap selesai, dana dikirim ke Xendit hanya setelah jadwal 24 jam lewat; sebelumnya tombol "Cairkan" terkunci bertuliskan "Terjadwal". Filter baru: Menunggu, Siap Cair, Terjadwal, Perlu Cek (PROCESSING), Gagal, Cair, Ditolak, masing-masing dengan jumlah. Baris PROCESSING dan FAILED diberi keterangan tindak lanjut. Label "Biaya Doku" menjadi "Biaya Xendit".
+- **Dasbor Finance**: antrean penarikan memakai data nyata `admin_list_withdrawals` (status PENDING*). Tombol Setujui/Tolak di dasbor diganti "Tinjau" yang membuka menu Penarikan, supaya persetujuan selalu lewat alur bertahap. Aksi cepat membuka tab yang benar.
+- **Nonaktifkan akun**: tombol aktif/nonaktif pengguna kini benar-benar menyimpan `sp_users.is_suspended` dan memblokir login (ban di Supabase Auth) lewat aksi baru `admin_set_user_suspended`. Gateway menolak semua aksi non-publik dari akun yang dinonaktifkan (`ACCOUNT_SUSPENDED`). Menonaktifkan meminta konfirmasi.
+- **Tarif komisi mitra**: disimpan lewat aksi baru `admin_set_commission_rate` (MASTER_ADMIN, ADMIN, FINANCE_MANAGER; batas 0–50%; hanya untuk akun AGENT; tercatat di log aktivitas). Sebelumnya layar menampilkan tarif baru walau server menolak.
+- **Komisi tidak bisa dikredit dua kali**: tombol "Bayar" di Buku Komisi dan webhook pembayaran Xendit sama-sama memeriksa buku dompet (`sp_wallet_transactions`, referensi order atau id komisi) sebelum mengkredit. Kasus lama: order diterbitkan, admin menekan "Bayar", lalu pembayaran nasabah masuk dan webhook mengkredit lagi. Di produksi belum ada kejadian ganda (dicek 17 Des 2026).
+- **Pesan sukses palsu lainnya**: ubah peran, akses aplikasi, status klaim, status order (setujui, tolak, terbitkan), tier default dan status kode promo kini memeriksa jawaban server. Bila status ISSUED ditolak, baris komisi, koin, notifikasi mitra dan kiriman ke penanggung tidak dijalankan.
+- **Kirim WhatsApp**: `send-whatsapp` hanya bisa dipanggil MASTER_ADMIN, ADMIN dan OPERATOR (sebelumnya juga keuangan dan admin asuransi) dan dibatasi 60 pesan per staf per jam.
+- **Teks pembayaran**: subjudul menu Pembayaran menjadi "Pembayaran premi via Xendit".
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway`, `xendit-webhook` dan `send-whatsapp` (otomatis saat masuk `main`).
+
+## v2.41.0 - 2026-12-16
+
+### Getar ringan di setiap menu Apps Mitra dan lembar PIN yang lebih rapi
+
+- **Getar saat menekan**: setiap tombol, tab, menu dan pilihan di Apps Mitra kini bergetar ringan sekali (pilihan seperti tab dan saklar memakai getar yang lebih halus). Satu pendengar untuk seluruh portal (`useTapHaptics`), jadi menu baru otomatis ikut. Tombol yang sudah bergetar sendiri (tombol utama, papan angka PIN, tab) tidak bergetar dua kali. Elemen dinonaktifkan dan kolom ketik tidak bergetar.
+- **Bisa dimatikan**: Profil › Keamanan & Bantuan › Getar saat menekan. Di perangkat tanpa getar (iPhone/Safari) barisnya memberi tahu bahwa getar tidak didukung, dan aplikasi tetap berjalan seperti biasa.
+- **Lembar PIN baru**: tanpa kartu bertumpuk; baris atas berisi status kunci dan tombol Keluar, kepala menyapa Mitra dengan nama depan dan inisial, kolom digit di tengah dan papan angka di zona jempol bawah. Langkah buat PIN dan reset PIN menulis "Langkah 1 dari 2/3". Saat terlalu banyak PIN salah, papan angka diganti panel hitung mundur dan tombol "Reset PIN lewat email". Ukuran tombol angka mengecil sedikit di layar pendek supaya tidak perlu menggulir. Hormati pengaturan kurangi gerak.
+- Logika PIN tidak berubah: batas 5 kali salah dan kunci 15 menit tetap dijaga server, PIN tetap hanya di memori lalu dikirim ke data-gateway.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.40.1 - 2026-12-16
 

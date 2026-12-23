@@ -385,12 +385,14 @@ export async function createPromoCode(
 }
 
 export async function updatePromoCode(id: string, updates: Partial<SpPromoCode>): Promise<boolean> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('sp_promo_codes')
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) { console.error('updatePromoCode:', error); return false; }
-  return true;
+  // RLS yang menolak update tidak memberi galat, hanya 0 baris berubah.
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function validatePromoCode(

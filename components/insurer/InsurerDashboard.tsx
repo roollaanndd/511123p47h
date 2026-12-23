@@ -5,7 +5,8 @@ import {
   Eye, EyeOff, RefreshCw, Search, X,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonDashboard } from '../shared/glass';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, type InsurerDashboard as InsurerDashboardData } from '../../services/insurerService';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
@@ -22,6 +23,7 @@ import ModuleIcon from '../shared/ModuleIcon';
 import DnaActionTiles, { type DnaActionTile } from '../shared/dna/DnaActionTiles';
 import InsurerHero, { InsurerHeroChip } from './InsurerHero';
 import InsurerWorkflowBoard from './InsurerWorkflowBoard';
+import InsurerDecisionQueue from './InsurerDecisionQueue';
 import AgentCodeChip from './AgentCodeChip';
 import { agentCodeLabel, agentCodeSearchText } from '../../services/insurerAgentCode';
 import HeroArt from '../shared/HeroArt';
@@ -129,10 +131,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
   if (loading && !data) {
     return (
-      <div className="px-5 pt-5 space-y-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonDashboard label="Memuat beranda asuransi…" />
       </div>
     );
   }
@@ -327,6 +327,9 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
       {/* Aksi cepat — ubin perisai DNA, angka antrean B2B tetap hidup */}
       <DnaActionTiles items={quickActions} ariaLabel="Aksi cepat insurer" />
+
+      {/* Antrean keputusan dengan chip SLA — yang paling lama menunggu di atas (v2.48.0) */}
+      <InsurerDecisionQueue orders={data.orders} hideAmounts={hideAmounts} onNavigate={onNavigate} />
 
       <HeroArt variant="insurer" eyebrow="Portal Insurer" title="Tinjau, setujui, terbitkan e-polis" subtitle="Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath." />
 

@@ -33,6 +33,7 @@ import { handleAdminAction } from './actions/admin.ts';
 import { handleContactLeadsAction } from './actions/contactLeads.ts';
 import { handleMiscAction } from './actions/misc.ts';
 import { checkRateLimit as sharedCheckRateLimit } from '../_shared/rateLimit.ts';
+import { watchBulkRead } from '../_shared/bulkReadWatch.ts';
 import { isNoiseAction, buildActivityDetail, resolveActivityTarget } from '../_shared/activity.ts';
 import { handleTiersAction } from './actions/tiers.ts';
 // migration-apply removed v1.53.0 — the migration it applied has been
@@ -48,6 +49,7 @@ import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
 import { handleAgentPinAction } from './actions/agentPin.ts';
+import { handleAgentKycAction } from './actions/agentKyc.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
 import { handleR2Action } from './actions/r2.ts';
 import { handleWelcomeAction } from './actions/welcome.ts';
@@ -93,7 +95,7 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; insurerId: string | null; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote',
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_list_claims', 'insurer_claim_photos', 'insurer_update_claim', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote',
   // v2.34.1: portal Insurer tidak membawa JWT (token insurer di params, divalidasi
   // di actions/insurers.ts). Dua aksi profil ini dulu tidak terdaftar sehingga
   // unggah logo dan simpan profil selalu ditolak 401.
@@ -331,6 +333,17 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
+    // ── v2.41.0: akun yang dinonaktifkan admin (admin_set_user_suspended) ──
+    // Sesi yang sudah terbuka masih membawa token valid setelah akun auth
+    // diblokir; gerbang ini menutupnya di satu tempat.
+    if (!PUBLIC_ACTIONS.has(action) && caller.spUser?.is_suspended === true) {
+      recordActivity(caller, 'DENIED', 403);
+      return json({
+        error: 'Akun ini dinonaktifkan. Hubungi administrator SurePath.',
+        code: 'ACCOUNT_SUSPENDED',
+      }, 403);
+    }
+
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────
     //
     // SATU tempat, bukan puluhan penjaga tersebar di 103 action. Hanya enam
@@ -395,6 +408,7 @@ Deno.serve(async (req) => {
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
+      await handleAgentKycAction(action, ctx) ??
       await handleAccountDeletionAction(action, ctx) ??
       await handleSppaAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
@@ -403,6 +417,15 @@ Deno.serve(async (req) => {
 
     if (result) {
       recordActivity(caller, result.status < 400 ? 'OK' : 'DENIED', result.status);
+      // Pengawas baca/ekspor massal — fire-and-forget, hanya mengamati hasil
+      // yang sukses; tidak pernah mengubah atau menggagalkan respons.
+      if (result.status < 400) {
+        watchBulkRead(
+          { db, sendTelegram, actorId: caller?.spUser?.id ?? null, actorEmail: caller?.email || null, actorRole: caller?.role ?? null, ip: reqIp },
+          action,
+          result.body,
+        ).then(() => {}, () => {});
+      }
       return json(result.body, result.status);
     }
     recordActivity(caller, 'ERROR', 400);

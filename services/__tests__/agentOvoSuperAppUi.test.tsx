@@ -68,9 +68,11 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
 
     // No white-on-white .ag-hero cards
     expect(wallet).not.toContain('ag-hero p-5 text-white');
-    expect(wallet).toContain('ag-hero ag-hero--ovo');
+    // v2.50.0: kartu saldo Dompet memakai kartu brankas DNA hijau hutan.
+    expect(wallet).toContain('ag-dna-vault');
     expect(commission).not.toContain('ag-hero p-5 text-white');
-    expect(commission).toContain('ag-hero ag-hero--ovo');
+    // v2.51.0: layar Komisi memakai kartu brankas DNA yang sama dengan Dompet.
+    expect(commission).toContain('ag-dna-vault');
 
     // No opaque bg-ds-bg wrappers slicing through .ag-stage-backdrop
     expect(commission).not.toContain('sp-agent-commission bg-ds-bg');
@@ -112,8 +114,8 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     expect(onNavigate).toHaveBeenCalledWith('wallet');
 
     // Feature grid button triggers pointer ripple & navigates.
-    // Tahap 2 DNA: Klaim ada di tab Layanan.
-    fireEvent.click(screen.getByRole('tab', { name: /^Layanan$/i }));
+    // Tahap 2 DNA: Klaim ada di tab kedua (v2.41.0: "Menu cepat").
+    fireEvent.click(screen.getByRole('tab', { name: /^Menu cepat$/i }));
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);
@@ -134,10 +136,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
           onBellClick={vi.fn()}
           onToggleDark={vi.fn()}
           onAvatarClick={vi.fn()}
-          labels={{ notifications: 'Notifikasi', theme: 'Tema', profile: 'Profil', menu: 'Menu fitur' }}
-          menu={[{ id: 'home', label: 'Ringkasan', icon: 'spark' }]}
-          activeId="home"
-          onSelect={onSelect}
+          labels={{ notifications: 'Notifikasi', theme: 'Tema', profile: 'Profil' }}
         />
         <AgDock
           tabs={[

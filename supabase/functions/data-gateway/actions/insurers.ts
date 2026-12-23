@@ -1,18 +1,23 @@
-// insurers.ts — 21 actions
+// insurers.ts — 24 actions
 // Auto-generated from data-gateway/index.ts split
 import type { GatewayContext, ActionResult } from './types.ts';
 import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { detectRasterMime, matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
+import {
+  INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
+  claimPhotoPath, claimPhotoUrls, decideInsurerClaim, insurerClaimNotice, neutralClaimPhotoPath, toInsurerClaim,
+} from '../../_shared/insurerClaimView.ts';
 // Asuransi hanya melihat kode agen, tidak pernah data agen lain (v2.35.0).
 import {
-  INSURER_ORDER_SELECT, sanitizeDocumentMetaForInsurer, toInsurerOrders,
+  INSURER_ORDER_SELECT, lookupAgentCodes, sanitizeDocumentMetaForInsurer, toInsurerOrders,
 } from '../../_shared/insurerView.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -1300,6 +1305,163 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         return json({ data: { payments: enrichedPayments } });
       }
 
+    // ── Klaim untuk insurer (token-authed, v2.43.0) ─────────────────────────
+    // Asuransi melihat klaim atas polisnya sendiri: kode agen saja, tanpa id
+    // akun, catatan internal atau analisis AI internal (insurerClaimView.ts).
+    // Klaim lama tanpa insurer_id ikut lewat policy_id ke order miliknya.
+    case 'insurer_list_claims': {
+        const token = String(params.token ?? '');
+        if (!token) return json({ error: 'token required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        if (checkRateLimit && !(await checkRateLimit(`insurer:${authToken.insurer_id}`, 200))) {
+          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
+        }
+        const insurerId = String(authToken.insurer_id);
+        const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
+          .select(INSURER_CLAIM_POLICY_SELECT)
+          .eq('insurer_id', insurerId);
+        if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
+        const orderMap = new Map<string, Record<string, unknown>>();
+        for (const o of (orders ?? []) as Array<Record<string, unknown>>) orderMap.set(String(o.id), o);
+        const orderIds = [...orderMap.keys()];
+
+        const [byInsurer, byPolicy] = await Promise.all([
+          db.from('sp_claims').select(INSURER_CLAIM_SELECT)
+            .eq('insurer_id', insurerId).is('deleted_at', null)
+            .order('created_at', { ascending: false }).limit(300),
+          orderIds.length > 0
+            ? db.from('sp_claims').select(INSURER_CLAIM_SELECT)
+                .is('insurer_id', null).in('policy_id', orderIds.slice(0, 500)).is('deleted_at', null)
+                .order('created_at', { ascending: false }).limit(300)
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (byInsurer.error) { const _err = safeError(byInsurer.error); return json(_err.body, _err.status); }
+        if (byPolicy.error) { const _err = safeError(byPolicy.error); return json(_err.body, _err.status); }
+        const seen = new Set<string>();
+        const rows = ([...(byInsurer.data ?? []), ...(byPolicy.data ?? [])] as Array<Record<string, unknown>>)
+          .filter((c) => {
+            const id = String(c.id);
+            if (seen.has(id) || !claimBelongsToInsurer(c, insurerId, new Set(orderIds))) return false;
+            seen.add(id);
+            return true;
+          })
+          .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+        const codes = await lookupAgentCodes(db, rows.map((c) => c.agent_id));
+        const claims = rows.map((c) => toInsurerClaim(
+          c,
+          codes.get(String(c.agent_id ?? '')) ?? null,
+          c.policy_id ? orderMap.get(String(c.policy_id)) ?? null : null,
+        ));
+        return json({ data: { claims } });
+      }
+
+    // Foto klaim: salin ke folder netral insurer-view/<id klaim>/ lalu tanda
+    // tangani 300 detik. Path asli diawali id akun pengunggah, jadi tidak
+    // pernah ditandatangani langsung untuk asuransi.
+    case 'insurer_claim_photos': {
+        const token = String(params.token ?? '');
+        const claimId = String(params.claim_id ?? '');
+        if (!token || !UUID_RE.test(claimId)) return json({ error: 'token, claim_id required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        const insurerId = String(authToken.insurer_id);
+        const { data: claim, error: cErr } = await db.from('sp_claims')
+          .select('id, insurer_id, policy_id, photo_urls, photos')
+          .eq('id', claimId).is('deleted_at', null).maybeSingle();
+        if (cErr) { const _err = safeError(cErr); return json(_err.body, _err.status); }
+        let owned = false;
+        if (claim) {
+          const c = claim as Record<string, unknown>;
+          if (c.insurer_id) owned = String(c.insurer_id) === insurerId;
+          else if (c.policy_id) {
+            const { data: o } = await db.from('sp_policy_orders').select('id').eq('id', String(c.policy_id)).eq('insurer_id', insurerId).maybeSingle();
+            owned = Boolean(o);
+          }
+        }
+        if (!claim || !owned) return json({ error: 'Klaim tidak ditemukan.' }, 404);
+        const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+        const bucket = db.storage.from('claim-photos');
+        const photos = await Promise.all(claimPhotoUrls(claim as Record<string, unknown>).map(async (url, i) => {
+          const src = claimPhotoPath(url, storageHost);
+          if (!src) return { index: i + 1, signed_url: null };
+          const dest = neutralClaimPhotoPath(claimId, i, src);
+          let { data: signed } = await bucket.createSignedUrl(dest, 300);
+          if (!signed?.signedUrl) {
+            const { error: cpErr } = await bucket.copy(src, dest);
+            if (!cpErr) ({ data: signed } = await bucket.createSignedUrl(dest, 300));
+          }
+          return { index: i + 1, signed_url: signed?.signedUrl ?? null };
+        }));
+        logActivity(insurerId, null, 'CLAIM_PHOTOS_VIEWED', { claim_id: claimId, count: photos.length });
+        return json({ data: { photos } });
+      }
+
+    // Keputusan asuransi atas klaim: tinjau / minta dokumen, setujui (dengan
+    // nilai), tolak (dengan alasan). Dibayar tetap wewenang keuangan SurePath.
+    case 'insurer_update_claim': {
+        const token = String(params.token ?? '');
+        const claimId = String(params.claim_id ?? '');
+        if (!token || !UUID_RE.test(claimId)) return json({ error: 'token, claim_id required' }, 400);
+        const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+        if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
+        if (!authToken) return json({ error: 'Invalid token' }, 404);
+        if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        const insurerId = String(authToken.insurer_id);
+        if (checkRateLimit && !(await checkRateLimit(`insurer-claim-decision:${insurerId}`, 120))) {
+          return json({ error: 'Terlalu banyak keputusan klaim dalam satu jam. Coba lagi nanti.' }, 429);
+        }
+        const { data: current, error: cErr } = await db.from('sp_claims')
+          .select('id, claim_number, claim_type, status, user_id, agent_id, insurer_id, policy_id')
+          .eq('id', claimId).is('deleted_at', null).maybeSingle();
+        if (cErr) { const _err = safeError(cErr); return json(_err.body, _err.status); }
+        const cur = current as Record<string, unknown> | null;
+        let owned = false;
+        if (cur) {
+          if (cur.insurer_id) owned = String(cur.insurer_id) === insurerId;
+          else if (cur.policy_id) {
+            const { data: o } = await db.from('sp_policy_orders').select('id').eq('id', String(cur.policy_id)).eq('insurer_id', insurerId).maybeSingle();
+            owned = Boolean(o);
+          }
+        }
+        if (!cur || !owned) return json({ error: 'Klaim tidak ditemukan.' }, 404);
+        const decision = decideInsurerClaim(cur, { action: params.action, notes: params.notes, amount_approved: params.amount_approved }, new Date().toISOString());
+        if (!decision.ok) return json({ error: decision.error }, decision.code);
+        const updates = { ...decision.updates, ...(cur.insurer_id ? {} : { insurer_id: insurerId }) };
+        // Bersyarat status: dua admin asuransi yang memutus bersamaan tidak saling timpa.
+        const { data: updated, error: upErr } = await db.from('sp_claims')
+          .update(updates)
+          .eq('id', claimId)
+          .in('status', INSURER_DECIDABLE_STATUSES as unknown as string[])
+          .select('id')
+          .maybeSingle();
+        if (upErr) { const _err = safeError(upErr); return json(_err.body, _err.status); }
+        if (!updated) return json({ error: 'Klaim baru saja diputuskan pihak lain. Muat ulang daftar.' }, 409);
+
+        const { data: ins } = await db.from('sp_insurers').select('name').eq('id', insurerId).maybeSingle();
+        const notice = insurerClaimNotice(decision, cur, String((ins as any)?.name ?? ''));
+        const meta = { claim_id: claimId, status: decision.status, source: 'INSURER' };
+        if (cur.user_id) {
+          db.from('sp_notifications').insert({ agent_id: String(cur.user_id), type: 'CLAIM_UPDATE', title: notice.customer.title, body: notice.customer.body, read: false, metadata: meta }).then(() => {}, () => {});
+        }
+        if (cur.agent_id && cur.agent_id !== cur.user_id) {
+          db.from('sp_notifications').insert({ agent_id: String(cur.agent_id), type: 'CLAIM_UPDATE', title: notice.agent.title, body: notice.agent.body, read: false, metadata: meta }).then(() => {}, () => {});
+        }
+        db.from('sp_admin_notifications').insert({
+          type: 'CLAIM_INSURER_DECISION',
+          title: `Asuransi: ${notice.agent.title.replace('Klaim Nasabah ', 'Klaim ')}`,
+          body: `${String(cur.claim_number ?? claimId)} · ${String((ins as any)?.name ?? 'Asuransi')}${decision.amount ? ` · Rp ${decision.amount.toLocaleString('id-ID')}` : ''}`,
+          read: false,
+          metadata: { ...meta, insurer_id: insurerId, amount_approved: decision.amount },
+        }).then(() => {}, () => {});
+        logActivity(insurerId, null, 'CLAIM_DECISION', { claim_id: claimId, status: decision.status, amount_approved: decision.amount, by: authToken.email });
+        return json({ data: { id: claimId, status: decision.status, amount_approved: decision.amount, adjuster_notes: decision.notes } });
+      }
+
     // ── Dokumen pengajuan untuk insurer (token-authed) ──────────────────────
     // Audit 28 Okt 2026: insurer sebelumnya hanya melihat vehicle_image_url
     // (yang juga tak pernah terisi). Kini STNK, foto survey, dan laporan audit
@@ -1387,7 +1549,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'pdf';
         if (ext !== 'pdf') return json({ error: 'Dokumen polis harus berformat PDF.' }, 400);
-        const path = `${order.order_number}/policy-${Date.now()}.${ext}`;
+        const path = `${order.order_number}/policy-${crypto.randomUUID()}.${ext}`;
         const { data: signed, error: signErr } = await db.storage.from('policy-documents').createSignedUploadUrl(path);
         if (signErr || !signed) { const _err = safeError(signErr ?? new Error('Gagal membuat signed upload URL')); return json(_err.body, _err.status); }
         return json({ data: { path, token: signed.token } });
@@ -1434,23 +1596,42 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         } catch {
           return json({ error: 'policy_document_url must be a valid URL' }, 400);
         }
-        if (docUrl.protocol !== 'https:' || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
+        const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+        if (docUrl.protocol !== 'https:' || docUrl.host !== storageHost || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
           return json({ error: 'policy_document_url must be an https URL inside the policy-documents bucket' }, 400);
         }
+        let verifiedPolicyUrl = policyDocumentUrl;
         // v2.28.2: dokumen wajib ada di folder nomor order ini. Tanpa cek ini
         // insurer bisa menautkan e-polis order lain ke order miliknya.
         {
-          const objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? '');
-          if (!objectPath.startsWith(`${order.order_number}/`) || objectPath.includes('..')) {
+          let objectPath = '';
+          try { objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? ''); }
+          catch { return json({ error: 'Path dokumen polis tidak valid.' }, 400); }
+          if (!objectPath.startsWith(`${order.order_number}/`) || objectPath.includes('..') || !objectPath.toLowerCase().endsWith('.pdf')) {
             return json({ error: `Dokumen polis harus diunggah ke folder ${order.order_number}/` }, 400);
           }
+          const { data: source, error: sourceErr } = await db.storage.from('policy-documents').download(objectPath);
+          if (sourceErr || !source || source.size <= 0 || source.size > 20 * 1024 * 1024) {
+            return json({ error: 'File polis tidak ditemukan atau melampaui batas 20 MB.' }, 400);
+          }
+          const sourceBytes = new Uint8Array(await source.arrayBuffer());
+          if (!matchesFileSignature(sourceBytes, 'application/pdf')) return json({ error: 'Isi file bukan PDF yang valid.' }, 400);
+          // Copy to a server-only key. This prevents a still-valid signed PUT
+          // URL from replacing a document after it has been accepted.
+          const finalPath = `${order.order_number}/verified-policy-${crypto.randomUUID()}.pdf`;
+          const { error: saveErr } = await db.storage.from('policy-documents').upload(finalPath, sourceBytes, {
+            contentType: 'application/pdf', upsert: false,
+          });
+          if (saveErr) return json({ error: 'File polis gagal diamankan.' }, 500);
+          await db.storage.from('policy-documents').remove([objectPath]).catch(() => {});
+          verifiedPolicyUrl = db.storage.from('policy-documents').getPublicUrl(finalPath).data.publicUrl;
         }
         // Update order (preserve or compute 30-day agent billing due date from order date)
         const ts = new Date().toISOString();
         const orderCreatedMs = order.created_at ? Date.parse(order.created_at) : Date.now();
         const computedDueAt = order.payment_due_at || new Date((Number.isNaN(orderCreatedMs) ? Date.now() : orderCreatedMs) + 30 * 86_400_000).toISOString();
         const { data: updated, error: updErr } = await db.from('sp_policy_orders').update({
-          policy_document_url: policyDocumentUrl,
+          policy_document_url: verifiedPolicyUrl,
           policy_number: policyNumber || null,
           status: 'ISSUED',
           issued_at: ts,
@@ -1568,9 +1749,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
         if (!insurer) return json({ error: 'Insurer not found' }, 404);
         const slug = String(insurer.code || insurer.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        const objectPath = `${slug}/logo-${Date.now()}.${ext}`;
+        const objectPath = `${slug}/logo-${crypto.randomUUID()}.${ext}`;
         const { data: signed, error: signErr } = await db.storage
-          .from('insurer-logos')
+          .from('insurer-logo-staging')
           .createSignedUploadUrl(objectPath);
         if (signErr || !signed) return json({ error: 'Gagal menyiapkan unggahan logo.' }, 500);
         return json({ data: { path: signed.path, token: signed.token } });
@@ -1620,26 +1801,62 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if ('logo_url' in params) {
           const rawUrl = params.logo_url === null ? null : String(params.logo_url ?? '').trim();
           if (rawUrl) {
-            let parsedUrl: URL;
-            try {
-              parsedUrl = new URL(rawUrl);
-            } catch {
-              return json({ error: 'URL logo tidak valid.' }, 400);
+            const { data: insurer } = await db.from('sp_insurers').select('id, code').eq('id', authToken.insurer_id).maybeSingle();
+            const slug = String(insurer?.code || insurer?.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (!insurer) return json({ error: 'Insurer tidak ditemukan.' }, 404);
+            if (rawUrl.startsWith('staging:')) {
+              const sourcePath = rawUrl.slice('staging:'.length);
+              if (!new RegExp(`^${slug}/logo-[0-9a-f-]{36}\\.(png|jpg|webp)$`, 'i').test(sourcePath)) {
+                return json({ error: 'Path logo staging tidak valid.' }, 400);
+              }
+              const { data: source, error: sourceErr } = await db.storage.from('insurer-logo-staging').download(sourcePath);
+              if (sourceErr || !source || source.size <= 0 || source.size > 2 * 1024 * 1024) {
+                return json({ error: 'File logo tidak ditemukan atau melampaui batas 2 MB.' }, 400);
+              }
+              const sourceBytes = new Uint8Array(await source.arrayBuffer());
+              const actualMime = detectRasterMime(sourceBytes);
+              const normalized = actualMime
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                : null;
+              if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
+              const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;
+              const { error: saveErr } = await db.storage.from('insurer-logos').upload(finalPath, normalized.bytes, {
+                contentType: normalized.mime, upsert: false,
+              });
+              if (saveErr) return json({ error: 'Logo gagal diamankan.' }, 500);
+              await db.storage.from('insurer-logo-staging').remove([sourcePath]).catch(() => {});
+              const finalPublicUrl = db.storage.from('insurer-logos').getPublicUrl(finalPath).data.publicUrl;
+              updates.logo_url = `${finalPublicUrl}?v=${Date.now()}`;
+            } else {
+              let parsedUrl: URL;
+              try { parsedUrl = new URL(rawUrl); }
+              catch { return json({ error: 'URL logo tidak valid.' }, 400); }
+              const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+              if (parsedUrl.protocol !== 'https:' || !parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost) {
+                return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
+              }
+              let sourcePath = '';
+              try { sourcePath = decodeURIComponent(parsedUrl.pathname.split('/insurer-logos/')[1] ?? ''); }
+              catch { return json({ error: 'Path logo tidak valid.' }, 400); }
+              if (!sourcePath.startsWith(`${slug}/`) || sourcePath.includes('..')) return json({ error: 'Logo tidak berasal dari unggahan untuk perusahaan Anda.' }, 400);
+              const { data: source, error: sourceErr } = await db.storage.from('insurer-logos').download(sourcePath);
+              if (sourceErr || !source || source.size <= 0 || source.size > 2 * 1024 * 1024) return json({ error: 'File logo tidak ditemukan atau melampaui batas 2 MB.' }, 400);
+              const sourceBytes = new Uint8Array(await source.arrayBuffer());
+              const actualMime = detectRasterMime(sourceBytes);
+              const normalized = actualMime
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                : null;
+              if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
+              const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;
+              const { error: saveErr } = await db.storage.from('insurer-logos').upload(finalPath, normalized.bytes, { contentType: normalized.mime, upsert: false });
+              if (saveErr) return json({ error: 'Logo gagal diamankan.' }, 500);
+              await db.storage.from('insurer-logos').remove([sourcePath]).catch(() => {});
+              const finalPublicUrl = db.storage.from('insurer-logos').getPublicUrl(finalPath).data.publicUrl;
+              updates.logo_url = `${finalPublicUrl}?v=${Date.now()}`;
             }
-            if (parsedUrl.protocol !== 'https:' && !rawUrl.startsWith('/')) {
-              return json({ error: 'URL logo harus menggunakan HTTPS.' }, 400);
-            }
-            // v2.34.1: host juga harus penyimpanan SurePath sendiri, bukan
-            // sembarang domain yang kebetulan punya path /insurer-logos/.
-            const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
-            if (
-              parsedUrl.protocol === 'https:' &&
-              (!parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost)
-            ) {
-              return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
-            }
+          } else {
+            updates.logo_url = null;
           }
-          updates.logo_url = rawUrl || null;
         }
         if (Object.keys(updates).length === 0) {
           return json({ error: 'Tidak ada perubahan profil yang dikirim.' }, 400);

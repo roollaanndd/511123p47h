@@ -42,7 +42,8 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
     expect(payments).toContain('PolicyReportExportMenu');
 
     const bulk = read('components/insurer/InsurerBulkBatches.tsx');
-    expect(bulk).toContain('SkeletonCard');
+    // v2.57.0: skeleton kaca berbentuk daftar menggantikan SkeletonCard.
+    expect(bulk).toMatch(/SkeletonCard|GlassSkeleton/);
 
     const b2bReq = read('components/insurer/InsurerB2BRequests.tsx');
     expect(b2bReq).toContain('SkeletonCard');

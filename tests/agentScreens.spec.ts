@@ -120,10 +120,17 @@ const SHOT_DIR = 'screenshots/agent-screens';
 
 test.use({ launchOptions: LOCAL_CHROME ? { executablePath: LOCAL_CHROME } : {} });
 
-const MENU_SCREENS: Array<[string, string]> = [
-  ['clients', 'Klien'], ['claims', 'Klaim'], ['renewals', 'Perpanjangan'], ['network', 'Jaringan'],
-  ['leaderboard', 'Peringkat'], ['endorsements', 'Endorsemen'], ['wallet', 'Tarik Dana'],
+// v2.47.0 "Rapi penuh": tanpa rel menu atas. Layar sekelompok dengan Polis
+// dan Dompet dibuka lewat pilihan bagian di bawah judul; Klien dan Jaringan
+// lewat alamatnya, lalu kembali lewat tombol kembali di kiri atas.
+const SEGMENT_SCREENS: Array<[string, string, string, string]> = [
+  ['claims', 'Polis', 'Bagian Polis', 'Klaim'],
+  ['renewals', 'Polis', 'Bagian Polis', 'Perpanjangan'],
+  ['endorsements', 'Polis', 'Bagian Polis', 'Endorsemen'],
+  ['wallet', 'Dompet', 'Bagian Dompet', 'Tarik dana'],
+  ['leaderboard', 'Dompet', 'Bagian Dompet', 'Peringkat'],
 ];
+const HASH_SCREENS: Array<[string, string]> = [['clients', 'klien'], ['network', 'jaringan']];
 const DOCK_SCREENS: Array<[string, string]> = [
   ['home', 'Beranda'], ['policy', 'Polis'], ['commission', 'Dompet'], ['profile', 'Profil'],
 ];
@@ -158,17 +165,35 @@ for (const vp of [
         await page.waitForTimeout(900);
         await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });
       }
-      await dock.getByText('Beranda', { exact: true }).click();
-      await page.waitForTimeout(600);
-      const menu = page.getByRole('navigation', { name: 'Menu fitur' });
-      for (const [id, label] of MENU_SCREENS) {
+      for (const [id, tab, group, label] of SEGMENT_SCREENS) {
         screen = id;
-        const item = menu.getByText(label, { exact: true }).first();
-        if (!(await item.isVisible().catch(() => false))) { await dock.getByText('Beranda', { exact: true }).click(); await page.waitForTimeout(500); }
-        await menu.getByText(label, { exact: true }).first().click();
-        await page.waitForTimeout(900);
+        await dock.getByText(tab, { exact: true }).click();
+        await page.waitForTimeout(500);
+        await page.getByRole('navigation', { name: group }).getByText(label, { exact: true }).click();
+        await expect(page.locator(`[data-screen="${id}"]`).first()).toBeVisible();
+        await page.waitForTimeout(700);
         await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });
       }
+      for (const [id, slug] of HASH_SCREENS) {
+        screen = id;
+        await page.evaluate((h) => { window.location.hash = h; }, slug);
+        await expect(page.locator(`[data-screen="${id}"]`).first()).toBeVisible();
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-${id}.png`, fullPage: true });
+        await page.locator('.ag-topbar [data-leading="back"]').click();
+        await expect(page.locator(`[data-screen="${id}"]`)).toHaveCount(0);
+      }
+      // Alur buat penawaran: tanpa dock, keluar lewat tombol tutup.
+      screen = 'quotes';
+      await dock.getByText('Buat', { exact: true }).click();
+      await expect(page.locator('[data-screen="quotes"]').first()).toBeVisible();
+      await expect(dock).toHaveCount(0);
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-quotes.png`, fullPage: false });
+      await page.locator('.ag-topbar [data-leading="close"]').click();
+      await expect(dock).toBeVisible();
+      // Rel menu lama tidak boleh kembali.
+      await expect(page.getByRole('navigation', { name: 'Menu fitur' })).toHaveCount(0);
       expect(errors, errors.join('\n')).toEqual([]);
     });
 

@@ -183,7 +183,9 @@ const CodeDigits = forwardRef<CodeDigitsHandle, Props>(({
           })}
         </div>
       ) : (
-        <div className="flex justify-center gap-2 sm:gap-2.5 pointer-events-none" aria-hidden>
+        // Kode email 8 angka (v2.52.1): kotak dan jarak sedikit lebih rapat
+        // supaya tetap muat satu baris di layar HP sempit.
+        <div className={`flex justify-center pointer-events-none ${length > 6 ? 'gap-1.5 sm:gap-2' : 'gap-2 sm:gap-2.5'}`} aria-hidden>
           {Array.from({ length }).map((_, i) => {
             const ch = value[i];
             const filled = ch !== undefined;
@@ -205,7 +207,7 @@ const CodeDigits = forwardRef<CodeDigitsHandle, Props>(({
                   ? { duration: 0.42, delay: i * 0.045, ease: [0.16, 1, 0.3, 1] }
                   : POP}
                 style={checking && !calm ? { animationDelay: `${i * 0.08}s` } : undefined}
-                className={`relative overflow-hidden flex flex-1 min-w-0 max-w-[3rem] items-center justify-center h-14 sm:h-[60px] rounded-2xl border-2 font-mono text-2xl font-black transition-colors duration-200 ${look} ${checking ? 'cd-wave' : ''} ${dim ? 'opacity-50' : ''}`}
+                className={`relative overflow-hidden flex flex-1 min-w-0 max-w-[3rem] items-center justify-center ${length > 6 ? 'h-12 sm:h-14 rounded-xl text-xl sm:text-2xl' : 'h-14 sm:h-[60px] rounded-2xl text-2xl'} border-2 font-mono font-black transition-colors duration-200 ${look} ${checking ? 'cd-wave' : ''} ${dim ? 'opacity-50' : ''}`}
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {filled ? (

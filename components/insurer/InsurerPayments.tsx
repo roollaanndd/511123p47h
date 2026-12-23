@@ -4,7 +4,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, Clock, Eye, EyeOff, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { useT } from '../../src/i18n';
 import { listInsurerPayments, type InsurerPayment } from '../../services/insurerService';
 import {
@@ -51,6 +52,7 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
   const [activeStatus, setActiveStatus] = useState<string>('PAID');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
     try { return sessionStorage.getItem(INSURER_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
   });
@@ -64,20 +66,29 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
     });
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setLoadError(null);
     try {
       const data = await listInsurerPayments(authToken);
       setAllPayments(data);
     } catch (e: any) {
       console.error('InsurerPayments load:', e);
-      toast.error(`Gagal memuat pembayaran: ${e.message}`);
+      const message = e?.message ?? 'Gagal memuat pembayaran.';
+      setLoadError(message);
+      if (!silent) toast.error(`Gagal memuat pembayaran: ${message}`);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [authToken, toast]);
 
-  useEffect(() => { load(); }, [load, refreshTick]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load, refreshTick]);
 
   const filtered = allPayments.filter(p => {
     if (activeStatus !== 'ALL' && p.status !== activeStatus) return false;
@@ -119,10 +130,8 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
 
   if (loading) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={4} label="Memuat pembayaran…" />
       </div>
     );
   }
@@ -155,6 +164,13 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
           </>
         }
       />
+
+      {loadError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 p-4">
+          <p className="text-xs font-semibold text-rose-900 dark:text-rose-200">Data mungkin belum terbaru: {loadError}</p>
+          <button type="button" onClick={() => void load()} className="shrink-0 text-xs font-bold text-rose-800 underline dark:text-rose-200">Coba lagi</button>
+        </div>
+      )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3">

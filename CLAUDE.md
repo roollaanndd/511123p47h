@@ -97,6 +97,12 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Total di layar harus sama dengan tagihan. `create_policy_order` menghitung ulang total = premi dasar + perluasan + biaya polis + materai + `application_fee` + `delivery_fee` − diskon, jadi setiap biaya yang ditampilkan wajib dikirim di payload order, dan diskon wajib ikut mengurangi total di layar.
 - Diskon maksimal sama untuk semua asuransi: sebesar tarif komisi produk, paling tinggi 25% untuk roda 4 (OJK). Setiap rupiah diskon mengurangi komisi agen. Layar menyebutnya dengan kalimat itu.
 
+### Tanggal efektif dan masa pertanggungan (aturan tetap, v2.53.0)
+
+- Setiap pembelian wajib punya tanggal efektif (mulai hari ini s/d 60 hari ke depan) dan tanggal berakhir yang dihitung server. Satu sumber aturan: `supabase/functions/_shared/policyTerm.ts`, dipakai wizard agen, wizard nasabah, B2B dan `create_policy_order` / `b2b_bulk_create_batch`.
+- Masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun maks. 3 tahun KHUSUS OONA (aturan owner 18 Des 2026). Asuransi dan produk lain hanya 1 tahun; tenor B2B maks. 12 bulan kecuali mobil baru + OONA atau Intra Asia (maks. 36 bulan, v2.54.0); Zurich multi-tahun B2B harus lewat menu Pengajuan dulu (`POLICY_TERM_NEEDS_SUBMISSION`). Server menolak selebihnya (`POLICY_TERM_NOT_ALLOWED`).
+- Premi multi-tahun = jumlah premi OJK tiap tahun atas nilai pertanggungan yang turun `MULTI_YEAR_SI_DEPRECIATION` (10%) per tahun; biaya polis dan materai sekali. Mengubah aturan ini butuh persetujuan owner.
+
 ### Bahasa di aplikasi
 
 - Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.

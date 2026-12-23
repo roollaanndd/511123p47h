@@ -7,6 +7,7 @@ import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
+import { agentKycState, kycWithdrawalMessage } from '../../_shared/agentKyc.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -303,6 +304,20 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         }
         if (!tcAccepted) {
           return json({ error: 'Anda harus menyetujui Syarat & Ketentuan sebelum melakukan penarikan.' }, 403);
+        }
+        // v2.44.0: foto KTP, selfie dengan KTP dan buku tabungan wajib sebelum
+        // komisi pertama dicairkan. Pendaftaran awal cukup data (nama, NIK,
+        // email); foto diminta di sini karena di sinilah uang keluar. Foto KTP
+        // lama yang diunggah lewat Profil tetap dihitung.
+        {
+          const kyc = agentKycState(caller.spUser.kyc_docs, caller.spUser.ktp_document_url);
+          if (!kyc.complete) {
+            return json({
+              error: kycWithdrawalMessage(kyc.missing),
+              code: 'KYC_PHOTOS_REQUIRED',
+              missing: kyc.missing,
+            }, 409);
+          }
         }
         if (!(await checkRateLimit(`wd:${caller.authId}`, 10))) {
           return json({ error: 'Terlalu banyak permintaan penarikan dalam satu jam. Coba lagi nanti.' }, 429);
