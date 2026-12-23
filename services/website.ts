@@ -462,6 +462,8 @@ export interface PathyCard {
     // oleh pathy-agent; PathyChat merakitnya dari data lokal/deterministik):
     | 'greet' | 'briefing' | 'quote_flow' | 'resume_prompt' | 'renewal_care';
   data: any;
+  /** v2.61.0 — urutan kartu di giliran ("c1", "c2", …) agar program OpenUI Pathy bisa merujuknya. */
+  id?: string;
 }
 
 /**
@@ -492,6 +494,12 @@ export interface PathyReply {
    * bubble so it is there even on turns where the model forgot to add one.
    */
   disclaimer?: string;
+  /**
+   * v2.61.0 — OpenUI Lang program that lays out this turn's cards, already
+   * checked by pathy-agent/genui.ts. It references cards by id and carries no
+   * prices of its own; components/shared/pathy/genui renders it.
+   */
+  ui?: string;
   /** True when the tool-capable agent was unreachable and we answered from the knowledge base only. */
   degraded?: boolean;
 }
@@ -678,6 +686,7 @@ async function pathyChatInner(
         cards: Array.isArray(data.cards) ? data.cards : [],
         toolsUsed: Array.isArray(data.toolsUsed) ? data.toolsUsed : [],
         disclaimer: typeof data.disclaimer === 'string' ? data.disclaimer : undefined,
+        ui: typeof data.ui === 'string' && data.ui.length <= 1500 ? data.ui : undefined,
       };
     }
     return await pathyKnowledgeFallback(message, conversationHistory);

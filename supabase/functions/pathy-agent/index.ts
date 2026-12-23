@@ -39,6 +39,7 @@ import { runTool, toolSchemas, type PathyCaller, type PathyCard, type PathyDocum
 import { DOCUMENT_TYPES } from './common.ts';
 import { archiveDocuments } from './documents.ts';
 import { turnDisclaimer } from './disclaimers.ts';
+import { extractGenUi, genUiPromptSection } from './genui.ts';
 import { catalogSection } from './catalog.ts';
 import { inspectImages } from '../_shared/pathyVision.ts';
 import {
@@ -229,6 +230,8 @@ BATASAN
 - Kamu bukan penanggung, bukan surveyor, bukan dokter, dan bukan penasihat hukum. Jangan pernah berbicara seolah-olah mewakili keputusan pihak asuransi.
 - Jangan pernah menampilkan data nasabah lain.
 
+${genUiPromptSection()}
+
 ${UNTRUSTED_INPUT_NOTICE}${attachmentLine}${adminLine}${b2bLine}`;
 }
 
@@ -417,13 +420,20 @@ Deno.serve(async (req) => {
 
       const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       if (toolCalls.length === 0) {
-        const rawReply = String(msg.content ?? '').trim();
+        const rawContent = String(msg.content ?? '').trim();
+        // v2.61.0 — split off an optional OpenUI program and check it against
+        // the cards this turn produced (genui.ts). A rejected program is
+        // dropped; the client then uses its default card layout.
+        const genui = extractGenUi(rawContent, cards);
+        if (genui.rejected) console.warn('pathy-agent: genui program dropped:', genui.rejected);
+        const rawReply = genui.text || (genui.ui ? 'Ini hasilnya.' : '');
         if (!rawReply) return json({ error: 'AI tidak memberikan jawaban. Coba lagi.' }, 502);
         const reply = sanitizePathyIdentity(rawReply, userMessage);
         return json({
           data: {
             reply,
             cards,
+            ...(genui.ui ? { ui: genui.ui } : {}),
             toolsUsed,
             // Computed from what actually ran and what actually came back, so
             // the caveat is present even on the turns where the model forgot
@@ -446,13 +456,22 @@ Deno.serve(async (req) => {
           args = {};
         }
         const outcome = await runTool(name, args, ctx);
-        if (outcome.card) cards.push(outcome.card);
+        // v2.61.0 — cards are numbered in turn order so an OpenUI program can
+        // point at one ("c1"); the model learns the id from card_ref.
+        let cardRef: string | null = null;
+        if (outcome.card) {
+          cardRef = `c${cards.length + 1}`;
+          cards.push({ ...outcome.card, id: cardRef });
+        }
         toolsUsed.push(name);
+        const result = cardRef && outcome.result && typeof outcome.result === 'object' && !Array.isArray(outcome.result)
+          ? { card_ref: cardRef, ...(outcome.result as Record<string, unknown>) }
+          : outcome.result;
         messages.push({
           role: 'tool',
           tool_call_id: call.id,
           name,
-          content: JSON.stringify(outcome.result).slice(0, 12_000),
+          content: JSON.stringify(result).slice(0, 12_000),
         });
       }
     }

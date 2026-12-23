@@ -30,6 +30,7 @@
     "@capacitor/android": "^8.4.3",
     "@capacitor/core": "^8.4.3",
     "@google/genai": "^1.15.0",
+    "@openuidev/react-lang": "1.4.1",
     "@sentry/react": "^10.63.0",
     "@supabase/supabase-js": "^2.106.0",
     "@types/cors": "^2.8.19",
@@ -49,7 +50,8 @@
     "react-dom": "^19.2.3",
     "recharts": "^3.8.1",
     "tsx": "^4.22.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.6"
   },
   "overrides": {
     "nanoid": "^3.3.16",
