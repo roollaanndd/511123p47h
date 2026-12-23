@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.62.0 - 2026-12-24
+
+### Content Credentials (C2PA) di foto survei
+
+- Aplikasi membaca manifest C2PA dari berkas foto asli dengan `@contentauth/c2pa-web` 0.17.5 (SDK resmi Content Authenticity Initiative, MIT). WASM ±3,4 MB terkompresi hanya diunduh bila berkas punya tanda manifest, sekali per sesi, batas 15 detik.
+- Manifest yang mencatat gambar dibuat atau diubah AI menambah penanda ke aturan `AI_METADATA` yang sudah ada. Tabel poin, ambang 80 dan `SCORING_VERSION` tidak berubah.
+- Tanda tangan tidak sah, riwayat edit, sumber tangkapan layar, aplikasi dan penanda tangan tampil sebagai catatan 0 poin di panel temuan dan PDF. Portal asuransi tidak menerima penerbit dan aplikasi untuk foto kamera biasa.
+- Worker SDK dimuat dari berkas sendiri, jadi CSP tidak perlu diubah.
+- Bagian server (sanitasi meta, catatan) baru aktif setelah edge function `verify-survey-photos` dan `data-gateway` di-deploy.
+- Uji: `services/__tests__/surveyPhotoC2pa.test.ts`. Rincian di `docs/SURVEY_PHOTO_SCORING.md` §8.
+
 ## v2.60.0 - 2026-12-24
 
 ### Mitra dengan data KYC lengkap sudah bisa membuat order
