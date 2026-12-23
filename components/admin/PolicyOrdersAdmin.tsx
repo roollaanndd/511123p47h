@@ -305,7 +305,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
               }`}
             >
               <Link size={12} />
-              {generatingLink ? '…' : linkCopied ? 'Link Tersalin!' : 'Kirim Link Review'}
+              {generatingLink ? '…' : linkCopied ? 'Tautan tersalin' : 'Kirim Link Review'}
             </button>
           )}
           {order.status === 'SUBMITTED' && (

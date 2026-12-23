@@ -151,7 +151,7 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
       portalTitle={title}
       portalSubtitle={subtitle}
       heroHeadline={<>Pintu masuk<br /><span style={{ color: '#8DC63F' }}>mitra asuransi.</span></>}
-      heroDescription="Pengajuan polis individual, armada B2B, klaim, dan rekonsiliasi premi dari jaringan SurePath dalam satu layar."
+      heroDescription="Tinjau pengajuan polis individual dan armada B2B dari mitra SurePath, putuskan, lalu unggah polisnya. Klaim dan pembayaran premi ada di portal yang sama."
       features={[
         { icon: <ShieldCheck size={17} />, title: 'Pengajuan ter-triase', desc: 'Dokumen dan foto survei dinilai lebih dulu sebelum masuk antrean underwriting.' },
         { icon: <FileCheck2 size={17} />, title: 'Individual & armada B2B', desc: 'Putuskan, unggah polis PDF, dan terbitkan polis induk dari satu portal.' },

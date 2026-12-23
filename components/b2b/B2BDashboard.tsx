@@ -230,7 +230,7 @@ const B2BDashboard: React.FC<Props> = ({
             <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-300">{companyName} · {t('Manage fleet cover, insurer quotes, and policy documents.', 'Kelola perlindungan armada, penawaran insurer, dan dokumen polis.')}</p>
             <div className="mt-3 flex items-center gap-2 text-xs text-neutral-500" aria-live="polite">
               {refreshing ? <RefreshCw size={13} className="animate-spin" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden />}
-              <span>{refreshing ? t('Syncing with SurePath', 'Menyinkronkan dengan SurePath') : t('Connected to SurePath operations and insurers', 'Terhubung ke operasional SurePath dan insurer')}</span>
+              <span>{refreshing ? t('Syncing with SurePath', 'Menyinkronkan dengan SurePath') : t('Synced with SurePath', 'Tersinkron dengan SurePath')}</span>
               {lastUpdatedAt && <span>· {t('Updated', 'Diperbarui')} {new Date(lastUpdatedAt).toLocaleTimeString(lang === Language.EN ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
             </div>
           </div>

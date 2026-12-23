@@ -479,7 +479,7 @@ const WebsiteEditorAdmin: React.FC = () => {
             className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-colors shadow-lg shadow-emerald-500/20 disabled:opacity-60"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <CheckCircle size={14} /> : <Save size={14} />}
-            {saving ? 'Menyimpan...' : saved ? 'Tersimpan!' : 'Simpan Perubahan'}
+            {saving ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan Perubahan'}
           </button>
           <button
             onClick={handleReset}

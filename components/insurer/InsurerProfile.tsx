@@ -456,7 +456,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">{isStandalone ? 'Aplikasi sudah terpasang' : 'Pasang Insurer Portal di perangkat'}</p>
               <p className="text-xs text-ds-ink3 mt-0.5 leading-relaxed">
-                {isStandalone ? 'Notifikasi aktif. Buka dari layar utama.' : 'Pasang sebagai PWA untuk notifikasi pengajuan baru real-time.'}
+                {isStandalone ? 'Notifikasi aktif. Buka dari layar utama.' : 'Pasang di layar utama agar notifikasi pengajuan baru muncul di perangkat ini.'}
               </p>
               {!isStandalone && (
                 <button
