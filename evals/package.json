@@ -4,7 +4,7 @@
   "type": "module",
   "description": "promptfoo eval suite for Pathy, the STNK OCR prompt and the survey-photo prompt. Kept out of the app's package.json so the web build, Vercel and the APK never install it.",
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "scripts": {
     "eval": "npm run eval:pathy && npm run eval:stnk && npm run eval:photo",

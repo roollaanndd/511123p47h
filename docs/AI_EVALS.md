@@ -22,7 +22,7 @@ Rangkaian uji ini memeriksa apa yang **dilakukan model** dengan prompt dan tool 
 
 ```bash
 cd evals
-npm ci
+npm ci                   # Node 22.22+ atau 24.15+ (syarat promptfoo)
 npm run check            # cek harness offline (model tiruan, tanpa kunci, tanpa biaya)
 export GROQ_API_KEY=...  # kunci Groq
 npm run eval             # ketiga rangkaian
