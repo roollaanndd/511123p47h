@@ -637,6 +637,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
 };
 
 import { ToastProvider, ConfirmDialogProvider } from './components/ui';
+import CookieConsentBanner from './components/shared/CookieConsentBanner';
 
 const AppWithProviders: React.FC<AppProps> = ({ initialRoute }) => (
   <ToastProvider>
@@ -644,6 +645,7 @@ const AppWithProviders: React.FC<AppProps> = ({ initialRoute }) => (
       <>
         <App initialRoute={initialRoute} />
         <AppUpdateNotification />
+        <CookieConsentBanner />
       </>
     </ConfirmDialogProvider>
   </ToastProvider>

@@ -7,6 +7,7 @@ import {
   SectionBackground, SiteChromeContext, AmbientBgVideo, ACCENT,
 } from './siteKit';
 import { FloatingWhatsApp } from '../../../components/ui';
+import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
 
@@ -226,6 +227,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
       { label: t('Syarat & Ketentuan', 'Terms & Conditions'),  path: '/terms' },
       { label: t('Keamanan Data', 'Data Security'),            path: '/security' },
       { label: t('Kebijakan Cookie', 'Cookie Policy'),         path: '/cookie' },
+      { label: t('Pembatalan & Refund', 'Cancellation & Refunds'), path: '/refund' },
       { label: t('Kemitraan', 'Partnership'),                  path: '/partnership' },
     ]},
   ];
@@ -346,6 +348,11 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
             ].map(l => (
               <a key={l.path} href={l.path} onClick={e => { e.preventDefault(); navigate(l.path); }} className="text-2xs transition-colors hover:text-white" style={{ color: 'rgba(255,255,255,0.65)', textDecoration: 'none' }}>{l.label}</a>
             ))}
+            <button type="button" onClick={openCookieSettings}
+              className="text-2xs transition-colors hover:text-white"
+              style={{ color: 'rgba(255,255,255,0.65)' }}>
+              {t('Pengaturan Cookie', 'Cookie Settings')}
+            </button>
             <button onClick={() => navigate('/b2bapps')} aria-label="Portal B2B"
               className="flex items-center gap-1 text-2xs transition-colors hover:text-white"
               style={{ color: 'rgba(255,255,255,0.65)' }}>

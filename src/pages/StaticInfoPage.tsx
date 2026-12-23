@@ -23,6 +23,7 @@ const META: Record<string, Meta> = {
   terms:       { Icon: ScrollText, color: '#525252', color2: '#187038', label: ['Legal', 'Legal'] },
   security:    { Icon: Shield,     color: '#187038', color2: '#14776b', label: ['Keamanan', 'Security'] },
   cookie:      { Icon: Shield,     color: '#525252', color2: '#d97706', label: ['Legal', 'Legal'] },
+  refund:      { Icon: ScrollText, color: '#525252', color2: '#187038', label: ['Legal', 'Legal'] },
 };
 
 // ── Scroll progress bar — thin accent line that fills as you read ─────────────
@@ -83,8 +84,8 @@ const StaticInfoPage: React.FC<Props> = (props) => {
   const cta = content.ctaLabel;
   // careers/partnership use mailto; everything else opens the app sign-in.
   const mailtoFor: Record<string, string> = {
-    careers:     'mailto:careers@surepath.id',
-    partnership: 'mailto:partnership@surepath.id',
+    careers:     'mailto:halo@myinsurepath.com',
+    partnership: 'mailto:halo@myinsurepath.com',
   };
   const handleCta = () => {
     const mail = mailtoFor[pageId];

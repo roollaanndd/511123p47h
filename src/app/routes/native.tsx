@@ -17,7 +17,7 @@ const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser
 // The decision is a pure function so it can be tested without a WebView.
 
 /** Pages that must stay reachable inside the app (store policy links). */
-export const NATIVE_LEGAL_PATHS = ['/privacy', '/terms', '/security', '/cookie', '/hapus-akun'];
+export const NATIVE_LEGAL_PATHS = ['/privacy', '/terms', '/security', '/cookie', '/refund', '/hapus-akun', '/berhenti-langganan'];
 
 /** Roles the store app serves. Everyone else is sent to the web. */
 export const NATIVE_APP_ROLES = ['CUSTOMER', 'AGENT'];

@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, User, Globe, Phone, 
 import { Language } from '../../types';
 import { callPublicGateway } from '../../services/db';
 import { isUntrustedEmail } from '../../supabase/functions/_shared/trust';
+import { isPasswordAcceptable } from '../../services/passwordRecovery';
+import { signupConsentFields, MIN_ACCOUNT_AGE } from '../../services/signupConsent';
 import ModuleIcon from '../shared/ModuleIcon';
 import EmailCodeEntry from '../shared/EmailCodeEntry';
 import { PromoArtKeyframes, PromoArtSignup } from './AgentPromoArt';
@@ -39,7 +41,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
     'w-full h-12 pl-12 pr-4 rounded-full border border-slate-200 bg-white text-slate-900 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60 transition';
 
   const canProceedStep1 =
-    name.trim() && email.trim() && phone.trim() && password.length >= 6 && password === confirmPassword;
+    name.trim() && email.trim() && phone.trim() && password === confirmPassword;
 
   const canSubmit = agreed;
 
@@ -50,8 +52,8 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
       setError(t('Passwords do not match.', 'Kata sandi tidak cocok.'));
       return;
     }
-    if (password.length < 6) {
-      setError(t('Password must be at least 6 characters.', 'Kata sandi minimal 6 karakter.'));
+    if (!isPasswordAcceptable(password)) {
+      setError(t('Use at least 8 characters with letters and numbers.', 'Gunakan minimal 8 karakter dengan huruf dan angka.'));
       return;
     }
     setStep(2);
@@ -100,6 +102,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
         ktp: ktp || null,
         address: address || null,
         referral_code: refCode,
+        ...signupConsentFields(),
       },
     });
     if (regErr) {
@@ -295,7 +298,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
                 <input
                   required
                   type={showPass ? 'text' : 'password'}
-                  placeholder={t('Password* (min 6 chars)', 'Kata Sandi* (min 6 karakter)')}
+                  placeholder={t('Password* (min 8, letters and numbers)', 'Kata Sandi* (min 8, huruf dan angka)')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={inputClass + ' pr-12'}
@@ -394,8 +397,8 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
                 />
                 <span className="text-xs font-medium leading-relaxed text-slate-600">
                   {t(
-                    'By signing up you agree to SurePath partner (Mitra) terms and conditions, and voluntarily consent that the data you provide will be forwarded to the relevant insurance company.',
-                    'Dengan mendaftar, Anda menyetujui syarat dan ketentuan Mitra SurePath, dan secara sukarela menyetujui bahwa data yang Anda berikan akan diteruskan kepada perusahaan asuransi terkait.',
+                    `I am at least ${MIN_ACCOUNT_AGE} years old, agree to the SurePath partner (Mitra) terms and Privacy Policy, and voluntarily consent that the data I provide will be forwarded to the relevant insurance company.`,
+                    `Saya berusia minimal ${MIN_ACCOUNT_AGE} tahun, menyetujui syarat dan ketentuan Mitra serta Kebijakan Privasi SurePath, dan secara sukarela menyetujui bahwa data yang saya berikan diteruskan kepada perusahaan asuransi terkait.`,
                   )}
                 </span>
               </label>
