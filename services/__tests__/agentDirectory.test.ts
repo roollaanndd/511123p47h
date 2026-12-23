@@ -19,7 +19,7 @@ describe('direktori Mitra (v2.62.0)', () => {
   it('mencari nama, email dan kode agen tanpa peduli huruf besar', () => {
     expect(filterAgents(A, { query: 'sari' }).map(a => a.id)).toEqual(['2']);
     expect(filterAgents(A, { query: 'sp-ag-0412' }).map(a => a.id)).toEqual(['1']);
-    expect(filterAgents(A, { query: 'MAIL.COM' }).map(a => a.id)).toEqual(['3']);
+    expect(filterAgents(A, { query: 'RUDI@MAIL' }).map(a => a.id)).toEqual(['3']);
   });
 
   it('mencari nomor HP dengan format apa pun dan NIK', () => {

@@ -9,6 +9,7 @@
 - **Bar bawah di HP per role**: Keuangan melihat Ringkasan, Penarikan, Pembayaran dan Komisi (dulu hanya Ringkasan karena tiga tujuan lain bukan miliknya), admin asuransi melihat Antrean, Polis dan Klaim, admin lain melihat Antrean, Klaim dan Mitra. Kursi kosong diisi menu lain yang boleh dibuka role itu.
 - **Nama menu**: "AI & Pathy" menjadi "Pathy & AI", "Antrean Review" menjadi "Review Polis".
 - Tanpa migrasi database. Perlu deploy edge function `data-gateway` untuk `is_suspended` di daftar mitra (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); tanpa itu kolom status tetap benar untuk Aktif dan Menunggu.
+
 ## v2.61.0 - 2026-12-24
 
 ### Teks Mitra: asuransi hanya menerima kode agen
