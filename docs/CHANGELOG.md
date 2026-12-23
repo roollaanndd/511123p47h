@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.58.0 - 2026-12-24
+
+### Kepatuhan hukum dan keamanan (40 hal)
+
+Peta lengkap dan keputusan yang ditunggu ada di `docs/COMPLIANCE_SECURITY.md`. Teks hukum adalah draf dan perlu ditinjau pengacara.
+
+- **Banner cookie**: Google Analytics tidak dimuat sebelum pengunjung menekan Izinkan (Consent Mode v2, `ad_*` selalu ditolak). Menolak menghapus cookie `_ga`. Pilihan bisa diubah lewat "Pengaturan Cookie" di footer.
+- **Halaman hukum ditulis ulang**: Kebijakan Privasi (UU PDP: pengendali data, pemroses dan lokasinya, transfer ke luar negeri, hak, kebocoran 3 x 24 jam, usia 17+), S&K, Keamanan, Cookie, dan halaman baru **Pembatalan & Refund** (`/refund`). Klaim yang tidak bisa dibuktikan dihapus (12.000+ nasabah, berijin OJK, AES-256, PBKDF2, bug bounty, ribuan rumah sakit, AI medis 24 jam, tanpa masa tunggu, harga terbaik). Email kontak pindah ke `halo@myinsurepath.com` / `security@myinsurepath.com`.
+- **Persetujuan saat daftar**: nasabah dan mitra wajib mencentang S&K, Kebijakan Privasi dan usia minimal 17 tahun. Server menyimpan versi S&K, versi privasi dan waktu persetujuan. Kata sandi baru minimal 8 karakter dengan huruf dan angka (klien dan server).
+- **Berhenti langganan email**: setiap email kampanye membawa tautan pribadi (HMAC) dan header `List-Unsubscribe`; halaman `/berhenti-langganan`; action publik `email_unsubscribe`; kampanye mengecualikan alamat yang berhenti dan **ditolak** sampai migrasi `20261223_email_unsubscribes.sql` diterapkan.
+- **Data minim**: Sentry tidak lagi menerima email, telepon atau nama pengguna.
+- **Bersih-bersih**: `public/hero-concept.html` dihapus; `tar` dihapus dari dependensi langsung (tetap dipin lewat overrides); footer invoice B2B memakai `myinsurepath.com`.
+- **Migrasi baru**: `20261223_email_unsubscribes.sql` (tabel `sp_email_unsubscribes`, RLS aktif, tanpa akses anon/authenticated). Diterapkan ke produksi setelah merge.
+- **Uji**: `services/__tests__/complianceV2310.test.ts`.
 ## Unreleased — refresh dan integritas dashboard Admin/Insurer
 
 - Dashboard Admin memperbarui data saat tab aktif dan menyatakan batas 500 order pada tren/ekspor; ia tidak mengunduh seluruh riwayat sekaligus. Daftar Polis memuat 100 order per permintaan dan merender 30 kartu per langkah, dengan tombol untuk memuat batch selanjutnya. Ubin Keuangan, Pengguna, dan Audit Log tidak lagi menampilkan angka antrean nol yang dibuat-buat.

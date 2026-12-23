@@ -56,6 +56,7 @@ import { handleWelcomeAction } from './actions/welcome.ts';
 import { handleEmailCrmAction } from './actions/emailCrm.ts';
 import { handlePasswordResetAction, handleEmailMagicLinkAction } from './actions/passwordReset.ts';
 import { handleSignupEmailAction } from './actions/signupEmail.ts';
+import { handleEmailUnsubscribeAction } from './actions/emailUnsubscribe.ts';
 import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
 import { handleSppaAction } from './actions/sppa.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
@@ -95,7 +96,7 @@ const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'F
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; insurerId: string | null; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
-const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_list_claims', 'insurer_claim_photos', 'insurer_update_claim', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote',
+const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset', 'request_email_login_link', 'register_with_email', 'resend_signup_verification', 'email_unsubscribe', 'insurer_request_login_code', 'insurer_verify_login_code', 'get_insurer_review', 'submit_insurer_decision', 'get_insurer_dashboard', 'insurer_logout', 'insurer_submit_decision_authed', 'insurer_list_payments', 'insurer_list_claims', 'insurer_claim_photos', 'insurer_update_claim', 'insurer_upload_policy', 'insurer_policy_request_upload_url', 'insurer_list_order_documents', 'get_public_quotation', 'confirm_public_quotation', 'insurer_list_bulk_batches', 'insurer_bulk_request_upload_url', 'insurer_upload_bulk_master_policy', 'insurer_list_b2b_submissions', 'insurer_submit_b2b_quote',
   // v2.34.1: portal Insurer tidak membawa JWT (token insurer di params, divalidasi
   // di actions/insurers.ts). Dua aksi profil ini dulu tidak terdaftar sehingga
   // unggah logo dan simpan profil selalu ditolak 401.
@@ -403,6 +404,7 @@ Deno.serve(async (req) => {
       await handleEmailMagicLinkAction(action, ctx) ??
       await handleSignupEmailAction(action, ctx) ??
       await handleEmailCrmAction(action, ctx) ??
+      await handleEmailUnsubscribeAction(action, ctx) ??
       await handleB2BBulkAction(action, ctx) ??
       await handleB2BSettingsAction(action, ctx) ??
       await handleManualCommissionAction(action, ctx) ??

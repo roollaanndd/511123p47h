@@ -458,7 +458,7 @@ export async function generateB2BInvoicePDF(
   doc.setFontSize(6.8);
   doc.setTextColor(...MUTED);
   doc.text(
-    'surepath.id  |  support@surepath.id  |  Dokumen ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.',
+    'myinsurepath.com  |  halo@myinsurepath.com  |  Dokumen ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.',
     margin,
     footerY + 3.8,
   );

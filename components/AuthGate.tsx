@@ -21,6 +21,7 @@ import EmailCodeEntry from './shared/EmailCodeEntry';
 import {
   isPasswordAcceptable, linkProblemMessage, passwordRules, readRecoveryUrl, resetPasswordErrorMessage,
 } from '../services/passwordRecovery';
+import { signupConsentFields, MIN_ACCOUNT_AGE } from '../services/signupConsent';
 
 interface AuthGateProps {
   onAuthSuccess: (user: any) => void;
@@ -62,6 +63,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const [regRole, setRegRole]       = useState<UserRole | null>(intendedRole ?? null);
   const [formData, setFormData]     = useState({ name: '', email: '', password: '' });
   const [showAgentOnboarding, setShowAgentOnboarding] = useState(false);
+  const [signupAgreed, setSignupAgreed] = useState(false);
   const [newPassword, setNewPass]   = useState('');
   const [confirmPassword, setConfirmPass] = useState('');
   const [showNewPass, setShowNewPass] = useState(false);
@@ -362,6 +364,20 @@ const AuthGate: React.FC<AuthGateProps> = ({
     // tidak meninggalkan akun auth yatim. 11 Sep 2026 sebuah akun mendaftar
     // dengan @example.com dan langsung berstatus terkonfirmasi, karena
     // auto-confirm menyala di Supabase Auth.
+    if (!isPasswordAcceptable(formData.password)) {
+      setError(t(
+        'Use at least 8 characters with letters and numbers.',
+        'Gunakan minimal 8 karakter dengan huruf dan angka.',
+      ));
+      return;
+    }
+    if (!signupAgreed) {
+      setError(t(
+        `Tick the box to confirm you are at least ${MIN_ACCOUNT_AGE} and agree to the Terms and Privacy Policy.`,
+        `Centang kotak untuk menyatakan usia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui S&K serta Kebijakan Privasi.`,
+      ));
+      return;
+    }
     if (isUntrustedEmail(formData.email)) {
       setError(t(
         'Please use a real email address — that domain cannot receive email.',
@@ -388,7 +404,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       const { error: regErr } = await callPublicGateway('register_with_email', {
         email: formData.email.trim(),
         password: formData.password,
-        data: { name: formData.name, role: regRole, referral_code: refCode },
+        data: { name: formData.name, role: regRole, referral_code: refCode, ...signupConsentFields() },
       });
       if (regErr) {
         setError(regErr);
@@ -1017,7 +1033,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                       aria-label={t('Password', 'Kata sandi')}
                       autoComplete={mode === 'LOGIN' ? 'current-password' : 'new-password'}
                       placeholder="Password"
-                      minLength={mode === 'REGISTER' ? 6 : 1}
+                      minLength={mode === 'REGISTER' ? 8 : 1}
                       className={`${LOGIN_INPUT_CLS} pl-11 pr-11`}
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -1046,10 +1062,31 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     {t('Select Nasabah or Mitra to continue.', 'Pilih Nasabah atau Mitra untuk melanjutkan.')}
                   </p>
                 )}
-                {mode === 'REGISTER' && formData.password.length > 0 && formData.password.length < 6 && (
+                {mode === 'REGISTER' && formData.password.length > 0 && !isPasswordAcceptable(formData.password) && (
                   <p className="text-xs text-amber-700 font-semibold px-1" role="status">
-                    {t('Password must be at least 6 characters', 'Password minimal 6 karakter')}
+                    {t('At least 8 characters with letters and numbers', 'Minimal 8 karakter dengan huruf dan angka')}
                   </p>
+                )}
+
+                {/* v2.31.0 — persetujuan saat daftar (UU PDP). Mitra punya kotak
+                    sendiri di AgentOnboarding, jadi hanya tampil untuk Nasabah. */}
+                {mode === 'REGISTER' && regRole !== UserRole.AGENT && (
+                  <label className="flex items-start gap-2.5 px-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={signupAgreed}
+                      onChange={(e) => setSignupAgreed(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 flex-shrink-0 accent-ds-admin-forest"
+                    />
+                    <span className="text-xs font-medium leading-relaxed text-slate-600">
+                      {t(`I am at least ${MIN_ACCOUNT_AGE} years old and agree to the `, `Saya berusia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui `)}
+                      <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-bold underline text-ds-admin-forest">{t('Terms & Conditions', 'Syarat & Ketentuan')}</a>
+                      {t(' and the ', ' serta ')}
+                      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold underline text-ds-admin-forest">{t('Privacy Policy', 'Kebijakan Privasi')}</a>
+                      {t(' of SurePath.', ' SurePath.')}
+                    </span>
+                  </label>
                 )}
 
                 {mode === 'LOGIN' && (
@@ -1110,6 +1147,14 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     className="w-full h-12 flex items-center justify-center"
                     aria-label={mode === 'REGISTER' ? t('Sign up with Google', 'Daftar dengan Google') : t('Continue with Google', 'Lanjut dengan Google')}
                   />
+                )}
+                {isGoogleSignInConfigured() && mode === 'REGISTER' && (
+                  <p className="text-2xs text-slate-500 leading-relaxed text-center px-2">
+                    {t(
+                      `By signing up with Google you confirm you are at least ${MIN_ACCOUNT_AGE} and agree to the Terms & Conditions and Privacy Policy.`,
+                      `Dengan daftar lewat Google, kamu menyatakan berusia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi.`,
+                    )}
+                  </p>
                 )}
 
                 {mode === 'LOGIN' && (

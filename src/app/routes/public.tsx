@@ -33,7 +33,7 @@ const MARKETING_PAGES: Record<string, React.FC<any>> = {
   '/contact': ContactPage,
 };
 
-const STATIC_PAGES = ['careers', 'agents', 'partnership', 'privacy', 'terms', 'security', 'cookie'];
+const STATIC_PAGES = ['careers', 'agents', 'partnership', 'privacy', 'terms', 'security', 'cookie', 'refund'];
 
 export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setLang, persistLang, darkMode, setDarkMode, navigate, onSignIn }) => {
   if (pathname === '/insurer-portal' || pathname === '/insurerapp') {
