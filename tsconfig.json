@@ -33,6 +33,9 @@
   "exclude": [
     "node_modules",
     "supabase/functions",
-    "server.ts"
+    "server.ts",
+    "evals/node_modules",
+    "evals/results",
+    "evals/.promptfoo"
   ]
 }

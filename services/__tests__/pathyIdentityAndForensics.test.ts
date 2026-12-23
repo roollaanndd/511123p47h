@@ -40,7 +40,6 @@ describe('Pathy brand identity & confidentiality guardrails', () => {
 
   it('enforces identity rules, diplomatic internal-data protection, and masked public model ID across all Pathy entrypoints', () => {
     for (const rel of [
-      'supabase/functions/pathy-agent/index.ts',
       'supabase/functions/pathy-agent-proxy/index.ts',
       'supabase/functions/ai-gateway/index.ts',
     ]) {
@@ -49,6 +48,13 @@ describe('Pathy brand identity & confidentiality guardrails', () => {
       expect(src).toContain('sanitizePathyIdentity');
       expect(src).toContain('PATHY_PUBLIC_MODEL_ID');
     }
+    // v2.62.0: pathy-agent's system prompt lives in prompt.ts (shared with the
+    // promptfoo eval suite); index.ts builds every turn from it.
+    const agent = read('supabase/functions/pathy-agent/index.ts');
+    expect(read('supabase/functions/pathy-agent/prompt.ts')).toContain('PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES');
+    expect(agent).toContain('buildPathySystemPrompt(caller.role');
+    expect(agent).toContain('sanitizePathyIdentity');
+    expect(agent).toContain('PATHY_PUBLIC_MODEL_ID');
     expect(PATHY_PUBLIC_MODEL_ID).toBe('pathy-surepath-v3');
     expect(read('services/aiKnowledge.ts')).toContain('dikembangkan khusus oleh tim SurePath');
     expect(read('services/aiKnowledge.ts')).toContain('jumlah agen');

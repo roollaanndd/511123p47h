@@ -22,7 +22,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
-import { fetchChatCompletion, resolveAiProvider, type AiProviderConfig } from '../_shared/aiProvider.ts';
+import { resolveAiProvider, type AiProviderConfig } from '../_shared/aiProvider.ts';
+import { VISION_MAX_TOKENS, callVision, parseJsonContent } from './vision.ts';
 import { sanitizeUwRules } from '../_shared/underwriting.ts';
 import {
   ALL_SLOTS, B2B_REQUIRED_SLOTS, EXTERIOR_SLOTS, SLOT_LABEL, SURVEY_SLOTS,
@@ -138,44 +139,6 @@ async function checkRateLimit(db: any, identifier: string, action: string, perHo
 
 // ── Model (suhu 0) + cache ───────────────────────────────────────────────────
 
-function parseJsonContent(content: string): Record<string, unknown> | null {
-  const cleaned = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
-  try {
-    const parsed = JSON.parse(cleaned);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-async function callVision(cfg: AiProviderConfig, prompt: string, images: string[], maxTokens: number): Promise<Record<string, unknown> | null> {
-  try {
-    const { res } = await fetchChatCompletion(cfg, {
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'text', text: prompt },
-          ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
-        ],
-      }],
-      temperature: 0,
-      seed: 42,
-      maxTokens,
-      responseFormat: { type: 'json_object' },
-      title: 'SurePath Pathy Survey Photo',
-    });
-    if (!res.ok) {
-      console.error('verify-survey-photos vision:', cfg.provider, res.status, (await res.text()).slice(0, 200));
-      return null;
-    }
-    const data = await res.json().catch(() => null);
-    const content: string = data?.choices?.[0]?.message?.content ?? '';
-    return content ? parseJsonContent(content) : null;
-  } catch (e) {
-    console.error('verify-survey-photos vision threw:', e);
-    return null;
-  }
-}
 
 /**
  * Baca dari cache; bila belum ada, panggil model lalu simpan. Bila dua
@@ -261,13 +224,13 @@ async function evaluate(
   // Baca AI per foto (paralel) + baca konsistensi antar foto luar (maks. 3,
   // batas gambar per permintaan model).
   const readsPromise = Promise.all(prepared.map((p) => (cfg
-    ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], 1100), normalizePhotoRead)
+    ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], VISION_MAX_TOKENS.photo), normalizePhotoRead)
     : Promise.resolve(null))));
   const ext = prepared.filter((p) => EXTERIOR_SLOTS.includes(p.slot)).slice(0, 3);
   const setPromise: Promise<SetRead | null> = (async () => {
     if (!cfg || ext.length < 2) return null;
     const key = `set-${await sha256Hex(new TextEncoder().encode(setReadCacheMaterial(ext)))}`;
-    return cachedRead(db, key, () => callVision(cfg, buildSetPrompt(ext.map((p) => p.slot)), ext.map((p) => p.dataUrl), 500), normalizeSetRead);
+    return cachedRead(db, key, () => callVision(cfg, buildSetPrompt(ext.map((p) => p.slot)), ext.map((p) => p.dataUrl), VISION_MAX_TOKENS.set), normalizeSetRead);
   })();
 
   // Duplikat dengan foto lain di SurePath (order lain atau klaim).

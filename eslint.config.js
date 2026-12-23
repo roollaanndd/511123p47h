@@ -156,7 +156,23 @@ export default tseslint.config(
     },
   },
   {
+    // evals/ — promptfoo eval harness (v2.62.0). Runs under Node, never in the
+    // browser bundle: Node globals, and console output is its report.
+    files: ['evals/**/*.{ts,mjs}'],
+    languageOptions: {
+      globals: {
+        process: 'readonly', console: 'readonly', Response: 'readonly', URL: 'readonly',
+        Buffer: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', fetch: 'readonly',
+      },
+    },
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
     ignores: [
+      // evals/: dependencies and generated reports of the eval harness.
+      'evals/node_modules/', 'evals/results/', 'evals/.promptfoo/',
       // build-server/ berisi bundel CJS hasil esbuild (var/require/process) —
       // keluaran build, bukan sumber. Dipindahkan ke sini dari dist/ di v2.5.5
       // supaya tidak ikut terpublikasi ke internet.

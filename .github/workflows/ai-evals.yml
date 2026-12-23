@@ -1,0 +1,136 @@
+# AI evals (promptfoo) — Pathy, STNK OCR prompt, survey-photo prompt.
+#
+# Two jobs:
+#   harness  always runs (no secret, no cost): installs evals/, validates the
+#            promptfoo configs and runs the offline self-check against a local
+#            stub model. Catches a refactor that breaks the harness.
+#   evals    calls Groq with the GROQ_API_KEY repository secret. Skipped with a
+#            notice when the secret is missing (and on forks, which never get
+#            secrets). Roughly US$0.50 per full run at Dec 2026 Groq prices.
+#
+# Nothing is sent to promptfoo's servers: see evals/scripts/promptfoo.mjs.
+# Docs: docs/AI_EVALS.md
+name: AI evals
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'evals/**'
+      - 'supabase/functions/pathy-agent/**'
+      - 'supabase/functions/stnk-ocr/**'
+      - 'supabase/functions/verify-survey-photos/**'
+      - 'supabase/functions/_shared/aiProvider.ts'
+      - 'supabase/functions/_shared/pathyIdentity.ts'
+      - 'supabase/functions/_shared/promptSafety.ts'
+      - 'supabase/functions/_shared/ojk.ts'
+      - 'supabase/functions/_shared/surveyPhotoRules.ts'
+      - '.github/workflows/ai-evals.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/**'
+      - 'supabase/functions/pathy-agent/**'
+      - 'supabase/functions/stnk-ocr/**'
+      - 'supabase/functions/verify-survey-photos/**'
+      - 'supabase/functions/_shared/aiProvider.ts'
+      - 'supabase/functions/_shared/pathyIdentity.ts'
+      - 'supabase/functions/_shared/promptSafety.ts'
+      - 'supabase/functions/_shared/ojk.ts'
+      - 'supabase/functions/_shared/surveyPhotoRules.ts'
+      - '.github/workflows/ai-evals.yml'
+  schedule:
+    # Mondays 08:00 WIB: catches a change on Groq's side (model update,
+    # deprecation) even when our code did not change.
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Rangkaian yang dijalankan'
+        type: choice
+        options: [all, pathy, stnk, photo]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: evals/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Validate promptfoo configs
+        run: npm run validate
+      - name: Offline self-check (stub model)
+        run: npm run check
+
+  evals:
+    needs: harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: evals
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - name: Check for the Groq key
+        id: key
+        working-directory: .
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::notice title=AI evals skipped::GROQ_API_KEY is not set as a repository secret (Settings > Secrets and variables > Actions). The offline harness check still ran."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.present == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.present == 'true'
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: evals/package-lock.json
+      - if: steps.key.outputs.present == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Run evals
+        if: steps.key.outputs.present == 'true'
+        env:
+          SUITE: ${{ github.event.inputs.suite || 'all' }}
+        run: |
+          mkdir -p results
+          # Run every suite even if one fails; the Summary step turns the job
+          # red when any test failed or errored.
+          for s in pathy stnk photo; do
+            if [ "$SUITE" = "all" ] || [ "$SUITE" = "$s" ]; then
+              npm run "eval:$s" || echo "::warning::eval:$s had failures"
+            fi
+          done
+      - name: Summary
+        if: always() && steps.key.outputs.present == 'true'
+        env:
+          SUITE: ${{ github.event.inputs.suite || 'all' }}
+        run: node scripts/summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: always() && steps.key.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-results
+          path: evals/results/
+          retention-days: 14
+          if-no-files-found: ignore

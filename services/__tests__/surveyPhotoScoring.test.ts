@@ -331,6 +331,26 @@ describe('panduan Pathy dan normalisasi jawaban', () => {
     expect(normalizePhotoRead(null)).toBeNull();
     expect(normalizeSetRead({ different_vehicle: 'JELAS', different_vehicle_evidence: 'velg beda' })?.differentVehicle).toBe('JELAS');
   });
+
+  it('v2.62.0: jawaban tanpa is_vehicle_photo bukan hasil baca, tidak pernah LOLOS', () => {
+    // Objek error atau JSON terpotong dulu diisi bawaan "foto kendaraan, tanpa tanda"
+    // dan bisa lolos. Sekarang null → BELUM DAPAT DINILAI.
+    expect(normalizePhotoRead({})).toBeNull();
+    expect(normalizePhotoRead({ error: 'model overloaded' })).toBeNull();
+    expect(normalizePhotoRead({ plate_text: 'B 1234 XYZ', edited: 'TIDAK' })).toBeNull();
+    expect(normalizePhotoRead({ is_vehicle_photo: 'ya' })).toBeNull();
+    expect(normalizePhotoRead({ is_vehicle_photo: 'false' })?.isVehiclePhoto).toBe(false);
+    expect(normalizePhotoRead({ is_vehicle_photo: false })?.isVehiclePhoto).toBe(false);
+
+    const unread = computeScore({
+      photos: [{ slot: 'front', read: normalizePhotoRead({ error: 'x' }), meta: EMPTY_META, duplicate: { kind: 'NONE' } }],
+      requiredSlots: ['front'],
+      expected: { plate: 'B 1234 XYZ', chassis: null, color: 'PUTIH', make: 'TOYOTA' },
+      setRead: null,
+      referenceTime: '2026-12-23T03:00:00Z',
+    });
+    expect(unread.status).toBe('BELUM_DAPAT_DINILAI');
+  });
 });
 
 describe('pembacaan murni', () => {
