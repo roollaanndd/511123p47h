@@ -7,6 +7,8 @@ import { Badge, formatIDR } from './car-wizard/WizardUI';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
+import { localTodayISO, policyEndISO } from '../supabase/functions/_shared/policyTerm';
 
 const Card = ({ children, className = "" }: { children: React.ReactNode, className?: string }) => (
   <div className={`bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 shadow-2xl rounded-[2.5rem] relative overflow-hidden backdrop-blur-xl ${className}`}>
@@ -34,6 +36,8 @@ export default function CustomInsuranceWizard({
 }) {
   const [product, setProduct] = useState<CustomProduct | null>(null);
   const [loading, setLoading] = useState(true);
+  // v2.53.0 — tanggal mulai berlaku dipilih nasabah; masa 1 tahun.
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
@@ -87,8 +91,8 @@ export default function CustomInsuranceWizard({
         coin_reward: 0,
         insurer_name: 'SurePath Custom',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
+        start_date: policyStart,
+        end_date: policyEndISO(policyStart, 1),
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
@@ -191,6 +195,8 @@ export default function CustomInsuranceWizard({
                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Base Premium</span>
                <span className="text-2xl font-black text-emerald-500">{formatIDR(product.basePremium)}</span>
             </div>
+
+            <CoveragePeriodCard className="mb-8" startDate={policyStart} onStartDateChange={setPolicyStart} />
 
             {error && (
               <div className="bg-rose-500/10 p-5 rounded-2xl border border-rose-500/20 flex gap-4 items-center mb-6">

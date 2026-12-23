@@ -36,7 +36,7 @@ Origin yang diizinkan:
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
 | `get_leaderboard` | Top 10 agent bulan ini. v2.28.1: hanya AGENT dan admin (403 untuk peran lain) |
 | `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
-| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
+| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. v2.53.0: `start_date` selalu terisi (pilihan klien, tanggal dari timestamp, atau hari ini WIB) dan `end_date` dihitung server dari `policy_term_years` (1 bawaan; 2–3 hanya mobil baru + OONA, lainnya 400 `POLICY_TERM_NOT_ALLOWED`); TRAVEL memakai tanggal pulang (maks. 1 tahun), MPAR periode 6/12 bulan. Lihat `_shared/policyTerm.ts`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
@@ -128,9 +128,9 @@ Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diter
 | `admin_email_audiences` | — → jumlah penerima per segmen + sisa kuota hari ini. |
 | `admin_email_send_campaign` | `{segment, name, subject, heading, intro, body[], ctaLabel?, ctaUrl?, note?, dryRun? , confirm, offset?}`. Penerima dihitung server; ditolak seluruhnya bila melebihi sisa kuota; dikirim per batch 20 (klien mengulang dengan `nextOffset`). `ctaUrl` wajib https myinsurepath.com. |
 
-Sejak v2.45.0: email yang ada di `sp_email_unsubscribes` dikeluarkan dari semua segmen. `admin_email_audiences` mengembalikan `unsubscribeReady`; `admin_email_send_campaign` ditolak 409 bila daftar berhenti langganan belum bisa dibaca (migrasi `20261221_email_unsubscribes.sql` belum diterapkan) atau secret tautan tidak ada. Setiap email kampanye membawa tautan `unsub_url` pribadi dan header `List-Unsubscribe`.
+Sejak v2.58.0: email yang ada di `sp_email_unsubscribes` dikeluarkan dari semua segmen. `admin_email_audiences` mengembalikan `unsubscribeReady`; `admin_email_send_campaign` ditolak 409 bila daftar berhenti langganan belum bisa dibaca (migrasi `20261223_email_unsubscribes.sql` belum diterapkan) atau secret tautan tidak ada. Setiap email kampanye membawa tautan `unsub_url` pribadi dan header `List-Unsubscribe`.
 
-### Berhenti langganan email (v2.45.0 — `actions/emailUnsubscribe.ts`)
+### Berhenti langganan email (v2.58.0 — `actions/emailUnsubscribe.ts`)
 
 Publik (ada di `PUBLIC_ACTIONS`), limit IP 20/jam.
 

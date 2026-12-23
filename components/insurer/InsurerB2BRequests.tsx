@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, CalendarClock, CheckCircle2, Info, Loader2, RefreshCw, Send, ShieldCheck, XCircle } from 'lucide-react';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonCard } from '../shared/glass';
 import {
   listInsurerB2BSubmissions,
   submitInsurerB2BDecision,
@@ -20,9 +21,48 @@ const defaultValidity = () => {
   return d.toISOString().slice(0, 10);
 };
 
+// v2.55.0 — label rincian pengajuan dalam bahasa yang dibaca underwriter;
+// periode pertanggungan ditaruh paling atas.
+const FIELD_LABELS: Record<string, string> = {
+  coverage_start: 'Tanggal efektif',
+  policy_term: 'Masa pertanggungan',
+  vehicle_condition: 'Kondisi kendaraan',
+  num_vehicles: 'Jumlah kendaraan',
+  vehicle_types: 'Jenis kendaraan',
+  fleet_value: 'Nilai armada',
+  coverage_type: 'Jenis pertanggungan',
+  locations: 'Lokasi operasional',
+  bond_type: 'Jenis jaminan',
+  project_name: 'Nama proyek',
+  project_owner: 'Pemilik proyek',
+  contract_value: 'Nilai kontrak',
+  bond_amount: 'Nilai jaminan',
+  bond_period: 'Periode jaminan (hari)',
+  num_employees: 'Jumlah karyawan',
+  age_min: 'Usia min.',
+  age_max: 'Usia maks.',
+  dependants: 'Tanggungan',
+  benefit_plan: 'Paket manfaat',
+  claim_limit: 'Limit klaim per orang',
+};
+const FIELD_ORDER = ['coverage_start', 'policy_term', 'vehicle_condition'];
+const MONEY_KEYS = new Set(['fleet_value', 'contract_value', 'bond_amount', 'claim_limit']);
+const fieldLabel = (key: string) => FIELD_LABELS[key] ?? key.replace(/_/g, ' ');
+const fieldValue = (key: string, value: unknown) => {
+  if (MONEY_KEYS.has(key) && Number.isFinite(Number(value))) return `Rp ${Number(value).toLocaleString('id-ID')}`;
+  if (key === 'coverage_start' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  return String(value);
+};
+
 const safeSummary = (data: Record<string, unknown> | null | undefined) => Object.entries(data ?? {})
-  .filter(([key, value]) => !key.startsWith('__') && key !== 'documents' && ['string', 'number', 'boolean'].includes(typeof value))
-  .slice(0, 12);
+  .filter(([key, value]) => !key.startsWith('__') && key !== 'documents' && ['string', 'number', 'boolean'].includes(typeof value) && String(value).trim() !== '')
+  .sort(([a], [b]) => {
+    const ia = FIELD_ORDER.indexOf(a); const ib = FIELD_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  })
+  .slice(0, 14);
 
 const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
   const toast = useToast();
@@ -44,7 +84,7 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
       setItems(await listInsurerB2BSubmissions(authToken));
     } catch (error) {
       console.error('Insurer B2B queue load failed:', error);
-      if (!silent) setLoadError(true);
+      setLoadError(true);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -151,9 +191,10 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
           <button type="button" onClick={() => void load()} className="mt-2 inline-flex items-center gap-2 text-xs font-bold underline"><RefreshCw size={13} /> Try again</button>
         </section>
       ) : loading ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          <SkeletonCard />
-          <SkeletonCard />
+        <div role="status" aria-busy="true" className="grid gap-3 md:grid-cols-2">
+          <span className="sr-only">Memuat pengajuan B2B…</span>
+          <GlassSkeletonCard />
+          <GlassSkeletonCard />
         </div>
       ) : items.length === 0 ? (
         <section className="rounded-[1.5rem] border border-dashed border-ds-border p-10 text-center">
@@ -202,8 +243,8 @@ const InsurerB2BRequests: React.FC<Props> = ({ authToken, refreshTick }) => {
                       <div className="grid grid-cols-2 gap-2">
                         {safeSummary(s.submission_data).map(([key, value]) => (
                           <div key={key} className="rounded-xl bg-ds-card2 p-2.5 min-w-0">
-                            <p className="text-2xs text-ds-ink3 uppercase tracking-wider truncate">{key.replace(/_/g, ' ')}</p>
-                            <p className="text-xs font-semibold text-ds-ink break-words">{String(value)}</p>
+                            <p className="text-2xs text-ds-ink3 truncate">{fieldLabel(key)}</p>
+                            <p className="text-xs font-semibold text-ds-ink break-words">{fieldValue(key, value)}</p>
                           </div>
                         ))}
                       </div>

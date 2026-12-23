@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList } from 'lucide-react';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList, ImagePlus } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
@@ -24,15 +24,18 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
+import { effectivePriorInsurer, priorPolicySkipsPhotos, resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 import type { KtpOcrResult } from '../../services/ktpOcr';
 import PolicyholderKycFields, { EMPTY_KYC_FORM, type KycFormState } from './purchase/PolicyholderKycFields';
 import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationState } from './purchase/PolicyTermsCard';
 import SppaHandoffPanel from './purchase/SppaHandoffPanel';
 import {
   addDaysISO, allDeclared, birthDateFromNik, isStartDateAllowed, isValidNik,
-  jakartaTodayISO, oneYearAfterISO, startDateBounds, validateInsuredKyc,
+  jakartaTodayISO, startDateBounds, validateInsuredKyc,
   SPPA_DECLARATIONS,
 } from '../../supabase/functions/_shared/insuredKyc';
+import { allowedTermYears, policyEndISO, termSchedule } from '../../supabase/functions/_shared/policyTerm';
+import { combineTermBreakdowns } from '../../services/policyTermPricing';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { stripAgentContactFromClient } from '../../supabase/functions/_shared/clientContact';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -177,7 +180,7 @@ const PHOTO_GUIDELINES = [
   'Pencahayaan terang dan merata (tidak di malam hari)',
   'Tidak di dalam basement atau tempat gelap',
   'Plat nomor kendaraan harus terlihat jelas',
-  'Foto langsung dari kamera — bukan foto layar / foto dari internet',
+  'Foto asli dari kamera atau galeri, diambil dalam 5 hari terakhir. Bukan screenshot, foto layar, hasil edit, atau foto dari internet',
   'Pastikan seluruh bodi kendaraan terlihat dari sudut yang diminta',
 ];
 
@@ -328,10 +331,16 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(null);
   const [policyStart, setPolicyStart] = useState<string>(todayISO);
+  // v2.53.0 — masa pertanggungan (tahun). >1 hanya mobil baru + OONA.
+  const [policyTermYears, setPolicyTermYears] = useState<number>(1);
   const [declarations, setDeclarations] = useState<DeclarationState>(EMPTY_DECLARATIONS);
   // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
   const [stnkFile, setStnkFile] = useState<File | null>(initialQuote?.stnkFile ?? null);
   const [bstkFile, setBstkFile] = useState<File | null>(null);
+  // v2.49.0 — copy polis periode sebelumnya: foto survei jadi opsional. Produk
+  // dan asal polis yang diterima diatur admin (bawaan: OONA saja).
+  const [priorPolicyFile, setPriorPolicyFile] = useState<File | null>(null);
+  const [priorPolicyInsurer, setPriorPolicyInsurer] = useState('');
 
   // ── Step 1: Vehicle Details ──
   // v2.7.50 — plat/rangka/mesin/warna ikut di-prefill dari hasil pindai STNK
@@ -806,6 +815,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           insured: insuredClean,
           declarations: { ...declarations, accepted_at: new Date().toISOString() },
           ...(bstkFile ? { bstk_attached: true } : {}),
+          ...(priorPolicyReady ? { prior_policy_attached: true, ...(priorInsurerName ? { prior_policy_insurer: priorInsurerName } : {}) } : {}),
           ...(vehicleType === 'CAR' ? {
             usage: legacyUsageFor(uwProfile.useCategory),
             uw: {
@@ -831,7 +841,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             // v2.7.50 — penanda untuk admin: foto tidak dapat dianalisa AI,
             // order masuk antrean persetujuan manual (PolicyOrdersAdmin).
             // v2.19.0 — mobil baru non-survei (BSTK) juga lewat jalur ini.
-            ai_manual_review: nonSurvey && photoCount === 0 ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
+            // v2.49.0 — copy polis lama OONA menggantikan survei foto.
+            ai_manual_review: priorPolicySkip
+              ? 'PRIOR_POLICY'
+              : nonSurvey && photoCount === 0 ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
           }),
         };
 
@@ -875,7 +888,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           insurer_id: selectedInsurerProduct?.insurer_id,
           insurer_name: selectedInsurerProduct?.insurer_name,
           start_date: policyStart,
-          end_date: oneYearAfterISO(policyStart),
+          end_date: policyEnd,
+          policy_term_years: termYears,
           status: 'SUBMITTED',
         });
 
@@ -900,6 +914,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             stnkFile,
             ktpFile,
             bstkFile,
+            priorPolicyFile: priorPolicyReady ? priorPolicyFile : null,
           });
           if (res.failed.length > 0) {
             console.warn(`[wizard] ${res.failed.length} dokumen gagal diarsipkan:`, res.failed);
@@ -913,7 +928,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : priorPolicySkip ? ` (tanpa foto survei, cek copy polis sebelumnya${priorInsurerName ? ` dari ${priorInsurerName}` : ''})` : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -978,6 +993,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const selectedLoadingPct = selectedEvaluation?.loadingPct ?? 0;
   const uwRefer = selectedEvaluation?.decision === 'REFER';
   const nonSurvey = selectedEvaluation?.survey === 'NON_SURVEY';
+  // v2.53.0 — pilihan masa pertanggungan (aturan yang sama dipakai server).
+  const termChoices = allowedTermYears({
+    insurerCode: selectedInsurerProduct?.insurer_code,
+    insurerName: selectedInsurerProduct?.insurer_name,
+    vehicleType,
+    isBrandNew: vehicleType === 'CAR' && uwProfile.isBrandNew,
+  });
+  const termYears = termChoices.includes(policyTermYears) ? policyTermYears : 1;
+  const policyEnd = policyEndISO(policyStart, termYears);
   const selectedDeductibles = selectedInsurerProduct?.uw_rules?.deductibles ?? [];
   const selectedClauses = selectedInsurerProduct?.uw_rules?.clauses ?? [];
   const selectedSubjectivities = selectedInsurerProduct?.uw_rules?.subjectivities ?? [];
@@ -995,7 +1019,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
    * agen sama dengan yang ditagihkan (OONA: Rp 45.000 + Rp 10.000).
    */
   const pricedBreakdown = () => applyInsurerFees(
-    applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
+    termYears > 1
+      // v2.53.0 — polis multi-tahun: premi tiap tahun atas nilai pertanggungan
+      // yang menyusut, dijumlahkan; biaya polis & materai sekali.
+      ? combineTermBreakdowns(termSchedule(policyStart, termYears, sumInsured).map(y =>
+          applyUwLoading(calcPremium(vehicleType, coverageType, y.sumInsured, zone, addons), selectedLoadingPct)))
+      : applyUwLoading(calcPremium(vehicleType, coverageType, sumInsured, zone, addons), selectedLoadingPct),
     selectedInsurerProduct,
   );
 
@@ -1044,18 +1073,32 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
   const nonSurveySkip = nonSurvey && photoCount === 0;
+  // v2.49.0 — agen yang masih punya copy polis periode sebelumnya boleh
+  // melewati foto survei, bila produk menerimanya dan polis itu berasal dari
+  // asuransi yang diizinkan admin (bawaan: OONA saja). Order dirujuk ke admin
+  // bersama salinan polis. Bila ada foto yang diunggah, foto tetap dinilai.
+  const priorPolicyConfig = resolvePriorPolicyWaiver(vehicleType === 'CAR' ? selectedInsurerProduct : null);
+  const priorPolicyAllowed = priorPolicyConfig.enabled;
+  const priorInsurerName = effectivePriorInsurer(priorPolicyConfig, priorPolicyInsurer);
+  const priorPolicyReady = Boolean(priorPolicyAllowed && priorPolicyFile && priorInsurerName !== null);
+  const priorPolicySkip = priorPolicySkipsPhotos({
+    config: priorPolicyConfig,
+    priorInsurer: priorPolicyInsurer,
+    hasPriorPolicy: Boolean(priorPolicyFile),
+    photoCount,
+  });
   // v2.26.0 — skor foto dihitung server dari tabel poin tetap. Di bawah 80
   // (atau temuan tolak langsung) = DITOLAK: order tidak bisa diajukan sampai
   // foto diganti dan dinilai ulang. "Belum dapat dinilai" (AI tidak bisa
   // membaca sebagian foto) tetap dirujuk ke review manual seperti sebelumnya.
   const aiRejected = Boolean(aiResult?.success && aiVerdict === 'REJECTED');
   const aiNeedsReview = Boolean(aiResult?.success && aiVerdict === 'REVIEW_REQUIRED');
-  const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip;
+  const needsManualReview = aiNeedsReview || aiFailed || uwRefer || nonSurveySkip || priorPolicySkip;
   // v2.35.0 — mobil baru tanpa survei foto wajib melampirkan BSTK; itulah
   // dokumen yang diperiksa admin sebagai pengganti survei.
-  const bstkRequired = nonSurveySkip;
+  const bstkRequired = nonSurveySkip && !priorPolicySkip;
   const canProceedStep3 = identityComplete && !aiScoring
-    && (nonSurveySkip ? Boolean(bstkFile) : (aiResult !== null && !aiRejected));
+    && (priorPolicySkip || (nonSurveySkip ? Boolean(bstkFile) : (aiResult !== null && !aiRejected)));
 
   // Hanya tampilkan kartu STNK ringkas bila data sudah lengkap SEBELUM masuk Langkah 3
   // (mis. dari OCR STNK atau Penawaran), supaya form tidak tiba-tiba melipat saat agen mengetik.
@@ -1902,7 +1945,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         <StepInfoDrawer
           title="Panduan Pengambilan Foto (7 poin)"
-          summary="Bersih, terang, plat terlihat, langsung dari kamera"
+          summary="Bersih, terang, plat terlihat, foto asli maks. 5 hari"
         >
           <ul className="flex flex-col gap-1.5 pt-1">
             {PHOTO_GUIDELINES.map((g, i) => (
@@ -1914,6 +1957,101 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </ul>
         </StepInfoDrawer>
 
+        {/* v2.49.0 — copy polis periode sebelumnya menggantikan survei foto (diatur admin per produk) */}
+        {priorPolicyAllowed && (
+          <SectionCard className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900 dark:text-white">
+                  <FileText size={14} className="shrink-0 text-brand-700 dark:text-brand-300" aria-hidden="true" />
+                  Masih punya copy polis sebelumnya?
+                </p>
+                <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
+                  {priorPolicyConfig.anyInsurer
+                    ? 'Polis sebelumnya boleh dari asuransi mana pun. '
+                    : priorPolicyConfig.acceptedInsurers.length === 1
+                    ? `Hanya polis sebelumnya dari ${priorPolicyConfig.acceptedInsurers[0]}. `
+                    : 'Hanya polis sebelumnya dari asuransi di daftar. '}
+                  Lampirkan copy polisnya (foto atau PDF), maka foto survei 5 sisi jadi opsional. Order diperiksa admin sebelum pembayaran dibuka.
+                </p>
+              </div>
+              <motion.label
+                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+                className="shrink-0 inline-flex cursor-pointer items-center gap-1 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:border-brand-400 transition-colors"
+              >
+                <Upload size={13} />
+                {priorPolicyFile ? 'Ganti' : 'Unggah'}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  aria-label="Unggah copy polis sebelumnya"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setPriorPolicyFile(file);
+                    e.target.value = '';
+                  }}
+                />
+              </motion.label>
+            </div>
+            {priorPolicyConfig.anyInsurer && (
+              <div>
+                <Label>Polis sebelumnya dari (opsional)</Label>
+                <input
+                  type="text"
+                  value={priorPolicyInsurer}
+                  maxLength={120}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPriorPolicyInsurer(e.target.value)}
+                  placeholder="Nama asuransi di copy polis"
+                  className={inputCls}
+                  aria-label="Asuransi polis sebelumnya"
+                />
+              </div>
+            )}
+            {!priorPolicyConfig.anyInsurer && priorPolicyConfig.acceptedInsurers.length > 1 && (
+              <div>
+                <Label>Polis sebelumnya dari</Label>
+                <select
+                  value={priorInsurerName ?? ''}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPriorPolicyInsurer(e.target.value)}
+                  className={inputCls}
+                  aria-label="Asuransi polis sebelumnya"
+                >
+                  <option value="">Pilih asuransi</option>
+                  {priorPolicyConfig.acceptedInsurers.map(name => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {priorPolicyFile && (
+              <>
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10">
+                  <span className="flex min-w-0 items-center gap-1.5 text-2xs font-semibold text-brand-700 dark:text-brand-300">
+                    <CheckCircle size={13} className="shrink-0" />
+                    <span className="truncate">{priorPolicyFile.name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Hapus copy polis sebelumnya"
+                    onClick={() => setPriorPolicyFile(null)}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-white/70 dark:hover:bg-white/10 transition-colors"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+                <p className="text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
+                  {priorInsurerName === null
+                    ? 'Pilih asuransi polis sebelumnya supaya foto survei jadi opsional.'
+                    : photoCount === 0
+                    ? 'Foto survei sekarang opsional. Anda bisa langsung lanjut ke data nasabah.'
+                    : 'Foto yang sudah diunggah tetap dinilai. Hapus semua foto bila ingin lanjut hanya dengan copy polis.'}
+                </p>
+              </>
+            )}
+          </SectionCard>
+        )}
+
         <SectionCard>
           <div className="flex items-center justify-between mb-1">
             <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sisi)</p>
@@ -1922,9 +2060,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </span>
           </div>
           <p className="mb-2 text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
-            {nonSurvey
+            {priorPolicySkip
+              ? 'Opsional karena copy polis sebelumnya sudah dilampirkan. Bila diunggah, foto tetap dinilai seperti biasa.'
+              : nonSurvey
               ? 'Opsional untuk mobil baru ber-BSTK. Bila diunggah, kelima sisi tetap dinilai.'
-              : 'Wajib untuk mobil bekas: depan, kiri, kanan, belakang, dan interior. Ambil langsung dengan kamera di lokasi mobil.'}
+              : 'Wajib untuk mobil bekas: depan, kiri, kanan, belakang, dan interior. Ambil dengan kamera, atau pilih dari galeri bila foto diambil dalam 5 hari terakhir.'}
           </p>
           <div className="mb-3 h-1.5 w-full rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden">
             <div
@@ -1989,10 +2129,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   ) : (
                     <>
                       {/* Ketuk kotak: buka kamera belakang di ponsel (di desktop jadi pemilih berkas). */}
-                      <label className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 cursor-pointer px-2 pb-6 pt-2 text-center active:scale-95 transition-transform">
+                      <label className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 cursor-pointer px-2 pb-9 pt-2 text-center active:scale-95 transition-transform">
                         <SurveySlotGuide side={slot.id} className="w-14 h-8 text-neutral-400 group-hover:text-brand-600 transition-colors" />
                         <span className="flex items-center gap-1 text-xs font-semibold text-neutral-700 dark:text-neutral-200 group-hover:text-brand-700 dark:group-hover:text-brand-300">
-                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />{slot.label}
+                          {slot.label}
                         </span>
                         <span className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">{slot.hint}</span>
                         <input
@@ -2008,20 +2148,40 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                           }}
                         />
                       </label>
-                      <label className="absolute bottom-1 inset-x-1 z-10 cursor-pointer rounded-lg py-0.5 text-center text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-500/10 transition-colors">
-                        Pilih dari galeri
-                        <input
-                          type="file"
-                          accept="image/*"
-                          aria-label={`Pilih foto ${slot.label} dari galeri`}
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handlePhotoUpload(file, slot.id, slot.desc);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
+                      {/* v2.49.0 — dua pilihan setara: kamera langsung atau galeri. Keduanya dinilai dengan aturan yang sama. */}
+                      <div className="absolute bottom-1.5 inset-x-1.5 z-10 grid grid-cols-2 gap-1">
+                        <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-neutral-200 bg-white/95 py-1 text-[11px] font-semibold text-brand-700 hover:border-brand-400 dark:border-white/10 dark:bg-white/10 dark:text-brand-300 transition-colors">
+                          <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                          Kamera
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            aria-label={`Foto ${slot.label} dengan kamera`}
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handlePhotoUpload(file, slot.id, slot.desc);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-neutral-200 bg-white/95 py-1 text-[11px] font-semibold text-brand-700 hover:border-brand-400 dark:border-white/10 dark:bg-white/10 dark:text-brand-300 transition-colors">
+                          <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                          Galeri
+                          <input
+                            type="file"
+                            accept="image/*"
+                            aria-label={`Pilih foto ${slot.label} dari galeri`}
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handlePhotoUpload(file, slot.id, slot.desc);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
                     </>
                   )}
                 </div>
@@ -2149,7 +2309,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       setDiscountRate(clampedPct / 100);
     };
 
-    const surveyStatusLabel = nonSurveySkip
+    const surveyStatusLabel = priorPolicySkip
+      ? 'Tanpa survei foto (copy polis sebelumnya · dicek admin)'
+      : nonSurveySkip
       ? 'Bebas survei (Mobil baru + BSTK · dicek admin)'
       : aiResult?.success && typeof aiResult.score === 'number'
         ? `Survei AI skor ${Math.round(aiResult.score)}/100${needsManualReview ? ' · Review manual' : ' · Lulus'}`
@@ -2173,6 +2335,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       deliveryFee,
       discountAmount: discountAmt,
       discountRate: priced.discountRateApplied,
+      termYears,
     }).lines;
 
     return (
@@ -2290,6 +2453,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <PolicyTermsCard
             startDate={policyStart}
             onStartDateChange={setPolicyStart}
+            termYears={termYears}
+            termChoices={termChoices}
+            onTermYearsChange={setPolicyTermYears}
+            sumInsured={sumInsured}
             minStart={startBounds.min}
             maxStart={startBounds.max}
             declarations={declarations}
@@ -2387,7 +2554,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
             <div>
               <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
-                Total bayar · polis {formatDateId(policyStart)} s/d {formatDateId(oneYearAfterISO(policyStart))}
+                Total bayar · polis {termYears > 1 ? `${termYears} tahun, ` : ''}{formatDateId(policyStart)} s/d {formatDateId(policyEnd)}
               </p>
               <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
                 {formatIDR(grandTotal)}
@@ -2740,7 +2907,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     },
     3: {
       title: 'STNK & Foto 5 Sisi Kendaraan',
-      subtitle: nonSurveySkip
+      subtitle: priorPolicySkip
+        ? 'Pastikan identitas sesuai STNK. Copy polis sebelumnya terlampir, foto survei opsional.'
+        : nonSurveySkip
         ? (bstkFile
           ? 'Pastikan identitas sesuai STNK. BSTK terlampir, survei foto opsional.'
           : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')

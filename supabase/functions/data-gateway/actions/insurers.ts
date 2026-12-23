@@ -5,6 +5,7 @@ import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { detectRasterMime, matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
@@ -1548,7 +1549,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         }
         const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'pdf';
         if (ext !== 'pdf') return json({ error: 'Dokumen polis harus berformat PDF.' }, 400);
-        const path = `${order.order_number}/policy-${Date.now()}.${ext}`;
+        const path = `${order.order_number}/policy-${crypto.randomUUID()}.${ext}`;
         const { data: signed, error: signErr } = await db.storage.from('policy-documents').createSignedUploadUrl(path);
         if (signErr || !signed) { const _err = safeError(signErr ?? new Error('Gagal membuat signed upload URL')); return json(_err.body, _err.status); }
         return json({ data: { path, token: signed.token } });
@@ -1595,23 +1596,42 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         } catch {
           return json({ error: 'policy_document_url must be a valid URL' }, 400);
         }
-        if (docUrl.protocol !== 'https:' || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
+        const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+        if (docUrl.protocol !== 'https:' || docUrl.host !== storageHost || !docUrl.pathname.includes('/policy-documents/') || policyDocumentUrl.length > 2048) {
           return json({ error: 'policy_document_url must be an https URL inside the policy-documents bucket' }, 400);
         }
+        let verifiedPolicyUrl = policyDocumentUrl;
         // v2.28.2: dokumen wajib ada di folder nomor order ini. Tanpa cek ini
         // insurer bisa menautkan e-polis order lain ke order miliknya.
         {
-          const objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? '');
-          if (!objectPath.startsWith(`${order.order_number}/`) || objectPath.includes('..')) {
+          let objectPath = '';
+          try { objectPath = decodeURIComponent(docUrl.pathname.split('/policy-documents/')[1] ?? ''); }
+          catch { return json({ error: 'Path dokumen polis tidak valid.' }, 400); }
+          if (!objectPath.startsWith(`${order.order_number}/`) || objectPath.includes('..') || !objectPath.toLowerCase().endsWith('.pdf')) {
             return json({ error: `Dokumen polis harus diunggah ke folder ${order.order_number}/` }, 400);
           }
+          const { data: source, error: sourceErr } = await db.storage.from('policy-documents').download(objectPath);
+          if (sourceErr || !source || source.size <= 0 || source.size > 20 * 1024 * 1024) {
+            return json({ error: 'File polis tidak ditemukan atau melampaui batas 20 MB.' }, 400);
+          }
+          const sourceBytes = new Uint8Array(await source.arrayBuffer());
+          if (!matchesFileSignature(sourceBytes, 'application/pdf')) return json({ error: 'Isi file bukan PDF yang valid.' }, 400);
+          // Copy to a server-only key. This prevents a still-valid signed PUT
+          // URL from replacing a document after it has been accepted.
+          const finalPath = `${order.order_number}/verified-policy-${crypto.randomUUID()}.pdf`;
+          const { error: saveErr } = await db.storage.from('policy-documents').upload(finalPath, sourceBytes, {
+            contentType: 'application/pdf', upsert: false,
+          });
+          if (saveErr) return json({ error: 'File polis gagal diamankan.' }, 500);
+          await db.storage.from('policy-documents').remove([objectPath]).catch(() => {});
+          verifiedPolicyUrl = db.storage.from('policy-documents').getPublicUrl(finalPath).data.publicUrl;
         }
         // Update order (preserve or compute 30-day agent billing due date from order date)
         const ts = new Date().toISOString();
         const orderCreatedMs = order.created_at ? Date.parse(order.created_at) : Date.now();
         const computedDueAt = order.payment_due_at || new Date((Number.isNaN(orderCreatedMs) ? Date.now() : orderCreatedMs) + 30 * 86_400_000).toISOString();
         const { data: updated, error: updErr } = await db.from('sp_policy_orders').update({
-          policy_document_url: policyDocumentUrl,
+          policy_document_url: verifiedPolicyUrl,
           policy_number: policyNumber || null,
           status: 'ISSUED',
           issued_at: ts,
@@ -1729,9 +1749,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
         if (!insurer) return json({ error: 'Insurer not found' }, 404);
         const slug = String(insurer.code || insurer.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        const objectPath = `${slug}/logo-${Date.now()}.${ext}`;
+        const objectPath = `${slug}/logo-${crypto.randomUUID()}.${ext}`;
         const { data: signed, error: signErr } = await db.storage
-          .from('insurer-logos')
+          .from('insurer-logo-staging')
           .createSignedUploadUrl(objectPath);
         if (signErr || !signed) return json({ error: 'Gagal menyiapkan unggahan logo.' }, 500);
         return json({ data: { path: signed.path, token: signed.token } });
@@ -1781,26 +1801,62 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if ('logo_url' in params) {
           const rawUrl = params.logo_url === null ? null : String(params.logo_url ?? '').trim();
           if (rawUrl) {
-            let parsedUrl: URL;
-            try {
-              parsedUrl = new URL(rawUrl);
-            } catch {
-              return json({ error: 'URL logo tidak valid.' }, 400);
+            const { data: insurer } = await db.from('sp_insurers').select('id, code').eq('id', authToken.insurer_id).maybeSingle();
+            const slug = String(insurer?.code || insurer?.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (!insurer) return json({ error: 'Insurer tidak ditemukan.' }, 404);
+            if (rawUrl.startsWith('staging:')) {
+              const sourcePath = rawUrl.slice('staging:'.length);
+              if (!new RegExp(`^${slug}/logo-[0-9a-f-]{36}\\.(png|jpg|webp)$`, 'i').test(sourcePath)) {
+                return json({ error: 'Path logo staging tidak valid.' }, 400);
+              }
+              const { data: source, error: sourceErr } = await db.storage.from('insurer-logo-staging').download(sourcePath);
+              if (sourceErr || !source || source.size <= 0 || source.size > 2 * 1024 * 1024) {
+                return json({ error: 'File logo tidak ditemukan atau melampaui batas 2 MB.' }, 400);
+              }
+              const sourceBytes = new Uint8Array(await source.arrayBuffer());
+              const actualMime = detectRasterMime(sourceBytes);
+              const normalized = actualMime
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                : null;
+              if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
+              const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;
+              const { error: saveErr } = await db.storage.from('insurer-logos').upload(finalPath, normalized.bytes, {
+                contentType: normalized.mime, upsert: false,
+              });
+              if (saveErr) return json({ error: 'Logo gagal diamankan.' }, 500);
+              await db.storage.from('insurer-logo-staging').remove([sourcePath]).catch(() => {});
+              const finalPublicUrl = db.storage.from('insurer-logos').getPublicUrl(finalPath).data.publicUrl;
+              updates.logo_url = `${finalPublicUrl}?v=${Date.now()}`;
+            } else {
+              let parsedUrl: URL;
+              try { parsedUrl = new URL(rawUrl); }
+              catch { return json({ error: 'URL logo tidak valid.' }, 400); }
+              const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
+              if (parsedUrl.protocol !== 'https:' || !parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost) {
+                return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
+              }
+              let sourcePath = '';
+              try { sourcePath = decodeURIComponent(parsedUrl.pathname.split('/insurer-logos/')[1] ?? ''); }
+              catch { return json({ error: 'Path logo tidak valid.' }, 400); }
+              if (!sourcePath.startsWith(`${slug}/`) || sourcePath.includes('..')) return json({ error: 'Logo tidak berasal dari unggahan untuk perusahaan Anda.' }, 400);
+              const { data: source, error: sourceErr } = await db.storage.from('insurer-logos').download(sourcePath);
+              if (sourceErr || !source || source.size <= 0 || source.size > 2 * 1024 * 1024) return json({ error: 'File logo tidak ditemukan atau melampaui batas 2 MB.' }, 400);
+              const sourceBytes = new Uint8Array(await source.arrayBuffer());
+              const actualMime = detectRasterMime(sourceBytes);
+              const normalized = actualMime
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                : null;
+              if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
+              const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;
+              const { error: saveErr } = await db.storage.from('insurer-logos').upload(finalPath, normalized.bytes, { contentType: normalized.mime, upsert: false });
+              if (saveErr) return json({ error: 'Logo gagal diamankan.' }, 500);
+              await db.storage.from('insurer-logos').remove([sourcePath]).catch(() => {});
+              const finalPublicUrl = db.storage.from('insurer-logos').getPublicUrl(finalPath).data.publicUrl;
+              updates.logo_url = `${finalPublicUrl}?v=${Date.now()}`;
             }
-            if (parsedUrl.protocol !== 'https:' && !rawUrl.startsWith('/')) {
-              return json({ error: 'URL logo harus menggunakan HTTPS.' }, 400);
-            }
-            // v2.34.1: host juga harus penyimpanan SurePath sendiri, bukan
-            // sembarang domain yang kebetulan punya path /insurer-logos/.
-            const storageHost = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') ?? '').host; } catch { return ''; } })();
-            if (
-              parsedUrl.protocol === 'https:' &&
-              (!parsedUrl.pathname.startsWith('/storage/v1/object/public/insurer-logos/') || !storageHost || parsedUrl.host !== storageHost)
-            ) {
-              return json({ error: 'Logo harus diunggah melalui penyimpanan resmi SurePath.' }, 400);
-            }
+          } else {
+            updates.logo_url = null;
           }
-          updates.logo_url = rawUrl || null;
         }
         if (Object.keys(updates).length === 0) {
           return json({ error: 'Tidak ada perubahan profil yang dikirim.' }, 400);

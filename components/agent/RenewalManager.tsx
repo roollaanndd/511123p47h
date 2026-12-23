@@ -13,7 +13,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import RenewalModal from './RenewalModal';
-import { AgSegmentedTabs } from './ui/kit';
+import { AgSegmentedTabs, AgScreenSkeleton } from './ui/kit';
 import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
 interface Props {
@@ -140,10 +140,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
-        <p className="text-sm text-slate-400 font-bold">{t('Loading renewals…', 'Memuat renewal…')}</p>
-      </div>
+      <AgScreenSkeleton label={t('Loading renewals…', 'Memuat perpanjangan…')} hero={0} rows={5} />
     );
   }
 

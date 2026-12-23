@@ -138,6 +138,8 @@ export interface AttachOrderDocsInput {
   stnkFile?: File | null;
   ktpFile?: File | null;
   bstkFile?: File | null;
+  /** v2.49.0 — copy polis periode sebelumnya (khusus OONA, pengganti survei foto). */
+  priorPolicyFile?: File | null;
   stnkResult?: any;
   surveyPhotos?: Record<string, string> | null;
   survey?: any;
@@ -166,6 +168,7 @@ export async function attachOrderDocuments(
     { docType: 'STNK', base: 'stnk', label: 'Foto STNK', dataUrl: input.stnkDataUrl, file: input.stnkFile },
     { docType: 'KTP', base: 'ktp', label: 'Foto KTP', file: input.ktpFile },
     { docType: 'OTHER', base: 'bstk', label: 'BSTK', kind: 'BSTK', file: input.bstkFile },
+    { docType: 'OTHER', base: 'polis-lama', label: 'Copy polis sebelumnya', kind: 'PRIOR_POLICY', file: input.priorPolicyFile },
   ];
   for (const d of idDocs) {
     if (!d.dataUrl && !d.file) continue;

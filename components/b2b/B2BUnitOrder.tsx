@@ -68,6 +68,7 @@ import { formatIDR } from '../../src/i18n';
 import { B2BInsurerPicker } from './B2BInsurerPicker';
 import { assessInsurerProduct } from '../../services/purchaseEligibility';
 import { listPurchasableInsurerProducts } from '../../services/supabaseService';
+import { maxTermMonths, needsMultiYearSubmission } from '../../supabase/functions/_shared/policyTerm';
 import type { SpInsurerProduct } from '../../services/dbTypes';
 import StepFlowShell, { StepInfoDrawer } from '../shared/StepFlowShell';
 import {
@@ -135,17 +136,16 @@ interface Props {
 
 const fmtPct = (n: number) => `${(n * 100).toFixed(3).replace(/\.?0+$/, '')}%`;
 
-// Jangka waktu: tenor pendek multifinance (6/18 bulan) tetap ada, lalu tahun
-// penuh sampai 6 tahun.
+// Jangka waktu: tenor pendek multifinance (6 bulan) dan 1 tahun. v2.53.0 —
+// lebih dari 12 bulan hanya untuk mobil baru dengan asuransi OONA, maks. 36
+// bulan (aturan owner 18 Des 2026, _shared/policyTerm.ts; server menolak
+// selebihnya).
 const DURATION_OPTIONS: Array<{ months: number; en: string; id: string }> = [
   { months: 6,  en: '6 mo',  id: '6 bln' },
   { months: 12, en: '1 yr',  id: '1 thn' },
   { months: 18, en: '18 mo', id: '18 bln' },
   { months: 24, en: '2 yr',  id: '2 thn' },
   { months: 36, en: '3 yr',  id: '3 thn' },
-  { months: 48, en: '4 yr',  id: '4 thn' },
-  { months: 60, en: '5 yr',  id: '5 thn' },
-  { months: 72, en: '6 yr',  id: '6 thn' },
 ];
 const START_DATE_MAX_DAYS_AHEAD = 60;
 // Nilai <option> untuk "tidak ada di daftar" — tidak mungkin bentrok dengan nama merk/tipe.
@@ -378,6 +378,21 @@ const B2BUnitOrder: React.FC<Props> = ({
     if (brandInList && modelInList) applyPrice(lookupPrice(vehicleClass, make, model, Number(value) || 0));
   };
   const isMultiYear = tenorMonths > 12;
+  // v2.53.0 — tenor > 12 bulan hanya mobil baru + asuransi pilihan OONA.
+  const termInsurer = insurers.find(i => i.id === preferredInsurerId) ?? null;
+  const termCtx = {
+    insurerCode: termInsurer?.code,
+    insurerName: termInsurer?.name,
+    vehicleType: vehicleClass,
+    isBrandNew: vehicleCondition === 'BARU',
+    channel: 'B2B' as const,
+  };
+  const maxTenorMonths = maxTermMonths(termCtx);
+  const multiYearViaSubmission = needsMultiYearSubmission(termCtx);
+  const durationOptions = DURATION_OPTIONS.filter(o => o.months <= maxTenorMonths);
+  useEffect(() => {
+    if (tenorMonths > maxTenorMonths) setTenorMonths(12);
+  }, [tenorMonths, maxTenorMonths]);
   const discountCap = isHeavy ? rateConfig.discountRateHeavy : rateConfig.discountRateStandard;
   const discountCapPct = Math.round(discountCap * 10000) / 100;
   // Diskon yang diminta: kosong → plafon; selain itu dijepit 0..plafon (server
@@ -1138,6 +1153,11 @@ const B2BUnitOrder: React.FC<Props> = ({
             <span className={labelCls}>{t('Ends', 'Berakhir')}</span>
             <div className="rounded-xl border border-dashed border-ds-border px-3 py-2 text-xs sm:text-sm font-bold text-ds-ink dark:text-white flex items-center gap-1.5">
               <CalendarDays size={13} className="text-ds-ink3" /> {fmtDate(endDate, lang)}
+              <span className="ml-auto text-2xs font-semibold text-ds-ink3 tabular-nums">
+                {tenorMonths % 12 === 0
+                  ? t(`${tenorMonths / 12} yr`, `${tenorMonths / 12} thn`)
+                  : t(`${tenorMonths} mo`, `${tenorMonths} bln`)}
+              </span>
             </div>
           </div>
         </div>
@@ -1146,8 +1166,13 @@ const B2BUnitOrder: React.FC<Props> = ({
       {/* Duration pills */}
       <div>
         <span className={labelCls}>{t('Duration', 'Jangka waktu')}</span>
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="radiogroup" aria-label={t('Duration', 'Jangka waktu')}>
-          {DURATION_OPTIONS.map(opt => {
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${durationOptions.length}, minmax(0, 1fr))` }}
+          role="radiogroup"
+          aria-label={t('Duration', 'Jangka waktu')}
+        >
+          {durationOptions.map(opt => {
             const active = tenorMonths === opt.months;
             return (
               <button
@@ -1167,6 +1192,13 @@ const B2BUnitOrder: React.FC<Props> = ({
             );
           })}
         </div>
+        <p className="mt-1.5 text-2xs text-ds-ink3 leading-snug">
+          {maxTenorMonths > 12
+            ? t(`New car with ${termInsurer?.name ?? 'this insurer'}: up to 3 years. Sum insured reduces 10% each year.`, `Mobil baru dengan ${termInsurer?.name ?? 'asuransi ini'}: bisa sampai 3 tahun. Nilai pertanggungan turun 10% per tahun.`)
+            : multiYearViaSubmission
+              ? t('Up to 1 year here. For a Zurich policy longer than 1 year, send it first through the Requests menu.', 'Di sini paling lama 1 tahun. Untuk polis Zurich lebih dari 1 tahun, ajukan dulu lewat menu Pengajuan.')
+              : t('Up to 1 year. Multi-year (max 3 years) is only for new cars insured with OONA or Intra Asia.', 'Paling lama 1 tahun. Multi-tahun (maks. 3 tahun) hanya untuk mobil baru dengan asuransi OONA atau Intra Asia.')}
+        </p>
       </div>
 
       {/* Discount row */}
@@ -1191,7 +1223,9 @@ const B2BUnitOrder: React.FC<Props> = ({
       {/* Multi-year depreciation collapsed into StepInfoDrawer so step stays 1 screen */}
       {isMultiYear && (
         <StepInfoDrawer
-          title={t(`Multi-year depreciation schedule (${tenorMonths} mo)`, `Jadwal penyusutan multi-tahun (${tenorMonths} bln)`)}
+          title={tenorMonths % 12 === 0
+            ? t(`Year-by-year schedule (${tenorMonths / 12} years)`, `Jadwal per tahun (${tenorMonths / 12} tahun)`)
+            : t(`Year-by-year schedule (${tenorMonths} months)`, `Jadwal per tahun (${tenorMonths} bulan)`)}
           summary={`-${MULTI_YEAR_DEPRECIATION_RATE * 100}% / ${t('yr', 'thn')}`}
         >
           <div className="space-y-2 pt-1">
@@ -1760,6 +1794,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       livePremiumSub={selectedPlan?.name ?? (effectiveCoverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
       lang={lang === Language.EN ? 'EN' : 'ID'}
       maxWidthClass="max-w-3xl"
+      appearance="glass"
     >
       {renderCurrentStepBody()}
     </StepFlowShell>

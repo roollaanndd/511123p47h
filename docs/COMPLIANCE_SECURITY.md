@@ -1,4 +1,4 @@
-# Kepatuhan hukum dan keamanan SurePath (v2.45.0)
+# Kepatuhan hukum dan keamanan SurePath (v2.58.0)
 
 Dokumen ini memetakan 20 hal hukum dan 20 hal keamanan dari daftar periksa Roland (Desember 2026) ke kondisi SurePath, dengan bukti di kode. Status:
 
@@ -12,7 +12,7 @@ Dokumen ini memetakan 20 hal hukum dan 20 hal keamanan dari daftar periksa Rolan
 
 | # | Keputusan | Kenapa perlu |
 |---|---|---|
-| 1 | Terapkan migrasi `20261221_email_unsubscribes.sql` ke produksi | Tanpa tabel ini, kirim kampanye email **ditolak** (fail closed) supaya orang yang sudah berhenti langganan tidak dikirimi lagi. |
+| 1 | Terapkan migrasi `20261223_email_unsubscribes.sql` ke produksi | Tanpa tabel ini, kirim kampanye email **ditolak** (fail closed) supaya orang yang sudah berhenti langganan tidak dikirimi lagi. |
 | 2 | Alamat kantor terdaftar dan NIB PT Ruang Proteksi Indonesia | Wajib dicantumkan di footer dan Kebijakan Privasi (identitas pengendali data). |
 | 3 | Pastikan kotak surat `halo@myinsurepath.com` dan `security@myinsurepath.com` aktif | Semua halaman hukum kini mengarah ke dua alamat ini (alamat lama `@surepath.id` dihapus). |
 | 4 | Aturan biaya setelah polis terbit | Draf Refund: sebelum polis terbit uang kembali penuh termasuk biaya; setelah terbit mengikuti polis insurer, biaya administrasi tidak dikembalikan. Cocokkan dengan kontrak insurer. |

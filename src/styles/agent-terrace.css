@@ -145,13 +145,6 @@ html:not(.dark) .ag-app {
 .ag-topbar[data-hero-stage="true"] .ag-avatar { color: var(--ag-brand-900); background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
 .ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: var(--ag-brand-900); }
 .ag-topbar[data-hero-stage="true"] .ag-badge { border-color: var(--ag-brand-900); }
-.ag-topbar[data-hero-stage="true"] .ag-menu__item {
-  color: rgba(255, 255, 255, 0.90);
-  background: rgba(255, 255, 255, 0.10);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-.ag-topbar[data-hero-stage="true"] .ag-menu__item[aria-current="page"] { color: var(--ag-brand-900); background: transparent; border-color: transparent; }
-.ag-topbar[data-hero-stage="true"] .ag-menu__pill { background: #fff; }
 
 /* ── 4. Ubin ikon berwarna ───────────────────────────────────────────────── */
 .ag-app .ag-tile[data-tone] {
@@ -289,7 +282,7 @@ html:not(.dark) .ag-app {
   place-items: center;
   width: 3.5rem;
   height: 3.5rem;
-  border-radius: 1rem;
+  border-radius: 40%;
   background: var(--tone-tint, var(--spc-surface-2));
 }
 .ag-qb-art img { width: 3rem; height: 3rem; }

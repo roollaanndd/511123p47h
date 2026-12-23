@@ -211,6 +211,7 @@ export interface OrderDocument {
   mime_type?: string | null;
   size_bytes?: number | null;
   created_at?: string | null;
+  meta?: { slot?: string | null; kind?: string | null } | null;
 }
 
 export const DOC_TYPE_LABEL: Record<string, string> = {
@@ -222,6 +223,19 @@ export const DOC_TYPE_LABEL: Record<string, string> = {
 };
 
 export const docTypeLabel = (t: string) => DOC_TYPE_LABEL[t] ?? t;
+
+/** Jenis dokumen pelengkap (meta.kind) untuk doc_type OTHER. */
+export const DOC_KIND_LABEL: Record<string, string> = {
+  BSTK: 'BSTK (serah terima kendaraan baru)',
+  PRIOR_POLICY: 'Copy polis sebelumnya',
+};
+
+/** Label dokumen; OTHER dibaca dari meta.kind bila dikenal. */
+export function orderDocumentLabel(d: Pick<OrderDocument, 'doc_type' | 'meta'>): string {
+  const kind = d.meta?.kind ? DOC_KIND_LABEL[d.meta.kind] : undefined;
+  if (d.doc_type === 'OTHER' && kind) return kind;
+  return docTypeLabel(d.doc_type);
+}
 
 /** URL yang dimengerti resolveDocumentUrl (ditandatangani lewat gateway). */
 export function orderDocumentUrl(d: OrderDocument): string {

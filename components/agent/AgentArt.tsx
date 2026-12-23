@@ -347,7 +347,8 @@ export const SpotProfile: React.FC<SpotProps> = (p) => (
  * dipetakan ke nada baru supaya pemanggil lama tetap jalan. */
 
 export type AgentHeroTone = 'forest' | 'night' | 'jade' | 'plum' | 'sun' | 'clay' | 'emerald' | 'purple';
-const LIGHT_INK = new Set(['forest', 'night', 'jade', 'plum']);
+// v2.44.0 — semua nada kartu kepala kini terang dengan teks gelap (lihat agent-light.css).
+const LIGHT_INK = new Set<string>();
 
 export const AgentHero: React.FC<{
   title: string;

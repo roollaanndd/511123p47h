@@ -50,6 +50,8 @@ export interface PremiumLinesInput {
   deliveryFee?: number;
   discountAmount?: number;
   discountRate?: number;
+  /** v2.53.0 — masa pertanggungan (tahun). >1 = jumlah premi seluruh tahun. */
+  termYears?: number;
 }
 
 export interface PremiumLinesResult {
@@ -71,12 +73,17 @@ export function buildPremiumLines(input: PremiumLinesInput): PremiumLinesResult 
   const rates = getActiveAddonRates();
   const srccRate = input.coverage === 'COMPREHENSIVE' ? rates.srccComp : rates.srccTlo;
   const lines: PremiumLine[] = [];
+  const years = Math.max(1, Math.round(n(input.termYears) || 1));
+  // Polis multi-tahun: setiap baris premi adalah jumlah seluruh tahun.
+  const term = (note?: string) => (years > 1 && note ? `${note}, jumlah ${years} tahun` : note);
 
   lines.push({
     key: 'base',
     label: 'Premi dasar',
     note: input.baseRate && input.sumInsured > 0
-      ? `Tarif OJK ${formatRatePct(input.baseRate)} × harga kendaraan ${rupiah(input.sumInsured)}`
+      ? years > 1
+        ? `Tarif OJK ${formatRatePct(input.baseRate)} × harga kendaraan ${rupiah(input.sumInsured)} di tahun 1, turun 10% per tahun, jumlah ${years} tahun`
+        : `Tarif OJK ${formatRatePct(input.baseRate)} × harga kendaraan ${rupiah(input.sumInsured)}`
       : undefined,
     amount: Math.round(n(input.basePremium)),
     group: 'premium',
@@ -87,7 +94,7 @@ export function buildPremiumLines(input: PremiumLinesInput): PremiumLinesResult 
     lines.push({
       key: 'loading',
       label: 'Tambahan premi usia mobil',
-      note: input.loadingPct ? `${input.loadingPct}% dari premi dasar` : undefined,
+      note: term(input.loadingPct ? `${input.loadingPct}% dari premi dasar` : undefined),
       amount: loading,
       group: 'premium',
     });
@@ -103,7 +110,7 @@ export function buildPremiumLines(input: PremiumLinesInput): PremiumLinesResult 
       key: 'authorized',
       label: 'Bengkel resmi (authorized)',
       note: amount > 0
-        ? `${formatRatePct(rates.authorizedWorkshop ?? 0.002)} × harga kendaraan`
+        ? term(`${formatRatePct(rates.authorizedWorkshop ?? 0.002)} × harga kendaraan`)
         : 'Sudah termasuk, tanpa biaya tambahan',
       amount,
       group: 'extension',
@@ -113,7 +120,7 @@ export function buildPremiumLines(input: PremiumLinesInput): PremiumLinesResult 
   if (d) {
     const add = (key: keyof AddonsDetail, label: string, note?: string) => {
       const amount = Math.round(n(d[key]));
-      if (amount > 0) lines.push({ key, label, note, amount, group: 'extension' });
+      if (amount > 0) lines.push({ key, label, note: term(note), amount, group: 'extension' });
     };
     add('flood', 'Banjir & angin topan', `${formatRatePct(rates.flood)} × harga kendaraan`);
     add('earthquake', 'Gempa bumi & tsunami', `${formatRatePct(rates.earthquake)} × harga kendaraan`);

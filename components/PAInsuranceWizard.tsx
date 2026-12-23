@@ -6,6 +6,8 @@ import { createXenditInvoice } from '../services/paymentService';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
+import { localTodayISO, policyEndISO } from '../supabase/functions/_shared/policyTerm';
 import { withComingSoonGate } from './shared/ProductComingSoon';
 import { cleanPhoneInput, initialContact, isClientContactComplete, isValidIdPhone, orderContactFields, sellsForClient } from '../services/clientContactForm';
 
@@ -16,6 +18,8 @@ const STEPS = ['Select Category', 'Select Plan', 'Insured Data', 'Beneficiary', 
 /* Fix: Added lang to props */
 const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
+  // v2.53.0 — tanggal mulai berlaku dipilih di langkah Review; masa 1 tahun.
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [paData, setPaData] = useState<PAState>({
     category: 'GENERAL',
     planCode: '',
@@ -78,8 +82,8 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
         coin_reward: 0,
         insurer_name: 'SurePath PA',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
+        start_date: policyStart,
+        end_date: policyEndISO(policyStart, 1),
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
@@ -321,6 +325,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
 
   const renderStep4 = () => (
     <div className="space-y-6 animate-fade-in">
+       <CoveragePeriodCard startDate={policyStart} onStartDateChange={setPolicyStart} lang={_lang === Language.EN ? 'EN' : 'ID'} />
        <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 space-y-3">
           <div className="flex justify-between items-center">
              <span className="text-sm text-gray-500">Plan</span>

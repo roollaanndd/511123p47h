@@ -175,7 +175,7 @@ export function setUserId(userId: string, extra?: Record<string, unknown>): void
   try {
     const Sentry = (window as any).__SENTRY__;
     if (Sentry?.setUser) {
-      // v2.45.0: same rule for Sentry — opaque id and non-identifying traits only.
+      // v2.58.0: same rule for Sentry — opaque id and non-identifying traits only.
       const sentryUser: Record<string, unknown> = { id: userId };
       if (extra) {
         for (const [k, v] of Object.entries(extra)) {

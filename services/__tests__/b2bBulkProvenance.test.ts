@@ -38,6 +38,8 @@ vi.mock('../storage', () => ({
     const prepared = prepareMock(file);
     return prepared ?? { file };
   },
+  uploadFileViaGateway: uploadMock,
+  B2B_DOC_MAX_BYTES: 10 * 1024 * 1024,
 }));
 
 import {
@@ -63,7 +65,12 @@ beforeEach(() => {
 describe('uploadB2BBulkSourceFile (v2.9.12 provenance fix)', () => {
   it('returns the SERVER path from data.path plus size/mime', async () => {
     prepareMock.mockImplementation((f: File) => ({ file: f }));
-    uploadMock.mockResolvedValue({ data: { path: 'client-1/bulk-source/pending-123.xlsx' }, error: null });
+    uploadMock.mockResolvedValue({
+      path: 'client-1/bulk-source/pending-123.xlsx',
+      size_bytes: 1024,
+      mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      url: 'https://private.example/file',
+    });
 
     const res = await uploadB2BBulkSourceFile('client-1', 'pending-123', makeXlsxFile());
 
@@ -73,19 +80,19 @@ describe('uploadB2BBulkSourceFile (v2.9.12 provenance fix)', () => {
       size: 1024,
       mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    // Upload went to the private b2b-documents bucket, under the client's
-    // bulk-source folder (service appends a timestamp to avoid collisions).
-    expect(uploadMock).toHaveBeenCalledTimes(1);
-    expect(String(uploadMock.mock.calls[0][0])).toMatch(/^client-1\/bulk-source\/pending-123-\d+\.xlsx$/);
+    expect(uploadMock).toHaveBeenCalledWith(
+      expect.any(File), 'b2b-documents', 'client-1',
+      { namespace: 'bulk-source', slot: 'pending-123' }, 10 * 1024 * 1024,
+    );
   });
 
   it('returns { error } when the storage upload fails (wizard can abort honestly)', async () => {
     prepareMock.mockImplementation((f: File) => ({ file: f }));
-    uploadMock.mockResolvedValue({ data: null, error: { message: 'storage quota exceeded' } });
+    uploadMock.mockResolvedValue(null);
 
     const res = await uploadB2BBulkSourceFile('client-1', 'pending-123', makeXlsxFile());
 
-    expect(res).toEqual({ error: 'storage quota exceeded' });
+    expect(res).toEqual({ error: 'Format, ukuran, atau akses file sumber tidak valid.' });
   });
 
   it('rejects unsupported/oversized files via prepareB2BDocument', async () => {

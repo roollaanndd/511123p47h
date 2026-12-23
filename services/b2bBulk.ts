@@ -3,7 +3,7 @@
 // Xendit invoice edge function for a batch. See services/b2bFleetRating.ts
 // for the rating engine and services/b2bBulkParser.ts for the file reader.
 import { callGateway, supabase } from './db';
-import { prepareB2BDocument } from './storage';
+import { prepareB2BDocument, uploadFileViaGateway, B2B_DOC_MAX_BYTES } from './storage';
 import type { VehicleClass, Zone, FleetCoverage, FleetAddOns } from './b2bFleetRating';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -441,21 +441,13 @@ export interface B2BBulkSourceUpload {
 }
 
 export async function uploadB2BBulkSourceFile(clientId: string, batchNumberHint: string, file: File): Promise<B2BBulkSourceUpload | { error: string }> {
-  const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase();
-  // Sanitasi batchNumberHint mencegah path traversal
-  const safeBatchHint = batchNumberHint.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-  const path = `${clientId}/bulk-source/${safeBatchHint}-${Date.now()}.${ext}`;
-  // Tipe MIME ditentukan dari ekstensi bila peramban tidak memberinya (lihat storage.ts).
   const prepared = prepareB2BDocument(file);
   if ('error' in prepared) { console.error('uploadB2BBulkSourceFile:', prepared.error); return { error: prepared.error }; }
-  const { data, error } = await supabase.storage.from('b2b-documents').upload(path, prepared.file, { upsert: false, contentType: prepared.file.type });
-  if (error || !data) {
-    console.error('uploadB2BBulkSourceFile:', error);
-    return { error: error?.message ?? 'Gagal mengunggah file sumber.' };
-  }
-  // data.path adalah path yang BENAR sesuai server (aman terhadap perbedaan
-  // sanitasi); jangan bangun path manual di sisi klien.
-  return { path: data.path, size: prepared.file.size, mime: prepared.file.type || 'application/octet-stream' };
+  const uploaded = await uploadFileViaGateway(prepared.file, 'b2b-documents', clientId, {
+    namespace: 'bulk-source', slot: batchNumberHint,
+  }, B2B_DOC_MAX_BYTES);
+  if (!uploaded) return { error: 'Format, ukuran, atau akses file sumber tidak valid.' };
+  return { path: uploaded.path, size: uploaded.size_bytes, mime: uploaded.mime };
 }
 
 /** Admin: minta tautan unduh berumur pendek untuk file sumber sebuah batch. */

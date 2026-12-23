@@ -59,6 +59,9 @@ const DATA_FIELD_LABELS: Record<string, [string, string]> = {
   claim_limit:   ['Annual Limit', 'Limit Klaim/Orang'],
   npwp:          ['NPWP', 'NPWP'],
   industry:      ['Industry', 'Industri'],
+  coverage_start:   ['Effective date', 'Tanggal efektif'],
+  policy_term:      ['Coverage length', 'Masa pertanggungan'],
+  vehicle_condition:['Vehicle condition', 'Kondisi kendaraan'],
 };
 
 const fmtDate = (iso: string, lang: Language) =>

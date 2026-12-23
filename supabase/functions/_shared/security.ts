@@ -65,12 +65,13 @@ export function handleDecoyRoute(
     ip: req.headers.get('x-forwarded-for') ?? null,
     userAgent: req.headers.get('user-agent') ?? null,
   });
+  // Respons harus TIDAK bisa dibedakan dari 401 asli: tidak ada header yang
+  // menandai ini jebakan. Deteksi tetap jalan lewat tulisan ke sp_audit_log.
   return new Response(JSON.stringify(result), {
     status: 401,
     headers: {
       'Content-Type': 'application/json',
       'Retry-After': String(result.retry_after),
-      'X-Decoy': 'true',
     },
   });
 }
@@ -81,12 +82,13 @@ export function handleDecoyRoute(
 export function withHoneytoken(response: Response): Response {
   const arr = new Uint8Array(16);
   crypto.getRandomValues(arr);
-  const token = 'sp-canary-' + Array.from(arr)
+  // Token buram tanpa kata "canary": bait tidak boleh mengumumkan dirinya,
+  // dan tidak ada header statis yang memfingerprint lapisan keamanan ini.
+  const token = Array.from(arr)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   const headers = new Headers(response.headers);
-  headers.set('x-surepath-canary', token);
-  headers.set('X-Surepath-Security', 'v1');
+  headers.set('x-sp-rid', token);
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

@@ -8,6 +8,8 @@ import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
 import '../../src/styles/agent-terrace.css';
 import '../../src/styles/agent-dna.css';
+// v2.44.0 — Agent App selalu terang: tanpa latar/kartu/tombol gelap (hanya teks boleh gelap).
+import '../../src/styles/agent-light.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -112,20 +114,43 @@ const LOCKED_WHILE_PENDING: Record<string, string> = {
 
 // Polis tab: order tracking + quote builder toggle
 /**
- * Layar yang dibuka dari menu atas tidak punya tab sendiri di dock. Seperti
- * aplikasi native, indikator dock tetap menunjuk tab induknya supaya mitra
- * selalu tahu sedang berada di bagian mana (v2.17.1).
+ * Layar dalam tidak punya tab sendiri di dock. Seperti aplikasi native,
+ * indikator dock tetap menunjuk tab induknya supaya mitra selalu tahu sedang
+ * berada di bagian mana (v2.17.1). v2.47.0: induknya mengikuti kelompok
+ * bagian — Klaim, Perpanjangan dan Endorsemen di Polis; Tarik dana dan
+ * Peringkat di Dompet; Jaringan di Profil.
  */
 const DOCK_PARENT: Record<string, string> = {
   clients: 'home',
-  claims: 'home',
-  renewals: 'home',
-  network: 'home',
-  leaderboard: 'home',
-  endorsements: 'home',
   quick: 'home',
+  claims: 'policy',
+  renewals: 'policy',
+  endorsements: 'policy',
   wallet: 'commission',
+  leaderboard: 'commission',
+  network: 'profile',
 };
+
+/**
+ * v2.47.0 "Rapi penuh": pengganti rel menu atas. Layar yang satu kelompok
+ * dengan tab dock dipilih lewat pilihan bagian di bawah judul.
+ */
+const AGENT_SEGMENT_GROUPS: Record<'policy' | 'commission', string[]> = {
+  policy: ['policy', 'claims', 'renewals', 'endorsements'],
+  commission: ['commission', 'wallet', 'leaderboard'],
+};
+
+/** Alur fokus: tanpa dock, dengan tombol tutup di kiri atas. */
+const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick']);
+
+/** Layar turunan tanpa kelompok: tombol kembali menggantikan avatar. */
+const AGENT_BACK_SCREENS = new Set(['clients', 'network']);
+
+function segmentGroupOf(screen: string): 'policy' | 'commission' | null {
+  if (AGENT_SEGMENT_GROUPS.policy.includes(screen)) return 'policy';
+  if (AGENT_SEGMENT_GROUPS.commission.includes(screen)) return 'commission';
+  return null;
+}
 
 const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
@@ -190,6 +215,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
+  // v2.46.0 — mode gelap kembali (pemilik: "mode gelap tidak masalah, asal tampak
+  // premium"). Tampilan dua mode: src/styles/agent-light.css.
   const [darkMode, setDarkMode] = useDarkMode();
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -522,8 +549,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Top menu: tujuan yang sebelumnya hanya bisa dicapai lewat ubin Beranda,
-  // kini satu ketukan dari layar mana pun. Item pertama sengaja bernama
+  // Daftar tujuan untuk lembar "Semua fitur" di dock (v2.47.0: rel menu atas
+  // yang dulu memakai daftar ini sudah dihapus). Item pertama sengaja bernama
   // "Ringkasan", bukan "Beranda" — nama itu milik dock.
   const menu: AgMenuItem[] = [
     { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark',        managedId: 'home' },
@@ -708,7 +735,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       case 'claims':
         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;
       case 'commission':
-        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} />;
+        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} availableBalance={walletBalance} />;
       case 'wallet':
         return <AgentWalletView />;
       case 'leaderboard':
@@ -757,6 +784,36 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   };
 
   const reduceMotion = useReducedMotion();
+
+  // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.
+  const screenLocked = !!(pendingVerification && LOCKED_WHILE_PENDING[activeTab]);
+  const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;
+  const goBack = () => handleTabChange(popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
+  const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
+    ? { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }
+    : AGENT_BACK_SCREENS.has(activeTab)
+      ? { kind: 'back' as const, label: t('Back', 'Kembali'), onPress: goBack }
+      : undefined;
+  const segmentLabel: Record<string, string> = {
+    policy: t('Policies', 'Polis'),
+    claims: t('Claims', 'Klaim'),
+    renewals: t('Renewals', 'Perpanjangan'),
+    endorsements: t('Endorsements', 'Endorsemen'),
+    commission: t('Commission', 'Komisi'),
+    wallet: t('Withdraw', 'Tarik dana'),
+    leaderboard: t('Ranking', 'Peringkat'),
+  };
+  const segGroup = segmentGroupOf(activeTab);
+  const topSegments = segGroup ? {
+    label: segGroup === 'policy' ? t('Policy sections', 'Bagian Polis') : t('Wallet sections', 'Bagian Dompet'),
+    items: AGENT_SEGMENT_GROUPS[segGroup].map(id => ({ id, label: segmentLabel[id] })),
+    activeId: activeTab,
+    onSelect: handleTabChange,
+  } : undefined;
+  // Tinggi bar: baris judul ±3.6rem, ditambah ±2.75rem bila ada pilihan bagian.
+  // Beranda tetap 6.35rem karena seni kepala (agent-dna.css .sp-head-art)
+  // memakai offset -6.35rem.
+  const mainTop = activeTab === 'home' || topSegments ? '6.35rem' : '4rem';
 
   // Legal agreement gate blocks all app access until signed
   if (agreementOk === false) {
@@ -822,18 +879,19 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           notifications: t('Notifications', 'Notifikasi'),
           theme: t('Toggle theme', 'Ganti tema'),
           profile: t('Account menu', 'Menu akun'),
-          menu: t('Feature menu', 'Menu fitur'),
         }}
-        menu={menu}
-        activeId={activeTab}
-        onSelect={handleTabChange}
+        // v2.47.0: tanpa rel menu atas. Layar dalam dapat tombol kembali/tutup,
+        // layar sekelompok dengan Polis atau Dompet dapat pilihan bagian.
+        leading={topLeading}
+        segments={topSegments}
       />
 
       {/* Main Content */}
       <main
         ref={mainRef}
-        className="relative z-10 pb-36 min-h-screen nav-push-layer"
-        style={{ paddingTop: 'calc(6.35rem + env(safe-area-inset-top, 0px))' }}
+        className={`relative z-10 min-h-screen nav-push-layer ${focusMode ? 'pb-12' : 'pb-36'}`}
+        data-focus={focusMode || undefined}
+        style={{ paddingTop: `calc(${mainTop} + env(safe-area-inset-top, 0px))` }}
       >
         {loading && activeTab === 'home' ? (
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
@@ -876,6 +934,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         )}
       </main>
 
+      {/* Alur fokus (buat penawaran, hitung cepat): dock disembunyikan supaya
+          formulir punya layar penuh; keluar lewat tombol tutup di kiri atas. */}
+      {!focusMode && (
       <AgDock
         tabs={TABS}
         activeId={activeTab}
@@ -887,6 +948,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         menu={dockMenu}
         labels={dockLabels}
       />
+      )}
 
       {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}
       <SwipeEdgeIndicator ref={swipeBackRef} side="left" />
@@ -969,7 +1031,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {notificationPopup && !showNotifications && !showOnboarding && (
         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 6.75rem)' }}
+          style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}
           role="status" aria-live="polite">
           <div className="ag-glass ag-glass--strong p-4" style={{ boxShadow: 'var(--ag-shadow-lift)' }}>
             <div className="flex items-start gap-3">

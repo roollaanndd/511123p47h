@@ -5,7 +5,9 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell, Printer, Clock } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
+import { useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
+import { GlassSkeletonList, GlassStepper } from '../shared/glass';
+import { insurerStage } from '../../services/insurerWorkflow';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, submitInsurerDecisionAuthed, uploadInsurerPolicy, listInsurerOrderDocuments, type InsurerOrder, type InsurerOrderDocument } from '../../services/insurerService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
@@ -29,6 +31,7 @@ import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
 import SurveyReportPdfButton from '../shared/SurveyReportPdfButton';
 import { readSurveyPhotoVerification, type SurveyScore } from '../../services/surveyPhotoVerification';
 import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/logic';
+import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
 
@@ -38,6 +41,35 @@ interface Props {
   refreshTick: number;
   initialFilter?: string;
 }
+
+
+/** Tahap order di mata penanggung: Diajukan → Keputusan → Unggah e-polis → Terbit. */
+const OrderStageStepper: React.FC<{ order: InsurerOrder }> = ({ order }) => {
+  const stage = insurerStage(order);
+  const steps = [
+    { label: 'Diajukan' },
+    { label: 'Keputusan', hint: stage === 'INFO' ? 'Menunggu info nasabah' : undefined },
+    { label: 'Unggah e-polis' },
+    { label: 'Terbit' },
+  ];
+  const current = stage === 'DECISION' || stage === 'INFO' ? 1 : stage === 'EPOLICY' ? 2 : stage === 'ISSUED' ? steps.length : 1;
+  return (
+    <div className="py-1">
+      <GlassStepper
+        steps={steps}
+        current={current}
+        blockedIndex={stage === 'CLOSED' ? 1 : undefined}
+        labelsAlways
+        ariaLabel="Tahap order"
+      />
+      {stage === 'CLOSED' && (
+        <p className="mt-2 text-center text-xs font-semibold text-rose-700 dark:text-rose-300">
+          {order.status === 'CANCELLED' ? 'Order dibatalkan.' : 'Order ditolak.'}
+        </p>
+      )}
+    </div>
+  );
+};
 
 const STATUS_TABS = [
   { id: 'SUBMITTED',     label: 'Baru' },
@@ -302,10 +334,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
   if (loading) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={5} label="Memuat daftar polis…" />
       </div>
     );
   }
@@ -469,6 +499,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
                     <p className="text-xs text-ds-ink3 mt-1 tabular-nums">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    {o.start_date && o.end_date && (
+                      <PolicyPeriodSummary variant="compact" className="mt-2" start={o.start_date} end={o.end_date} />
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0">
                     <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${meta.badgeClass}`}>
@@ -604,6 +637,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           </span>
                         </div>
 
+                        {/* Alur kerja penanggung sebagai stepper kaca (v2.57.0): tahap yang sama dengan papan beranda */}
+                        <OrderStageStepper order={selectedOrder} />
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                           <div className="space-y-1">
                             <p className={`text-2xs font-bold uppercase tracking-wider ${SHEET_TEXT_MUTED}`}>Data Tertanggung</p>
@@ -648,11 +684,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                           </div>
                           <div>
                             <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Periode Polis</p>
-                            <p className={`font-semibold tabular-nums ${SHEET_TEXT}`}>
-                              {selectedOrder.start_date
-                                ? `${formatIdDate(selectedOrder.start_date)} – ${selectedOrder.end_date ? formatIdDate(selectedOrder.end_date) : '1 thn'}`
-                                : '12 Bulan'}
-                            </p>
+                            <PolicyPeriodSummary variant="compact" start={selectedOrder.start_date} end={selectedOrder.end_date} />
                           </div>
                         </div>
 
@@ -1025,6 +1057,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                             ? `Foto Survey — ${d.meta?.slot ?? ''}`
                             : d.doc_type === 'VEHICLE_PHOTO'
                             ? 'Foto Kendaraan'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'PRIOR_POLICY'
+                            ? 'Copy Polis Sebelumnya'
+                            : d.doc_type === 'OTHER' && d.meta?.kind === 'BSTK'
+                            ? 'BSTK (Serah Terima Kendaraan Baru)'
                             : d.doc_type;
                           const isReport = d.doc_type === 'SURVEY_AUDIT_REPORT' || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
                           const safeSignedUrl = safeExternalUrl(d.signed_url);
@@ -1089,7 +1125,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                   <Section icon={<ModuleIcon id="security" size={24} />} title="Coverage & Premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
                     <DetailRow label="Coverage Type" value={coverageLabel(selectedOrder.coverage_type)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
                     <DetailRow label="Sum Insured" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
-                    <DetailRow label="Periode" value={`${formatIdDate(selectedOrder.start_date)} s/d ${formatIdDate(selectedOrder.end_date)}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} />
+                    {/* v2.55.0 — periode polis lengkap: status berjalan, lama, dan jadwal TSI multi-tahun. */}
+                    <PolicyPeriodSummary
+                      className="my-2"
+                      start={selectedOrder.start_date}
+                      end={selectedOrder.end_date}
+                      sumInsured={selectedOrder.sum_insured}
+                      formatMoney={fmtIdr}
+                    />
                     <div className={`flex justify-between gap-3 py-2 mt-1 pt-3 border-t-2 ${SHEET_BORDER}`}>
                       <span className={`text-xs font-black uppercase tracking-widest ${SHEET_TEXT}`}>Total Premi</span>
                       <span className="text-sm font-black text-ds-green dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</span>

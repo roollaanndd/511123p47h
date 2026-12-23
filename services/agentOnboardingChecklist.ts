@@ -3,8 +3,9 @@
 //
 // Sebelumnya mitra yang menunggu verifikasi hanya melihat satu kalimat
 // "akun sedang menunggu verifikasi" tanpa tahu apa yang masih kurang. Operator
-// meninjau lebih cepat kalau KTP dan nomor HP sudah lengkap, jadi mitra perlu
-// melihat langkahnya satu per satu.
+// meninjau lebih cepat kalau NIK dan nomor HP sudah lengkap, jadi mitra perlu
+// melihat langkahnya satu per satu. Sejak v2.44.0 langkah 'ktp' berarti NIK
+// (data), bukan foto.
 //
 // Fungsi di sini murni (tanpa React, tanpa jaringan) supaya mudah dites.
 // Datanya dari `get_my_profile`, yang sudah mengembalikan profil mitra sendiri.
@@ -56,7 +57,11 @@ export function buildOnboardingChecklist(
 
   const agreementDone = opts.agreementOk === true || p.tc_accepted === true;
   const ktpRejected = identity === 'REJECTED' && !verified;
-  const ktpDone = !ktpRejected && (filled(p.ktp_document_url) || identity === 'APPROVED' || verified);
+  // v2.44.0: verifikasi awal cukup data. NIK 16 digit (diisi saat menyetujui
+  // perjanjian) sudah menyelesaikan langkah ini; foto KTP, selfie dan buku
+  // tabungan baru diminta sebelum pencairan komisi pertama.
+  const nikOk = /^[0-9]{16}$/.test(String(p.ktp ?? '').trim());
+  const ktpDone = !ktpRejected && (nikOk || filled(p.ktp_document_url) || identity === 'APPROVED' || verified);
 
   const steps: OnboardingStep[] = [
     // Mitra yang sudah masuk aplikasi pasti sudah mengonfirmasi email:

@@ -119,6 +119,8 @@ export interface SpPolicyOrder {
   coin_reward?: number;
   start_date?: string;
   end_date?: string;
+  /** v2.53.0 — masa pertanggungan (tahun), hanya dikirim saat membuat order. Server memvalidasi. */
+  policy_term_years?: number;
   status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
   reviewer_id?: string;
   reviewer_notes?: string;

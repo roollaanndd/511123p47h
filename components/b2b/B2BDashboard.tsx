@@ -11,9 +11,9 @@
 
 import React, { useMemo } from 'react';
 import {
-  FileCheck, FilePlus, Layers, Upload, MessageSquare, ArrowRight, Clock,
-  TrendingUp, AlertTriangle, Car, CreditCard, BellRing, Calculator, ChevronDown,
+  FileCheck, Layers, MessageSquare, ArrowRight, Clock, TrendingUp, AlertTriangle, CreditCard, BellRing, ChevronDown, RefreshCw,
 } from 'lucide-react';
+import { GiOrderUnit, GiBulkImport, GiQuote, GiSubmission } from '../shared/glass';
 import { motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import type { SpB2BSubmission, SpB2BQuote, SpB2BBatch } from '../../services/supabaseService';
@@ -24,7 +24,6 @@ import {
   type B2BColumn, type B2BPillTone,
   humanizeStatus,
 } from './dashboard/ui';
-import DnaHero from '../shared/dna/DnaHero';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
@@ -41,6 +40,9 @@ interface Props {
   loadError?: boolean;
   loadErrorDetail?: string;
   onRetry?: () => void;
+  refreshing?: boolean;
+  lastUpdatedAt?: number | null;
+  onRefresh?: () => void;
 }
 
 const STATUS_PILL: Record<string, { tone: B2BPillTone; id: string; en: string }> = {
@@ -72,10 +74,17 @@ const fmtDate = (iso: string, lang: Language) =>
 const B2BDashboard: React.FC<Props> = ({
   client, submissions, quotes, bulkBatches, onNavigate, onNavigateBulk,
   onPathyOpen, companyByClient, lang, loading = false, loadError, onRetry,
+  refreshing = false, lastUpdatedAt = null, onRefresh,
 }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const reduce = useReducedMotion();
   const companyName = client?.company_name ?? client?.name ?? 'Perusahaan';
+  const workflowCounts = useMemo(() => ({
+    submitted: submissions.filter(s => s.status === 'SUBMITTED').length,
+    assigned: submissions.filter(s => s.status === 'REVIEWING').length,
+    waitingDecision: quotes.filter(q => q.status === 'PENDING').length,
+    selected: quotes.filter(q => q.status === 'ACCEPTED').length,
+  }), [submissions, quotes]);
 
   // Pluralise with the active locale's own rules — "1 batch" vs "2 batches"
   // in English, but Indonesian stays invariant. Previously hardcoded.
@@ -213,67 +222,51 @@ const B2BDashboard: React.FC<Props> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* ── Kepala DNA "Jalur Perlindungan" (v2.34.0): pita hutan yang sama
-             dengan Apps Mitra. Dua aksi utama + menu "Lainnya" tetap; foto
-             armada jadi tekstur samar di balik Garis Jalur. ── */}
-      <DnaHero
-        titleId="b2b-dash-title"
-        eyebrow={t('Corporate Workspace', 'Ruang Kerja Korporat')}
-        title={companyName}
-        description={t('Fleet policies, quotes and bulk batches in one place.',
-          'Polis armada, penawaran, dan batch massal dalam satu tempat.')}
-        photo="/art/heroes/b2b-hero.webp"
-        actions={
-          <>
-            <button type="button" className="sp-dna-primary inline-flex min-h-[44px] items-center gap-2 rounded-[12px] px-4 py-2.5 text-[14px] font-bold transition-[filter,transform] active:scale-[0.97]" onClick={() => onNavigate('new-unit')}>
-              <Car size={15} strokeWidth={2} aria-hidden /> {t('Unit Order', 'Order Unit')}
-            </button>
-            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-neutral-300/90 bg-white/95 px-4 py-2.5 text-[14px] font-bold text-neutral-900 transition-[background-color,transform] hover:bg-neutral-50 active:scale-[0.97] dark:border-neutral-700 dark:bg-neutral-900/90 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}>
-              <Upload size={15} strokeWidth={2} aria-hidden /> {t('Bulk Import', 'Impor Massal')}
-            </button>
-            <PolicyReportExportMenu
-              getSpec={() => ({
-                filenameBase: 'SurePath-Portofolio-Polis-B2B',
-                title: `Laporan Polis Armada — ${companyName}`,
-                subtitle: `Total ${bulkBatches.length} batch / order korporat`,
-                sheetName: 'Portofolio Polis',
-                summary: [
-                  { label: 'Total Batch / Order', value: String(bulkBatches.length) },
-                  { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter(b => b.status === 'ISSUED').length) },
-                  { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
-                  { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
-                ],
-                columns: [
-                  { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
-                  { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
-                  { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
-                  { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
-                  { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
-                  { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
-                  { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
-                ],
-                rows: bulkBatches,
-              })}
-              label={t('Download Report', 'Unduh Laporan')}
-              variant="compact"
-              disabled={bulkBatches.length === 0}
-            />
+      <section aria-labelledby="b2b-dash-title" className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-400">{t('Corporate workspace', 'Ruang kerja korporat')}</p>
+            <h1 id="b2b-dash-title" className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-3xl">{t('Company overview', 'Ringkasan perusahaan')}</h1>
+            <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-300">{companyName} · {t('Manage fleet cover, insurer quotes, and policy documents.', 'Kelola perlindungan armada, penawaran insurer, dan dokumen polis.')}</p>
+            <div className="mt-3 flex items-center gap-2 text-xs text-neutral-500" aria-live="polite">
+              {refreshing ? <RefreshCw size={13} className="animate-spin" aria-hidden /> : <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden />}
+              <span>{refreshing ? t('Syncing with SurePath', 'Menyinkronkan dengan SurePath') : t('Connected to SurePath operations and insurers', 'Terhubung ke operasional SurePath dan insurer')}</span>
+              {lastUpdatedAt && <span>· {t('Updated', 'Diperbarui')} {new Date(lastUpdatedAt).toLocaleTimeString(lang === Language.EN ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' })}</span>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRefresh && <button type="button" onClick={onRefresh} disabled={refreshing} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden />{t('Refresh', 'Perbarui')}</button>}
+            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900" onClick={() => onNavigate('new-unit')}><GiOrderUnit size={17} />{t('Order unit', 'Order unit')}</button>
+            <button type="button" className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-bold text-neutral-800 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigateBulk?.('new-bulk')}><GiBulkImport size={17} />{t('Bulk upload', 'Upload massal')}</button>
+            <PolicyReportExportMenu getSpec={() => ({
+              filenameBase: 'SurePath-Portofolio-Polis-B2B', title: `Laporan Polis Armada — ${companyName}`,
+              subtitle: `Total ${bulkBatches.length} batch / order korporat`, sheetName: 'Portofolio Polis',
+              summary: [
+                { label: 'Total Batch / Order', value: String(bulkBatches.length) },
+                { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter(b => b.status === 'ISSUED').length) },
+                { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
+                { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
+              ],
+              columns: [
+                { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
+                { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
+                { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
+                { header: 'Unit', width: 10, align: 'right', value: (b: SpB2BBatch) => b.item_count ?? 0 },
+                { header: 'Total (IDR)', width: 18, align: 'right', value: (b: SpB2BBatch) => b.total_amount ?? 0 },
+                { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
+                { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
+              ], rows: bulkBatches,
+            })} label={t('Download report', 'Unduh laporan')} variant="compact" disabled={bulkBatches.length === 0} />
             <details className="relative">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
-                {t('More', 'Lainnya')} <ChevronDown size={14} strokeWidth={2.2} aria-hidden />
-              </summary>
+              <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">{t('More', 'Lainnya')} <ChevronDown size={14} aria-hidden /></summary>
               <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
-                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}>
-                  <Calculator size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Calculator & Quote', 'Kalkulator & Penawaran')}
-                </button>
-                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}>
-                  <FilePlus size={15} strokeWidth={2.2} className="text-emerald-700 dark:text-emerald-400" aria-hidden /> {t('Other Request', 'Pengajuan Lain')}
-                </button>
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-quote')}><GiQuote size={17} className="text-emerald-700 dark:text-emerald-400" />{t('Calculator & quote', 'Kalkulator & penawaran')}</button>
+                <button type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-800 hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-800" onClick={() => onNavigate('new-single')}><GiSubmission size={17} className="text-emerald-700 dark:text-emerald-400" />{t('Other request', 'Pengajuan lain')}</button>
               </div>
             </details>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </section>
 
       {/* ── Banner gagal muat ──────────────────────────────────────────── */}
       {loadError && (
@@ -298,6 +291,32 @@ const B2BDashboard: React.FC<Props> = ({
           )}
         </div>
       )}
+
+      {/* Workflow reflects the submission and quote rows returned by the
+          secured gateway, so insurer/admin changes appear without seeded data. */}
+      <section aria-label={t('Request progress', 'Progres pengajuan')} className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-neutral-950 dark:text-white">{t('Request progress', 'Progres pengajuan')}</h2>
+            <p className="mt-1 text-xs text-neutral-500">{t('Updates follow SurePath operations and insurer responses.', 'Pembaruan mengikuti proses operasional SurePath dan respons insurer.')}</p>
+          </div>
+          <ArrowRight size={16} className="mt-1 text-neutral-400" aria-hidden />
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {([
+            { key: 'submitted', label: t('Submitted', 'Diajukan'), detail: t('Awaiting operations review', 'Menunggu tinjauan operasional'), value: workflowCounts.submitted, route: 'submissions', tone: 'text-neutral-900 dark:text-white' },
+            { key: 'assigned', label: t('With insurer', 'Di insurer'), detail: t('Assigned by SurePath admin', 'Ditugaskan oleh admin SurePath'), value: workflowCounts.assigned, route: 'submissions', tone: 'text-emerald-800 dark:text-emerald-300' },
+            { key: 'waitingDecision', label: t('Quotes to review', 'Penawaran ditinjau'), detail: t('Price and terms from insurer', 'Premi dan syarat dari insurer'), value: workflowCounts.waitingDecision, route: 'quotes', tone: 'text-emerald-800 dark:text-emerald-300' },
+            { key: 'selected', label: t('Selected', 'Dipilih'), detail: t('Accepted by your company', 'Disetujui perusahaan Anda'), value: workflowCounts.selected, route: 'quotes', tone: 'text-neutral-900 dark:text-white' },
+          ]).map((stage) => (
+            <button key={stage.key} type="button" onClick={() => onNavigate(stage.route)} className="min-h-[108px] rounded-xl border border-neutral-200 bg-white p-3 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-emerald-700/40 hover:bg-emerald-50/40 active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800">
+              <span className={`text-2xl font-bold tabular-nums ${stage.tone}`}>{loading ? '—' : stage.value}</span>
+              <span className="mt-1 block text-xs font-bold text-neutral-800 dark:text-neutral-100">{stage.label}</span>
+              <span className="mt-0.5 block text-[11px] leading-4 text-neutral-500">{stage.detail}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* ── Action Needed Strip — surfaces next high-priority steps.
              Grid cols match actual item count so 1-2 items don't leave
@@ -385,7 +404,7 @@ const B2BDashboard: React.FC<Props> = ({
       {/* ── Tables + side panel row (8:4 Fleet Command grid) ───────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
         <div className="lg:col-span-2 space-y-5">
-          {bulkBatches.length > 0 && (
+          {(loading || bulkBatches.length > 0) && (
             <B2BGlass className="p-5 sm:p-6">
               <B2BSectionHeader
                 title={t('Fleet Batches', 'Batch Armada')}

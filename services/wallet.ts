@@ -111,7 +111,7 @@ export async function requestWithdrawal(params: {
   bank_code: string;
   account_number: string;
   account_holder_name: string;
-}): Promise<{ success: boolean; withdrawal_id?: string; error?: string }> {
+}): Promise<{ success: boolean; withdrawal_id?: string; error?: string; code?: string; missing?: string[] }> {
   // FIX v2.9.18 — Cek T&C terhadap user.id terautentikasi (sebelumnya keliru
   // mengecek params.account_holder_name sehingga selalu gagal untuk semua agen).
   const { data: { user } } = await supabase.auth.getUser();
@@ -131,13 +131,24 @@ export async function requestWithdrawal(params: {
   // FIX v1.42.0: route through gateway to enforce verified check.
   // Previously called supabase directly with user JWT, bypassing the verified gate
   // added in create_policy_order — unverified agents could drain their wallet.
-  const { data, error } = await callGateway('agent_request_withdrawal', {
+  const res = await callGateway('agent_request_withdrawal', {
     amount: params.amount,
     bank_code: params.bank_code,
     account_number: params.account_number,
     account_holder_name: params.account_holder_name,
   });
-  if (error) return { success: false, error };
+  const { data, error } = res;
+  // v2.44.0: foto verifikasi belum lengkap. `code` dan `missing` diteruskan
+  // supaya Dompet bisa langsung membuka lembar unggah foto.
+  if (error) {
+    const extra = res as { code?: string; missing?: unknown };
+    return {
+      success: false,
+      error,
+      code: typeof extra.code === 'string' ? extra.code : undefined,
+      missing: Array.isArray(extra.missing) ? extra.missing.map(String) : undefined,
+    };
+  }
   return (data as any) ?? { success: false, error: 'Gagal membuat penarikan' };
 }
 

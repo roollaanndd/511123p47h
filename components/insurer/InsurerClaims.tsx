@@ -12,7 +12,8 @@ import {
   Search, ShieldCheck, X, XCircle,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast, useHaptic } from '../ui';
+import { useToast, useHaptic } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { AgentEmpty } from '../agent/AgentArt';
 import InsurerHero from './InsurerHero';
 import AgentCodeChip from './AgentCodeChip';
@@ -67,19 +68,25 @@ const InsurerClaims: React.FC<Props> = ({ authToken, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       setClaims(await listInsurerClaims(authToken));
     } catch (e: any) {
       setLoadError(e?.message ?? 'Gagal memuat klaim.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [authToken]);
 
-  useEffect(() => { void load(); }, [load, refreshTick]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load, refreshTick]);
 
   const counts = useMemo(() => {
     const open = claims.filter((c) => OPEN_CLAIM_STATUSES.includes(c.status)).length;
@@ -103,10 +110,8 @@ const InsurerClaims: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   if (loading && claims.length === 0) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={4} label="Memuat daftar klaim…" />
       </div>
     );
   }

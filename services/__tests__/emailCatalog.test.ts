@@ -114,6 +114,12 @@ describe('kode cadangan (v2.22.0)', () => {
     expect(bad.text).not.toContain('Kode:');
     const noCta = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'javascript:x', kode: '482915' });
     expect(noCta.html).not.toContain('482915');
+    // Kode 8 angka (setelan produksi) tampil; di atas 10 angka tidak.
+    const eight = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '12345678' });
+    expect(eight.text).toContain('Kode: 12345678');
+    const long = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '12345678901' });
+    expect(long.html).not.toContain('12345678901');
+    expect(long.text).not.toContain('Kode:');
   });
 
   it('dipasang di email verifikasi, tautan masuk dan atur ulang kata sandi', () => {

@@ -14,6 +14,7 @@ import { resolveDocumentUrl } from '../../services/storage';
 import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import AgentKycReviewPanel from './AgentKycReviewPanel';
 
 interface Props {
   operator: any;
@@ -391,6 +392,15 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                       <Eye size={12} className={SHEET_TEXT_MUTED} />
                     </button>
                   )}
+                </Section>
+
+                {/* v2.44.0: foto verifikasi yang diunggah Mitra sebelum pencairan */}
+                <Section icon={<ModuleIcon id="documents" size={24} />} title="Foto Verifikasi Pencairan" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                  <AgentKycReviewPanel
+                    agentId={detail.agent.id}
+                    onOpenImage={setLightboxUrl}
+                    styles={{ text: SHEET_TEXT, muted: SHEET_TEXT_MUTED, border: SHEET_BORDER, inset: SHEET_INSET }}
+                  />
                 </Section>
 
                 {/* Agreement */}

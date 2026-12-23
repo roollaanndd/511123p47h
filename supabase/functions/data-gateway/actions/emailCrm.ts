@@ -15,7 +15,7 @@
 //     terkirim sebagian), karena paket gratis Resend hanya 100 email/hari;
 //   - kirim ulang dengan nama kampanye + email yang sama tidak menggandakan
 //     (Idempotency-Key Resend);
-//   - v2.45.0: setiap email kampanye membawa tautan berhenti berlangganan
+//   - v2.58.0: setiap email kampanye membawa tautan berhenti berlangganan
 //     (token HMAC, `_shared/unsubscribe.ts`), dan email yang sudah berhenti
 //     (`sp_email_unsubscribes`) tidak dikirimi. Kalau daftar itu tidak bisa
 //     dibaca, kampanye ditolak (gagal tertutup).
