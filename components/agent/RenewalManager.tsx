@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { RefreshCw, MessageCircle, CheckCircle, AlertTriangle } from 'lucide-react';
+import { RefreshCw, MessageCircle, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import {
   getExpiringOrders,
@@ -13,7 +13,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import RenewalModal from './RenewalModal';
-import { AgSegmentedTabs, AgScreenSkeleton } from './ui/kit';
+import { AgChip, AgEmpty, AgGlass, AgSegmentedTabs, AgScreenSkeleton, type AgChipTone } from './ui/kit';
 import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
 interface Props {
@@ -31,23 +31,17 @@ const BANDS: Array<{ id: FilterBand; labelEn: string; labelId: string }> = [
   { id: '30',  labelEn: '15–30 days',labelId: '15–30 hari' },
 ];
 
-const PRODUCT_BADGE: Record<string, string> = {
-  CAR:    'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  TRAVEL: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  PA:     'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  MPAR:   'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-};
-
 function daysUntil(dateStr: string): number {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const end   = new Date(dateStr); end.setHours(0, 0, 0, 0);
   return Math.round((end.getTime() - today.getTime()) / 86400000);
 }
 
-function daysPillClass(days: number): string {
-  if (days <= 7)  return 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400';
-  if (days <= 14) return 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
-  return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400';
+/** Merah ≤7 hari, oranye 8–14 hari, netral sisanya. Teks selalu menyebut harinya. */
+function daysTone(days: number): AgChipTone {
+  if (days <= 7)  return 'danger';
+  if (days <= 14) return 'spark';
+  return 'mute';
 }
 
 function buildWALink(phone: string, order: SpPolicyOrder, days: number): string | null {
@@ -67,15 +61,6 @@ function buildWALink(phone: string, order: SpPolicyOrder, days: number): string 
 function fmt(d?: string): string {
   if (!d) return '-';
   return new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function StatPill({ label, count, color }: { label: string; count: number; color: string }) {
-  return (
-    <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ${color}`}>
-      <span className="text-base font-black leading-none">{count}</span>
-      <span className="text-2xs font-black leading-none">{label}</span>
-    </div>
-  );
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -149,24 +134,11 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
       {/* Hero banner */}
       <AgentArtKeyframes />
       <AgentHero
-        title={t('Renewal Center', 'Pusat Renewal')}
-        subtitle={t('Remind clients before their policies expire.', 'Ingatkan klien sebelum polisnya berakhir.')}
+        title={t('Policy renewals', 'Perpanjangan polis')}
+        subtitle={t('Policies ending in the next 30 days.', 'Polis yang berakhir dalam 30 hari ke depan.')}
         art={<AgArt name="hero-renewals" width={150} className="ag-herocard__art" />}
         tone="sun"
       />
-      {/* Stats header */}
-      <div className="bg-white dark:bg-white/5 rounded-[20px] border border-slate-100 dark:border-white/10 p-4 shadow-sm">
-        <p className="text-[0.9375rem] font-bold text-ds-ink mb-3">
-          {t('Expiring Policies', 'Polis Akan Berakhir')}
-        </p>
-        <div className="flex gap-2 flex-wrap">
-          <StatPill label={t('≤7 days','≤7 hari')}   count={count7}         color="bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400" />
-          <StatPill label={t('≤14 days','≤14 hari')} count={count14}        color="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400" />
-          <StatPill label={t('≤30 days','≤30 hari')} count={count30}        color="bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400" />
-          <StatPill label={t('Total','Total')}        count={orders.length}  color="bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300" />
-        </div>
-      </div>
-
       {/* Filter tabs */}
       <AgSegmentedTabs<FilterBand>
         layoutId="ag-renewal-band-tabs"
@@ -181,11 +153,19 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
       {/* Policy list */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-          <AgArt name="hero-renewals" width={136} className="ag-empty-art" />
-          <p className="font-black text-sm">{t('No expiring policies', 'Tidak ada polis yang akan berakhir')}</p>
-          <p className="text-xs text-slate-400">{t('in this range', 'dalam rentang ini')}</p>
-        </div>
+        <AgGlass strong>
+          <AgEmpty
+            icon="renewals"
+            tone="sun"
+            title={filter === 'ALL'
+              ? t('No policies ending in the next 30 days', 'Tidak ada polis yang berakhir dalam 30 hari')
+              : t('No policies in this range', 'Tidak ada polis di rentang ini')}
+            body={filter === 'ALL'
+              ? undefined
+              : t('Pick another range or view all.', 'Pilih rentang lain atau lihat semua.')}
+            action={filter === 'ALL' ? undefined : { label: t('View all', 'Lihat semua'), onClick: () => setFilter('ALL') }}
+          />
+        </AgGlass>
       ) : (
         <div className="space-y-3">
           {filtered.map((order) => {
@@ -197,74 +177,61 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
             const waLink      = order.client_phone ? buildWALink(order.client_phone, order, days) : null;
 
             return (
-              <div key={order.id} className="bg-white dark:bg-white/5 rounded-[20px] border border-slate-100 dark:border-white/10 shadow-sm overflow-hidden">
-                <div className="p-4">
-                  {/* Client + badge */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="min-w-0">
-                      <p className="font-bold text-[0.9375rem] tracking-tight truncate">{order.client_name}</p>
-                      {order.policy_number && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{order.policy_number}</p>
-                      )}
-                    </div>
-                    <span className={`flex-shrink-0 text-2xs font-black px-2 py-0.5 rounded-full ${PRODUCT_BADGE[productKey] ?? 'bg-slate-100 text-slate-500'}`}>
-                      {productKey || order.product_name}
-                    </span>
-                  </div>
-
-                  {/* Meta */}
-                  <div className="flex items-center gap-2 flex-wrap mb-3">
-                    <span className={`text-2xs font-black px-2 py-0.5 rounded-full flex items-center gap-1 ${daysPillClass(days)}`}>
-                      <AlertTriangle size={9} />
-                      {days <= 0 ? t('Expires today','Habis hari ini') : t(`${days}d left`,`${days} hari lagi`)}
-                    </span>
-                    <span className="text-2xs text-slate-400 font-bold">{t('Exp:','Berakhir:')} {fmt(order.end_date)}</span>
-                    {order.sum_insured > 0 && (
-                      <span className="text-2xs text-slate-500 dark:text-slate-400 font-bold ag-num">{formatIDR(order.sum_insured)}</span>
+              <AgGlass key={order.id} strong className="p-4">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-base truncate" style={{ color: 'var(--ag-ink)' }}>{order.client_name}</p>
+                    {order.policy_number && (
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--ag-ink3)' }}>{order.policy_number}</p>
                     )}
                   </div>
-
-                  {/* Actions */}
-                  <div className="flex gap-2">
-                    {waLink ? (
-                      <a
-                        href={waLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => handleWAClick(order)}
-                        className={`flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold flex-shrink-0 active:scale-95 transition-transform shadow-sm ${
-                          alreadySent
-                            ? 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400'
-                            : 'bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950'
-                        }`}
-                      >
-                        <MessageCircle size={11} />
-                        {alreadySent ? t('Sent','Terkirim') : t('Kirim Reminder WA','Kirim Reminder WA')}
-                      </a>
-                    ) : (
-                      <span className="flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-400">
-                        <MessageCircle size={11} />
-                        {t('No Phone','Tanpa Telepon')}
-                      </span>
-                    )}
-
-                    {hasRenewal ? (
-                      <span className="flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300">
-                        <CheckCircle size={11} />
-                        {t('Renewed','Sudah Diperbarui')}
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => setModal(order)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] active:scale-95 motion-reduce:active:scale-100 transition"
-                      >
-                        <RefreshCw size={11} />
-                        {t('Proses Renewal','Proses Renewal')}
-                      </button>
-                    )}
-                  </div>
+                  <AgChip tone="mute" className="shrink-0">{productKey || order.product_name}</AgChip>
                 </div>
-              </div>
+
+                <div className="flex items-center gap-2 flex-wrap mb-3">
+                  <AgChip tone={daysTone(days)}>
+                    {days <= 0 ? t('Ends today', 'Berakhir hari ini') : t(`${days} days left`, `${days} hari lagi`)}
+                  </AgChip>
+                  <span className="text-xs" style={{ color: 'var(--ag-ink3)' }}>{t('Ends', 'Berakhir')} {fmt(order.end_date)}</span>
+                  {order.sum_insured > 0 && (
+                    <span className="text-xs font-semibold ag-num" style={{ color: 'var(--ag-ink2)' }}>{formatIDR(order.sum_insured)}</span>
+                  )}
+                </div>
+
+                {/* Satu aksi utama per kartu: Perpanjang. Pengingat WA tombol kedua. */}
+                <div className="flex flex-wrap gap-2">
+                  {waLink ? (
+                    <a
+                      href={waLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleWAClick(order)}
+                      className="ag-btn ag-btn--glass ag-press flex-1"
+                    >
+                      {alreadySent ? <CheckCircle size={16} aria-hidden="true" /> : <MessageCircle size={16} aria-hidden="true" />}
+                      {alreadySent ? t('Reminder sent', 'Pengingat terkirim') : t('Remind on WhatsApp', 'Ingatkan lewat WA')}
+                    </a>
+                  ) : (
+                    <span className="ag-btn ag-btn--quiet flex-1 cursor-default" style={{ color: 'var(--ag-ink3)' }}>
+                      <MessageCircle size={16} aria-hidden="true" />
+                      {t('No phone number yet', 'Nomor HP belum ada')}
+                    </span>
+                  )}
+
+                  {hasRenewal ? (
+                    <AgChip tone="green" icon="check" className="self-center">{t('Renewed', 'Sudah diperpanjang')}</AgChip>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setModal(order)}
+                      className="ag-btn ag-btn--primary ag-press flex-1"
+                    >
+                      <RefreshCw size={16} aria-hidden="true" />
+                      {t('Renew', 'Perpanjang')}
+                    </button>
+                  )}
+                </div>
+              </AgGlass>
             );
           })}
         </div>
