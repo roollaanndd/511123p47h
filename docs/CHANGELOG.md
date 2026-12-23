@@ -7,7 +7,7 @@
 - **Tabel banding premi**: hasil "bandingkan opsi" kini tampil sebagai tabel Comprehensive, Comprehensive + Perluasan dan TLO dengan setiap komponen premi sebaris, total estimasi dan tarif dasar, plus tombol "Pilih" per opsi yang langsung meminta proposal ke Pathy.
 - **Kartu penawaran**: Pathy bisa menyusun jawaban sendiri, misalnya satu kartu opsi yang direkomendasikan (total besar, rincian, tombol "Pilih opsi ini") dan sampai tiga pilihan balasan cepat. Estimasi premi tunggal juga dirinci per baris (premi dasar, tiap perluasan, Biaya Admin, Materai), tidak lagi digabung.
 - **Angka tetap dari server**: susunan dari Pathy (OpenUI Lang) hanya menunjuk kartu yang dihitung server dari tarif OJK aktif. Server dan klien menolak angka, teks bernominal, komponen asing, dan pemanggilan tool dari browser. Tidak ada komisi, koin atau pendapatan SurePath di kartu ini.
-- **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Telemetri install OpenUI dimatikan di workflow GitHub.
+- **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
 - **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
 - Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
 

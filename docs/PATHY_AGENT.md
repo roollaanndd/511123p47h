@@ -182,4 +182,4 @@ Pathy bisa menata kartu premi dengan program **OpenUI Lang** (`@openuidev/react-
 
 **Mengubah komponen**: ubah `library.tsx`, jalankan `npx vitest run services/__tests__/pathyGenUi.test.tsx`, salin teks tanda tangan dari pesan gagal ke `GENUI_SIGNATURES`, lalu deploy `pathy-agent`.
 
-**Risiko dependensi**: OpenUI proyek muda (dibuat 2026, banyak issue terbuka). Versi dikunci tepat; naikkan hanya lewat PR dengan uji di atas. `@openuidev/lang-core` mengirim ping telemetri saat `npm install` kecuali `OPENUI_TELEMETRY_DISABLED=1` / `DO_NOT_TRACK=1` (sudah diset di workflow GitHub; untuk build Vercel perlu env yang sama). Telemetri runtime di browser mati secara bawaan dan CSP memblokir koneksi keluar.
+**Risiko dependensi**: OpenUI proyek muda (dibuat 2026, banyak issue terbuka). Versi dikunci tepat; naikkan hanya lewat PR dengan uji di atas. `@openuidev/lang-core` mengirim ping telemetri saat `npm install` kecuali `OPENUI_TELEMETRY_DISABLED=1` / `DO_NOT_TRACK=1` (belum diset: tambahkan env itu di project Vercel dan, bila perlu, di workflow GitHub). Telemetri runtime di browser mati secara bawaan dan CSP memblokir koneksi keluar.
