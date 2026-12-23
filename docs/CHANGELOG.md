@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.61.0 - 2026-12-24
+## v2.62.0 - 2026-12-24
 
 ### Pathy: kartu penawaran dan tabel banding premi (OpenUI)
 
@@ -10,6 +10,15 @@
 - **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
 - **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
 - Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
+
+## v2.61.0 - 2026-12-24
+
+### Teks Mitra: asuransi hanya menerima kode agen
+
+- **Kotak persetujuan daftar Mitra**: tidak lagi menyebut data Mitra diteruskan ke perusahaan asuransi. Teks baru: "Data pribadi saya tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen saya." Bagian usia minimal dan Kebijakan Privasi tetap.
+- **Halaman publik**: kalimat yang sama diperbaiki di FAQ Tentang Kami, syarat Program Mitra dan artikel blog cara daftar Mitra.
+- **Belum diubah**: teks Perjanjian Kemitraan dan Kebijakan Privasi (`src/tnc-content.ts`) masih memuat kalimat serupa, karena teks hukum perlu tinjauan hukum lebih dulu.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.60.0 - 2026-12-24
 

@@ -1,4 +1,4 @@
-// Pathy generative UI (v2.61.0): OpenUI programs lay out server cards, never
+// Pathy generative UI (v2.62.0): OpenUI programs lay out server cards, never
 // carry prices. Covers the server gate (pathy-agent/genui.ts), the client
 // helpers, the rendered components, and prompt/library parity.
 import { describe, it, expect, vi, afterEach } from 'vitest';

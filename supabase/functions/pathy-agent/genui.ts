@@ -1,4 +1,4 @@
-// Pathy generative UI (v2.61.0) — server half.
+// Pathy generative UI (v2.62.0) — server half.
 //
 // Pathy may close an answer with a short OpenUI Lang program that LAYS OUT the
 // cards this turn's tools produced: a premium comparison table, one quote

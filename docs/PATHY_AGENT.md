@@ -47,7 +47,7 @@ browser ──(Supabase JWT)──▶ pathy-agent ──▶ OpenRouter (tool cal
     "cards": [{ "id": "c1", "type": "policies", "data": { "policies": [ … ] } }],
     "toolsUsed": ["get_my_policies"],
     "disclaimer": "Aku AI — jawabanku bisa keliru… Keputusan … ada pada pihak asuransi…",
-    "ui": "root = Answer([q])\nq = QuoteCard(\"c1\", \"tlo\")",   // opsional, v2.61.0 — lihat "Kartu generatif"
+    "ui": "root = Answer([q])\nq = QuoteCard(\"c1\", \"tlo\")",   // opsional, v2.62.0 — lihat "Kartu generatif"
     "model": "openai/gpt-4o-mini",
     "latencyMs": 2140
   }
@@ -151,7 +151,7 @@ Gambar tidak pernah melewati fungsi ini. `sanitizeDocuments()` hanya mempercayai
 
 Model tidak pernah diizinkan menghitung premi sendiri — system prompt mewajibkan setiap angka premi datang dari tool ini, dan UI menampilkan angka dari `cards`, bukan dari prosa model.
 
-## Kartu generatif (OpenUI, v2.61.0)
+## Kartu generatif (OpenUI, v2.62.0)
 
 Pathy bisa menata kartu premi dengan program **OpenUI Lang** (`@openuidev/react-lang` 1.4.1, MIT, versi dikunci). Yang ditata hanya kartu yang sudah dihitung server; program tidak pernah membawa angka.
 
