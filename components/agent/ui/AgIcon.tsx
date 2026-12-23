@@ -16,6 +16,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useAdminIcon } from '../../shared/dna/useAdminIcon';
+import { kristalBody, type KristalName } from '../../shared/glass/KristalIcon';
 
 const A = 'var(--ag-icon-accent, currentColor)';
 
@@ -95,6 +96,21 @@ const GLYPHS = {
 
 export type AgIconName = keyof typeof GLYPHS;
 
+/**
+ * v2.62.0 — satu set ikon SurePath: ikon modul/menu Agent App memakai gambar
+ * keluarga Kristal (sama dengan Admin, Portal B2B dan Portal Asuransi). Gambar
+ * "Jalur" di atas tetap dipakai untuk kontrol (chevron, tutup, cari, tambah,
+ * tema, dll.) dan sebagai cadangan.
+ */
+export const AG_KRISTAL: Partial<Record<AgIconName, KristalName>> = {
+  home: 'home', policy: 'policy', wallet: 'payments', profile: 'profile', quote: 'quotes', document: 'documents',
+  clients: 'people', claims: 'claim', renewals: 'renewal', network: 'network', rank: 'trophy', medal: 'trophy',
+  endorsements: 'endorse', coin: 'commission', commission: 'commission', calculator: 'rates', bag: 'order',
+  pathy: 'pathy', bell: 'bell', car: 'car', motor: 'motor', travel: 'travel', health: 'health', gadget: 'gadget',
+  box: 'box', withdraw: 'withdraw', history: 'audit', calendar: 'calendar', settings: 'settings', help: 'help',
+  chat: 'chat', bank: 'insurer',
+};
+
 /** Canonical mapping from semantic Agent App icons to Admin Dashboard PortalIconManager IDs.
  *  Every Agent menu, product card, dock tab, and page header automatically receives
  *  live icon updates whenever Admin uploads or resets an icon in Icon Manager. */
@@ -154,13 +170,15 @@ export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '',
       />
     );
   }
+  const kristal = AG_KRISTAL[name];
   return (
     <svg
       viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true" focusable="false"
       stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"
-      className={className} style={{ flexShrink: 0, ...style }}
+      className={`${kristal ? 'sp-kristal ' : ''}${className}`} style={{ flexShrink: 0, ...style }}
+      data-kristal={kristal}
     >
-      {GLYPHS[name]}
+      {kristal ? kristalBody(kristal) : GLYPHS[name]}
     </svg>
   );
 };

@@ -4,6 +4,7 @@ import { LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { AnimatedNavIcon, useAutoHideNav } from './nav';
 import { PathyNavIcon } from './PathyNavIcon';
 import ManagedPortalIcon, { type SurePathGlyph } from './ManagedPortalIcon';
+import { KristalIcon, kristalNameFor } from './glass/KristalIcon';
 
 /* Shared bottom navigation for the Customer, Operator, Insurer and Marketing
  * portals (the Agent and B2B apps have their own docks in components/agent/ui
@@ -107,7 +108,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
                   ['--ic-tint' as string]: 'rgba(255,255,255,0.18)',
                 }}
               >
-                <ManagedPortalIcon id={id} glyph={glyph} size={34} imageClassName="w-[34px] h-[34px] object-contain" fallback={<PathyNavIcon id={id} size={34} active={active} />} />
+                <ManagedPortalIcon id={id} glyph={glyph} size={34} imageClassName="w-[34px] h-[34px] object-contain" fallback={<KristalIcon id={id} glyph={glyph} size={30} strokeWidth={1.9} />} />
               </span>
               <span className={`text-2xs font-black uppercase tracking-wide leading-none ${active ? 'text-ds-green' : 'text-ds-ink3'}`}>
                 {label}
@@ -145,7 +146,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
                     glyph={glyph}
                     size={22}
                     imageClassName="w-[22px] h-[22px] object-contain"
-                    fallback={modernIcons ? <Icon size={22} strokeWidth={active ? 2.6 : 1.9} /> : <PathyNavIcon id={id} size={26} active={active} />}
+                    fallback={modernIcons ? (kristalNameFor(id) ? <KristalIcon id={id} size={22} strokeWidth={active ? 2.1 : 1.75} /> : <Icon size={22} strokeWidth={active ? 2.6 : 1.9} />) : <PathyNavIcon id={id} size={26} active={active} />}
                   />
                 </AnimatedNavIcon>
               </span>
@@ -182,7 +183,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
               style={active ? undefined : { ['--ic-tint' as string]: 'rgba(120,130,125,0.12)' }}
             >
               <AnimatedNavIcon active={active}>
-                <ManagedPortalIcon id={id} glyph={glyph} size={22} imageClassName="w-[22px] h-[22px] object-contain" fallback={modernIcons ? <Icon size={22} strokeWidth={active ? 2.6 : 1.8} /> : <PathyNavIcon id={id} size={28} active={active} />} />
+                <ManagedPortalIcon id={id} glyph={glyph} size={22} imageClassName="w-[22px] h-[22px] object-contain" fallback={modernIcons ? (kristalNameFor(id) ? <KristalIcon id={id} size={22} strokeWidth={active ? 2.1 : 1.75} /> : <Icon size={22} strokeWidth={active ? 2.6 : 1.8} />) : <PathyNavIcon id={id} size={28} active={active} />} />
               </AnimatedNavIcon>
             </span>
             <span className={`text-2xs font-black uppercase tracking-wide leading-none truncate max-w-full transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3 opacity-80'}`}>
