@@ -26,7 +26,7 @@ import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
-import { effectiveAppsFor } from './src/app/routeHelpers';
+import { effectiveAppsFor, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
@@ -205,6 +205,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
                                  userWithVersion.role === UserRole.MASTER_ADMIN;
         // Sama untuk Portal B2B: /b2bapps/quotes tetap di Penawaran.
         if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
+        // v2.40.0 — Pathy Coll: staf yang masuk dari /wacrm tetap di sana.
+        if (WACRM_ROLES.includes(userWithVersion.role) && isWacrmPath(entryPath)) return;
         navigate(entryPath === '/b2bapps' && b2bEntryEligible
           ? '/b2bapps'
           : rolePath(userWithVersion));
