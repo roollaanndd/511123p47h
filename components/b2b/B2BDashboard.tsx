@@ -11,7 +11,7 @@
 
 import React, { useMemo } from 'react';
 import {
-  FileCheck, Layers, Upload, MessageSquare, ArrowRight, Clock, TrendingUp, AlertTriangle, CreditCard, BellRing, Calculator, ChevronDown, RefreshCw,
+  FileCheck, Layers, MessageSquare, ArrowRight, Clock, TrendingUp, AlertTriangle, CreditCard, BellRing, ChevronDown, RefreshCw,
 } from 'lucide-react';
 import { GiOrderUnit, GiBulkImport, GiQuote, GiSubmission } from '../shared/glass';
 import { motion, useReducedMotion } from 'motion/react';

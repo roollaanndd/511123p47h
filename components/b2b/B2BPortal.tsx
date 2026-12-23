@@ -11,7 +11,7 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  MessageSquare, ShieldCheck, Bell, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator, Inbox,
+  MessageSquare, ShieldCheck, Bell, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Inbox,
 } from 'lucide-react';
 import {
   IcyBackdrop, GiHome, GiCalendar, GiAnalytics, GiCreate, GiQuote, GiOrderUnit, GiBulkImport, GiSubmission,
