@@ -1,5 +1,10 @@
 # SurePath Session Context
-**Updated:** 2026-12-23 (v2.57.0 kaca es portal B2B & asuransi)
+**Updated:** 2026-12-24 (v2.60.0 Mitra order dengan data KYC)
+
+## 24 Des 2026 — v2.60.0 Mitra boleh order dengan data KYC
+
+- Keputusan pemilik: Mitra tier 1 (belum disetujui operator) boleh `create_policy_order` bila `tc_accepted`, NIK 16 digit, HP terisi, identitas tidak REJECTED. Aturan di `_shared/trust.ts` (`agentKycDataComplete`, `canCreatePolicyOrder`, `AGENT_KYC_DATA_ACTIONS`) dan dicek ulang di orders.ts.
+- Tetap tier 2: tarik dana, tukar koin, klaim, referral. Dompet tetap terkunci di Apps Mitra. Klien membaca `trust_can_order` dari `get_my_profile`.
 
 ## 23 Des 2026 — v2.57.0 kaca es (Portal B2B & Portal Asuransi)
 

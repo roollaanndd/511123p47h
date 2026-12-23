@@ -1,7 +1,7 @@
 // users.ts — 10 actions
 // Auto-generated from data-gateway/index.ts split
 import type { GatewayContext, ActionResult } from './types.ts';
-import { isUntrustedEmail, deriveTier } from '../../_shared/trust.ts';
+import { isUntrustedEmail, deriveTier, canCreatePolicyOrder } from '../../_shared/trust.ts';
 import { linkOrdersToNewCustomer } from './clientLink.ts';
 import { getActiveTncVersion } from './b2bSettings.ts';
 import { sanitizeReferralCode, pickUplineMatch } from '../../_shared/referral.ts';
@@ -114,6 +114,13 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
             trust_tier: verdict.tier,
             trust_grandfathered: verdict.grandfathered,
             trust_reasons: verdict.alasan,
+            // v2.60.0: Mitra dengan data KYC lengkap boleh membuat order
+            // sebelum disetujui operator. Klien membuka layar Buat dari sini.
+            trust_can_order: canCreatePolicyOrder({
+              email: caller.email,
+              emailConfirmedAt: caller.emailConfirmedAt,
+              spUser: caller.spUser,
+            }),
           },
         });
       }
