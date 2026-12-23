@@ -11,11 +11,12 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LayoutDashboard, Plus, User, MessageSquare, ShieldCheck, CalendarDays, History,
-  Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
-  RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator,
-  Car, Upload, FilePlus, Inbox, FileText, HelpCircle,
+  MessageSquare, ShieldCheck, Bell, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Calculator, Inbox,
 } from 'lucide-react';
+import {
+  IcyBackdrop, GiHome, GiCalendar, GiAnalytics, GiCreate, GiQuote, GiOrderUnit, GiBulkImport, GiSubmission,
+  GiBatches, GiQuotes, GiPayments, GiDocuments, GiWorkshop, GiAudit, GiHelp, GiCompany,
+} from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
 import {
@@ -315,40 +316,40 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const unreadNotifCount = notifications.filter(n => !n.read).length;
 
   const nav: B2BNavItem[] = useMemo(() => [
-    { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: LayoutDashboard, groupLabel: t('Overview', 'Ikhtisar') },
-    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Overview', 'Ikhtisar') },
-    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: GiHome, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: GiCalendar, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: GiAnalytics, groupLabel: t('Overview', 'Ikhtisar') },
     {
       id: 'new-order',
       label: t('Create order', 'Buat order'),
-      icon: Plus,
+      icon: GiCreate,
       featured: true,
       groupLabel: t('Create', 'Aksi'),
       children: [
-        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
-        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: Car },
-        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: Upload },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
+        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: GiQuote },
+        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: GiOrderUnit },
+        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: GiBulkImport },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: GiSubmission },
       ],
     },
     {
       id: 'history',
       label: t('Activity', 'Riwayat'),
-      icon: History,
+      icon: GiBatches,
       badge: pendingRequests + pendingQuotes + actionBatches,
       groupLabel: t('Operations', 'Operasional'),
       children: [
-        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
-        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: FileCheck },
+        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: GiBatches },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: GiSubmission },
+        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: GiQuotes },
       ],
     },
-    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Operations', 'Operasional') },
-    { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Operations', 'Operasional') },
-    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Operations', 'Operasional') },
-    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList, groupLabel: t('Account', 'Akun') },
-    { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: HelpCircle, groupLabel: t('Account', 'Akun') },
-    { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: User, groupLabel: t('Account', 'Akun') },
+    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: GiPayments, groupLabel: t('Operations', 'Operasional') },
+    { id: 'documents', label: t('Documents', 'Dokumen'), icon: GiDocuments, groupLabel: t('Operations', 'Operasional') },
+    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: GiWorkshop, groupLabel: t('Operations', 'Operasional') },
+    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: GiAudit, groupLabel: t('Account', 'Akun') },
+    { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: GiHelp, groupLabel: t('Account', 'Akun') },
+    { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: GiCompany, groupLabel: t('Account', 'Akun') },
   ], [pendingRequests, pendingQuotes, actionBatches, lang]);
 
   // Bottom tab bar below lg. Order = swipe order for the non-featured tabs
@@ -356,37 +357,37 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   // "Lainnya" grows the bar into the full menu.
   const mobileTabs: B2BMobileTab[] = useMemo(() => [
     {
-      id: 'dashboard', label: t('Home', 'Dashboard'), icon: LayoutDashboard, matches: ['dashboard'],
+      id: 'dashboard', label: t('Home', 'Dashboard'), icon: GiHome, matches: ['dashboard'],
       shortcuts: [
-        { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3 },
-        { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays },
+        { id: 'analytics', label: t('Analytics', 'Analitik'), icon: GiAnalytics },
+        { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: GiCalendar },
       ],
     },
     {
-      id: 'batches', label: t('Activity', 'Riwayat'), icon: History, matches: ['batches', 'submissions', 'quotes'],
+      id: 'batches', label: t('Activity', 'Riwayat'), icon: GiBatches, matches: ['batches', 'submissions', 'quotes'],
       badge: pendingRequests + pendingQuotes + actionBatches,
       shortcuts: [
-        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
-        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: FileCheck },
+        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: GiBatches },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: GiSubmission },
+        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: GiQuotes },
       ],
     },
     {
-      id: 'new-unit', label: t('Create', 'Buat'), icon: Plus, featured: true,
+      id: 'new-unit', label: t('Create', 'Buat'), icon: GiCreate, featured: true,
       matches: ['new-unit', 'new-quote', 'new-bulk', 'new-single'],
       shortcuts: [
-        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
-        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: Car },
-        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: Upload },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
+        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: GiQuote },
+        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: GiOrderUnit },
+        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: GiBulkImport },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: GiSubmission },
       ],
     },
     {
-      id: 'payments', label: t('Payments', 'Bayar'), icon: Banknote, matches: ['payments', 'documents'],
+      id: 'payments', label: t('Payments', 'Bayar'), icon: GiPayments, matches: ['payments', 'documents'],
       shortcuts: [
-        { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote },
-        { id: 'documents', label: t('Documents', 'Dokumen'), icon: FileText },
-        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList },
+        { id: 'payments', label: t('Payments', 'Pembayaran'), icon: GiPayments },
+        { id: 'documents', label: t('Documents', 'Dokumen'), icon: GiDocuments },
+        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: GiAudit },
       ],
     },
     { id: 'more', label: t('More', 'Lainnya'), icon: LayoutGrid, matches: [], opensMenu: true },
@@ -777,9 +778,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   return (
     <B2BToastProvider>
       <div
-        className="sp-b2b-root b2b-dvh-min relative transition-colors duration-200"
+        className="sp-b2b-root sp-icy-glass b2b-dvh-min relative transition-colors duration-200"
         style={{ fontFamily: 'var(--spc-font, Inter, system-ui, sans-serif)' }}
       >
+        <IcyBackdrop />
         <B2BAmbient />
         <B2BCommandPalette nav={nav} onSelect={handleSelect} extraActions={commandActions} />
 
@@ -949,10 +951,10 @@ const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> =
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -5 }}
-        transition={reduce ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.995 }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.997 }}
+        transition={reduce ? { duration: 0.01 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
       >
         {children}
       </motion.div>

@@ -12,7 +12,8 @@ import {
   Search, ShieldCheck, X, XCircle,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast, useHaptic } from '../ui';
+import { useToast, useHaptic } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { AgentEmpty } from '../agent/AgentArt';
 import InsurerHero from './InsurerHero';
 import AgentCodeChip from './AgentCodeChip';
@@ -109,10 +110,8 @@ const InsurerClaims: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   if (loading && claims.length === 0) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={4} label="Memuat daftar klaim…" />
       </div>
     );
   }

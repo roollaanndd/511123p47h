@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Upload, Loader2, CheckCircle2, AlertTriangle, ChevronLeft, ChevronRight,
-  ExternalLink, FileSpreadsheet, FileDown, X, Filter, Check,
+  ExternalLink, FileSpreadsheet, FileDown, X, Filter,
 } from 'lucide-react';
+import { GlassStepper } from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import {
@@ -308,39 +309,14 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      {/* Unified 4-step progress bar */}
-      <B2BGlass className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          {STEP_LIST.map((st, idx) => {
-            const done = currentStepIdx > idx;
-            const active = currentStepIdx === idx;
-            return (
-              <React.Fragment key={st.id}>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 transition-all ${
-                    done
-                      ? 'bg-emerald-600 text-white'
-                      : active
-                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
-                        : 'bg-neutral-200/80 text-neutral-500'
-                  }`}>
-                    {done ? <Check size={13} strokeWidth={3} /> : idx + 1}
-                  </span>
-                  <span className={`text-xs font-bold truncate hidden sm:inline ${
-                    done ? 'text-emerald-700' : active ? 'text-emerald-700' : 'text-neutral-400'
-                  }`}>
-                    {lang === Language.EN ? st.en : st.id_}
-                  </span>
-                </div>
-                {idx < STEP_LIST.length - 1 && (
-                  <div className={`flex-1 h-0.5 rounded-full transition-colors duration-300 ${
-                    currentStepIdx > idx ? 'bg-emerald-500' : 'bg-neutral-200'
-                  }`} />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
+      {/* Stepper kaca 4 langkah (v2.57.0) */}
+      <B2BGlass className="px-4 py-4 sm:px-6">
+        <GlassStepper
+          steps={STEP_LIST.map((st) => (lang === Language.EN ? st.en : st.id_))}
+          current={step === 'done' ? STEP_LIST.length : currentStepIdx}
+          labelsAlways
+          ariaLabel={t('Bulk import steps', 'Langkah impor massal')}
+        />
       </B2BGlass>
 
       <AnimatePresence mode="wait" initial={false}>

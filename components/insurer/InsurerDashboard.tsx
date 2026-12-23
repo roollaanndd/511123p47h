@@ -5,7 +5,8 @@ import {
   Eye, EyeOff, RefreshCw, Search, X,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonDashboard } from '../shared/glass';
 import { useT } from '../../src/i18n';
 import { getInsurerDashboard, type InsurerDashboard as InsurerDashboardData } from '../../services/insurerService';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
@@ -130,10 +131,8 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
 
   if (loading && !data) {
     return (
-      <div className="px-5 pt-5 space-y-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonDashboard label="Memuat beranda asuransi…" />
       </div>
     );
   }

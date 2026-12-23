@@ -12,7 +12,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Upload, Loader2, CheckCircle2, AlertTriangle, Download, Building2, CalendarDays } from 'lucide-react';
 import { formatPeriodDay, periodLengthLabel } from '../shared/PolicyPeriodSummary';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
@@ -81,10 +82,8 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   if (loading) {
     return (
-      <div className="py-2 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="py-2">
+        <GlassSkeletonList rows={3} filters={false} label="Memuat batch B2B…" />
       </div>
     );
   }

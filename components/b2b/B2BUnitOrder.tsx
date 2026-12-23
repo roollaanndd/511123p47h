@@ -1794,6 +1794,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       livePremiumSub={selectedPlan?.name ?? (effectiveCoverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
       lang={lang === Language.EN ? 'EN' : 'ID'}
       maxWidthClass="max-w-3xl"
+      appearance="glass"
     >
       {renderCurrentStepBody()}
     </StepFlowShell>

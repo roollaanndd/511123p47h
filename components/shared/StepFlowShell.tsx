@@ -9,6 +9,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { GlassStepper } from './glass/GlassStepper';
+import { GlassSkeletonCard } from './glass/GlassSkeleton';
 
 /**
  * Shimmer loading skeleton for card grids (insurer picker, AI scoring, order submit).
@@ -86,6 +88,12 @@ export interface StepFlowShellProps {
   lang?: 'ID' | 'EN';
   /** Optional max width class (default max-w-2xl). */
   maxWidthClass?: string;
+  /**
+   * 'glass' = kaca es (v2.57.0, Portal B2B): kartu atas, stepper bertitik dan
+   * bar bawah memakai kelas `.icy-*` dari sp-icy-glass.css. Agent app tetap
+   * memakai 'default'.
+   */
+  appearance?: 'default' | 'glass';
   children: React.ReactNode;
 }
 
@@ -117,8 +125,10 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   hideFooter = false,
   lang = 'ID',
   maxWidthClass = 'max-w-2xl',
+  appearance = 'default',
   children,
 }) => {
+  const glass = appearance === 'glass';
   const reduceMotion = useReducedMotion();
   const totalSteps = Math.max(1, steps.length);
   const clampedStep = Math.min(Math.max(0, currentStep), totalSteps - 1);
@@ -153,7 +163,9 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
     <div className="w-full font-sora">
       <div className={`mx-auto w-full ${maxWidthClass} space-y-3.5 ${hideFooter ? 'pb-6' : 'pb-28'}`}>
         {/* Compact top bar: Back + Intent + Step counter + clickable progress */}
-        <div className="rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 px-3.5 py-3 shadow-xs space-y-2.5">
+        <div className={glass
+          ? 'icy-glass-strong rounded-[20px] px-4 py-3.5 sm:px-5 sm:py-4 space-y-3'
+          : 'rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 px-3.5 py-3 shadow-xs space-y-2.5'}>
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <motion.button
@@ -188,8 +200,19 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
             </p>
           )}
 
+          {/* Stepper kaca: titik bernomor + rel yang terisi (Portal B2B) */}
+          {glass && totalSteps > 1 && (
+            <GlassStepper
+              className="pt-1"
+              steps={steps}
+              current={clampedStep}
+              onStepSelect={onStepSelect}
+              ariaLabel={lang === 'EN' ? 'Order steps' : 'Langkah order'}
+            />
+          )}
+
           {/* Segmented progress track + clickable completed step pills */}
-          {totalSteps > 1 && (
+          {!glass && totalSteps > 1 && (
             <div className="space-y-1.5">
               <div className="flex gap-1.5">
                 {steps.map((label, idx) => {
@@ -256,22 +279,35 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 animate={{ opacity: 0.92 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="pointer-events-none absolute inset-x-0 top-0 z-10 space-y-3 rounded-2xl bg-ds-card2/90 dark:bg-ds-card/90 backdrop-blur-[2px] p-1"
+                className={glass
+                  ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-3 p-1'
+                  : 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-3 rounded-2xl bg-ds-card2/90 dark:bg-ds-card/90 backdrop-blur-[2px] p-1'}
               >
-                <div className="h-1 w-full overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950/60">
-                  <div className="h-full w-1/2 rounded-full bg-emerald-600 animate-pulse" />
-                </div>
-                <FlowCardSkeleton count={2} columns={1} />
+                {glass ? (
+                  <>
+                    <GlassSkeletonCard />
+                    <GlassSkeletonCard />
+                  </>
+                ) : (
+                  <>
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950/60">
+                      <div className="h-full w-1/2 rounded-full bg-emerald-600 animate-pulse" />
+                    </div>
+                    <FlowCardSkeleton count={2} columns={1} />
+                  </>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={clampedStep}
-              initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: direction * 18 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -14 }}
-              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              // Tanpa `filter` di sini: filter pada leluhur memutus backdrop-filter
+              // kartu kaca di dalamnya.
+              initial={reduceMotion ? { opacity: 1 } : glass ? { opacity: 0, x: direction * 18, scale: 0.995 } : { opacity: 0, x: direction * 18 }}
+              animate={glass && !reduceMotion ? { opacity: 1, x: 0, scale: 1 } : { opacity: 1, x: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : glass ? { opacity: 0, x: direction * -14, scale: 0.995 } : { opacity: 0, x: direction * -14 }}
+              transition={reduceMotion ? { duration: 0.01 } : { duration: glass ? 0.26 : 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-3"
             >
               {children}
@@ -282,7 +318,9 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
       {!hideFooter && (onNext || secondaryActions || livePremiumValue) && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-neutral-200/80 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md pb-[max(0px,env(safe-area-inset-bottom))]">
+        <div className={`fixed bottom-0 inset-x-0 z-30 pb-[max(0px,env(safe-area-inset-bottom))] ${glass
+          ? 'icy-glass-strong !border-x-0 !border-b-0'
+          : 'border-t border-neutral-200/80 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md'}`}>
           <div className={`mx-auto ${maxWidthClass} px-4 py-2.5 flex items-center gap-2.5`}>
             {livePremiumValue ? (
               <div className="flex-1 min-w-0">
@@ -324,7 +362,9 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.97 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-5 sm:px-6 h-12 text-sm font-bold text-white shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200"
+                className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full px-5 sm:px-6 h-12 text-sm font-bold text-white hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200 ${glass
+                  ? 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_10px_22px_-10px_rgba(24,112,56,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                  : 'bg-gradient-to-r from-[#00C46C] to-[#2B8040] shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)]'}`}
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />

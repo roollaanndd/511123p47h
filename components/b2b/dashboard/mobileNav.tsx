@@ -15,7 +15,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Search, X, Command, type LucideIcon } from 'lucide-react';
+import { Search, X, Command } from 'lucide-react';
 import {
   AnimatedNavIcon,
   ShortcutMenu,
@@ -26,7 +26,7 @@ import {
   useSheetFocus,
   type ShortcutItem,
 } from '../../shared/nav';
-import type { B2BNavItem } from './ui';
+import type { B2BNavItem, B2BIconType } from './ui';
 
 const ICON_STROKE = 1.75;
 const SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.8 };
@@ -35,7 +35,7 @@ export interface B2BMobileTab {
   /** Id passed to onSelect when the tab is tapped. */
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   /** Section ids that light this tab up. */
   matches: string[];
   /** Raised centre action. */
@@ -43,7 +43,7 @@ export interface B2BMobileTab {
   /** Tapping grows the bar into the full menu instead of navigating. Lit when no other tab matches. */
   opensMenu?: boolean;
   badge?: number;
-  shortcuts?: { id: string; label: string; icon?: LucideIcon }[];
+  shortcuts?: { id: string; label: string; icon?: B2BIconType }[];
 }
 
 export interface B2BMobileNavLabels {
@@ -58,7 +58,7 @@ export interface B2BMobileNavLabels {
   shortcutsTitle: (label: string) => string;
 }
 
-interface MenuEntry { id: string; label: string; group: string; icon: LucideIcon }
+interface MenuEntry { id: string; label: string; group: string; icon: B2BIconType }
 
 /** Flatten the sidebar tree into menu entries; a child without its own icon inherits its parent's. */
 function flattenNav(nav: B2BNavItem[]): MenuEntry[] {

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, Upload, Check, Shield, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, Upload, Shield, Sparkles, X } from 'lucide-react';
+import { GlassStepper } from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import {
@@ -690,32 +691,13 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
         </p>
       </div>
       <B2BGlass className="p-6 lg:p-8">
-        {/* Step indicator */}
-        <div className="flex items-center gap-1.5 mb-6">
-          {STEPS.map((st, i) => (
-            <React.Fragment key={st.en}>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <div className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-black transition-all ${
-                  i < step
-                    ? 'bg-emerald-600 text-white'
-                    : i === step
-                      ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
-                      : 'bg-neutral-200/80 text-neutral-500'
-                }`}>
-                  {i < step ? <Check size={13} strokeWidth={3} /> : i + 1}
-                </div>
-                <span className={`text-2xs font-bold hidden sm:inline ${
-                  i < step ? 'text-emerald-700' : i === step ? 'text-emerald-700' : 'text-neutral-400'
-                }`}>
-                  {lang === Language.EN ? st.en : st.id}
-                </span>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div className={`flex-1 h-0.5 rounded-full transition-colors duration-300 ${i < step ? 'bg-emerald-500' : 'bg-neutral-200'}`} />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+        {/* Stepper kaca 6 langkah (v2.57.0) */}
+        <GlassStepper
+          className="mb-6"
+          steps={STEPS.map((st) => (lang === Language.EN ? st.en : st.id))}
+          current={step}
+          ariaLabel={t('Submission steps', 'Langkah pengajuan')}
+        />
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
