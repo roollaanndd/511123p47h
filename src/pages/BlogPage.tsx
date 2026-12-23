@@ -119,7 +119,7 @@ const ARTICLES: Article[] = [
     excerpt: 'Ingin income sampingan fleksibel? Jadi mitra asuransi di SurePath bisa kamu mulai dari nol — tanpa modal besar.',
     sections: [
       { h: 'Syarat & Sertifikasi OJK', p: 'Untuk asuransi jiwa kamu butuh sertifikasi AAJI; untuk asuransi umum (termasuk kendaraan) butuh AAUI. Cek syarat lisensi yang berlaku sebelum mulai menjual.' },
-      { h: 'Langkah Daftar di SurePath', p: '1) Klik "Daftar Mitra" di app. 2) Isi data diri & upload KTP secara sukarela — data ini akan diteruskan kepada perusahaan asuransi terkait. 3) Selesaikan training online. 4) Akun aktif dalam 3–5 hari kerja — dan kamu siap mulai jual.' },
+      { h: 'Langkah Daftar di SurePath', p: '1) Klik "Daftar Mitra" di app. 2) Isi data diri & upload KTP secara sukarela — data pribadimu tidak dibagikan ke perusahaan asuransi, mereka hanya menerima kode agenmu. 3) Selesaikan training online. 4) Akun aktif dalam 3–5 hari kerja — dan kamu siap mulai jual.' },
       { h: 'Potensi Penghasilan', p: 'Komisi dihitung per polis yang diterbitkan, dan besarannya tergantung produk serta perusahaan asuransi. Penghasilan tiap mitra berbeda, tergantung berapa polis yang berhasil terjual.' },
       { h: 'Keuntungan Bergabung', p: 'Jadwal fleksibel, tools gratis (CRM, kalkulator, materi marketing), dan leads organik dari platform — kamu fokus closing, SurePath urus sisanya.' },
     ],

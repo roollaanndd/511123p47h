@@ -397,8 +397,8 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
                 />
                 <span className="text-xs font-medium leading-relaxed text-slate-600">
                   {t(
-                    `I am at least ${MIN_ACCOUNT_AGE} years old, agree to the SurePath partner (Mitra) terms and Privacy Policy, and voluntarily consent that the data I provide will be forwarded to the relevant insurance company.`,
-                    `Saya berusia minimal ${MIN_ACCOUNT_AGE} tahun, menyetujui syarat dan ketentuan Mitra serta Kebijakan Privasi SurePath, dan secara sukarela menyetujui bahwa data yang saya berikan diteruskan kepada perusahaan asuransi terkait.`,
+                    `I am at least ${MIN_ACCOUNT_AGE} years old, agree to the SurePath partner (Mitra) terms and Privacy Policy. My personal data is not shared with insurance companies; insurers only receive my agent code.`,
+                    `Saya berusia minimal ${MIN_ACCOUNT_AGE} tahun, menyetujui syarat dan ketentuan Mitra serta Kebijakan Privasi SurePath. Data pribadi saya tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen saya.`,
                   )}
                 </span>
               </label>

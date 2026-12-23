@@ -94,7 +94,7 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
           ['Pendidikan minimal SMA / sederajat', 'Minimum high school education or equivalent'],
           ['Memiliki KTP dan NPWP aktif', 'Have an active national ID (KTP) and tax ID (NPWP)'],
           ['Berkomitmen tinggi, jujur, dan berintegritas', 'Highly committed, honest, and with strong integrity'],
-          ['Bersedia secara sukarela memberikan data yang benar dan akurat, yang akan diteruskan kepada perusahaan asuransi terkait', 'Willing to voluntarily provide true and accurate data, which will be forwarded to the relevant insurance company'],
+          ['Bersedia memberikan data yang benar dan akurat. Data pribadi Anda tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen Anda', 'Willing to provide true and accurate data. Your personal data is not shared with insurance companies; insurers only receive your agent code'],
         ],
       },
       {

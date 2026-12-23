@@ -12,6 +12,16 @@
 - **Gerak hover** halus dan mati dengan reduced-motion.
 - **Rujukan dan lisensi** (metode saja, tanpa kode disalin): sergiobanhos/generate-icons (MIT), pqoqubbw/icons (MIT); dicatat di `docs/ICON_SYSTEM_AUDIT.md`.
 - **Uji**: `services/__tests__/kristalIcons.test.tsx`.
+
+## v2.61.0 - 2026-12-24
+
+### Teks Mitra: asuransi hanya menerima kode agen
+
+- **Kotak persetujuan daftar Mitra**: tidak lagi menyebut data Mitra diteruskan ke perusahaan asuransi. Teks baru: "Data pribadi saya tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen saya." Bagian usia minimal dan Kebijakan Privasi tetap.
+- **Halaman publik**: kalimat yang sama diperbaiki di FAQ Tentang Kami, syarat Program Mitra dan artikel blog cara daftar Mitra.
+- **Belum diubah**: teks Perjanjian Kemitraan dan Kebijakan Privasi (`src/tnc-content.ts`) masih memuat kalimat serupa, karena teks hukum perlu tinjauan hukum lebih dulu.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
+
 ## v2.60.0 - 2026-12-24
 
 ### Mitra dengan data KYC lengkap sudah bisa membuat order
