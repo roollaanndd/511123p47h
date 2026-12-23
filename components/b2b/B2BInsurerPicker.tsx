@@ -486,7 +486,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                 {selectedInsurer.logo_url
                   ? t(
                       'The insurer logo is verified, so the PDF quotation and proforma can carry it.',
-                      'Logo resmi penanggung sudah diverifikasi, jadi penawaran PDF dan proforma bisa dibuat dengan logonya.',
+                      'Logo resmi penanggung terverifikasi, jadi penawaran PDF dan proforma bisa memakai logonya.',
                     )
                   : t(
                       'Official insurer logo is missing; PDF generation is blocked until a logo is configured.',
