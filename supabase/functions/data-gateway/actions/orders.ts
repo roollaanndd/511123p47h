@@ -16,6 +16,7 @@ import { toInsurerOrders } from '../../_shared/insurerView.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { agentKycDataComplete } from '../../_shared/trust.ts';
 import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -469,11 +470,18 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
         const p = params as Record<string, any>;
 
-        // FIX: agents must be verified before they can create orders.
-        // Previously this check was missing — unverified agents could submit orders
-        // and they would sit in the operator queue (verification was cosmetic).
-        if (caller.spUser.role === 'AGENT' && caller.spUser.verified === false) {
-          return json({ error: 'Akun agen Anda belum diverifikasi. Tunggu konfirmasi dari operator atau hubungi tim SurePath.' }, 403);
+        // Mitra yang belum disetujui operator boleh membuat order bila data
+        // KYC-nya lengkap (keputusan pemilik 24 Des 2026, v2.60.0): perjanjian
+        // dengan NIK 16 digit dan nomor HP. Foto verifikasi tetap diminta
+        // sebelum pencairan pertama, dan pencairan tetap menunggu operator.
+        // Gerbang tier di index.ts (evaluateTrust) memakai aturan yang sama;
+        // pemeriksaan ini menjaga bila aksi dipanggil tanpa lewat gerbang itu.
+        if (caller.spUser.role === 'AGENT' && caller.spUser.verified === false
+            && !agentKycDataComplete(caller.spUser)) {
+          return json({
+            error: 'Lengkapi data KYC dulu (perjanjian mitra dengan NIK dan nomor HP) untuk membuat order.',
+            code: 'VERIFICATION_REQUIRED',
+          }, 403);
         }
 
         // Required fields.

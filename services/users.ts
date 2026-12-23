@@ -101,6 +101,12 @@ export interface AccountTrust {
   /** Alasan dari server, dalam Bahasa Indonesia. */
   reasons: string[];
   /**
+   * v2.60.0 — boleh membuat order polis sekarang. Mitra dengan data KYC
+   * lengkap (perjanjian, NIK, nomor HP) bernilai true walau tier masih 1.
+   * Bila server lama belum mengirim field ini, diturunkan dari tier.
+   */
+  canOrder: boolean;
+  /**
    * v2.38.0 — potongan profil untuk daftar langkah mitra baru. Hanya field
    * yang dibutuhkan layar itu; tidak ada rahasia (hash PIN sudah dibuang server).
    */
@@ -123,6 +129,7 @@ export async function getMyAccountTrust(): Promise<AccountTrust | null> {
   return {
     tier,
     reasons: Array.isArray((data as any).trust_reasons) ? (data as any).trust_reasons : [],
+    canOrder: typeof (data as any).trust_can_order === 'boolean' ? (data as any).trust_can_order : tier === 2,
     profile: pickTrustProfile(data),
   };
 }

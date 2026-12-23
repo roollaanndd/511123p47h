@@ -112,6 +112,17 @@ const LOCKED_WHILE_PENDING: Record<string, string> = {
   wallet: 'Dompet',
 };
 
+/**
+ * v2.60.0 — layar yang terkunci untuk mitra yang belum disetujui operator.
+ * Mitra dengan data KYC lengkap sudah boleh membuat order (server mengirim
+ * `trust_can_order`), jadi hanya Dompet yang tetap terkunci.
+ */
+function lockedScreens(pending: boolean, canOrder: boolean): Record<string, string> {
+  if (!pending) return {};
+  if (!canOrder) return LOCKED_WHILE_PENDING;
+  return Object.fromEntries(Object.entries(LOCKED_WHILE_PENDING).filter(([id]) => id !== 'quotes'));
+}
+
 // Polis tab: order tracking + quote builder toggle
 /**
  * Layar dalam tidak punya tab sendiri di dock. Seperti aplikasi native,
@@ -210,6 +221,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // menebak "belum terverifikasi" saat jaringan gagal hanya akan mengunci mitra
   // sah dari fitur yang sebenarnya boleh mereka pakai.
   const [pendingVerification, setPendingVerification] = useState(false);
+  // v2.60.0 — Mitra dengan data KYC lengkap boleh order sebelum disetujui.
+  // Fail-open seperti pendingVerification: server tetap penjaganya.
+  const [canOrder, setCanOrder] = useState(true);
   // v2.38.0 — profil untuk daftar langkah mitra baru dan layar "akun aktif".
   const [trustProfile, setTrustProfile] = useState<AccountTrustProfile | null>(null);
   const [showActivated, setShowActivated] = useState(false);
@@ -298,6 +312,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       .then(trust => {
         if (cancelled || !trust) return;
         setPendingVerification(trust.tier < 2);
+        setCanOrder(trust.canOrder);
         setTrustProfile(trust.profile ?? null);
         const store = agentStore();
         if (trust.tier < 2) notePendingSeen(store, agent?.id);
@@ -662,12 +677,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   });
 
   const renderTab = () => {
-    const lockedLabel = pendingVerification ? LOCKED_WHILE_PENDING[activeTab] : undefined;
+    const lockedLabel = lockedScreens(pendingVerification, canOrder)[activeTab];
     if (lockedLabel) {
       return (
         <AgentLockedFeature
           lang={lang}
           feature={lockedLabel}
+          reason={activeTab === 'quotes' ? 'kyc_data' : 'operator'}
           onOpenProfile={() => handleTabChange('profile')}
         />
       );
@@ -694,7 +710,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             clients={clients}
             lang={lang}
             onNavigate={handleTabChange}
-            pendingVerification={pendingVerification}
+            pendingVerification={pendingVerification && !canOrder}
             focusOrderId={focusOrderId}
           />
         );
@@ -727,7 +743,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             agent={agent}
             clients={clients}
             lang={lang}
-            pendingVerification={pendingVerification}
+            pendingVerification={pendingVerification && !canOrder}
             onBack={() => handleTabChange('home')}
             onOrderCreated={() => handleTabChange('policy')}
           />
@@ -786,7 +802,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const reduceMotion = useReducedMotion();
 
   // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.
-  const screenLocked = !!(pendingVerification && LOCKED_WHILE_PENDING[activeTab]);
+  const screenLocked = !!lockedScreens(pendingVerification, canOrder)[activeTab];
   const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;
   const goBack = () => handleTabChange(popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
@@ -836,6 +852,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           lang={lang === Language.EN ? 'EN' : 'ID'}
           agentName={agent?.name}
           pendingVerification={pendingVerification}
+          canOrder={canOrder}
           onComplete={(target) => {
             setShowOnboarding(false);
             // Tur sudah punya langkah pasang: hitung sebagai ajakan pertama,
@@ -913,6 +930,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                   lang={lang}
                   checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
                   onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
+                  canOrder={canOrder}
                 />
               </div>
             )}
@@ -942,7 +960,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         activeId={activeTab}
         indicatorId={DOCK_PARENT[activeTab]}
         onSelect={handleTabChange}
-        lockedIds={pendingVerification ? Object.keys(LOCKED_WHILE_PENDING) : undefined}
+        lockedIds={pendingVerification ? Object.keys(lockedScreens(pendingVerification, canOrder)) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}
         shortcuts={dockShortcuts}
         menu={dockMenu}

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.60.0 - 2026-12-24
+## v2.61.0 - 2026-12-24
 
 ### Teks Mitra: asuransi hanya menerima kode agen
 
@@ -8,6 +8,16 @@
 - **Halaman publik**: kalimat yang sama diperbaiki di FAQ Tentang Kami, syarat Program Mitra dan artikel blog cara daftar Mitra.
 - **Belum diubah**: teks Perjanjian Kemitraan dan Kebijakan Privasi (`src/tnc-content.ts`) masih memuat kalimat serupa, karena teks hukum perlu tinjauan hukum lebih dulu.
 - Tidak ada perubahan harga, komisi, pembayaran atau data.
+
+## v2.60.0 - 2026-12-24
+
+### Mitra dengan data KYC lengkap sudah bisa membuat order
+
+- **Keputusan pemilik 24 Des 2026**: Mitra baru tidak perlu menunggu persetujuan operator untuk membuat order. Cukup data KYC lengkap: perjanjian mitra ditandatangani dengan NIK 16 digit dan nomor HP terisi, dan identitas tidak sedang ditolak operator.
+- **Yang tetap menunggu operator**: pencairan komisi, tukar koin, lapor klaim dan kode referral. Foto KTP, selfie dan buku tabungan tetap diminta sebelum pencairan pertama (v2.44.0). Dompet di Apps Mitra tetap terkunci sampai akun disetujui.
+- **Server**: `_shared/trust.ts` punya `agentKycDataComplete` dan `canCreatePolicyOrder`. Gerbang tier mengizinkan `create_policy_order` untuk AGENT tier 1 dengan data lengkap; pemeriksaan di `create_policy_order` (orders.ts) memakai aturan yang sama. Domain sampah dan email belum dikonfirmasi tetap tier 0 dan tetap tertahan. Nasabah tidak berubah.
+- **Apps Mitra**: `get_my_profile` mengembalikan `trust_can_order`. Layar Buat, Hitung cepat dan tombol Buat Penawaran terbuka dari nilai itu. Kartu langkah mitra, layar terkunci dan tur sambutan menjelaskan bahwa order terbuka setelah data lengkap, sedangkan pencairan menunggu operator.
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` (otomatis saat masuk `main`).
 
 ## v2.59.0 - 2026-12-24
 

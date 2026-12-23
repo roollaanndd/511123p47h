@@ -1,4 +1,4 @@
-// v2.60.0: Insurer hanya menerima kode agen, jadi teks publik dan kotak
+// v2.61.0: Insurer hanya menerima kode agen, jadi teks publik dan kotak
 // persetujuan daftar Mitra tidak boleh lagi menjanjikan bahwa data Mitra
 // diteruskan ke perusahaan asuransi.
 import { describe, it, expect } from 'vitest';
