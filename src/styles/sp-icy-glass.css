@@ -196,12 +196,28 @@
 }
 /* Kartu putih polos di layar B2B (wizard order, dasbor) ikut jadi kaca.
    Kolom isian tetap putih pekat supaya teks yang diketik jelas. */
-.sp-b2b-root.sp-icy-glass :where(div, section, article, li, button, label).bg-white:is([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"][class*="border"]) {
+/* Seluruh selektor di dalam :where() (spesifisitas 0) supaya utilitas
+   Tailwind seperti focus-visible:ring-*, hover:border-* dan shadow-* tetap
+   menang; hanya isi latar yang dipaksa. */
+:where(.sp-b2b-root.sp-icy-glass) :where(div, section, article, li):where(.bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"][class*="border"]) {
   background: var(--icy-fill) !important;
   -webkit-backdrop-filter: var(--icy-blur);
   backdrop-filter: var(--icy-blur);
-  border-color: var(--icy-edge) !important;
+  border-color: var(--icy-edge);
   box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
+}
+/* Tombol dan baris pilihan: isi kaca tanpa blur sendiri (hemat GPU di ponsel). */
+:where(.sp-b2b-root.sp-icy-glass) :where(button, label, summary):where(.bg-white):where([class*="rounded-xl"], [class*="rounded-full"]):where([class*="border"]) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7)) !important;
+  box-shadow: inset 0 1px 0 #fff;
+}
+/* Mode gelap: kalahkan aturan global `.dark .bg-white` (hanya latar, tanpa
+   menyentuh box-shadow agar cincin fokus tetap terlihat). */
+.dark .sp-b2b-root.sp-icy-glass :where(div, section, article, li):where(.bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"][class*="border"]) {
+  background: var(--icy-fill) !important;
+}
+.dark .sp-b2b-root.sp-icy-glass :where(button, label, summary):where(.bg-white):where([class*="rounded-xl"], [class*="rounded-full"]):where([class*="border"]) {
+  background: rgba(255, 255, 255, 0.05) !important;
 }
 
 /* ── 6. Portal asuransi: kartu ds-card jadi kaca es ──────────────────── */
@@ -215,12 +231,11 @@
   --ds-card: rgba(32, 34, 32, 0.7);
   --ds-card2: rgba(255, 255, 255, 0.04);
 }
-.sp-insurer-premium.sp-icy-glass :where(div, section, article, li, button).bg-ds-card:is([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"]) {
+:where(.sp-insurer-premium.sp-icy-glass) :where(div, section, article, li, button):where(.bg-ds-card):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"]) {
   background: var(--icy-fill) !important;
   -webkit-backdrop-filter: var(--icy-blur);
   backdrop-filter: var(--icy-blur);
-  border-color: var(--icy-edge) !important;
-  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow) !important;
+  box-shadow: 0 0 0 1px var(--icy-hairline), var(--icy-shadow);
 }
 /* Hero (kartu besar dengan --ds-admin-hero) jadi kaca kuat. */
 :root:not(.dark) .sp-insurer-premium.sp-icy-glass :where(section, div)[style*="--ds-admin-hero"] {
