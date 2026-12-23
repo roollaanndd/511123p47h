@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.61.0 - 2026-12-24
+## v2.63.0 - 2026-12-24
 
 ### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)
 
@@ -13,6 +13,15 @@ Hanya tampilan dan teks. Logika, data, harga, aturan bisnis dan alur tidak berub
 - **Login B2B, Insurer, Admin**: klaim yang tidak bisa dibuktikan dihapus ("Dipercaya mitra multifinance", "real-time", "pusat komando", "dari satu layar"), typo "polisi terbit" menjadi "polis terbit", tagline menyebut fitur yang memang ada.
 - **Pesan status**: tanda seru dan pujian dihapus ("Kerja bagus!", "Tersimpan!", "berhasil dikirim!").
 - **Belum diubah, perlu keputusan pemilik**: target bulanan Rp10 juta di Papan peringkat masih angka tetap di kode, dan tarif override cadangan 2% di Jaringan masih dipakai bila tier tidak terbaca.
+
+## v2.61.0 - 2026-12-24
+
+### Teks Mitra: asuransi hanya menerima kode agen
+
+- **Kotak persetujuan daftar Mitra**: tidak lagi menyebut data Mitra diteruskan ke perusahaan asuransi. Teks baru: "Data pribadi saya tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen saya." Bagian usia minimal dan Kebijakan Privasi tetap.
+- **Halaman publik**: kalimat yang sama diperbaiki di FAQ Tentang Kami, syarat Program Mitra dan artikel blog cara daftar Mitra.
+- **Belum diubah**: teks Perjanjian Kemitraan dan Kebijakan Privasi (`src/tnc-content.ts`) masih memuat kalimat serupa, karena teks hukum perlu tinjauan hukum lebih dulu.
+- Tidak ada perubahan harga, komisi, pembayaran atau data.
 
 ## v2.60.0 - 2026-12-24
 
