@@ -107,6 +107,13 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 
 - Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.
 
+### Uji AI dengan promptfoo (v2.62.0) — lihat `docs/AI_EVALS.md`
+
+- `evals/` adalah paket terpisah (package.json sendiri; tidak ikut build web, Vercel atau APK). Ia menjalankan prompt, tool dan model produksi Pathy, OCR STNK dan foto survei terhadap data **sintetis**. Jangan pernah menaruh data KTP/STNK/foto nasabah asli di `evals/`.
+- Prompt produksi tinggal di file yang dibaca keduanya: `pathy-agent/prompt.ts`, `stnk-ocr/prompt.ts`, `verify-survey-photos/pathyPhotoPrompt.ts` + `vision.ts`. Jangan menyalin teks prompt ke `evals/`.
+- Mengubah prompt, tool Pathy atau model: jalankan `npm --prefix evals run eval` (butuh `GROQ_API_KEY`), atau biarkan workflow `AI evals` berjalan di PR. Tanpa secret itu, CI hanya menjalankan cek harness offline.
+- promptfoo dijalankan lewat `evals/scripts/promptfoo.mjs`, yang mematikan telemetri, berbagi hasil, dan generator serangan jarak jauh, dan memblokir semua permintaan ke server promptfoo. Jangan memanggil `npx promptfoo` langsung.
+
 ### server.ts (local dev only)
 
 `npm run dev` runs an Express server with Vite middleware plus a local "AI Gateway" (caching, PII-leak/hallucination validation layers) for the AI agents (ClaimSense, etc.). Its `/api/ai-gateway` route exists **only in dev** — `vercel.json` excludes `api/` from the SPA rewrite and there is no `api/` directory, so in production that path is always a 404; `services/aiGateway.ts` therefore only tries it when `import.meta.env.DEV`. In production the equivalent lives in the `ai-proxy` edge function. It is excluded from tsconfig/ESLint.

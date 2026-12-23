@@ -21,7 +21,7 @@ SurePath adalah distributor, bukan penanggung. Yang memutuskan sebuah klaim liab
 Loop tool-calling butuh beberapa round-trip ke model, sehingga tidak muat di timeout klien 15 detik milik `callGateway()`. Selain itu jalur AI sebaiknya tidak berbagi code path dengan action uang. Polanya sama dengan fungsi AI berdiri sendiri lain (`ai-proxy`, `ai-policy-review`, `stnk-ocr`).
 
 ```
-browser ──(Supabase JWT)──▶ pathy-agent ──▶ OpenRouter (tool calls)
+browser ──(Supabase JWT)──▶ pathy-agent ──▶ Groq openai/gpt-oss-120b (tool calls; cadangan OpenRouter)
                                  │
                                  └─(service_role, di-scope ke caller)──▶ Postgres
 ```
@@ -47,7 +47,7 @@ browser ──(Supabase JWT)──▶ pathy-agent ──▶ OpenRouter (tool cal
     "cards": [{ "type": "policies", "data": { "policies": [ … ] } }],
     "toolsUsed": ["get_my_policies"],
     "disclaimer": "Aku AI — jawabanku bisa keliru… Keputusan … ada pada pihak asuransi…",
-    "model": "openai/gpt-4o-mini",
+    "model": "pathy-surepath-v3",   // ID publik; model asli tidak pernah dikirim ke klien
     "latencyMs": 2140
   }
 }
@@ -149,3 +149,11 @@ Gambar tidak pernah melewati fungsi ini. `sanitizeDocuments()` hanya mempercayai
 **Kalau salah satu tabel diubah, ubah keduanya.** `services/__tests__/pathy.test.ts` menguji paritas kedua mesin (rate, premi dasar, add-on, total, mobil & motor) supaya keduanya tidak diam-diam berpisah.
 
 Model tidak pernah diizinkan menghitung premi sendiri — system prompt mewajibkan setiap angka premi datang dari tool ini, dan UI menampilkan angka dari `cards`, bukan dari prosa model.
+
+## Model, prompt dan uji AI (v2.62.0)
+
+- Model: Groq `openai/gpt-oss-120b` (`GROQ_DEFAULT_TEXT_MODEL` di `_shared/aiProvider.ts`), turun ke `openai/gpt-oss-20b` bila Groq menolak karena kapasitas. OpenRouter `openai/gpt-4o-mini` hanya dipakai bila kunci Groq tidak ada.
+- System prompt dan setelan satu giliran (suhu 0,4, maks 900 token, 4 ronde tool) ada di `pathy-agent/prompt.ts`. `index.ts` dan rangkaian uji `evals/` membaca file yang sama.
+- Setiap perubahan prompt, tool atau model diuji otomatis oleh promptfoo: lihat `docs/AI_EVALS.md`.
+- Hasil tool hanya membawa kolom kendaraan yang ada di `VEHICLE_FIELDS` (`common.ts`), bukan isi `vehicle_details` utuh. `services/__tests__/pathyCommissionLeak.test.ts` menjalankan setiap tool untuk setiap role non-agen dan memastikan tidak ada angka komisi, koin atau pendapatan SurePath yang keluar.
+
