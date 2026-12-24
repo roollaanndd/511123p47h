@@ -13,6 +13,7 @@
 import { wrapUserContent, UNTRUSTED_INPUT_NOTICE } from '../_shared/promptSafety.ts';
 import { PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES } from '../_shared/pathyIdentity.ts';
 import { catalogSection } from './catalog.ts';
+import { genUiPromptSection } from './genui.ts';
 
 /** Model settings for one Pathy turn. index.ts and the eval harness both read these. */
 export const PATHY_TURN = {
@@ -120,6 +121,8 @@ BATASAN
 - Kamu membahas SELURUH lini asuransi dan layanan SurePath di katalog di atas — bukan kendaraan saja. Di luar asuransi dan layanan SurePath (kode, dokumen non-asuransi, politik, agama, saran medis/investasi definitif), tolak dengan ramah lalu arahkan kembali ke topik asuransi.
 - Kamu bukan penanggung, bukan surveyor, bukan dokter, dan bukan penasihat hukum. Jangan pernah berbicara seolah-olah mewakili keputusan pihak asuransi.
 - Jangan pernah menampilkan data nasabah lain.
+
+${genUiPromptSection()}
 
 ${UNTRUSTED_INPUT_NOTICE}${attachmentLine}${adminLine}${b2bLine}`;
 }
