@@ -1,0 +1,75 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Dompet
+
+Dompet
+Peringkat
+
+Siap ditarik
+
+Rp
+2.752.300
+Tarik dana
+Menunggu klien membayar
+2 komisi
+Rp
+3.050.190
+Sedang dicairkan
+1 penarikan
+Rp
+500.000
+Total komisi masuk
+Sejak akun dibuat
+Rp
+6.250.000
+Rekening
+BCA ••7890
+Koin
+300
+Simulator
+Hitung
+Riwayat
+Komisi
+2
+Penarikan
+1
+
+Selesai ditarik Rp 2.997.700, termasuk biaya
+
+Rp 495.000
+
+ke BCA •••• 7890
+
+Menunggu persetujuan 1
+Diajukan
+Disetujui
+Ditransfer
+Cair
+
+23 Des 2026 · Diminta Rp 500.000, biaya Rp 5.000
+
+Rp 745.000
+
+ke Mandiri •••• 1234
+
+Ditolak
+
+Alasan ditolak: Nama pemilik rekening tidak sama dengan nama akun. Dananya sudah kembali ke saldo Anda.
+
+15 Des 2026 · Diminta Rp 750.000, biaya Rp 5.000
+
+Rp 1.495.000
+
+ke BCA •••• 7890
+
+Sudah cair
+
+23 Nov 2026 · Diminta Rp 1.500.000, biaya Rp 5.000
+
+Beranda
+Polis
+Buat
+Dompet
+Profil
