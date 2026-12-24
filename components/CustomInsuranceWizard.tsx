@@ -3,9 +3,11 @@ import { ChevronRight, ShieldCheck, ExternalLink, ArrowRight, Loader2, AlertCirc
 import { Language } from '../types';
 import { User } from '../db';
 import { db, CustomProduct } from '../db';
-import { Badge, formatIDR } from './car-wizard/WizardUI';
+import { Badge } from './car-wizard/WizardUI';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
+import { NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
+import PremiumLinesList from './shared/PremiumLinesList';
 import ModuleIcon from './shared/ModuleIcon';
 import CoveragePeriodCard from './shared/CoveragePeriodCard';
 import { localTodayISO, policyEndISO } from '../supabase/functions/_shared/policyTerm';
@@ -77,15 +79,10 @@ export default function CustomInsuranceWizard({
         vehicle_category: 0,
         addons: { productId: product.id, type: product.type, description: product.description },
         sum_insured: premium * 100,
-        base_premium: premium,
-        addon_premium: 0,
-        admin_fee: 0,
-        stamp_duty: 10000,
-        total_premium: premium,
+        ...nonVehicleOrderAmounts(premium),
         ojk_rate: 0,
         discount_rate: 0,
         discount_amount: 0,
-        net_premium: premium,
         commission_rate: 0,
         commission_amount: 0,
         coin_reward: 0,
@@ -111,7 +108,7 @@ export default function CustomInsuranceWizard({
       } else {
         // Silence here used to leave the buyer on a success screen with no way
         // to pay, believing they were covered.
-        setError('Pesanan tersimpan, tapi halaman pembayaran gagal dibuat. Polis belum aktif sampai premi dibayar — coba lagi dari menu Polis, atau hubungi tim SurePath dengan menyebut nomor pesanan.');
+        setError(NO_INVOICE_NOTICE);
       }
       setIsSuccess(true);
     } catch (e) {
@@ -125,6 +122,9 @@ export default function CustomInsuranceWizard({
   if (loading) return <div className="p-8 text-center text-white">Loading...</div>;
   if (!product) return <div className="p-8 text-center text-white">Produk tidak ditemukan.</div>;
 
+  /** Total di layar = tagihan server: premi + bea materai. */
+  const pricing = nonVehiclePricing(product.basePremium);
+
   if (isSuccess) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-screen p-8 text-center bg-[#f0faf7] dark:bg-[#050505] animate-fade-in">
@@ -136,7 +136,7 @@ export default function CustomInsuranceWizard({
             Pesanan <span className="text-emerald-500">Diterima</span>
           </h2>
           <p className="text-[0.7rem] font-bold text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-            Pesanan berhasil dikirim. Polis aktif setelah pembayaran dikonfirmasi.
+            Pesanan sudah tersimpan. Polis terbit setelah pembayaran diterima.
           </p>
         </div>
         {error && (
@@ -191,9 +191,8 @@ export default function CustomInsuranceWizard({
             <h2 className="text-3xl font-black uppercase text-white tracking-tighter mb-2">{product.name}</h2>
             <p className="text-sm font-medium text-gray-400 mb-8">{product.description}</p>
 
-            <div className="flex justify-between items-center p-6 bg-white/5 rounded-2xl border border-white/10 mb-8">
-               <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Base Premium</span>
-               <span className="text-2xl font-black text-emerald-500">{formatIDR(product.basePremium)}</span>
+            <div className="p-5 bg-white dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 mb-8">
+               <PremiumLinesList lines={pricing.lines} total={pricing.total} />
             </div>
 
             <CoveragePeriodCard className="mb-8" startDate={policyStart} onStartDateChange={setPolicyStart} />
@@ -217,7 +216,7 @@ export default function CustomInsuranceWizard({
                   </>
                 ) : (
                   <>
-                    Konfirmasi &amp; Bayar
+                    Kirim pesanan
                     <ChevronRight className="group-hover:translate-x-2 transition-transform" />
                   </>
                 )}
