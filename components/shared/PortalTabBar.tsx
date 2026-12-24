@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { Lock } from 'lucide-react';
 import { LayoutGroup, MotionConfig, motion } from 'motion/react';
-import { AnimatedNavIcon, useAutoHideNav } from './nav';
+import { AnimatedNavIcon, useAutoHideNav, useStepFooterVisible } from './nav';
 import { PathyNavIcon } from './PathyNavIcon';
 import ManagedPortalIcon, { type SurePathGlyph } from './ManagedPortalIcon';
 import { KristalIcon, kristalNameFor } from './glass/KristalIcon';
@@ -62,6 +62,7 @@ const SLIDE = { type: 'spring' as const, stiffness: 460, damping: 36, mass: 0.75
 const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, modernIcons = false, lockedIds, lockedHint, variant = 'raised' }) => {
   const groupId = useId();
   const { hidden, reveal } = useAutoHideNav({ resetKey: activeId });
+  if (useStepFooterVisible()) return null;
   return (
   <MotionConfig reducedMotion="user">
   <LayoutGroup id={groupId}>

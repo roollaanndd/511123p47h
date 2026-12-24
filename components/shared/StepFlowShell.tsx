@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-reac
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { GlassStepper } from './glass/GlassStepper';
 import { GlassSkeletonCard } from './glass/GlassSkeleton';
+import { useStepFooter } from './nav';
 
 /**
  * Shimmer loading skeleton for card grids (insurer picker, AI scoring, order submit).
@@ -152,6 +153,9 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
       }
     }
   }, [clampedStep, reduceMotion]);
+
+  const footerVisible = !hideFooter && !!(onNext || secondaryActions || livePremiumValue);
+  useStepFooter(footerVisible);
 
   const stepCounter = lang === 'EN'
     ? `Step ${clampedStep + 1}/${totalSteps}`
@@ -317,7 +321,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
       </div>
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
-      {!hideFooter && (onNext || secondaryActions || livePremiumValue) && (
+      {footerVisible && (
         <div className={`fixed bottom-0 inset-x-0 z-30 pb-[max(0px,env(safe-area-inset-bottom))] ${glass
           ? 'icy-glass-strong !border-x-0 !border-b-0'
           : 'border-t border-neutral-200/80 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md'}`}>

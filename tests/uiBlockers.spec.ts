@@ -67,7 +67,7 @@ async function open(page: Page, path: string, { role, profile = {}, dark = false
   await page.addInitScript(([u, isDark]) => {
     const set = (k: string, v: string) => localStorage.setItem(k, v);
     set('sp_dark_mode', String(isDark)); set('sp_pwa_installed', '1'); set('sp_cookie_consent', 'denied');
-    for (const r of ['AGENT', 'OPERATOR', 'INSURER']) set(`SP_ONBOARDED_${r}`, '1');
+    for (const r of ['AGENT', 'CUSTOMER', 'OPERATOR', 'INSURER']) set(`SP_ONBOARDED_${r}`, '1');
     sessionStorage.setItem('sp_splash_done_v2', '1');
     if (!u) { sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'e2e-token'); return; }
     const id = (u as { id: string }).id;
@@ -174,8 +174,67 @@ test.describe('Operator di ponsel (M-04, M-11, M-16)', () => {
   });
 });
 
+// Lembar langkah (StepFlowShell) menempel di dasar layar, tempat yang sama
+// dengan dock. Dulu "Lanjut" dan "Kirim Order" tertutup dock seluruhnya.
+test.describe('Tombol langkah di ponsel (C1)', () => {
+  test.use(phone);
+  for (const menu of ['new-unit', 'new-quote']) {
+    test(`Lanjut bisa ditekan di seluruh permukaannya (${menu})`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await open(page, `/b2bapps/${menu}`, { role: 'B2B_CLIENT' });
+      const next = page.getByRole('button', { name: /^Lanjut/ }).last();
+      await expect(next).toBeVisible({ timeout: 40_000 });
+      const covered = () => next.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        let n = 0;
+        for (let i = 1; i < 10; i++) for (let j = 1; j < 8; j++) {
+          if (!el.contains(document.elementFromPoint(r.x + (r.width * i) / 10, r.y + (r.height * j) / 8))) n += 1;
+        }
+        return n;
+      });
+      for (const [width, height] of [[360, 640], [390, 844], [430, 932]]) {
+        await page.setViewportSize({ width, height });
+        for (const y of [0, 9e6]) {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await expect.poll(covered, { message: `lebar ${width}, gulir ${y}`, timeout: 8_000 }).toBe(0);
+        }
+      }
+    });
+  }
+  for (const role of ['AGENT', 'CUSTOMER']) {
+    test(`tombol langkah beli polis menempel di dasar layar (${role})`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await open(page, role === 'AGENT' ? '/agapps' : '/custapp', { role });
+      const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
+      if (role === 'AGENT') {
+        await nav.getByText('Buat', { exact: true }).click({ timeout: 25_000 });
+        await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
+        await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+      } else {
+        await nav.getByRole('button').nth(1).click({ timeout: 25_000 });
+        await page.getByText('Car Protection').first().click();
+      }
+      const next = page.getByRole('button', { name: role === 'AGENT' ? /^Pilih Asuransi/ : /^Lanjut/ }).last();
+      await expect(next).toBeVisible({ timeout: 25_000 });
+      await expect.poll(() => next.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return window.scrollY === 0 && r.bottom <= window.innerHeight && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), { timeout: 8_000 }).toBe(true);
+    });
+  }
+  test('di menu lain dock tetap ada', async ({ page }) => {
+    test.setTimeout(60_000);
+    await open(page, '/b2bapps/new-unit', { role: 'B2B_CLIENT' });
+    await expect(page.getByRole('button', { name: /^Lanjut/ }).last()).toBeVisible({ timeout: 40_000 });
+    await expect(page.locator('.b2b-mnav')).toHaveCount(0);
+    await page.goto('/b2bapps/dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.b2b-mnav')).toBeVisible({ timeout: 25_000 });
+  });
+});
+
 for (const width of [1024, 1440, 1920, 390]) {
   test(`asuransi bisa menyetujui order dengan mouse di ${width}px (DSK-01)`, async ({ page }) => {
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });
     const sent = await open(page, '/insurerapp');
     await page.locator('nav button:visible').filter({ hasText: /^Polis/ }).first().click({ timeout: 25_000 });

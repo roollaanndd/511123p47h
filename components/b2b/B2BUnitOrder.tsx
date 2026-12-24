@@ -1798,7 +1798,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         !isLastStep
           ? t('Continue', 'Lanjut')
           : isQuoteMode
-            ? t('Proceed to Official Order', 'Lanjut Jadi Order Resmi')
+            ? t('Turn into Order', 'Jadikan Order')
             : t('Submit Order', 'Kirim Order')
       }
       nextLoading={!isQuoteMode && isLastStep && submitting}
