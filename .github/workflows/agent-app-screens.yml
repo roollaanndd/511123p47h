@@ -17,7 +17,7 @@ jobs:
         include:
           - version: t3lama2
             ref: 0aaa1b5c629f42378e56a305def8025ff10e0cbd
-            only: t3Polis
+            only: t3Polis,t3Dompet,t3Tarik,t3Klaim,t3Kosong
           - version: t3c
             ref: 8286022332d358631afc92d99829408f91400f57
             only: t3Polis,t3Dompet,t3Klaim
