@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.62.0 - 2026-12-24
+## v2.66.0 - 2026-12-24
 
 ### Pathy: kartu penawaran dan tabel banding premi (OpenUI)
 
@@ -10,6 +10,49 @@
 - **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
 - **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
 - Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
+
+## v2.65.0 - 2026-12-24
+
+### Ikon custom Kristal untuk semua portal
+
+- **Satu set ikon**: keluarga Kristal (digambar sendiri, grid 24, garis 1,75, satu faset tipis, warna logo) diperluas dari 21 menjadi 49 gambar dan sekarang dipakai di Agent App, Admin, Portal B2B dan Portal Asuransi. Setiap ID Icon Manager punya gambar sesuai artinya (`KRISTAL_BY_ID`).
+- **Agent App**: ikon modul (beranda, polis, dompet, komisi, klien, klaim, jaringan, peringkat, Pathy, produk asuransi, dll.) memakai Kristal; ikon kontrol tetap.
+- **Admin**: menu dan kartu memakai ikon garis Kristal, Lucide hanya cadangan. Icon Manager menampilkan pratinjau ubin Kristal.
+- **B2B dan asuransi**: tab bar memakai Kristal untuk id yang dikenal; aksi cepat Pathy dan Notifikasi di B2B memakai ikon Kristal.
+- **Ubin Kristal** (`KristalTile`, `src/styles/sp-kristal.css`) menggantikan pelat ilustrasi lama sebagai cadangan `ManagedPortalIcon` dan `PathyNavIcon`. Gambar unggahan admin tetap menang.
+- **Gerak hover** halus dan mati dengan reduced-motion.
+- **Rujukan dan lisensi** (metode saja, tanpa kode disalin): sergiobanhos/generate-icons (MIT), pqoqubbw/icons (MIT); dicatat di `docs/ICON_SYSTEM_AUDIT.md`.
+- **Uji**: `services/__tests__/kristalIcons.test.tsx`.
+
+## v2.64.0 - 2026-12-24
+
+### Content Credentials (C2PA) di foto survei
+
+- Aplikasi membaca manifest C2PA dari berkas foto asli dengan `@contentauth/c2pa-web` 0.17.5 (SDK resmi Content Authenticity Initiative, MIT). WASM ±3,4 MB terkompresi hanya diunduh bila berkas punya tanda manifest, sekali per sesi, batas 15 detik.
+- Manifest yang mencatat gambar dibuat atau diubah AI menambah penanda ke aturan `AI_METADATA` yang sudah ada. Tabel poin, ambang 80 dan `SCORING_VERSION` tidak berubah.
+- Tanda tangan tidak sah, riwayat edit, sumber tangkapan layar, aplikasi dan penanda tangan tampil sebagai catatan 0 poin di panel temuan dan PDF. Portal asuransi tidak menerima penerbit dan aplikasi untuk foto kamera biasa.
+- Worker SDK dimuat dari berkas sendiri, jadi CSP tidak perlu diubah.
+- Bagian server (sanitasi meta, catatan) baru aktif setelah edge function `verify-survey-photos` dan `data-gateway` di-deploy.
+- Uji: `services/__tests__/surveyPhotoC2pa.test.ts`. Rincian di `docs/SURVEY_PHOTO_SCORING.md` §8.
+
+## v2.63.0 - 2026-12-24
+
+### Admin: kunci Setujui saat foto survei ditolak, selisih pembayaran disebut
+
+- **Foto survei ditolak mengunci persetujuan**: bila pemeriksaan foto survei terakhir sebuah order mobil berstatus DITOLAK (skor di bawah 80), tombol Setujui di Antrean Kerja terkunci dan panel merah menjelaskan alasannya. Admin bisa meminta foto ulang lewat tautan ulasan, atau mencentang pernyataan sudah memeriksa dan menulis alasan minimal 10 huruf; alasan itu tersimpan di catatan reviewer dengan awalan tetap supaya jejaknya terbaca. Server (`admin_update_order`) memegang aturan yang sama dan menolak `APPROVED` tanpa alasan itu dengan kode `PHOTO_REJECTED` (409), jadi Operator portal dan rekomendasi AI juga tidak bisa melewatinya. Rekomendasi AI "Setujui" untuk order seperti ini tidak ikut dikonfirmasi sekaligus. Order motor tidak terpengaruh.
+- **Selisih nominal pembayaran**: kartu pembayaran di detail order kini menyebut kurang bayar atau lebih bayar beserta nominalnya bila jumlah yang dibayar berbeda dari total premi, bukan hanya "lunas".
+- Tombol Mulai Review tidak lagi biru (teal, sesuai warna merek).
+- Tanpa migrasi database. Aturan server aktif setelah edge function `data-gateway` terdeploy (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); sampai itu kunci hanya berlaku di layar admin.
+
+## v2.62.0 - 2026-12-24
+
+### Admin Fase 2 (bagian 1): Antrean Kerja, direktori Mitra, bar bawah per role
+
+- **Antrean Kerja**: Review Polis, Pesanan Polis, Dokumen dan Endorsemen kini satu menu dengan tab di grup Hari Ini (`/admin/antrean`), bukan tiga menu terpisah untuk antrean polis yang sama. Alamat lama (`/admin/review`, `/admin/polis`, `/admin/polis/dokumen`, `/admin/polis/endorsement`) tetap membuka layar yang sama lalu dialihkan ke alamat baru. Grup Polis & Klaim kini berisi Klaim saja.
+- **Direktori Mitra**: daftar kartu dengan enam tombol per kartu diganti tabel yang bisa dicari (nama, email, kode agen, nomor HP dalam format apa pun, NIK), disaring per status (Menunggu, Aktif, Dinonaktifkan) dan tier, diurutkan per kolom, dan dibagi per halaman. Klik baris membuka panel detail berisi tier, tarif cadangan (0 sampai 50%), akun dan kata sandi, serta tombol setujui atau cabut persetujuan. Mencabut persetujuan kini meminta konfirmasi. `admin_list_users` ikut mengirim `is_suspended`.
+- **Bar bawah di HP per role**: Keuangan melihat Ringkasan, Penarikan, Pembayaran dan Komisi (dulu hanya Ringkasan karena tiga tujuan lain bukan miliknya), admin asuransi melihat Antrean, Polis dan Klaim, admin lain melihat Antrean, Klaim dan Mitra. Kursi kosong diisi menu lain yang boleh dibuka role itu.
+- **Nama menu**: "AI & Pathy" menjadi "Pathy & AI", "Antrean Review" menjadi "Review Polis".
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` untuk `is_suspended` di daftar mitra (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); tanpa itu kolom status tetap benar untuk Aktif dan Menunggu.
 
 ## v2.61.0 - 2026-12-24
 

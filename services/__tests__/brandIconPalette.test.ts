@@ -14,9 +14,9 @@
 //     intentionally dark and is not a module icon);
 //  2. asserts every recolored artwork still carries at least one bright
 //     palette fill so nothing went flat-blank;
-//  3. asserts a single routing source-of-truth: ManagedPortalIcon,
-//     PathyNavIcon and PortalIconManager all route brand ids through
-//     SurePathBrandIcon, so one recolor loads syncs to every dashboard.
+//  3. asserts a single routing source-of-truth: since v2.62.0 ManagedPortalIcon,
+//     PathyNavIcon and PortalIconManager all route menu ids through the
+//     Kristal family (KristalTile), so one set covers every dashboard.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -92,15 +92,18 @@ describe('brand artwork brightness', () => {
 });
 
 describe('brand icon routing is a single source synced to every dashboard', () => {
-  it('ManagedPortalIcon and the bottom nav route brand ids through SurePathBrandIcon', () => {
+  // v2.62.0: menu icons route through ONE family, Kristal (KristalTile), in
+  // every portal. Brand artwork stays available for illustrations but is no
+  // longer a menu-icon fallback (owner decision 23 Dec 2026).
+  it('ManagedPortalIcon, the bottom nav and Icon Manager route menu ids through Kristal', () => {
     for (const rel of [
       'components/shared/ManagedPortalIcon.tsx',
       'components/shared/PathyNavIcon.tsx',
       'components/admin/PortalIconManager.tsx',
     ]) {
       const src = readFileSync(join(ROOT, rel), 'utf8');
-      expect(src, `${rel} must use SurePathBrandIcon`).toContain('SurePathBrandIcon');
-      expect(src, `${rel} must gate brand art with hasBrandArt`).toContain('hasBrandArt');
+      expect(src, `${rel} must use KristalTile`).toContain('KristalTile');
+      expect(src, `${rel} must not fall back to brand art`).not.toContain('hasBrandArt');
     }
   });
 

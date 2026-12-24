@@ -23,6 +23,7 @@ import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
+import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import { PERMISSION_MENU_IDS, defaultPermissionsFor, SP_ROLE_PERMISSIONS_KEY } from './navigation';
@@ -1385,6 +1386,11 @@ export const AgentManagementView = () => {
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [showAddMitra, setShowAddMitra] = useState(false);
+  // v2.62.0 — direktori mitra: cari, saring, panel detail.
+  const [agentQuery, setAgentQuery] = useState('');
+  const [agentFilter, setAgentFilter] = useState<AgentStatusFilter>('all');
+  const [tierFilter, setTierFilter] = useState('');
+  const [drawerAgentId, setDrawerAgentId] = useState<string | null>(null);
   // Kata sandi sementara hidup HANYA di state ini. Tidak ada di basis data dan
   // tidak ada di log, jadi menutup kartunya berarti harus disetel ulang —
   // itulah yang membuat fitur ini bukan "lihat kata sandi".
@@ -1524,9 +1530,6 @@ export const AgentManagementView = () => {
     });
   };
 
-  const pending = agents.filter(a => !(a as any).verified);
-  const active  = agents.filter(a => (a as any).verified);
-
   if (loading) return (
     <div className="flex justify-center py-20">
       <div className="w-10 h-10 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin" />
@@ -1546,185 +1549,179 @@ export const AgentManagementView = () => {
     );
   };
 
-  const AgentRow: React.FC<{ a: SpUser }> = ({ a }) => {
-    const verified = !!(a as any).verified;
-    const rate     = (a as any).commission_rate ?? 0.1;
-    const editing  = editRate[a.id] !== undefined;
-    const agentTier = a.tier ?? null;
-    const isSavingTier = saving === a.id + '_tier';
-
-    return (
-      <Card key={a.id} className="py-5">
-        {/* Refine v2.7.57: info di kiri, semua kontrol dalam satu cluster yang
-            membungkus (flex-wrap) — sebelumnya empat kelompok kontrol dipaksa
-            sebaris sejak md, saling mendorong hingga overflow / tidak fit. */}
-        <div className="flex flex-col xl:flex-row xl:items-center gap-4">
-          {/* Avatar + info — click to view full profile */}
-          <button
-            type="button"
-            onClick={() => setSelectedAgentId(a.id)}
-            className="flex items-center gap-3 flex-1 min-w-0 text-left hover:opacity-80 transition-opacity"
-          >
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-ds-green flex items-center justify-center font-black text-sm flex-shrink-0 overflow-hidden">
-              {a.profile_photo_url ? (
-                <img loading="lazy" src={a.profile_photo_url} alt={a.name} className="w-full h-full object-cover" />
-              ) : (
-                a.name.charAt(0).toUpperCase()
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-black text-sm truncate">{a.name}</p>
-                <TierBadge tier={agentTier} />
-              </div>
-              <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest truncate">{a.email}</p>
-              <p className="text-2xs font-bold text-ds-green uppercase tracking-widest">{a.agent_code ?? '-'} · <span className="text-ds-green/70">Lihat detail →</span></p>
-              {(a as any).agreement_no ? (
-                <p className="mt-1 text-2xs font-semibold text-ds-ink2">
-                  <span className="text-ds-ink3">No. Perjanjian:</span> <span className="font-mono text-ds-green">{(a as any).agreement_no}</span>
-                  {(a as any).agreement_accepted_at && <span className="ml-2 text-ds-ink3">{new Date((a as any).agreement_accepted_at).toLocaleDateString('id-ID')}</span>}
-                </p>
-              ) : (
-                <p className="mt-1 text-2xs text-ds-ink3">Perjanjian belum tercatat</p>
-              )}
-            </div>
-          </button>
-
-          {/* Kontrol — satu cluster flex-wrap agar tidak saling mendorong */}
-          <div className="flex flex-wrap items-center gap-2">
-          {/* Tier selector — business manager only */}
-          {canAssignTier && (
-            <div className="flex items-center gap-1.5">
-              {pendingTierRequests.has(a.id) && (
-                <span className="px-2 py-1 rounded-lg text-2xs font-black uppercase tracking-widest bg-amber-500/10 text-amber-800 dark:text-amber-400">
-                  {pendingTierRequests.get(a.id)
-                    ? `→ ${pendingTierRequests.get(a.id)} menunggu persetujuan`
-                    : 'Menunggu Persetujuan'}
-                </span>
-              )}
-              {isSavingTier ? (
-                <span className="text-2xs text-ds-ink3">…</span>
-              ) : (
-                <select
-                  value={agentTier ?? ''}
-                  onChange={e => e.target.value && handleTierChange(a.id, e.target.value)}
-                  className="bg-ds-card2 border border-ds-border rounded-xl px-2 py-1.5 text-2xs font-black uppercase tracking-widest text-ds-ink2 focus:outline-none"
-                >
-                  {tiers.map(tier => (
-                    <option key={tier.code} value={tier.code}>{tier.emoji ? `${tier.emoji} ` : ''}{tier.name}</option>
-                  ))}
-                </select>
-              )}
-              <button
-                onClick={() => handleEvaluateTier(a.id)}
-                disabled={isSavingTier}
-                title="Evaluasi tier otomatis dari jumlah polis & premi"
-                className="w-7 h-7 rounded-lg bg-ds-card2 text-ds-ink3 hover:bg-ds-card2 flex items-center justify-center flex-shrink-0 disabled:opacity-40"
-              >
-                <Sparkles size={12} />
-              </button>
-            </div>
-          )}
-
-          {/* Commission rate editor */}
-          <div className="flex items-center gap-2">
-            {editing ? (
-              <>
-                <input
-                  type="number"
-                  step="0.01" min="0" max="1"
-                  value={editRate[a.id]}
-                  onChange={e => setEditRate(prev => ({ ...prev, [a.id]: e.target.value }))}
-                  className="w-24 bg-ds-card2 border border-ds-border rounded-xl px-3 py-2 text-xs text-ds-ink font-mono focus:outline-none focus:border-emerald-500"
-                />
-                <button
-                  disabled={saving === a.id}
-                  onClick={() => handleRateUpdate(a.id)}
-                  className="px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white"
-                >
-                  {saving === a.id ? '…' : 'Save'}
-                </button>
-                <button
-                  onClick={() => setEditRate(prev => { const n = { ...prev }; delete n[a.id]; return n; })}
-                  className="px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink3"
-                >
-                  ✕
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setEditRate(prev => ({ ...prev, [a.id]: String(rate) }))}
-                title="Komisi agen diambil dari tarif produk di menu Asuransi dan Konfigurasi Produk. Tarif cadangan ini hanya dipakai untuk produk yang belum punya tarif di sana (mis. PA, perjalanan)."
-                aria-label={`Tarif komisi cadangan ${(rate * 100).toFixed(0)}%. Dipakai hanya untuk produk tanpa tarif di menu Asuransi.`}
-                className="px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
-              >
-                Cadangan: {(rate * 100).toFixed(0)}%
-              </button>
-            )}
-          </div>
-
-          {/* Akun & kata sandi */}
-          {canManageMitraAccount && (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => handleSendReset(a)}
-                disabled={pwBusy === a.id + '_reset'}
-                title="Kirim email setel ulang kata sandi ke mitra"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:text-ds-ink transition-colors disabled:opacity-40"
-              >
-                <MailCheck size={12} />
-                {pwBusy === a.id + '_reset' ? '…' : 'Reset'}
-              </button>
-              {canSetMitraPassword && (
-                <button
-                  onClick={() => handleTempPassword(a)}
-                  disabled={pwBusy === a.id + '_temp'}
-                  title="Setel kata sandi sementara — ditampilkan sekali, wajib diganti mitra saat login"
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-amber-500/10 text-amber-800 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition-colors disabled:opacity-40"
-                >
-                  <KeyRound size={12} />
-                  {pwBusy === a.id + '_temp' ? '…' : 'Sandi'}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Verify/Reject button */}
-          <button
-            disabled={saving === a.id}
-            onClick={() => handleVerify(a.id, !verified)}
-            className={`px-6 py-2.5 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 ${
-              verified
-                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white'
-                : 'bg-emerald-500 text-white shadow-emerald-500/20 hover:bg-emerald-600'
-            }`}
-          >
-            {saving === a.id ? '…' : verified ? 'Revoke' : 'Approve'}
-          </button>
-          </div>
-        </div>
-      </Card>
-    );
-  };
-
   const tierCounts = tiers
     .filter(tier => !tier.is_default)
     .map(tier => ({ label: tier.name, value: agents.filter(a => a.tier === tier.code).length, color: 'text-amber-800 dark:text-amber-400' }));
 
+  // v2.62.0 — tabel yang bisa dicari dan disaring, aksi pindah ke panel detail.
+  const statusCounts = countAgentStatuses(agents as DirectoryAgent[]);
+  const shown = filterAgents(agents, { query: agentQuery, status: agentFilter, tier: tierFilter || null });
+  const drawerAgent = drawerAgentId ? agents.find(a => a.id === drawerAgentId) ?? null : null;
+
+  const statusTone = (st: ReturnType<typeof agentStatus>) =>
+    st === 'active' ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+      : st === 'suspended' ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+        : 'bg-amber-500/10 text-amber-800 dark:text-amber-300';
+
+  const columns: DataTableColumn<SpUser>[] = [
+    {
+      id: 'name', header: 'Mitra', sortAccessor: a => a.name?.toLowerCase() ?? '',
+      cell: a => (
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-ds-green flex items-center justify-center font-black text-xs flex-shrink-0 overflow-hidden">
+            {a.profile_photo_url
+              ? <img loading="lazy" src={a.profile_photo_url} alt="" className="w-full h-full object-cover" />
+              : (a.name?.charAt(0) ?? '?').toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="font-bold text-sm text-ds-ink truncate">{a.name}</p>
+            <p className="text-xs text-ds-ink3 truncate">{a.agent_code ?? 'Belum ada kode'} · {a.phone || a.email}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'status', header: 'Status', sortAccessor: a => agentStatus(a),
+      cell: a => {
+        const st = agentStatus(a);
+        return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold ${statusTone(st)}`}>{AGENT_STATUS_LABEL[st]}</span>;
+      },
+    },
+    { id: 'tier', header: 'Tier', sortAccessor: a => a.tier ?? '', cell: a => <TierBadge tier={a.tier ?? null} /> },
+    {
+      id: 'agreement', header: 'Perjanjian', sortAccessor: a => (a as any).agreement_no ?? '',
+      cell: a => (a as any).agreement_no
+        ? <span className="font-mono text-xs text-ds-ink2">{(a as any).agreement_no}</span>
+        : <span className="text-xs text-ds-ink3">Belum tercatat</span>,
+    },
+    {
+      id: 'rate', header: 'Tarif cadangan', align: 'right', sortAccessor: a => (a as any).commission_rate ?? 0.1,
+      cell: a => <span className="font-mono text-xs">{(((a as any).commission_rate ?? 0.1) * 100).toFixed(0)}%</span>,
+    },
+  ];
+
+  const renderDrawerBody = (a: SpUser) => {
+    const verified = !!(a as any).verified;
+    const rate = (a as any).commission_rate ?? 0.1;
+    const editing = editRate[a.id] !== undefined;
+    const isSavingTier = saving === a.id + '_tier';
+    return (
+      <div className="space-y-5">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="text-xs text-ds-ink3">Email</dt><dd className="font-semibold break-all">{a.email}</dd></div>
+          <div><dt className="text-xs text-ds-ink3">Nomor HP</dt><dd className="font-semibold">{a.phone || '-'}</dd></div>
+          <div><dt className="text-xs text-ds-ink3">Kode agen</dt><dd className="font-semibold font-mono">{a.agent_code ?? '-'}</dd></div>
+          <div><dt className="text-xs text-ds-ink3">No. perjanjian</dt><dd className="font-semibold font-mono">{(a as any).agreement_no ?? 'Belum tercatat'}</dd></div>
+        </dl>
+        <button type="button" onClick={() => setSelectedAgentId(a.id)}
+          className="text-sm font-bold text-ds-green hover:underline">
+          Lihat profil lengkap dan dokumen
+        </button>
+
+        {canAssignTier && (
+          <section aria-labelledby="agent-tier-h" className="space-y-2">
+            <h4 id="agent-tier-h" className="text-xs font-black uppercase tracking-widest text-ds-ink3">Tier</h4>
+            {pendingTierRequests.has(a.id) && (
+              <p className="text-xs font-bold text-amber-800 dark:text-amber-400">
+                {pendingTierRequests.get(a.id) ? `${pendingTierRequests.get(a.id)} menunggu persetujuan` : 'Menunggu persetujuan'}
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <select
+                value={a.tier ?? ''}
+                disabled={isSavingTier}
+                aria-label="Tier mitra"
+                onChange={e => e.target.value && handleTierChange(a.id, e.target.value)}
+                className="flex-1 bg-ds-card2 border border-ds-border rounded-xl px-3 py-2 text-sm text-ds-ink focus:outline-none disabled:opacity-50"
+              >
+                {tiers.map(tier => (
+                  <option key={tier.code} value={tier.code}>{tier.emoji ? `${tier.emoji} ` : ''}{tier.name}</option>
+                ))}
+              </select>
+              <button type="button" onClick={() => handleEvaluateTier(a.id)} disabled={isSavingTier}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink disabled:opacity-40">
+                <Sparkles size={13} /> Evaluasi
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="agent-rate-h" className="space-y-2">
+          <h4 id="agent-rate-h" className="text-xs font-black uppercase tracking-widest text-ds-ink3">Tarif komisi cadangan</h4>
+          <p className="text-xs text-ds-ink3">Dipakai hanya untuk produk yang belum punya tarif di menu Asuransi dan Produk.</p>
+          {editing ? (
+            <div className="flex items-center gap-2">
+              <input type="number" step="0.01" min="0" max="0.5" value={editRate[a.id]}
+                aria-label="Tarif komisi cadangan, 0 sampai 0,5"
+                onChange={e => setEditRate(prev => ({ ...prev, [a.id]: e.target.value }))}
+                className="w-28 bg-ds-card2 border border-ds-border rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+              <button type="button" disabled={saving === a.id} onClick={() => handleRateUpdate(a.id)}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white disabled:opacity-50">
+                {saving === a.id ? 'Menyimpan' : 'Simpan'}
+              </button>
+              <button type="button" onClick={() => setEditRate(prev => { const n = { ...prev }; delete n[a.id]; return n; })}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink3">Batal</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setEditRate(prev => ({ ...prev, [a.id]: String(rate) }))}
+              className="px-3 py-2 rounded-xl text-sm font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink">
+              {(rate * 100).toFixed(0)}% · Ubah
+            </button>
+          )}
+        </section>
+
+        {canManageMitraAccount && (
+          <section aria-labelledby="agent-acct-h" className="space-y-2">
+            <h4 id="agent-acct-h" className="text-xs font-black uppercase tracking-widest text-ds-ink3">Akun dan kata sandi</h4>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => handleSendReset(a)} disabled={pwBusy === a.id + '_reset'}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink disabled:opacity-40">
+                <MailCheck size={13} /> {pwBusy === a.id + '_reset' ? 'Mengirim' : 'Kirim email setel ulang'}
+              </button>
+              {canSetMitraPassword && (
+                <button type="button" onClick={() => handleTempPassword(a)} disabled={pwBusy === a.id + '_temp'}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-400 disabled:opacity-40">
+                  <KeyRound size={13} /> {pwBusy === a.id + '_temp' ? 'Menyetel' : 'Kata sandi sementara'}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+        <p className="sr-only">{verified ? 'Mitra sudah disetujui.' : 'Mitra menunggu persetujuan.'}</p>
+      </div>
+    );
+  };
+
+  const drawerFooter = (a: SpUser) => {
+    const verified = !!(a as any).verified;
+    return (
+      <button
+        type="button"
+        disabled={saving === a.id}
+        onClick={() => {
+          if (verified && !window.confirm(`Cabut persetujuan ${a.name}? Mitra tidak bisa membuat order lagi sampai disetujui ulang, kecuali data KYC-nya lengkap.`)) return;
+          void handleVerify(a.id, !verified);
+        }}
+        className={`w-full min-h-11 px-4 py-2.5 rounded-xl text-sm font-black transition-colors disabled:opacity-50 ${
+          verified ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-700'
+        }`}
+      >
+        {saving === a.id ? 'Menyimpan' : verified ? 'Cabut persetujuan' : 'Setujui mitra'}
+      </button>
+    );
+  };
+
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {selectedAgentId && <UserDetailModal userId={selectedAgentId} onClose={() => setSelectedAgentId(null)} />}
       {showBulkImport && <BulkImportModal onClose={() => setShowBulkImport(false)} />}
-      {/* v2.8.5 — Unified AddUserWizard menggantikan AddMitraModal lama.
-          Pre-pick role AGENT dari button "Tambah Mitra"; wizard tetap
-          memberi opsi ganti role di step 0 jika admin berubah pikiran. */}
+      {/* v2.8.5 — Unified AddUserWizard menggantikan AddMitraModal lama. */}
       <AddUserWizard
         open={showAddMitra}
         callerRole={adminRole}
         defaultRole="AGENT"
         onClose={() => setShowAddMitra(false)}
         onCreated={(user, cred, docErrors) => {
-          // Reload list — model lama cuma push ke state tanpa data fresh.
           void reloadAgents();
           if (cred) setCredential(cred as WizardCredential);
           else toast.success(`Undangan dikirim ke ${user.email}`);
@@ -1736,65 +1733,86 @@ export const AgentManagementView = () => {
 
       {credential && <CredentialModal {...credential} onClose={() => setCredential(null)} />}
 
-      {/* Header actions */}
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-wrap justify-end gap-3">
         <button
           onClick={() => setShowBulkImport(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-ds-card2 text-ds-ink2 border border-ds-border rounded-xl text-sm font-bold hover:text-ds-ink transition-colors"
         >
           <Upload size={14} />
-          Bulk Import
+          Impor massal
         </button>
         {canManageMitraAccount && (
           <button
             onClick={() => setShowAddMitra(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-600 shadow-xl transition-all active:scale-95"
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors active:scale-95"
           >
             <UserPlus size={14} />
-            Tambah Mitra
+            Tambah mitra
           </button>
         )}
       </div>
 
-      {/* Summary cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
-          { label: 'Total Mitra',  value: agents.length, color: 'text-ds-ink' },
-          { label: 'Aktif',        value: active.length, color: 'text-emerald-700 dark:text-emerald-400' },
-          { label: 'Pending',      value: pending.length, color: 'text-amber-800 dark:text-amber-400' },
+          { label: 'Total mitra', value: agents.length, color: 'text-ds-ink' },
+          { label: 'Aktif', value: statusCounts.active, color: 'text-emerald-700 dark:text-emerald-400' },
+          { label: 'Menunggu', value: statusCounts.pending, color: 'text-amber-800 dark:text-amber-400' },
           ...tierCounts,
         ].map(({ label, value, color }) => (
           <Card key={label} className="py-5 text-center">
             <p className={`text-2xl font-black ${color}`}>{value}</p>
-            <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">{label}</p>
+            <p className="text-xs font-bold text-ds-ink3 mt-1">{label}</p>
           </Card>
         ))}
       </div>
 
-      {pending.length > 0 && (
-        <div>
-          <h3 className="font-black uppercase tracking-widest text-xs text-amber-800 dark:text-amber-400 mb-4 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block" />
-            Pending Approval ({pending.length})
-          </h3>
-          <div className="space-y-3">
-            {pending.map(a => <AgentRow key={a.id} a={a} />)}
-          </div>
-        </div>
-      )}
+      <FilterBar
+        chips={[
+          { id: 'all', label: 'Semua', count: statusCounts.all },
+          { id: 'pending', label: 'Menunggu', count: statusCounts.pending },
+          { id: 'active', label: 'Aktif', count: statusCounts.active },
+          { id: 'suspended', label: 'Dinonaktifkan', count: statusCounts.suspended },
+        ]}
+        active={agentFilter}
+        onActiveChange={id => setAgentFilter(id as AgentStatusFilter)}
+        search={agentQuery}
+        onSearchChange={setAgentQuery}
+        searchPlaceholder="Cari nama, kode agen, nomor HP atau NIK"
+        onRefresh={() => { void reloadAgents(); }}
+        extra={tiers.length > 1 ? (
+          <select value={tierFilter} onChange={e => setTierFilter(e.target.value)} aria-label="Saring tier"
+            className="bg-ds-card2 border border-ds-border rounded-xl px-3 py-2 text-sm text-ds-ink focus:outline-none">
+            <option value="">Semua tier</option>
+            {tiers.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
+          </select>
+        ) : undefined}
+      />
 
-      <div>
-        <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-4">
-          Mitra Aktif ({active.length})
-        </h3>
-        {active.length === 0 ? (
-          <AdminEmptyState illustration="clients" title="Belum Ada Mitra Aktif" hint="Belum ada agen aktif saat ini." />
-        ) : (
-          <div className="space-y-3">
-            {active.map(a => <AgentRow key={a.id} a={a} />)}
-          </div>
-        )}
-      </div>
+      <DataTable
+        columns={columns}
+        rows={shown}
+        rowKey={a => a.id}
+        onRowClick={a => setDrawerAgentId(a.id)}
+        pageSize={25}
+        emptyIcon={Search}
+        emptyTitle={agents.length === 0 ? 'Belum ada mitra' : 'Tidak ada mitra yang cocok'}
+        emptyHint={agents.length === 0 ? 'Tambah mitra atau impor dari berkas.' : 'Ubah kata kunci atau saringan.'}
+      />
+
+      <DetailDrawer
+        open={!!drawerAgent}
+        onClose={() => setDrawerAgentId(null)}
+        title={drawerAgent?.name ?? ''}
+        subtitle={drawerAgent ? `${drawerAgent.agent_code ?? 'Belum ada kode'}` : undefined}
+        headerExtra={drawerAgent ? (
+          <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold ${statusTone(agentStatus(drawerAgent))}`}>
+            {AGENT_STATUS_LABEL[agentStatus(drawerAgent)]}
+          </span>
+        ) : undefined}
+        footer={drawerAgent ? drawerFooter(drawerAgent) : undefined}
+      >
+        {drawerAgent ? renderDrawerBody(drawerAgent) : null}
+      </DetailDrawer>
     </div>
   );
 };
