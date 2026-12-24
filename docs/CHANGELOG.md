@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.77.0 - 2026-12-24
+
+### Website pemasaran: kertas berlapis, video dalam bingkai, lebih ringan
+
+- **Satu gaya dengan aplikasi** (permintaan pemilik): latar putih dan abu netral, hijau dari logo, bayangan tiga tingkat ala Apple, tombol dan kartu yang memantul saat ditekan. Token dan kelas di `src/styles/site-kertas.css`, komponen di `src/pages/site/kertas.tsx`.
+- **Video tetap ada, kini dirapikan**: tidak lagi buram di balik teks, tetapi tampil di dalam bingkai kertas di hero. Poster tampil langsung; video baru dimuat setelah halaman siap, berhenti saat keluar layar, dan tidak dimuat saat gerak dikurangi, hemat data, atau jaringan 2G. HP mendapat berkas 480 px (126 sampai 244 KB), layar besar 720 px. Video lama 1,1 MB tidak lagi dimuat.
+- **Hero baru di Beranda**, kalkulator premi pindah ke bagian "Hitung premi" di bawah langkah membeli. Urutan: hero, untuk siapa, cara beli, hitung premi, produk, Pathy, aplikasi, ajakan akhir.
+- **Ikon dan gambar buatan sendiri**: 11 ikon produk kertas berlapis (`public/art/situs/`) dan bingkai video, dibuat dengan `scripts/art/kertas/situs.py` dan `ikon_webp.py`. Foto layar Apps Mitra tanpa data pribadi di halaman Mitra.
+- **Semua halaman** memakai hero dan kartu yang sama: Produk, detail produk (kini di dalam tata letak situs, bukan halaman gelap tersendiri), Mitra, Cara kerja, Teknologi AI, Kemitraan, Karier, Blog, Tentang, Kontak, Kalkulator, dan halaman legal.
+- **Pola yang terlalu umum dihapus**: label kapital berjarak dalam kapsul, judul dua warna, nomor besar samar dengan garis tepi berwarna, warna aksen berbeda per produk, dan popup WhatsApp yang menutupi isi. WhatsApp kini tombol bulat kecil yang muncul setelah menggulir.
+- **Header dan footer baru**: header putih yang jadi kaca saat menggulir, menu HP dengan Pasang aplikasi; footer terang dengan daftar lipat di HP dan catatan OJK.
+- **Lebih cepat**: huruf disimpan sendiri (tidak lagi ke Google Fonts), gambar bingkai di-preload di rute yang memakainya (`scripts/prerender.mjs`), video di-cache 30 hari di `vercel.json`. Diukur lokal dengan Lighthouse mode HP: berat Beranda 2.336 KB jadi 1.019 KB, Mitra 1.495 KB jadi 597 KB, Asuransi Kendaraan 1.174 KB jadi 886 KB; kontras warna kini lulus.
+- **PWA**: memasang dari website kini membuka aplikasi Nasabah (`start_url` `/custapp?source=pwa`), bukan halaman website.
+- **Hanya tampilan**: login, pendaftaran, pembayaran, data yang dibaca, dan data yang dikirim tidak berubah. Tidak ada paket baru.
+
 ## v2.75.0 - 2026-12-24
 
 ### Apps Mitra: Beranda, Dompet, dan Profil "Bukit bertingkat", satu rasa sentuh di semua layar
