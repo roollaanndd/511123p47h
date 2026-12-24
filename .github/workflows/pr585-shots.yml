@@ -39,6 +39,7 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: placeholder-key
           VERSION: ${{ matrix.version }}
+          ONLY: ujung
           OUT: ${{ github.workspace }}/out/${{ matrix.version }}
         run: |
           mkdir -p "$OUT"

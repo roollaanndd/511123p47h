@@ -199,6 +199,23 @@ async function pickOption(page, trigger, option, exact = false) {
   await (exact ? list.getByRole('button', { name: option, exact: true }).first() : list.getByRole('button').first()).click();
 }
 const scenes = {
+  async ujung(open) {
+    const { page } = await agent(open);
+    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
+    await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+    const btn = page.getByRole('button', { name: /^Pilih Asuransi/ }).last();
+    await btn.waitFor({ state: 'attached', timeout: 25000 });
+    await pickOption(page, 'Pilih merek...', 'Toyota', true);
+    await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+    await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+    const where = () => btn.evaluate(e => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), layar: innerHeight, gulir: Math.round(scrollY), tinggi: document.documentElement.scrollHeight }; });
+    console.log('  tombol di atas halaman', JSON.stringify(await where()));
+    await page.mouse.move(195, 500);
+    for (let i = 0; i < 12; i += 1) { await page.evaluate(() => { window.scrollBy(0, 600); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollBy(0, 600); }); await page.waitForTimeout(120); }
+    console.log('  tombol di ujung halaman', JSON.stringify(await where()));
+    await shot(page, 'm52-langkah1-ujung');
+  },
   async pengenalan(open) {
     const agr = { data: { id: 'agr-new', agent_id: 'uji-AGENT', doc_version: 'v1.0-2026', accepted_at: iso(0) }, required: true, active_version: 'v1.0-2026' };
     const { page } = await open('/agapps', { role: 'AGENT', seed: { SP_ONBOARDED_AGENT: null }, actions: { get_my_agreement: agr } });
