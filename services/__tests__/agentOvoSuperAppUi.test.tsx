@@ -61,20 +61,16 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
 
   it('Design Director audit guards: prevents white-on-white hero cards in Wallet/Commission and opaque bg-ds-bg backdrop seams', () => {
     const wallet = read('components/agent/AgentWallet.tsx');
-    const commission = read('components/agent/AgentCommission.tsx');
     const crm = read('components/agent/AgentCRM.tsx');
     const leaderboard = read('components/agent/AgentLeaderboard.tsx');
     const claims = read('components/agent/AgentClaims.tsx');
 
     // No white-on-white .ag-hero cards
     expect(wallet).not.toContain('ag-hero p-5 text-white');
-    // v2.75.0: saldo Dompet dan Komisi duduk di kepala bukit yang sama.
+    // v2.75.0: saldo Dompet duduk di kepala bukit. v2.77.0: Komisi ada di layar yang sama.
     expect(wallet).toContain('agb-hero--wallet');
-    expect(commission).not.toContain('ag-hero p-5 text-white');
-    expect(commission).toContain('agb-hero--wallet');
 
     // No opaque bg-ds-bg wrappers slicing through .ag-stage-backdrop
-    expect(commission).not.toContain('sp-agent-commission bg-ds-bg');
     expect(crm).not.toContain('sp-agent-crm bg-ds-bg');
     expect(leaderboard).not.toContain('<div className="bg-ds-bg min-h-screen');
 
@@ -110,7 +106,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
 
     // Opening the wallet from the balance
     fireEvent.click(screen.getByRole('button', { name: /Buka dompet/i }));
-    expect(onNavigate).toHaveBeenCalledWith('wallet');
+    expect(onNavigate).toHaveBeenCalledWith('commission');
 
     // Feature grid button triggers pointer ripple & navigates.
     // Tahap 2 DNA: Klaim ada di tab kedua (v2.41.0: "Menu cepat").

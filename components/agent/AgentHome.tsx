@@ -15,6 +15,7 @@ import {
   type AgIconName, type AgChipTone, type AgTone,
 } from './ui/kit';
 import { AgArt } from './ui/art';
+import { useHideBalance } from './ui/hideBalance';
 import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
 import PaperScene from './ui/PaperScene';
 import { SpGlyph, SpManagedGlyph, SpShieldTile, type SpGlyphName } from './ui/SpGlyph';
@@ -51,8 +52,6 @@ interface Props {
  * yang menunggu dan level Mitra. Gaya: src/styles/agent-bukit.css.
  */
 
-const HIDE_BALANCE_KEY = 'sp_agent_hide_balance';
-
 const AgentHome: React.FC<Props> = ({
   agentId, stats, recentCommissions, onNavigate, lang, walletBalance, notices, loadFailed = false, orderLocked = false,
 }) => {
@@ -60,9 +59,7 @@ const AgentHome: React.FC<Props> = ({
   const dayPart = useDayPart();
   const [savedDraftProduct, setSavedDraftProduct] = useState<string | null>(null);
   const [pathyCustomIcon, setPathyCustomIcon] = useState<string | undefined>(undefined);
-  const [hideBalance, setHideBalance] = useState<boolean>(() => {
-    try { return localStorage.getItem(HIDE_BALANCE_KEY) === '1'; } catch { return false; }
-  });
+  const [hideBalance, toggleHide] = useHideBalance();
 
   useEffect(() => {
     const unsub = subscribePortalIcons(map => setPathyCustomIcon(map.pathy));
@@ -72,11 +69,7 @@ const AgentHome: React.FC<Props> = ({
 
   const toggleHideBalance = (e: React.MouseEvent<HTMLButtonElement>) => {
     triggerAgRipple(e);
-    setHideBalance(prev => {
-      const next = !prev;
-      try { localStorage.setItem(HIDE_BALANCE_KEY, next ? '1' : '0'); } catch { /* ignore */ }
-      return next;
-    });
+    toggleHide();
   };
 
   useEffect(() => {
@@ -211,7 +204,7 @@ const AgentHome: React.FC<Props> = ({
         </div>
         <button
           type="button"
-          onClick={(e) => { triggerAgRipple(e); onNavigate('wallet'); }}
+          onClick={(e) => { triggerAgRipple(e); onNavigate('commission'); }}
           aria-label={t('Open wallet', 'Buka dompet')}
           className="agb-amount ag-press"
           data-size={heroAmountSize(walletBalance ?? 0)}
@@ -476,7 +469,6 @@ const AgentHome: React.FC<Props> = ({
             {recentCommissions.length === 0 ? (
               <AgEmpty
                 icon="commission"
-                art={<AgArt name="hero-wallet" width={136} className="ag-empty-art" />}
                 title={t('No commissions yet', 'Belum ada komisi')}
                 body={t('Close your first policy to start earning.', 'Tutup polis pertama Anda untuk mulai mendapat komisi.')}
                 action={{ label: t('Create a quote', 'Buat penawaran'), onClick: () => onNavigate('quotes') }}

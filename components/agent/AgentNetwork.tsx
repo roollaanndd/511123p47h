@@ -15,7 +15,7 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgEmpty, AgGlass, AgRow, AgScreenSkeleton } from './ui/kit';
+import { AgEmpty, AgGlass, AgLoadError, AgRow, AgScreenSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -65,6 +65,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   const [overrideTxns, setOverrideTxns] = useState<WalletTransaction[]>([]);
   const [allOrders, setAllOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const [copied, setCopied] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -72,26 +74,26 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   useEffect(() => {
     if (!agentId) return;
     setLoading(true);
-    Promise.all([
-      // Fetch referral code directly from agent prop or supabase
-      // v2.8.9 — kode yang dibagikan HARUS sama dengan yang dicocokkan server.
-      // Salinan sesi (nodeId) bisa berbeda dari sp_users: fallback lokal yang
-      // difabrikasi saat profil belum memuat agent_code, atau kode yang
-      // diganti admin di sisi server. Jadi kode dibaca dulu dari database
-      // (referral_code kanonik, dibackfill migration v2.8.9), fallback ke
-      // agent_code sesi hanya kalau DB gagal dijangkau.
-      (async () => {
-        const fromDb = agentId ? await getAgentReferralCode(agentId).catch(() => null) : null;
-        return fromDb ?? agent?.agent_code ?? null;
-      })(),
-      getAgentDownlineTree(agentId),
-      getOverrideTransactions(agentId),
-    ]).then(([code, dl, txns]) => {
-      setReferralCode(code);
+    // Kode dan jaringan dibaca terpisah: kalau daftar jaringan gagal, kode
+    // referral tetap bisa dibagikan.
+    // v2.8.9 — kode yang dibagikan HARUS sama dengan yang dicocokkan server.
+    // Salinan sesi (nodeId) bisa berbeda dari sp_users: fallback lokal yang
+    // difabrikasi saat profil belum memuat agent_code, atau kode yang
+    // diganti admin di sisi server. Jadi kode dibaca dulu dari database
+    // (referral_code kanonik, dibackfill migration v2.8.9), fallback ke
+    // agent_code sesi hanya kalau DB gagal dijangkau.
+    const code = getAgentReferralCode(agentId).catch(() => null)
+      .then(fromDb => setReferralCode(fromDb ?? agent?.agent_code ?? null));
+    const tree = Promise.all([
+      getAgentDownlineTree(agentId, true),
+      getOverrideTransactions(agentId, true),
+    ]).then(([dl, txns]) => {
       setDownlines(dl);
       setOverrideTxns(txns);
-    }).finally(() => setLoading(false));
-  }, [agentId, agent?.agent_code]);
+      setLoadError(false);
+    }).catch(() => setLoadError(true));
+    Promise.all([code, tree]).finally(() => setLoading(false));
+  }, [agentId, agent?.agent_code, reloadTick]);
 
   // Fetch issued orders (gateway scopes to the caller's own orders — downline
   // order details are private; downline stats come from override transactions)
@@ -195,6 +197,9 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
     if (isNativeApp) window.location.href = wa;
     else window.open(wa, '_blank', 'noopener,noreferrer');
   }
+
+  // Belum pernah terbaca: angka nol akan menyesatkan.
+  const unknown = loadError && downlines.length === 0 && overrideTxns.length === 0;
 
   if (loading) {
     return (
@@ -324,35 +329,45 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
         <div className="flex justify-between mt-4 pt-4 border-t border-white/20">
           <div className="text-center">
-            <p className="ag-num text-2xl font-bold">{l1Count}</p>
+            <p className="ag-num text-2xl font-bold">{unknown ? '–' : l1Count}</p>
             <p className="ag-dna-vault__label">{t('L1 downlines', 'Downline L1')}</p>
           </div>
           <div className="text-center">
-            <p className="ag-num text-2xl font-bold">{l2Count}</p>
+            <p className="ag-num text-2xl font-bold">{unknown ? '–' : l2Count}</p>
             <p className="ag-dna-vault__label">{t('L2 downlines', 'Downline L2')}</p>
           </div>
           <div className="text-center">
-            <p className="ag-num text-lg font-bold">{formatIDR(totalOverride)}</p>
+            <p className="ag-num text-lg font-bold">{unknown ? '–' : formatIDR(totalOverride)}</p>
             <p className="ag-dna-vault__label">{t('Total override', 'Total override')}</p>
           </div>
         </div>
       </div>
 
+      {loadError && (
+        <AgLoadError
+          title={t('Your network could not be loaded', 'Jaringan Anda belum bisa dimuat')}
+          body={t('Your code above still works. Check your connection, then try again.', 'Kode di atas tetap bisa dibagikan. Periksa koneksi, lalu coba lagi.')}
+          retryLabel={t('Try again', 'Coba lagi')}
+          onRetry={() => setReloadTick(n => n + 1)}
+        />
+      )}
+
       {/* ── Downline Tree (2 levels) ────────────────────────────────────── */}
-      <div>
+      {!unknown && <div>
         <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
           {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('agents', 'agen')})
         </h3>
 
         {downlines.length === 0 ? (
-          <AgGlass strong>
+          <AgGlass strong className="overflow-hidden">
             <AgEmpty
               icon="network"
-              title={t('No downlines yet', 'Belum ada downline')}
+              title={t('No partners in your network yet', 'Belum ada mitra di jaringan Anda')}
               body={t(
-                'Partners who register with your link appear here.',
-                'Mitra yang mendaftar lewat tautan Anda akan tampil di sini.',
+                'Partners who register with your link appear here, and you earn an override when their policies are issued.',
+                'Mitra yang mendaftar lewat tautan Anda tampil di sini. Anda mendapat override saat polis mereka terbit.',
               )}
+              action={referralCode ? { label: t('Share link', 'Bagikan tautan'), onClick: shareWhatsApp } : undefined}
             />
           </AgGlass>
         ) : (
@@ -454,10 +469,10 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             })}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* ── Override Commission History ─────────────────────────────────── */}
-      <div>
+      {(downlines.length > 0 || overrideTxns.length > 0) && <div>
         <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
           {t('Override commission history', 'Riwayat komisi override')}
         </h3>
@@ -485,7 +500,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             ))}
           </AgGlass>
         )}
-      </div>
+      </div>}
 
       {/* ── How It Works ────────────────────────────────────────────────── */}
       <AgGlass strong className="overflow-hidden">

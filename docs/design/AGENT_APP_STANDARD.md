@@ -42,6 +42,17 @@ Tahap 2 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya d
 - **Pilih asuransi**: harga yang sama ditulis sekali di atas; baris hanya memuat yang membedakan; rincian hanya di baris terpilih. Angka di baris wajib sama dengan total di bilah bawah.
 - **Order terkirim** adalah layar sendiri dengan satu tombol utama: kirim tautan pembayaran ke nasabah. Bila gagal terkirim, data tetap ada dan bisa diperiksa lalu dikirim lagi.
 
+### 0.0.3 "Uang dan klaim yang jelas" (v2.77.0)
+
+Tahap 3 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya di `agent-bukit.css` §10.
+
+- **Dompet satu layar** (`AgentWallet.tsx`, rute `commission`). Di langit hanya yang siap ditarik dan satu tombol. Yang menunggu, yang sedang dicairkan, dan total ada di lapisan bukit; lapisan yang punya daftar bisa diketuk. Riwayat, Komisi, dan Penarikan tiga tab di bawahnya. Rekening, Koin, dan Simulator di lembar kecil. Jangan membuat layar saldo kedua.
+- **Tarik dana** (rute `wallet`) hanya formulir. Formulir dibuka oleh saldo yang baru dibaca dari server, tidak pernah oleh angka simpanan. Isi, biaya, dan syarat `WithdrawForm` tidak berubah.
+- **Angka lama harus mengaku lama.** Saat sinyal putus, saldo terakhir tetap tampil dengan jamnya dan Tarik dana dikunci. Simpanannya hanya di memori (`useDompet`), per akun, dan hilang saat keluar. Jangan menyimpan saldo ke penyimpanan HP.
+- **Klaim menjawab "giliran siapa"** (`claimTurn` di `lib/agentClaimFlow.ts`): mitra, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra selalu paling atas. Catatan pemeriksa (`adjuster_notes`) wajib tampil; catatan mesin tidak.
+- **Kosong bukan gagal.** Pembaca data untuk layar mitra dipanggil dengan `strict = true`. Gagal muat memakai `AgLoadError` dengan tombol coba lagi; daftar yang pernah terbaca tetap di layar.
+- **Kosong memakai `AgEmpty`**: satu kalimat apa yang akan muncul di sini, lalu paling banyak satu tombol. Layar yang seluruhnya kosong memakai adegan kertas (`scene`), daftar kecil dan hasil pencarian memakai ikon. Alat cari, saring, dan kepala bergambar baru tampil setelah ada isinya, jadi hanya ada satu gambar per layar.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

@@ -203,20 +203,24 @@ export async function triggerDisbursement(withdrawal_id: string): Promise<{ succ
 
 // ─── Downline / Referral Network ──────────────────────────────────────────────
 
-export async function getAgentDownlines(agentId: string): Promise<SpUser[]> {
+export async function getAgentDownlines(agentId: string, strict = false): Promise<SpUser[]> {
   const { data, error } = await supabase
     .from('sp_users')
     .select('*')
     .eq('upline_id', agentId)
     .order('created_at', { ascending: false });
-  if (error) { console.error('getAgentDownlines:', error); return []; }
+  if (error) {
+    console.error('getAgentDownlines:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpUser[];
 }
 
-export async function getAgentDownlineTree(agentId: string): Promise<DownlineNode[]> {
-  const l1 = await getAgentDownlines(agentId);
+export async function getAgentDownlineTree(agentId: string, strict = false): Promise<DownlineNode[]> {
+  const l1 = await getAgentDownlines(agentId, strict);
   if (l1.length === 0) return [];
-  const l2Results = await Promise.all(l1.map(a => getAgentDownlines(a.id)));
+  const l2Results = await Promise.all(l1.map(a => getAgentDownlines(a.id, strict)));
   return l1.map((agent, i) => ({ ...agent, l2: l2Results[i] }));
 }
 
@@ -248,14 +252,18 @@ export async function applyReferralCode(_newAgentId: string, referralCode: strin
   return true;
 }
 
-export async function getOverrideTransactions(agentId: string): Promise<WalletTransaction[]> {
+export async function getOverrideTransactions(agentId: string, strict = false): Promise<WalletTransaction[]> {
   const { data, error } = await supabase
     .from('sp_wallet_transactions')
     .select('*')
     .eq('agent_id', agentId)
     .eq('reference_type', 'OVERRIDE')
     .order('created_at', { ascending: false });
-  if (error) { console.error('getOverrideTransactions:', error); return []; }
+  if (error) {
+    console.error('getOverrideTransactions:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as WalletTransaction[];
 }
 

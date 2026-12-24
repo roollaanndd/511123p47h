@@ -43,13 +43,17 @@ export async function analyzeClaimPhotos(photoUrls: string[]): Promise<ClaimPhot
   }
 }
 
-export async function getAgentClaims(agentId: string): Promise<SpClaim[]> {
+export async function getAgentClaims(agentId: string, strict = false): Promise<SpClaim[]> {
   const { data, error } = await supabase
     .from('sp_claims')
     .select('*')
     .eq('agent_id', agentId)
     .order('created_at', { ascending: false });
-  if (error) { console.error('getAgentClaims:', error); return []; }
+  if (error) {
+    console.error('getAgentClaims:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpClaim[];
 }
 

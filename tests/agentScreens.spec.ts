@@ -128,7 +128,6 @@ const SEGMENT_SCREENS: Array<[string, string, string, string]> = [
   ['claims', 'Polis', 'Bagian Polis', 'Klaim'],
   ['renewals', 'Polis', 'Bagian Polis', 'Perpanjangan'],
   ['endorsements', 'Polis', 'Bagian Polis', 'Endorsemen'],
-  ['wallet', 'Dompet', 'Bagian Dompet', 'Tarik dana'],
   ['leaderboard', 'Dompet', 'Bagian Dompet', 'Peringkat'],
 ];
 const HASH_SCREENS: Array<[string, string]> = [['clients', 'klien'], ['network', 'jaringan']];
@@ -184,6 +183,16 @@ for (const vp of [
         await page.locator('.ag-topbar [data-leading="back"]').click();
         await expect(page.locator(`[data-screen="${id}"]`)).toHaveCount(0);
       }
+      // Tarik dana: formulir penuh dari Dompet, kembali lewat tombol kembali.
+      screen = 'wallet';
+      await page.evaluate(() => { window.location.hash = 'tarik-dana'; });
+      await expect(page.locator('[data-screen="wallet"]').first()).toBeVisible();
+      await expect(dock).toHaveCount(0);
+      await expect(page.getByText('Saldo belum cukup untuk ditarik')).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-wallet.png`, fullPage: true });
+      await page.getByRole('button', { name: 'Buka Dompet' }).click();
+      await expect(page.locator('[data-screen="commission"]').first()).toBeVisible();
+      await expect(dock).toBeVisible();
       // Alur buat penawaran: tanpa dock, keluar lewat tombol tutup.
       screen = 'quotes';
       await dock.getByText('Buat', { exact: true }).click();

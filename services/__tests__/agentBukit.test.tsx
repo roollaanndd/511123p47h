@@ -69,7 +69,7 @@ describe('Warna di atas langit dan lapisan bukit', () => {
       expect(fills.length).toBe(3); // siang, malam, mode gelap
       for (const fill of fills) {
         expect(contrast(over(WHITE, 0.95, rgb(fill)), rgb(fill)), fill).toBeGreaterThanOrEqual(4.5);
-        if (n === 1) expect(contrast(GOLD, rgb(fill)), `${fill} emas`).toBeGreaterThanOrEqual(4.5);
+        if (n <= 2) expect(contrast(GOLD, rgb(fill)), `${fill} emas`).toBeGreaterThanOrEqual(4.5);
       }
     }
     for (const fill of layer(3)) expect(contrast(over(rgb('#0B3A20'), 0.95, rgb(fill)), rgb(fill)), fill).toBeGreaterThanOrEqual(4.5);
@@ -207,7 +207,7 @@ describe('Satu rasa sentuh', () => {
 describe('Kerangka muat', () => {
   it.each([
     ['Beranda', <AgHomeSkeleton key="h" label="Memuat" />],
-    ['Dompet', <AgWalletSkeleton key="w" label="Memuat" layers={['Menunggu dicairkan', 'Total komisi masuk', 'Total sudah ditarik']} />],
+    ['Dompet', <AgWalletSkeleton key="w" label="Memuat" layers={['Menunggu klien membayar', 'Sedang dicairkan', 'Total komisi masuk']} />],
     ['Profil', <AgProfileSkeleton key="p" label="Memuat" />],
   ])('%s shows its real header at once, so nothing jumps when data arrives', (_name, el) => {
     const { container } = render(el);

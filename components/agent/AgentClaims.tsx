@@ -10,26 +10,24 @@
 // Aturan dan teks ada di lib/agentClaimFlow.ts (diuji di services/__tests__).
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CLAIM_STATUS_META } from '../../lib/statusMeta';
-import { Language } from '../../types';
+import type { Language } from '../../types';
 import { supabase } from '../../services/db';
 import { getAgentClaims, submitClaim, analyzeClaimPhotos, type ClaimPhotoAnalysisResult } from '../../services/claims';
 import { getAgentOrders } from '../../services/orders';
+import { fetchMyHandler, type AgentHandler } from '../../services/marketing';
 import { uploadClaimPhoto } from '../../services/storage';
 import type { SpClaim, SpPolicyOrder } from '../../services/dbTypes';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
-import { AgArt } from './ui/art';
 import AgIcon, { type AgIconName } from './ui/AgIcon';
-import { AgBottomSheet, AgButton, AgChip, AgListSkeleton, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
-import ClaimTimeline from '../shared/ClaimTimeline';
+import { AgBottomSheet, AgButton, AgChip, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
 import { SecureDocImage } from '../shared/SecureDoc';
 import {
-  AI_DISCLAIMER, CLAIM_TYPES, MAX_CHRONOLOGY, MAX_CLAIM_PHOTOS, MAX_CLAIM_PHOTO_BYTES, MIN_CHRONOLOGY,
-  VEHICLE_CLAIM_PHOTO_GUIDE, VERDICT_COPY, authenticityScore, claimableOrders, composeChronology,
-  formatDateId, formatRupiahInput, matchesOrderQuery, needsPhotos, nextStepCopy, parseRupiah, plateOf,
+  AI_DISCLAIMER, CLAIM_DOCUMENTS, CLAIM_TYPES, MAX_CHRONOLOGY, MAX_CLAIM_PHOTOS, MAX_CLAIM_PHOTO_BYTES, MIN_CHRONOLOGY,
+  VEHICLE_CLAIM_PHOTO_GUIDE, VERDICT_COPY, authenticityScore, claimClientMessage, claimGroupOf, claimJourney, claimNote, claimTurn,
+  claimableOrders, composeChronology,
+  formatDateId, formatRupiahInput, isClaimOpen, matchesOrderQuery, needsPhotos, parseRupiah, plateOf,
   productGroupOf, timeAgoId, todayLocalIso, validateIncident,
-  type ClaimProductGroup, type IncidentErrors, type IncidentInput,
+  type ClaimProductGroup, type ClaimTurn, type ClaimTurnWho, type IncidentErrors, type IncidentInput,
 } from '../../lib/agentClaimFlow';
 
 interface Props {
@@ -37,20 +35,7 @@ interface Props {
   lang: Language;
 }
 
-type StatusFilter = SpClaim['status'] | 'ALL';
-
-// Nada chip per status. Peta warna bersama (lib/statusMeta) memakai biru untuk
-// "Ditinjau", yang tidak dipakai di Apps Mitra (AGENT_APP_STANDARD).
-const STATUS_TONE: Record<SpClaim['status'], 'green' | 'spark' | 'mute' | 'danger'> = {
-  SUBMITTED: 'spark',
-  UNDER_REVIEW: 'mute',
-  APPROVED: 'green',
-  PAID: 'green',
-  REJECTED: 'danger',
-  CLOSED: 'mute',
-};
-
-const statusLabel = (s: SpClaim['status']) => CLAIM_STATUS_META[s]?.label ?? s;
+type ClaimGroup = 'open' | 'done';
 
 const GROUP_ICON: Record<ClaimProductGroup, AgIconName> = {
   VEHICLE: 'car', TRAVEL: 'travel', PA: 'health', MPAR: 'gadget', LIFE: 'health', OTHER: 'policy',
@@ -223,7 +208,7 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, onClose, 
     setOrders(null);
     setOrdersError(false);
     try {
-      setOrders(claimableOrders(await getAgentOrders(agentId)));
+      setOrders(claimableOrders(await getAgentOrders(agentId, true)));
     } catch {
       setOrdersError(true);
       setOrders([]);
@@ -349,19 +334,13 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, onClose, 
               {[0, 1, 2].map(i => <AgSkeleton key={i} className="h-[76px] w-full rounded-[16px]" />)}
             </div>
           ) : ordersError ? (
-            <div className={`${CARD} p-4`} style={cardStyle}>
-              <p className="text-[14px] font-bold" style={{ color: 'var(--spc-text)' }}>Daftar polis belum bisa dimuat</p>
-              <p className="ag-caption mt-1">Periksa koneksi internet, lalu coba lagi.</p>
-              <AgButton variant="quiet" size="sm" className="mt-3" onClick={() => void loadOrders()}>Coba lagi</AgButton>
-            </div>
+            <AgLoadError title="Daftar polis belum bisa dimuat" onRetry={() => void loadOrders()} />
           ) : visibleOrders.length === 0 ? (
-            <AgentEmpty
-              art={<AgArt name="hero-claims" width={120} className="ag-empty-art" />}
-              title={policyQuery ? 'Polis tidak ditemukan' : 'Belum ada polis yang terbit'}
-              desc={policyQuery
-                ? 'Coba kata kunci lain, misalnya nomor polis atau pelat kendaraan.'
-                : 'Klaim bisa dilaporkan setelah polis nasabah terbit. Pesanan yang masih diproses belum bisa diklaim.'}
-            />
+            <div className="ag-glass overflow-hidden">
+              {policyQuery
+                ? <AgEmpty icon="search" title="Polis tidak ditemukan" body="Coba nama nasabah, nomor polis, atau pelat kendaraan lain." action={{ label: 'Kosongkan pencarian', onClick: () => setPolicyQuery('') }} />
+                : <AgEmpty icon="policy" title="Belum ada polis yang terbit" body="Klaim bisa dilaporkan setelah polis nasabah terbit. Pesanan yang masih diproses belum bisa diklaim." action={{ label: 'Tutup', onClick: onClose }} />}
+            </div>
           ) : (
             <ul className="space-y-2.5">
               {visibleOrders.map(o => (
@@ -607,32 +586,108 @@ const SubmitClaimSheet: React.FC<SubmitSheetProps> = ({ open, agentId, onClose, 
   );
 };
 
+// ── Giliran siapa ──────────────────────────────────────────────────────────
+
+const TURN_ICON: Record<ClaimTurnWho, AgIconName> = { agent: 'profile', team: 'search', insurer: 'bank', done: 'check' };
+const waLink = (text: string, phone?: string | null) => {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+};
+
+const TurnChip: React.FC<{ turn: ClaimTurn }> = ({ turn }) => (
+  <span className="agb-turn__who" data-who={turn.who}>
+    <AgIcon name={TURN_ICON[turn.who]} size={15} strokeWidth={2} managedId={false} /> {turn.label}
+  </span>
+);
+
+/** Empat ruas kecil di daftar: sampai mana klaimnya. */
+const JourneyDots: React.FC<{ claim: SpClaim }> = ({ claim }) => {
+  const stops = claimJourney(claim);
+  const off = claim.status === 'REJECTED';
+  return (
+    <span className="agb-dots" data-off={off || undefined} role="img" aria-label={`Tahap: ${(stops.find(s => s.state === 'now' || s.state === 'off') ?? stops[stops.length - 1]).title}`}>
+      {stops.map(s => <i key={s.id} data-on={s.state === 'todo' ? undefined : s.state === 'now' ? 'now' : 'true'} />)}
+    </span>
+  );
+};
+
 // ── Detail klaim ───────────────────────────────────────────────────────────
 
-const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: () => void }> = ({ claim, lang, onClose }) => {
+const ClaimDetail: React.FC<{ claim: SpClaim | null; onClose: () => void }> = ({ claim, onClose }) => {
   const photos = (claim?.photo_urls?.length ? claim.photo_urls : (claim?.photos ?? [])) as string[];
   const auth = authenticityScore(claim?.ai_fraud_score);
   const verdict = claim?.ai_fraud_verdict ? VERDICT_COPY[claim.ai_fraud_verdict] : null;
+  const turn = claim ? claimTurn(claim) : null;
+  const note = claim ? claimNote(claim) : null;
+  const running = !!claim && isClaimOpen(claim) && claim.status !== 'APPROVED';
+  // Pendamping hanya dicari saat memang ada yang perlu ditanyakan.
+  const [handler, setHandler] = useState<AgentHandler | null>(null);
+  const askTeam = turn?.who === 'agent';
+  useEffect(() => {
+    if (!askTeam) return;
+    let alive = true;
+    fetchMyHandler().then(h => { if (alive) setHandler(h); }).catch(() => {});
+    return () => { alive = false; };
+  }, [askTeam, claim?.id]);
   return (
     <AgBottomSheet
       open={!!claim}
       onClose={onClose}
-      title={claim?.claim_number ?? 'Detail klaim'}
-      subtitle={claim?.client_name ?? undefined}
-      maxHeightClass="max-h-[88dvh]"
+      title={claim?.client_name ?? 'Detail klaim'}
+      subtitle={claim?.claim_number ?? undefined}
+      maxHeightClass="max-h-[92dvh]"
     >
-      {claim && (
-        <div className="space-y-5">
-          <div className="flex items-center gap-2">
-            <AgChip tone={STATUS_TONE[claim.status]}>{statusLabel(claim.status)}</AgChip>
-            <span className="ag-caption">Diajukan {timeAgoId(claim.created_at).toLowerCase()}</span>
-          </div>
+      {claim && turn && (
+        <div className="space-y-4">
+          <section className="agb-turn" aria-label="Langkah sekarang">
+            <TurnChip turn={turn} />
+            <h4 className="agb-turn__title">{turn.title}</h4>
+            <p className="agb-turn__body">
+              {claim.status === 'APPROVED' && claim.amount_approved ? `Disetujui ${formatIDR(claim.amount_approved)}. ` : ''}{turn.body}
+            </p>
+            {note && <p className="agb-turn__note"><b>Catatan pemeriksa</b>{note}</p>}
+            <div className="mt-4 grid gap-2">
+              {askTeam && handler?.phone && (
+                <a className="ag-btn ag-btn--primary ag-press" target="_blank" rel="noopener noreferrer"
+                  href={waLink(`Halo ${handler.name ?? ''}, saya mau menindaklanjuti klaim ${claim.claim_number ?? ''} atas nama ${claim.client_name ?? 'nasabah'}.`, handler.phone)}>
+                  <AgIcon name="chat" size={18} strokeWidth={2} managedId={false} /> Hubungi {handler.name?.split(' ')[0] ?? 'pendamping'}
+                </a>
+              )}
+              <a className={`ag-btn ag-press ${askTeam && handler?.phone ? 'ag-btn--glass' : 'ag-btn--primary'}`} target="_blank" rel="noopener noreferrer" href={waLink(claimClientMessage(claim))}>
+                <AgIcon name="share" size={18} strokeWidth={2} managedId={false} /> Kabari nasabah via WA
+              </a>
+            </div>
+          </section>
 
-          <ClaimTimeline status={claim.status} createdAt={claim.created_at} updatedAt={claim.updated_at} lang={lang} variant="full" />
+          <section className="agb-turn" aria-label="Perjalanan klaim">
+            <h4 className="agb-turn__title !mt-0">Perjalanan klaim</h4>
+            <ol className="agb-next">
+              {claimJourney(claim).map((stop, i) => (
+                <li key={stop.id} data-now={stop.state === 'now' || undefined} data-state={stop.state} aria-current={stop.state === 'now' ? 'step' : undefined}>
+                  <span className="agb-next__no" aria-hidden="true">
+                    {stop.state === 'done' ? <AgIcon name="check" size={14} strokeWidth={3} managedId={false} /> : stop.state === 'off' ? <AgIcon name="close" size={14} strokeWidth={3} managedId={false} /> : i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="agb-next__title">{stop.title}</span>
+                    {stop.hint && <span className="agb-next__hint">{stop.hint}</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-          <p className="ag-body rounded-[12px] p-3" style={{ background: 'var(--ag-brand-100)', color: 'var(--ag-brand-900)' }}>
-            {nextStepCopy(claim.status)}
-          </p>
+          {running && (
+            <section className="agb-turn" aria-label="Dokumen yang biasanya diminta">
+              <h4 className="agb-turn__title !mt-0">Siapkan dari sekarang</h4>
+              <p className="agb-turn__body">Yang biasanya diminta. Daftarnya bisa berbeda di tiap asuransi.</p>
+              <ul className="agb-docs">
+                {CLAIM_DOCUMENTS[claimGroupOf(claim)].map(d => (
+                  <li key={d}><AgIcon name="document" size={17} managedId={false} /> <span>{d}</span></li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <dl className={`${CARD} divide-y`} style={cardStyle}>
             {[
@@ -674,14 +729,7 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
                 <AgChip tone={verdict.tone} icon={verdict.tone === 'green' ? 'check' : 'warning'}>{verdict.label}</AgChip>
                 {auth !== null && <span className="ag-num text-[14px] font-bold" style={{ color: 'var(--spc-text)' }}>Keaslian {auth}/100</span>}
               </div>
-              <p className="mt-2 text-[11px] font-medium leading-snug" style={{ color: 'var(--spc-text-3)' }}>{AI_DISCLAIMER}</p>
-            </div>
-          )}
-
-          {claim.admin_notes && (
-            <div className="rounded-[12px] p-4" style={{ background: 'var(--spc-surface-2)' }}>
-              <p className="mb-1 text-[13px] font-bold" style={{ color: 'var(--spc-text)' }}>Catatan tim klaim</p>
-              <p className="ag-body">{claim.admin_notes}</p>
+              <p className="mt-2 text-[12px] font-medium leading-snug" style={{ color: 'var(--spc-text-3)' }}>{AI_DISCLAIMER}</p>
             </div>
           )}
         </div>
@@ -692,11 +740,17 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
 
 // ── Layar utama ────────────────────────────────────────────────────────────
 
-const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
+const HOW_IT_WORKS = [
+  { title: 'Pilih polis nasabah', hint: 'Hanya polis yang sudah terbit.' },
+  { title: 'Ceritakan kejadian dan foto kerusakannya', hint: 'Foto diperiksa Pathy sebelum dikirim.' },
+  { title: 'Pantau sampai dibayar', hint: 'Selalu terlihat giliran siapa yang bergerak.' },
+];
+
+const AgentClaims: React.FC<Props> = ({ agentId }) => {
   const [claims, setClaims] = useState<SpClaim[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [group, setGroup] = useState<ClaimGroup>('open');
   const [search, setSearch] = useState('');
   const [showSubmit, setShowSubmit] = useState(false);
   const [selected, setSelected] = useState<SpClaim | null>(null);
@@ -706,7 +760,10 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
     setLoading(true);
     setLoadError(false);
     try {
-      setClaims(await getAgentClaims(agentId));
+      const rows = await getAgentClaims(agentId, true);
+      setClaims(rows);
+      // Tidak ada yang berjalan: langsung tampilkan yang sudah selesai.
+      if (rows.length > 0 && !rows.some(isClaimOpen)) setGroup('done');
     } catch {
       setLoadError(true);
     } finally {
@@ -716,116 +773,120 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
 
   useEffect(() => { void load(); }, [load]);
 
-  const countOf = useCallback((s: SpClaim['status'][]) => claims.filter(c => s.includes(c.status)).length, [claims]);
-
-  const filterOptions: Array<AgTabOption<StatusFilter>> = useMemo(() => [
-    { id: 'ALL', label: 'Semua', count: claims.length },
-    { id: 'SUBMITTED', label: 'Diajukan', count: countOf(['SUBMITTED']) },
-    { id: 'UNDER_REVIEW', label: 'Ditinjau', count: countOf(['UNDER_REVIEW']) },
-    { id: 'APPROVED', label: 'Disetujui', count: countOf(['APPROVED']) },
-    { id: 'PAID', label: 'Dibayar', count: countOf(['PAID']) },
-    { id: 'REJECTED', label: 'Ditolak', count: countOf(['REJECTED']) },
-  ], [claims.length, countOf]);
-
-  const filtered = useMemo(() => {
+  const start = () => { setJustSent(null); setShowSubmit(true); };
+  const running = useMemo(() => claims.filter(isClaimOpen), [claims]);
+  const mine = useMemo(() => claims.filter(c => claimTurn(c).who === 'agent'), [claims]);
+  const options: Array<AgTabOption<ClaimGroup>> = [
+    { id: 'open', label: 'Berjalan', count: running.length },
+    { id: 'done', label: 'Selesai', count: claims.length - running.length },
+  ];
+  const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return claims.filter(c => {
-      if (filter !== 'ALL' && c.status !== filter) return false;
-      if (!q) return true;
-      return [c.client_name, c.claim_number, c.policy_number].some(v => String(v ?? '').toLowerCase().includes(q));
+      if (q) return [c.client_name, c.claim_number, c.policy_number].some(v => String(v ?? '').toLowerCase().includes(q));
+      return isClaimOpen(c) === (group === 'open');
     });
-  }, [claims, filter, search]);
+  }, [claims, group, search]);
+  const first = mine[0];
 
   return (
-    <div className="px-4 pb-6 pt-4">
-      <AgentArtKeyframes />
-      <AgentHero
-        title="Lapor Klaim"
-        subtitle="Laporkan kejadian nasabah dan pantau sampai dibayar."
-        art={<AgArt name="hero-claims" width={148} className="ag-herocard__art" />}
-        tone="clay"
-        className="mb-4"
-      >
-        <AgButton variant="primary" size="sm" icon="plus" className="mt-3" onClick={() => { setJustSent(null); setShowSubmit(true); }}>
-          Lapor klaim baru
-        </AgButton>
-      </AgentHero>
-
-      <div className="mb-4 grid grid-cols-3 gap-2.5" role="group" aria-label="Ringkasan klaim">
-        {[
-          { label: 'Diproses', value: countOf(['SUBMITTED', 'UNDER_REVIEW']) },
-          { label: 'Disetujui', value: countOf(['APPROVED']) },
-          { label: 'Dibayar', value: countOf(['PAID']) },
-        ].map(s => (
-          <div key={s.label} className={`${CARD} px-3 py-3`} style={cardStyle}>
-            <p className="ag-num text-[22px] font-bold leading-none" style={{ color: 'var(--spc-text)' }}>{loading ? '-' : s.value}</p>
-            <p className="mt-1 text-[12px] font-semibold" style={{ color: 'var(--spc-text-3)' }}>{s.label}</p>
-          </div>
-        ))}
-      </div>
-
+    <div className="mx-auto max-w-[560px] space-y-4 px-4 pb-6 pt-4">
       {justSent && (
-        <div role="status" className="mb-4 flex items-start gap-2.5 rounded-[16px] p-3.5" style={{ background: 'var(--ag-brand-100)', color: 'var(--ag-brand-900)' }}>
-          <AgIcon name="check" size={18} />
-          <p className="text-[13px] font-semibold">Klaim {justSent} terkirim. Tim klaim akan memeriksanya dan kabarnya muncul di sini.</p>
+        <div role="status" className="agb-source" data-done="true">
+          <span className="agb-source__icon" aria-hidden="true"><AgIcon name="check" size={18} strokeWidth={2.4} managedId={false} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="agb-source__title">Klaim {justSent} terkirim</span>
+            <span className="agb-source__hint">Tim klaim memeriksanya dulu. Kabarnya muncul di sini.</span>
+          </span>
         </div>
       )}
 
-      <AgSearchInput value={search} onChange={setSearch} placeholder="Cari nasabah, nomor klaim, atau polis" className="mb-3" />
-      <AgSegmentedTabs options={filterOptions} value={filter} onChange={setFilter} layoutId="ag-claims-filter" className="mb-4" />
-
-      {loading ? (
-        <AgListSkeleton rows={3} label="Memuat klaim…" />
-      ) : loadError ? (
-        <div className={`${CARD} p-5`} style={cardStyle}>
-          <p className="text-[15px] font-bold" style={{ color: 'var(--spc-text)' }}>Daftar klaim belum bisa dimuat</p>
-          <p className="ag-caption mt-1">Periksa koneksi internet, lalu coba lagi.</p>
-          <AgButton variant="quiet" size="sm" className="mt-3" onClick={() => void load()}>Coba lagi</AgButton>
-        </div>
-      ) : filtered.length === 0 ? (
-        <AgentEmpty
-          art={<AgArt name="hero-claims" width={136} className="ag-empty-art" />}
-          title={claims.length === 0 ? 'Belum ada klaim' : 'Tidak ada klaim di sini'}
-          desc={claims.length === 0
-            ? 'Saat nasabah mengalami kejadian, laporkan klaimnya lewat tombol Lapor klaim baru.'
-            : 'Coba filter lain atau kosongkan pencarian.'}
-        />
+      {loading && claims.length === 0 ? (
+        <AgListSkeleton rows={4} label="Memuat klaim…" />
+      ) : loadError && claims.length === 0 ? (
+        <AgLoadError title="Daftar klaim belum bisa dimuat" onRetry={() => void load()} />
+      ) : claims.length === 0 ? (
+        <>
+          <section className="ag-glass overflow-hidden">
+            <AgEmpty scene="klaim" title="Belum ada klaim" body="Saat nasabah mengalami kejadian, laporkan dari sini. Anda yang mengawalnya sampai dibayar."
+              action={{ label: 'Lapor klaim baru', icon: 'plus', onClick: start }} />
+          </section>
+          <section className="agb-turn" aria-label="Cara lapor klaim">
+            <h2 className="agb-turn__title !mt-0">Cara kerjanya</h2>
+            <ol className="agb-next">
+              {HOW_IT_WORKS.map((s, i) => (
+                <li key={s.title}>
+                  <span className="agb-next__no" aria-hidden="true">{i + 1}</span>
+                  <span className="min-w-0"><span className="agb-next__title">{s.title}</span><span className="agb-next__hint">{s.hint}</span></span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
       ) : (
-        <ul className="ag-stagger space-y-3">
-          {filtered.map(claim => {
-            const typeLabel = claimTypeLabel(claim.claim_type);
+        <>
+          {loadError && <AgLoadError title="Kabar terbaru belum bisa dimuat" body="Yang tampil adalah daftar terakhir." onRetry={() => void load()} />}
+
+          {first && (() => {
+            const turn = claimTurn(first);
+            const note = claimNote(first);
             return (
-              <li key={claim.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(claim)}
-                  className={`ag-press ${CARD} flex w-full items-start gap-3 p-4 text-left`}
-                  style={cardStyle}
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]" style={{ background: 'var(--ag-brand-100)', color: 'var(--ag-brand-700)' }}>
-                    <AgIcon name={iconForClaim(claim)} size={22} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[15px] font-bold" style={{ color: 'var(--spc-text)' }}>{claim.client_name ?? 'Nasabah'}</span>
-                      <AgIcon name="chevron" size={16} />
-                    </span>
-                    <span className="ag-caption block truncate">
-                      {claim.claim_number ?? claim.id.slice(0, 8)}{typeLabel ? ` · ${typeLabel}` : ''}
-                    </span>
-                    <span className="mt-2 flex flex-wrap items-center gap-2">
-                      <AgChip tone={STATUS_TONE[claim.status]}>{statusLabel(claim.status)}</AgChip>
-                      {claim.amount_estimated ? (
-                        <span className="ag-num text-[12px] font-bold" style={{ color: 'var(--spc-text-2)' }}>{formatIDR(claim.amount_estimated)}</span>
-                      ) : null}
-                      <span className="ml-auto text-[12px] font-semibold" style={{ color: 'var(--spc-text-3)' }}>{timeAgoId(claim.created_at)}</span>
-                    </span>
-                  </span>
-                </button>
-              </li>
+              <section className="agb-turn ag-rise" aria-label="Perlu Anda tindak lanjuti">
+                <TurnChip turn={turn} />
+                <h2 className="agb-turn__title">{turn.title}</h2>
+                <p className="agb-turn__body">{first.client_name ?? 'Nasabah'}{first.claim_number ? `, ${first.claim_number}` : ''}{mine.length > 1 ? `. ${mine.length - 1} klaim lain juga menunggu Anda.` : ''}</p>
+                {note && <p className="agb-turn__note line-clamp-3">{note}</p>}
+                <AgButton className="mt-4 w-full" onClick={() => setSelected(first)}>Buka klaim ini</AgButton>
+              </section>
             );
-          })}
-        </ul>
+          })()}
+
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="ag-title">{running.length > 0 ? `${running.length} klaim berjalan` : 'Semua klaim selesai'}</h2>
+            <AgButton variant="primary" size="sm" icon="plus" onClick={start}>Lapor klaim</AgButton>
+          </div>
+
+          {claims.length > 5 && <AgSearchInput value={search} onChange={setSearch} placeholder="Cari nasabah, nomor klaim, atau polis" />}
+          {!search.trim() && <AgSegmentedTabs options={options} value={group} onChange={setGroup} variant="bar" layoutId="ag-claims-filter" />}
+
+          {visible.length === 0 ? (
+            <section className="ag-glass overflow-hidden">
+              {search.trim()
+                ? <AgEmpty icon="search" title="Klaim tidak ditemukan" body="Coba nama nasabah, nomor klaim, atau nomor polis lain." action={{ label: 'Kosongkan pencarian', onClick: () => setSearch('') }} />
+                : group === 'open'
+                  ? <AgEmpty icon="claims" title="Tidak ada klaim yang berjalan" action={{ label: 'Lihat yang selesai', onClick: () => setGroup('done') }} />
+                  : <AgEmpty icon="claims" title="Belum ada klaim yang selesai" action={{ label: 'Lihat yang berjalan', onClick: () => setGroup('open') }} />}
+            </section>
+          ) : (
+            <ul className="ag-stagger space-y-3">
+              {visible.map(claim => {
+                const typeLabel = claimTypeLabel(claim.claim_type);
+                const turn = claimTurn(claim);
+                const amount = claim.amount_approved || claim.amount_estimated;
+                return (
+                  <li key={claim.id}>
+                    <button type="button" onClick={() => setSelected(claim)} className="ag-press ag-glass agb-claim">
+                      <span className="agb-claim__head">
+                        <span className="agb-today__icon" data-tone={claim.status === 'REJECTED' ? 'danger' : turn.who === 'agent' ? 'spark' : 'leaf'} aria-hidden="true">
+                          <AgIcon name={iconForClaim(claim)} size={20} managedId={false} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="agb-today__title">{claim.client_name ?? 'Nasabah'}</span>
+                          <span className="agb-today__hint">{[typeLabel, amount ? formatIDR(amount) : null].filter(Boolean).join(' · ') || (claim.claim_number ?? '')}</span>
+                        </span>
+                        <AgIcon name="chevron" size={16} className="shrink-0 opacity-50" />
+                      </span>
+                      <span className="agb-claim__turn" data-who={turn.who}>
+                        <span className="min-w-0"><b>{turn.who === 'done' ? turn.title : turn.label}</b>, {timeAgoId(claim.updated_at ?? claim.created_at).replace(/^[A-Z]/, c => c.toLowerCase())}</span>
+                        <JourneyDots claim={claim} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
 
       <SubmitClaimSheet
@@ -835,11 +896,12 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
         onSubmitted={(c) => {
           setShowSubmit(false);
           setJustSent(c.claim_number ?? 'baru');
+          setGroup('open');
           void load();
         }}
       />
 
-      <ClaimDetail claim={selected} lang={lang} onClose={() => setSelected(null)} />
+      <ClaimDetail claim={selected} onClose={() => setSelected(null)} />
     </div>
   );
 };
