@@ -66,20 +66,35 @@ export const AgPaperEdge: React.FC<{ shape?: 0 | 1 | 2 | 3 }> = ({ shape = 0 }) 
   </svg>
 );
 
+/* Matahari terbit sekali. Saat kerangka muat diganti isinya, kepala layar yang
+ * baru dipasang selagi yang lama masih ada; di situ tidak perlu terbit lagi. */
+let orbsOnScreen = 0;
+function useOrbStill(): true | undefined {
+  const [still] = useState(() => orbsOnScreen > 0);
+  useLayoutEffect(() => {
+    orbsOnScreen += 1;
+    return () => { orbsOnScreen -= 1; };
+  }, []);
+  return still || undefined;
+}
+
 /** Adegan bukit penuh di Beranda, dengan matahari atau bulan di belakangnya. */
-export const AgHeroScene: React.FC<{ part: DayPart }> = ({ part }) => (
-  <div className="agb-scene" aria-hidden="true">
-    <img
-      className="agb-scene__orb" src={`/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`} alt=""
-      width={320} height={320} decoding="async" draggable={false}
-    />
-    <img
-      className="agb-scene__hills" src="/art/bukit/bukit-780.webp"
-      srcSet="/art/bukit/bukit-780.webp 780w, /art/bukit/bukit-1170.webp 1170w" sizes="100vw" alt=""
-      width={1170} height={504} decoding="async" draggable={false}
-    />
-  </div>
-);
+export const AgHeroScene: React.FC<{ part: DayPart }> = ({ part }) => {
+  const still = useOrbStill();
+  return (
+    <div className="agb-scene" data-still={still} aria-hidden="true">
+      <img
+        className="agb-scene__orb" src={`/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`} alt=""
+        width={320} height={320} decoding="async" draggable={false}
+      />
+      <img
+        className="agb-scene__hills" src="/art/bukit/bukit-780.webp"
+        srcSet="/art/bukit/bukit-780.webp 780w, /art/bukit/bukit-1170.webp 1170w" sizes="100vw" alt=""
+        width={1170} height={504} decoding="async" draggable={false}
+      />
+    </div>
+  );
+};
 
 export interface AgStratum {
   id: string;
@@ -91,20 +106,23 @@ export interface AgStratum {
 }
 
 /** Lapisan bukit yang masing-masing memuat satu angka (Dompet). */
-export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string }> = ({ items, label }) => (
-  <div className="agb-strata">
-    <img className="agb-strata__coin" src="/art/bukit/koin.webp" alt="" aria-hidden="true" width={320} height={320} decoding="async" draggable={false} />
-    <dl aria-label={label}>
-      {items.map((s, i) => (
-        <div key={s.id} className="agb-layer" data-layer={i + 1} style={{ ['--i' as string]: i }}>
-          <AgPaperEdge shape={(i % 4) as 0 | 1 | 2 | 3} />
-          <dt className="agb-layer__label">{s.label}{s.hint && <span className="agb-layer__hint">{s.hint}</span>}</dt>
-          <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>{s.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </div>
-);
+export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string }> = ({ items, label }) => {
+  const still = useOrbStill();
+  return (
+    <div className="agb-strata" data-still={still}>
+      <img className="agb-strata__coin" src="/art/bukit/koin.webp" alt="" aria-hidden="true" width={320} height={320} decoding="async" draggable={false} />
+      <dl aria-label={label}>
+        {items.map((s, i) => (
+          <div key={s.id} className="agb-layer" data-layer={i + 1} style={{ ['--i' as string]: i }}>
+            <AgPaperEdge shape={(i % 4) as 0 | 1 | 2 | 3} />
+            <dt className="agb-layer__label">{s.label}{s.hint && <span className="agb-layer__hint">{s.hint}</span>}</dt>
+            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+};
 
 /** Dua punggung bukit tanpa angka, untuk kepala layar yang isinya di langit. */
 export const AgHeroRidge: React.FC = () => (

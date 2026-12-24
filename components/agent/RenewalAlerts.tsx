@@ -27,12 +27,15 @@ function daysTone(days: number): AgChipTone {
   return 'mute';
 }
 
+/** Kode produk tidak pernah ditampilkan mentah, apalagi di pesan ke klien. */
+const PRODUCT_NAME: Record<string, string> = { CAR: 'mobil', MOTORCYCLE: 'motor', TRAVEL: 'perjalanan', PA: 'kecelakaan diri', MPAR: 'gadget' };
+
 function buildWAMessage(policy: ExpiringPolicy, days: number): string {
   const clientName = policy.client_name_resolved || policy.policy_number;
   const text = [
     `Halo ${clientName},`,
     ``,
-    `Polis asuransi ${policy.type} Anda (No. ${policy.policy_number ?? '-'}) akan berakhir dalam ${days} hari (${policy.end_date}).`,
+    `Polis asuransi ${PRODUCT_NAME[policy.type] ? `${PRODUCT_NAME[policy.type]} ` : ''}Anda (No. ${policy.policy_number ?? '-'}) akan berakhir dalam ${days} hari (${policy.end_date}).`,
     ``,
     `Segera hubungi kami untuk proses renewal agar perlindungan Anda tetap aktif.`,
     ``,
@@ -97,7 +100,7 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm leading-tight truncate" style={{ color: 'var(--ag-ink)' }}>{clientLabel}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                  {policy.type && <AgChip tone="mute">{policy.type}</AgChip>}
+                  {PRODUCT_NAME[policy.type] && <AgChip tone="mute"><span className="first-letter:uppercase">{PRODUCT_NAME[policy.type]}</span></AgChip>}
                   <AgChip tone={daysTone(days)}>
                     {days <= 0
                       ? t('Ends today', 'Berakhir hari ini')

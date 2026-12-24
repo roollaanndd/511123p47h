@@ -12,7 +12,7 @@ vi.mock('../../components/agent/RenewalAlerts', () => ({ default: () => null }))
 vi.mock('../../components/agent/AgentInstallNudge', () => ({ AgentInstallCard: () => null }));
 
 import AgentHome from '../../components/agent/AgentHome';
-import BukitHero, { AgHeroStrata, dayPartOf, tierLayers } from '../../components/agent/ui/BukitHero';
+import BukitHero, { AgHeroScene, AgHeroStrata, dayPartOf, tierLayers } from '../../components/agent/ui/BukitHero';
 import { AgHomeSkeleton, AgProfileSkeleton, AgSegmentedTabs, AgWalletSkeleton, heroAmountSize } from '../../components/agent/ui/kit';
 
 const ROOT = join(__dirname, '..', '..');
@@ -104,6 +104,16 @@ describe('Kepala bukit', () => {
     expect(app.dataset.hero).toBeUndefined();
     expect(meta.content).toBe('#FFFFFF');
     app.remove();
+  });
+
+  it('lets the sun rise once: not again when the content replaces its skeleton', () => {
+    const { container, rerender } = render(<div key="a"><AgHeroScene part="siang" /></div>);
+    expect(container.querySelector('.agb-scene')?.hasAttribute('data-still')).toBe(false);
+    rerender(<div key="b"><AgHeroScene part="siang" /></div>);
+    expect(container.querySelector('.agb-scene')?.getAttribute('data-still')).toBe('true');
+    cleanup();
+    const later = render(<AgHeroScene part="siang" />);
+    expect(later.container.querySelector('.agb-scene')?.hasAttribute('data-still')).toBe(false);
   });
 
   it('adds one shield layer per tier, never more than three', () => {
