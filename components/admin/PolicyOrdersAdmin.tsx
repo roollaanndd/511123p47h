@@ -26,6 +26,7 @@ import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerif
 import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { photoApprovalGuard, overrideNote, paymentDifference } from '../../services/approvalGuards';
+import { queueAge, waitingSince, sortOldestWaitingFirst, summarizeQueue, QUEUE_SLA_HOURS, type AgeTone } from '../../services/queueAge';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import {
   listAdminOrderDocuments, orderDocumentUrl, orderDocumentLabel,
@@ -786,7 +787,12 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       plate.includes(q)
     );
   });
-  const renderedOrders = visible.slice(0, visibleLimit);
+  // v2.68.0 — filter antrean diurutkan dari yang paling lama menunggu.
+  const QUEUE_FILTERS = new Set(['PENDING', 'PHOTO_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED']);
+  const isQueueFilter = QUEUE_FILTERS.has(filter);
+  const ordered = isQueueFilter ? sortOldestWaitingFirst(visible) : visible;
+  const renderedOrders = ordered.slice(0, visibleLimit);
+  const queueSummary = isQueueFilter ? summarizeQueue(visible) : null;
 
   const counts: Record<string, number> = { ALL: orders.length };
   FILTERS.slice(1).forEach(f => {
@@ -917,6 +923,13 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
           />
         }
       />
+      {!loading && queueSummary && queueSummary.waiting > 0 && (
+        <p role="status" className={`text-xs font-semibold ${queueSummary.late > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-ds-ink2'}`}>
+          {queueSummary.waiting} menunggu tindakan
+          {queueSummary.late > 0 ? `, ${queueSummary.late} lewat ${QUEUE_SLA_HOURS} jam` : ''}
+          {queueSummary.oldest ? `. Paling lama ${queueSummary.oldest.label}.` : '.'} Diurutkan dari yang paling lama.
+        </p>
+      )}
       {!loading && (
         <p className="text-2xs text-ds-ink3">
           {orders.length} order dimuat bertahap{hasMoreOrders ? ' · masih ada data berikutnya' : ''}; filter, ringkasan, dan ekspor berlaku untuk order yang sudah dimuat.
@@ -982,9 +995,27 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                         if (b.isOverdue) return <span className="text-2xs font-bold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
                         return <span className="text-2xs font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
                       })()}
-                      <span className="text-2xs text-ds-ink3">
-                        {order.created_at ? new Date(order.created_at).toLocaleDateString('id-ID') : ''}
-                      </span>
+                      {(() => {
+                        const age = queueAge(waitingSince(order));
+                        if (!age) {
+                          return (
+                            <span className="text-2xs text-ds-ink3">
+                              {order.created_at ? new Date(order.created_at).toLocaleDateString('id-ID') : ''}
+                            </span>
+                          );
+                        }
+                        const tone: Record<AgeTone, string> = {
+                          fresh: 'text-ds-ink2 bg-ds-border/60',
+                          warn: 'text-amber-800 dark:text-amber-300 bg-amber-500/10',
+                          late: 'text-rose-700 dark:text-rose-300 bg-rose-500/10',
+                        };
+                        const what = order.status === 'APPROVED' ? 'Menunggu terbit' : 'Menunggu review';
+                        return (
+                          <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${tone[age.tone]}`} title={order.created_at ? `Masuk ${new Date(order.created_at).toLocaleString('id-ID')}` : undefined}>
+                            {what} {age.label}
+                          </span>
+                        );
+                      })()}
                       <span className="text-2xs font-bold text-ds-ink3">Zona {order.zone} · {order.coverage_type}</span>
                     </div>
                   </div>
