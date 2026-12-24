@@ -155,6 +155,9 @@ describe('satu tagihan, satu pelunasan', () => {
     expect(await applyVerifiedPayment(w.deps, { ...p, provider: 'fake', externalId: 'X' })).toEqual({ outcome: 'UNKNOWN_BILL' });
     expect(w.order.payment_status).toBe('UNPAID');
     expect(w.notices('PAYMENT_UNKNOWN_BILL')).toHaveLength(2);
+    // Gateway mengirim ulang: satu kabar per nomor tagihan.
+    await applyVerifiedPayment(w.deps, { ...p, provider: 'fake', externalId: 'X' });
+    expect(w.notices('PAYMENT_UNKNOWN_BILL')).toHaveLength(2);
   });
 
   it('order dibatalkan tepat di antara klaim dan pelunasan: refund, bukan lunas', async () => {

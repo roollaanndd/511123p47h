@@ -11,6 +11,8 @@ vi.stubGlobal('Deno', { env: { get: () => undefined } });
 // Lewat variabel supaya tsc web tidak memeriksa modul Deno.
 const GATEWAY = '../../../supabase/functions/data-gateway/actions/orders.ts';
 const { handleOrdersAction } = await import(GATEWAY);
+const { LIVE_PROVIDERS } = await import('../../../supabase/functions/_shared/payments/registry');
+const { fakeHarness } = await import('./fakeProvider');
 
 const ID = '11111111-1111-4111-8111-111111111111';
 beforeEach(() => { for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {}); });
@@ -91,6 +93,24 @@ describe('aksi pembayaran saat sakelar mati', () => {
     expect(await w.call('create_payment_bill', { order_id: ID })).toMatchObject({ status: 503, body: { code: 'PAYMENT_NOT_AVAILABLE' } });
     expect(await w.call('finance_record_manual_transfer', { order_id: ID }, 'finance')).toMatchObject({ status: 503, body: { code: 'MANUAL_TRANSFER_NOT_AVAILABLE' } });
     expect(w.db.rows('sp_payments')).toHaveLength(0);
+  });
+
+  it('tagihan yang terlanjur dibuka tetap bisa dicek setelah sakelar dimatikan', async () => {
+    const h = fakeHarness();
+    LIVE_PROVIDERS.fake = { code: 'fake', load: async () => h.provider } as never;
+    try {
+      const w = setup();
+      h.bills.set('B-1', { amount: 5_000_000, state: 'PAID' } as never);
+      w.db.seed('sp_payments', { order_id: ID, external_id: 'B-1', provider: 'fake', amount: 5_000_000, status: 'PENDING', applied_at: null });
+      w.db.seed('sp_payments', { order_id: ID, external_id: 'B-0', provider: 'dicabut', amount: 5_000_000, status: 'EXPIRED', applied_at: null });
+      const r = await w.call('finance_check_payment_status', { order_id: ID }, 'finance');
+      expect(r.status).toBe(200);
+      expect(r.body.data).toEqual(expect.arrayContaining([
+        { external_id: 'B-1', state: 'PAID' }, { external_id: 'B-0', state: 'PROVIDER_NOT_AVAILABLE' },
+      ]));
+      expect(w.row.payment_status).toBe('PAID');
+      expect((await w.call('finance_check_payment_status', { batch_id: 'x' }, 'finance')).status).toBe(400);
+    } finally { delete LIVE_PROVIDERS.fake; }
   });
 
   it('aksi Finance ditolak untuk operator dan agen', async () => {

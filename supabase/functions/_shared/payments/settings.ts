@@ -62,6 +62,19 @@ export async function checkSettlementReadiness(db: any): Promise<SettlementReadi
   return { ready: false, detail: 'trigger sp_orders_payment_lifecycle tidak aktif' };
 }
 
+/**
+ * Adapter untuk tagihan yang SUDAH terbit, menurut penyedia tagihan itu.
+ * Sakelar PAYMENT_PROVIDER sengaja tidak diperiksa: tagihan yang terlanjur
+ * dibuka tetap harus bisa dicatat setelah pembayaran online dimatikan.
+ */
+export async function loadBillProvider(
+  // deno-lint-ignore no-explicit-any
+  db: any, code: string, registry: ProviderRegistry = LIVE_PROVIDERS,
+): Promise<PaymentProvider | null> {
+  const factory = Object.hasOwn(registry, code) ? registry[code] : undefined;
+  return (await factory?.load(settingReader(db))) ?? null;
+}
+
 export type OnlinePayment =
   | { online: true; provider: PaymentProvider }
   | { online: false; reason: 'OFF' | 'NOT_REGISTERED' | 'NOT_CONFIGURED' | 'SETTLEMENT_NOT_READY' };

@@ -6,8 +6,7 @@
 // Sakelar PAYMENT_PROVIDER sengaja tidak diperiksa di sini: tagihan yang
 // terlanjur dibuka tetap harus tercatat setelah pembayaran online dimatikan.
 
-import { LIVE_PROVIDERS } from './registry.ts';
-import { settingReader } from './settings.ts';
+import { loadBillProvider } from './settings.ts';
 import { applyVerifiedPayment, type ApplyDeps } from './apply.ts';
 import type { ProviderRegistry, RawNotification } from './types.ts';
 
@@ -24,9 +23,7 @@ export async function handleProviderNotification(
   deps: NotificationDeps,
 ): Promise<NotificationReply> {
   const { db } = deps;
-  const registry = deps.registry ?? LIVE_PROVIDERS;
-  const factory = Object.hasOwn(registry, providerCode) ? registry[providerCode] : undefined;
-  const provider = await factory?.load(settingReader(db));
+  const provider = await loadBillProvider(db, providerCode, deps.registry);
   if (!provider) {
     console.error(`[payments] notifikasi ${providerCode} ditolak: gateway belum aktif`);
     return { status: 503, body: 'Payment provider not available' };

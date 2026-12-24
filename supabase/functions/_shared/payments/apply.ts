@@ -74,7 +74,11 @@ export async function applyVerifiedPayment(deps: ApplyDeps, p: VerifiedPayment):
     .select('id, order_id, batch_id, amount, status, provider, applied_at')
     .eq('external_id', p.externalId).maybeSingle(), 'Gagal membaca tagihan');
   if (!payment || payment.provider !== p.provider) {
-    await notifyAdmin(db, {
+    // Gateway mengirim ulang notifikasi yang sama; satu kabar per nomor tagihan
+    // cukup. Gagal membaca = tetap memberi tahu.
+    const { data: told } = await db.from('sp_admin_notifications').select('id')
+      .eq('type', 'PAYMENT_UNKNOWN_BILL').eq('metadata->>external_id', p.externalId).limit(1).maybeSingle();
+    if (!told) await notifyAdmin(db, {
       type: 'PAYMENT_UNKNOWN_BILL',
       title: 'Pembayaran masuk tanpa tagihan yang cocok',
       body: `Gateway ${p.provider} melaporkan pembayaran untuk tagihan ${p.externalId}, tetapi tagihan itu tidak ada di SurePath. Cocokkan dengan laporan gateway.`,

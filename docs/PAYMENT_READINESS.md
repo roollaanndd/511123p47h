@@ -108,8 +108,8 @@ Finance membandingkan laporan settlement gateway dengan `sp_payments` yang PAID 
 
 | Ditemukan | Tindakan |
 |---|---|
-| Ada di gateway, tidak PAID di SurePath | `finance_check_payment_status` untuk order itu |
-| Notifikasi `PAYMENT_UNKNOWN_BILL` | Cari nomor tagihan di dashboard gateway, bereskan manual |
+| Ada di gateway, tidak PAID di SurePath | `finance_check_payment_status` dengan `order_id` (atau `batch_id` untuk B2B). Tetap jalan setelah `PAYMENT_PROVIDER` = `off`, selama adapternya masih terdaftar |
+| Notifikasi `PAYMENT_UNKNOWN_BILL` (satu per nomor tagihan) | Cari nomor tagihan di dashboard gateway, bereskan manual |
 | PAID di SurePath, tidak ada di gateway | Hentikan pembayaran online, selidiki |
 | PAID tanpa `applied_at` | Harus punya tugas refund terbuka |
 

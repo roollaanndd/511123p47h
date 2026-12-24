@@ -18,7 +18,7 @@ import { createOrReuseBill, refreshBill } from '../../_shared/payments/bills.ts'
 import { billDeps } from '../../_shared/payments/effects.ts';
 import { decideManualTransfer, recordManualTransfer, type ManualTransferDeps } from '../../_shared/payments/manualTransfer.ts';
 import type { Refusal } from '../../_shared/payments/payable.ts';
-import { PAYMENT_NOT_AVAILABLE, resolveOnlinePayment } from '../../_shared/payments/settings.ts';
+import { loadBillProvider, PAYMENT_NOT_AVAILABLE, resolveOnlinePayment } from '../../_shared/payments/settings.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const reply = (r: { ok: true; data: unknown } | Refusal): ActionResult =>
@@ -68,17 +68,18 @@ export async function handlePaymentsAction(action: string, ctx: GatewayContext):
   switch (action) {
     case 'finance_check_payment_status': {
       if (!caller.isFinanceAdmin || !caller.spUser) return forbidden();
-      const orderId = String(params.order_id ?? '');
-      if (!UUID_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
-      const online = await resolveOnlinePayment(db);
-      if (!online.online) return json(PAYMENT_NOT_AVAILABLE, 503);
+      const [column, target] = params.batch_id ? ['batch_id', String(params.batch_id)] : ['order_id', String(params.order_id ?? '')];
+      if (!UUID_RE.test(target)) return json({ error: 'order_id atau batch_id tidak valid' }, 400);
       const { data: bills, error } = await db.from('sp_payments')
-        .select('id, external_id, xendit_invoice_id').eq('order_id', orderId).eq('provider', online.provider.code)
+        .select('id, external_id, xendit_invoice_id, provider').eq(column, target).neq('provider', 'manual_transfer')
         .is('applied_at', null).order('created_at', { ascending: false }).limit(5);
       if (error) return dbError(error);
+      // Adapter menurut penyedia tagihannya, bukan menurut sakelar: tagihan yang
+      // terlanjur dibuka masih bisa dibayar setelah pembayaran online dimatikan.
       const results = [];
       for (const bill of bills ?? []) {
-        results.push({ external_id: bill.external_id, state: await refreshBill(billDeps(db), online.provider, bill) });
+        const provider = await loadBillProvider(db, String(bill.provider));
+        results.push({ external_id: bill.external_id, state: provider ? await refreshBill(billDeps(db), provider, bill) : 'PROVIDER_NOT_AVAILABLE' });
       }
       return json({ data: results });
     }

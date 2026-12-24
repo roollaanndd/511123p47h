@@ -95,7 +95,10 @@ class Query implements PromiseLike<{ data: any; error: { code: string } | null }
   insert(v: Row | Row[]) { this.op = 'insert'; this.values = Array.isArray(v) ? v : [v]; return this; }
   update(v: Row) { this.op = 'update'; this.values = [v]; return this; }
   private where(f: Filter) { this.filters.push(f); return this; }
-  eq(c: string, v: unknown) { return this.where((r) => r[c] === v); }
+  eq(c: string, v: unknown) {
+    const [base, key] = c.split('->>');
+    return this.where((r) => (key ? r[base]?.[key] : r[c]) === v);
+  }
   // Sama dengan SQL: baris NULL tidak lolos "neq".
   neq(c: string, v: unknown) { return this.where((r) => r[c] != null && r[c] !== v); }
   in(c: string, v: unknown[]) { return this.where((r) => v.includes(r[c])); }
