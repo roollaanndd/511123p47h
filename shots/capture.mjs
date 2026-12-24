@@ -238,6 +238,64 @@ const TIER = [
 ];
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
+const bukaJual = async page => {
+  if (!(await page.getByRole('tab', { name: /Beli Polis/ }).count())) await dockOf(page).getByText('Buat', { exact: true }).click();
+  await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
+  await page.waitForTimeout(500);
+  await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+  await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).waitFor({ timeout: 25000 });
+};
+async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = false, sampaiAsuransi = false } = {}) {
+  const { page, sent } = await agent(open, '', { hour: 9, ...opts });
+  const S = (n, o) => shot(page, `t2-${tag}-${n}`, o);
+  const atas = () => page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 0); });
+  if (semua) { await dockOf(page).getByText('Buat', { exact: true }).click(); await S('0-buat'); await page.getByRole('tab', { name: /Beli Polis/ }).first().click(); await S('0-produk'); }
+  await bukaJual(page);
+  await S('1-pindai');
+  await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
+  await page.getByRole('button', { name: /^Pilih Asuransi/ }).last().waitFor({ state: 'attached', timeout: 25000 });
+  await S('2-form-kosong');
+  await pickOption(page, 'Pilih merek...', 'Toyota', true);
+  await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+  await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+  const up = page.getByPlaceholder('0').first();
+  if (!(await up.inputValue().catch(() => 'x'))) await up.fill('212800000');
+  await atas(); await S('2-form-terisi', { tall: true });
+  await jsClick(page.getByRole('button', { name: /Pilih Asuransi/ }).last());
+  await page.getByText('OONA Insurance').first().waitFor({ timeout: 15000 });
+  if (sembunyi) { await jsClick(page.getByRole('button', { name: 'Sembunyikan estimasi komisi' }).last()); await page.waitForTimeout(400); }
+  await S('3-asuransi');
+  await page.getByText('OONA Insurance').first().click();
+  await page.waitForTimeout(600); await atas();
+  await S('3-asuransi-pilih', { tall: true });
+  if (sampaiAsuransi) return;
+  await jsClick(page.getByRole('button', { name: /Lanjut ke Foto/ }).last());
+  await page.waitForTimeout(500);
+  await S('4-foto-kosong');
+  const chassis = page.getByPlaceholder('MHF...');
+  if (await chassis.isVisible().catch(() => false)) {
+    await pickOption(page, 'Kode', 'B', true);
+    await page.getByPlaceholder('1234').fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
+    await chassis.fill('MHFAB8GS0M0123456'); await page.getByPlaceholder('Hitam, Putih, dll').fill('Putih');
+    await page.locator('input[data-field="engine"], input[placeholder="..."]').first().fill('1NRF123456');
+  }
+  const file = new URL('./mobil.jpg', import.meta.url).pathname;
+  for (let i = 0; i < 5; i += 1) { await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles(file); await page.waitForTimeout(450); }
+  await page.waitForTimeout(1800); await atas();
+  await S('4-foto', { tall: true });
+  await page.getByRole('button', { name: /Isi Data Nasabah|Review Manual/ }).last().click({ timeout: 15000 });
+  await page.waitForTimeout(700);
+  await patch(page, ['name', 'phone', 'ktp'], { name: 'Budi Santoso', phone: '081300000001', ktp: '3171011003900000' });
+  await patch(page, ['email', 'birthDate', 'occupation', 'postalCode'], { email: 'budi@contoh.id', birthDate: '1990-03-10', occupation: 'Karyawan Swasta', address: 'Jl. Contoh No. 1', city: 'Jakarta Selatan', postalCode: '12000' });
+  await patch(page, ['private_use', 'info_true'], { private_use: true, not_ride_hailing_or_rental: true, no_existing_damage: true, no_running_claims: true, info_true: true });
+  await S('5-nasabah', { tall: true });
+  if (semua) await buttons(page);
+  await jsClick(page.getByRole('button', { name: /^Ajukan SPPA|^Kirim Order|^Buat Order/ }).last());
+  await page.waitForTimeout(3500);
+  await S(gagal ? '6-gagal' : '6-terkirim', { tall: true });
+  if (gagal) { await jsClick(page.getByRole('button', { name: 'Periksa dan kirim lagi' })); await S('7-periksa-lagi', { tall: true }); }
+  console.log('  aksi:', [...sent].join(' '));
+}
 const scenes = {
   // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
   async contoh() {
@@ -508,6 +566,74 @@ const scenes = {
     await shot(page, 'm42-notifikasi');
   },
   async berandaGelap(open) { const { page } = await agent(open, '', { dark: true }); await shot(page, 'm11-beranda-gelap'); },
+  // Tahap 2 (v2.76.0): Beranda dua wajah.
+  async t2Beranda(open) {
+    const DRAF = { data: [{ id: 'q1', agent_id: 'uji-AGENT', product_type: 'CAR', status: 'DRAFT', client_name: 'Budi Santoso', created_at: iso(1), updated_at: iso(1) }] };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL, profile: PANJANG }], ['430', { device: LEBAR }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await agent(open, '', { hour: 9, actions: { get_my_quotes: DRAF }, ...opts });
+      await shot(page, `t2-aktif-${n}`, { tall: true });
+      if (n === '390') { await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(600); await page.evaluate(() => window.scrollTo(0, 380)); await shot(page, 't2-aktif-menu'); }
+      await ctx.close();
+    }
+    const nol = { profile: { trust_tier: 1 }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 9 };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await agent(open, '', { ...nol, ...opts });
+      await shot(page, `t2-baru-${n}`, { tall: true });
+      await ctx.close();
+    }
+    const belum = { ...nol, profile: { verified: false, trust_tier: 1, phone: '', ktp_number: null }, actions: { ...nol.actions, get_my_account_trust: { data: { canOrder: false, reasons: ['PHONE_REQUIRED'], tier: 1 } } } };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }]]) {
+      const { page, ctx } = await agent(open, '', { ...belum, ...opts });
+      await shot(page, `t2-belum-${n}`, { tall: true });
+      const all = page.getByRole('button', { name: 'Lihat semua langkah' });
+      if (await all.count()) { await all.first().click(); await shot(page, `t2-belum-${n}-semua`, { tall: true }); }
+      await ctx.close();
+    }
+    const gagal = await agent(open, '', { failRest: true, fail: ['get_my_wallet', 'get_my_commissions', 'get_my_clients', 'get_my_notifications'], hour: 9 });
+    await shot(gagal.page, 't2-gagal-muat');
+  },
+  // Pathy tidak lagi menutupi isi: Dompet, Polis, Profil, foto KTP.
+  async t2Pathy(open) {
+    const { page } = await agent(open, '', { hour: 9 });
+    await jsClick(page.getByRole('button', { name: 'Tanya Pathy' }));
+    await shot(page, 't2-pathy-buka');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    for (const t of ['Dompet', 'Polis', 'Profil']) { await ke(page, t); await page.evaluate(() => { window.scrollTo(0, 99999); }); await shot(page, `t2-ujung-${t.toLowerCase()}`); }
+    console.log('  peluncur mengambang:', await page.locator('.pathy-launcher, [data-pathy-launcher]').count());
+  },
+  async t2Jual390(open) { await jual(open, '390', {}, { semua: true }); },
+  async t2Jual320(open) { await jual(open, '320', { device: KECIL }, {}); },
+  async t2Jual430(open) { await jual(open, '430', { device: LEBAR }, {}); },
+  async t2JualGelap(open) { await jual(open, 'gelap', { dark: true }, {}); },
+  async t2JualGagal(open) { await jual(open, 'gagal', { fail: ['create_policy_order', 'create_order'] }, { gagal: true }); },
+  async t2JualSembunyi(open) { await jual(open, 'sembunyi', {}, { sembunyi: true }); },
+  async t2JualBeda(open) {
+    const beda = [insurer('oona', 'OONA Insurance', 'OONA', 1), insurer('tugu', 'Asuransi Tugu Pratama Indonesia', 'TUGU', 2, { policy_cost: 35000, base_commission_rate: 0.2 }), insurer('zai', 'Zurich Asuransi Indonesia', 'ZAI', 3, { policy_cost: 75000 }), insurer('baru', 'Asuransi Contoh', 'CTH', 4, { max_vehicle_age_years: 1 })];
+    await jual(open, 'beda', { actions: { list_purchasable_insurer_products: { data: beda } } }, { sampaiAsuransi: true });
+  },
+  // STNK terbaca: fungsi OCR tidak memakai `action`, jadi jawabannya lewat kunci kosong.
+  async t2Pindai(open) {
+    const baca = { status: 'OK', confidence: 0.94, fields: { owner_name: 'BUDI SANTOSO', plate: 'B 1234 SPT', brand: 'TOYOTA', model: 'AVANZA 1.3 E CVT', color: 'PUTIH', year: 2023, vin: 'MHFAB8GS0M0123456', engine_no: '1NRF123456' } };
+    const { page } = await agent(open, '#buat', { hour: 9, actions: { '': baca } });
+    await bukaJual(page);
+    await page.locator('input[type="file"][capture="environment"]').first().setInputFiles(new URL('./mobil.jpg', import.meta.url).pathname);
+    await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/t2-pindai-baca.png` });
+    await page.getByText('STNK terbaca').waitFor({ timeout: 15000 });
+    await shot(page, 't2-pindai-terisi', { tall: true });
+    const b = await agent(open, '#buat', { hour: 9 });
+    await bukaJual(b.page);
+    await b.page.locator('input[type="file"][capture="environment"]').first().setInputFiles(new URL('./mobil.jpg', import.meta.url).pathname);
+    await b.page.getByRole('alert').waitFor({ timeout: 20000 });
+    await shot(b.page, 't2-pindai-gagal', { tall: true });
+  },
+  async t2Motor(open) {
+    const { page } = await agent(open, '', { hour: 9 });
+    await jsClick(page.getByRole('button', { name: 'Beli polis Motor' }).first());
+    await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).waitFor({ timeout: 25000 });
+    await shot(page, 't2-motor-pindai');
+    await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
+    await shot(page, 't2-motor-form', { tall: true });
+  },
   async mitraBaru(open) {
     const { page } = await agent(open, '', { profile: { verified: false, trust_tier: 1 } });
     await shot(page, 'm12-mitra-baru', { tall: true });
