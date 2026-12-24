@@ -7,15 +7,16 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 describe('v2.56.0 Dompet (Tarik dana) mengikuti gaya layar Komisi', () => {
   const wallet = read('components/agent/AgentWallet.tsx');
-  const css = read('src/styles/agent-light.css');
 
-  it('kartu saldo memakai baris bertumpuk dan tombol utama hijau hutan', () => {
-    expect(wallet).toContain('ag-dna-vault');
-    expect(wallet).not.toContain('ag-dna-vault__grid');
-    expect(wallet).toContain('ag-wallet__cta');
-    expect(wallet).toContain('Menunggu dicairkan');
+  it('saldo dan satu tombol di langit, satu lapisan bukit untuk tiap angka lain', () => {
+    expect(wallet).toContain('<BukitHero');
+    expect(wallet).toContain('<AgHeroStrata');
+    expect(wallet).toContain('className="agb-cta ag-press ag-ripple"');
+    for (const label of ['Menunggu dicairkan', 'Total komisi masuk', 'Total sudah ditarik']) expect(wallet).toContain(label);
     expect(wallet).toContain('Minimal penarikan Rp 10.000');
-    expect(css).toContain('.ag-app .ag-dna-vault__cta.ag-wallet__cta');
+    // Syarat tombolnya tetap: saldo minimal Rp10.000.
+    expect(wallet).toContain('const canWithdraw = balance >= 10_000;');
+    expect(wallet).toContain('disabled={!canWithdraw}');
   });
 
   it('status persetujuan biasa tidak memakai oranye atau merah', () => {

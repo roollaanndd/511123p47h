@@ -1,5 +1,22 @@
 # SurePath - Changelog
 
+## v2.75.0 - 2026-12-24
+
+### Apps Mitra: Beranda, Dompet, dan Profil "Bukit bertingkat", satu rasa sentuh di semua layar
+
+- **Kepala layar hijau tua kembali, kini dari kertas berlapis** (permintaan pemilik), satu set dengan ilustrasi pengenalan. Beranda memakai bukit dengan matahari atau bulan sesuai jam yang sama dengan sapaannya. Dompet dan Komisi memakai lapisan bukit yang masing-masing memuat satu angka. Profil memakai jendela perisai yang lapisannya bertambah dari satu sampai tiga mengikuti tier.
+- **Hierarki**: satu angka utama per layar, satu tombol hijau penuh per layar, lalu angka pendukung, daftar, dan yang perlu ditindak. Ruang kosong setinggi baris pilihan di atas Beranda dihapus. Emas hanya untuk uang yang menunggu dan level Mitra.
+- **Satu set bayangan tiga tingkat, garis, dan warna teks** (`--agk-*` di `src/styles/agent-bukit.css`), netral dan lebar. Kartu tidak lagi memakai blur, jadi menggulir lebih ringan di HP kelas menengah.
+- **Respons tekan** 90 ms saat ditekan dan memantul halus saat dilepas, sama di tombol, kartu, baris daftar, dan ubin. Pilihan bagian memakai kontrol bersegmen dengan penanda yang bergeser. Pindah layar tidak lagi mengubah ukuran layar.
+- **Kerangka muat** Beranda, Dompet, Komisi, dan Profil berbentuk sama dengan layar aslinya, jadi tidak ada yang melompat saat data tiba. Kilaunya hanya memakai `transform`.
+- **Kartu Foto STNK di Hitung cepat kembali hijau mengilap** (permintaan pemilik), dengan bingkai daun terang yang seluruhnya bisa diketuk untuk membuka kamera. Teks di dalam bingkai kini gelap dan terbaca.
+- **Memuat daftar** order, klien, klaim, dan peringkat memakai kerangka baris yang sama, bukan pemutar atau kotak polos. Teks peringatan dan galat di lencana terang kini minimal 4,5:1.
+- **Bilah status HP** ikut warna langit selama kepala layar terlihat (perangkat yang mendukung `theme-color`).
+- **Gambar**: 8 berkas di `public/art/bukit/`, 95 KB seluruhnya, paling banyak 4 dimuat per kunjungan. Dibuat sendiri dengan `scripts/art/kertas/bukit.py`.
+- **Dirapikan**: sekitar 470 baris CSS lama kepala layar dihapus; nama produk dan nama panjang memakai dua baris, tidak terpotong; saldo di atas satu miliar mengecil otomatis supaya tetap satu baris.
+- **Hanya tampilan**: masuk, PIN, izin, pembayaran, penarikan, data yang dibaca, dan data yang dikirim tidak berubah. Tidak ada paket baru.
+- **Uji**: `services/__tests__/agentBukit.test.tsx` (kontras WCAG semua langit, lapisan, dan kartu Foto STNK, saldo nol dan sangat besar, kerangka muat, gerak dikurangi).
+
 ## v2.74.0 - 2026-12-24
 
 ### Apps Mitra: layar pengenalan bergambar kertas berlapis

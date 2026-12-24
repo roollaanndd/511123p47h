@@ -193,7 +193,8 @@ export const AgTopBar: React.FC<{
               >
                 {title}
               </p>
-              {badge}
+              {/* Judul membesar lewat transform, jadi lencana digeser sejauh pertumbuhannya. */}
+              {badge && <span className="flex shrink-0" style={{ marginLeft: `${((titleScale - 1) * title.length * 0.6).toFixed(2)}em` }}>{badge}</span>}
             </div>
           </div>
           {onToggleDark && (

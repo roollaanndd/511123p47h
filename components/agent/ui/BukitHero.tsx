@@ -1,0 +1,194 @@
+// Kepala layar "Bukit bertingkat" (v2.75.0): Beranda, Dompet, dan Profil.
+//
+// Langit hijau tua dengan bukit kertas berlapis yang turun sampai ke halaman,
+// satu set dengan ilustrasi pengenalan (PaperScene). Tiap layar memakainya
+// berbeda:
+//   Beranda  adegan bukit penuh (AgHeroScene) dengan matahari atau bulan.
+//   Dompet   tiap lapisan bukit memuat satu angka (AgHeroStrata).
+//   Profil   jendela perisai yang lapisannya bertambah mengikuti tier
+//            (AgTierBadge).
+//
+// Murni tampilan. Gambarnya dibuat sendiri (scripts/art/kertas/bukit.py), tepi
+// halamannya SVG supaya warnanya ikut mode terang dan gelap.
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useScrollChrome } from '../../shared/nav';
+
+export type DayPart = 'pagi' | 'siang' | 'sore' | 'malam';
+
+/** Bagian hari yang sama dipakai untuk sapaan dan langit di kepala layar. */
+export function dayPartOf(hour: number): DayPart {
+  if (hour < 4) return 'malam';
+  if (hour < 11) return 'pagi';
+  if (hour < 15) return 'siang';
+  if (hour < 18) return 'sore';
+  return 'malam';
+}
+const currentPart = () => dayPartOf(new Date().getHours());
+
+/** Bagian hari sekarang; ikut berganti saat aplikasi dibuka lagi. */
+export function useDayPart(): DayPart {
+  const [part, setPart] = useState<DayPart>(currentPart);
+  useEffect(() => {
+    const sync = () => { if (!document.hidden) setPart(currentPart()); };
+    document.addEventListener('visibilitychange', sync);
+    const id = window.setInterval(sync, 10 * 60_000);
+    return () => { document.removeEventListener('visibilitychange', sync); window.clearInterval(id); };
+  }, []);
+  return part;
+}
+
+/** Unduh gambar kepala layar lebih dulu supaya pindah layar tidak berkedip. */
+export function warmHeroArt(tierLayers: number, part: DayPart = currentPart()): void {
+  for (const src of [
+    '/art/bukit/bukit-780.webp',
+    `/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`,
+    '/art/bukit/koin.webp',
+    `/art/bukit/lencana-${tierLayers}.webp`,
+  ]) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
+
+/* Tepi kertas: satu gelombang dan dua bayangan tipis di belakangnya. */
+const EDGES = [
+  'M0 16 C48 5 104 3 164 12 S292 31 390 13 V40 H0 Z',
+  'M0 9 C70 22 132 27 202 18 S330 4 390 14 V40 H0 Z',
+  'M0 19 C60 26 118 20 178 11 S306 5 390 20 V40 H0 Z',
+  'M0 12 C56 3 126 8 196 19 S326 24 390 9 V40 H0 Z',
+] as const;
+export const AgPaperEdge: React.FC<{ shape?: 0 | 1 | 2 | 3 }> = ({ shape = 0 }) => (
+  <svg className="agb-edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path className="agb-edge__far" d={EDGES[shape]} transform="translate(0 -5)" />
+    <path className="agb-edge__near" d={EDGES[shape]} transform="translate(0 -2)" />
+    <path className="agb-edge__sheet" d={EDGES[shape]} />
+  </svg>
+);
+
+/* Matahari terbit sekali. Saat kerangka muat diganti isinya, kepala layar yang
+ * baru dipasang selagi yang lama masih ada; di situ tidak perlu terbit lagi. */
+let orbsOnScreen = 0;
+function useOrbStill(): true | undefined {
+  const [still] = useState(() => orbsOnScreen > 0);
+  useLayoutEffect(() => {
+    orbsOnScreen += 1;
+    return () => { orbsOnScreen -= 1; };
+  }, []);
+  return still || undefined;
+}
+
+/** Adegan bukit penuh di Beranda, dengan matahari atau bulan di belakangnya. */
+export const AgHeroScene: React.FC<{ part: DayPart }> = ({ part }) => {
+  const still = useOrbStill();
+  return (
+    <div className="agb-scene" data-still={still} aria-hidden="true">
+      <img
+        className="agb-scene__orb" src={`/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`} alt=""
+        width={320} height={320} decoding="async" draggable={false}
+      />
+      <img
+        className="agb-scene__hills" src="/art/bukit/bukit-780.webp"
+        srcSet="/art/bukit/bukit-780.webp 780w, /art/bukit/bukit-1170.webp 1170w" sizes="100vw" alt=""
+        width={1170} height={504} decoding="async" draggable={false}
+      />
+    </div>
+  );
+};
+
+export interface AgStratum {
+  id: string;
+  label: string;
+  hint?: string;
+  value: React.ReactNode;
+  /** Emas hanya untuk uang yang masih menunggu. */
+  waiting?: boolean;
+}
+
+/** Lapisan bukit yang masing-masing memuat satu angka (Dompet). */
+export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string }> = ({ items, label }) => {
+  const still = useOrbStill();
+  return (
+    <div className="agb-strata" data-still={still}>
+      <img className="agb-strata__coin" src="/art/bukit/koin.webp" alt="" aria-hidden="true" width={320} height={320} decoding="async" draggable={false} />
+      <dl aria-label={label}>
+        {items.map((s, i) => (
+          <div key={s.id} className="agb-layer" data-layer={i + 1} style={{ ['--i' as string]: i }}>
+            <AgPaperEdge shape={(i % 4) as 0 | 1 | 2 | 3} />
+            <dt className="agb-layer__label">{s.label}{s.hint && <span className="agb-layer__hint">{s.hint}</span>}</dt>
+            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+};
+
+/** Dua punggung bukit tanpa angka, untuk kepala layar yang isinya di langit. */
+export const AgHeroRidge: React.FC = () => (
+  <div className="agb-ridge" aria-hidden="true">
+    <div className="agb-ridge__layer"><AgPaperEdge shape={3} /></div>
+    <div className="agb-ridge__layer"><AgPaperEdge shape={1} /></div>
+  </div>
+);
+
+/** Lapisan perisai di Profil: 1 untuk tier awal, paling banyak 3. */
+export const tierLayers = (tier: { rank: number; is_default: boolean } | null | undefined): 1 | 2 | 3 => {
+  if (!tier || tier.is_default || !(tier.rank > 1)) return 1;
+  return tier.rank === 2 ? 2 : 3;
+};
+
+/** Jendela perisai berisi foto atau inisial mitra. */
+export const AgTierBadge: React.FC<{ layers: 1 | 2 | 3; children: React.ReactNode }> = ({ layers, children }) => (
+  <span className="agb-badge" data-layers={layers}>
+    <span className="agb-badge__window">{children}</span>
+    <img className="agb-badge__rim" src={`/art/bukit/lencana-${layers}.webp`} alt="" aria-hidden="true" width={450} height={450} decoding="async" draggable={false} />
+  </span>
+);
+
+/** Warna langit paling atas per bagian hari; sama dengan --agb-sky-1 di CSS. */
+const SKY_TOP: Record<DayPart, string> = { pagi: '#0F4728', siang: '#0F4A2B', sore: '#1B4327', malam: '#0A2B1D' };
+
+/**
+ * Selama kepala bukit ada di layar, akar aplikasi memakai data-hero: bar atas
+ * memakai teks putih dan pita di belakangnya ikut hijau. Dipasang dari sini,
+ * bukan dari nama layar, supaya formulir atau pesan gagal muat di layar yang
+ * sama tetap memakai bar biasa. Bilah status HP ikut berganti warna.
+ */
+function useHeroStage(part: DayPart) {
+  const { atTop } = useScrollChrome({ topThreshold: 10 });
+  useLayoutEffect(() => {
+    const app = document.querySelector<HTMLElement>('.ag-app[data-screen]');
+    if (!app) return undefined;
+    app.dataset.hero = part;
+    return () => { delete app.dataset.hero; };
+  }, [part]);
+  useEffect(() => {
+    if (!atTop) return undefined;
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    const before = metas.map(m => m.content);
+    metas.forEach(m => { m.content = SKY_TOP[part]; });
+    return () => { metas.forEach((m, i) => { m.content = before[i]; }); };
+  }, [atTop, part]);
+}
+
+/** Rangka kepala layar: isi di langit, adegan di bawahnya, lalu tepi halaman. */
+const BukitHero: React.FC<{
+  part: DayPart;
+  children: React.ReactNode;
+  scene?: React.ReactNode;
+  edge?: 0 | 1 | 2 | 3;
+  className?: string;
+  label?: string;
+}> = ({ part, children, scene, edge = 0, className = '', label }) => {
+  useHeroStage(part);
+  return (
+    <section className={`agb-hero ${className}`.trim()} data-part={part} aria-label={label}>
+      <div className="agb-hero__sky">{children}</div>
+      {scene}
+      <AgPaperEdge shape={edge} />
+    </section>
+  );
+};
+
+export default BukitHero;

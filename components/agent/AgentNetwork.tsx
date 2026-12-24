@@ -253,8 +253,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         </AgGlass>
       ) : (
         <AgGlass strong className="p-4 flex items-center gap-3">
-          <span className="ag-tile h-11 w-11 shrink-0" aria-hidden="true">
-            <ModuleIcon id="network" glyph="network" size={24} />
+          <span className="shrink-0" aria-hidden="true">
+            <ModuleIcon id="network" glyph="network" size={40} />
           </span>
           <div>
             <p className="text-sm font-bold" style={{ color: 'var(--ag-ink)' }}>{tierCfg?.name ?? 'Standard'}</p>

@@ -1,17 +1,23 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.74.0 pengenalan Apps Mitra bergambar kertas berlapis)
+**Updated:** 2026-12-24 (v2.75.0 Beranda, Dompet, Profil "Bukit bertingkat")
+
+## 24 Des 2026 — v2.75.0 Apps Mitra "Bukit bertingkat"
+
+- Pemilik: Beranda dan Profil v2.73.0 kalah dari versi lama. Kepala hijau tua kembali dengan gaya kertas berlapis: `components/agent/ui/BukitHero.tsx`, gambar `public/art/bukit/` dari `scripts/art/kertas/bukit.py`.
+- `src/styles/agent-bukit.css` kini impor CSS terakhir di `AgentPortal.tsx` (setelah `agent-clean.css`). Bayangan, garis, tekan, dan kerangka muat hanya diatur di sana lewat `--agk-*`.
+- Layar berkepala bukit: `HERO_SCREENS` di `AgentPortal.tsx`. `data-hero` di `.ag-app` dipasang oleh `BukitHero` sendiri, jadi layar yang gagal muat tetap memakai bar biasa.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.1.
 
 ## 24 Des 2026 — v2.74.0 pengenalan Apps Mitra, kertas berlapis
 
 - Pemilik memilih arah A "Kertas berlapis" dari tiga arah. Set 6 adegan di `public/art/kertas/`, dibuat dengan `scripts/art/kertas/kertas.py` (Blender), dipasang lewat `components/agent/ui/PaperScene.tsx`.
 - `AgentWelcome` tampil sebelum masuk hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
-- Beranda dan Profil v2.73.0 kurang disukai pemilik: versi lama lebih baik, minta di-upgrade dengan gaya kertas berlapis. Jangan diubah sebelum pemilik memilih arahnya.
 
 ## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
 
 - Pemilik menyetujui proposal UI/UX Apps Mitra, dengan dua tambahan: latar kehijauan jadi putih dan abu, dan layar di balik sheet tetap terang, hanya kabur. Aturan: `docs/design/AGENT_APP_STANDARD.md` §0.0.
-- `src/styles/agent-clean.css` harus tetap impor CSS terakhir di `AgentPortal.tsx`. Kelas `sp-scrim` hanya aktif bila ada `.ag-app` atau `html[data-sp-agent]` (agent.html).
-- PR #585 (perbaikan menyeluruh) menyentuh berkas yang sama. Saat digabung: nomor versinya naik ke berikutnya, dan `agent-clean.css` tetap terakhir. `OverlayPortal`, kit, shell, dan sebagian CSS di sini sudah sama dengan versi #585.
+- `src/styles/agent-clean.css` dimuat setelah semua lapisan lama, dan hanya `agent-bukit.css` (v2.75.0) yang boleh setelahnya. Kelas `sp-scrim` hanya aktif bila ada `.ag-app` atau `html[data-sp-agent]` (agent.html).
+- PR #585 (perbaikan menyeluruh) menyentuh berkas yang sama. Saat digabung: nomor versinya naik ke berikutnya, dan urutan `agent-clean.css` lalu `agent-bukit.css` tetap di akhir. `OverlayPortal`, kit, shell, dan sebagian CSS di sini sudah sama dengan versi #585.
 - Tahap 2 sampai 4 ada di halaman proposal. Bagian yang mengubah pendaftaran atau perjanjian Mitra perlu persetujuan pemilik dulu.
 
 ## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi

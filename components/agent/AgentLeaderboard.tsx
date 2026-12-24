@@ -6,7 +6,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
 import AgIcon from './ui/AgIcon';
-import { AgChip, AgCountUp, AgGlass, AgSkeleton } from './ui/kit';
+import { AgChip, AgCountUp, AgGlass, AgListSkeleton, AgSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { SpAgentTier } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -207,8 +207,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   : t('You are in the highest tier.', 'Anda sudah di tier tertinggi.')}
               </p>
             </div>
-            <span className="ag-tile h-14 w-14 shrink-0" aria-hidden="true">
-              <ModuleIcon id="tier_promo" glyph="trophy" size={36} />
+            <span className="shrink-0" aria-hidden="true">
+              <ModuleIcon id="tier_promo" glyph="trophy" size={48} />
             </span>
           </div>
         </AgGlass>
@@ -261,11 +261,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
           </div>
 
           {loading ? (
-            <div className="px-4 pb-4 space-y-3" role="status" aria-label={t('Loading leaderboard', 'Memuat papan peringkat')}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <AgSkeleton key={i} className="h-14 w-full rounded-2xl" />
-              ))}
-            </div>
+            <div className="pb-2"><AgListSkeleton rows={5} label={t('Loading leaderboard', 'Memuat papan peringkat')} /></div>
           ) : leaderboard.length === 0 ? (
             <AgentEmpty
               art={<AgArt name="hero-rank" width={136} className="ag-empty-art" />}

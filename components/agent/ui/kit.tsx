@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
 import { OverlayPortal } from '../../ui/OverlayPortal';
+import BukitHero, { AgHeroRidge, AgHeroScene, AgHeroStrata, AgTierBadge, useDayPart } from './BukitHero';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -160,13 +161,11 @@ export function AgSegmentedTabs<T extends string>({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  // v2.75.0: bilah tab seperti kontrol segmen iPhone. Pilihan yang aktif
+  // berupa kertas putih yang meluncur; hijau penuh disimpan untuk tombol utama.
   if (variant === 'bar') {
     return (
-      <div
-        role="tablist"
-        className={cx('flex gap-1 p-1.5 rounded-2xl', className)}
-        style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}
-      >
+      <div role="tablist" className={cx('ag-segbar', className)}>
         {options.map(opt => {
           const active = opt.id === value;
           return (
@@ -176,25 +175,14 @@ export function AgSegmentedTabs<T extends string>({
               role="tab"
               aria-selected={active}
               onClick={() => onChange(opt.id)}
-              className="relative flex-1 py-2.5 px-2 rounded-[14px] text-xs font-bold transition-colors ag-press"
-              style={{ color: active ? 'var(--spc-on-primary)' : 'var(--ag-ink2)' }}
+              className="ag-segbar__item ag-press"
             >
               {active && (
-                <motion.span
-                  layoutId={layoutId}
-                  transition={reduce ? { duration: 0 } : TAB_SPRING}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[14px]"
-                  style={{ background: 'var(--spc-primary)' }}
-                />
+                <motion.span layoutId={layoutId} transition={reduce ? { duration: 0 } : TAB_SPRING} aria-hidden="true" className="ag-segbar__thumb" />
               )}
               <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
                 {opt.label}
-                {typeof opt.count === 'number' && (
-                  <span className={cx('text-2xs px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10')}>
-                    {opt.count}
-                  </span>
-                )}
+                {typeof opt.count === 'number' && <span className="ag-segbar__count">{opt.count}</span>}
               </span>
             </button>
           );
@@ -219,7 +207,7 @@ export function AgSegmentedTabs<T extends string>({
             onClick={() => onChange(opt.id)}
             className="relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ag-press"
             style={active
-              ? { color: 'var(--spc-on-primary)' }
+              ? { color: 'var(--agk-choice-ink, var(--spc-accent-ink))', border: '1px solid transparent' }
               : { color: 'var(--ag-ink2)', background: 'var(--ag-glass-strong)', border: '1px solid var(--ag-hairline)' }}
           >
             {active && (
@@ -227,8 +215,8 @@ export function AgSegmentedTabs<T extends string>({
                 layoutId={layoutId}
                 transition={reduce ? { duration: 0 } : TAB_SPRING}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-full"
-                style={{ background: 'var(--spc-primary)' }}
+                className="absolute -inset-px rounded-full"
+                style={{ background: 'var(--agk-choice, var(--spc-accent-tint))' }}
               />
             )}
             <span className="relative z-10">{opt.label}</span>
@@ -236,7 +224,7 @@ export function AgSegmentedTabs<T extends string>({
               <span
                 className={cx(
                   'relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none',
-                  active ? 'bg-white/20 dark:bg-black/15' : 'bg-black/5 dark:bg-white/10',
+                  'bg-black/5 dark:bg-white/10',
                 )}
               >
                 {opt.count}
@@ -407,8 +395,9 @@ export const AgRow: React.FC<{
     <>
       {icon && <AgTile icon={icon} size={40} tone={tone} />}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[16px] font-bold leading-[1.25]" style={{ color: 'var(--ag-ink)' }}>{title}</span>
-        {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
+        {/* Dua baris, bukan dipotong: judul adalah alasan orang mengetuk barisnya. */}
+        <span className="line-clamp-2 text-[16px] font-semibold leading-[1.3]" style={{ color: 'var(--ag-ink)' }}>{title}</span>
+        {subtitle && <span className="ag-caption mt-0.5 line-clamp-2">{subtitle}</span>}
       </span>
       {trailing}
       {onClick && !trailing && <AgIcon name="chevron" size={16} strokeWidth={2} className="opacity-50" />}
@@ -468,9 +457,32 @@ export const AgAmount: React.FC<{
   );
 };
 
+/** Ukuran angka utama di kepala layar mengikuti panjang nominalnya, supaya
+ *  ratusan miliar pun tetap satu baris di HP 320 px. Lihat .agb-amount. */
+export const heroAmountSize = (value: number): 'l' | 'm' | 's' => {
+  const digits = String(Math.trunc(Math.abs(Number.isFinite(value) ? value : 0))).length;
+  return digits <= 9 ? 'l' : digits <= 11 ? 'm' : 's';
+};
+
 /* ── Kerangka muat ──────────────────────────────────────────────────────── */
 export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className, style }) => (
   <span aria-hidden="true" className={cx('ag-skel block', className)} style={style} />
+);
+
+/** Baris daftar yang sedang dimuat: ikon, dua baris teks, dan nilai di kanan. */
+export const AgListSkeleton: React.FC<{ rows?: number; label?: string }> = ({ rows = 4, label }) => (
+  <div className="space-y-3" role={label ? 'status' : undefined} aria-label={label}>
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="ag-screen-skel__row flex items-center gap-3 rounded-[22px] p-3.5">
+        <AgSkeleton className="h-11 w-11 shrink-0" style={{ borderRadius: '40%' }} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AgSkeleton className="h-3.5 rounded-full" style={{ width: `${70 - i * 8}%` }} />
+          <AgSkeleton className="h-3 w-2/5 rounded-full" />
+        </div>
+        <AgSkeleton className="h-6 w-14 shrink-0 rounded-full" />
+      </div>
+    ))}
+  </div>
 );
 
 /** Kerangka layar dalam (v2.50.0): kartu kepala, baris pil dan daftar.
@@ -486,33 +498,93 @@ export const AgScreenSkeleton: React.FC<{ label: string; hero?: number; rows?: n
         {[84, 72, 96].map((w, i) => <AgSkeleton key={i} className="h-9" style={{ width: w, borderRadius: 999 }} />)}
       </div>
     )}
-    <div className="space-y-3">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="ag-screen-skel__row flex items-center gap-3 rounded-[22px] p-3.5">
-          <AgSkeleton className="h-11 w-11 shrink-0" style={{ borderRadius: '40%' }} />
-          <div className="min-w-0 flex-1 space-y-2">
-            <AgSkeleton className="h-3.5 rounded-full" style={{ width: `${70 - i * 8}%` }} />
-            <AgSkeleton className="h-3 w-2/5 rounded-full" />
-          </div>
-          <AgSkeleton className="h-6 w-14 shrink-0 rounded-full" />
-        </div>
-      ))}
-    </div>
+    <AgListSkeleton rows={rows} />
     <span className="sr-only">{label}</span>
   </div>
 );
 
-/** Kerangka Beranda: bentuknya mengikuti layar yang akan muncul. */
-export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => (
-  <div role="status" aria-label={label} className="space-y-5 px-4 pt-5">
-    <AgSkeleton className="h-[204px] w-full" style={{ borderRadius: 28 }} />
-    <div className="grid grid-cols-4 gap-3">
-      {Array.from({ length: 8 }, (_, i) => <AgSkeleton key={i} className="h-[78px]" style={{ borderRadius: 22 }} />)}
+/** Kerangka Beranda: kepala layar aslinya (bukit bukan data, jadi tidak perlu
+ *  ditunggu), lalu kotak-kotak setinggi isi yang akan muncul. */
+export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => {
+  const part = useDayPart();
+  return (
+    <div role="status" aria-label={label} className="ag-home" data-skeleton="true">
+      <BukitHero part={part} scene={<AgHeroScene part={part} />} className="agb-hero--home">
+        <AgSkeleton className="agb-skel h-4 w-24 rounded-full" />
+        <AgSkeleton className="agb-skel mt-4 h-9 w-56 rounded-xl" />
+        <AgSkeleton className="agb-skel mt-4 h-7 w-44 rounded-full" />
+      </BukitHero>
+      <div className="ag-home-sheet">
+        <div className="agb-actions">
+          {Array.from({ length: 4 }, (_, i) => (
+            <span key={i} className="agb-action">
+              <AgSkeleton className="h-14 w-14" style={{ borderRadius: 20 }} />
+              <AgSkeleton className="h-3 w-12 rounded-full" />
+            </span>
+          ))}
+        </div>
+        <div className="px-4"><AgSkeleton className="h-[76px] w-full" style={{ borderRadius: 22 }} /></div>
+        <div className="px-4"><AgSkeleton className="h-[300px] w-full" style={{ borderRadius: 24 }} /></div>
+      </div>
     </div>
-    <AgSkeleton className="h-[132px] w-full" style={{ borderRadius: 24 }} />
-    <AgSkeleton className="h-[96px] w-full" style={{ borderRadius: 24 }} />
-  </div>
-);
+  );
+};
+
+/** Kerangka Dompet: langit dan lapisan bukitnya sudah di tempat. */
+/** `layers`: nama tiap lapisan bukit. Teksnya tetap, jadi langsung tampil. */
+export const AgWalletSkeleton: React.FC<{ label: string; layers: string[] }> = ({ label, layers }) => {
+  const part = useDayPart();
+  return (
+    <div role="status" aria-live="polite" aria-label={label} className="pb-24" data-skeleton="true">
+      <BukitHero
+        part={part}
+        edge={1}
+        className="agb-hero--wallet"
+        scene={(
+          <AgHeroStrata
+            label={label}
+            items={layers.map((name, i) => ({
+              id: name,
+              label: name,
+              hint: '\u00A0',
+              value: <AgSkeleton className={cx('h-4 w-28 rounded-full', i < 2 && 'agb-skel')} />,
+            }))}
+          />
+        )}
+      >
+        <AgSkeleton className="agb-skel h-4 w-28 rounded-full" />
+        <AgSkeleton className="agb-skel mt-4 h-9 w-56 rounded-xl" />
+        <AgSkeleton className="agb-skel mt-4 h-12 w-36 rounded-full" />
+      </BukitHero>
+      <div className="space-y-3 px-4 pt-2">
+        <AgSkeleton className="h-[68px] w-full" style={{ borderRadius: 20 }} />
+        <AgSkeleton className="h-11 w-full" style={{ borderRadius: 14 }} />
+        {Array.from({ length: 3 }, (_, i) => <AgSkeleton key={i} className="h-16 w-full" style={{ borderRadius: 20 }} />)}
+      </div>
+    </div>
+  );
+};
+
+/** Kerangka Profil: perisai kosong, baris nama, lalu kartu. */
+export const AgProfileSkeleton: React.FC<{ label: string }> = ({ label }) => {
+  const part = useDayPart();
+  return (
+    <div role="status" aria-live="polite" aria-label={label} className="pb-24" data-skeleton="true">
+      <BukitHero part={part} edge={2} scene={<AgHeroRidge />} className="agb-hero--profile">
+        <AgTierBadge layers={1}><span /></AgTierBadge>
+        <AgSkeleton className="agb-skel mt-3 h-7 w-52 rounded-xl" />
+        <AgSkeleton className="agb-skel mt-3 h-6 w-32 rounded-full" />
+        <AgSkeleton className="agb-skel mt-3 h-4 w-44 rounded-full" />
+      </BukitHero>
+      <div className="space-y-4 px-4 pt-3">
+        <AgSkeleton className="h-6 w-28 rounded-lg" />
+        <AgSkeleton className="h-[250px] w-full" style={{ borderRadius: 24 }} />
+        <AgSkeleton className="h-6 w-40 rounded-lg" />
+        <AgSkeleton className="h-[220px] w-full" style={{ borderRadius: 24 }} />
+      </div>
+    </div>
+  );
+};
 
 /* ── Angka yang menghitung naik (§16.2 #4: singkat 200-300ms) ───────────── */
 /** Menghitung dari 0 ke `value` sekali saat muncul; langsung ke nilai akhir

@@ -12,7 +12,7 @@ import { safeWhatsAppUrl, sanitizeCsvCell } from '../../services/agentSecurity';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgBottomSheet, AgButton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgBottomSheet, AgButton, AgListSkeleton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 
 interface Props {
   agentId: string;
@@ -257,9 +257,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
       {/* Client List */}
       <div className="ag-stagger px-4 pt-4 pb-3 space-y-3">
         {loading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="sp-glass rounded-2xl p-4 animate-pulse h-20" />
-          ))
+          <AgListSkeleton label={t('Loading clients…', 'Memuat klien…')} />
         ) : filtered.length === 0 ? (
           <div className="bg-ds-card2 rounded-[20px] border border-ds-border">
             <AgentEmpty

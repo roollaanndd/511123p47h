@@ -17,7 +17,7 @@ import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgBottomSheet, AgListSkeleton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
 import { supabase } from '../../services/db';
 import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
@@ -831,9 +831,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
       />
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-9 h-9 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
-        </div>
+        <AgListSkeleton label={t('Loading orders…', 'Memuat order…')} />
       ) : visible.length === 0 ? (
         <AgentEmpty
           art={<AgArt name="hero-policy" width={136} className="ag-empty-art" />}

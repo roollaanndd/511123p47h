@@ -17,7 +17,8 @@ import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
 import DeleteAccountSheet from '../shared/DeleteAccountSheet';
-import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgScreenSkeleton, type AgTone, type AgIconName } from './ui/kit';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgProfileSkeleton, type AgTone, type AgIconName } from './ui/kit';
+import BukitHero, { AgHeroRidge, AgTierBadge, tierLayers, useDayPart } from './ui/BukitHero';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { BANK_OPTIONS, bankName, loadDeviceAccounts, saveDeviceAccounts, accountKey } from '../../services/agentBankAccounts';
@@ -34,8 +35,8 @@ interface Props {
   onNavigate?: (tab: string) => void;
   stats?: AgentStats | null;
   agentTier?: string | null;
-  /** Mode gelap app — menentukan varian pita hero, selaras Beranda. */
-  darkMode?: boolean;
+  /** Kabar dari portal, tampil di bawah kepala layar. */
+  notices?: React.ReactNode;
 }
 
 const inputCls =
@@ -59,8 +60,8 @@ const ProfileRow: React.FC<{
     <>
       <AgTile icon={icon} size={40} tone={tone} managedId={managedId} />
       <span className="min-w-0 flex-1 text-left">
-        <span className={`block truncate text-sm font-semibold ${danger ? 'ag-prof-danger' : ''}`} style={danger ? undefined : { color: 'var(--ag-ink)' }}>{title}</span>
-        {subtitle && <span className="ag-caption mt-0.5 block truncate">{subtitle}</span>}
+        <span className={`line-clamp-2 text-[0.9375rem] font-semibold leading-snug ${danger ? 'ag-prof-danger' : ''}`} style={danger ? undefined : { color: 'var(--ag-ink)' }}>{title}</span>
+        {subtitle && <span className="ag-caption mt-0.5 line-clamp-2">{subtitle}</span>}
       </span>
       {trailing}
       {onClick && !trailing && !danger && <AgIcon name="chevron" size={16} strokeWidth={2} className="opacity-40" />}
@@ -92,7 +93,8 @@ const HapticSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; o
   </button>
 );
 
-const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, darkMode = false }) => {
+const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, notices }) => {
+  const dayPart = useDayPart();
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [profile, setProfile] = useState<SpUser | null>(null);
@@ -245,7 +247,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
 
   if (loading) {
     return (
-      <AgScreenSkeleton label={t('Loading profile…', 'Memuat profil…')} hero={236} rows={5} chips={false} />
+      <AgProfileSkeleton label={t('Loading profile…', 'Memuat profil…')} />
     );
   }
 
@@ -312,89 +314,67 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         />
       )}
 
-      {/* 1. Identitas — kartu kepala putih ke abu, sama dengan kartu kepala layar
-          lain (v2.73.0). Warna teks dari .ag-profile-band di agent-*.css. */}
-      <section
-        className="ag-profile-band ag-profile-hero ag-rise mx-4 mt-3"
-        data-dark={darkMode ? 'true' : undefined}
-        aria-label={t('Partner identity', 'Identitas mitra')}
-      >
-        <div className="relative z-10 flex items-center gap-4">
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => avatarInputRef.current?.click()}
-              aria-label={t('Change profile photo', 'Ganti foto profil')}
-              className="ag-prof-avatar ag-press"
-            >
+      {/* 1. Identitas: jendela perisai. Lapisannya bertambah mengikuti tier,
+          jadi naik tier langsung terlihat di foto profil (v2.75.0). */}
+      <BukitHero part={dayPart} edge={2} scene={<AgHeroRidge />} className="agb-hero--profile" label={t('Partner identity', 'Identitas mitra')}>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            aria-label={t('Change profile photo', 'Ganti foto profil')}
+            className="agb-badge-btn ag-press"
+          >
+            <AgTierBadge layers={tierLayers(tierDef)}>
               {photoUrl
-                ? <img loading="lazy" src={photoUrl} alt="" className="w-full h-full object-cover" />
-                : <span>{initials}</span>
-              }
+                ? <img loading="lazy" src={photoUrl} alt="" className="h-full w-full object-cover" />
+                : <span className="agb-badge__initials">{initials}</span>}
               {avatarUploading && (
-                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                  <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin motion-reduce:animate-none" />
-                </div>
+                <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white motion-reduce:animate-none" />
+                </span>
               )}
-            </button>
-            <span className="ag-prof-avatar__cam" aria-hidden="true"><Camera size={12} /></span>
-            <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">{profile?.name ?? agent?.name}</h2>
-            <div className="mt-1.5 flex items-center gap-1.5">
-              <span className="ag-prof-code">{agentCode ?? '—'}</span>
-              <button
-                type="button"
-                onClick={copyCode}
-                aria-label={t('Copy agent code', 'Salin kode agen')}
-                className="ag-prof-copy ag-press"
-              >
-                {copied
-                  ? <CheckCircle className="ag-prof-copy__ok w-3.5 h-3.5" />
-                  : <Copy className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-          </div>
+            </AgTierBadge>
+            <span className="agb-badge__cam" aria-hidden="true"><Camera size={15} /></span>
+          </button>
+          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
         </div>
 
-        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+        <h2 className="agb-name" data-long={(profile?.name ?? agent?.name ?? '').length > 26 || undefined}>{profile?.name ?? agent?.name}</h2>
+        <button type="button" onClick={copyCode} aria-label={t('Copy agent code', 'Salin kode agen')} className="agb-code ag-press">
+          <span>{agentCode ?? '—'}</span>
+          {copied ? <CheckCircle size={15} /> : <Copy size={15} />}
+        </button>
+
+        <div className="agb-pills">
           {isVerified ? (
-            <span className="ag-prof-pill ag-prof-pill--leaf">
-              <BadgeCheck className="w-3.5 h-3.5" />
+            <span className="agb-pill agb-pill--leaf">
+              <BadgeCheck size={15} aria-hidden="true" />
               {t('Verified Partner', 'Mitra Terverifikasi')}
             </span>
           ) : (
-            <span className="ag-prof-pill ag-prof-pill--sun">
-              <Clock3 className="w-3.5 h-3.5" />
+            <span className="agb-pill agb-pill--sun">
+              <Clock3 size={15} aria-hidden="true" />
               {t('Pending verification', 'Menunggu verifikasi')}
             </span>
           )}
           {tierDef && !tierDef.is_default && (
-            <span className="ag-prof-pill">
-              <AgIcon name="medal" size={14} style={{ color: tierDef.color || undefined }} /> {tierDef.name}
+            <span className="agb-pill agb-pill--gold">
+              <AgIcon name="medal" size={15} /> {tierDef.name}
             </span>
           )}
         </div>
+        <p className="agb-note ag-num">
+          {t('Joined', 'Bergabung')} {joinedAt ?? '—'} · {downlineCount} downline
+        </p>
+      </BukitHero>
 
-        <dl className="ag-prof-meta relative z-10 mt-4">
-          <div>
-            <dt>{t('Joined', 'Bergabung')}</dt>
-            <dd className="ag-num">{joinedAt ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Downline</dt>
-            <dd className="ag-num">{downlineCount}</dd>
-          </div>
-        </dl>
-      </section>
+      {notices}
 
       {/* 2. Kinerja — satu kartu angka (menggantikan strip stat, kartu mitra
           gelap, dan grid "Performa" yang menduplikasi angka yang sama). */}
       <AgSection
         title={t('Performance', 'Kinerja')}
-        className="mx-4 mt-6"
+        className="mx-4 mt-3"
         index={1}
         action={onNavigate ? { label: t('Wallet', 'Dompet'), onClick: () => onNavigate('commission') } : undefined}
       >
@@ -419,11 +399,11 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               <span className="ag-num" title={formatIDR(monthlyTarget)}>{t('Target', 'Target')} {formatIDRCompact(monthlyTarget, lang)}</span>
             </p>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 sp-stagger-cards">
+          <div className="ag-prof-stats sp-stagger-cards">
             {statCells.map(cell => (
-              <div key={cell.label} className="ag-prof-stat">
+              <div key={cell.label} className="ag-prof-stats__cell">
                 <p className="ag-caption truncate">{cell.label}</p>
-                <p className="ag-num mt-0.5 truncate text-base font-bold" style={{ color: 'var(--spc-text)' }} title={cell.title}>{cell.value}</p>
+                <p className="ag-num mt-0.5 truncate text-lg font-bold" style={{ color: 'var(--spc-text)' }} title={cell.title}>{cell.value}</p>
               </div>
             ))}
           </div>
@@ -465,13 +445,13 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                       : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
                   }`}
                 >
-                  {ktpUploading ? '...' : ktpDocUrl ? t('Replace', 'Ganti') : 'Upload'}
+                  {ktpUploading ? '...' : ktpDocUrl ? t('Replace', 'Ganti') : t('Upload', 'Unggah')}
                 </button>
                 <input ref={ktpInputRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={handleKtpChange} />
               </div>
             }
           />
-          <ProfileRow icon="profile" tone="jade" title={docs[0].label} subtitle={t('ID number on file', 'Nomor KTP tercatat')} trailing={statusChip(docs[0].done)} />
+          <ProfileRow icon="profile" tone="jade" title={docs[0].label} subtitle={docs[0].done ? t('ID number on file', 'Nomor KTP tercatat') : t('ID number not on file yet', 'Nomor KTP belum tercatat')} trailing={statusChip(docs[0].done)} />
           <ProfileRow
             icon="camera"
             tone="leaf"
