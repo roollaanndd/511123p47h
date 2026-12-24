@@ -6,6 +6,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { requirePinForMoney } from './agentPin.ts';
 import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
 import { agentKycState, kycWithdrawalMessage } from '../../_shared/agentKyc.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -236,6 +237,9 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!Number.isInteger(coins) || coins <= 0 || coins > 10_000_000) {
           return json({ error: 'Jumlah koin harus berupa bilangan bulat positif.' }, 400);
         }
+        // SEC-05: koin bernilai rupiah, jadi PIN diperiksa di aksi yang sama.
+        const coinPin = await requirePinForMoney(ctx);
+        if (coinPin) return coinPin;
         // Audit 2026-12-13: saldo dicek dan dipotong dalam satu transaksi
         // terkunci (redeem_agent_coins). Versi lama membaca ledger lalu
         // menyisipkan baris terpisah, sehingga dua permintaan bersamaan bisa
@@ -348,6 +352,11 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         const DOKU_FEE = 5000;
         const net_amount = amount - DOKU_FEE;
         if (net_amount <= 0) return json({ error: 'Jumlah terlalu kecil setelah biaya transfer' }, 400);
+
+        // SEC-05: sesi yang terbuka saja tidak cukup untuk memindahkan uang.
+        // PIN diperiksa di sini, sebelum baris penarikan atau saldo disentuh.
+        const wdPin = await requirePinForMoney(ctx);
+        if (wdPin) return wdPin;
 
         // FIX v2.7.56 (audit): tangga persetujuan selalu mulai dari L1.
         // Sebelumnya initial_status = tier final nominal (>=10jt → PENDING_L2,

@@ -29,6 +29,74 @@ function agentOnly(ctx: GatewayContext): ActionResult | null {
   return null;
 }
 
+/**
+ * Periksa PIN agen di server. Null berarti PIN benar; selain itu respons siap
+ * kirim. Dipakai layar kunci (verify_pin) dan setiap aksi uang (SEC-05), jadi
+ * hitungan salah dan kunci 15 menitnya satu untuk semua jalur.
+ */
+export async function checkAgentPin(ctx: GatewayContext, pin: unknown): Promise<ActionResult | null> {
+  const { db, caller, checkRateLimit } = ctx;
+  const ownerId = caller.ownerId;
+  if (!isValidPin(pin)) return json({ error: 'PIN harus tepat 6 digit angka', code: 'PIN_FORMAT' }, 400);
+  if (!(await checkRateLimit(`pin-verify:${ownerId}`, 20))) {
+    return json({ error: 'Terlalu banyak percobaan PIN. Coba lagi nanti.' }, 429);
+  }
+  const now = Date.now();
+  const lockedUntil = caller.spUser?.pin_locked_until
+    ? Date.parse(String(caller.spUser.pin_locked_until))
+    : 0;
+  if (Number.isFinite(lockedUntil) && lockedUntil > now) {
+    return json({
+      error: 'PIN terkunci setelah beberapa kali salah. Coba lagi nanti atau reset lewat email.',
+      code: 'PIN_LOCKED',
+      locked_until: caller.spUser?.pin_locked_until ?? null,
+    }, 423);
+  }
+  if (!caller.spUser?.pin_hash || !caller.spUser?.pin_salt) {
+    return json({ error: 'PIN belum dibuat pada akun ini', code: 'PIN_NOT_SET' }, 409);
+  }
+  const matched = await verifyPin(pin, String(caller.spUser.pin_hash), String(caller.spUser.pin_salt));
+  if (!matched) {
+    const attempts = Number(caller.spUser?.pin_failed_attempts ?? 0) + 1;
+    const locked = attempts >= MAX_PIN_ATTEMPTS;
+    const until = locked ? new Date(now + LOCKOUT_MS).toISOString() : null;
+    const { error } = await db.from('sp_users').update({
+      pin_failed_attempts: locked ? MAX_PIN_ATTEMPTS : attempts,
+      pin_locked_until: until,
+    }).eq('id', ownerId);
+    if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+    return json({
+      error: locked
+        ? 'PIN terkunci 15 menit. Gunakan reset lewat email.'
+        : `PIN salah. Sisa ${MAX_PIN_ATTEMPTS - attempts} percobaan.`,
+      code: locked ? 'PIN_LOCKED' : 'PIN_INVALID',
+      remaining: Math.max(0, MAX_PIN_ATTEMPTS - attempts),
+      locked_until: until,
+    }, locked ? 423 : 401);
+  }
+  const { error } = await db.from('sp_users').update({
+    pin_failed_attempts: 0,
+    pin_locked_until: null,
+  }).eq('id', ownerId);
+  if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+  return null;
+}
+
+/**
+ * Gerbang PIN untuk aksi uang. Aplikasi versi lama belum mengirim PIN sama
+ * sekali, jadi pesannya harus menjelaskan apa yang perlu dilakukan.
+ */
+export async function requirePinForMoney(ctx: GatewayContext): Promise<ActionResult | null> {
+  const pin = ctx.params.pin;
+  if (pin === undefined || pin === null || pin === '') {
+    return json({
+      error: 'Masukkan PIN 6 digit untuk melanjutkan. Kalau kolom PIN tidak muncul, perbarui aplikasi SurePath lalu coba lagi.',
+      code: 'PIN_REQUIRED',
+    }, 403);
+  }
+  return checkAgentPin(ctx, pin);
+}
+
 export async function handleAgentPinAction(
   action: string,
   ctx: GatewayContext,
@@ -69,50 +137,8 @@ export async function handleAgentPinAction(
     }
 
     case 'verify_pin': {
-      if (!isValidPin(params.pin)) return json({ error: 'PIN harus tepat 6 digit angka' }, 400);
-      if (!(await checkRateLimit(`pin-verify:${ownerId}`, 20))) {
-        return json({ error: 'Terlalu banyak percobaan PIN. Coba lagi nanti.' }, 429);
-      }
-      const now = Date.now();
-      const lockedUntil = caller.spUser?.pin_locked_until
-        ? Date.parse(String(caller.spUser.pin_locked_until))
-        : 0;
-      if (Number.isFinite(lockedUntil) && lockedUntil > now) {
-        return json({
-          error: 'PIN terkunci setelah beberapa kali salah. Coba lagi nanti atau reset lewat email.',
-          locked_until: caller.spUser?.pin_locked_until ?? null,
-        }, 423);
-      }
-      if (!caller.spUser?.pin_hash || !caller.spUser?.pin_salt) {
-        return json({ error: 'PIN belum dibuat pada akun ini' }, 409);
-      }
-      const matched = await verifyPin(
-        params.pin,
-        String(caller.spUser.pin_hash),
-        String(caller.spUser.pin_salt),
-      );
-      if (!matched) {
-        const attempts = Number(caller.spUser?.pin_failed_attempts ?? 0) + 1;
-        const locked = attempts >= MAX_PIN_ATTEMPTS;
-        const { error } = await db.from('sp_users').update({
-          pin_failed_attempts: locked ? MAX_PIN_ATTEMPTS : attempts,
-          pin_locked_until: locked ? new Date(now + LOCKOUT_MS).toISOString() : null,
-        }).eq('id', ownerId);
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({
-          error: locked
-            ? 'PIN terkunci 15 menit. Gunakan reset lewat email.'
-            : `PIN salah. Sisa ${MAX_PIN_ATTEMPTS - attempts} percobaan.`,
-          remaining: Math.max(0, MAX_PIN_ATTEMPTS - attempts),
-          locked_until: locked ? new Date(now + LOCKOUT_MS).toISOString() : null,
-        }, locked ? 423 : 401);
-      }
-      const { error } = await db.from('sp_users').update({
-        pin_failed_attempts: 0,
-        pin_locked_until: null,
-      }).eq('id', ownerId);
-      if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-      return json({ data: { verified: true, pin_configured: true } });
+      const denied = await checkAgentPin(ctx, params.pin);
+      return denied ?? json({ data: { verified: true, pin_configured: true } });
     }
 
     case 'request_pin_reset': {
