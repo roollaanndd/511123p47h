@@ -68,11 +68,10 @@ describe('Agent App OVO Super-App Design System & Screen Transitions', () => {
 
     // No white-on-white .ag-hero cards
     expect(wallet).not.toContain('ag-hero p-5 text-white');
-    // v2.50.0: kartu saldo Dompet memakai kartu brankas DNA hijau hutan.
-    expect(wallet).toContain('ag-dna-vault');
+    // v2.75.0: saldo Dompet dan Komisi duduk di kepala bukit yang sama.
+    expect(wallet).toContain('agb-hero--wallet');
     expect(commission).not.toContain('ag-hero p-5 text-white');
-    // v2.51.0: layar Komisi memakai kartu brankas DNA yang sama dengan Dompet.
-    expect(commission).toContain('ag-dna-vault');
+    expect(commission).toContain('agb-hero--wallet');
 
     // No opaque bg-ds-bg wrappers slicing through .ag-stage-backdrop
     expect(commission).not.toContain('sp-agent-commission bg-ds-bg');
@@ -90,7 +89,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     try { localStorage.removeItem('sp_agent_hide_balance'); } catch { /* ignore */ }
   });
 
-  it('AgentHome renders the Clear balance card, monochrome feature grid, and fires click ripple on tap', () => {
+  it('AgentHome renders the paper-hill balance header, monochrome feature grid, and fires click ripple on tap', () => {
     const onNavigate = vi.fn();
     const { container } = render(
       <AgentHome
@@ -104,7 +103,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
       />,
     );
 
-    expect(container.querySelector('.ag-hero')).toBeTruthy();
+    expect(container.querySelector('.agb-hero')).toBeTruthy();
     expect(container.querySelector('.ag-ovo-grid-card')).toBeTruthy();
     // Monochrome: no multi-tone tiles are rendered any more
     expect(container.querySelector('[class*="ag-tile--"]')).toBeNull();

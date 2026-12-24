@@ -11,9 +11,9 @@ import {
 } from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 import { HoldToFill, Spinner, useShake } from '../ui';
-import { AgGlass, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
+import BukitHero, { AgHeroStrata, useDayPart } from './ui/BukitHero';
 import AgIcon from './ui/AgIcon';
-import { AgArt } from './ui/art';
 import AgentKycSheet from './AgentKycSheet';
 import { getAgentKycStatus, type AgentKycStatus } from '../../services/agentKyc';
 import {
@@ -414,7 +414,10 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
 
 type WalletTab = 'ledger' | 'withdrawals' | 'accounts';
 
-const AgentWalletView: React.FC = () => {
+const AgentWalletView: React.FC<{
+  /** Kabar dari portal, tampil di bawah kepala layar. */
+  notices?: React.ReactNode;
+}> = ({ notices }) => {
   const [wallet, setWallet] = useState<AgentWallet | null>(null);
   const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
@@ -426,6 +429,7 @@ const AgentWalletView: React.FC = () => {
     } catch { return 'ledger'; }
   });
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
+  const dayPart = useDayPart();
   const [hideSensitive, setHideSensitive] = useState(false);
   // Bank account management (accounts tab)
   const [newBankCode, setNewBankCode] = useState('');
@@ -525,34 +529,7 @@ const AgentWalletView: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  if (loading) {
-    return (
-      <div role="status" aria-live="polite" aria-label="Memuat data dompet…" className="space-y-5 px-4 pt-4 pb-24 ag-rise">
-        <div className="ag-dna-vault ag-dna-vault--skel space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-2 flex-1">
-              <div className="ag-skel h-3.5 w-28 rounded-full" />
-              <div className="ag-skel h-9 w-48 rounded-xl" />
-              <div className="ag-skel h-3 w-40 rounded-full" />
-            </div>
-            <div className="ag-skel h-16 w-16 shrink-0" style={{ borderRadius: '40%' }} />
-          </div>
-          <div className="space-y-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="ag-skel h-14 rounded-[18px]" />
-            ))}
-          </div>
-          <div className="ag-skel h-12 w-full rounded-full" />
-        </div>
-        <div className="ag-skel h-11 w-full rounded-2xl" />
-        <div className="space-y-2.5">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="ag-skel h-16 w-full rounded-2xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <AgWalletSkeleton label="Memuat data dompet…" />;
 
   if (loadError) {
     return (
@@ -594,81 +571,55 @@ const AgentWalletView: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-28">
-      {/* v2.56.0: kartu saldo memakai baris bertumpuk seperti Ringkasan komisi
-          di layar Komisi. Emas hanya untuk dana yang masih menunggu. */}
-      <section aria-label="Saldo dompet" className="ag-rise mx-4 mt-4 ag-dna-vault">
-        <span className="ag-dna-vault__sheen" aria-hidden="true" />
-        <div className="relative z-10">
-          <div className="flex justify-between items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="ag-dna-vault__eyebrow">Saldo tersedia</span>
-                <button
-                  type="button"
-                  onClick={() => setHideSensitive(v => !v)}
-                  aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
-                  aria-pressed={hideSensitive}
-                  className="ag-press ag-dna-vault__eye"
-                >
-                  {hideSensitive ? <Eye size={15} /> : <EyeOff size={15} />}
-                </button>
-              </div>
-              <h2 className="ag-display ag-dna-vault__amount tracking-tight mt-2">
-                {hideSensitive ? 'Rp •••••••' : <AgAmount value={balance} size="xl" />}
-              </h2>
-              <p className="ag-dna-vault__meta mt-1.5 ag-num">
-                Dompet komisi Mitra{coinBalance > 0 ? ` · ${hideSensitive ? '•••' : coinBalance.toLocaleString('id-ID')} koin` : ''}
-              </p>
-            </div>
-            <div className="shrink-0 -mr-1 -mt-1">
-              <AgArt name="hero-wallet" width={72} className="pointer-events-none select-none drop-shadow-md" />
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-2">
-            <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="ag-dna-vault__label">Menunggu dicairkan</p>
-                <p className="ag-dna-vault__label mt-0.5">{pendingWithdrawals.length} pengajuan</p>
-              </div>
-              <p className="ag-dna-vault__value ag-dna-vault__value--gold shrink-0">
-                {hideSensitive ? '••••' : <AgAmount value={pendingWithdrawTotal} size="md" showDecimals={false} />}
-              </p>
-            </div>
-            <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="ag-dna-vault__label">Total komisi masuk</p>
-                <p className="ag-dna-vault__label mt-0.5">Sejak akun dibuat</p>
-              </div>
-              <p className="ag-dna-vault__value shrink-0">
-                {hideSensitive ? '••••' : <AgAmount value={wallet?.total_earned ?? 0} size="md" showDecimals={false} />}
-              </p>
-            </div>
-            <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="ag-dna-vault__label">Total sudah ditarik</p>
-                <p className="ag-dna-vault__label mt-0.5">Ke rekening Anda</p>
-              </div>
-              <p className="ag-dna-vault__value shrink-0">
-                {hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} />}
-              </p>
-            </div>
-          </div>
-
+      {/* v2.75.0: saldo dan tombolnya di langit, lalu satu lapisan bukit untuk
+          tiap angka lain. Emas hanya untuk dana yang masih menunggu. */}
+      <BukitHero
+        part={dayPart}
+        edge={1}
+        className="agb-hero--wallet"
+        label="Saldo dompet"
+        scene={(
+          <AgHeroStrata
+            label="Rincian dompet"
+            items={[
+              { id: 'pending', label: 'Menunggu dicairkan', hint: `${pendingWithdrawals.length} pengajuan`, waiting: pendingWithdrawTotal > 0, value: hideSensitive ? '••••' : <AgAmount value={pendingWithdrawTotal} size="md" showDecimals={false} /> },
+              { id: 'earned', label: 'Total komisi masuk', hint: 'Sejak akun dibuat', value: hideSensitive ? '••••' : <AgAmount value={wallet?.total_earned ?? 0} size="md" showDecimals={false} /> },
+              { id: 'withdrawn', label: 'Total sudah ditarik', hint: 'Ke rekening Anda', value: hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} /> },
+            ]}
+          />
+        )}
+      >
+        <div className="flex items-center gap-1">
+          <p className="agb-eyebrow">Saldo tersedia</p>
           <button
             type="button"
-            onClick={() => setShowWithdrawForm(true)}
-            disabled={!canWithdraw}
-            className="ag-dna-vault__cta ag-wallet__cta ag-press ag-ripple"
+            onClick={() => setHideSensitive(v => !v)}
+            aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
+            aria-pressed={hideSensitive}
+            className="agb-eye ag-press"
           >
-            <ArrowUpRight size={18} />
-            Tarik dana
+            {hideSensitive ? <Eye size={17} /> : <EyeOff size={17} />}
           </button>
-          {!canWithdraw && (
-            <p className="ag-dna-vault__meta mt-2 text-center">Minimal penarikan Rp 10.000</p>
-          )}
         </div>
-      </section>
+        <h2 className="agb-amount" data-size={heroAmountSize(balance)}>
+          {hideSensitive ? <span>Rp •••••••</span> : <AgAmount value={balance} size="xl" showDecimals={balance % 1 !== 0} />}
+        </h2>
+        {coinBalance > 0 && (
+          <p className="agb-note ag-num">{hideSensitive ? '•••' : coinBalance.toLocaleString('id-ID')} koin SurePath</p>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowWithdrawForm(true)}
+          disabled={!canWithdraw}
+          className="agb-cta ag-press ag-ripple"
+        >
+          <ArrowUpRight size={19} strokeWidth={2.4} />
+          Tarik dana
+        </button>
+        {!canWithdraw && <p className="agb-note mt-2">Minimal penarikan Rp 10.000</p>}
+      </BukitHero>
+
+      {notices}
 
       {/* v2.51.0: rekening pencairan selalu terlihat di bawah kartu saldo. */}
       <div className="mx-4 mt-3 ag-rise" style={{ ['--i' as string]: 1 }}>
@@ -753,15 +704,15 @@ const AgentWalletView: React.FC = () => {
             {txns.length === 0 && (
               <AgEmpty icon="wallet" title="Belum ada mutasi" body="Komisi yang masuk dan dana yang Anda tarik akan tampil di sini." />
             )}
-            {txns.map((tx, i) => {
+            {txns.map(tx => {
               const incoming = tx.amount > 0;
               return (
-                <div key={tx.id} className="ag-row" style={i < txns.length - 1 ? { borderBottom: '1px solid var(--ag-hairline)' } : undefined}>
+                <div key={tx.id} className="ag-row">
                   <span className="ag-tile h-9 w-9 shrink-0">
                     <AgIcon name={incoming ? 'download' : 'withdraw'} size={17} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium" style={{ color: 'var(--ag-ink)' }}>{tx.description ?? tx.type}</span>
+                    <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug" style={{ color: 'var(--ag-ink)' }}>{tx.description ?? tx.type}</span>
                     <span className="ag-caption mt-0.5 block truncate">{new Date(tx.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                   </span>
                   <div className="text-right shrink-0">

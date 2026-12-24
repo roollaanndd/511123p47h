@@ -88,12 +88,11 @@ describe('AgentPortal wiring', () => {
     expect(portal).toMatch(/network: 'profile'/);
   });
 
-  it('hides the dock in the focused quote flow and keeps Beranda header offset', () => {
+  it('hides the dock in the focused quote flow and reserves room for sections only where they exist', () => {
     expect(portal).toContain("new Set(['quotes', 'quick'])");
     expect(portal).toContain('{!focusMode && (');
-    expect(portal).toContain("activeTab === 'home' || topSegments ? '6.35rem' : '4rem'");
-    // Seni kepala Beranda bergantung pada offset ini.
-    expect(read('src/styles/agent-dna.css')).toContain('-6.35rem');
+    // v2.75.0: Beranda tidak lagi menyisakan ruang kosong setinggi baris pilihan.
+    expect(portal).toContain("const mainTop = topSegments ? '6.35rem' : '4rem';");
   });
 
   it('leaves the old feature rail out of the styles', () => {

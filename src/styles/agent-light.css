@@ -5,16 +5,13 @@
  * ini cukup menimpa, tanpa mengubah stylesheet bersama milik portal lain.
  *
  * Riwayat singkat: v2.44.0 membuat Apps Mitra selalu terang dan pucat.
- * v2.46.0 mengembalikan warna merek dan mode gelap, lalu menata Beranda
- * seperti aplikasi dompet: latar gradasi lembut bermotif Garis Jalur, kartu
- * saldo kaca hijau hutan yang mengkilap dengan aksi cepat di dalamnya, lalu
- * lembar bersudut bulat yang memuat tab pil, kisi layanan dan bagian lain.
+ * v2.46.0 mengembalikan warna merek dan mode gelap. Kepala Beranda, Dompet,
+ * dan Profil sejak v2.75.0 ada di agent-bukit.css.
  * Dock bawah bergaya iPhone: pil kaca beku yang turun saat layar digulir ke
  * bawah dan kembali saat digulir ke atas.
  *
  * Isi:
  *  1. Token mode terang: primary daun mengkilap, teks hutan.
- *  2. Beranda "Sinar Kaca" (dua mode): latar, kartu saldo kaca, lembar, tab.
  *  3. Bar atas di atas latar Beranda (mode terang).
  *  4. Dock bawah gaya iPhone (dua mode).
  *  5. Kartu kepala layar, profil, Hitung cepat, ubin (mode terang).
@@ -55,194 +52,7 @@ html:not(.dark) .ag-app .ag-btn--primary {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 10px 20px -12px rgba(14, 80, 40, 0.70);
 }
 
-/* ── 2. Beranda "Sinar Kaca" ────────────────────────────────────────────── */
-/* Token Beranda per mode. Kartu saldo sama di kedua mode: hijau hutan jenuh
- * dengan kilau emas, sorot putih, kontur Terrace dan tepi kaca. */
-.ag-app .ag-home {
-  --agh-sky:
-    radial-gradient(16rem 12rem at right -3rem bottom 14rem, rgba(141, 198, 63, 0.24), transparent 70%),
-    radial-gradient(18rem 12rem at left -4rem bottom 20rem, rgba(255, 255, 255, 0.07), transparent 70%),
-    linear-gradient(180deg, #0A2E1B 0, #0E3B22 calc(100% - 24rem), #134A2A calc(100% - 12rem), #17582F 100%);
-  --agh-sheet: #FFFFFF;
-  --agh-sheet-edge: rgba(14, 59, 34, 0.06);
-  --agh-sheet-shadow: 0 -10px 28px -18px rgba(14, 59, 34, 0.28);
-  --agh-tab-idle: rgba(14, 59, 34, 0.05);
-  --agh-tab-ink: #3F5A48;
-  --agh-card-glow: 0 24px 44px -22px rgba(2, 18, 9, 0.70), 0 6px 14px -8px rgba(2, 18, 9, 0.30);
-}
-
-/* Latar: memanjang ke atas di belakang bar atas, dan sedikit ke bawah lembar
- * supaya sudut bulat lembar duduk di atas gradasi, bukan di atas kanvas. */
-.ag-app .ag-home .ag-dna-head { padding-top: 0.5rem; padding-bottom: 1.5rem; }
-.ag-app .ag-home .ag-dna-head::before {
-  content: "";
-  bottom: -40px;
-  border-radius: 0;
-  background: var(--agh-sky);
-  box-shadow: none;
-}
-/* Pita lama di belakang (dipakai kerangka muat) mengalah pada latar ini. */
-.ag-app:has(.ag-home .ag-dna-head) > .ag-stage-backdrop[data-screen="home"] {
-  background: none;
-  box-shadow: none;
-}
-/* Garis Jalur sebagai motif: kontur dan jalur putih, tunas krem emas. */
-.ag-app .ag-home .sp-head-art g { stroke: rgba(255, 255, 255, 0.14); }
-.ag-app .ag-home .sp-head-art__path {
-  stroke: #B7E07A;
-  filter: drop-shadow(0 0 7px rgba(141, 198, 63, 0.75));
-}
-.ag-app .ag-home .sp-head-art > path:last-child { fill: #8DC63F; }
-
-/* Kartu saldo kaca. */
-.ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet {
-  color: #fff;
-  border-radius: 28px;
-  background:
-    radial-gradient(80% 70% at 0% 0%, rgba(255, 255, 255, 0.10), transparent 60%),
-    url('/art/agent/terrace-band.svg') right -90px bottom -120px / 440px auto no-repeat,
-    linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.07) 100%),
-    linear-gradient(160deg, #0E3B22 0%, #134A2A 50%, #17582F 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    var(--agh-card-glow);
-}
-/* Sorot kaca di separuh atas kartu: kilau yang membuatnya "mengkilap". */
-.ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0; right: 0; top: 0;
-  height: 56%;
-  border-radius: inherit;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
-}
-/* Cahaya daun di kiri bawah, seperti pantulan. */
-.ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -50px; bottom: -70px;
-  width: 220px; height: 170px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(141, 198, 63, 0.45), transparent);
-  pointer-events: none;
-}
-.ag-app .ag-home .ag-dna-wallet__eyebrow,
-.ag-app .ag-home .ag-dna-wallet__eye,
-.ag-app .ag-home .ag-dna-wallet__meta { color: rgba(255, 255, 255, 0.82); }
-.ag-app .ag-home .ag-dna-wallet__eye:hover { background: rgba(255, 255, 255, 0.12); }
-.ag-app .ag-home .ag-dna-wallet__amount,
-.ag-app .ag-home .ag-dna-wallet__meta button { color: #fff; }
-.ag-app .ag-home .ag-dna-wallet__amount { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.18); }
-.ag-app .ag-home .ag-dna-wallet__chev { color: rgba(255, 255, 255, 0.65); }
-.ag-app .ag-home .ag-dna-wallet__pending { color: #CFEAA8; }
-/* Pil status Mitra: daun mengkilap, seperti pil poin. */
-.ag-app .ag-home .ag-dna-chip {
-  color: #0E3B22;
-  background: linear-gradient(180deg, #D3EEA9 0%, #9FD155 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 10px -6px rgba(24, 112, 56, 0.35);
-}
-
-/* Empat aksi di dalam kartu: baki kaca buram gaya iPhone, sama dengan
-   bilah navigasi bawah, berisi ubin kaca putih. */
-.ag-app .ag-home .ag-dna-actions {
-  margin-top: 1.25rem;
-  padding: 0.85rem 0.5rem 0.75rem;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 100%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 24px -18px rgba(15, 71, 36, 0.45);
-}
-.ag-app .ag-home .ag-dna-action,
-.ag-app .ag-home .ag-dna-action__label { color: #fff; }
-.ag-app .ag-home .ag-dna-action__label { font-weight: 600; }
-.ag-app .ag-home .ag-dna-action__icon {
-  width: 52px; height: 52px; border-radius: 20px;
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 230, 0.92) 100%);
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 16px -10px rgba(15, 71, 36, 0.45);
-}
-.ag-app .ag-home .ag-dna-action[data-primary="true"] .ag-dna-action__icon {
-  background: linear-gradient(170deg, #D3EEA9 0%, #A6D763 50%, #8DC63F 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 0 3px rgba(255, 255, 255, 0.18), 0 10px 18px -10px rgba(15, 71, 36, 0.45);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: linear-gradient(140deg, #0D5530 0%, #1F7F3E 100%) !important;
-  }
-  .ag-app .ag-home .ag-dna-actions {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.12);
-  }
-}
-
-/* Lembar Beranda: putih (gelap di mode gelap), sudut atas bulat, lega. */
-.ag-app .ag-home .ag-home-sheet {
-  position: relative;
-  min-height: calc(100svh - 20rem);
-  padding: 1.75rem 0 2.5rem;
-  border-radius: 30px 30px 0 0;
-  background: var(--agh-sheet);
-  border-top: 1px solid var(--agh-sheet-edge);
-  box-shadow: var(--agh-sheet-shadow);
-}
-/* Pegangan kecil di tengah atas lembar, penanda lembar bisa digulir. */
-.ag-app .ag-home .ag-home-sheet::before {
-  content: "";
-  position: absolute;
-  top: 9px; left: 50%;
-  width: 36px; height: 4px;
-  margin-left: -18px;
-  border-radius: 999px;
-  background: var(--agh-tab-idle);
-}
-/* Jarak antarbagian lebih lega (dulu 24px), judul bagian tidak menempel. */
-.ag-app .ag-home .ag-home-sheet > * + * { margin-top: 2.25rem; }
-.ag-app .ag-home .ag-home-sheet section > .mb-3:first-child { margin-bottom: 1rem; }
-
-/* Kisi layanan di dalam lembar: tanpa kartu, langsung di atas lembar. */
-.ag-app .ag-home .ag-ovo-grid-card.ag-dna-grid {
-  padding: 0 2px;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border: 0;
-  box-shadow: none;
-}
-/* Tab pil: bukan bilah abu-abu; pil terpilih mengkilap dan bergeser halus. */
-.ag-app .ag-home .ag-home-tabs {
-  gap: 8px;
-  padding: 0;
-  background: transparent !important;
-  border-color: transparent !important;
-}
-.ag-app .ag-home .ag-home-tabs > [role="tab"] {
-  flex: 0 0 auto;
-  padding: 9px 18px;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  background: var(--agh-tab-idle);
-  color: var(--agh-tab-ink) !important;
-}
-.ag-app .ag-home .ag-home-tabs > [role="tab"][aria-selected="true"] { color: #fff !important; background: transparent; }
-.ag-app .ag-home .ag-home-tabs > [role="tab"] > span[aria-hidden="true"] {
-  border-radius: 999px;
-  background: linear-gradient(170deg, #1C7A43 0%, #12613A 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 16px -10px rgba(14, 80, 40, 0.7);
-}
+/* ── 2. Beranda: pindah ke agent-bukit.css (v2.75.0) ─────────────────────── */
 
 /* ── 3. Bar atas di atas pita ───────────────────────────────────────────── */
 html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.72) !important; }
@@ -394,21 +204,12 @@ html:not(.dark) .ag-app .ag-herocard:is([data-tone="forest"], [data-tone="emeral
   color: #fff; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.22);
 }
 
-/* Profil (v2.50.0): kartu identitas hutan DNA dengan teks putih, tanpa cahaya
- * emas atau jingga. Gaya teks putih bawaan agent-profile.css dipakai lagi. */
-html:not(.dark) .ag-app .ag-profile-band,
-html:not(.dark) .ag-app .ag-profile-band[data-dark="true"] {
-  color: #fff;
-  background: var(--sp-head-bg);
-}
 /* Layar selain Beranda: pita mint lembut yang memudar, tanpa cahaya emas. */
-html:not(.dark) .ag-app > .ag-stage-backdrop:not([data-screen="home"]) {
+html:not(.dark) .ag-app > .ag-stage-backdrop {
   background:
     radial-gradient(60% 80% at 100% 0%, rgba(141, 198, 63, 0.10), transparent 70%),
     linear-gradient(180deg, #E4F1E8 0%, #EEF6F0 50%, rgba(247, 248, 246, 0) 100%);
 }
-html:not(.dark) .ag-app .ag-profile-hero { box-shadow: 0 18px 36px -22px rgba(10, 46, 27, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
-html:not(.dark) .ag-app .ag-prof-avatar { box-shadow: 0 0 0 3px rgba(183, 224, 122, 0.55); }
 html:not(.dark) .ag-app .ag-prof-progress > span { background: linear-gradient(90deg, #8DC63F, #B7E07A); }
 
 /* Kartu Hitung cepat memakai pita hutan dengan teks putih bawaan agent-quick.css. */
@@ -431,37 +232,6 @@ html:not(.dark) .ag-app .ag-tile[data-tone][data-solid="true"] {
 html:not(.dark) .ag-app .nav-swipe-indicator[data-armed="true"] .nav-swipe-indicator__bubble { color: #fff; background: var(--agl-forest); }
 
 /* ── 6. Mode gelap ──────────────────────────────────────────────────────── */
-/* Hutan malam dengan cahaya aurora daun dan emas; kartu saldo tetap kaca
- * hijau yang menyala; lembar gelap hangat; dock kaca gelap. */
-html.dark .ag-app .ag-home {
-  --agh-sky:
-    radial-gradient(16rem 12rem at right -3rem bottom 15rem, rgba(224, 162, 58, 0.26), transparent 70%),
-    radial-gradient(20rem 14rem at left -2rem bottom 9rem, rgba(141, 198, 63, 0.30), transparent 70%),
-    linear-gradient(180deg, #061309 0, #08190F calc(100% - 24rem), #0B2415 calc(100% - 12rem), #0E2618 calc(100% - 4rem), #101A14 100%);
-  --agh-sheet: #121A16;
-  --agh-sheet-edge: rgba(255, 255, 255, 0.07);
-  --agh-sheet-shadow: 0 -14px 32px -18px rgb(28 28 28 / 0.22);
-  --agh-tab-idle: rgba(255, 255, 255, 0.07);
-  --agh-tab-ink: rgba(255, 255, 255, 0.72);
-  --agh-card-glow: 0 0 0 1px rgba(141, 198, 63, 0.18), 0 26px 52px -22px rgba(60, 170, 80, 0.45), 0 8px 18px -10px rgba(0, 0, 0, 0.7);
-}
-html.dark .ag-app .ag-home .sp-head-art g { stroke: rgba(141, 198, 63, 0.22); }
-html.dark .ag-app .ag-home .sp-head-art__path { stroke: #B5DE7A; filter: drop-shadow(0 0 8px rgba(141, 198, 63, 0.8)); }
-html.dark .ag-app .ag-home .ag-dna-head .ag-hero.ag-dna-wallet {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 210, 110, 0.30), transparent 52%),
-    radial-gradient(80% 70% at 0% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
-    url('/art/agent/terrace-band.svg') right -90px bottom -120px / 440px auto no-repeat,
-    linear-gradient(140deg, #0F5A33 0%, #167240 42%, #208441 78%, #27843B 100%);
-}
-html.dark .ag-app .ag-home .ag-dna-action__icon {
-  background: linear-gradient(170deg, rgba(255, 255, 255, 0.95) 0%, rgba(226, 240, 214, 0.88) 100%);
-}
-html.dark .ag-app .ag-home .ag-home-tabs > [role="tab"] > span[aria-hidden="true"] {
-  background: linear-gradient(170deg, #A6D763 0%, #7DB843 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 18px -4px rgba(141, 198, 63, 0.55);
-}
-html.dark .ag-app .ag-home .ag-home-tabs > [role="tab"][aria-selected="true"] { color: #0E3B22 !important; }
 
 /* Kartu kepala layar lain: kilau kaca di atas nada gelap. */
 html.dark .ag-app .ag-herocard {
@@ -638,16 +408,6 @@ html.dark .ag-app .ag-dock__pill {
   .ag-app .ag-dna-vault__cta,
   .ag-app .ag-dna-vault__ghost { transition: none !important; }
 }
-.ag-app .sp-agent-commission .ag-commission__cta {
-  border-radius: 16px;
-  color: var(--spc-on-primary);
-  background: var(--spc-primary);
-  box-shadow: 0 8px 20px rgba(24, 112, 56, 0.2);
-}
-.ag-app .ag-dna-vault--skel .ag-skel {
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.10) 20%, rgba(255, 255, 255, 0.22) 40%, rgba(255, 255, 255, 0.10) 60%);
-  background-size: 220% 100%;
-}
 /* Kartu referral di Jaringan memakai badan yang sama. */
 .ag-app .ag-dna-vault--referral { padding: 1.375rem; }
 
@@ -679,18 +439,6 @@ html.dark .ag-app .ag-dock__pill {
    Tombol utama hijau hutan seperti layar Komisi, formulir dengan nominal
    besar, ringkasan biaya, dan daftar syarat yang tenang (tanpa oranye/merah
    untuk tahap persetujuan biasa). */
-.ag-app .ag-dna-vault__cta.ag-wallet__cta {
-  border-radius: 16px;
-  color: #fff;
-  background: linear-gradient(170deg, #2E9C5A 0%, #23864A 50%, #187038 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 22px -12px rgba(10, 46, 27, 0.8);
-}
-.ag-app .ag-dna-vault__cta.ag-wallet__cta:disabled {
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: none;
-  cursor: not-allowed;
-}
 
 .ag-app .ag-wd-label {
   display: block;

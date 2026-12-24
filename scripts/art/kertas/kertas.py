@@ -275,6 +275,28 @@ def circ(x, y, r, n=72):
     )
 
 
+def smoothpath(ctrl, n=40):
+    """Kurva halus (Catmull-Rom) yang melewati semua titik."""
+    c = [Vector(p) for p in ctrl]
+    c = [c[0] * 2 - c[1]] + c + [c[-1] * 2 - c[-2]]
+    out = []
+    for i in range(1, len(c) - 2):
+        a, b, d, e = c[i - 1], c[i], c[i + 1], c[i + 2]
+        for k in range(n):
+            t = k / n
+            out.append(
+                0.5
+                * (
+                    (2 * b)
+                    + (-a + d) * t
+                    + (2 * a - 5 * b + 4 * d - e) * t * t
+                    + (-a + 3 * b - 3 * d + e) * t**3
+                )
+            )
+    out.append(c[-2])
+    return out
+
+
 def road(ctrl, ws, n=30):
     P = smoothpath([(a, b, 0) for a, b in ctrl], n)
     L, R = [], []

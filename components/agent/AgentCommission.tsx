@@ -8,7 +8,8 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { effectiveCommissionRate, simulateCommission } from '../../services/commissionSimulator';
 import ModuleIcon from '../shared/ModuleIcon';
 import { moduleIcon } from '../shared/ModuleIcon';
-import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgAmount, type AgTabOption } from './ui/kit';
+import { AgGlass, AgEmpty, AgChip, AgSegmentedTabs, AgAmount, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
+import BukitHero, { AgHeroStrata, useDayPart } from './ui/BukitHero';
 import { AgArt } from './ui/art';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   lang: Language;
   onNavigate?: (tab: string) => void;
   availableBalance?: number | null;
+  /** Kabar dari portal, tampil di bawah kepala layar. */
+  notices?: React.ReactNode;
 }
 
 type TabId = 'all' | 'pending' | 'paid' | 'byproduct' | 'coins';
@@ -33,9 +36,10 @@ const productColors: Record<string, string> = {
   MPAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
 };
 
-const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, availableBalance = null }) => {
+const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, availableBalance = null, notices }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
+  const dayPart = useDayPart();
   const [commissions, setCommissions] = useState<SpCommission[]>([]);
   const [coinBalance, setCoinBalance] = useState(0);
   const [coinLedger, setCoinLedger] = useState<SpCoinLedger[]>([]);
@@ -152,91 +156,59 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
   const activeSection = activeTab === 'coins' ? 'coins' : 'commission';
 
   if (loading && commissions.length === 0) {
-    return (
-      <div role="status" aria-live="polite" aria-label={t('Loading commission…', 'Memuat data komisi…')} className="space-y-3 px-4 pt-4 pb-24 ag-rise">
-        <div className="ag-dna-vault ag-dna-vault--skel space-y-4">
-          <div className="flex items-end justify-between gap-3">
-            <div className="space-y-2 flex-1">
-              <div className="ag-skel h-3.5 w-32 rounded-full" />
-              <div className="ag-skel h-9 w-48 rounded-xl" />
-            </div>
-            <div className="ag-skel h-16 w-16 rounded-2xl shrink-0" />
-          </div>
-          <div className="space-y-2">
-            <div className="ag-skel h-14 rounded-2xl" />
-            <div className="ag-skel h-14 rounded-2xl" />
-            <div className="ag-skel h-14 rounded-2xl" />
-          </div>
-          <div className="ag-skel h-12 w-full rounded-full" />
-        </div>
-        <div className="ag-skel h-11 w-full rounded-2xl" />
-        <div className="space-y-2.5">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="ag-skel h-16 w-full rounded-2xl" />
-          ))}
-        </div>
-      </div>
-    );
+    return <AgWalletSkeleton label={t('Loading commission…', 'Memuat data komisi…')} layers={2} />;
   }
 
   return (
     <div className="sp-agent-commission min-h-screen pb-28">
+      {/* v2.75.0: yang siap ditarik di langit, lalu satu lapisan bukit per angka. */}
       {activeSection === 'commission' ? (
-        <section aria-label={t('Commission summary', 'Ringkasan komisi')} className="ag-rise mx-4 mt-4 ag-dna-vault">
-          <span className="ag-dna-vault__sheen" aria-hidden="true" />
-          <div className="relative z-10">
-            <div className="mb-4">
-              <p className="ag-dna-vault__eyebrow">{t('Commission summary', 'Ringkasan komisi')}</p>
-              <p className="ag-dna-vault__meta mt-1">{t('Follow each step from client payment to withdrawal.', 'Pantau alur komisi sejak pembayaran klien hingga pencairan.')}</p>
-            </div>
-            <div className="space-y-2">
-              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="ag-dna-vault__label">{t('Awaiting client payment', 'Menunggu pembayaran klien')}</p>
-                  <p className="ag-dna-vault__label mt-0.5">{pending.length} {t('commissions', 'komisi')}</p>
-                </div>
-                <p className="ag-dna-vault__value ag-dna-vault__value--gold shrink-0"><AgAmount value={totalPending} size="md" showDecimals={false} /></p>
-              </div>
-              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="ag-dna-vault__label">{t('Paid commissions', 'Komisi dibayar')}</p>
-                  <p className="ag-dna-vault__label mt-0.5">{paid.length} {t('commissions', 'komisi')}</p>
-                </div>
-                <p className="ag-dna-vault__value shrink-0"><AgAmount value={totalEarned} size="md" showDecimals={false} /></p>
-              </div>
-              <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="ag-dna-vault__label">{t('Available to withdraw', 'Siap ditarik')}</p>
-                  <p className="ag-dna-vault__label mt-0.5">{t('Current wallet balance', 'Saldo dompet saat ini')}</p>
-                </div>
-                <p className="ag-dna-vault__value shrink-0">
-                  {availableBalance === null || availableBalance === undefined
-                    ? <span className="ag-num">Rp —</span>
-                    : <AgAmount value={availableBalance} size="md" showDecimals={false} />}
-                </p>
-              </div>
-            </div>
-            <button type="button" onClick={handleWithdraw} className="ag-dna-vault__cta ag-commission__cta ag-press ag-ripple">
-              <ArrowUpRight size={18} />
-              {t('Withdraw funds', 'Tarik dana')}
-            </button>
-          </div>
-        </section>
+        <BukitHero
+          part={dayPart}
+          edge={1}
+          className="agb-hero--wallet"
+          label={t('Commission summary', 'Ringkasan komisi')}
+          scene={(
+            <AgHeroStrata
+              label={t('Commission summary', 'Ringkasan komisi')}
+              items={[
+                { id: 'pending', label: t('Awaiting client payment', 'Menunggu klien membayar'), hint: `${pending.length} ${t('commissions', 'komisi')}`, value: <AgAmount value={totalPending} size="md" showDecimals={false} />, waiting: true },
+                { id: 'paid', label: t('Paid commissions', 'Komisi dibayar'), hint: `${paid.length} ${t('commissions', 'komisi')}`, value: <AgAmount value={totalEarned} size="md" showDecimals={false} /> },
+              ]}
+            />
+          )}
+        >
+          <p className="agb-eyebrow">{t('Available to withdraw', 'Siap ditarik')}</p>
+          <p className="agb-amount" data-size={heroAmountSize(availableBalance ?? 0)}>
+            {availableBalance === null || availableBalance === undefined
+              ? <span>Rp —</span>
+              : <AgAmount value={availableBalance} size="xl" showDecimals={availableBalance % 1 !== 0} />}
+          </p>
+          <button type="button" onClick={handleWithdraw} className="agb-cta ag-press ag-ripple">
+            <ArrowUpRight size={19} strokeWidth={2.4} />
+            {t('Withdraw funds', 'Tarik dana')}
+          </button>
+        </BukitHero>
       ) : (
-        <section aria-label={t('Coin balance', 'Saldo koin')} className="ag-rise mx-4 mt-4 ag-dna-vault">
-          <span className="ag-dna-vault__sheen" aria-hidden="true" />
-          <div className="relative z-10 flex items-center justify-between gap-4">
-            <div>
-              <p className="ag-dna-vault__eyebrow">{t('SurePath coin balance', 'Saldo koin SurePath')}</p>
-              <p className="ag-display ag-dna-vault__amount mt-2"><span className="ag-num">{coinBalance.toLocaleString(lang === Language.EN ? 'en-US' : 'id-ID')}</span> <span className="text-base font-bold">{t('coins', 'koin')}</span></p>
-              <p className="ag-dna-vault__meta mt-1">≈ {formatIDR(coinBalance * 1000)}</p>
-            </div>
-            <ModuleIcon id="commission" size={52} className="shrink-0 text-amber-200" />
-          </div>
-        </section>
+        <BukitHero part={dayPart} edge={1} className="agb-hero--wallet agb-hero--coin" label={t('Coin balance', 'Saldo koin')}
+          scene={(
+            <AgHeroStrata
+              label={t('Coin balance', 'Saldo koin')}
+              items={[{ id: 'rp', label: t('Worth in rupiah', 'Setara rupiah'), value: <span className="ag-num">{formatIDR(coinBalance * 1000)}</span> }]}
+            />
+          )}
+        >
+          <p className="agb-eyebrow">{t('SurePath coin balance', 'Saldo koin SurePath')}</p>
+          <p className="agb-amount" data-size={heroAmountSize(coinBalance)}>
+            <span className="ag-num">{coinBalance.toLocaleString(lang === Language.EN ? 'en-US' : 'id-ID')}</span>
+            <span className="agb-amount__unit">{t('coins', 'koin')}</span>
+          </p>
+        </BukitHero>
       )}
 
-      <div className="px-4 mt-4">
+      {notices}
+
+      <div className="px-4 mt-3">
         <AgSegmentedTabs
           variant="bar"
           options={sectionOptions}

@@ -97,7 +97,7 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm leading-tight truncate" style={{ color: 'var(--ag-ink)' }}>{clientLabel}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                  <AgChip tone="mute">{policy.type}</AgChip>
+                  {policy.type && <AgChip tone="mute">{policy.type}</AgChip>}
                   <AgChip tone={daysTone(days)}>
                     {days <= 0
                       ? t('Ends today', 'Berakhir hari ini')

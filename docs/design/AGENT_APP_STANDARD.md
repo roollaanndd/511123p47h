@@ -1,20 +1,34 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A) dan v2.73.0 (Bersih, §0.0). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), dan v2.75.0 (Bukit bertingkat, §0.0.1). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
 
 ## 0.0 "Bersih" (v2.73.0), berlaku di atas Arah A
 
-Permintaan pemilik 24 Desember 2026: latar kehijauan di semua layar diganti latar bersih, dan layar di balik sheet tetap terang. Token `--agc-*` di `src/styles/agent-clean.css`, dimuat paling akhir. Bila bertentangan dengan §0, bagian ini yang berlaku untuk mode terang.
+Permintaan pemilik 24 Desember 2026: latar kehijauan di semua layar diganti latar bersih, dan layar di balik sheet tetap terang. Token `--agc-*` di `src/styles/agent-clean.css`. Bila bertentangan dengan §0, bagian ini yang berlaku untuk mode terang.
 
-- **Latar**: putih `#FFFFFF` dan abu netral `#F5F5F5` (kanvas), `#F2F2F2` (isian), `#E7E7E7` (garis). Tidak ada latar bernuansa hijau atau mint, termasuk pita kepala, kartu saldo, dan kartu kepala layar.
+- **Latar**: putih `#FFFFFF` dan abu netral `#F5F5F5` (kanvas), `#F2F2F2` (isian), `#E7E7E7` (garis). Tidak ada latar bernuansa hijau atau mint. Satu-satunya bidang hijau adalah kepala bukit di Beranda, Dompet, Komisi, dan Profil (§0.0.1).
 - **Teks**: `#171918`, `#4A4E4C`, `#666A68`; semuanya lolos 4,5:1 di putih, kanvas, dan isian.
-- **Hijau** hanya untuk yang bisa dipilih atau sedang aktif: tombol, tab, ikon, progres, dan satu Garis Jalur di kepala Beranda.
+- **Hijau** hanya untuk yang bisa dipilih atau sedang aktif: tombol, tab, ikon, dan progres.
 - **Emas** hanya untuk uang yang masih menunggu (`#8A5C0C` untuk teks).
 - **Di balik sheet, laci, dan dialog**: beri lapisan latarnya kelas `sp-scrim`. Di Apps Mitra hasilnya putih 58% dan kabur 10 px, tidak pernah hitam. Jangan menulis `bg-black/..` baru tanpa kelas itu, dan jangan menaikkan kabur di atas 12 px (HP kelas menengah).
 - **Sheet** baru memakai `AgBottomSheet`, atau `OverlayPortal` bila bentuknya khusus, supaya tidak terkurung di bawah dock.
 - **Ilustrasi pengenalan** (v2.74.0): set kertas berlapis lewat `PaperScene`. Warna panggung `#F3F3F3` sama dengan kertas di gambar, garis hijau setinggi di semua adegan, dan tanahnya diteruskan ke balik panel. Adegan baru dibuat dengan `scripts/art/kertas/kertas.py`, bukan gaya lain.
+
+### 0.0.1 "Bukit bertingkat" (v2.75.0)
+
+Permintaan pemilik 24 Desember 2026: tampilan lama lebih disukai, tetapi hierarki, jarak, dan warna hurufnya diperbaiki, dengan gaya kertas berlapis seperti pengenalan. Semua aturannya di `src/styles/agent-bukit.css`, impor CSS terakhir di `AgentPortal.tsx`.
+
+- **Kepala bukit** (`ui/BukitHero.tsx`) hanya untuk Beranda, Dompet, Komisi, dan Profil. Satu angka atau satu nama besar di langit; angka lain di lapisan bukit atau di halaman. Layar lain memakai bar biasa di atas kanvas abu.
+- **Teks di atas hijau**: putih untuk angka dan judul, putih 82% untuk keterangan, emas `#FFE1A0` hanya untuk uang yang menunggu. Minimal 4,5:1, diuji di `agentBukit.test.tsx`; tambah warna langit baru di tes itu juga.
+- **Satu tombol hijau penuh per layar.** Aksi lain memakai ikon hijau di atas ubin putih.
+- **Bayangan** tiga tingkat: `--agk-e1` kartu, `--agk-e2` yang melayang, `--agk-e3` sheet. Jangan menulis `box-shadow` baru di layar.
+- **Garis** 0,5 sampai 1 px `--agk-line`, menjorok mengikuti teks pada daftar.
+- **Tekan**: kelas `ag-press`. Turun 90 ms, kembali dengan pegas. Dengan "kurangi gerakan" tidak ada skala, hanya warna.
+- **Kerangka muat** meniru bentuk layar aslinya: `AgHomeSkeleton`, `AgWalletSkeleton`, `AgProfileSkeleton`, atau `AgScreenSkeleton` untuk layar daftar. Jangan memakai spinner untuk memuat satu layar.
+- **Blur** hanya untuk latar sheet dan dock, tidak untuk kartu.
+- **Gambar baru** dibuat dengan `scripts/art/kertas/bukit.py`, WebP di bawah 20 KB, tanpa teks di dalam gambar.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

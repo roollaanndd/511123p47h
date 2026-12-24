@@ -29,7 +29,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     cleanup();
   });
 
-  it('renders AgentHome (SurePath Clear) with partner chip, conversion ring, primary CTA, privacy toggle and quick shortcuts', () => {
+  it('renders AgentHome (SurePath Clear) with the balance header, conversion ring, primary CTA, privacy toggle and quick shortcuts', () => {
     const onNavigate = vi.fn();
     const { container } = render(
       <AgentHome
@@ -43,7 +43,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
       />,
     );
 
-    expect(screen.getByText(/Mitra aktif/)).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Saldo komisi' })).toBeTruthy();
     // Conversion ring is drawn in the accent token (logo green), not a hex
     expect(container.querySelector('svg circle[stroke="var(--spc-accent)"]')).toBeTruthy();
 

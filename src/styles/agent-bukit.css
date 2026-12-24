@@ -1,0 +1,602 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Apps Mitra: "Bukit bertingkat" dan rasa sentuh (v2.75.0)
+ *
+ * Dimuat PALING AKHIR di AgentPortal.tsx (setelah agent-clean.css).
+ *
+ * Permintaan pemilik 24 Des 2026: kepala hijau versi lama kembali, dengan gaya
+ * kertas berlapis dari layar pengenalan, hierarki dan jarak yang lebih jelas,
+ * bayangan halus gaya Apple, tombol yang terasa ditekan, dan skeleton.
+ *
+ * Isi:
+ *  1. Satu set bayangan, garis, dan gerak untuk seluruh aplikasi.
+ *  2. Tekan: satu respons untuk tombol, kartu, dan baris.
+ *  3. Kontrol segmen, chip pilihan, dan kerangka muat.
+ *  4. Kepala bukit: langit, tepi kertas, adegan.
+ *  5. Bar atas di atas langit.
+ *  6. Beranda.
+ *  7. Dompet dan Profil.
+ * Komponennya di components/agent/ui/BukitHero.tsx.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Bayangan, garis, gerak ──────────────────────────────────────────── */
+/* Tiga tingkat saja: kartu (e1), yang mengambang (e2), lembar (e3). Tiap
+ * tingkat = garis tepi setipis rambut + bayangan dekat + bayangan jauh yang
+ * lebar dan tipis, netral tanpa warna. */
+html:not(.dark) .ag-app.ag-app.ag-app {
+  --agk-edge: rgba(0, 0, 0, 0.055);
+  --agk-line: rgba(0, 0, 0, 0.085);
+  --agk-e1: 0 0 0 0.5px var(--agk-edge), 0 1px 1px rgba(0, 0, 0, 0.02), 0 2px 6px rgba(0, 0, 0, 0.035), 0 12px 28px -12px rgba(0, 0, 0, 0.09);
+  --agk-e2: 0 0 0 0.5px var(--agk-edge), 0 2px 4px rgba(0, 0, 0, 0.04), 0 8px 18px -4px rgba(0, 0, 0, 0.09), 0 28px 48px -20px rgba(0, 0, 0, 0.18);
+  --agk-e3: 0 -0.5px 0 rgba(0, 0, 0, 0.06), 0 -8px 24px -6px rgba(0, 0, 0, 0.08), 0 -32px 64px -24px rgba(0, 0, 0, 0.22);
+  --agk-fill: rgba(118, 118, 128, 0.12);
+  --agk-thumb: #FFFFFF;
+  --agk-thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 3px 1px rgba(0, 0, 0, 0.03), 0 3px 8px rgba(0, 0, 0, 0.12);
+  --agk-pressed: rgba(0, 0, 0, 0.045);
+  --agk-skel: #EAEAEA;
+  --agk-shine: rgba(255, 255, 255, 0.72);
+  --agk-choice: #E6F2EA;
+  --agk-choice-ink: #187038;
+}
+html.dark .ag-app.ag-app.ag-app {
+  --agk-edge: rgba(255, 255, 255, 0.09);
+  --agk-line: rgba(255, 255, 255, 0.1);
+  --agk-e1: inset 0 0 0 0.5px var(--agk-edge), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --agk-e2: inset 0 0 0 0.5px rgba(255, 255, 255, 0.13), 0 20px 44px -18px rgba(0, 0, 0, 0.8);
+  --agk-e3: 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 -32px 64px -24px rgba(0, 0, 0, 0.8);
+  --agk-fill: rgba(118, 118, 128, 0.26);
+  --agk-thumb: rgba(255, 255, 255, 0.17);
+  --agk-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  --agk-pressed: rgba(255, 255, 255, 0.07);
+  --agk-skel: rgba(255, 255, 255, 0.08);
+  --agk-shine: rgba(255, 255, 255, 0.08);
+  --agk-choice: rgba(141, 198, 63, 0.16);
+  --agk-choice-ink: #B7E07A;
+}
+html:not(.dark) .ag-app.ag-app.ag-app,
+html.dark .ag-app.ag-app.ag-app {
+  --agk-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --agk-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --agb-page: var(--spc-canvas);
+
+  --spc-e1: var(--agk-e1);
+  --spc-e2: var(--agk-e1);
+  --spc-e3: var(--agk-e2);
+  --ag-shadow-1: var(--agk-e1);
+  --ag-shadow-2: var(--agk-e2);
+  --agc-shadow: var(--agk-e1);
+  --agc-shadow-lift: var(--agk-e2);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  html:not(.dark) .ag-app.ag-app.ag-app,
+  html.dark .ag-app.ag-app.ag-app {
+    --agk-spring: linear(0, 0.35 11%, 0.8 24%, 1.03 37%, 1.055 46%, 1.02 62%, 0.996 78%, 1);
+  }
+}
+
+/* Kartu: warna penuh, tanpa kabur. Hasilnya sama di atas latar polos, dan HP
+ * kelas menengah tidak perlu menghitung blur untuk tiap kartu saat digulir. */
+.ag-app .ag-glass,
+.ag-app :is(main, sp-overlay) :where(.bg-ds-card, .bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"], [class*="rounded-[2"]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ag-app .ag-glass {
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--agk-e1);
+}
+html:not(.dark) .ag-app .ag-glass:not(.ag-dna-next) { background: #FFFFFF; }
+html.dark .ag-app .ag-glass:not(.ag-dna-next) { background: #1C1E1D; }
+.ag-app .ag-sheet { box-shadow: var(--agk-e3); }
+html .ag-app .ag-dock-wrap .ag-dock,
+html .ag-app .ag-dock-more { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), var(--agk-e2); }
+html.dark .ag-app .ag-dock-wrap .ag-dock,
+html.dark .ag-app .ag-dock-more { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--agk-e2); }
+html:not(.dark) .ag-app .ag-topbar[data-scrolled="true"],
+html:not(.dark) .ag-app .ag-topbar[data-condensed="true"] {
+  border-bottom-color: transparent;
+  box-shadow: 0 0.5px 0 var(--agk-line), 0 8px 24px -18px rgba(0, 0, 0, 0.22);
+}
+
+/* Garis antar baris mulai sejajar teksnya, seperti daftar di iPhone. */
+.ag-app .ag-row { position: relative; }
+.ag-app .ag-row + .ag-row { box-shadow: none; }
+.ag-app .ag-row + .ag-row::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 16px; right: 0;
+  height: 1px;
+  background: var(--agk-line);
+  transform: scaleY(0.6);
+}
+
+/* ── 2. Tekan ───────────────────────────────────────────────────────────── */
+/* Turun cepat (90 ms), kembali dengan pegas halus. Hanya transform dan warna,
+ * jadi tetap 60 fps di HP lambat. Pengurangan gerak: agent-glass.css. */
+.ag-app .ag-press,
+.ag-app .ag-glass--press {
+  transition:
+    transform 420ms var(--agk-spring),
+    box-shadow 240ms var(--agk-out),
+    background-color 200ms var(--agk-out),
+    color 200ms var(--agk-out),
+    opacity 200ms var(--agk-out);
+}
+.ag-app .ag-press:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+  transition-timing-function: ease-out;
+}
+.ag-app .ag-glass--press:active,
+.ag-app .ag-glass.ag-press:active:not(:disabled) { transform: scale(0.98); transition-duration: 90ms; }
+.ag-app .ag-btn--primary.ag-press:active:not(:disabled) { filter: brightness(0.94); }
+/* Baris di dalam kartu tidak mengecil: latarnya yang menjawab. */
+.ag-app .ag-row.ag-press:active:not(:disabled) { transform: none; background-color: var(--agk-pressed); }
+
+/* ── 3. Kontrol segmen, chip pilihan, kerangka muat ─────────────────────── */
+.ag-app .ag-segbar {
+  display: flex;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--agk-fill);
+}
+.ag-app .ag-segbar__item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--spc-text-2);
+}
+.ag-app .ag-segbar__item[aria-selected="true"] { color: var(--spc-text); }
+.ag-app .ag-segbar__thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  background: var(--agk-thumb);
+  box-shadow: var(--agk-thumb-shadow);
+}
+.ag-app .ag-segbar__count {
+  min-width: 1.25rem;
+  padding: 0.125rem 0.3125rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--spc-text-2);
+  background: var(--agk-fill);
+}
+/* Pilihan bagian di bawah judul memakai bentuk yang sama. */
+.ag-app .ag-seg__track {
+  padding: 3px;
+  border: 0;
+  background: var(--agk-fill);
+}
+.ag-app .ag-seg__item { height: 34px; font-size: 0.875rem; }
+html .ag-app .ag-seg__item[aria-current="page"] { color: var(--spc-text); }
+html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk-thumb-shadow); }
+
+/* Kilau digerakkan dengan transform, bukan posisi latar: tidak melukis ulang. */
+.ag-app .ag-skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--agk-skel);
+  animation: none;
+}
+.ag-app .ag-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--agk-shine) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: agk-sweep 1.5s var(--agk-out) infinite;
+}
+@keyframes agk-sweep { to { transform: translateX(100%); } }
+.ag-app .agb-skel { --agk-skel: rgba(255, 255, 255, 0.16); --agk-shine: rgba(255, 255, 255, 0.14); }
+
+/* ── 4. Kepala bukit ────────────────────────────────────────────────────── */
+.ag-app .agb-hero,
+.ag-app > .ag-stage-backdrop {
+  --agb-sky-1: #0F4A2B;
+  --agb-sky-2: #125331;
+}
+.ag-app :is(.agb-hero, .ag-stage-backdrop)[data-part="pagi"] { --agb-sky-1: #0F4728; --agb-sky-2: #14512F; }
+.ag-app :is(.agb-hero, .ag-stage-backdrop)[data-part="sore"] { --agb-sky-1: #1B4327; --agb-sky-2: #27502C; }
+.ag-app :is(.agb-hero, .ag-stage-backdrop)[data-part="malam"] { --agb-sky-1: #0A2B1D; --agb-sky-2: #0D3724; }
+
+.ag-app .agb-hero {
+  position: relative;
+  isolation: isolate;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, var(--agb-sky-1), var(--agb-sky-2));
+}
+/* Langit diteruskan ke atas, di belakang bar atas dan bilah status HP. */
+.ag-app .agb-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -60vh 0 calc(100% - 1px);
+  background: var(--agb-sky-1);
+  pointer-events: none;
+}
+.ag-app .agb-hero__sky {
+  position: relative;
+  z-index: 2;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 0.625rem 1.25rem 0;
+}
+/* Pita di belakang layar ikut hijau selama kepala bukit tampil, jadi pindah
+ * antar Beranda, Dompet, dan Profil tidak berkedip putih. */
+.ag-app > .ag-stage-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--agb-sky-1);
+  opacity: 0;
+  transition: opacity 260ms var(--agk-out);
+}
+.ag-app[data-hero] > .ag-stage-backdrop::before { opacity: 1; }
+.ag-app[data-hero] > .ag-stage-backdrop { height: calc(env(safe-area-inset-top, 0px) + 11rem); border-radius: 0; }
+
+/* Tepi kertas: halaman menumpuk di atas bukit terakhir. */
+.ag-app .agb-edge { display: block; width: 100%; pointer-events: none; }
+.ag-app .agb-edge__far { fill: rgba(4, 34, 16, 0.07); }
+.ag-app .agb-edge__near { fill: rgba(4, 34, 16, 0.13); }
+.ag-app .agb-edge__sheet { fill: var(--agb-fill, var(--agb-page)); }
+.ag-app .agb-hero > .agb-edge {
+  position: absolute;
+  z-index: 3;
+  left: 0; bottom: -1px;
+  height: 2.5rem;
+}
+
+.ag-app .agb-scene {
+  position: relative;
+  z-index: 1;
+  /* Matahari terbit di atas bukit, di samping angka komisi yang menunggu. */
+  margin-top: -3.5rem;
+  padding-top: 3.75rem;
+  overflow: hidden;
+}
+.ag-app .agb-scene__hills {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(8.75rem, 43.1vw, 14rem);
+  object-fit: cover;
+  object-position: 60% 100%;
+}
+.ag-app .agb-scene__orb {
+  position: absolute;
+  right: 7%;
+  top: var(--agb-orb-y, 0.25rem);
+  width: clamp(5rem, 24vw, 8rem);
+  height: auto;
+  animation: agb-orb 1100ms var(--agk-out) both;
+}
+.ag-app .agb-hero[data-part="pagi"] { --agb-orb-y: 0.75rem; }
+.ag-app .agb-hero[data-part="siang"] { --agb-orb-y: 0; }
+.ag-app .agb-hero[data-part="sore"] { --agb-orb-y: 0.875rem; }
+@keyframes agb-orb { from { transform: translateY(2.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.ag-app .agb-eyebrow { font-size: 0.9375rem; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, 0.86); }
+.ag-app .agb-eye {
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  margin: -0.5rem 0;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.ag-app .agb-amount {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  margin-top: 0.125rem;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: min(2.5rem, 10.2vw);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: #FFFFFF;
+  transform-origin: left center;
+}
+.ag-app .agb-amount[data-size="m"] { font-size: min(2.0625rem, 8.4vw); }
+.ag-app .agb-amount[data-size="s"] { font-size: min(1.75rem, 7vw); }
+.ag-app .agb-amount .ag-amount { font-size: inherit; line-height: inherit; letter-spacing: inherit; }
+.ag-app .agb-amount .ag-amount__cur { opacity: 0.8; font-weight: 600; font-size: 0.56em; margin-right: 0.28em; }
+.ag-app .agb-amount .ag-amount__dec { opacity: 0.8; }
+.ag-app .agb-amount__chev { align-self: center; margin-left: 0.25rem; opacity: 0.75; }
+.ag-app .agb-amount__unit { margin-left: 0.4em; font-size: 0.45em; font-weight: 600; letter-spacing: 0; }
+.ag-app .agb-note { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.45; color: rgba(255, 255, 255, 0.82); }
+/* Emas = uang yang masih menunggu. */
+.ag-app .agb-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FFE1A0;
+  background: rgba(0, 0, 0, 0.18);
+  position: relative;
+}
+.ag-app .agb-pending::after { content: ""; position: absolute; inset: -6px 0; }
+/* Tombol di atas langit: daun terang dengan teks hutan, kontras 9:1. */
+.ag-app .agb-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  margin-top: 1rem;
+  padding: 0 1.5rem 0 1.25rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0B3A20;
+  background: #C5E88F;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(0, 0, 0, 0.45);
+}
+.ag-app .agb-cta:active:not(:disabled) { background: #B4DC78; }
+.ag-app .agb-cta:disabled { color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.14); box-shadow: none; }
+.ag-app .agb-hero :focus-visible { outline: 2px solid #C5E88F; outline-offset: 3px; }
+
+/* ── 5. Bar atas di atas langit ─────────────────────────────────────────── */
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.84) !important; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: #FFFFFF !important; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-iconbtn {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.13);
+  border-color: transparent;
+  box-shadow: none;
+}
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-avatar { color: #0B3A20; background: #C5E88F; box-shadow: none; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-avatar::after,
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #0F4A2B; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-topbar__title ~ .ag-chip { background: rgba(255, 255, 255, 0.94) !important; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-seg__track { background: rgba(0, 0, 0, 0.22); }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-seg__item { color: rgba(255, 255, 255, 0.88); }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-seg__item[aria-current="page"] { color: #0B3A20; }
+.ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-seg__pill { background: #FFFFFF; }
+
+/* ── 6. Beranda ─────────────────────────────────────────────────────────── */
+.ag-app .ag-home-sheet { position: relative; padding: 0.25rem 0 1.5rem; max-width: 640px; margin-inline: auto; }
+.ag-app .ag-home-sheet > * + * { margin-top: 1.75rem; }
+.ag-app .ag-home-sheet > .agb-actions + *,
+.ag-app .ag-home-sheet > .ag-notices + * { margin-top: 1.25rem; }
+.ag-app .ag-home-sheet > .ag-notices:empty { display: none; }
+
+.ag-app .agb-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0 0.75rem; }
+.ag-app .agb-action { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; min-width: 0; }
+.ag-app .agb-action__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem; height: 3.5rem;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: var(--agk-e1);
+  transition: transform 420ms var(--agk-spring), box-shadow 240ms var(--agk-out);
+}
+html.dark .ag-app .agb-action__icon { background: #242725; }
+html.dark .ag-app .agb-action__icon .sp-glyph__ink { fill: #DDF2CC; }
+.ag-app .agb-action__label { font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-align: center; color: var(--spc-text); }
+/* Satu-satunya hijau penuh di badan layar: aksi yang menghasilkan komisi. */
+.ag-app .agb-action[data-primary="true"] .agb-action__icon {
+  background: linear-gradient(180deg, #218A49, #187038);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1), 0 10px 20px -8px rgba(12, 74, 36, 0.6);
+}
+html .ag-app .agb-action[data-primary="true"] .sp-glyph__ink { fill: #FFFFFF; stroke: #FFFFFF; }
+.ag-app .agb-action.ag-press:active:not(:disabled) { transform: none; }
+.ag-app .agb-action:active .agb-action__icon { transform: scale(0.9); transition-duration: 90ms; }
+
+.ag-app .agb-stats {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  border-radius: 22px;
+  background: #FFFFFF;
+  box-shadow: var(--agk-e1);
+}
+html.dark .ag-app .agb-stats { background: #1C1E1D; }
+.ag-app .agb-stat { position: relative; min-width: 0; padding: 0.875rem 0.5rem 0.875rem 1rem; text-align: left; }
+.ag-app .agb-stat + .agb-stat::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 1rem; bottom: 1rem;
+  width: 1px;
+  background: var(--agk-line);
+}
+.ag-app .agb-stat__value { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--spc-text); }
+.ag-app .agb-stat__label { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.35; color: var(--spc-text-3); }
+
+.ag-app .ag-home-sheet .ag-ovo-grid-card.ag-dna-grid {
+  padding: 0.75rem 0.5rem 1rem;
+  border: 0;
+  border-radius: 24px;
+  background: #FFFFFF;
+  box-shadow: var(--agk-e1);
+}
+html.dark .ag-app .ag-home-sheet .ag-ovo-grid-card.ag-dna-grid { background: #1C1E1D; }
+.ag-app .ag-home-tabs { margin: 0 0.25rem; }
+.ag-app .ag-dna-tile { gap: 0.5rem; }
+.ag-app .ag-dna-tile__label { font-size: 0.8125rem; font-weight: 500; line-height: 1.3; color: var(--spc-text); }
+.ag-app .ag-dna-tile__soon {
+  position: absolute;
+  top: -4px; right: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #7A4F06;
+  background: #FCE9C4;
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
+.ag-app .ag-dna-tile[data-soon="true"] .sp-shield { opacity: 0.62; }
+.ag-app .ag-dna-tile[data-soon="true"] .ag-dna-tile__label { color: var(--spc-text-2); }
+
+/* ── 7. Dompet dan Profil ───────────────────────────────────────────────── */
+.ag-app .agb-strata { position: relative; z-index: 1; margin-top: 2.75rem; }
+.ag-app .agb-strata__coin {
+  position: absolute;
+  z-index: 0;
+  right: max(1rem, calc(50% - 17rem)); top: -6.5rem;
+  width: 7.25rem;
+  height: auto;
+  animation: agb-orb 1100ms var(--agk-out) both;
+}
+.ag-app .agb-layer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.125rem max(1.25rem, calc(50% - 16.25rem)) 1.75rem;
+  background: var(--agb-fill);
+}
+.ag-app .agb-layer:last-child { padding-bottom: 2.875rem; }
+.ag-app .agb-layer[data-layer="1"] { --agb-fill: #1B6539; }
+.ag-app .agb-layer[data-layer="2"] { --agb-fill: #2A7D40; }
+.ag-app .agb-layer[data-layer="3"] { --agb-fill: #C3E392; color: #0B3A20; }
+.ag-app .agb-layer > .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 1.625rem; }
+.ag-app .agb-layer__label { min-width: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+.ag-app .agb-layer__hint { display: block; font-size: 0.8125rem; font-weight: 400; opacity: 0.95; }
+.ag-app .agb-layer__value { flex-shrink: 0; margin: 0; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ag-app .agb-layer__value .ag-amount { font-size: inherit; }
+.ag-app .agb-layer__value .ag-amount__cur { opacity: 0.86; font-weight: 600; }
+.ag-app .agb-layer__value[data-waiting="true"] { color: #FFE1A0; }
+.ag-app .agb-hero--wallet > .agb-edge { height: 1.625rem; }
+
+.ag-app .agb-hero--profile { padding-bottom: 5.25rem; }
+.ag-app .agb-hero--profile .agb-hero__sky { display: flex; flex-direction: column; align-items: center; padding-top: 0; text-align: center; }
+.ag-app .agb-ridge { position: absolute; z-index: 1; inset: auto 0 0; height: 5.5rem; }
+.ag-app .agb-ridge__layer { position: absolute; inset: auto 0 0; background: var(--agb-fill); }
+.ag-app .agb-ridge__layer:nth-child(1) { --agb-fill: #1B6539; height: 3.625rem; }
+.ag-app .agb-ridge__layer:nth-child(2) { --agb-fill: #6DAE45; height: 2.25rem; }
+.ag-app .agb-ridge .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 1.75rem; }
+.ag-app .agb-hero--profile > .agb-edge { height: 1.875rem; }
+
+.ag-app .agb-badge-btn { position: relative; display: block; border-radius: 40%; }
+.ag-app .agb-badge { position: relative; display: block; width: 11.5rem; height: 11.5rem; margin: -1.125rem 0 -1.375rem; }
+.ag-app .agb-badge__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Bentuk bukaan perisai, sedikit lebih besar supaya tepinya masuk ke bawah
+ * bingkai kertas. Koordinatnya sama dengan scripts/art/kertas/bukit.py. */
+.ag-app .agb-badge__window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #F4FAEA, #DCEFC2);
+  --agb-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 230'%3E%3Cpath d='M115 48.7C134.5 59.7 154 65.8 172.3 67C176 67 177.8 69.4 177.8 73.1C177.8 114.6 163.8 160.9 121.1 186.5C117.4 189 112.6 189 108.9 186.5C66.2 160.9 52.2 114.6 52.2 73.1C52.2 69.4 54 67 57.7 67C76 65.8 95.5 59.7 115 48.7Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--agb-shield) center / 100% 100% no-repeat;
+  mask: var(--agb-shield) center / 100% 100% no-repeat;
+}
+.ag-app .agb-badge__window > img { position: absolute; left: 21%; top: 19%; width: 58%; height: 64%; object-fit: cover; object-position: center 20%; }
+.ag-app .agb-badge__initials {
+  position: absolute;
+  inset: 0 0 4%;
+  display: grid;
+  place-items: center;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #14532D;
+}
+.ag-app .agb-badge__cam {
+  position: absolute;
+  right: 2.125rem; bottom: 0.875rem;
+  display: grid;
+  place-items: center;
+  width: 2rem; height: 2rem;
+  border-radius: 999px;
+  color: #14532D;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+.ag-app .agb-name {
+  max-width: 100%;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ag-app .agb-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: -0.125rem 0;
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.9);
+}
+.ag-app .agb-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.ag-app .agb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.875rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.14);
+}
+.ag-app .agb-pill--leaf { color: #D9F2B4; }
+.ag-app .agb-pill--sun,
+.ag-app .agb-pill--gold { color: #FFE1A0; }
+.ag-app .agb-hero--profile .agb-note { margin-top: 0.625rem; }
+
+.ag-app .ag-prof-stats { display: grid; grid-template-columns: 1fr 1fr; margin: 1rem -1rem -1rem; border-top: 1px solid var(--agk-line); }
+.ag-app .ag-prof-stats__cell { min-width: 0; padding: 0.875rem 1rem; }
+.ag-app .ag-prof-stats__cell:nth-child(even) { border-left: 1px solid var(--agk-line); }
+.ag-app .ag-prof-stats__cell:nth-child(n + 3) { border-top: 1px solid var(--agk-line); }
+
+/* Malam dan mode gelap: lampunya diredupkan, bukan warnanya diganti. */
+.ag-app .agb-hero[data-part="malam"] :is(.agb-scene__hills, .agb-strata__coin) { filter: brightness(0.8); }
+.ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="1"] { --agb-fill: #17502F; }
+.ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="2"] { --agb-fill: #226636; }
+.ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="3"] { --agb-fill: #A9CB78; }
+.ag-app .agb-hero[data-part="malam"] .agb-ridge__layer:nth-child(1) { --agb-fill: #17502F; }
+.ag-app .agb-hero[data-part="malam"] .agb-ridge__layer:nth-child(2) { --agb-fill: #578D37; }
+html.dark .ag-app .agb-hero :is(.agb-scene__hills, .agb-scene__orb, .agb-strata__coin, .agb-badge) { filter: brightness(0.78); }
+html.dark .ag-app .agb-hero .agb-layer[data-layer="1"] { --agb-fill: #17502F; }
+html.dark .ag-app .agb-hero .agb-layer[data-layer="2"] { --agb-fill: #226636; }
+html.dark .ag-app .agb-hero .agb-layer[data-layer="3"] { --agb-fill: #9BBD6A; }
+html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(1) { --agb-fill: #17502F; }
+html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30; }
+
+@media (max-width: 359px) {
+  .ag-app .agb-hero__sky { padding-inline: 1rem; }
+  .ag-app .agb-layer { padding-inline: 1rem; }
+  .ag-app .agb-stat { padding-inline: 0.75rem 0.25rem; }
+  .ag-app .agb-stat__value { font-size: 1rem; }
+  .ag-app .agb-name { font-size: 1.3125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-app .agb-scene__orb,
+  .ag-app .agb-strata__coin,
+  .ag-app .ag-skel::after { animation: none; }
+  .ag-app .ag-skel::after { content: none; }
+  .ag-app .agb-action__icon { transition: none; }
+  .ag-app .agb-action:active .agb-action__icon { transform: none; }
+  .ag-app > .ag-stage-backdrop::before { transition: none; }
+}

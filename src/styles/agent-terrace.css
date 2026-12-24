@@ -105,7 +105,7 @@ html:not(.dark) .ag-app {
   --spc-accent: var(--ag-brand-700);
 }
 
-/* ── 3. Pita kepala per layar: hutan di Beranda, hijau muda di layar lain ── */
+/* ── 3. Pita kepala per layar (kepala bukit: agent-bukit.css) ────────────── */
 .ag-app > .ag-stage-backdrop {
   display: block !important;
   position: absolute;
@@ -118,21 +118,9 @@ html:not(.dark) .ag-app {
   --tone-tint: var(--ag-brand-100);
   background: linear-gradient(180deg, var(--ag-brand-100) 0%, #EEF4EF 55%, rgba(247, 248, 246, 0) 100%);
 }
-.dark .ag-app > .ag-stage-backdrop:not([data-screen="home"]) {
+.dark .ag-app > .ag-stage-backdrop {
   background: linear-gradient(180deg, #1A1C1F 0%, #15171A 55%, rgba(18, 19, 21, 0) 100%);
 }
-.ag-app > .ag-stage-backdrop[data-screen="home"] {
-  height: calc(env(safe-area-inset-top, 0px) + 15.75rem);
-  border-radius: 0 0 32px 32px;
-  background:
-    radial-gradient(60% 70% at 100% 0%, rgba(224, 162, 58, 0.18), transparent 70%),
-    var(--agt-band-forest);
-  box-shadow: 0 16px 36px -18px rgba(14, 59, 34, 0.32);
-}
-.ag-app > .ag-stage-backdrop:not([data-screen="home"])::after {
-  content: none;
-}
-
 /* Bar atas di atas pita hutan Beranda: teks dan tombol terang. */
 .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.78) !important; }
 .ag-topbar[data-hero-stage="true"] .ag-topbar__title { color: #fff !important; }
@@ -262,19 +250,8 @@ html:not(.dark) .ag-app {
 /* ── 9. Keadaan kosong berilustrasi ──────────────────────────────────────── */
 .ag-empty-art { width: 8.5rem; height: auto; margin-bottom: 4px; }
 
-@media (prefers-reduced-transparency: reduce) {
-  .ag-app > .ag-stage-backdrop::after { display: none; }
-}
 
 /* ── Profil: pita hutan yang sama dengan Beranda ─────────────────────────── */
-.ag-profile-band {
-  background:
-    radial-gradient(60% 70% at 100% 0%, rgba(224, 162, 58, 0.18), transparent 70%),
-    var(--agt-band-forest);
-}
-.ag-profile-band[data-dark="true"] {
-  background: linear-gradient(160deg, #141619 0%, #1E2126 100%);
-}
 
 /* ── Ilustrasi produk di Buat Penawaran / Beli Polis ─────────────────────── */
 .ag-qb-art {

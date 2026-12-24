@@ -34,8 +34,8 @@ describe('Latar bersih', () => {
     }
     expect(css).toContain('--ag-canvas: var(--agc-canvas);');
     expect(css).toContain('--spc-canvas: var(--agc-canvas);');
-    // Latar panggung (semua layar) dan langit Beranda hanya putih dan abu.
-    for (const start of ['html:not(.dark) .ag-app > .ag-stage-backdrop,', '--agh-sky:']) {
+    // Latar panggung di semua layar hanya putih dan abu; kepala bukit punya langitnya sendiri.
+    for (const start of ['html:not(.dark) .ag-app > .ag-stage-backdrop {']) {
       const block = css.slice(css.indexOf(start), css.indexOf(';', css.indexOf('linear-gradient', css.indexOf(start))));
       const stops = block.match(/#[0-9A-F]{6}/g) ?? [];
       expect(stops.length, start).toBeGreaterThan(1);

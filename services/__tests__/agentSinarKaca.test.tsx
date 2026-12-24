@@ -1,7 +1,6 @@
 // v2.46.0 "Sinar Kaca" — Apps Mitra: warna merek dan mode gelap kembali,
-// Beranda seperti aplikasi dompet (latar gradasi bermotif, kartu saldo kaca
-// hijau dengan aksi di dalamnya, lembar bersudut bulat dengan tab pil), dan
-// dock bawah gaya iPhone yang turun saat digulir ke bawah.
+// dan dock bawah gaya iPhone yang turun saat digulir ke bawah. Kepala Beranda
+// sejak v2.75.0 diuji di agentBukit.test.tsx.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
@@ -31,10 +30,10 @@ describe('Apps Mitra: mode terang dan gelap', () => {
   const portal = read('components/agent/AgentPortal.tsx');
   const css = read('src/styles/agent-light.css');
 
-  it('loads agent-clean.css last, right after agent-light.css, and brings the theme toggle back', () => {
+  it('loads agent-bukit.css last, after agent-light and agent-clean, and brings the theme toggle back', () => {
     const imports = [...portal.matchAll(/import '\.\.\/\.\.\/src\/styles\/([\w-]+)\.css';/g)].map(m => m[1]);
-    // v2.73.0: latar bersih menutup semuanya; agent-light tepat sebelumnya.
-    expect(imports.slice(-2)).toEqual(['agent-light', 'agent-clean']);
+    // v2.73.0: latar bersih; v2.75.0: kepala bukit dan rasa sentuh menutup semuanya.
+    expect(imports.slice(-3)).toEqual(['agent-light', 'agent-clean', 'agent-bukit']);
     expect(portal).toContain('useDarkMode()');
     expect(portal).toMatch(/onToggleDark=\{\(\) => setDarkMode\(!darkMode\)\}/);
     expect(portal).not.toContain('applyDarkMode(false)');
@@ -47,7 +46,6 @@ describe('Apps Mitra: mode terang dan gelap', () => {
       expect(m[1].trim().startsWith('html:not(.dark) .ag-app'), m[0]).toBe(true);
     }
     expect(css).toMatch(/html:not\(\.dark\) \.ag-app \.ag-topbar\[data-hero-stage="true"\]/);
-    expect(css).toContain('html.dark .ag-app .ag-home {');
     expect(css).toMatch(/html\.dark \.ag-app \.ag-dock-wrap \.ag-dock,/);
   });
 
@@ -64,41 +62,16 @@ describe('Apps Mitra: mode terang dan gelap', () => {
   });
 });
 
-describe('Beranda "Sinar Kaca"', () => {
-  const css = read('src/styles/agent-light.css');
+describe('Beranda', () => {
   const home = read('components/agent/AgentHome.tsx');
 
-  it('lays out wallet card, then a rounded sheet holding the pill tabs, grid and the rest', () => {
-    const wallet = home.indexOf('ag-dna-wallet');
-    const sheet = home.indexOf('className="ag-home-sheet"');
-    const tabs = home.indexOf('className="ag-home-tabs"');
-    const grid = home.indexOf('ag-dna-grid');
-    const todo = home.indexOf("'Perlu ditindak hari ini'");
-    expect(home).toContain('<div className="ag-home pb-6 pt-1">');
-    expect(wallet).toBeGreaterThan(0);
-    expect(sheet).toBeGreaterThan(wallet);
-    expect(grid).toBeGreaterThan(sheet);
-    expect(tabs).toBeGreaterThan(grid);
-    expect(todo).toBeGreaterThan(grid);
+  it('reads top to bottom: balance, actions, this month, products, then what needs attention', () => {
+    const order = [
+      '<BukitHero', 'className="agb-actions', '{notices}', 'className="agb-stats', 'className="ag-home-tabs"', "'Perlu ditindak hari ini'",
+    ].map(x => home.indexOf(x));
+    expect(order.every(i => i > 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(home).toContain("t('Quick menu', 'Menu cepat')");
-    expect(css).toMatch(/\.ag-home-sheet \{[^}]*border-radius: 30px 30px 0 0;/);
-    // Looser rhythm than the old 24px stack.
-    expect(css).toMatch(/\.ag-home-sheet > \* \+ \* \{ margin-top: 2\.25rem; \}/);
-  });
-
-  it('gives the balance card glossy glass with white text that stays readable', () => {
-    const cards = [...css.matchAll(/ag-hero\.ag-dna-wallet \{\s*(?:color: #fff;\s*)?(?:border-radius: \d+px;\s*)?background:([^;]+);/g)];
-    expect(cards.length).toBe(2); // light + dark
-    for (const [, bg] of cards) {
-      const base = bg.slice(bg.lastIndexOf('linear-gradient'));
-      const stops = base.match(/#[0-9A-Fa-f]{6}\b/g) ?? [];
-      expect(stops.length).toBeGreaterThanOrEqual(3);
-      for (const hex of stops) expect(contrast(hex, '#FFFFFF'), hex).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(css).toMatch(/ag-dna-wallet \{[^}]*backdrop-filter: blur\(18px\)/);
-    expect(css).toMatch(/ag-dna-wallet::before \{[^}]*linear-gradient\(180deg, rgba\(255, 255, 255, 0\.20\)/);
-    // Baki aksi di dalam kartu: kaca buram gaya iPhone, sama dengan dock.
-    expect(css).toMatch(/\.ag-home \.ag-dna-actions \{[^}]*backdrop-filter: blur\(20px\) saturate\(180%\)/);
   });
 
   it('has no top pill rail anywhere (v2.47.0 Rapi penuh)', () => {

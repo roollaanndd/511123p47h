@@ -46,7 +46,7 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
   it('uses the SurePath workspace treatment for B2B and licensed editorial heroes where designed', () => {
     // Beranda Mitra and B2B use their product-specific workspace treatments;
     // the insurer portal retains the editorial photograph and its license.
-    expect(read('components/agent/AgentHome.tsx')).toContain('<SpHeaderArt');
+    expect(read('components/agent/AgentHome.tsx')).toContain('<BukitHero');
     const b2bDashboard = read('components/b2b/B2BDashboard.tsx');
     expect(b2bDashboard).toContain('id="b2b-dash-title"');
     expect(b2bDashboard).toContain("t('Request progress', 'Progres pengajuan')");

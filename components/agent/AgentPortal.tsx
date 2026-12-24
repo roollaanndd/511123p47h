@@ -10,8 +10,10 @@ import '../../src/styles/agent-terrace.css';
 import '../../src/styles/agent-dna.css';
 // v2.44.0 — Agent App selalu terang: tanpa latar/kartu/tombol gelap (hanya teks boleh gelap).
 import '../../src/styles/agent-light.css';
-// v2.73.0: latar bersih putih dan abu, selalu terakhir (permintaan pemilik).
+// v2.73.0: latar bersih putih dan abu (permintaan pemilik).
 import '../../src/styles/agent-clean.css';
+// v2.75.0: kepala bukit kertas dan satu set bayangan, tekan, dan garis. Selalu terakhir.
+import '../../src/styles/agent-bukit.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -23,6 +25,7 @@ import {
   type ShortcutItem,
 } from '../shared/nav';
 import { AgHomeSkeleton, AgIcon } from './ui/kit';
+import { tierLayers, useDayPart, warmHeroArt } from './ui/BukitHero';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { agentHashForScreen, agentScreenFromHash, isForeignHash } from './agentRoutes';
 import {
@@ -127,6 +130,9 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 }
 
 // Polis tab: order tracking + quote builder toggle
+/** Layar dengan kepala bukit kertas (ui/BukitHero). */
+const HERO_SCREENS = new Set(['home', 'commission', 'wallet', 'profile']);
+
 /**
  * Layar dalam tidak punya tab sendiri di dock. Seperti aplikasi native,
  * indikator dock tetap menunjuk tab induknya supaya mitra selalu tahu sedang
@@ -250,6 +256,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [agentTier, setAgentTier] = useState<string | null>(() => (agent as any)?.tier ?? null);
   const { tiers } = useTierDefinitions();
   const myTierDef = getTierByCode(tiers, agentTier);
+  const dayPart = useDayPart();
+  const myTierLayers = tierLayers(myTierDef);
+  useEffect(() => { warmHeroArt(myTierLayers, dayPart); }, [myTierLayers, dayPart]);
   const [stats, setStats] = useState<AgentStats>({
     totalCommissionMonth: 0,
     totalCommissionAllTime: 0,
@@ -597,11 +606,12 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     endorsements: t('Endorsements', 'Endorsemen'),
     profile: t('Profile', 'Profil'),
   };
-  const hour = new Date().getHours();
-  const greeting = hour < 11 ? t('Good morning', 'Selamat pagi')
-    : hour < 15 ? t('Good afternoon', 'Selamat siang')
-    : hour < 18 ? t('Good evening', 'Selamat sore')
-    : t('Good night', 'Selamat malam');
+  const greeting = {
+    pagi: t('Good morning', 'Selamat pagi'),
+    siang: t('Good afternoon', 'Selamat siang'),
+    sore: t('Good evening', 'Selamat sore'),
+    malam: t('Good night', 'Selamat malam'),
+  }[dayPart];
   const firstName = (agent?.name ?? 'Mitra').split(' ')[0];
   const openNotifications = () => { setNotificationPopup(null); setShowNotifications(true); };
   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
@@ -703,6 +713,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             agentTier={agentTier}
             walletBalance={walletBalance}
+            notices={notices}
           />
         );
       case 'policy':
@@ -754,9 +765,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       case 'claims':
         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;
       case 'commission':
-        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} availableBalance={walletBalance} />;
+        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} availableBalance={walletBalance} notices={notices} />;
       case 'wallet':
-        return <AgentWalletView />;
+        return <AgentWalletView notices={notices} />;
       case 'leaderboard':
         return (
           <AgentLeaderboard
@@ -794,7 +805,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             onNavigate={handleTabChange}
             stats={stats}
             agentTier={agentTier}
-            darkMode={darkMode}
+            notices={notices}
           />
         );
       default:
@@ -829,10 +840,35 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     activeId: activeTab,
     onSelect: handleTabChange,
   } : undefined;
+  // Kabar untuk mitra: pengumuman, gagal muat, dan langkah mitra baru.
+  const notices = (
+    <div className="ag-notices">
+    <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
+    {dataLoadError && (
+      <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
+        <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
+        <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
+        <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">
+          {t('Retry refresh', 'Coba muat ulang')}
+        </button>
+      </div>
+    )}
+    {pendingVerification && (
+      <div className="pt-3">
+        <AgentOnboardingChecklistCard
+          lang={lang}
+          checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
+          onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
+          canOrder={canOrder}
+        />
+      </div>
+    )}
+    </div>
+  );
+
   // Tinggi bar: baris judul ±3.6rem, ditambah ±2.75rem bila ada pilihan bagian.
-  // Beranda tetap 6.35rem karena seni kepala (agent-dna.css .sp-head-art)
-  // memakai offset -6.35rem.
-  const mainTop = activeTab === 'home' || topSegments ? '6.35rem' : '4rem';
+  // Latar kepala bukit memanjang sendiri ke belakang bar (.agb-hero::before).
+  const mainTop = topSegments ? '6.35rem' : '4rem';
 
   // Legal agreement gate blocks all app access until signed
   if (agreementOk === false) {
@@ -847,8 +883,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       data-screen={activeTab}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
     >
-      {/* Pita kepala per layar (agent-terrace.css): hutan di Beranda, nada muda di layar lain */}
-      <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} />
+      {/* Pita kepala per layar: langit hijau di belakang kepala bukit, putih di layar lain */}
+      <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} data-part={dayPart} />
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
       {showOnboarding && agreementOk && (
@@ -894,7 +930,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         onBellClick={openNotifications}
         onToggleDark={() => setDarkMode(!darkMode)}
         onAvatarClick={() => setAccountOpen(true)}
-        heroStage={activeTab === 'home'}
+        heroStage={HERO_SCREENS.has(activeTab)}
         avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
@@ -918,38 +954,17 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
-            {/* .ag-notices duduk di atas latar hutan Beranda (agent-dna.css). */}
-            <div className="ag-notices">
-            <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
-            {dataLoadError && (
-              <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
-                <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
-                <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
-                <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">
-                  {t('Retry refresh', 'Coba muat ulang')}
-                </button>
-              </div>
-            )}
-            {pendingVerification && (
-              <div className="pt-3">
-                <AgentOnboardingChecklistCard
-                  lang={lang}
-                  checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
-                  onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
-                  canOrder={canOrder}
-                />
-              </div>
-            )}
-            </div>
+            {/* Layar berkepala bukit menaruh kabar ini di bawah kepalanya. */}
+            {!HERO_SCREENS.has(activeTab) && notices}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${activeTab}-${tabKey}`}
                 data-sp-anim
                 data-dir={screenDir}
                 className="ag-screen"
-                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: slideOffset, scale: 0.985 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.6, scale: 0.99 }}
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: slideOffset }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.5, transition: { duration: 0.12, ease: 'easeOut' } }}
                 transition={reduceMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}
               >
                 {renderTab()}
