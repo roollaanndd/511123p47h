@@ -12,6 +12,8 @@ import {
   FileText, Landmark, ChevronDown, BadgeCheck, XCircle, Loader2,
 } from 'lucide-react';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { displayDate, displayRupiah } from '../../lib/displayFormat';
+import { TRANSFER_AFTER_BILL } from '../../services/quotationPayment';
 import { getPublicQuotation, confirmPublicQuotation, type PublicQuotation } from '../../services/quotationService';
 
 interface Props {
@@ -130,7 +132,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
               <StatusIcon size={12} /> {meta.label}
             </span>
           </div>
-          <p className="mt-8 text-emerald-400 text-[11px] font-bold tracking-widest">// E-QUOTATION</p>
+          <p className="mt-8 text-sm font-semibold text-emerald-300">Penawaran resmi SurePath</p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight">
             Penawaran Asuransi <span className="text-emerald-400">untuk {q.customer_name ?? 'Anda'}.</span>
           </h1>
@@ -155,11 +157,11 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
             </div>
             <div>
               <p className="text-2xs font-bold text-gray-400 tracking-wide">PERIODE</p>
-              <p className="font-semibold text-emerald-950 text-xs">{p.periodStart ?? '-'} — {p.periodEnd ?? '-'}</p>
+              <p className="font-semibold text-emerald-950 text-xs">{displayDate(p.periodStart)} s/d {displayDate(p.periodEnd)}</p>
             </div>
             <div>
               <p className="text-2xs font-bold text-gray-400 tracking-wide">BERLAKU SAMPAI</p>
-              <p className="font-semibold text-emerald-950 text-xs">{q.valid_until ?? '30 hari sejak penerbitan'}</p>
+              <p className="font-semibold text-emerald-950 text-xs">{q.valid_until ? displayDate(q.valid_until) : '30 hari sejak penerbitan'}</p>
               {q.link_expires_at && (
                 <p className="mt-0.5 text-2xs text-gray-400">
                   Tautan aktif s/d {new Date(q.link_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -176,7 +178,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
           <div className="mt-4 pt-4 border-t border-dashed border-emerald-900/10 flex items-end justify-between">
             <p className="text-2xs font-bold text-gray-400 tracking-wide">TOTAL PREMI</p>
             <p className="text-xl font-extrabold text-emerald-700">
-              {p.currency ?? 'IDR'} {p.totalPremium ?? (q.total_premium != null ? new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2 }).format(q.total_premium) : '-')}
+              {displayRupiah(p.totalPremium ?? q.total_premium)}
             </p>
           </div>
         </div>
@@ -199,7 +201,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
                   <p className="font-bold">Konfirmasi diterima!</p>
                   <p className="text-xs text-emerald-100">
                     Tim SurePath{q.agent_name ? ` / agen Anda (${q.agent_name})` : ''} akan segera menghubungi Anda
-                    untuk kelengkapan data dan pembayaran. Penerbitan polis tetap menunggu akseptasi Penanggung.
+                    untuk melengkapi data dan foto kendaraan. Belum perlu membayar. Polis terbit setelah disetujui Penanggung.
                   </p>
                 </div>
               </div>
@@ -210,7 +212,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
                 <ShieldCheck size={16} className="text-emerald-600" /> Konfirmasi Penawaran Ini
               </p>
               <p className="text-xs text-gray-500">
-                Isi nama & nomor HP Anda lalu tekan tombol di bawah — kami akan memproses penutupan Anda.
+                Isi nama dan nomor HP Anda, lalu pilih tombol di bawah. Kami menghubungi Anda untuk melengkapi data.
               </p>
               <input
                 value={confirmName} onChange={e => setConfirmName(e.target.value)}
@@ -240,13 +242,13 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
         {/* ── Payment info ─────────────────────────────────────────────── */}
         {!isExpired && (
           <div className="bg-[#0E2A1C] rounded-2xl p-5 text-white space-y-2">
-            <p className="text-[11px] font-bold text-emerald-400 tracking-widest flex items-center gap-2">
-              <Landmark size={13} />
+            <p className="text-sm font-bold text-emerald-300 flex items-center gap-2">
+              <Landmark size={18} className="shrink-0" aria-hidden />
               {payLater
-                ? 'PEMBAYARAN'
+                ? 'Pembayaran'
                 : p.paymentMethod === 'INSURER_BANK'
-                  ? 'PEMBAYARAN: TRANSFER KE REKENING ASURANSI'
-                  : 'PEMBAYARAN: TRANSFER KE REKENING SUREPATH'}
+                  ? 'Rekening resmi perusahaan asuransi'
+                  : 'Rekening resmi SurePath'}
             </p>
             {payLater ? (
               <>
@@ -258,7 +260,12 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
               </>
             ) : (
               <>
-                <p className="text-lg font-extrabold">{p.bankName ?? 'BANK BCA'}</p>
+                {/* Kendaraan belum diperiksa, jadi belum ada nominal untuk dibayar.
+                    paymentNote yang tersimpan tidak ditampilkan: isinya dulu mengajak transfer. */}
+                <p className="rounded-xl bg-amber-100 px-3 py-2.5 text-sm font-semibold leading-relaxed text-amber-900">
+                  {TRANSFER_AFTER_BILL}
+                </p>
+                <p className="pt-1 text-lg font-extrabold">{p.bankName ?? 'BANK BCA'}</p>
                 <p className="font-mono text-xl text-emerald-300 tracking-wider">{p.bankAccount ?? '5730 - 807 - 807'}</p>
                 <p className="text-xs text-emerald-100/70">a.n. {p.bankAccountName ?? 'PT. Ruang Proteksi Indonesia'}</p>
                 {p.transferMemo && (
@@ -269,8 +276,8 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
               </>
             )}
             {!payLater && (
-              <p className="text-xs text-emerald-100/75">
-                {p.paymentNote ?? 'Setelah transfer, kirim buktinya ke agen Anda atau tim SurePath supaya bisa diperiksa.'}
+              <p className="text-xs leading-relaxed text-emerald-100/75">
+                Kendaraan dan data Anda diperiksa dulu, jadi nominalnya bisa berubah. Jangan transfer ke rekening lain, termasuk rekening pribadi agen.
               </p>
             )}
           </div>
@@ -302,18 +309,18 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
               {p.premiumComponents.map((c: any, i: number) => (
                 <div key={i} className="flex justify-between gap-3">
                   <span className="text-gray-600">{c.component}</span>
-                  <span className="font-mono font-semibold text-emerald-950">{c.premium}</span>
+                  <span className="font-mono font-semibold text-emerald-950">{displayRupiah(c.premium)}</span>
                 </div>
               ))}
               <div className="flex justify-between gap-3 pt-1.5 border-t border-dashed border-emerald-900/10">
                 <span className="text-gray-600">{p.discountLabel ?? 'Diskon'}</span>
-                <span className="font-mono font-semibold text-emerald-700">{p.discountAmount}</span>
+                <span className="font-mono font-semibold text-emerald-700">{displayRupiah(p.discountAmount)}</span>
               </div>
-              <div className="flex justify-between gap-3"><span className="text-gray-600">Biaya Polis</span><span className="font-mono font-semibold text-emerald-950">{p.policyFee}</span></div>
-              <div className="flex justify-between gap-3"><span className="text-gray-600">Biaya Materai</span><span className="font-mono font-semibold text-emerald-950">{p.stampDuty}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Biaya Polis</span><span className="font-mono font-semibold text-emerald-950">{displayRupiah(p.policyFee)}</span></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Biaya Materai</span><span className="font-mono font-semibold text-emerald-950">{displayRupiah(p.stampDuty)}</span></div>
               <div className="flex justify-between gap-3 pt-1.5 border-t border-emerald-900/20 text-sm">
                 <span className="font-bold text-emerald-950">TOTAL</span>
-                <span className="font-mono font-extrabold text-emerald-700">{p.currency ?? 'IDR'} {p.totalPremium}</span>
+                <span className="font-mono font-extrabold text-emerald-700">{displayRupiah(p.totalPremium ?? q.total_premium)}</span>
               </div>
             </div>
           </Section>

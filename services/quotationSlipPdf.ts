@@ -537,7 +537,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(...COLOR.mintMuted);
-  doc.text('TUJUAN PEMBAYARAN TERPILIH', rightBannerX + 16, bannerY + 89);
+  doc.text('REKENING RESMI (SETELAH TAGIHAN)', rightBannerX + 16, bannerY + 89);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
@@ -621,7 +621,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6);
   doc.setTextColor(...COLOR.inkMuted);
-  doc.text('Lihat, konfirmasi & bayar online', MARGIN + qrCardW / 2, cardY + 106, { align: 'center' });
+  doc.text('Lihat dan konfirmasi penawaran', MARGIN + qrCardW / 2, cardY + 106, { align: 'center' });
   doc.setFont('courier', 'bold');
   doc.setFontSize(6);
   doc.setTextColor(...COLOR.emeraldDeep);
@@ -1027,7 +1027,7 @@ function drawPremiumAndPaymentPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(...COLOR.emeraldDeep);
-  doc.text('KONFIRMASI & BAYAR', qrX + qrBoxW / 2, y + 102, { align: 'center' });
+  doc.text('LIHAT & KONFIRMASI', qrX + qrBoxW / 2, y + 102, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
