@@ -40,3 +40,4 @@ export * from './website';
 export * from './b2bBulk';
 export * from './tnc';
 export * from './manualCommission';
+export * from './agentTargets';

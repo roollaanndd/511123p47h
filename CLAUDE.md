@@ -103,6 +103,12 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 - Masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun maks. 3 tahun KHUSUS OONA (aturan owner 18 Des 2026). Asuransi dan produk lain hanya 1 tahun; tenor B2B maks. 12 bulan kecuali mobil baru + OONA atau Intra Asia (maks. 36 bulan, v2.54.0); Zurich multi-tahun B2B harus lewat menu Pengajuan dulu (`POLICY_TERM_NEEDS_SUBMISSION`). Server menolak selebihnya (`POLICY_TERM_NOT_ALLOWED`).
 - Premi multi-tahun = jumlah premi OJK tiap tahun atas nilai pertanggungan yang turun `MULTI_YEAR_SI_DEPRECIATION` (10%) per tahun; biaya polis dan materai sekali. Mengubah aturan ini butuh persetujuan owner.
 
+### Target bulanan mitra (aturan tetap, v2.72.0)
+
+- Target komisi cair bulanan di Papan peringkat = target khusus mitra (`sp_agent_target_overrides`) → target tier (`sp_agent_tier_targets`) → bawaan Rp10.000.000. Satu sumber: fungsi `get_my_monthly_target()` di `20261224_agent_monthly_targets.sql`; `services/agentTargetRules.ts` hanya cermin untuk tampilan dan uji. Jangan menulis angka target lagi di komponen.
+- Diatur di Admin › Tier & Promo › Target Bulanan. Target tier: MASTER_ADMIN/ADMIN. Target per mitra: MASTER_ADMIN/ADMIN/FINANCE_MANAGER. Peran dicek di dalam fungsi SQL (pengecualian sadar dari pola data-gateway: klien memanggil `supabase.rpc`, tabelnya tetap deny-all).
+- Target hanya tampilan: tidak mempengaruhi komisi, koin, dompet atau tier otomatis.
+
 ### Bahasa di aplikasi
 
 - Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.

@@ -174,8 +174,8 @@ dari stderr padahal sukses — pegang bukti pada baris `..sha.. main -> main`.
 
 ### Mini-plan agent
 
-- [ ] `MONTHLY_TARGET` di Leaderboard masih 10jt hardcode — pertimbangkan
-      dari konfigurasi admin.
+- [x] `MONTHLY_TARGET` di Leaderboard masih 10jt hardcode — selesai v2.72.0:
+      target per tier dan per mitra di Admin › Tier & Promo › Target Bulanan.
 - [ ] Warnings `exhaustive-deps` di portal (AgentNetwork dsb) dirapikan
       bertahap saat kebetulan menyentuh berkasnya.
 - [ ] Kolom target tercatat (tier matriks) bila aturan tier berubah lagi.

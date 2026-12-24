@@ -3,6 +3,17 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Target bulanan mitra (v2.72.0, migrasi `20261224_agent_monthly_targets.sql`) — **MENUNGGU APPLY**
+
+- Tabel baru: `sp_agent_tier_targets` (PK `tier_code` → `sp_agent_tiers.code`), `sp_agent_target_overrides` (PK `agent_id` → `sp_users.id`, catatan ≤300), `sp_agent_target_changes` (log perubahan, append-only). Nominal `bigint` Rp1.000 s/d Rp100 miliar. RLS aktif tanpa policy; `REVOKE ALL` dari `anon`/`authenticated`.
+- Fungsi `SECURITY DEFINER` (`search_path = public, pg_temp`), dipanggil klien lewat `supabase.rpc` (bukan data-gateway, supaya tidak bergantung pada deploy edge function):
+  - `get_my_monthly_target()` — semua pengguna masuk, hanya target efektif sendiri (mitra → tier → bawaan Rp10.000.000).
+  - `admin_list_agent_targets()`, `admin_search_agents_for_target(text)` — MASTER_ADMIN, ADMIN, FINANCE_MANAGER.
+  - `admin_set_tier_monthly_target(text, bigint)` — MASTER_ADMIN, ADMIN. `NULL` = kembali ke bawaan.
+  - `admin_set_agent_monthly_target(uuid, bigint, text)` — MASTER_ADMIN, ADMIN, FINANCE_MANAGER; target harus role AGENT. `NULL` = ikut tier lagi.
+  - `sp_target_caller()` — internal, tidak bisa dipanggil klien. Identitas sama dengan data-gateway: `id = auth.uid()`, lalu email yang sudah dikonfirmasi untuk akun lama; akun yang meminta hapus akun ditolak.
+- Tanpa seed: sebelum admin mengisi, semua mitra tetap Rp10.000.000. Web yang sudah di-merge tetap jalan sebelum migrasi diterapkan (Papan peringkat memakai bawaan; tab Admin menampilkan pesan bahwa migrasi belum diterapkan).
+
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 
 - `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada, sehingga `list_active_b2b_plans` (daftar paket di Portal B2B) gagal 400 → gateway 500.

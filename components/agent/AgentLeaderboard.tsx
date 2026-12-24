@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Star } from 'lucide-react';
 import { Language } from '../../types';
-import { getLeaderboard, getAgentStats, type AgentStats } from '../../services/supabaseService';
+import {
+  getLeaderboard, getAgentStats, getMyMonthlyTarget, targetProgress, targetSourceLabel,
+  type AgentStats, type MonthlyTarget,
+} from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
@@ -77,21 +80,25 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
 
   const [leaderboard, setLeaderboard] = useState<LeaderEntry[]>([]);
   const [stats, setStats] = useState<AgentStats | null>(null);
+  // v2.72.0 — target bulanan diatur Admin (per tier, atau khusus per mitra),
+  // dibaca dari server lewat get_my_monthly_target. Bila server belum bisa
+  // dibaca, getMyMonthlyTarget mengembalikan target standar Rp10.000.000.
+  const [target, setTarget] = useState<MonthlyTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const { tiers } = useTierDefinitions();
-
-  const MONTHLY_TARGET = 10000000;
 
   const loadData = useCallback(async () => {
     if (!agentId) return;
     setLoading(true);
     try {
-      const [lb, st] = await Promise.all([
+      const [lb, st, tg] = await Promise.all([
         getLeaderboard(),
         getAgentStats(agentId),
+        getMyMonthlyTarget(),
       ]);
       setLeaderboard(lb);
       setStats(st);
+      setTarget(tg);
     } finally {
       setLoading(false);
     }
@@ -108,7 +115,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
   const upgradeTiers = tiers.filter(tr => !tr.is_default);
   const myTier = getTierByCode(tiers, agentTier) ?? tiers.find(t2 => t2.is_default) ?? tiers[0] ?? null;
   const nextTier = myTier ? tiers.find(t2 => t2.rank === myTier.rank + 1) ?? null : null;
-  const progress = Math.min((myCommission / MONTHLY_TARGET) * 100, 100);
+  const progress = target ? targetProgress(myCommission, target.amount) : 0;
+  const targetTierName = target?.tierCode ? getTierByCode(tiers, target.tierCode)?.name ?? null : null;
 
   const myEntry = leaderboard.find(e => e.agent_id === agentId);
   const myRank = myEntry ? leaderboard.indexOf(myEntry) + 1 : null;
@@ -162,7 +170,16 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
               </div>
               <div>
                 <p className="text-xs font-semibold" style={{ color: 'var(--ag-ink3)' }}>{t('Target', 'Target')}</p>
-                <p className="ag-num font-bold text-sm" style={{ color: 'var(--ag-ink2)' }}>{formatIDR(MONTHLY_TARGET)}</p>
+                {target ? (
+                  <>
+                    <p className="ag-num font-bold text-sm" style={{ color: 'var(--ag-ink2)' }}>{formatIDR(target.amount)}</p>
+                    <p className="text-xs" style={{ color: 'var(--ag-ink3)' }} data-testid="target-source">
+                      {targetSourceLabel(target, targetTierName, lang === Language.EN ? 'en' : 'id')}
+                    </p>
+                  </>
+                ) : (
+                  <AgSkeleton className="h-5 w-28 rounded-lg" />
+                )}
               </div>
               {myTier && (
                 <div
