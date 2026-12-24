@@ -255,9 +255,7 @@ const AgentHome: React.FC<Props> = ({
       </div>
       )}
 
-      {notices}
-
-      {/* ── Mitra baru: satu langkah berikutnya ──────────────────────────── */}
+      {/* ── Mitra baru yang sudah boleh menjual: satu langkah, di atas kabar ── */}
       {isNew && !orderLocked && (
         <section className="ag-rise px-4" aria-labelledby="agb-first-title">
           <div className="ag-glass agb-first">
@@ -274,6 +272,8 @@ const AgentHome: React.FC<Props> = ({
           </div>
         </section>
       )}
+
+      {notices}
 
       {/* ── Hari ini: semua yang menunggu tindakan, satu tombol per baris ── */}
       <AgentToday agentId={agentId} lang={lang} onNavigate={onNavigate} draftProduct={savedDraftProduct} pendingCount={pendingCommissionCount} />

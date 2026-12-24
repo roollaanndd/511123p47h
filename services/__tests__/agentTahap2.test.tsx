@@ -112,6 +112,12 @@ describe('Beranda dua wajah', () => {
     expect(onNavigate).toHaveBeenCalledWith('quotes:buy:MOTORCYCLE');
   });
 
+  it('puts the first sale above the account review once orders are open', () => {
+    home({ notices: <p>Operator sedang meninjau</p> });
+    const sale = screen.getByRole('heading', { name: 'Jual polis pertama Anda' });
+    expect(sale.compareDocumentPosition(screen.getByText('Operator sedang meninjau')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('puts finishing the account first while orders are still locked', () => {
     home({ orderLocked: true, notices: <p>isi nomor HP</p> });
     expect(screen.getByText('isi nomor HP')).toBeTruthy();
