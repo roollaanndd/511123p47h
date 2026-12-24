@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.71.0 backup admin manual terenkripsi)
+**Updated:** 2026-12-24 (v2.73.0 perbaikan menyeluruh dan kesiapan pembayaran)
+
+## 24 Des 2026 — v2.73.0 perbaikan menyeluruh dan kesiapan pembayaran
+
+- Belum ada payment gateway. Rencana dan langkah hari integrasi: `docs/PAYMENT_READINESS.md`. Semua sakelar (`PAYMENT_PROVIDER`, `PAYOUT_PROVIDER`, `MANUAL_TRANSFER_ENABLED`) mati.
+- Trigger produksi `sp_orders_payment_lifecycle` mencairkan komisi saat ISSUED + PAID. Kode aplikasi tidak boleh mengkredit dompet untuk order. Definisi rujukan: `supabase/schema/production-payment-lifecycle.sql`.
+- Aksi gateway baru wajib masuk `_shared/actionAccess.ts`; kolom baru wajib migrasi + `supabase/schema/pending-columns.json`.
+- Menunggu pemilik: `SUPABASE_ACCESS_TOKEN` di GitHub (tidak sah sejak 22 Des, edge function terakhir ter-deploy 18 Des), penerapan tiga migrasi `20261224*`, delapan keputusan di PAYMENT_READINESS bagian 11.
 
 ## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi
 

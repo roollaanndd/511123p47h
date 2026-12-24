@@ -25,7 +25,7 @@ npm run test:e2e     # playwright test — local by default (boots `npm run dev`
 
 Run a single unit test: `npx vitest run services/__tests__/wallet.test.ts` or filter by name with `npx vitest run -t "test name"`.
 
-CI (`.github/workflows/ci.yml`): `tsc --noEmit --skipLibCheck` and `npm run build` are **blocking**; ESLint and unit tests are `continue-on-error` (warn only). Lint scope is `components/ services/ src/ App.tsx` — `server.ts`, `supabase/functions/`, `scripts/`, and `android/` are excluded from both tsconfig and ESLint.
+CI (`.github/workflows/ci.yml`): the guards (edge functions, migration names, database columns, design polish, email templates, app version), TypeScript, ESLint, unit tests and the build are all **blocking**. tsconfig and ESLint cover `components/ services/ src/ App.tsx`; `server.ts`, `supabase/functions/`, `scripts/` and `android/` are excluded from both.
 
 Optional pre-commit hook: `ln -sf ../../scripts/pre-commit.sh .git/hooks/pre-commit`.
 
@@ -41,9 +41,9 @@ client ──(POST {action, params} + Bearer token)──▶ /functions/v1/data-
 
 - Client side: `callGateway(action, params)` and `callPublicGateway(...)` in `services/db.ts` (attaches the session JWT, 15s timeout).
 - Server side: `supabase/functions/data-gateway/index.ts` is a thin dispatcher (CORS, auth, rate limiting) that routes to domain modules in `data-gateway/actions/*.ts`. Shared helpers live in `supabase/functions/_shared/`.
-- Authorization is per-action in code: `ADMIN_ROLES` includes `OPERATOR`, but `FINANCE_ROLES` deliberately excludes it (operators must not touch money). Unauthenticated actions must be in the `PUBLIC_ACTIONS` allowlist.
+- Authorization is per-action: every action must be listed with its roles in `_shared/actionAccess.ts`, and unknown actions are refused. `ADMIN_ROLES` includes `OPERATOR`, but `FINANCE_ROLES` deliberately excludes it (operators must not touch money). Unauthenticated actions must be in the `PUBLIC_ACTIONS` allowlist.
 - Server-side trust rule: fields like `agent_id`/`client_id` are always set from the verified caller, never from client params.
-- Rate limits: 60 req/hr per IP, 200 req/hr per insurer token → HTTP 429.
+- Rate limits: 60 req/hr per IP, 600 req/hr per insurer token per action → HTTP 429.
 
 Only non-sensitive tables (`sp_page_views`, `sp_quotes`, `sp_website_config`, …) are queried directly with the anon key.
 
@@ -125,11 +125,11 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 | Surface | How |
 |---|---|
 | Web | merge to `main` → Vercel auto-deploys (config + CSP headers in `vercel.json`) |
-| Edge functions | **MANUAL** — `supabase functions deploy <name> --project-ref uyjgeteelnswphyzkjwi` (or Supabase MCP `deploy_edge_function`). Vercel does NOT deploy these. |
+| Edge functions | merge to `main` → `deploy-edge-functions.yml` deploys the functions declared in `supabase/config.toml` that differ from the live commit. It needs a valid `SUPABASE_ACCESS_TOKEN` secret; check the run, a failed one leaves old code live. Vercel does NOT deploy these. |
 | DB schema | migrations in `supabase/migrations/` — **not all are applied to production**; check `docs/DATABASE_STATE.md` before assuming live schema matches the repo |
 | Android APK | `npm run build && npx cap sync android`, then build in Android Studio |
 
-Changing anything under `supabase/functions/` without deploying it does nothing in production — say so explicitly or deploy.
+Changing anything under `supabase/functions/` does nothing in production until that workflow run succeeds. Apply the migrations a release needs before merging it (`docs/DEPLOYMENT.md`).
 
 ## Conventions
 
@@ -138,7 +138,7 @@ Changing anything under `supabase/functions/` without deploying it does nothing 
 - **Agent portal UI**: minimum requirements and the Beranda order live in `docs/design/AGENT_APP_STANDARD.md` — read it before changing `components/agent/` screens.
 - **Docs live in `docs/`** — root-level `DATA_GATEWAY.md`, `DATABASE_STATE.md`, `DEPLOYMENT.md`, `HANDOVER.md` are stubs pointing there. Key references: `docs/ARCHITECTURE.md`, `docs/DATA_GATEWAY.md` (gateway action list), `docs/DATABASE_STATE.md` (live vs repo schema), `docs/AUTH_FLOW.md`. Update the relevant doc when changing what it describes.
 - **`.memory/CONTEXT.md`** is printed by the SessionStart hook as session context — refresh it after significant sessions (current state, what was done, backlog).
-- New gateway actions: add to the right `actions/*.ts` domain module, enforce role checks there, document in `docs/DATA_GATEWAY.md`, and remember to deploy.
+- New gateway actions: add to the right `actions/*.ts` domain module, enforce role checks there, document in `docs/DATA_GATEWAY.md`, add its roles to `_shared/actionAccess.ts`, and remember to deploy.
 - **Database columns**: `scripts/check-db-columns.mjs` (in `npm run lint` and CI) compares every `.from('sp_x')` read, write and filter with `supabase/schema/production-columns.json`. PostgREST rejects the whole request over one wrong name, and mocked tests do not notice. A new column needs a migration plus an entry in `supabase/schema/pending-columns.json`; refresh the snapshot after applying it (`docs/DATABASE_STATE.md`). Gateway tests should use `services/__tests__/helpers/fakeDb.ts`, which enforces the same snapshot.
 - Supabase project ref: `uyjgeteelnswphyzkjwi`. The same project hosts another app's objects (`public.profiles`, `handle_new_user` trigger, `generate-daily-renungan`/`backup-daily` functions) — do not drop them; breaking the trigger breaks all signups.
 - **Security rules (all changes)**: `docs/SECURITY_POLICY.md` §0 is the owner's standing rule set: check ownership of every id from the client (the gateway runs as service role, RLS does not help), filter response fields (`_shared/fieldFilter.ts`, `stripUserSecrets`) and only write allowlisted input fields, rate-limit and lock out login-like actions, never add tokens to localStorage, errors via `safeError`, secrets only in env/Supabase secrets and covered by `.gitignore`. A key that was ever committed counts as leaked: the owner rotates it.
