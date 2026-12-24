@@ -5,6 +5,25 @@
   position: relative;
   overflow: hidden;
   background: #F3F3F3;
+  --agp-h: 100%;
+}
+/* Tanah kertas dan garis hijau diteruskan sampai ke tepi layar. Angkanya letak
+ * tanah dan garis di gambar (1032, 1063 dan 1076 dari 1200), jadi saat panggung
+ * pendek dan gambarnya tidak selebar layar, garisnya tidak terpotong. */
+.agp-stage::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--agp-h);
+  max-height: 130vw;
+  --agp-ground: linear-gradient(to bottom, #F3F3F3 84%, #ECECEC 85.95%, #FEFEFE 86%, #FEFEFE 88.55%, #80B741 88.65%, #80B741 89.6%, #C1CBB8 89.7%, #FDFDFC 90.1%);
+  background: var(--agp-ground);
+}
+/* Garisnya baru mulai di HP pada layar pertama: sisi kiri hanya tanah. */
+.agp-stage[data-scene="jual"]::before {
+  background:
+    var(--agp-ground) right / 50% 100% no-repeat,
+    linear-gradient(to bottom, #F3F3F3 88.9%, #FEFEFE 89%) left / 50% 100% no-repeat;
 }
 /* Gambar menempel di bawah dan setinggi panggung. Batas 130vw menjaga objek
  * utama tetap utuh di HP yang tinggi dan sempit. */
@@ -14,7 +33,7 @@
   left: 50%;
   width: auto;
   max-width: none;
-  height: 100%;
+  height: var(--agp-h);
   max-height: 130vw;
   aspect-ratio: 7 / 5;
   transform: translateX(-50%);

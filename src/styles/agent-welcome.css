@@ -59,8 +59,9 @@
   scroll-snap-stop: always;
 }
 .agx__art { flex: 1 1 9rem; min-height: 9rem; }
-.agx__art .agp { animation: agx-rise 0.6s var(--agx-ease) both; }
-@keyframes agx-rise { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* Tanah dan gambar naik bersama, supaya garis hijaunya tidak terlihat dobel. */
+.agx__art { animation: agx-rise 0.6s var(--agx-ease) both; }
+@keyframes agx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .agx__copy {
   position: relative;
@@ -112,6 +113,6 @@ html.dark .agx { --agx-ink: #F0F2F4; --agx-ink-2: #B7BDC4; --agx-line: rgba(240,
 html.dark .agx__copy { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .agx__art .agp { animation: none; }
+  .agx__art { animation: none; }
   .agx__primary, .agx__secondary, .agx__dot::before { transition: none; }
 }

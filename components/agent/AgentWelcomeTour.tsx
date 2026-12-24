@@ -386,8 +386,7 @@ const AGW_CSS = `
 
 /* Panggung kertas mengisi seluruh pita dan 22px di balik lembar isi. Objeknya
  * tidak naik sampai ke tombol Lewati. */
-.agw .agw-stage { position: absolute; inset: 0 0 -22px 0; z-index: -1; }
-.agw-stage .agp { height: calc(100% - 3rem); }
+.agw .agw-stage { position: absolute; inset: 0 0 -22px 0; z-index: -1; --agp-h: calc(100% - 3rem); }
 .agw-stage--fwd .agp { animation: agw-art-fwd .42s var(--agw-ease) both; }
 .agw-stage--back .agp { animation: agw-art-back .42s var(--agw-ease) both; }
 
