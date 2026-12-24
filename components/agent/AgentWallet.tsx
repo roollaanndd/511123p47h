@@ -580,7 +580,7 @@ const AgentWalletView: React.FC<{
             {t('Withdraw funds', 'Tarik dana')}
           </button>
         </div>
-        {!canWithdraw && <p className="agb-note mt-2">{t('Minimum withdrawal Rp 10,000', 'Minimal penarikan Rp 10.000')}</p>}
+        {!canWithdraw && <p className="agb-note mt-2">{t('Minimum withdrawal Rp\u00A010,000', 'Minimal penarikan Rp\u00A010.000')}</p>}
       </BukitHero>
 
       <div className="agb-wallet">

@@ -17,7 +17,7 @@ export function ledgerTitle(tx: Pick<WalletTransaction, 'type' | 'amount'>, en =
   }
 }
 
-/** Keterangan server tanpa mengulang judulnya: "Komisi order X telah dikreditkan" → "Order X". */
+/** Keterangan server tanpa mengulang judulnya: "Komisi order X telah dikreditkan" → "X". */
 export function ledgerNote(tx: Pick<WalletTransaction, 'description' | 'type'>): string {
   const raw = String(tx.description ?? '').trim();
   if (!raw || tx.type === 'WITHDRAWAL_DEBIT') return '';
@@ -28,7 +28,7 @@ export function ledgerNote(tx: Pick<WalletTransaction, 'description' | 'type'>):
     return /disbursement|provider|HTTP/i.test(raw) ? 'Transfer ke bank tidak berhasil' : raw;
   }
   const order = /^Komisi order\s+(\S+)\s+telah dikreditkan$/i.exec(raw);
-  if (order) return `Order ${order[1]}`;
+  if (order) return order[1];
   if (/^Komisi order\s+telah dikreditkan$/i.test(raw)) return '';
   return raw.replace(/^Komisi\s+[A-Z_]*\s*—\s*/i, '').replace(/\s*—\s*/g, ', ');
 }

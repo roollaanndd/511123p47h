@@ -75,7 +75,7 @@ describe('Dompet: kata dan hitungannya', () => {
     expect(ledgerTitle(tx({}))).toBe('Komisi masuk');
     expect(ledgerTitle(tx({ type: 'WITHDRAWAL_REVERSAL' as WalletTransaction['type'] }))).toBe('Dana kembali');
     expect(ledgerTitle(tx({ type: 'SESUATU_BARU' as WalletTransaction['type'], amount: -5 }))).toBe('Dana keluar');
-    expect(ledgerNote(tx({ description: 'Komisi order SP-1001 telah dikreditkan' }))).toBe('Order SP-1001');
+    expect(ledgerNote(tx({ description: 'Komisi order SP-1001 telah dikreditkan' }))).toBe('SP-1001');
     expect(ledgerNote(tx({ description: null as unknown as string }))).toBe('');
     const back = (description: string) => ledgerNote(tx({ type: 'WITHDRAWAL_REVERSAL' as WalletTransaction['type'], description }));
     expect(back('Penarikan ditolak: Nama tidak sama.')).toBe('Nama tidak sama');
