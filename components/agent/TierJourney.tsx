@@ -82,7 +82,9 @@ const TierJourney: React.FC<Props> = ({ lang, agentTier, compact, onOpenAll }) =
           <h2 className="agb-tier__name">{current.name}</h2>
         </div>
         {compact && onOpenAll && (
-          <button type="button" className="agb-tier__all ag-press" onClick={onOpenAll}>{t('Ranking', 'Peringkat')}</button>
+          <button type="button" className="agb-tier__all ag-press" onClick={onOpenAll}>
+            {t('Ranking', 'Peringkat')}<AgIcon name="chevron" size={15} strokeWidth={2.2} managedId={false} />
+          </button>
         )}
       </div>
 

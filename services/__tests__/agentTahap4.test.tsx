@@ -91,7 +91,8 @@ describe('Layar', () => {
     expect(within(podium).getAllByRole('listitem').map(li => li.textContent)).toEqual([
       expect.stringContaining('Mitra 1'), expect.stringContaining('Mitra 2'), expect.stringContaining('Mitra 3'),
     ]);
-    expect(screen.getByText('Mitra 5 (Anda)')).toBeTruthy();
+    expect(screen.getByText('Anda')).toBeTruthy();
+    expect(screen.queryByText('Mitra 5')).toBeNull();
     expect(screen.getByText('kabar portal')).toBeTruthy();
   });
 

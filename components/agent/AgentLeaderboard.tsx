@@ -34,11 +34,11 @@ const initials = (name: string) => name.split(' ').filter(Boolean).map(w => w[0]
 const Peaks: React.FC = () => (
   <svg className="agb-peaks" viewBox="0 0 390 170" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <path className="agb-peaks__shade" d="M96 172C116 96 142 5 195 5s79 91 99 167Z" />
-    <path className="agb-peaks__one" d="M98 172C118 98 144 8 195 8s77 90 97 164Z" />
+    <path className="agb-peaks__one agb-peaks__sheet" d="M98 172C118 98 144 8 195 8s77 90 97 164Z" />
     <path className="agb-peaks__shade" d="M-24 172C-6 104 22 45 66 45s70 62 92 127Z" />
-    <path className="agb-peaks__two" d="M-24 172C-6 107 22 48 66 48s70 61 92 124Z" />
+    <path className="agb-peaks__two agb-peaks__sheet" d="M-24 172C-6 107 22 48 66 48s70 61 92 124Z" />
     <path className="agb-peaks__shade" d="M236 172C256 118 282 67 326 67s72 50 92 105Z" />
-    <path className="agb-peaks__three" d="M236 172C256 120 282 70 326 70s72 49 92 102Z" />
+    <path className="agb-peaks__three agb-peaks__sheet" d="M236 172C256 120 282 70 326 70s72 49 92 102Z" />
   </svg>
 );
 
@@ -109,6 +109,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier, notices }
   const mine = onBoard?.total_commission ?? stats?.totalCommissionMonth ?? 0;
   const climb: Climb = climbOf(leaderboard, agentId, mine);
   const targetPct = Math.min(100, Math.floor((mine / MONTHLY_TARGET) * 100));
+  // Spasi tetap di dalam nominal, supaya "Rp 10 jt" tidak terbelah di HP kecil.
+  const target = formatIDRCompact(MONTHLY_TARGET, lang).replace(/ /g, '\u00A0');
   const rest = leaderboard.slice(3);
   const hasBoard = first || leaderboard.length > 0;
 
@@ -125,7 +127,9 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier, notices }
     }
     return climb.gap === null
       ? t('One paid commission this month puts you on the board.', 'Satu komisi yang cair bulan ini langsung memasukkan nama Anda.')
-      : t(`${formatIDR(climb.gap)} more matches rank 10.`, `${formatIDR(climb.gap)} lagi untuk menyamai peringkat 10.`);
+      : climb.gap === 0
+        ? t('Your total already matches rank 10.', 'Angka Anda sudah menyamai peringkat 10.')
+        : t(`${formatIDR(climb.gap)} more matches rank 10.`, `${formatIDR(climb.gap)} lagi untuk menyamai peringkat 10.`);
   };
 
   return (
@@ -146,7 +150,9 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier, notices }
                   id: 'mine',
                   tone: 3,
                   label: t('Your paid commission this month', 'Komisi cair Anda bulan ini'),
-                  hint: first ? '\u00A0' : t(`${targetPct}% of the ${formatIDRCompact(MONTHLY_TARGET, lang)} target`, `${targetPct}% dari target ${formatIDRCompact(MONTHLY_TARGET, lang)}`),
+                  hint: first ? '\u00A0' : targetPct >= 100
+                    ? t(`${target} target reached`, `Target ${target} tercapai`)
+                    : t(`${targetPct}% of the ${target} target`, `${targetPct}% dari target ${target}`),
                   value: first ? <AgSkeleton className="h-4 w-24 rounded-full" /> : <AgAmount value={mine} size="md" showDecimals={false} />,
                 }]}
               />
@@ -216,7 +222,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier, notices }
                     <span className="agb-board__no ag-num">{i + 4}</span>
                     <span className="agb-board__face" aria-hidden="true">{initials(entry.agent_name)}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="agb-board__name">{entry.agent_name}{isMe && t(' (You)', ' (Anda)')}</span>
+                      <span className="agb-board__name">{isMe ? t('You', 'Anda') : entry.agent_name}</span>
                       <span className="agb-board__meta">
                         {tier && !tier.is_default && <><AgIcon name="medal" size={13} managedId={false} />{tier.name}</>}
                         {(!tier || tier.is_default) && entry.agent_code}
