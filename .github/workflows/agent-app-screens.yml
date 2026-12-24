@@ -16,8 +16,8 @@ jobs:
       matrix:
         include:
           - version: bukit5
-            ref: 2c2b750b7dbcf3ab5840dd081181755c0e5e6dc4
-            only: contoh,besar,beranda,profil,kerangka,demo
+            ref: 9919b26f5b19fb755a1dbd8bdf1db23f18a7366e
+            only: contoh,besar,beranda,profil,kerangka,demo,nol
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

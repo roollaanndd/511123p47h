@@ -261,7 +261,7 @@ const scenes = {
       await page.getByText('Malam', { exact: true }).click(); await page.getByText('Gelap', { exact: true }).click(); await f.getByRole('button', { name: /^Tutup/ }).first().click(); await foto('10-malam-gelap', 1500);
       await ctx.close();
     }
-    server.close();
+    server.closeAllConnections(); server.close();
   },
   // Kelancaran gulir dengan CPU diperlambat 6 kali, dan berat gambar yang diunduh Beranda.
   async cepat(open) {
@@ -647,3 +647,4 @@ await Promise.all([0, 1, 2].map(async () => {
   }
 }));
 await browser.close();
+process.exit(0);
