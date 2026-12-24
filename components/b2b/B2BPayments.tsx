@@ -3,7 +3,6 @@
 // Refinements:
 //   - Animated B2BFilterTabs with live counts + contextual search input.
 //   - Protocol-validated external invoice links via safeExternalUrl().
-//   - Updated payment provider copy matching DOKU migration (cc48849).
 //   - All typography obeys 11px text-2xs floor.
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -293,8 +292,8 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
 
       <p className="text-2xs text-neutral-500 leading-relaxed text-center">
         {t(
-          'Invoices and receipts are issued via our official payment gateway (DOKU). For reconciliation questions contact SurePath finance.',
-          'Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.',
+          'Only payments recorded by SurePath appear here. For questions about a payment, contact SurePath finance.',
+          'Halaman ini hanya memuat pembayaran yang sudah tercatat di SurePath. Untuk pertanyaan tentang pembayaran, hubungi tim keuangan SurePath.',
         )}
       </p>
     </div>

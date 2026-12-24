@@ -50,7 +50,7 @@ export function world(h: ProviderHarness, order: Record<string, unknown> = {}, d
     bill: () => createOrReuseBill(deps, { kind: 'order', id: row.id }),
     async openBill() {
       const r = await createOrReuseBill(deps, { kind: 'order', id: row.id });
-      if (!r.ok) throw new Error(r.code);
+      if (r.ok === false) throw new Error(r.code);
       return r.bill;
     },
     send: (raw: RawNotification) => handleProviderNotification(h.code, raw, { ...deps, registry }),

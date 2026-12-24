@@ -45,7 +45,7 @@ export async function assessOrderPayable(order: Record<string, any> | null | und
   if (isPaid(order)) return refuse(409, 'ALREADY_PAID', 'Order ini sudah lunas.');
   if (isClosed(order)) return refuse(409, 'NOT_PAYABLE', 'Order ini sudah ditutup, jadi tidak bisa dibayar.');
   const gate = await evaluateConsentGate(order);
-  if (!gate.ok) return refuse(409, gate.code, gate.error);
+  if (gate.ok === false) return refuse(409, gate.code, gate.error);
   return billAmount(order.total_premium);
 }
 

@@ -659,7 +659,7 @@ export interface AgentQuoteSource {
   totalPremium: number;
   quoteNumber?: string;
   validUntil?: string;
-  /** Selectable payment routing (SurePath Bank / DOKU Payment Gateway / Insurer Bank). */
+  /** Selectable payment routing (rekening SurePath / tautan online / rekening asuransi). */
   payment?: QuotationPaymentSelection;
 }
 

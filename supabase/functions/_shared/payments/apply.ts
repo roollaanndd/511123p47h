@@ -184,7 +184,7 @@ async function verifySettlement(db: any, order: Row, label: string): Promise<Set
   if (order.status !== 'ISSUED') {
     state = 'WAITING_FOR_ISSUE';
     const ready = await checkSettlementReadiness(db);
-    if (!ready.ready) problem = ready.detail;
+    if (ready.ready === false) problem = ready.detail;
   } else if (!order.commission_credited_at) {
     state = 'NOT_SETTLED';
     problem = 'order sudah terbit dan lunas, tetapi commission_credited_at masih kosong';

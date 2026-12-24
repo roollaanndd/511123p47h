@@ -85,7 +85,7 @@ export async function resolveOnlinePayment(
     return { online: false, reason: 'NOT_CONFIGURED' };
   }
   const settlement = await checkSettlementReadiness(db);
-  if (!settlement.ready) {
+  if (settlement.ready === false) {
     console.error(`[payments] pencairan komisi tidak siap: ${settlement.detail}; pembayaran online tetap mati`);
     return { online: false, reason: 'SETTLEMENT_NOT_READY' };
   }

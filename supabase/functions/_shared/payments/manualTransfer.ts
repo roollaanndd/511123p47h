@@ -45,7 +45,7 @@ export async function recordManualTransfer(
   const { data: order, error } = await db.from('sp_policy_orders').select(PAYABLE_ORDER_SELECT).eq('id', input.order_id).maybeSingle();
   if (error) throw new Error(`Gagal membaca order (${error.code})`);
   const payable = await assessOrderPayable(order);
-  if (!payable.ok) return payable;
+  if (payable.ok === false) return payable;
   if (ownsOrder(actor, order)) return conflictOfInterest();
 
   const date = String(input.transfer_date ?? '');

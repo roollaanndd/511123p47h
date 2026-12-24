@@ -8,7 +8,9 @@ vi.mock('../../../supabase/functions/_shared/emailNotify.ts', () => ({
 }));
 vi.mock('../../../supabase/functions/_shared/waNotify.ts', () => ({ dispatchAutomatedWhatsApp: vi.fn() }));
 vi.stubGlobal('Deno', { env: { get: () => undefined } });
-const { handleOrdersAction } = await import('../../../supabase/functions/data-gateway/actions/orders');
+// Lewat variabel supaya tsc web tidak memeriksa modul Deno.
+const GATEWAY = '../../../supabase/functions/data-gateway/actions/orders.ts';
+const { handleOrdersAction } = await import(GATEWAY);
 
 const ID = '11111111-1111-4111-8111-111111111111';
 beforeEach(() => { for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {}); });

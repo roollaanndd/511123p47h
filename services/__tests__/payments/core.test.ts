@@ -74,7 +74,7 @@ describe('sakelar server', () => {
 
 describe('aturan bisa ditagih (F2)', () => {
   const order = (o: Record<string, unknown> = {}) => ({ id: 'o', status: 'SUBMITTED', payment_status: 'UNPAID', total_premium: 100_000, vehicle_details: {}, ...o });
-  const code = async (o: Record<string, unknown>) => { const r = await assessOrderPayable(order(o)); return r.ok ? 'OK' : r.code; };
+  const code = async (o: Record<string, unknown>) => { const r = await assessOrderPayable(order(o)); return r.ok === false ? r.code : 'OK'; };
 
   it('tidak bergantung pada tahap review', async () => {
     for (const status of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED']) expect(await code({ status })).toBe('OK');
@@ -93,7 +93,7 @@ describe('aturan bisa ditagih (F2)', () => {
   });
 
   it('batch: hanya SUBMITTED dan INVOICED', () => {
-    const c = (status: string) => { const r = assessBatchPayable({ status, total_amount: 5_000 }); return r.ok ? 'OK' : r.code; };
+    const c = (status: string) => { const r = assessBatchPayable({ status, total_amount: 5_000 }); return r.ok === false ? r.code : 'OK'; };
     expect(['SUBMITTED', 'INVOICED', 'PAID', 'ISSUED', 'CANCELLED', 'DRAFT'].map(c)).toEqual(['OK', 'OK', 'ALREADY_PAID', 'ALREADY_PAID', 'NOT_PAYABLE', 'NOT_PAYABLE']);
   });
 });

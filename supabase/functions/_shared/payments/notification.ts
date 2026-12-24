@@ -34,7 +34,7 @@ export async function handleProviderNotification(
 
   try {
     const verdict = await provider.readNotification(raw);
-    if (!verdict.ok) {
+    if (verdict.ok === false) {
       console.warn(`[payments] notifikasi ${providerCode} ditolak: ${verdict.reason}`);
       return verdict.reason === 'BAD_SIGNATURE'
         ? { status: 401, body: 'Unauthorized' }

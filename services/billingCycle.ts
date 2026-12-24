@@ -1,8 +1,10 @@
 /**
- * 30-Day Agent Outstanding Billing Cycle Helper
+ * Status tagihan premi untuk layar agen dan admin.
  *
- * Computes deterministic payment due date (order_date + 30 days by default),
- * remaining/overdue days, and localized status badges for Agent & Admin portals.
+ * Jatuh tempo dibaca dari payment_due_at milik server. Angka 30 hari di bawah
+ * hanya cadangan untuk order lama tanpa tanggal itu. Database memakai 14 hari
+ * sejak terbit, aplikasi 30 hari sejak order dibuat; pilihannya keputusan owner
+ * no. 1 di docs/PAYMENT_READINESS.md.
  */
 
 export const AGENT_BILLING_TERM_DAYS = 30;
@@ -41,7 +43,7 @@ export interface OrderBillingState {
 }
 
 /**
- * Compute default 30-day due date from order creation timestamp.
+ * Cadangan bila server belum mengisi payment_due_at.
  */
 export function computeDefaultPaymentDueAt(createdAt?: string | null): string | null {
   if (!createdAt) return null;
@@ -62,9 +64,14 @@ export function computeOrderBillingState(
   const orderStatus = String(order.status || '').toUpperCase();
   const isTerminalClosed = orderStatus === 'CANCELLED' || orderStatus === 'DECLINED' || orderStatus === 'REJECTED';
 
-  const rawPaymentStatus = String(payment?.status || order.payment_status || 'UNPAID').toUpperCase();
-  const isPaid = rawPaymentStatus === 'PAID' || Boolean(payment?.paid_at);
-  const isWaived = rawPaymentStatus === 'WAIVED';
+  // Order yang menentukan lunas atau belum. Baris sp_payments hanya melengkapi:
+  // tagihan lama yang masih PENDING tidak boleh menutupi order yang sudah
+  // lunas, dan pembayaran yang nominalnya tidak cocok bukan pelunasan.
+  const orderPayment = String(order.payment_status || '').toUpperCase();
+  const billStatus = String(payment?.status || '').toUpperCase();
+  const isPaid = orderPayment === 'PAID' || billStatus === 'PAID';
+  const isWaived = orderPayment === 'WAIVED';
+  const rawPaymentStatus = billStatus || orderPayment || 'UNPAID';
 
   const dueAt = order.payment_due_at || computeDefaultPaymentDueAt(order.created_at);
   const dueMs = dueAt ? Date.parse(dueAt) : Number.NaN;

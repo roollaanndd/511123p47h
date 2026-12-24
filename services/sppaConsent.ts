@@ -47,6 +47,8 @@ export interface PublicSppa {
   terms_version: string;
   consent: PublicConsentSummary | null;
   payment_state: SppaPaymentState;
+  /** Tidak ada (server lama) = belum aktif. */
+  online_payment?: boolean;
   agent_contact: { name: string | null; phone: string | null } | null;
   link_expires_at: string;
 }

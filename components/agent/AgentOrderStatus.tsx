@@ -7,7 +7,9 @@ import {
   getAgentOrders, getPaymentsByOrderIds,
   type SpPolicyOrder, type SpPayment,
 } from '../../services/supabaseService';
-import { createXenditInvoice } from '../../services/paymentService';
+import { createPaymentBill } from '../../services/paymentService';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
@@ -279,6 +281,7 @@ const OrderSheet: React.FC<{
 }> = ({ order, lang, onClose, payment, onPay, paying, refreshTick = 0, onStale }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const onlinePayment = useOnlinePayment();
 
   // Foto kendaraan kini diarsipkan pada bucket privat order-documents
   // (audit 28 Okt 2026) — URL kanoniknya harus ditandatangani lewat gateway
@@ -465,7 +468,7 @@ const OrderSheet: React.FC<{
               }`}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
-                    <CreditCard size={13} /> {t('Premium Billing (30-Day Term)', 'Tagihan Premi (Termin 30 Hari)')}
+                    <CreditCard size={13} /> {t('Premium bill', 'Tagihan premi')}
                   </p>
                   <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                     billing.isPaid
@@ -491,13 +494,13 @@ const OrderSheet: React.FC<{
 
                 {billing.isPaid ? (
                   <p className="text-sm font-bold text-brand-700 dark:text-emerald-400">
-                    ✓ {t('Premium Paid', 'Premi Telah Dilunasi')}
+                    {t('Premium paid', 'Premi sudah lunas')}
                     {payment?.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
                   </p>
                 ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
-                      {t('Invoice created — awaiting payment', 'Invoice aktif — menunggu pembayaran')}
+                      {t('Payment link is active', 'Tautan pembayaran aktif, menunggu dibayar')}
                     </p>
                     <a
                       href={safeInvoiceHref}
@@ -516,8 +519,8 @@ const OrderSheet: React.FC<{
                     </p>
                     <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
                       {t(
-                        'The customer reads and approves the SPPA through the link, then pays via Xendit.',
-                        'Nasabah membaca dan menyetujui SPPA lewat tautan, lalu membayar lewat Xendit.',
+                        'The customer reads and approves the SPPA through the link before paying.',
+                        'Nasabah membaca dan menyetujui SPPA lewat tautan sebelum membayar.',
                       )}
                     </p>
                     <button
@@ -537,15 +540,19 @@ const OrderSheet: React.FC<{
                         <Check size={12} aria-hidden /> {consentStatusLabel(order.vehicle_details)?.label}
                       </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={onPay}
-                      disabled={paying}
-                      className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
-                    >
-                      {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
-                      {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium Now', 'Bayar Tagihan Premi')}
-                    </button>
+                    {onlinePayment ? (
+                      <button
+                        type="button"
+                        onClick={onPay}
+                        disabled={paying}
+                        className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
+                      >
+                        {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
+                        {paying ? t('Preparing link…', 'Menyiapkan tautan…') : t('Open payment page', 'Buka halaman pembayaran')}
+                      </button>
+                    ) : (
+                      <OfficialPaymentNote audience="agent" english={lang === Language.EN} />
+                    )}
                   </div>
                 )}
               </div>
@@ -630,14 +637,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
       window.open(wa, '_blank', 'noopener,noreferrer');
       return;
     }
-    const result = await createXenditInvoice({
-      order_id: order.id,
-      order_number: order.order_number ?? order.id,
-      client_name: order.client_name,
-      client_phone: order.client_phone ?? undefined,
-      product_name: order.product_name,
-      total_premium: order.total_premium,
-    });
+    const made = await createPaymentBill(order.id);
+    const result = made.ok ? made.bill : null;
     const safeUrl = safeAgentUrl(result?.invoice_url);
     if (result && safeUrl) {
       setPayments(prev => ({

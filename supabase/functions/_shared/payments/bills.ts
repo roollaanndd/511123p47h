@@ -62,7 +62,7 @@ export async function createOrReuseBill(deps: BillDeps, target: BillTarget): Pro
     : await db.from('sp_b2b_batches').select('id, batch_number, client_id, company_name, item_count, total_amount, status').eq('id', target.id).maybeSingle();
   if (error) return dbFailure('baca order/batch', error);
   const payable = target.kind === 'order' ? await assessOrderPayable(row) : assessBatchPayable(row);
-  if (!payable.ok) return payable;
+  if (payable.ok === false) return payable;
 
   const live = await db.from('sp_payments')
     .select('id, external_id, xendit_invoice_id, invoice_url, amount, provider, expires_at, created_at')

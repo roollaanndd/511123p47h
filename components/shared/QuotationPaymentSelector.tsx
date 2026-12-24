@@ -1,11 +1,12 @@
 import React from 'react';
 import { Building2, CreditCard, Landmark } from 'lucide-react';
 import {
-  DOKU_GATEWAY_DEFAULT,
+  ONLINE_PAYMENT_DEFAULT,
   SUREPATH_DEFAULT_BANK,
   type QuotationPaymentMethod,
   type QuotationPaymentSelection,
 } from '../../services/quotationPayment';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 
 interface Props {
   value: QuotationPaymentSelection;
@@ -34,10 +35,10 @@ const OPTIONS: Array<{
   {
     id: 'PAYMENT_GATEWAY',
     icon: CreditCard,
-    titleId: 'Payment Gateway',
-    titleEn: 'Payment Gateway',
-    subId: 'DOKU VA · QRIS · Kartu',
-    subEn: 'DOKU VA · QRIS · Card',
+    titleId: 'Pembayaran online',
+    titleEn: 'Online payment',
+    subId: 'Tautan bayar resmi',
+    subEn: 'Official payment link',
   },
   {
     id: 'INSURER_BANK',
@@ -57,6 +58,9 @@ const QuotationPaymentSelector: React.FC<Props> = ({
   compact = false,
 }) => {
   const isEn = lang === 'EN';
+  // Pilihan online hanya ditawarkan bila server mengaktifkannya.
+  const onlinePayment = useOnlinePayment();
+  const options = OPTIONS.filter((o) => o.id !== 'PAYMENT_GATEWAY' || onlinePayment);
 
   const handleSelectMethod = (method: QuotationPaymentMethod) => {
     if (method === 'INSURER_BANK') {
@@ -85,13 +89,13 @@ const QuotationPaymentSelector: React.FC<Props> = ({
           {value.method === 'SUREPATH_BANK'
             ? SUREPATH_DEFAULT_BANK.bankAccount
             : value.method === 'PAYMENT_GATEWAY'
-              ? DOKU_GATEWAY_DEFAULT.label
+              ? ONLINE_PAYMENT_DEFAULT.label
               : (insurerName || (isEn ? 'Insurer account' : 'Rekening asuransi'))}
         </span>
       </div>
 
-      <div className={`grid grid-cols-3 ${compact ? 'gap-1.5' : 'gap-2'}`}>
-        {OPTIONS.map(opt => {
+      <div className={`grid ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} ${compact ? 'gap-1.5' : 'gap-2'}`}>
+        {options.map(opt => {
           const Icon = opt.icon;
           const active = value.method === opt.id;
           return (
