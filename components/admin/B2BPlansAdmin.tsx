@@ -61,9 +61,13 @@ const B2BPlansAdmin: React.FC = () => {
 
   const refresh = async () => {
     setLoading(true);
-    const data = await adminListB2BPlans();
-    setPlans(data);
-    setLoading(false);
+    try {
+      setPlans(await adminListB2BPlans());
+    } catch (e) {
+      setError(`Daftar paket gagal dimuat. ${e instanceof Error ? e.message : ''}`.trim());
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => { refresh(); }, []);
 
@@ -83,7 +87,8 @@ const B2BPlansAdmin: React.FC = () => {
     const pros = edit.pros.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
     const cons = edit.cons.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
     setSaving(true);
-    const res = await adminSaveB2BPlan({
+    let failure: string | null = null;
+    await adminSaveB2BPlan({
       id: edit.id,
       code,
       name,
@@ -97,9 +102,9 @@ const B2BPlansAdmin: React.FC = () => {
       accent_color: /^#[0-9a-fA-F]{6}$/.test(edit.accent_color) ? edit.accent_color : null,
       icon: edit.icon,
       featured: edit.featured,
-    });
+    }).catch(e => { failure = e instanceof Error ? e.message : 'Gagal menyimpan paket. Coba lagi.'; });
     setSaving(false);
-    if (!res) { setError('Gagal menyimpan paket. Coba lagi.'); return; }
+    if (failure) { setError(failure); return; }
     setNotice(edit.id ? `Paket ${code} diperbarui.` : `Paket ${code} dibuat.`);
     setEdit(null);
     await refresh();
