@@ -17,15 +17,11 @@
 # ikut tertimpa saat deploy.
 #
 # NILAI verify_jwt DI BAWAH awalnya cerminan persis produksi per 10 Sep 2026
-# (dibaca lewat Management API). v2.5.2 sengaja menyimpang di DUA tempat, dan
-# keduanya adalah perbaikan cacat yang dijelaskan di komentarnya masing-masing:
+# (dibaca lewat Management API). v2.5.2 sengaja menambah send-insurer-email,
+# yang dipanggil klien tetapi belum pernah ter-deploy (lihat komentarnya).
 #
-#   • xendit-webhook  true → false  (produksi salah; akan gagal di pembayaran
-#                                    pertama karena callback ditolak platform)
-#   • send-insurer-email            (belum pernah ter-deploy padahal dipanggil
-#                                    klien; alur review insurer mati di ujung)
-#
-# Selain dua itu, berkas ini tetap menuliskan keadaan yang sudah berjalan.
+# Workflow "Deploy Edge Functions" mengambil daftar fungsi dari berkas ini
+# (scripts/edge-release.mjs). Yang tidak dideklarasikan tidak ikut di-deploy.
 # Ubah nilainya hanya dengan sengaja, bukan sebagai efek samping.
 
 project_id = "uyjgeteelnswphyzkjwi"
@@ -105,9 +101,20 @@ verify_jwt = true
 [functions.doku-webhook]
 verify_jwt = false
 
-#!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
-#!undeclared xendit-disburse — digantikan oleh doku-disburse.
-#!undeclared xendit-webhook — digantikan oleh doku-webhook.
+# ── Xendit: BELUM digantikan ─────────────────────────────────────────────────
+#
+# Komentar lama di sini menyebut ketiganya "digantikan DOKU". Itu tidak benar:
+# checkout ritel, order agen, SPPA dan pencairan komisi masih memanggilnya
+# (services/paymentService.ts, services/wallet.ts). Belum ada payment gateway
+# yang aktif, jadi deploy otomatis sengaja melewatinya, dan versi yang sudah ada
+# di produksi dibiarkan. JANGAN hapus fungsi ini sebelum semua pemanggilnya
+# pindah. Bila Xendit yang dipilih, ganti baris #!undeclared dengan blok
+# [functions.*]; xendit-webhook wajib verify_jwt = false (callback Xendit tidak
+# membawa JWT) dan didaftarkan di verifyJwtFalseAllowlist
+# (scripts/check-edge-functions.mjs).
+#!undeclared create-xendit-invoice — masih dipanggil checkout; menunggu keputusan payment gateway.
+#!undeclared xendit-disburse — masih dipanggil pencairan komisi; menunggu keputusan payment gateway.
+#!undeclared xendit-webhook — pasangan create-xendit-invoice; menunggu keputusan payment gateway.
 #!undeclared wacrm-webhook — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
 
 # wacrm-proxy — server-side proxy terautentikasi untuk ArnasDon/wacrm (/api/v1).

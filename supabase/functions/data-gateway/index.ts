@@ -62,6 +62,7 @@ import { handleSppaAction } from './actions/sppa.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { RELEASE } from '../_shared/release.ts';
 
 // Decoy routes — rute palsu yang tidak pernah digunakan aplikasi sah.
 // Sering dicoba attacker untuk mencari backdoor / bypass auth.
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
 
   // Health check
   if (req.method === 'GET') {
-    return new Response(JSON.stringify({ status: 'ok', service: 'data-gateway', version: '1.33.1', timestamp: new Date().toISOString() }), { headers: { ...CORS, 'Content-Type': 'application/json', 'X-Request-ID': crypto.randomUUID() } });
+    return new Response(JSON.stringify({ status: 'ok', service: 'data-gateway', release: RELEASE.id, commit: RELEASE.commit, timestamp: new Date().toISOString() }), { headers: { ...CORS, 'Content-Type': 'application/json', 'X-Request-ID': crypto.randomUUID() } });
   }
 
   const requestId = crypto.randomUUID();
