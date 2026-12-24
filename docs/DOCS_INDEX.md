@@ -17,6 +17,7 @@
 | [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) | Spesifikasi teknis rinci |
 | [PRD.md](PRD.md) | Kebutuhan produk |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Cara deploy ke tiap target |
+| [PAYMENT_READINESS.md](PAYMENT_READINESS.md) | Kesiapan pembayaran, langkah hari integrasi, keputusan pemilik |
 | [ROADMAP.md](ROADMAP.md) | Arah perkembangan fitur |
 | [HANDOVER.md](HANDOVER.md) | Onboarding sesi/penyerahan baru |
 | [PROJECT_RECALL.md](PROJECT_RECALL.md) | Rekap konteks proyek untuk memulihkan ingatan |
