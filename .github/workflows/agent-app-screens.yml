@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: usul1
+          - version: usul2
             ref: c11ebab25f11816254535cca06c848d85f6ab70a
             only: usul
     steps:
