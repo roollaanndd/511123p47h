@@ -324,7 +324,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
                 return (
                   <div key={accountKey(acc)} className={`ag-wd-account${selected ? ' is-selected' : ''}`}>
                     <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => fillAccount(acc)} aria-pressed={selected}>
-                      <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
+                      <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold text-ds-ink ag-num">{bankName(acc.bank_code)} · {maskAccountNumber(acc.account_number)}</span>
                         <span className="block truncate text-2xs text-ds-ink3">a.n. {acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}{acc.source === 'history' ? ' · pernah dipakai' : ''}</span>
@@ -629,7 +629,7 @@ const AgentWalletView: React.FC<{
           className="ag-press ag-glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
           aria-label="Kelola rekening pencairan"
         >
-          <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={24} /></span>
+          <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-2xs font-semibold text-ds-ink3">Rekening pencairan</span>
             {savedAccounts[0] ? (
@@ -741,7 +741,7 @@ const AgentWalletView: React.FC<{
             return (
               <AgGlass key={wd.id} className="p-4">
                 <div className="flex items-start gap-3">
-                  <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={22} /></span>
+                  <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold ag-num" style={{ color: 'var(--ag-ink)' }}>
                       {bankName(wd.bank_code)} · {hideSensitive ? maskAccountNumber(wd.account_number) : wd.account_number}

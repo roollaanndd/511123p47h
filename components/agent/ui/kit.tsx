@@ -469,6 +469,22 @@ export const AgSkeleton: React.FC<{ className?: string; style?: React.CSSPropert
   <span aria-hidden="true" className={cx('ag-skel block', className)} style={style} />
 );
 
+/** Baris daftar yang sedang dimuat: ikon, dua baris teks, dan nilai di kanan. */
+export const AgListSkeleton: React.FC<{ rows?: number; label?: string }> = ({ rows = 4, label }) => (
+  <div className="space-y-3" role={label ? 'status' : undefined} aria-label={label}>
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="ag-screen-skel__row flex items-center gap-3 rounded-[22px] p-3.5">
+        <AgSkeleton className="h-11 w-11 shrink-0" style={{ borderRadius: '40%' }} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AgSkeleton className="h-3.5 rounded-full" style={{ width: `${70 - i * 8}%` }} />
+          <AgSkeleton className="h-3 w-2/5 rounded-full" />
+        </div>
+        <AgSkeleton className="h-6 w-14 shrink-0 rounded-full" />
+      </div>
+    ))}
+  </div>
+);
+
 /** Kerangka layar dalam (v2.50.0): kartu kepala, baris pil dan daftar.
  *  Dipakai saat layar baru memuat datanya, sehingga perpindahan layar tidak
  *  menampilkan pemutar atau layar kosong. `hero` = tinggi kartu kepala. */
@@ -482,18 +498,7 @@ export const AgScreenSkeleton: React.FC<{ label: string; hero?: number; rows?: n
         {[84, 72, 96].map((w, i) => <AgSkeleton key={i} className="h-9" style={{ width: w, borderRadius: 999 }} />)}
       </div>
     )}
-    <div className="space-y-3">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="ag-screen-skel__row flex items-center gap-3 rounded-[22px] p-3.5">
-          <AgSkeleton className="h-11 w-11 shrink-0" style={{ borderRadius: '40%' }} />
-          <div className="min-w-0 flex-1 space-y-2">
-            <AgSkeleton className="h-3.5 rounded-full" style={{ width: `${70 - i * 8}%` }} />
-            <AgSkeleton className="h-3 w-2/5 rounded-full" />
-          </div>
-          <AgSkeleton className="h-6 w-14 shrink-0 rounded-full" />
-        </div>
-      ))}
-    </div>
+    <AgListSkeleton rows={rows} />
     <span className="sr-only">{label}</span>
   </div>
 );

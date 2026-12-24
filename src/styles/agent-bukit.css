@@ -36,6 +36,10 @@ html:not(.dark) .ag-app.ag-app.ag-app {
   --agk-shine: rgba(255, 255, 255, 0.72);
   --agk-choice: #E6F2EA;
   --agk-choice-ink: #187038;
+  /* Teks peringatan dan bahaya: 4,5:1 juga di atas lencananya sendiri. */
+  --spc-warning: #8F5600;
+  --ag-orange: #C97A00;
+  --ds-red: #BE2F2F;
 }
 html.dark .ag-app.ag-app.ag-app {
   --agk-edge: rgba(255, 255, 255, 0.09);
@@ -198,6 +202,8 @@ html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk
 @keyframes agk-sweep { to { transform: translateX(100%); } }
 .ag-app .agb-skel { --agk-skel: rgba(255, 255, 255, 0.16); --agk-shine: rgba(255, 255, 255, 0.14); }
 
+html:not(.dark) .ag-app .ag-dock__lock { background: #B45309; }
+
 /* ── 4. Kepala bukit ────────────────────────────────────────────────────── */
 .ag-app .agb-hero,
 .ag-app > .ag-stage-backdrop {
@@ -222,6 +228,27 @@ html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk
   inset: -60vh 0 calc(100% - 1px);
   background: var(--agb-sky-1);
   pointer-events: none;
+}
+/* Cahaya di balik bukit: hangat di siang hari, daun di malam hari. Malam juga
+ * punya beberapa bintang, jauh dari teks. */
+.ag-app .agb-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: min(100%, 17rem);
+  background: radial-gradient(58% 62% at 90% 72%, rgba(242, 193, 78, 0.20), transparent 72%);
+  pointer-events: none;
+}
+.ag-app .agb-hero[data-part="sore"]::after { background: radial-gradient(64% 66% at 90% 76%, rgba(240, 160, 70, 0.30), transparent 72%); }
+.ag-app .agb-hero[data-part="malam"]::after {
+  background:
+    radial-gradient(circle at 71% 9%, rgba(255, 255, 255, 0.75) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 93% 15%, rgba(255, 255, 255, 0.6) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 80% 27%, rgba(197, 232, 143, 0.7) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 96% 38%, rgba(255, 255, 255, 0.45) 0 0.9px, transparent 1.5px),
+    radial-gradient(circle at 73% 45%, rgba(255, 255, 255, 0.5) 0 0.8px, transparent 1.4px),
+    radial-gradient(58% 62% at 90% 72%, rgba(141, 198, 63, 0.18), transparent 72%);
 }
 .ag-app .agb-hero__sky {
   position: relative;
@@ -273,7 +300,7 @@ html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk
 }
 .ag-app .agb-scene__orb {
   position: absolute;
-  right: 7%;
+  right: -2%;
   top: var(--agb-orb-y, 0.25rem);
   width: clamp(5rem, 24vw, 8rem);
   height: auto;
@@ -351,6 +378,64 @@ html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk
 .ag-app .agb-cta:active:not(:disabled) { background: #B4DC78; }
 .ag-app .agb-cta:disabled { color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.14); box-shadow: none; }
 .ag-app .agb-hero :focus-visible { outline: 2px solid #C5E88F; outline-offset: 3px; }
+
+/* ── 4b. Kartu Foto STNK di Hitung cepat ────────────────────────────────────
+ * Hijau hutan mengilap dengan bingkai daun terang (permintaan pemilik 25 Des
+ * 2026). Seluruh bingkai adalah tombol kamera. */
+.ag-app .aqq-hero {
+  color: #FFFFFF;
+  background:
+    radial-gradient(62% 54% at 100% 0%, rgba(166, 217, 79, 0.34), transparent 72%),
+    radial-gradient(50% 44% at 0% 0%, rgba(255, 255, 255, 0.10), transparent 68%),
+    linear-gradient(165deg, #0A2E1B 0%, #0E3B22 34%, #17582F 74%, #1E6B39 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 4px rgba(6, 40, 20, 0.12), 0 22px 40px -18px rgba(8, 58, 28, 0.55);
+}
+.ag-app .aqq-hero__eyebrow { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; color: #D9F2B4; }
+.ag-app .aqq-hero__title { font-size: 1.5rem; letter-spacing: -0.025em; }
+.ag-app .aqq-hero__body { font-size: 0.9375rem; color: rgba(255, 255, 255, 0.86); }
+.ag-app .aqq-hero__link { font-size: 0.875rem; color: #FFFFFF; }
+.ag-app .aqq-scan {
+  display: block;
+  border-radius: 20px;
+  background:
+    radial-gradient(90% 80% at 12% 0%, rgba(255, 255, 255, 0.95), transparent 62%),
+    linear-gradient(150deg, #EAF8CF 0%, #C5E88F 52%, #9FD15A 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+}
+.ag-app .aqq-scan__frame { display: block; inset: 9% 8%; }
+.ag-app .aqq-scan__frame i { width: 26px; height: 26px; border-color: #187038; }
+.ag-app .aqq-scan--tap:active { filter: brightness(0.96); }
+.ag-app .aqq-scan__hint {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  color: #0B3A20;
+}
+.ag-app .aqq-scan__cam {
+  display: grid;
+  place-items: center;
+  width: 3.75rem; height: 3.75rem;
+  border-radius: 999px;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #23823F, #145C2E);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 18px -6px rgba(8, 58, 28, 0.65);
+}
+/* Kilau lewat dua kali saat kartu muncul, lalu diam. */
+.ag-app .aqq-scan--tap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: agk-sweep 1.4s var(--agk-out) 0.5s 2;
+  pointer-events: none;
+}
+.ag-app .aqq-scan__status { color: #FFFFFF; background: rgba(9, 44, 24, 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ag-app .aqq-hero .ag-btn--spark { color: #0B3A20; background: #C5E88F; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(0, 0, 0, 0.45); }
+html .ag-app .aqq-hero .ag-btn--glass { color: #FFFFFF; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
+.ag-app .aqq-hero :focus-visible { outline: 2px solid #C5E88F; outline-offset: 3px; }
 
 /* ── 5. Bar atas di atas langit ─────────────────────────────────────────── */
 .ag-app.ag-app[data-hero] .ag-topbar[data-hero-stage="true"] .ag-topbar__eyebrow { color: rgba(255, 255, 255, 0.84) !important; }
@@ -477,6 +562,7 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
 .ag-app .agb-layer__value .ag-amount { font-size: inherit; }
 .ag-app .agb-layer__value .ag-amount__cur { opacity: 0.86; font-weight: 600; }
 .ag-app .agb-layer__value[data-waiting="true"] { color: #FFE1A0; }
+.ag-app .agb-hero--wallet .agb-hero__sky { padding-top: 1.375rem; }
 .ag-app .agb-hero--wallet > .agb-edge { height: 1.625rem; }
 
 .ag-app .agb-hero--profile { padding-bottom: 5.25rem; }
@@ -489,7 +575,7 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
 .ag-app .agb-hero--profile > .agb-edge { height: 1.875rem; }
 
 .ag-app .agb-badge-btn { position: relative; display: block; border-radius: 40%; }
-.ag-app .agb-badge { position: relative; display: block; width: 11.5rem; height: 11.5rem; margin: -1.125rem 0 -1.375rem; }
+.ag-app .agb-badge { position: relative; display: block; width: 11.5rem; height: 11.5rem; margin: -1.125rem 0 -0.9375rem; }
 .ag-app .agb-badge__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Bentuk bukaan perisai, sedikit lebih besar supaya tepinya masuk ke bawah
  * bingkai kertas. Koordinatnya sama dengan scripts/art/kertas/bukit.py. */
@@ -571,13 +657,13 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
 .ag-app .ag-prof-stats__cell:nth-child(n + 3) { border-top: 1px solid var(--agk-line); }
 
 /* Malam dan mode gelap: lampunya diredupkan, bukan warnanya diganti. */
-.ag-app .agb-hero[data-part="malam"] :is(.agb-scene__hills, .agb-strata__coin) { filter: brightness(0.8); }
+.ag-app .agb-hero[data-part="malam"] :is(.agb-scene__hills, .agb-strata__coin) { filter: brightness(0.9); }
 .ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="1"] { --agb-fill: #17502F; }
 .ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="2"] { --agb-fill: #226636; }
 .ag-app .agb-hero[data-part="malam"] .agb-layer[data-layer="3"] { --agb-fill: #A9CB78; }
 .ag-app .agb-hero[data-part="malam"] .agb-ridge__layer:nth-child(1) { --agb-fill: #17502F; }
 .ag-app .agb-hero[data-part="malam"] .agb-ridge__layer:nth-child(2) { --agb-fill: #578D37; }
-html.dark .ag-app .agb-hero :is(.agb-scene__hills, .agb-scene__orb, .agb-strata__coin, .agb-badge) { filter: brightness(0.78); }
+html.dark .ag-app .agb-hero :is(.agb-scene__hills, .agb-scene__orb, .agb-strata__coin, .agb-badge) { filter: brightness(0.82); }
 html.dark .ag-app .agb-hero .agb-layer[data-layer="1"] { --agb-fill: #17502F; }
 html.dark .ag-app .agb-hero .agb-layer[data-layer="2"] { --agb-fill: #226636; }
 html.dark .ag-app .agb-hero .agb-layer[data-layer="3"] { --agb-fill: #9BBD6A; }
@@ -595,6 +681,7 @@ html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30
   .ag-app .agb-scene__orb,
   .ag-app .agb-strata__coin,
   .ag-app .ag-skel::after { animation: none; }
+  .ag-app .aqq-scan--tap::after { content: none; }
   .ag-app .ag-skel::after { content: none; }
   .ag-app .agb-action__icon { transition: none; }
   .ag-app .agb-action:active .agb-action__icon { transform: none; }

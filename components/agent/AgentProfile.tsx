@@ -445,13 +445,13 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                       : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
                   }`}
                 >
-                  {ktpUploading ? '...' : ktpDocUrl ? t('Replace', 'Ganti') : 'Upload'}
+                  {ktpUploading ? '...' : ktpDocUrl ? t('Replace', 'Ganti') : t('Upload', 'Unggah')}
                 </button>
                 <input ref={ktpInputRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={handleKtpChange} />
               </div>
             }
           />
-          <ProfileRow icon="profile" tone="jade" title={docs[0].label} subtitle={t('ID number on file', 'Nomor KTP tercatat')} trailing={statusChip(docs[0].done)} />
+          <ProfileRow icon="profile" tone="jade" title={docs[0].label} subtitle={docs[0].done ? t('ID number on file', 'Nomor KTP tercatat') : t('ID number not on file yet', 'Nomor KTP belum tercatat')} trailing={statusChip(docs[0].done)} />
           <ProfileRow
             icon="camera"
             tone="leaf"

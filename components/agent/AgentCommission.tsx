@@ -226,7 +226,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
           className="ag-press ag-glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
           aria-label={t('Manage payout account', 'Kelola rekening pencairan')}
         >
-          <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="bank" glyph="bank" size={24} /></span>
+          <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-2xs font-semibold text-ds-ink3">{t('Payout account', 'Rekening pencairan')}</span>
             {payoutAccount ? (
@@ -360,7 +360,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
               const isEarned = entry.type === 'EARNED';
               return (
                 <AgGlass key={entry.id ?? i} className="p-4 flex items-center gap-3">
-                  <span className="ag-tile h-10 w-10 shrink-0"><ModuleIcon id="commission" size={24} /></span>
+                  <span className="shrink-0"><ModuleIcon id="commission" size={40} /></span>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm truncate" style={{ color: 'var(--ag-ink)' }}>{entry.description ?? (isEarned ? t('Coins Earned', 'Koin Diperoleh') : t('Coins Redeemed', 'Koin Digunakan'))}</p>
                     <p className="ag-caption mt-0.5">{entry.created_at ? new Date(entry.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</p>

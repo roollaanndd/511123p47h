@@ -212,9 +212,6 @@ html:not(.dark) .ag-app > .ag-stage-backdrop {
 }
 html:not(.dark) .ag-app .ag-prof-progress > span { background: linear-gradient(90deg, #8DC63F, #B7E07A); }
 
-/* Kartu Hitung cepat memakai pita hutan dengan teks putih bawaan agent-quick.css. */
-html:not(.dark) .ag-app .aqq-scan { background: radial-gradient(120% 120% at 20% 0%, #F4FAEE 0%, #DDEFCB 75%); }
-html:not(.dark) .ag-app .aqq-scan__status { color: var(--agl-ink); background: rgba(255, 255, 255, 0.82); }
 html:not(.dark) .ag-app .aqq-steps__bar > span,
 html:not(.dark) .ag-app .aqq-option[aria-pressed="true"] .aqq-option__check,
 html:not(.dark) .ag-app .aqq-option[aria-checked="true"] .aqq-option__check { background: var(--agl-forest); border-color: var(--agl-forest); }

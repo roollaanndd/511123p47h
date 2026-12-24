@@ -21,7 +21,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
 import AgIcon, { type AgIconName } from './ui/AgIcon';
-import { AgBottomSheet, AgButton, AgChip, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
+import { AgBottomSheet, AgButton, AgChip, AgListSkeleton, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
 import ClaimTimeline from '../shared/ClaimTimeline';
 import { SecureDocImage } from '../shared/SecureDoc';
 import {
@@ -775,9 +775,7 @@ const AgentClaims: React.FC<Props> = ({ agentId, lang }) => {
       <AgSegmentedTabs options={filterOptions} value={filter} onChange={setFilter} layoutId="ag-claims-filter" className="mb-4" />
 
       {loading ? (
-        <div className="space-y-3" aria-busy="true">
-          {[0, 1, 2].map(i => <AgSkeleton key={i} className="h-[92px] w-full rounded-[16px]" />)}
-        </div>
+        <AgListSkeleton rows={3} label="Memuat klaim…" />
       ) : loadError ? (
         <div className={`${CARD} p-5`} style={cardStyle}>
           <p className="text-[15px] font-bold" style={{ color: 'var(--spc-text)' }}>Daftar klaim belum bisa dimuat</p>

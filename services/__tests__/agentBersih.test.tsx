@@ -104,14 +104,10 @@ describe('Lapisan di atas dock', () => {
   });
 });
 
-describe('Teks di atas kartu yang kini terang', () => {
-  it('keeps the STNK hint and the manual link readable on the light Hitung cepat card', () => {
-    // Kartu ini dulu hijau tua; teks putihnya hilang di atas kartu putih.
-    const quick = read('components/agent/quick/AgentQuickQuote.tsx');
-    expect(quick).not.toMatch(/text-white\//);
-    const clean = read('src/styles/agent-clean.css');
-    expect(clean).toMatch(/\.aqq-scan__hint \{ color: var\(--agc-ink-2\)/);
-    expect(clean).toMatch(/\.aqq-hero__link,\n[^\n]*\.ag-btn--quiet \{ color: var\(--agc-forest\)/);
+describe('Teks di atas kartu', () => {
+  it('sets the STNK card text colours in CSS, not with fixed white classes', () => {
+    // v2.75.0: kartunya kembali hijau; kontrasnya diuji di agentBukit.test.tsx.
+    expect(read('components/agent/quick/AgentQuickQuote.tsx')).not.toMatch(/text-white\//);
   });
 
   it('keeps white text on the dark row when the viewer is ranked first', () => {

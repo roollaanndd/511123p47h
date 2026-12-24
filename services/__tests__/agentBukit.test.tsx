@@ -170,8 +170,8 @@ describe('Beranda', () => {
 describe('Satu rasa sentuh', () => {
   it('has three elevations and no blur on cards or on the header', () => {
     expect([...new Set(css.match(/--agk-e\d(?=:)/g))]).toEqual(['--agk-e1', '--agk-e2', '--agk-e3']);
-    const blurs = css.match(/[^-]backdrop-filter:\s*(?!none)[^;]+/g) ?? [];
-    expect(blurs).toEqual([]);
+    const blurs = [...css.matchAll(/backdrop-filter:\s*([^;]+);/g)].map(m => m[1]);
+    expect(new Set(blurs)).toEqual(new Set(['none']));
   });
 
   it('presses fast and springs back, and stands still under reduced motion', () => {
@@ -205,6 +205,38 @@ describe('Kerangka muat', () => {
     expect(screen.getByRole('status', { name: 'Memuat' })).toBeTruthy();
     expect(container.querySelector('.agb-hero')).toBeTruthy();
     expect(container.querySelectorAll('.ag-skel').length).toBeGreaterThan(4);
+  });
+});
+
+describe('Kartu Foto STNK', () => {
+  const quick = read('components/agent/quick/AgentQuickQuote.tsx');
+
+  it('opens the camera from the whole frame, not only from the small button', () => {
+    expect(quick).toMatch(/<button type="button" onClick=\{onCamera\} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">/);
+    expect(quick).toContain('Ketuk untuk memotret STNK');
+  });
+
+  it('is the shiny green card again, with readable text on every part of it', () => {
+    expect(read('src/styles/agent-clean.css')).not.toContain('.aqq-');
+    const greens = [...css.slice(css.indexOf('.ag-app .aqq-hero {'), css.indexOf('.ag-app .aqq-hero__eyebrow')).matchAll(/#[0-9A-F]{6}(?= \d)/g)].map(m => m[0]);
+    expect(greens).toEqual(['#0A2E1B', '#0E3B22', '#17582F', '#1E6B39']);
+    for (const g of greens) {
+      expect(contrast(over(WHITE, 0.86, rgb(g)), rgb(g)), g).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(WHITE, over(WHITE, 0.14, rgb(g))), `${g} galeri`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Kilau daun di pojok kanan atas ikut dihitung.
+    expect(contrast(rgb('#D9F2B4'), over(rgb('#A6D94F'), 0.34, rgb('#0A2E1B')))).toBeGreaterThanOrEqual(4.5);
+    for (const lime of ['#EAF8CF', '#C5E88F', '#9FD15A']) expect(contrast(rgb('#0B3A20'), rgb(lime)), lime).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('Warna peringatan', () => {
+  it('keeps warning and danger text readable on their own chips', () => {
+    expect(css).toContain('--spc-warning: #8F5600;');
+    expect(contrast(rgb('#8F5600'), rgb('#FFF4E0'))).toBeGreaterThanOrEqual(4.5);
+    expect(css).toContain('--ds-red: #BE2F2F;');
+    expect(contrast(rgb('#BE2F2F'), rgb('#F5F5F5'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(WHITE, rgb('#BE2F2F'))).toBeGreaterThanOrEqual(4.5);
   });
 });
 
