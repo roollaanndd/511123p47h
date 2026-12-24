@@ -1,0 +1,1 @@
+4.41 | Selamat pagi, | 14px | 117,121,119 di 255,255,255 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors

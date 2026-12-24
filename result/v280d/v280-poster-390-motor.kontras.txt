@@ -1,0 +1,5 @@
+4.41 | Selamat pagi, | 14px | 117,121,119 di 255,255,255 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.54 | Lihat syaratnya | 14px | 11,58,32 di 22,90,50 | agb-promo__cta
+1.54 | Bagikan poster | 14px | 11,58,32 di 22,90,50 | agb-promo__cta
+2.49 | Bagikan poster | 14px | 90,46,4 di 170,101,18 | agb-promo__cta
+1.85 | Bagikan poster | 14px | 7,63,52 di 20,107,89 | agb-promo__cta
