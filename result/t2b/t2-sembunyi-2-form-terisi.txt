@@ -10,8 +10,8 @@ Foto
 Nasabah
 Kirim
 
-Isi otomatis dari foto STNK
-Merek, tahun, plat, dan wilayah.
+Punya STNK klien?
+Foto saja, datanya terisi sendiri.
 
 Pindai STNK
 Mobil
@@ -57,7 +57,7 @@ Varian (opsional)
 Referensi nilai pasar
 Rp 212.940.000
 
-Rentang wajar ±5%: Rp 202.293.000 – Rp 223.587.000
+Rentang wajar ±5%: Rp 202.293.000 sampai Rp 223.587.000
 
 Kode plat / provinsi
 Zona 2 — Jakarta, Jabar, Banten
@@ -184,12 +184,12 @@ Nama perusahaan pembiayaan dicek ke syarat asuransi
 
 Tarif referensi OJK · All Risk
 
-Rp 4.723.386 / thn
+Rp 4.729.386 / thn
 
-Rate 2,19% · Zona 2 · Kategori 3 · termasuk biaya polis & materai. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
+Rate 2,19% · Zona 2 · Kategori 3 · termasuk biaya polis, meterai, dan layanan aplikasi. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
 
 Premi
 
-Rp 4.723.386
+Rp 4.729.386
 
 Pilih Asuransi

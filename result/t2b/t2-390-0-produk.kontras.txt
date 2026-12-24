@@ -1,1 +1,0 @@
-4.41 | Segera hadir | 11px | 180,83,9 di 249,240,213 | inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold leading-none mt-1.

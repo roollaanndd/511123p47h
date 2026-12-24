@@ -13,12 +13,9 @@ Jual polis
 Tarik
 Komisi
 Bagikan
-Hari ini, 3 hal
+Hari ini, 2 hal
 Andi Pratama
 Polis berakhir 11 hari lagi
-Tawarkan
-Dewi Lestari
-Polis berakhir 356 hari lagi
 Tawarkan
 2 komisi menunggu
 Ingatkan klien untuk membayar
@@ -43,7 +40,7 @@ Cara kerja komisi
 Komisi masuk dompet setelah klien membayar
 Lihat 4 langkahnya
 
-TIP PATHY HARI INI
+Tip Pathy hari ini
 
 Hubungi prospek baru dalam 24 jam, selagi penawaran Anda masih mereka ingat.
 

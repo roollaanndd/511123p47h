@@ -10,8 +10,8 @@ Foto
 Nasabah
 Kirim
 
-Isi otomatis dari foto STNK
-Merek, tahun, plat, dan wilayah.
+Punya STNK klien?
+Foto saja, datanya terisi sendiri.
 
 Pindai STNK
 Mobil
@@ -175,6 +175,6 @@ Nama perusahaan pembiayaan dicek ke syarat asuransi
 
 Lengkapi merek, model, provinsi, nilai pertanggungan untuk menghitung premi tarif OJK.
 
-Premi dan komisi muncul di sini setelah data kendaraan lengkap.
+Premi muncul di sini setelah data kendaraan lengkap.
 
 Pilih Asuransi

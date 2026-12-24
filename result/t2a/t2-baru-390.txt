@@ -15,7 +15,7 @@ Bagian Anda sudah selesai
 
 Operator sedang meninjau akun Anda
 
-Order langsung terbuka begitu perjanjian, NIK, dan nomor HP lengkap.
+Anda sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun Anda.
 
 Email
 Perjanjian
@@ -23,6 +23,11 @@ HP
 NIK
 Tinjauan
 Lihat semua langkah
+Jual polis pertama Anda
+
+Foto STNK klien, lalu premi dan komisinya langsung terlihat.
+
+Mulai dari foto STNK
 Produk
 Menu cepat
 Mobil
@@ -40,7 +45,7 @@ Cara kerja komisi
 Komisi masuk dompet setelah klien membayar
 Lihat 4 langkahnya
 
-TIP PATHY HARI INI
+Tip Pathy hari ini
 
 Hubungi prospek baru dalam 24 jam, selagi penawaran Anda masih mereka ingat.
 
