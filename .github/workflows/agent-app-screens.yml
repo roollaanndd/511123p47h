@@ -15,11 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t4a
-            ref: 4b19fed87dc7506b77d3112104e531b5df414569
-            only: t4Peringkat,t4Profil
-          - version: t4lama
-            ref: cd992e525f5ec84adaec1841a6994353603a709a
+          - version: t4b
+            ref: 96499b2ba7314dface2f3fd4d5c0d2d9330352ea
             only: t4Peringkat,t4Profil
     steps:
       - uses: actions/checkout@v4
