@@ -49,8 +49,8 @@ describe('order sah tidak pernah ditandai', () => {
     expect(n).toBeGreaterThan(12_000);
   });
 
-  it('plat tak dikenal di wizard nasabah: zona dari aplikasi dipakai', () => {
-    expect(check({ province: 'Luar Kota', zone: 3, basePremium: wizardBase('CAR', 'COMPREHENSIVE', 300_000_000, 3, 0, 1) }).verdict).toBe('MATCH');
+  it('spasi dan huruf besar di nama provinsi tidak mengubah hasil', () => {
+    for (const province of ['DKI Jakarta ', '  dki   jakarta']) expect(check({ province })).toMatchObject({ verdict: 'MATCH', zone: 2 });
   });
 
   it('produk tanpa aturan underwriting memakai loading dari aplikasi', () => {
@@ -96,5 +96,24 @@ describe('premi yang diubah', () => {
 
   it('tarif aktif tidak terbaca: ditandai, tidak ditolak dengan tarif cadangan', () => {
     expect(check({ basePremium: 1 }, BUILTIN_RATE_SET).verdict).toBe('REVIEW');
+  });
+
+  it('spasi di belakang provinsi mahal tidak melewati pemeriksaan', () => {
+    const r = check({ province: 'Aceh ', zone: 3, sumInsured: 100_000_000, basePremium: 2_660_000 });
+    expect(r).toMatchObject({ verdict: 'REJECT', zone: 1, ojk_minimum: 3_820_000 });
+  });
+});
+
+describe('wilayah tidak dikenal', () => {
+  it.each(['Region Lainnya', '', null, 'constructor'])('%s: selalu ditandai, tidak pernah lolos diam-diam atau ditolak karena zona', (province) => {
+    for (const zone of [1, 2, 3] as Zone[]) {
+      expect(check({ province, zone, basePremium: wizardBase('CAR', 'COMPREHENSIVE', 300_000_000, zone, 0, 1) }))
+        .toMatchObject({ verdict: 'REVIEW', reasons: ['ZONE_UNKNOWN'], zone });
+    }
+    expect(check({ province, zone: null })).toMatchObject({ verdict: 'REVIEW', reasons: ['ZONE_UNKNOWN'], expected_base: null });
+  });
+
+  it('premi di bawah batas bawah semua zona tetap ditolak: provinsi asal-asalan bukan jalan keluar', () => {
+    expect(check({ province: 'asal', zone: 3, basePremium: 1 }).verdict).toBe('REJECT');
   });
 });
