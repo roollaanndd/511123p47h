@@ -25,6 +25,7 @@ import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
 import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
 import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
+import { photoApprovalGuard, overrideNote, paymentDifference } from '../../services/approvalGuards';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import {
   listAdminOrderDocuments, orderDocumentUrl, orderDocumentLabel,
@@ -69,6 +70,11 @@ const needsPhotoReview = (o: SpPolicyOrder): boolean =>
 
 const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment, onPhotoVerification }) => {
   const [notes, setNotes] = useState('');
+  // v2.63.0 — Setujui terkunci bila foto survei terakhir DITOLAK, kecuali
+  // admin menyatakan sudah memeriksa dan menulis alasannya.
+  const photoGuard = photoApprovalGuard(order);
+  const [photoOverride, setPhotoOverride] = useState(false);
+  const approveLocked = photoGuard.blocked && !(photoOverride && notes.trim().length >= 10);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -144,8 +150,13 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
   };
 
   const handleApprove = async () => {
+    if (approveLocked) {
+      toast.error('Foto survei ditolak. Minta foto ulang, atau centang pernyataan dan tulis alasan minimal 10 huruf.');
+      return;
+    }
     setSaving(true);
-    const ok = await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
+    const reviewerNotes = photoGuard.blocked ? overrideNote(notes) : notes;
+    const ok = await onStatusChange(order.id, 'APPROVED', { reviewer_notes: reviewerNotes });
     setSaving(false);
     if (ok) toast.success('Order disetujui.');
   };
@@ -312,7 +323,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <button
               disabled={saving}
               onClick={handleReview}
-              className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500 hover:text-white transition-colors"
+              className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-teal-500/10 text-teal-800 dark:text-teal-300 hover:bg-teal-600 hover:text-white transition-colors"
             >
               {saving ? '…' : 'Mulai Review'}
             </button>
@@ -320,9 +331,10 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
           {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
             <>
               <button
-                disabled={saving}
+                disabled={saving || approveLocked}
                 onClick={handleApprove}
-                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
+                title={approveLocked ? 'Foto survei ditolak. Minta foto ulang, atau centang pernyataan dan tulis alasan.' : undefined}
+                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {saving ? '…' : 'Setujui'}
               </button>
@@ -565,6 +577,17 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 {billing.isPaid ? (
                   <div className="space-y-1">
                     <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dilunasi</p>
+                    {(() => {
+                      const diff = paymentDifference(payment, order.total_premium);
+                      if (diff === null) return null;
+                      return (
+                        <p role="alert" className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                          {diff < 0
+                            ? `Kurang bayar ${formatIDR(-diff)}: dibayar ${formatIDR(payment!.paid_amount ?? 0)}, total premi ${formatIDR(order.total_premium)}.`
+                            : `Lebih bayar ${formatIDR(diff)}: dibayar ${formatIDR(payment!.paid_amount ?? 0)}, total premi ${formatIDR(order.total_premium)}.`}
+                        </p>
+                      );
+                    })()}
                     {payment && (
                       <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
                     )}
@@ -584,6 +607,22 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
               </div>
             );
           })()}
+
+          {/* v2.63.0 — kunci Setujui saat foto survei ditolak */}
+          {photoGuard.blocked && (order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
+            <div role="alert" className="p-4 rounded-2xl border border-rose-500/25 bg-rose-500/10 space-y-2">
+              <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
+                Foto survei ditolak{photoGuard.score !== null ? ` (skor ${photoGuard.score})` : ''}, jadi tombol Setujui terkunci.
+              </p>
+              <p className="text-xs text-ds-ink2">
+                Kirim tautan ulasan ke mitra untuk foto ulang. Bila Anda sudah memeriksa foto dan tetap ingin menyetujui, centang di bawah dan tulis alasannya di Catatan Reviewer.
+              </p>
+              <label className="flex items-start gap-2 text-xs font-semibold text-ds-ink">
+                <input type="checkbox" checked={photoOverride} onChange={e => setPhotoOverride(e.target.checked)} className="mt-0.5" />
+                Saya sudah memeriksa foto dan bertanggung jawab atas persetujuan ini.
+              </label>
+            </div>
+          )}
 
           {/* Reviewer notes */}
           {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (

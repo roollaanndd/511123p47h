@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.63.0 - 2026-12-24
+## v2.65.0 - 2026-12-24
 
 ### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)
 
@@ -13,6 +13,36 @@ Hanya tampilan dan teks. Logika, data, harga, aturan bisnis dan alur tidak berub
 - **Login B2B, Insurer, Admin**: klaim yang tidak bisa dibuktikan dihapus ("Dipercaya mitra multifinance", "real-time", "pusat komando", "dari satu layar"), typo "polisi terbit" menjadi "polis terbit", tagline menyebut fitur yang memang ada.
 - **Pesan status**: tanda seru dan pujian dihapus ("Kerja bagus!", "Tersimpan!", "berhasil dikirim!").
 - **Belum diubah, perlu keputusan pemilik**: target bulanan Rp10 juta di Papan peringkat masih angka tetap di kode, dan tarif override cadangan 2% di Jaringan masih dipakai bila tier tidak terbaca.
+
+## v2.64.0 - 2026-12-24
+
+### Content Credentials (C2PA) di foto survei
+
+- Aplikasi membaca manifest C2PA dari berkas foto asli dengan `@contentauth/c2pa-web` 0.17.5 (SDK resmi Content Authenticity Initiative, MIT). WASM ±3,4 MB terkompresi hanya diunduh bila berkas punya tanda manifest, sekali per sesi, batas 15 detik.
+- Manifest yang mencatat gambar dibuat atau diubah AI menambah penanda ke aturan `AI_METADATA` yang sudah ada. Tabel poin, ambang 80 dan `SCORING_VERSION` tidak berubah.
+- Tanda tangan tidak sah, riwayat edit, sumber tangkapan layar, aplikasi dan penanda tangan tampil sebagai catatan 0 poin di panel temuan dan PDF. Portal asuransi tidak menerima penerbit dan aplikasi untuk foto kamera biasa.
+- Worker SDK dimuat dari berkas sendiri, jadi CSP tidak perlu diubah.
+- Bagian server (sanitasi meta, catatan) baru aktif setelah edge function `verify-survey-photos` dan `data-gateway` di-deploy.
+- Uji: `services/__tests__/surveyPhotoC2pa.test.ts`. Rincian di `docs/SURVEY_PHOTO_SCORING.md` §8.
+
+## v2.63.0 - 2026-12-24
+
+### Admin: kunci Setujui saat foto survei ditolak, selisih pembayaran disebut
+
+- **Foto survei ditolak mengunci persetujuan**: bila pemeriksaan foto survei terakhir sebuah order mobil berstatus DITOLAK (skor di bawah 80), tombol Setujui di Antrean Kerja terkunci dan panel merah menjelaskan alasannya. Admin bisa meminta foto ulang lewat tautan ulasan, atau mencentang pernyataan sudah memeriksa dan menulis alasan minimal 10 huruf; alasan itu tersimpan di catatan reviewer dengan awalan tetap supaya jejaknya terbaca. Server (`admin_update_order`) memegang aturan yang sama dan menolak `APPROVED` tanpa alasan itu dengan kode `PHOTO_REJECTED` (409), jadi Operator portal dan rekomendasi AI juga tidak bisa melewatinya. Rekomendasi AI "Setujui" untuk order seperti ini tidak ikut dikonfirmasi sekaligus. Order motor tidak terpengaruh.
+- **Selisih nominal pembayaran**: kartu pembayaran di detail order kini menyebut kurang bayar atau lebih bayar beserta nominalnya bila jumlah yang dibayar berbeda dari total premi, bukan hanya "lunas".
+- Tombol Mulai Review tidak lagi biru (teal, sesuai warna merek).
+- Tanpa migrasi database. Aturan server aktif setelah edge function `data-gateway` terdeploy (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); sampai itu kunci hanya berlaku di layar admin.
+
+## v2.62.0 - 2026-12-24
+
+### Admin Fase 2 (bagian 1): Antrean Kerja, direktori Mitra, bar bawah per role
+
+- **Antrean Kerja**: Review Polis, Pesanan Polis, Dokumen dan Endorsemen kini satu menu dengan tab di grup Hari Ini (`/admin/antrean`), bukan tiga menu terpisah untuk antrean polis yang sama. Alamat lama (`/admin/review`, `/admin/polis`, `/admin/polis/dokumen`, `/admin/polis/endorsement`) tetap membuka layar yang sama lalu dialihkan ke alamat baru. Grup Polis & Klaim kini berisi Klaim saja.
+- **Direktori Mitra**: daftar kartu dengan enam tombol per kartu diganti tabel yang bisa dicari (nama, email, kode agen, nomor HP dalam format apa pun, NIK), disaring per status (Menunggu, Aktif, Dinonaktifkan) dan tier, diurutkan per kolom, dan dibagi per halaman. Klik baris membuka panel detail berisi tier, tarif cadangan (0 sampai 50%), akun dan kata sandi, serta tombol setujui atau cabut persetujuan. Mencabut persetujuan kini meminta konfirmasi. `admin_list_users` ikut mengirim `is_suspended`.
+- **Bar bawah di HP per role**: Keuangan melihat Ringkasan, Penarikan, Pembayaran dan Komisi (dulu hanya Ringkasan karena tiga tujuan lain bukan miliknya), admin asuransi melihat Antrean, Polis dan Klaim, admin lain melihat Antrean, Klaim dan Mitra. Kursi kosong diisi menu lain yang boleh dibuka role itu.
+- **Nama menu**: "AI & Pathy" menjadi "Pathy & AI", "Antrean Review" menjadi "Review Polis".
+- Tanpa migrasi database. Perlu deploy edge function `data-gateway` untuk `is_suspended` di daftar mitra (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); tanpa itu kolom status tetap benar untuk Aktif dan Menunggu.
 
 ## v2.61.0 - 2026-12-24
 

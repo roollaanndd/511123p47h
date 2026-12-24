@@ -86,7 +86,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const safeUserLimit = Number.isFinite(rawUserLimit) ? Math.max(1, Math.min(Math.trunc(rawUserLimit), 1000)) : 200;
         let q = db
           .from('sp_users')
-          .select('id, email, name, phone, role, agent_code, tier, verified, commission_rate, allowed_apps, tc_accepted, tc_accepted_at, tnc_ref_number, created_at, profile_photo_url, ktp_document_url, upline_id, referral_code, address, ktp, trust_score, monthly_target')
+          .select('id, email, name, phone, role, agent_code, tier, verified, commission_rate, allowed_apps, tc_accepted, tc_accepted_at, tnc_ref_number, created_at, profile_photo_url, ktp_document_url, is_suspended, upline_id, referral_code, address, ktp, trust_score, monthly_target')
           .order('created_at', { ascending: false })
           .limit(safeUserLimit);
         if (params.role) q = q.eq('role', params.role);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { photoApprovalGuard } from '../../services/approvalGuards';
 import { Bot, CheckCircle, AlertTriangle, RefreshCw, Zap, ChevronRight, Clock, Eye, Sparkles } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, runAIPolicyReview,
@@ -88,6 +89,9 @@ const AIAdminView: React.FC = () => {
   // Returns true only when the server accepted the status change.
   const commitDecision = async (order: OrderWithAI, rec: AIPolicyReview): Promise<boolean> => {
     const newStatus = rec.recommendation === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+    // v2.63.0 — rekomendasi AI tidak boleh menyetujui order yang foto
+    // surveinya DITOLAK; itu keputusan manusia di Antrean Kerja.
+    if (newStatus === 'APPROVED' && photoApprovalGuard(order as any).blocked) return false;
     const ok = await updateOrderStatus(order.id, newStatus, {
       reviewer_notes: `[Rekomendasi AI, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
     });
@@ -98,6 +102,10 @@ const AIAdminView: React.FC = () => {
   const applyDecision = async (order: OrderWithAI, rec: AIPolicyReview) => {
     if (rec.recommendation === 'REQUEST_INFO') {
       toast.info('Gunakan "Mulai Review" dan tambahkan catatan untuk meminta informasi tambahan.');
+      return;
+    }
+    if (rec.recommendation === 'APPROVE' && photoApprovalGuard(order as any).blocked) {
+      toast.error('Foto survei order ini ditolak. Setujui hanya lewat Antrean Kerja dengan alasan tertulis.');
       return;
     }
     const who = order.client_name ?? order.order_number ?? 'pengajuan ini';
@@ -120,6 +128,7 @@ const AIAdminView: React.FC = () => {
   const highlighted = autoMode
     ? orders.filter(o => o._aiReview && !o._analyzing
         && o._aiReview.recommendation !== 'REQUEST_INFO'
+        && !(o._aiReview.recommendation === 'APPROVE' && photoApprovalGuard(o as any).blocked)
         && (o._aiReview.confidence ?? 0) >= autoThreshold)
     : [];
 

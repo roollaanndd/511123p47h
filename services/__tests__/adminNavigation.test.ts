@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADMIN_NAV,
+  bottomNavFor,
   ADMIN_MENU_ITEMS,
   ALL_CHILD_IDS,
   LEGACY_LEAF_IDS,
@@ -15,7 +16,8 @@ import {
 describe('navigasi Admin CMS', () => {
   it('6 grup, 19 section — konsolidasi dari 29 item lama (+2 sejak v2.7.51: tnc_admin, b2b_fleet_rates; +2 sejak v2.7.58: manual_credit, credit_approvals; +1 sejak v2.9.19: workshops; +1 sejak v2.23.0: Komunikasi)', () => {
     expect(ADMIN_NAV).toHaveLength(6);
-    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(19);
+    // v2.62.0: Antrean Review + Pesanan Polis digabung jadi Antrean Kerja → 18.
+    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(18);
   });
 
   it('v2.23.0 — grup diurutkan dari yang paling sering dibuka', () => {
@@ -69,7 +71,7 @@ describe('navigasi Admin CMS', () => {
 
   it('urutan tab mengikuti konfigurasi, bukan urutan izin', () => {
     const nav = buildVisibleNav(['documents', 'policy_orders']);
-    const orders = nav[0].sections.find(s => s.id === 'orders');
+    const orders = nav[0].sections.find(s => s.id === 'queue');
     expect(orders?.children).toEqual(['policy_orders', 'documents']);
   });
 
@@ -106,5 +108,34 @@ describe('navigasi Admin CMS', () => {
     }
     expect(defaultPermissionsFor('ADMIN')).toContain('dashboard');
     expect(defaultPermissionsFor('MASTER_ADMIN')).toHaveLength(LEGACY_LEAF_IDS.length);
+  });
+
+  // ── v2.62.0: Fase 2 usulan admin ─────────────────────────────────────────
+  it('Antrean Kerja menyatukan review, pesanan polis, dokumen dan endorsemen di Hari Ini', () => {
+    for (const id of ['approvals', 'policy_orders', 'documents', 'endorsements']) {
+      expect(sectionForLeaf(id)?.id, id).toBe('queue');
+    }
+    expect(groupForSection('queue')?.id).toBe('today');
+    expect(sectionForLeaf('claims_admin')?.id).toBe('claims');
+    expect(ADMIN_NAV.flatMap(g => g.sections).find(s => s.id === 'ai')?.label).toBe('Pathy & AI');
+  });
+
+  it('bar bawah Keuangan berisi tujuan Keuangan, bukan hanya Ringkasan', () => {
+    const allowed = new Set(defaultPermissionsFor('FINANCE'));
+    const ids = bottomNavFor('FINANCE', allowed).map(i => i.id);
+    expect(ids).toEqual(['dashboard', 'withdrawals', 'payments', 'commission_ledger']);
+  });
+
+  it('bar bawah hanya memuat menu yang boleh dibuka, maksimal empat', () => {
+    for (const role of ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'INSURANCE_ADMIN']) {
+      const allowed = new Set(defaultPermissionsFor(role));
+      const items = bottomNavFor(role, allowed);
+      expect(items.length, role).toBeLessThanOrEqual(4);
+      expect(items.length, role).toBeGreaterThan(0);
+      for (const it of items) expect(allowed.has(it.id), `${role}#${it.id}`).toBe(true);
+      expect(new Set(items.map(i => i.id)).size).toBe(items.length);
+    }
+    expect(bottomNavFor('INSURANCE_ADMIN', new Set(defaultPermissionsFor('INSURANCE_ADMIN'))).map(i => i.id))
+      .toEqual(['dashboard', 'approvals', 'policy_orders', 'claims_admin']);
   });
 });

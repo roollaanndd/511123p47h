@@ -157,3 +157,25 @@ catatan bahwa hasil dicek AI sehingga bisa keliru.
 - Risiko tolak keliru: foto yang diambil lebih dari 5 hari sebelum diinput selalu ditolak, walaupun
   asli. Agen perlu memotret ulang.
 - Penanda C2PA saja tidak dianggap tanda AI, karena kamera dan ponsel modern juga menulisnya.
+
+## 8. Content Credentials (C2PA), v2.62.0
+
+- Saat agen memilih foto, aplikasi membaca manifest C2PA dari **berkas asli** (sebelum kompresi, yang
+  membuang manifest) dengan SDK resmi `@contentauth/c2pa-web` (Content Authenticity Initiative, MIT).
+  Kode: `services/c2paReader.ts`, ringkasan murni di `supabase/functions/_shared/surveyPhotoC2pa.ts`.
+- SDK berjalan di web worker dengan WebAssembly ±9,3 MB (±3,4 MB terkompresi). WASM hanya diunduh bila
+  berkas punya tanda manifest (kotak JUMBF `jumb` dan label `c2pa`), sekali per sesi, dengan batas waktu
+  15 detik. Kebanyakan foto HP tidak punya manifest, jadi tidak ada unduhan.
+- **Masuk ke skor hanya lewat aturan `AI_METADATA` yang sudah ada** (tabel poin tidak berubah): bila
+  salah satu manifest di berkas (termasuk manifest bahan) mencatat sumber digital IPTC
+  `trainedAlgorithmicMedia` atau `compositeWithTrainedAlgorithmicMedia`, penanda
+  "C2PA: gambar dibuat AI" atau "C2PA: gambar diubah dengan AI" (dengan nama penanda tangan, mis.
+  OpenAI) ditambahkan ke penanda AI. Itu istilah yang sama yang sudah dicari di teks berkas. Artinya foto
+  yang dihapus objeknya dengan AI di HP (mis. Galaxy AI) juga ditolak, sama seperti aturan sebelumnya.
+- Sinyal lain hanya **catatan 0 poin** di panel temuan dan PDF, sampai pemilik menyetujui aturan sendiri:
+  tanda tangan tidak sah (berkas berubah setelah ditandatangani), riwayat edit (diedit, dipotong, bagian
+  dihapus, warna diubah, dll.), sumber tangkapan layar atau gambar buatan perangkat lunak, nama aplikasi,
+  penerbit tanda tangan, dan manifest yang gagal dibaca.
+- Manifest foto kamera yang sah **tidak menambah poin**. Tidak adanya manifest tidak membuktikan foto asli.
+- Portal asuransi tidak menerima nama penerbit tanda tangan dan nama aplikasi untuk foto kamera biasa,
+  karena bisa menunjukkan merek perangkat agen.
