@@ -64,8 +64,9 @@ describe('Executive 3-page quotation slip PDF & selectable payment routing', () 
 
     const gw = resolveQuotationPayment({ method: 'PAYMENT_GATEWAY' }, 'Zurich');
     expect(gw.paymentMethod).toBe('PAYMENT_GATEWAY');
-    expect(gw.paymentGatewayLabel).toContain('DOKU');
-    expect(gw.paymentGatewayChannels).toContain('QRIS');
+    // Belum ada gateway: penawaran lama tidak boleh menjanjikan bayar otomatis.
+    expect(JSON.stringify(gw)).not.toMatch(/DOKU|QRIS|Virtual Account|Otomatis/i);
+    expect(gw.paymentNote).toContain('petunjuk pembayaran resmi');
 
     const ins = resolveQuotationPayment(
       {
@@ -110,7 +111,7 @@ describe('Executive 3-page quotation slip PDF & selectable payment routing', () 
     await expect(buildQuotationSlipDocument(slip)).rejects.toThrow(/Logo resmi Penanggung belum dikonfigurasi/i);
   });
 
-  it('QuotationPaymentSelector switches between all 3 modes and never asks for an account number (SEC-06)', () => {
+  it('QuotationPaymentSelector switches bank modes, hides online payment while it is off, and never asks for an account number (SEC-06)', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <QuotationPaymentSelector
@@ -120,8 +121,7 @@ describe('Executive 3-page quotation slip PDF & selectable payment routing', () 
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Payment Gateway/i }));
-    expect(onChange).toHaveBeenCalledWith({ method: 'PAYMENT_GATEWAY' });
+    expect(screen.queryByRole('button', { name: /Payment Gateway|Pembayaran online/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Bank Asuransi/i }));
     expect(onChange).toHaveBeenCalledWith({ method: 'INSURER_BANK' });

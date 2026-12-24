@@ -69,7 +69,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
       <div className="space-y-6 py-2 pb-24">
         <div className="px-2">
            <h2 className="text-2xl font-black uppercase tracking-tighter">{t('Final', 'Ringkasan')} <span className="text-emerald-500">{t('Summary', 'Akhir')}</span></h2>
-           <p className="text-xs text-gray-500 font-medium mt-1">{t('One more step to get your protection.', 'Satu langkah lagi asuransi kamu aktif!')}</p>
+           <p className="text-xs text-gray-500 font-medium mt-1">{t('Check everything before you submit.', 'Periksa sekali lagi sebelum pengajuan dikirim.')}</p>
         </div>
 
         <div className={`p-8 rounded-[3rem] border-2 flex flex-col gap-6 shadow-sm animate-pop-in ${survey.score < 80 ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
@@ -184,7 +184,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
            className="w-full py-6 bg-slate-900 dark:bg-white text-white dark:text-black rounded-[2.5rem] font-black uppercase text-base tracking-[0.4em] shadow-2xl active:scale-95 transition-all flex items-center justify-center gap-4 group border border-white/5"
         >
            <ModuleIcon id="payments" size={40} className="group-hover:rotate-12 transition-transform"/> 
-           {t('AUTHENTICATE & PAY', 'OTORISASI & BAYAR')}
+           {t('Continue', 'Lanjut')}
         </button>
       </div>
     </PageTransition>

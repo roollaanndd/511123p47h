@@ -138,8 +138,8 @@ const B2BDashboard: React.FC<Props> = ({
     if (submittedBatches.length > 0) {
       items.push({
         id: 'act-submitted',
-        label: pl(submittedBatches.length, 'batch ready for invoice', 'batches ready for invoice', 'batch siap dibuatkan tagihan'),
-        detail: t('Create invoice to proceed', 'Buat tagihan untuk lanjut'),
+        label: pl(submittedBatches.length, 'batch awaiting payment', 'batches awaiting payment', 'batch menunggu pembayaran'),
+        detail: t('Open to see the next step', 'Buka untuk melihat langkah berikutnya'),
         tone: 'info',
         target: 'batches:SUBMITTED',
       });

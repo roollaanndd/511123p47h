@@ -43,7 +43,7 @@ export const ACTION_ACCESS: Readonly<Record<string, ActionAccess>> = Object.from
     insurer_list_order_documents get_public_quotation confirm_public_quotation insurer_list_bulk_batches
     insurer_bulk_request_upload_url insurer_upload_bulk_master_policy insurer_list_b2b_submissions
     insurer_submit_b2b_quote insurer_logo_request_upload_url insurer_update_profile get_public_policy
-    get_public_sppa confirm_public_sppa`),
+    get_public_sppa confirm_public_sppa get_payment_availability`),
 
   ...forAll('internal', 'wacrm_webhook_event'),
 
@@ -64,7 +64,8 @@ export const ACTION_ACCESS: Readonly<Record<string, ActionAccess>> = Object.from
     agreements_attach_pdf r2_upload_url r2_confirm_upload r2_download_url
     b2b_bulk_create_batch b2b_bulk_list_batches b2b_bulk_get_batch b2b_decide_quote b2b_my_activity_log
     b2b_my_payments b2b_bulk_cancel_batch b2b_fleet_renewals b2b_create_submission
-    b2b_update_draft_submission get_active_b2b_fleet_rate_config list_active_b2b_plans`),
+    b2b_update_draft_submission get_active_b2b_fleet_rate_config list_active_b2b_plans
+    create_payment_bill`),
 
   ...forAll([...CORE_ADMIN_ROLES, 'B2B_CLIENT'], 'list_workshop_partners'),
 
@@ -101,7 +102,9 @@ export const ACTION_ACCESS: Readonly<Record<string, ActionAccess>> = Object.from
     admin_create_commission admin_approve_withdrawal award_coins
     admin_list_insurer_finance_terms admin_policy_revenue_report admin_capture_policy_revenue
     finance_request_manual_commission admin_list_manual_commission_requests
-    admin_list_insurer_products admin_list_product_configs`),
+    admin_list_insurer_products admin_list_product_configs
+    finance_check_payment_status finance_record_manual_transfer finance_decide_manual_transfer
+    finance_list_manual_transfers finance_list_refund_tasks finance_resolve_refund_task`),
 
   ...forAll(PRICING, `
     admin_set_commission_rate admin_assign_agent_tier admin_evaluate_agent_tier admin_evaluate_all_agents

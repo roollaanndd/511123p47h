@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import {
   computeAgentEarnings,
   premiumBase,
@@ -101,11 +101,18 @@ describe('sumber koin dan komisi di kode', () => {
     expect(src).not.toMatch(/serverCoinRate/);
   });
 
-  it('webhook pembayaran tidak menambah bonus koin tier kedua', () => {
-    for (const f of ['supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts']) {
-      const src = read(f);
-      expect(src).not.toMatch(/from\('sp_coin_ledger'\)\.insert/);
-      expect(src).not.toMatch(/coinBonusRate > 0/);
+  // Trigger produksi sp_orders_payment_lifecycle mencairkan komisi, override
+  // dan koin satu kali. Kode aplikasi yang ikut mengkredit = bayar dua kali.
+  it('jalur pembayaran tidak pernah mengkredit komisi, override atau koin', () => {
+    const dir = 'supabase/functions/_shared/payments';
+    const files = [
+      ...(readdirSync(join(process.cwd(), dir), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => `${dir}/${f}`),
+      'supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts',
+      'supabase/functions/data-gateway/actions/payments.ts',
+    ];
+    expect(files.length).toBeGreaterThan(12);
+    for (const f of files) {
+      expect(read(f), f).not.toMatch(/credit_agent_wallet|credit_override_commission|increment_coins_balance|'sp_coin_ledger'|'sp_commissions'|'sp_wallet_transactions'/);
     }
   });
 
@@ -124,12 +131,6 @@ describe('sumber koin dan komisi di kode', () => {
     const agentIdx = orders.indexOf(".select('commission_rate')");
     expect(cfgIdx).toBeGreaterThan(0);
     expect(agentIdx).toBeGreaterThan(cfgIdx);
-  });
-
-  it('webhook hanya membayar komisi ke penjual ber-role AGENT', () => {
-    for (const f of ['supabase/functions/xendit-webhook/index.ts', 'supabase/functions/doku-webhook/index.ts']) {
-      expect(read(f)).toMatch(/if \(sellerIsAgent && orderDetails\?\.commission_amount/);
-    }
   });
 
   it('award_coins menolak akun bukan agen', () => {

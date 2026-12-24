@@ -3,7 +3,7 @@
 // (sp_b2b_fleet_rate_sets — dikelola admin di CMS: Katalog & Harga → Rate Fleet
 // B2B). Satu order = satu batch dengan 1 item, sehingga seluruh pipeline yang
 // sudah teruji terpakai tanpa jalur baru: recompute otoritatif server
-// (actions/b2bBulk.ts → b2b_bulk_create_batch), invoice Xendit per batch
+// (actions/b2bBulk.ts → b2b_bulk_create_batch), tagihan per batch
 // (create-b2b-bulk-invoice), sampai penerbitan polis induk (admin_b2b_bulk_issue).
 //
 // Angka di layar hanya PREVIEW — matematika premi tidak pernah dipercaya dari
@@ -29,6 +29,8 @@
 //     ada di daftar bisa diketik manual.
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import {
   Car, Bike, Construction, Loader2, CheckCircle2, AlertTriangle, ExternalLink,
   Info, CalendarDays, TrendingDown, ShieldCheck, ShieldAlert,
@@ -287,6 +289,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [error, setError] = useState('');
+  const onlinePayment = useOnlinePayment();
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [batchResult, setBatchResult] = useState<{ batchId: string; batchNumber: string; total: number; period: string } | null>(null);
@@ -869,12 +872,13 @@ const B2BUnitOrder: React.FC<Props> = ({
           </p>
           <p className="text-2xs text-ds-ink3 leading-relaxed">
             {t(
-              'The server has re-priced this order against the active fleet rate set. Next: pay the invoice — the policy is issued after payment is confirmed.',
-              'Server sudah menghitung ulang order ini terhadap rate set yang aktif. Selanjutnya: bayar invoice — polis terbit setelah pembayaran dikonfirmasi.',
+              'The server has re-priced this order with the active fleet rates. The policy is issued after payment is received.',
+              'Harga order ini sudah dihitung ulang dengan tarif armada yang aktif. Polis terbit setelah pembayaran diterima.',
             )}
           </p>
           {(() => {
             const safeInvoice = safeExternalUrl(invoiceUrl);
+            if (!onlinePayment) return <OfficialPaymentNote audience="customer" english={lang === Language.EN} />;
             return safeInvoice ? (
               <a
                 href={safeInvoice}

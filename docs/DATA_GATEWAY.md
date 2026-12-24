@@ -57,7 +57,10 @@ Dispatcher menolak secara bawaan. Setiap action wajib punya keputusan di `ACTION
 | `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
 | `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. v2.53.0: `start_date` selalu terisi (pilihan klien, tanggal dari timestamp, atau hari ini WIB) dan `end_date` dihitung server dari `policy_term_years` (1 bawaan; 2–3 hanya mobil baru + OONA, lainnya 400 `POLICY_TERM_NOT_ALLOWED`); TRAVEL memakai tanggal pulang (maks. 1 tahun), MPAR periode 6/12 bulan. Lihat `_shared/policyTerm.ts`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
-| `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
+| `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW, belum lunas); order lunas ditolak 409 `ORDER_PAID` |
+| `get_payment_availability` | **Publik.** `{ online_payment: boolean }`; tanpa alasan atau nama gateway |
+| `create_payment_bill` | Tautan bayar online untuk pemilik order atau staf. 503 `PAYMENT_NOT_AVAILABLE` selama sakelar mati |
+| `finance_check_payment_status`, `finance_record_manual_transfer`, `finance_decide_manual_transfer`, `finance_list_manual_transfers`, `finance_list_refund_tasks`, `finance_resolve_refund_task` | Peran Finance saja (tanpa OPERATOR). Lihat `docs/PAYMENT_READINESS.md` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
 
 ### Hapus akun mandiri (v2.28.0 — `actions/accountDeletion.ts`)
@@ -85,7 +88,7 @@ SPPA (Surat Permintaan Penutupan Asuransi) dari wizard agen wajib disetujui nasa
 
 Batas per-IP untuk dua action publik: 60/jam (`sppa-link-ip:<ip>`).
 
-`create-xendit-invoice` (logika bersama `_shared/xenditOrderInvoice.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
+Setiap jalur tagihan (`_shared/payments/payable.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
 
 ### B2B single-submission (v2.9.31 — `actions/misc.ts`)
 | Action | Fungsi |

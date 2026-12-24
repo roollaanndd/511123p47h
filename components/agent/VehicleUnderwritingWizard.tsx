@@ -22,7 +22,9 @@ import {
   listPurchasableInsurerProducts, addClient,
   type SpClient, type SpProductConfig, type SpInsurerProduct,
 } from '../../services/supabaseService';
-import { createXenditInvoice } from '../../services/paymentService';
+import { createPaymentBill } from '../../services/paymentService';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import { attachOrderDocuments } from '../../services/orderDocuments';
 import { effectivePriorInsurer, priorPolicySkipsPhotos, resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 import type { KtpOcrResult } from '../../services/ktpOcr';
@@ -433,6 +435,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [orderError, setOrderError] = useState('');
   const orderStarted = useRef(false);
   const [payLoading, setPayLoading] = useState(false);
+  const onlinePayment = useOnlinePayment();
   const [invoiceUrl, setInvoiceUrl] = useState('');
   const [payError, setPayError] = useState('');
 
@@ -2744,24 +2747,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const ensureInvoiceUrl = async (): Promise<string | null> => {
     if (!orderId) return null;
     if (invoiceUrl) return invoiceUrl;
-    const clientName = customerInput.name.trim();
-    const clientPhone = customerInput.phone.trim();
-    const clientEmail = selectedClient?.email ?? undefined;
-    const { name: productName } = productInfo(vehicleType, coverageType);
-    const breakdown = pricedBreakdown();
-    const result = await createXenditInvoice({
-      order_id: orderId,
-      order_number: orderNumber,
-      client_name: clientName,
-      client_email: clientEmail,
-      client_phone: clientPhone || undefined,
-      product_name: productName,
-      total_premium: agentPricing(breakdown).payable,
-    });
-    const safeInvoice = safeAgentUrl(result?.invoice_url);
+    // Server menolak tagihan tanpa persetujuan SPPA (409 SPPA_CONSENT_REQUIRED).
+    const result = await createPaymentBill(orderId);
+    const safeInvoice = result.ok ? safeAgentUrl(result.bill.invoice_url) : null;
     if (!safeInvoice) {
-      // Server menolak invoice tanpa persetujuan SPPA (409 SPPA_CONSENT_REQUIRED).
-      setPayError('Gagal membuat invoice pembayaran. Pastikan SPPA sudah disetujui nasabah atau atestasi tersimpan, lalu coba lagi.');
+      setPayError(result.ok === false ? result.error : 'Tautan pembayaran tidak sah. Hubungi tim SurePath.');
       return null;
     }
     setInvoiceUrl(safeInvoice);
@@ -2807,7 +2797,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <div>
             <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Order Berhasil Diajukan</h3>
             <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1">
-              Order tercatat di SurePath & tersinkron ke tim operasional. Lakukan pembayaran premi untuk menerbitkan polis.
+              Order sudah tercatat. Kirim SPPA ke nasabah untuk disetujui. Polis terbit setelah pengajuan disetujui perusahaan asuransi.
             </p>
           </div>
           <div className="bg-neutral-50 dark:bg-white/5 border border-neutral-200/70 dark:border-white/10 rounded-xl px-5 py-3">
@@ -2821,7 +2811,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 <AlertTriangle className="w-4 h-4" /> Menunggu Persetujuan
               </div>
               <p className="text-xs text-amber-800/85 dark:text-amber-200/80 leading-relaxed">
-                Order diajukan untuk tinjauan manual. Pembayaran dibuka setelah foto dan data kendaraan disetujui admin/penanggung.
+                Foto dan data kendaraan diperiksa dulu oleh tim SurePath atau perusahaan asuransi.
               </p>
               <SppaHandoffPanel
                 orderId={orderId}
@@ -2839,14 +2829,14 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               clientName={customerInput.name.trim()}
               clientPhone={customerInput.phone}
               vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-              onPayOnDevice={handlePay}
+              onPayOnDevice={onlinePayment ? handlePay : undefined}
               payLoading={payLoading}
               payError={payError}
             />
           ) : (
             <div className="p-3.5 bg-neutral-50 border border-neutral-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
               <CheckCircle className="w-7 h-7 text-brand-700 dark:text-emerald-400 mx-auto" />
-              <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Invoice Pembayaran Siap</p>
+              <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Tautan pembayaran siap</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
                 <button
                   type="button"
@@ -2856,7 +2846,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   }}
                   className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-neutral-200 bg-white text-neutral-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors"
                 >
-                  Buka Link Pembayaran
+                  Buka halaman pembayaran
                 </button>
               </div>
               <SppaHandoffPanel
@@ -2868,6 +2858,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               />
             </div>
           )}
+
+          {!onlinePayment && <OfficialPaymentNote audience="agent" />}
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
             {onOrderCreated && (
@@ -2890,7 +2882,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // ─── StepFlowShell configuration (5 Crisp Vehicle-First Steps) ─────────────
 
-  const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];
+  const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Kirim'];
 
   const stepMeta: Record<number, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean }> = {
     1: {
@@ -2926,8 +2918,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       canNext: canProceedStep4 && identityComplete,
     },
     5: {
-      title: 'Konfirmasi & Pembayaran',
-      subtitle: 'Kirim SPPA ke nasabah untuk disetujui, lalu nasabah membayar lewat Xendit.',
+      title: 'Kirim SPPA ke Nasabah',
+      subtitle: onlinePayment
+        ? 'Nasabah membaca dan menyetujui SPPA, lalu membayar di halaman resmi.'
+        : 'Nasabah membaca dan menyetujui SPPA lewat tautan. Petunjuk pembayaran dikirim tim SurePath.',
     },
   };
 

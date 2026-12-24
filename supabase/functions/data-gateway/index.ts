@@ -102,7 +102,9 @@ const PUBLIC_ACTIONS = new Set(['submit_contact_lead', 'request_password_reset',
   'get_public_policy',
   // Halaman publik /sppa/:token: nasabah membaca dan menyetujui SPPA sebelum
   // bayar. Token HMAC (label sppa-link-v1) diverifikasi di actions/sppa.ts.
-  'get_public_sppa', 'confirm_public_sppa']);
+  'get_public_sppa', 'confirm_public_sppa',
+  // Hanya menjawab ya/tidak: apakah pembayaran online aktif.
+  'get_payment_availability']);
 
 // FIX v2.9.18 (security audit): internal server-to-server actions (such as
 // wacrm-webhook forwarding HMAC-verified events) MUST NEVER sit in

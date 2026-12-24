@@ -89,7 +89,8 @@ describe('layar', () => {
 
   it('halaman publik menjelaskan bila rekening belum ada', () => {
     const src = readFileSync(join(process.cwd(), 'components/public/EQuotationPage.tsx'), 'utf8');
-    expect(src).toContain('p.paymentAccountPending');
-    expect(src).toMatch(/instruksi pembayaran resmi/i);
+    // Tampilannya diuji di truthfulCopy.test.tsx.
+    expect(src).toContain('paymentAccountPending');
+    expect(src).toMatch(/Jangan transfer sebelum menerimanya/i);
   });
 });

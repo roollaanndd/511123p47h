@@ -4,6 +4,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 import { checkWithdrawalLedger } from '../_shared/withdrawalIntegrity.ts';
+import { payoutAvailable, PAYOUT_NOT_AVAILABLE, settingReader } from '../_shared/payments/settings.ts';
 
 // ─── Doku Disburse ────────────────────────────────────────────────────────────
 //
@@ -115,6 +116,16 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+    // Sakelar pencairan, bawaannya mati: penarikan tidak diklaim dan gateway
+    // tidak dihubungi. Butuh PAYOUT_PROVIDER='doku' DAN 'doku' di
+    // LIVE_PAYOUT_PROVIDERS. Kode DOKU di bawah belum sesuai dokumentasi resmi
+    // (audit SEC-08); tulis ulang sebelum didaftarkan.
+    if (!(await payoutAvailable(settingReader(supabase), 'doku'))) {
+      return new Response(JSON.stringify(PAYOUT_NOT_AVAILABLE), {
+        status: 503, headers: { ...CORS, 'Content-Type': 'application/json' }
+      });
+    }
 
     let DOKU_SECRET_KEY = Deno.env.get('DOKU_SECRET_KEY') ?? '';
     if (!DOKU_SECRET_KEY) {

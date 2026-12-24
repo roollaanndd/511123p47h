@@ -68,7 +68,7 @@ SPPA yang benar adalah permintaan nasabah. Agen boleh mengisi, tetapi **nasabah 
 2. Langkah 4 "Nasabah & SPPA": data pemegang polis (KYC), periode, dan kartu **SPPA (Surat Permintaan Penutupan Asuransi)** berisi lima pernyataan yang ditanyakan agen ke nasabah. Kartu menjelaskan bahwa nasabah akan menyetujui sendiri lewat tautan sebelum membayar. Tombol: "Ajukan SPPA".
 3. Server membuat order (`create_policy_order`). Sidik perangkat agen saat mengajukan (`sppa_submit_fp`, HMAC IP/UA) disimpan untuk deteksi.
 4. Langkah 5: panel **"Kirim SPPA ke nasabah via WA"** (`create_sppa_link`, tautan `/sppa/<token>` berlaku 7 hari). Order yang masuk tinjauan manual juga bisa mengirim SPPA; pembayaran baru terbuka setelah tinjauan selesai.
-5. Cadangan **"Nasabah bayar di HP saya"**: agen membuka Syarat & Ketentuan dan mencentang tiga atestasi (nasabah sudah membaca dan setuju, nasabah hadir/terhubung langsung, pembayaran atas permintaan nasabah). Atestasi disimpan bersama **kode agen** (`record_sppa_agent_attestation`), baru setelah itu invoice Xendit dibuat. Jalur ini lebih lemah dan ditandai jelas di PDF SPPA dan ekspor.
+5. Cadangan **"Nasabah bayar di HP saya"**: agen membuka Syarat & Ketentuan dan mencentang tiga atestasi (nasabah sudah membaca dan setuju, nasabah hadir/terhubung langsung, pembayaran atas permintaan nasabah). Atestasi disimpan bersama **kode agen** (`record_sppa_agent_attestation`), baru setelah itu tagihan online dibuat (tombolnya hanya ada bila pembayaran online aktif). Jalur ini lebih lemah dan ditandai jelas di PDF SPPA dan ekspor.
 6. Di Status Order, order SPPA yang belum disetujui menampilkan "Menunggu nasabah menyetujui SPPA" dengan tombol "Kirim SPPA via WhatsApp" menggantikan "Bayar Tagihan Premi".
 
 ### Nasabah (halaman `/sppa/<token>`, tanpa login, noindex)
@@ -83,15 +83,15 @@ SPPA yang benar adalah permintaan nasabah. Agen boleh mengisi, tetapi **nasabah 
    - Setuju pemrosesan data pribadi untuk tujuan yang disebut (UU PDP).
    - Paham penilaian foto AI hanya indikatif.
 6. Ketik nama lengkap pemegang polis sebagai tanda persetujuan.
-7. **"Saya setuju dan lanjut bayar"** → server mencatat persetujuan lalu membuat (atau memakai ulang) invoice Xendit dan membuka halaman pembayaran.
+7. **"Saya setuju dengan SPPA ini"** → server mencatat persetujuan. Bila pembayaran online aktif, tombolnya "Saya setuju dan lanjut bayar" dan halaman pembayaran resmi terbuka; bila belum, nasabah diberi tahu bahwa petunjuk pembayaran resmi dikirim terpisah.
 8. Bila sudah pernah setuju dan isi SPPA tidak berubah, tombolnya "Lanjut bayar" tanpa mengulang persetujuan.
 
 ### Server
 
 - Persetujuan disimpan di `sp_policy_orders.vehicle_details.sppa_consent` (jsonb, tanpa migrasi). Isinya: versi format, metode (`CUSTOMER_LINK` / `AGENT_ATTESTED`), waktu, versi S&K, **hash SHA-256 isi SPPA** (JSON kanonik dari data pemegang polis, kendaraan, pertanggungan, rincian premi, pernyataan, plus versi S&K), sidik IP dan User-Agent (HMAC, bukan nilai asli), nama yang diketik, butir yang disetujui, dan tanda apakah perangkat sama dengan perangkat agen saat mengajukan.
 - Klien tidak bisa menulis `sppa_consent`, `sppa_agent_attestation`, atau `sppa_submit_fp`: `create_policy_order` membuangnya, dan perpanjangan polis menghapusnya (nasabah harus setuju lagi).
-- `create-xendit-invoice` dan `confirm_public_sppa` memakai logika yang sama (`_shared/xenditOrderInvoice.ts`). Order SPPA tanpa persetujuan ditolak 409 `SPPA_CONSENT_REQUIRED`; bila isi SPPA berubah setelah disetujui, 409 `SPPA_CONTENT_CHANGED`. Order lain (pembelian mandiri nasabah, produk non-kendaraan) tidak terpengaruh.
-- Pembayaran hanya lewat Xendit.
+- Semua jalur tagihan memakai satu aturan (`_shared/payments/payable.ts`, dipanggil `createOrReuseBill`). Order SPPA tanpa persetujuan ditolak 409 `SPPA_CONSENT_REQUIRED`; bila isi SPPA berubah setelah disetujui, 409 `SPPA_CONTENT_CHANGED`. Order lain (pembelian mandiri nasabah, produk non-kendaraan) tidak terpengaruh. Persetujuan tetap bisa diberikan setelah polis terbit selama belum lunas.
+- Belum ada payment gateway yang aktif. Lihat `docs/PAYMENT_READINESS.md`.
 - Agen menerima notifikasi saat nasabah menyetujui.
 
 ### Bukti untuk penanggung dan admin
@@ -114,7 +114,7 @@ SPPA yang benar adalah permintaan nasabah. Agen boleh mengisi, tetapi **nasabah 
 | `supabase/functions/_shared/purchaseTerms.ts` | Teks S&K dan `PURCHASE_TERMS_VERSION` (dipakai klien dan server). |
 | `docs/SYARAT_KETENTUAN_PEMBELIAN.md` | Salinan S&K untuk ditinjau. |
 | `supabase/functions/_shared/sppaConsent.ts` | Butir persetujuan, hash isi SPPA, validasi, rekaman persetujuan, gerbang invoice. |
-| `supabase/functions/_shared/xenditOrderInvoice.ts` | Pembuatan invoice Xendit bersama, dengan gerbang persetujuan. |
+| `supabase/functions/_shared/payments/` | Aturan boleh ditagih (dengan gerbang persetujuan), tagihan, dan pelunasan. |
 | `supabase/functions/data-gateway/actions/sppa.ts` | Action `create_sppa_link`, `get_public_sppa`, `confirm_public_sppa`, `record_sppa_agent_attestation`. |
 | `components/public/PublicSppaPage.tsx` | Halaman nasabah `/sppa/<token>`. |
 | `components/agent/purchase/SppaHandoffPanel.tsx` | Panel kirim SPPA dan atestasi agen di langkah 5. |

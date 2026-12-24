@@ -2,7 +2,8 @@
 // Selectable payment routing options for SurePath quotation PDFs & e-Quotations.
 // Supports three official settlement channels:
 //   1. SUREPATH_BANK   — Direct transfer to SurePath corporate account (BCA)
-//   2. PAYMENT_GATEWAY — Online checkout via DOKU Payment Gateway (VA, QRIS, Card)
+//   2. PAYMENT_GATEWAY — Tautan pembayaran online. Belum aktif: penawaran lama yang
+//      menyimpan pilihan ini tampil sebagai petunjuk resmi dari tim SurePath.
 //   3. INSURER_BANK    — Manual transfer directly to the selected insurer's bank account
 
 export type QuotationPaymentMethod = 'SUREPATH_BANK' | 'PAYMENT_GATEWAY' | 'INSURER_BANK';
@@ -23,9 +24,9 @@ export const SUREPATH_DEFAULT_BANK = {
   bankAccountName: 'PT. Ruang Proteksi Indonesia',
 } as const;
 
-export const DOKU_GATEWAY_DEFAULT = {
-  label: 'DOKU Payment Gateway',
-  channels: 'Virtual Account (BCA · Mandiri · BNI · BRI · Permata) · QRIS · Kartu',
+export const ONLINE_PAYMENT_DEFAULT = {
+  label: 'Petunjuk pembayaran resmi',
+  channels: 'Dikirim tim SurePath atau agen Anda',
 } as const;
 
 export const DEFAULT_PAYMENT_SELECTION: QuotationPaymentSelection = {
@@ -68,16 +69,16 @@ export function resolveQuotationPayment(
   if (method === 'PAYMENT_GATEWAY') {
     return {
       paymentMethod: 'PAYMENT_GATEWAY',
-      paymentMethodLabel: 'Payment Gateway Online (DOKU)',
-      bankName: DOKU_GATEWAY_DEFAULT.label,
-      bankNameShort: 'DOKU',
-      bankAccount: 'Bayar via QR / Link E-Quotation',
-      bankAccountName: 'Verifikasi Otomatis Instan — PT. Ruang Proteksi Indonesia',
-      paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
-      paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+      paymentMethodLabel: 'Petunjuk Pembayaran Resmi',
+      bankName: ONLINE_PAYMENT_DEFAULT.label,
+      bankNameShort: 'Petunjuk resmi',
+      bankAccount: 'Dikirim terpisah',
+      bankAccountName: 'PT. Ruang Proteksi Indonesia',
+      paymentGatewayLabel: ONLINE_PAYMENT_DEFAULT.label,
+      paymentGatewayChannels: ONLINE_PAYMENT_DEFAULT.channels,
       paymentNote:
         selection?.paymentNote?.trim() ||
-        'Scan QR atau buka tautan e-Quotation untuk memilih Virtual Account, QRIS, atau Kartu via DOKU Payment Gateway.',
+        'Tim SurePath atau agen Anda akan mengirim petunjuk pembayaran resmi. Jangan transfer sebelum menerimanya.',
     };
   }
 
@@ -96,8 +97,8 @@ export function resolveQuotationPayment(
       bankNameShort: deriveBankShort(bankName),
       bankAccount,
       bankAccountName,
-      paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
-      paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+      paymentGatewayLabel: ONLINE_PAYMENT_DEFAULT.label,
+      paymentGatewayChannels: ONLINE_PAYMENT_DEFAULT.channels,
       paymentNote:
         selection?.paymentNote?.trim() ||
         (!selection?.bankAccount?.trim()
@@ -118,8 +119,8 @@ export function resolveQuotationPayment(
     bankNameShort: fallback?.bankNameShort ?? deriveBankShort(bankName),
     bankAccount,
     bankAccountName,
-    paymentGatewayLabel: DOKU_GATEWAY_DEFAULT.label,
-    paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
+    paymentGatewayLabel: ONLINE_PAYMENT_DEFAULT.label,
+    paymentGatewayChannels: ONLINE_PAYMENT_DEFAULT.channels,
     paymentNote:
       selection?.paymentNote?.trim() ||
       'Lakukan transfer sesuai nominal tagihan & berita transfer ke rekening resmi SurePath, lalu unggah/kirim bukti transfer.',
