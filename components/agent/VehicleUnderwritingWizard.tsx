@@ -1977,7 +1977,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         handleVehicleDetailChange('engine', e.target.value.toUpperCase())
                       }
                       className={`${inputCls} font-mono`}
-                      placeholder="1NRF123456"
+                      placeholder="1NRF567890"
                     />
                   </div>
                   <div className="max-[359px]:col-span-2">
