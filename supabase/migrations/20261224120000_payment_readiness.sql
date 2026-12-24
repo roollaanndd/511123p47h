@@ -38,13 +38,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS sp_payments_external_id_key_ready
   ON public.sp_payments (external_id);
 
 -- Satu tagihan hidup per order/batch: dua permintaan bersamaan tidak
--- menghasilkan dua tagihan. Hanya baris dari alur baru (provider terisi).
+-- menghasilkan dua tagihan. Hanya tagihan gateway dari alur baru (provider terisi).
 CREATE UNIQUE INDEX IF NOT EXISTS sp_payments_one_live_bill_order
   ON public.sp_payments (order_id)
-  WHERE order_id IS NOT NULL AND provider IS NOT NULL AND deleted_at IS NULL AND status IN ('PENDING', 'INVOICED');
+  WHERE order_id IS NOT NULL AND provider <> 'manual_transfer' AND deleted_at IS NULL AND status IN ('PENDING', 'INVOICED');
 CREATE UNIQUE INDEX IF NOT EXISTS sp_payments_one_live_bill_batch
   ON public.sp_payments (batch_id)
-  WHERE batch_id IS NOT NULL AND provider IS NOT NULL AND deleted_at IS NULL AND status IN ('PENDING', 'INVOICED');
+  WHERE batch_id IS NOT NULL AND provider <> 'manual_transfer' AND deleted_at IS NULL AND status IN ('PENDING', 'INVOICED');
 
 -- Satu pembayaran pelunas per order/batch: pembayaran kedua ditolak dan
 -- menjadi tugas refund.

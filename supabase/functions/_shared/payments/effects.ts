@@ -8,12 +8,24 @@ import { dispatchAutomatedWhatsApp } from '../waNotify.ts';
 import { logB2BActivity } from '../b2bActivityLog.ts';
 import { notifyAdmin } from './refunds.ts';
 import type { PaidEvent } from './apply.ts';
+import type { BillDeps } from './bills.ts';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
 
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
 const SIGN = '\n\nPT Ruang Proteksi Indonesia';
+
+/** Dependensi produksi untuk createOrReuseBill dan applyVerifiedPayment. */
+// deno-lint-ignore no-explicit-any
+export function billDeps(db: any): BillDeps {
+  return {
+    db,
+    appUrl: (Deno.env.get('APP_URL') || 'https://myinsurepath.com').replace(/\/+$/, ''),
+    functionsUrl: (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/+$/, ''),
+    onPaid: onPaymentApplied,
+  };
+}
 
 export async function onPaymentApplied(e: PaidEvent): Promise<void> {
   await (e.kind === 'batch' ? onBatchPaid(e) : onOrderPaid(e));

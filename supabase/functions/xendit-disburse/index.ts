@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { checkWithdrawalLedger } from '../_shared/withdrawalIntegrity.ts';
+import { payoutAvailable, PAYOUT_NOT_AVAILABLE, settingReader } from '../_shared/payments/settings.ts';
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -27,6 +28,16 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+    // Sakelar pencairan, bawaannya mati: penarikan tidak diklaim dan gateway
+    // tidak dihubungi. Butuh PAYOUT_PROVIDER='xendit' DAN 'xendit' di
+    // LIVE_PAYOUT_PROVIDERS.
+    // Lihat docs/PAYMENT_READINESS.md bagian 9.
+    if (!(await payoutAvailable(settingReader(supabase), 'xendit'))) {
+      return new Response(JSON.stringify(PAYOUT_NOT_AVAILABLE), {
+        status: 503, headers: { ...CORS, 'Content-Type': 'application/json' }
+      });
+    }
 
     // Get Xendit key from Vault
     let XENDIT_SECRET_KEY = Deno.env.get('XENDIT_SECRET_KEY') ?? '';

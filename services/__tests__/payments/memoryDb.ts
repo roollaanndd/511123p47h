@@ -15,6 +15,7 @@ export interface MemoryDbOptions {
 }
 
 const LIVE = ['PENDING', 'INVOICED'];
+const isGateway = (p: unknown) => Boolean(p) && p !== 'manual_transfer';
 
 export class MemoryDb {
   tables: Record<string, Row[]> = {};
@@ -54,7 +55,7 @@ export class MemoryDb {
     if (table === 'sp_payments') {
       return others.some((r) => r.external_id === next.external_id
         || (['order_id', 'batch_id'] as const).some((k) => next[k] && r[k] === next[k] && (
-          (LIVE.includes(next.status) && LIVE.includes(r.status) && next.provider && r.provider)
+          (LIVE.includes(next.status) && LIVE.includes(r.status) && isGateway(next.provider) && isGateway(r.provider))
           || (next.applied_at && r.applied_at))));
     }
     if (table === 'sp_refund_tasks') {
