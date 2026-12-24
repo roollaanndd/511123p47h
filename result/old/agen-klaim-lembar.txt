@@ -1,0 +1,64 @@
+R
+
+SurePath Mitra · SP-AGT
+
+Klaim
+
+Polis
+Klaim
+Perpanjangan
+Endorsemen
+Lapor Klaim
+
+Laporkan kejadian nasabah dan pantau sampai dibayar.
+
+Lapor klaim baru
+
+0
+
+Diproses
+
+0
+
+Disetujui
+
+0
+
+Dibayar
+
+Semua
+0
+Diajukan
+0
+Ditinjau
+0
+Disetujui
+0
+Dibayar
+0
+Ditolak
+0
+
+Belum ada klaim
+
+Saat nasabah mengalami kejadian, laporkan klaimnya lewat tombol Lapor klaim baru.
+
+Lapor klaim baru
+
+Diisi atas nama nasabah
+
+1. Polis
+2. Kejadian
+3. Kirim
+
+Pilih polis nasabah yang mengalami kejadian. Hanya polis yang sudah terbit yang bisa diklaim.
+
+Belum ada polis yang terbit
+
+Klaim bisa dilaporkan setelah polis nasabah terbit. Pesanan yang masih diproses belum bisa diklaim.
+
+Beranda
+Polis
+Buat
+Dompet
+Profil

@@ -1,0 +1,111 @@
+Kalkulator & Penawaran
+Kalkulator & Penawaran
+Langkah 1/2
+Simulasi Unit & Tarif Fleet
+
+Isi spesifikasi unit, TSI, dan tenor; tarif fleet dihitung saat Anda mengisi.
+
+1
+2
+
+Langkah 1 dari 2·Unit & Tarif
+
+Skema tarif fleet aktif
+Kelas kendaraan
+Mobil
+Motor
+Alat Berat
+Jaminan
+All Risk
+TLO
+Kondisi *
+Baru
+Bekas
+Bodi komersial (pickup / truk / van)
+Merk *
+Pilih merk
+Aion
+Audi
+BAIC
+BMW
+BYD
+Chery
+Chevrolet
+Citroën
+Daihatsu
+Datsun
+Dongfeng Sokon
+Ford
+Honda
+Hyundai
+Isuzu
+KIA
+Land Rover
+Lexus
+MG (Morris Garage)
+MINI
+Mahindra
+Maxus
+Mazda
+Mercedes-Benz
+Mitsubishi
+Neta
+Nissan
+Peugeot
+Proton
+Renault
+Subaru
+Suzuki
+Tata
+Tesla
+Toyota
+Volkswagen
+Volvo
+Wuling
+Lainnya — manual
+Tipe / model *
+Pilih merk dulu
+Tahun
+2027
+2026
+2025
+2024
+2023
+2022
+2021
+2020
+2019
+2018
+2017
+2016
+2015
+2014
+2013
+2012
+2011
+2010
+2009
+2008
+2007
+2006
+Zona
+Zona 3 (default — perlu verifikasi)
+Zona 1 — Sumatera
+Zona 2 — Jabodetabek
+Zona 3 — Lainnya
+Nilai pertanggungan (TSI) *
+Harga OTR *
+Jangka waktu
+6 bln
+1 thn
+
+Paling lama 1 tahun. Multi-tahun (maks. 3 tahun) hanya untuk mobil baru dengan asuransi OONA atau Intra Asia.
+
+Diskon % (maks. 25%)
+Diskon tertera di polis
+
+Total premi
+
+Rp 25.000
+
+Lanjut

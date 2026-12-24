@@ -1,0 +1,62 @@
+R
+
+SurePath Mitra · SP-AGT
+
+Komisi
+
+Komisi
+Tarik dana
+Peringkat
+
+Ringkasan komisi
+
+Pantau alur komisi sejak pembayaran klien hingga pencairan.
+
+Menunggu pembayaran klien
+
+0 komisi
+
+Rp
+0
+
+Komisi dibayar
+
+0 komisi
+
+Rp
+0
+
+Siap ditarik
+
+Saldo dompet saat ini
+
+Rp
+0
+
+Tarik dana
+Komisi
+Koin
+0
+Rekening pencairan
+Belum ada rekening, tambahkan dulu
+Tambah
+Simulator komisi
+5 polis × Rp 5.000.000 ≈ Rp 2.500.000/bln
+Semua
+0
+Menunggu
+0
+Dibayar
+0
+Per Produk
+Perbarui
+
+Belum ada komisi
+
+Buat penawaran dan konversikan ke polis untuk mendapatkan komisi.
+
+Beranda
+Polis
+Buat
+Dompet
+Profil

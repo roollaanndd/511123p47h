@@ -1,0 +1,84 @@
+Pilih Perusahaan
+Pilih Perusahaan
+LANGKAH 3/8
+URUTKAN DATA:
+RATING
+HARGA
+
+Verifikasi agen diperlukan
+
+Pilihan produk, estimasi koin, dan proses pembelian baru dapat digunakan setelah akun agen diverifikasi oleh Admin.
+
+BANDINGKAN
+O
+OONA INSURANCE
+0
+
+Rp 4.746.320
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+KOIN SETELAH VERIFIKASI
+
+KELEBIHAN
+
+KEKURANGAN
+
+BANDINGKAN
+ASURANSI TUGU PRATAMA
+0
+
+Rp 4.746.320
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+KOIN SETELAH VERIFIKASI
+
+KELEBIHAN
+
+KEKURANGAN
+
+BANDINGKAN
+ZURICH ASURANSI INDONESIA
+0
+
+Rp 4.746.320
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+KOIN SETELAH VERIFIKASI
+
+KELEBIHAN
+
+KEKURANGAN
+
+C
+ASURANSI CONTOH
+0
+
+Rp 4.746.320
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+Tidak bisa dipilih untuk kendaraan ini
+
+Usia kendaraan 3 tahun melebihi batas 1 tahun.
+KOIN SETELAH VERIFIKASI
+
+KELEBIHAN
+
+KEKURANGAN
+
+Premi Kamu
+
+Rp 4.746.320
+
+Lanjut

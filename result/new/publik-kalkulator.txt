@@ -1,0 +1,29 @@
+SurePath
+Kembali
+Kalkulator Premi Asuransi Mobil
+Acuan tarif OJK
+Harga Kendaraan
+juta rupiah
+Rp 250.000.000
+Rp 50 juta
+Rp 2.000 juta
+Wilayah Kendaraan
+Wilayah 1
+Sumatera, Kepulauan Riau, Bangka Belitung
+Wilayah 2
+Jakarta, Banten, Jawa Barat
+Wilayah 3
+Jateng, DIY, Jatim, Bali, NTB, NTT, Kalimantan, Sulawesi, Maluku, Papua
+Jenis Perlindungan
+All Risk
+Komprehensif
+
+Menanggung kerusakan sebagian maupun total akibat tabrakan, pencurian dan kebakaran. Banjir, gempa dan huru-hara adalah perluasan yang bisa ditambahkan.
+
+Dipilih
+TLO
+Total Loss Only
+
+Menanggung kehilangan atau kerusakan total ≥ 75% dari nilai kendaraan.
+
+Hitung Premi →

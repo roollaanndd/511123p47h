@@ -1,0 +1,79 @@
+Pilih Perusahaan
+Pilih Perusahaan
+LANGKAH 3/8
+URUTKAN DATA:
+RATING
+HARGA
+BANDINGKAN
+O
+OONA INSURANCE
+0
+
+Rp 5.315.520
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+ESTIMASI 0 KOIN
+
+KELEBIHAN
+
+KEKURANGAN
+
+BANDINGKAN
+ASURANSI TUGU PRATAMA
+0
+
+Rp 5.315.520
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+ESTIMASI 0 KOIN
+
+KELEBIHAN
+
+KEKURANGAN
+
+BANDINGKAN
+ZURICH ASURANSI INDONESIA
+0
+
+Rp 5.315.520
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+ESTIMASI 0 KOIN
+
+KELEBIHAN
+
+KEKURANGAN
+
+C
+ASURANSI CONTOH
+0
+
+Rp 5.315.520
+
+TOTAL BAYAR
+
+Termasuk admin, materai, biaya aplikasi & kirim polis
+
+Tidak bisa dipilih untuk kendaraan ini
+
+Usia kendaraan 3 tahun melebihi batas 1 tahun.
+ESTIMASI 0 KOIN
+
+KELEBIHAN
+
+KEKURANGAN
+
+Premi Kamu
+
+Rp 5.315.520
+
+Lanjut

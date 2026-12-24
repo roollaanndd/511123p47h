@@ -1,0 +1,18 @@
+Pesanan Tersimpan
+
+Pesanan tersimpan. Selesaikan pembayaran di menu Pesanan Saya untuk mengaktifkan perlindungan.
+
+No. Pesanan
+SP-CONTOH-0009
+Status
+Menunggu Pembayaran
+
+Toyota ALL NEW AVANZA 1.3 E CVT
+
+B 1234 SPT
+
+ARSIP DOKUMEN PARSIAL
+
+Sebagian dokumen gagal diarsipkan (Foto STNK, Foto Depan Serong, Foto Belakang Serong, Foto Sisi Kanan, Foto Sisi Kiri, Laporan Audit Foto Survey). Tim kami akan menghubungimu bila diperlukan.
+
+Kembali ke Beranda

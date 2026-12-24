@@ -1,0 +1,137 @@
+SurePath Financing Core
+
+Independent operations workspace · Demo
+
+Keluar Demo
+
+SurePath Financing Core
+
+DEMO ENVIRONMENT
+
+Multi-finance operations workspace · Mutiara Finance pilot
+
+Sample data only
+Financing Core
+Overview
+Overview
+
+Monitor portfolio performance and daily operations.
+
+New
+
+Demo mode: the live API could not be reached. Displayed records are fictional and application creation remains local only.
+
+Applications received
+
+128
+
++12.8%
+vs previous month
+Financing requested
+
+Rp 8.45B
+
++8.2%
+sample portfolio
+Pending credit review
+
+24
+
+7 urgent
+need attention
+Repayment collected
+
+Rp 2.16B
+
+Demo only
+illustrative collection rate
+Application pipeline
+
+Distribution by current workflow stage
+
+View applications
+New application
+18 cases
+Document verification
+26 cases
+Credit assessment
+24 cases
+Offer & contract
+19 cases
+Approved / disbursement
+41 cases
+
+Approval rate
+
+64.2%
+
+Avg. processing
+
+2.4 days
+
+Pending documents
+
+18
+
+Operations queue
+
+Items requiring team action
+
+24
+Credit reviews waiting
+24 applications in queue
+18
+Incomplete documents
+18 applications need follow-up
+08
+Upcoming due dates
+8 accounts need collection review
+Control checklist
+
+Consent, maker-checker approval and audit trail must be enforced before production integrations are enabled.
+
+Recent applications
+
+Latest activity across the demo portfolio
+
+All statuses
+New application
+Awaiting documents
+Documents verified
+Credit review
+Offer prepared
+Approved
+Rejected
+New application
+APPLICATION / CUSTOMER	PRODUCT	REQUESTED AMOUNT	CREDIT SCORE	STATUS	OWNER	
+
+PT Nusantara Logistik
+SPF-260184 · 17 Oct 2026
+	Working Capital	Rp 750.000.000	78/100	Credit review	D. Pratama	
+
+
+CV Sinar Mobilindo
+SPF-260183 · 17 Oct 2026
+	Motor Vehicle	Rp 285.000.000	84/100	Documents verified	A. Putri	
+
+
+PT Cipta Karya Mandiri
+SPF-260182 · 16 Oct 2026
+	Heavy Equipment	Rp 1.200.000.000	89/100	Offer prepared	R. Saputra	
+
+
+UD Berkah Niaga
+SPF-260181 · 16 Oct 2026
+	Multipurpose	Rp 125.000.000	Not assessed	New application	M. Yusuf	
+
+
+PT Aruna Distribusi
+SPF-260180 · 15 Oct 2026
+	Working Capital	Rp 480.000.000	Not assessed	Awaiting documents	D. Pratama	
+
+
+CV Mitra Perkasa
+SPF-260179 · 15 Oct 2026
+	Motor Vehicle	Rp 198.000.000	91/100	Approved	A. Putri	
+Showing 6 demo records
+Sample workspace · Read only outside local demo interactions

@@ -1,0 +1,56 @@
+== customer
+shot c-produk
+shot c1-kosong
+  patch brand,model,price,plate 1
+shot c1-terisi
+  patch flood,earthquake,tpl 1
+shot c2-perlindungan
+shot c3-asuransi-kosong
+shot c3-asuransi
+  patch ktp,address,photo 1
+shot c4-data-diri
+shot c5-biaya
+shot c6-foto-kosong
+  patch photos,verdict,detailedIssues 1
+  patch ownerName,vin,status 1
+shot c6-foto-dinilai
+shot c7-periksa
+shot c8-kirim
+shot c9-animasi
+shot c9-selesai
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:get_my_orders data-gateway:get_my_claims data-gateway:get_my_notifications data-gateway:get_payment_availability data-gateway:get_tier_definitions data-gateway:get_my_tier_progress data-gateway:list_purchasable_insurer_products data-gateway:create_policy_order data-gateway:upload_validated_document
+== customerNew
+shot cn-asuransi
+== b2b
+shot b2b-new-unit
+shot b2b-new-quote
+== agentNew
+shot agen-baru
+== agentBuy
+shot agen-beranda
+shot agen-beli-mobil
+== agentSheet
+shot agen-klaim
+shot agen-klaim-lembar
+== agentWallet
+shot agen-dompet
+shot agen-tarik
+== insurer
+shot asuransi-desktop-daftar
+shot asuransi-desktop-review
+shot asuransi-desktop-review-bawah
+shot asuransi-desktop-konfirmasi
+shot asuransi-hp-daftar
+shot asuransi-hp-review
+shot asuransi-hp-review-bawah
+== operator
+shot operator-detail
+== admin
+shot admin-beranda
+shot admin-antrean
+shot admin-laci
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:admin_stats data-gateway:admin_list_orders data-gateway:admin_list_claims data-gateway:admin_list_withdrawals data-gateway:admin_list_tier_requests data-gateway:admin_list_notifications data-gateway:admin_security_stats data-gateway:get_my_payments data-gateway:documents_list
+== publicPages
+shot publik-kalkulator
+shot publik-pembiayaan
+shot publik-depan
