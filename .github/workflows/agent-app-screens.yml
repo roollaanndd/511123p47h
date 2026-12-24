@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t3d
-            ref: f7a041b281dccb1e4677e210057a4d40a356f4c2
+          - version: t3e
+            ref: af541edd4a9bc21e5234e63a1ac59f63b1248c1b
             only: t3Dompet,t3Tarik
     steps:
       - uses: actions/checkout@v4
