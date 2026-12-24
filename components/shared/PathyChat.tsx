@@ -15,7 +15,7 @@ import PathyOrb from './PathyOrb';
 import PathyInsights, { type PathyInsightAction } from './pathy/PathyInsights';
 import { GENUI_CARD_TYPES, withCardIds } from './pathy/genui/program';
 
-// v2.62.0 — kartu generatif (OpenUI). Dimuat hanya saat satu giliran punya
+// v2.66.0 — kartu generatif (OpenUI). Dimuat hanya saat satu giliran punya
 // kartu premi atau program tampilan dari Pathy.
 const PathyGenUi = lazy(() => import('./pathy/genui/PathyGenUi'));
 
@@ -729,7 +729,7 @@ const PathyCardView: React.FC<{
         </CardShell>
       );
     }
-    // v2.62.0 — 'premium' dan 'offers' digambar oleh pathy/genui (OpenUI).
+    // v2.66.0 — 'premium' dan 'offers' digambar oleh pathy/genui (OpenUI).
     case 'quote_created':
       return (
         <CardShell title={t('Penawaran Tersimpan', 'Quote Saved')}>
@@ -1165,7 +1165,7 @@ interface Message {
   from: 'bot' | 'user';
   text: string;
   cards?: PathyCard[];
-  /** v2.62.0 — program OpenUI dari pathy-agent yang menata kartu (tanpa angka sendiri). */
+  /** v2.66.0 — program OpenUI dari pathy-agent yang menata kartu (tanpa angka sendiri). */
   ui?: string;
   /** Answered from the knowledge base only — Pathy could not reach the user's data. */
   degraded?: boolean;

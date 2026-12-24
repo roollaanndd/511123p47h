@@ -421,7 +421,7 @@ Deno.serve(async (req) => {
       const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       if (toolCalls.length === 0) {
         const rawContent = String(msg.content ?? '').trim();
-        // v2.62.0 — split off an optional OpenUI program and check it against
+        // v2.66.0 — split off an optional OpenUI program and check it against
         // the cards this turn produced (genui.ts). A rejected program is
         // dropped; the client then uses its default card layout.
         const genui = extractGenUi(rawContent, cards);
@@ -456,7 +456,7 @@ Deno.serve(async (req) => {
           args = {};
         }
         const outcome = await runTool(name, args, ctx);
-        // v2.62.0 — cards are numbered in turn order so an OpenUI program can
+        // v2.66.0 — cards are numbered in turn order so an OpenUI program can
         // point at one ("c1"); the model learns the id from card_ref.
         let cardRef: string | null = null;
         if (outcome.card) {
