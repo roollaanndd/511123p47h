@@ -15,12 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t2a
-            ref: 00473bcd2f83f3d4a22ff97b743a8c43923ba4d7
-            only: t2Beranda,t2Pathy,t2Motor,t2Pindai,t2JualBeda
-          - version: t2b
-            ref: 00473bcd2f83f3d4a22ff97b743a8c43923ba4d7
-            only: t2Jual390,t2Jual320,t2Jual430,t2JualGelap,t2JualGagal,t2JualSembunyi
+          - version: t2c
+            ref: 5bb5d47913b6959cc9d609a4db1ed324dfa42177
+            only: t2Beranda,t2Jual390,t2Jual320
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
