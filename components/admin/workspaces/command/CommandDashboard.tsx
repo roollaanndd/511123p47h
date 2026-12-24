@@ -201,7 +201,7 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
                Pita hutan + cahaya matahari memberi satu titik fokus; sisa layar
                tetap putih (design.md §1: aksen hijau yang disiplin, terang-saja). */}
         <section className="dt-band p-5 sm:p-7">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-end">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:items-end">
             <div className="min-w-0">
               <span className="dt-band__eyebrow">
                 <span className="dt-band__dot" aria-hidden />

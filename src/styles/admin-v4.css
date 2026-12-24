@@ -180,8 +180,10 @@
 :root:not(.dark) .adm4 :is(main, sp-overlay) .text-2xs { font-size: 12px; line-height: 1.45; }
 :root:not(.dark) .adm4 :is(main, sp-overlay) :where(h1, h2, h3) { letter-spacing: -0.015em; }
 
-/* ── Permukaan: kartu kaca buram mengilap (Frosted Glossy Glass) ────────── */
-:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-2xl, .rounded-3xl, .rounded-\[28px\], .rounded-\[24px\], .adm-concentric-card, .adm-concentric-shell):where(.bg-ds-card, .bg-white, [class*="bg-white/"]) {
+/* ── Permukaan: kartu kaca buram mengilap (Frosted Glossy Glass) ──────────
+ * Isi pita hutan (.dt-band) dikecualikan: teksnya terang, jadi tidak terbaca
+ * di atas panel putih (DSK-08). */
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-2xl, .rounded-3xl, .rounded-\[28px\], .rounded-\[24px\], .adm-concentric-card, .adm-concentric-shell):where(.bg-ds-card, .bg-white, [class*="bg-white/"]):where(:not(.dt-band *)) {
   background-color: var(--adm4-card) !important;
   -webkit-backdrop-filter: blur(14px) saturate(145%);
   backdrop-filter: blur(14px) saturate(145%);
