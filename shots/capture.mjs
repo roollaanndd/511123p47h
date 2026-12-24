@@ -779,6 +779,82 @@ const scenes = {
     await b.page.getByRole('alert').waitFor({ timeout: 20000 });
     await shot(b.page, 't2-pindai-gagal', { tall: true });
   },
+  // Pertanyaan Roland 25 Des: setelah STNK (atau tanpa STNK), apakah data
+  // kendaraan muncul dulu, atau langsung ke pilih asuransi?
+  async stnkAlur(open) {
+    const foto = new URL('./mobil.jpg', import.meta.url).pathname;
+    const baca = (fields, status = 'OK') => ({ status, confidence: 0.9, fields });
+    const BAIK = { owner_name: 'BUDI SANTOSO', plate: 'B 1234 SPT', brand: 'TOYOTA', model: 'AVANZA 1.3 G MT', color: 'PUTIH', year: '2019', vin: 'MHFAB8GS0M0123456', engine_no: '1NRF123456', cylinder_cc: '1329' };
+    const isi = page => page.evaluate(() => [...document.querySelectorAll('main input:not([type=file]), main select, .ag-screen input:not([type=file]), .ag-screen select')].map(e => `${e.getAttribute('aria-label') || e.closest('div')?.parentElement?.querySelector('label')?.innerText || e.placeholder || e.name}=${e.value}`).filter((v, i, a) => a.indexOf(v) === i).join(' | '));
+    const lapor = async (page, tag) => {
+      const teks = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+      console.log(`  [${tag}] isi:`, (await isi(page)).slice(0, 700));
+      console.log(`  [${tag}] teks:`, teks.slice(0, 900));
+      const b = page.getByRole('button', { name: /^Pilih Asuransi/ }).last();
+      if (await b.count()) console.log(`  [${tag}] tombol Pilih Asuransi mati:`, await b.isDisabled());
+    };
+    const pindai = async (page, sel = 'input[type="file"][capture="environment"]') => { await page.locator(sel).first().setInputFiles(foto); };
+    const jalur = async (tag, balasan, { siap, motor = false, putus = false, galeri = false } = {}) => {
+      try {
+        const o = await agent(open, '', { hour: 9, actions: { '': balasan } });
+        if (putus) await o.page.route(/functions\/v1\/(stnk-ocr|ai-proxy)/, r => r.abort());
+        if (motor) { await jsClick(o.page.getByRole('button', { name: 'Beli polis Motor' }).first()); await o.page.getByRole('button', { name: /isi data kendaraan sendiri/ }).waitFor({ timeout: 25000 }); }
+        else await bukaJual(o.page);
+        await pindai(o.page, galeri ? 'input[type="file"][accept="image/*"]:not([capture])' : undefined);
+        await o.page.getByText(siap).first().waitFor({ timeout: 25000 });
+        await shot(o.page, `st-${tag}`, { tall: true });
+        await lapor(o.page, tag);
+        return o;
+      } catch (e) { console.log(`  [${tag}] GAGAL`, String(e).slice(0, 300)); return null; }
+    };
+    const baik = await jalur('1-baik', baca(BAIK), { siap: /STNK terbaca/ });
+    if (baik) {
+      const { page } = baik;
+      await jsClick(page.getByRole('button', { name: /^Pilih Asuransi/ }).last());
+      await page.getByText('OONA Insurance').first().waitFor({ timeout: 15000 });
+      await shot(page, 'st-1-baik-asuransi'); await lapor(page, '1-baik-asuransi');
+      await page.getByText('OONA Insurance').first().click(); await page.waitForTimeout(500);
+      await jsClick(page.getByRole('button', { name: /Lanjut ke Foto/ }).last()); await page.waitForTimeout(700);
+      await shot(page, 'st-1-baik-foto', { tall: true }); await lapor(page, '1-baik-foto');
+      await jsClick(page.getByRole('button', { name: /Kendaraan/ }).first()); await page.waitForTimeout(700);
+      await shot(page, 'st-1-kembali'); await lapor(page, '1-kembali');
+      // Foto ulang dengan STNK kedua yang hanya terbaca sebagian.
+      await page.route(/functions\/v1\/(stnk-ocr|ai-proxy)/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(baca({ brand: 'HONDA', model: 'BRIO SATYA', plate: 'L 4321 AB' }, 'PARTIAL')) }));
+      await jsClick(page.getByRole('button', { name: 'Foto ulang' })); await page.waitForTimeout(500);
+      await pindai(page); await page.getByText(/STNK terbaca/).first().waitFor({ timeout: 25000 });
+      await shot(page, 'st-1-stnk-kedua', { tall: true }); await lapor(page, '1-stnk-kedua');
+    }
+    await jalur('2-tanpa-merek', baca({ plate: 'B1234SPT', model: 'AVANZA', color: 'PUTIH' }, 'PARTIAL'), { siap: /STNK terbaca/ });
+    await jalur('2-tipe-umum', baca({ ...BAIK, model: 'AVANZA', year: '' }, 'PARTIAL'), { siap: /STNK terbaca/ });
+    await jalur('2-tipe-asing', baca({ ...BAIK, model: 'KIJANG LGX', year: '2003' }, 'PARTIAL'), { siap: /STNK terbaca/ });
+    await jalur('2-tahun-salah', baca({ ...BAIK, year: '2O19' }), { siap: /STNK terbaca/ });
+    await jalur('3-bukan-stnk', baca({}, 'UNCLEAR'), { siap: /belum terbaca/ });
+    await jalur('3-kosong-ok', baca({}, 'OK'), { siap: /STNK terbaca|belum terbaca/ });
+    await jalur('3-putus', null, { siap: /belum terbaca|gagal/, putus: true });
+    await jalur('5-galeri', baca(BAIK), { siap: /STNK terbaca/, galeri: true });
+    await jalur('6-motor', baca({ owner_name: 'SITI', plate: 'D 2345 ABC', brand: 'YAMAHA', model: 'NMAX 155', year: '2022', vin: 'MH3SG3190NK123456', engine_no: 'G3E4E123456' }), { siap: /STNK terbaca/, motor: true });
+    await jalur('6-motor-di-mobil', baca({ owner_name: 'SITI', plate: 'D 2345 ABC', brand: 'HONDA', model: 'BEAT CBS', chassis_type: 'SEPEDA MOTOR', year: '2022', vin: 'MH1JM9110NK123456', engine_no: 'JM91E1234567' }), { siap: /STNK terbaca/ });
+    {
+      const { page } = await agent(open, '', { hour: 9 });
+      await bukaJual(page);
+      await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
+      await page.getByRole('button', { name: /^Pilih Asuransi/ }).last().waitFor({ state: 'attached', timeout: 25000 });
+      await shot(page, 'st-4-manual', { tall: true }); await lapor(page, '4-manual');
+      await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+      await page.getByPlaceholder('0').first().fill('212800000');
+      await page.waitForTimeout(400); await shot(page, 'st-4-manual-tanpa-merek'); await lapor(page, '4-manual-tanpa-merek');
+    }
+    for (const [tag, b] of [['7-hitung-baik', baca(BAIK)], ['7-hitung-sebagian', baca({ brand: 'TOYOTA', model: 'AVANZA', plate: 'B1234SPT' }, 'PARTIAL')]]) {
+      try {
+        const { page } = await agent(open, '', { hour: 9, actions: { '': b } });
+        await page.getByText('Hitung cepat', { exact: true }).first().click();
+        await page.waitForTimeout(1500);
+        await pindai(page);
+        await page.waitForTimeout(4000);
+        await shot(page, `st-${tag}`, { tall: true }); await lapor(page, tag);
+      } catch (e) { console.log(`  [${tag}] GAGAL`, String(e).slice(0, 300)); }
+    }
+  },
   async t2Motor(open) {
     const { page } = await agent(open, '', { hour: 9 });
     await jsClick(page.getByRole('button', { name: 'Beli polis Motor' }).first());

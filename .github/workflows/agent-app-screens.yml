@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t4b
-            ref: 96499b2ba7314dface2f3fd4d5c0d2d9330352ea
-            only: t4Peringkat,t4Profil
+          - version: stnk
+            ref: 73e5a8d0ad7db335715475ae53ababff147c97eb
+            only: stnkAlur
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
