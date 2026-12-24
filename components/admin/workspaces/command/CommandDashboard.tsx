@@ -26,7 +26,7 @@ import {
   Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip,
 } from 'recharts';
 import {
-  AlertTriangle, ArrowDownRight, ArrowUpRight, ClipboardCheck, Clock, Coins, FileText, LogIn, RefreshCw,
+  ArrowDownRight, ArrowUpRight, ClipboardCheck, Clock, Coins, FileText, LogIn, RefreshCw,
   ShieldAlert, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import WorkspaceShell from '../shared/WorkspaceShell';
@@ -409,15 +409,11 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
 
           <div className="space-y-5 xl:col-span-4">
             <section className={`${card} p-5`}>
-              {cardHead('Keamanan platform')}
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              {cardHead('Sesi pengguna')}
+              <div className="mt-4">
                 <div className="rounded-xl border border-[#F0F0F0] bg-[#FAFAFA] px-3.5 py-3">
                   <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500"><LogIn size={13} strokeWidth={1.75} /> Sesi aktif</p>
                   <p className="mt-1 text-[22px] font-semibold tabular-nums text-[#161616]">{security?.activeSessionsCount ?? '—'}</p>
-                </div>
-                <div className="rounded-xl border border-[#F0F0F0] bg-[#FAFAFA] px-3.5 py-3">
-                  <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500"><AlertTriangle size={13} strokeWidth={1.75} /> Login gagal 24 jam</p>
-                  <p className={`mt-1 text-[22px] font-semibold tabular-nums ${(security?.failedLogins24h ?? 0) > 0 ? 'text-[#B45309]' : 'text-[#161616]'}`}>{security?.failedLogins24h ?? 0}</p>
                 </div>
               </div>
               <p className="mt-5 text-[13px] font-medium text-neutral-600">Online per peran</p>
@@ -432,7 +428,7 @@ export const CommandDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
                 ))}
               </div>
               {security?.lastLoginAt && (
-                <p className="mt-4 border-t border-[#F0F0F0] pt-3 text-[12.5px] text-neutral-500">Login terakhir {adminNotifTimeAgo(security.lastLoginAt)}.</p>
+                <p className="mt-4 border-t border-[#F0F0F0] pt-3 text-[12.5px] text-neutral-500">Aktivitas terakhir {adminNotifTimeAgo(security.lastLoginAt)}.</p>
               )}
             </section>
 

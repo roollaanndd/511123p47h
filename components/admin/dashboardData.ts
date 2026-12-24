@@ -164,6 +164,12 @@ export function renewalDays(orders: readonly SpPolicyOrder[], now: Date): Renewa
     .sort((a, b) => a.day - b.day);
 }
 
+/** 'PENDING_L3' → 'Menunggu persetujuan L3'. */
+export const withdrawalStepLabel = (status: string): string => {
+  const level = /^PENDING_L?(\d)$/.exec(status)?.[1];
+  return level ? `Menunggu persetujuan L${level}` : 'Menunggu persetujuan';
+};
+
 export function buildDashboardModel(input: {
   orders: readonly SpPolicyOrder[];
   claims: readonly SpClaim[];
@@ -230,7 +236,7 @@ export function buildDashboardModel(input: {
       id: `wd-${wd.id}`,
       kind: 'withdrawal',
       title: `Penarikan ${wd.agent_name ?? 'Mitra'}`,
-      subtitle: String(wd.status).replace('PENDING_', 'Menunggu L'),
+      subtitle: withdrawalStepLabel(String(wd.status)),
       tab: 'withdrawals',
       ageDays: dayDiff(now, wd.created_at),
       amount: Number(wd.amount) || 0,

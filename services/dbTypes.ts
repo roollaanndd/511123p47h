@@ -741,10 +741,8 @@ export interface TrafficStats {
 // ─── Security Stats ──────────────────────────────────────────────────────────
 
 export interface SecurityStats {
-  failedLogins24h: number;
   activeSessionsCount: number;
   lastLoginAt: string | null;
-  blockedEntries: Array<{ email: string; attempts: number; until: number }>;
 }
 
 // ─── Website CMS Config ──────────────────────────────────────────────────────

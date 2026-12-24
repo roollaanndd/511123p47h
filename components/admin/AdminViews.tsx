@@ -12,7 +12,7 @@ import {
   registerAgent,
   sendMitraPasswordReset, setMitraTempPassword,
   adminUpdateUserProfile, adminDeleteUser,
-  getSecurityStats, getSessionActivityByHour,
+  getSecurityStats, getSessionActivityByHour, type SecurityStats,
   getAdminPayments,
 } from '../../services/supabaseService';
 import { useToast } from '../ui';
@@ -495,7 +495,7 @@ export const PartnerDirectorySection: React.FC = () => {
 
 export const SecurityView = () => {
   const [sessionActivity, setSessionActivity] = useState<Array<{ hour: number; count: number }>>([]);
-  const [secStats, setSecStats] = useState<{ failedLogins24h: number; activeSessionsCount: number; lastLoginAt: string | null; blockedEntries: Array<{ email: string; attempts: number; until: number }> } | null>(null);
+  const [secStats, setSecStats] = useState<SecurityStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -540,27 +540,27 @@ export const SecurityView = () => {
            now shows only what getSecurityStats actually measures. */}
        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <StatCard
-            label="Login Gagal (24 jam)"
-            value={loading ? '…' : (secStats?.failedLogins24h ?? 0).toString()}
-            iconId="security"
+            label="Sesi aktif, 5 menit terakhir"
+            value={loading ? '…' : secStats ? String(secStats.activeSessionsCount) : '—'}
+            iconId="activity_log"
             color="bg-emerald-500/10 text-ds-green"
           />
           <StatCard
-            label="Sesi Aktif (5 mnt)"
-            value={loading ? '…' : (secStats?.activeSessionsCount ?? 0).toString()}
-            iconId="activity_log"
-            color="bg-blue-500/10 text-blue-700 dark:text-blue-300"
+            label="Aktivitas terakhir"
+            value={loading ? '…' : secStats?.lastLoginAt ? new Date(secStats.lastLoginAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
+            iconId="security"
+            color="bg-emerald-500/10 text-ds-green"
           />
        </div>
 
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2">
+       <div>
+          <Card>
              <div className="flex justify-between items-center mb-10">
                 <div className="flex items-center gap-4">
                    <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center text-ds-green"><ModuleIcon id="activity_log" size={30}/></div>
                    <div>
                       <h3 className="font-black uppercase tracking-widest text-sm">Aktivitas Sesi Per Jam (24j)</h3>
-                      <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-[0.2em] mt-1">Berdasarkan data sp_user_sessions nyata</p>
+                      <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-[0.2em] mt-1">Dari sesi yang tercatat di server</p>
                    </div>
                 </div>
              </div>
@@ -594,46 +594,7 @@ export const SecurityView = () => {
              </div>
           </Card>
 
-          <Card>
-             <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                   <div className="w-11 h-11 bg-rose-500/10 rounded-xl flex items-center justify-center text-rose-700 dark:text-rose-200"><ModuleIcon id="security" size={30}/></div>
-                   <h3 className="font-black uppercase tracking-widest text-sm">Blokir Login</h3>
-                </div>
-                <Badge color="rose">Real Data</Badge>
-             </div>
-             {loading ? (
-               <p className="text-xs text-ds-ink3">Memuat…</p>
-             ) : secStats && secStats.blockedEntries.length > 0 ? (
-               <div className="space-y-3">
-                 {secStats.blockedEntries.slice(0, 5).map((entry, i) => (
-                   <div key={i} className={`p-4 bg-ds-card2 border border-ds-border rounded-2xl flex items-center justify-between hover:bg-ds-card2 transition-all ${i === 0 ? 'border-emerald-500/40 bg-emerald-500/5' : ''}`}>
-                     <div className="space-y-1 overflow-hidden">
-                       <div className="flex items-center gap-2">
-                         <Badge color="rose">RATE LIMIT</Badge>
-                         <span className="text-2xs font-mono text-ds-ink3 truncate">{entry.email}</span>
-                       </div>
-                       <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">
-                         {entry.attempts} percobaan · {entry.until > Date.now() ? `Diblokir ${Math.ceil((entry.until - Date.now()) / 60000)} mnt` : 'Kadaluarsa'}
-                       </p>
-                     </div>
-                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-emerald-500/10 text-ds-green'}`}>
-                       <Check size={16} strokeWidth={3} />
-                     </div>
-                   </div>
-                 ))}
-               </div>
-             ) : (
-               <div className="space-y-3">
-                 <p className="text-xs text-ds-ink3 py-4 text-center">Tidak ada blokir aktif</p>
-                 {secStats?.lastLoginAt && (
-                   <p className="text-2xs text-ds-ink2 text-center uppercase tracking-widest">
-                     Login terakhir: {new Date(secStats.lastLoginAt).toLocaleString('id-ID')}
-                   </p>
-                 )}
-               </div>
-             )}
-          </Card>
+          <p className="mt-3 text-xs text-ds-ink3">Percobaan login yang gagal belum dicatat di server, jadi angkanya tidak ditampilkan di sini.</p>
        </div>
     </div>
   );
