@@ -85,7 +85,7 @@ const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
-async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false, tables = {}, slow = 0, hour = null } = {}) {
+async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false, tables = {}, slow = 0, hour = null, tc = true } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const sent = new Set();
@@ -114,7 +114,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     const url = new URL(r.request().url());
     const table = url.pathname.split('/').pop();
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
-    if (table === 'sp_users') return r.fulfill(json(200, single ? { ...user, tc_accepted: true, pin_configured: true } : [{ ...user, tc_accepted: true }]));
+    if (table === 'sp_users') return r.fulfill(json(200, single ? { ...user, tc_accepted: tc, pin_configured: true } : [{ ...user, tc_accepted: tc }]));
     if (failRest) return r.fulfill(json(500, { message: 'uji' }));
     if (table === 'sp_vehicle_overrides') return r.fulfill(json(200, []));
     if (slow) await new Promise(ok => { setTimeout(ok, slow); });
@@ -332,6 +332,12 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   console.log('  aksi:', [...sent].join(' '));
 }
 const scenes = {
+  async v280Admin(open) {
+    const { page } = await open('/admin', { role: 'MASTER_ADMIN', device: { viewport: { width: 1280, height: 900 } } }); await page.waitForTimeout(6000); await buttons(page);
+    for (const re of [/Website/i, /Konten|Situs/i]) { const b = page.getByRole('button', { name: re }).first(); if (await b.count()) { await jsClick(b); await page.waitForTimeout(1800); } }
+    await buttons(page); const p = page.getByRole('button', { name: /Promo Banner/ }).first(); if (await p.count()) { await jsClick(p); await page.waitForTimeout(1200); await jsClick(page.getByRole('button', { name: 'Apps Mitra' }).first()); }
+    await shot(page, 'v280-admin', { tall: true });
+  },
   // v2.80.0: ikon kertas, Promosi, poster, kepala alur beli, perjanjian, draf.
   async v280Beranda(open) {
     const PROMO = { sp_website_config: [{ id: 7, section_key: 'promo_banner_agent', headline: 'Kontes Januari: polis mobil baru', subtitle: 'Periode 1 sampai 31 Januari untuk semua mitra', cta_text: 'Lihat syaratnya', is_visible: true, bg_type: 'none', extra_json: {}, updated_at: iso(1) }] };
@@ -382,7 +388,7 @@ const scenes = {
       if (n !== '320') { await page.getByRole('button', { name: 'SAYA SETUJU' }).click(); await page.waitForTimeout(1500); await shot(page, `v280-deal-${n}-6`); }
       await ctx.close();
     }
-    const syarat = await open('/agapps', { role: 'AGENT', seed: { sp_tc_accepted_ids: null }, actions: belum }); await syarat.page.waitForTimeout(6000); await shot(syarat.page, 'v280-syarat');
+    const syarat = await open('/agapps', { role: 'AGENT', tc: false, profile: { tc_accepted: false }, seed: { sp_tc_accepted_ids: null }, actions: belum }); await syarat.page.waitForTimeout(6000); await shot(syarat.page, 'v280-syarat');
   },
   async v280Lain(open) {
     const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
