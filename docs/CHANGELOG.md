@@ -6,10 +6,10 @@
 
 - **Latar bersih di semua layar** (permintaan pemilik): nuansa kehijauan di kepala layar, Beranda, kartu saldo, kartu brankas, kartu kepala layar, Profil, dan Hitung cepat diganti putih dan abu netral (`src/styles/agent-clean.css`, dimuat paling akhir). Hijau SurePath tinggal di tombol, tab aktif, ikon, dan satu Garis Jalur; emas hanya untuk uang yang menunggu. Semua teks minimal 4,5:1. Mode gelap tidak berubah.
 - **Sheet, laci, dan dialog tidak lagi menggelapkan layar**: di Apps Mitra latar di belakangnya tetap terang dan hanya kabur 10 px (kelas `.sp-scrim` di `styles.css`). Perangkat tanpa `backdrop-filter` atau dengan pengurangan transparansi mendapat latar abu terang yang solid. Portal lain tidak berubah.
-- **Sheet selalu di atas dock dan kepala layar**: `AgBottomSheet`, ganti kata sandi, dan hapus akun dirender lewat `OverlayPortal`.
+- **Sheet selalu di atas dock dan kepala layar**: `AgBottomSheet`, perpanjang polis, laci notifikasi, ganti kata sandi, dan hapus akun dirender lewat `OverlayPortal`. Bilah bawah alur beli (premi dan tombol lanjut) kini benar-benar menempel di bawah layar.
 - **Layar pembuka, PIN, tur, kartu pasang, dan laci notifikasi** ikut terang. Bilah status HP kini putih.
 - **Huruf disimpan sendiri** (`public/fonts`, Inter, Sora, JetBrains Mono, lisensi OFL): Apps Mitra tidak lagi menunggu server Google Fonts dan tetap rapi saat luring. Poster video situs tidak lagi ikut diunduh di Apps Mitra.
-- **Dirapikan**: tombol Pathy tidak menutupi unggah foto di alur beli, label premi dan komisi tidak lagi patah di bilah bawah, status dan nama produk di Dompet dan Klien berbahasa Indonesia, sapaan selalu "Anda".
+- **Dirapikan**: tombol Pathy tidak menutupi unggah foto di alur beli, label premi dan komisi tidak lagi patah di bilah bawah, nama tab aktif tidak tertindih pilnya, pilihan urutan asuransi tidak patah baris, status dan nama produk di Dompet dan Klien berbahasa Indonesia, sapaan selalu "Anda".
 - **Hanya tampilan**: tanpa perubahan harga, rumus, validasi, data yang dikirim, database, atau edge function.
 - **Uji**: `services/__tests__/agentBersih.test.tsx`, foto layar baru di `tests/agentScreens.spec.ts`.
 

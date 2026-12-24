@@ -68,7 +68,7 @@ import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
-import { OverlayScope } from '../ui';
+import { OverlayPortal, OverlayScope } from '../ui';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -1041,6 +1041,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {/* Notification drawer */}
       {showNotifications && (
+        <OverlayPortal>
         <AgentNotifications
           agentId={agent?.id ?? ''}
           lang={lang}
@@ -1052,6 +1053,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           }}
           onNavigate={handleTabChange}
         />
+        </OverlayPortal>
       )}
 
       {notificationPopup && !showNotifications && !showOnboarding && (

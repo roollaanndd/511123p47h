@@ -338,7 +338,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                   )}
                 </div>
                 {/* Baris sendiri: berdampingan dengan label, angka komisi dan label sama-sama terpotong di HP. */}
-                {livePremiumExtra && <div className="mt-0.5 flex min-w-0">{livePremiumExtra}</div>}
+                {livePremiumExtra && <div className="mt-1 flex min-w-0">{livePremiumExtra}</div>}
               </div>
             ) : (
               <div className="flex-1 min-w-0">
@@ -361,7 +361,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.97 }}
                 onClick={onNext}
                 disabled={nextDisabled || nextLoading}
-                className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full px-5 sm:px-6 h-12 text-sm font-bold text-white hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200 ${glass
+                className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full ${livePremiumValue ? 'px-4' : 'px-5'} sm:px-6 h-12 text-sm font-bold text-white hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200 ${glass
                   ? 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_10px_22px_-10px_rgba(24,112,56,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
                   : 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)]'}`}
               >

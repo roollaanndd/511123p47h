@@ -96,6 +96,14 @@ describe('Sheet dan dialog di atas latar terang yang kabur', () => {
   });
 });
 
+describe('Lapisan di atas dock', () => {
+  it('renders the renewal sheet and the notification drawer outside the screen that would trap them', () => {
+    // Tanpa ini dock dan tombol Pathy menutupi "Buat order perpanjangan".
+    expect(read('components/agent/RenewalModal.tsx')).toMatch(/return \(\s*<OverlayPortal>\s*<div className="sp-scrim/);
+    expect(read('components/agent/AgentPortal.tsx')).toMatch(/<OverlayPortal>\s*<AgentNotifications/);
+  });
+});
+
 describe('Huruf disimpan di aplikasi', () => {
   it('serves the three fonts from the app with a licence on record, and no Google Fonts request', () => {
     const licence = read('public/art/LICENSE.md');

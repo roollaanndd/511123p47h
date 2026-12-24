@@ -369,7 +369,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSortMode(opt.id)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition-colors sm:px-2.5 ${
                     active
                       ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
                       : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-300'

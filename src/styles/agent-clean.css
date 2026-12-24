@@ -55,7 +55,12 @@ html:not(.dark) .ag-app.ag-app.ag-app {
   /* Pita kepala lama (dipakai Profil, Hitung cepat, kerangka muat). */
   --sp-head-bg: var(--agc-card);
   --agt-band-forest: var(--agc-card);
+  --sp-ui-soft: var(--agc-canvas);
 }
+/* styles.css mewarnai utilitas abu Tailwind sedikit hijau; di sini kembali netral. */
+html:not(.dark) .ag-app :is(.bg-slate-50, .bg-gray-50) { background-color: #F7F7F7; }
+html:not(.dark) .ag-app :is(.bg-slate-100, .bg-gray-100) { background-color: var(--agc-fill); }
+html:not(.dark) .ag-app :is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200) { border-color: var(--agc-line); }
 
 /* ── 2. Kanvas dan kepala layar ─────────────────────────────────────────── */
 /* Putih di belakang bar atas, lalu turun halus ke abu kanvas. */
@@ -205,6 +210,9 @@ html:not(.dark) .ag-app .ag-dna-vault__stat {
 /* Isian kaca lama di dalam kartu (kode referral, kotak QR, garis pemisah). */
 html:not(.dark) .ag-app .ag-dna-vault [class*="bg-white/"] { background-color: var(--agc-fill); }
 html:not(.dark) .ag-app .ag-dna-vault [class*="border-white/"] { border-color: var(--agc-line); }
+html:not(.dark) .ag-app .ag-dna-vault :is(a, button)[class*="bg-white/"] {
+  color: var(--agc-ink); background-color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--agc-line-strong);
+}
 html:not(.dark) .ag-app .ag-dna-vault__cta {
   color: #FFFFFF;
   background: var(--agl-forest-btn);
