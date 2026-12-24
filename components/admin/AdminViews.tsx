@@ -636,7 +636,7 @@ export const SecurityView = () => {
 // ── Backup View ──────────────────────────────────────────────────────────────
 
 const BackupView: React.FC = () => {
-  // v2.70.0 — hanya manual, hanya MASTER_ADMIN (dicek oleh SettingsView dan
+  // v2.71.0 — hanya manual, hanya MASTER_ADMIN (dicek oleh SettingsView dan
   // server), wajib kata sandi enkripsi. Tidak ada lagi backup otomatis.
   const [backups, setBackups] = useState<BackupRecord[]>([]);
   const [running, setRunning] = useState(false);
@@ -719,7 +719,7 @@ const BackupView: React.FC = () => {
         <p role="status" className={`text-xs font-semibold ${message.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'}`}>{message.text}</p>
       )}
       <p className="text-2xs text-ds-ink3">
-        Backup lama yang dibuat otomatis sebelum v2.70.0 mungkin berisi data tanpa enkripsi dan masih ada di tabel backups.
+        Backup lama yang dibuat otomatis sebelum v2.71.0 mungkin berisi data tanpa enkripsi dan masih ada di tabel backups.
       </p>
 
       {/* Table */}

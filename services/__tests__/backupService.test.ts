@@ -1,4 +1,4 @@
-// v2.70.0 — backup hanya manual, wajib kata sandi, isi hanya terenkripsi.
+// v2.71.0 — backup hanya manual, wajib kata sandi, isi hanya terenkripsi.
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   callGateway.mockReset();
 });
 
-describe('performBackup (v2.70.0)', () => {
+describe('performBackup (v2.71.0)', () => {
   it('menolak kata sandi pendek tanpa memanggil server', async () => {
     const r = await performBackup('pendek');
     expect(r.success).toBe(false);

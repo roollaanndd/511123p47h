@@ -1,4 +1,4 @@
-// Backup manual terenkripsi (v2.70.0, temuan audit admin 16 Des).
+// Backup manual terenkripsi (v2.71.0, temuan audit admin 16 Des).
 //
 // Dulu: backup otomatis berjalan dari browser admin mana pun setiap kali portal
 // dibuka, menyalin ~35 tabel (termasuk data pribadi nasabah) TANPA enkripsi ke

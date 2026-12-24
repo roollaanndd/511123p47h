@@ -1,7 +1,7 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.70.0 backup admin manual terenkripsi)
+**Updated:** 2026-12-24 (v2.71.0 backup admin manual terenkripsi)
 
-## 24 Des 2026 — v2.70.0 backup admin manual terenkripsi
+## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi
 
 - `services/backupService.ts`: `performBackup(passphrase)` wajib >= 12 karakter, tanpa IndexedDB, tanpa jalur cadangan query langsung; isi hanya di `encrypted_data`. `shouldAutoBackup`/`getLastBackupTime` dihapus.
 - AdminPortal tidak menjalankan backup; BackupView hanya untuk MASTER_ADMIN.

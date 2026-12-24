@@ -398,7 +398,7 @@ const AdminPortal = ({
     loadTierQueue();
     const tierInterval = setInterval(loadTierQueue, 60000);
 
-    // v2.70.0 — backup otomatis saat portal dibuka dihapus: dulu berjalan dari
+    // v2.71.0 — backup otomatis saat portal dibuka dihapus: dulu berjalan dari
     // browser setiap role, menyalin data nasabah tanpa enkripsi ke tabel backups.
 
     return () => {

@@ -1197,3 +1197,126 @@ html.dark select option, html.dark select optgroup { background-color: #161d25; 
     scale: none;
   }
 }
+
+/* ─── v2.70.0: transisi halaman situs, skeleton, tampilan pasang Apps Mitra ──
+   Transisi mengikuti DESIGN_SYSTEM §6 / §16.2: fade + geser 8px, 260ms,
+   cubic-bezier(.22,1,.36,1). Dengan prefers-reduced-motion hanya opacity. */
+
+/* View Transitions API (Chrome/Edge 111+, Safari 18+). services/pageTransition.ts
+   memakainya hanya untuk perpindahan antar halaman situs publik. */
+::view-transition-old(root) { animation: sp-vt-out 200ms cubic-bezier(.22,1,.36,1) both; }
+::view-transition-new(root) { animation: sp-vt-in 260ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes sp-vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes sp-vt-in { from { opacity: 0; transform: translateY(8px); } }
+/* Navbar situs (SiteLayout) tetap di tempat; hanya isi halaman yang bergerak. */
+::view-transition-group(sp-site-nav) { animation: none; }
+::view-transition-old(sp-site-nav) { display: none; }
+::view-transition-new(sp-site-nav) { animation: none; }
+
+/* Browser tanpa View Transitions tetap memakai .sp-page-enter pada #root
+   (App.tsx), yang sudah ada sejak sebelum versi ini. */
+
+/* Skeleton situs: bidang netral dengan kilau yang lewat (1,5 detik). */
+.sp-skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #EFEFEF;
+}
+.dark .sp-skel, .sp-skel-dark .sp-skel { background: rgb(255 255 255 / 0.07); }
+.sp-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  animation: sp-skel-sheen 1.5s cubic-bezier(.4,0,.2,1) infinite;
+}
+.dark .sp-skel::after, .sp-skel-dark .sp-skel::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+}
+@keyframes sp-skel-sheen { to { transform: translateX(100%); } }
+
+/* Tampilan pasang Apps Mitra: kepala hijau hutan dengan kilau daun. */
+.sp-luxe-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 85% at 50% -10%, rgb(125 184 67 / 0.38), transparent 60%),
+    radial-gradient(80% 60% at 100% 100%, rgb(43 128 64 / 0.55), transparent 70%),
+    linear-gradient(165deg, #187038 0%, #135A2D 45%, #0B341B 100%);
+  color: #FFFFFF;
+}
+.sp-luxe-head::before {
+  /* garis kontur tipis bergaya terasering, mengikuti motif situs */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.16;
+  background: repeating-radial-gradient(circle at 50% 120%, transparent 0 22px, rgb(195 226 172 / 0.9) 23px, transparent 24px);
+}
+.sp-luxe-head::after {
+  /* satu sapuan cahaya saat terbuka */
+  content: '';
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  width: 40%;
+  left: -60%;
+  z-index: -1;
+  transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.16), transparent);
+  animation: sp-luxe-sweep 1.6s cubic-bezier(.22,1,.36,1) 0.35s 1 both;
+}
+@keyframes sp-luxe-sweep { to { left: 130%; } }
+.sp-luxe-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(195 226 172 / 0.85), transparent);
+}
+.sp-luxe-logo {
+  background: #FFFFFF;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.55),
+    0 0 0 7px rgb(195 226 172 / 0.14),
+    0 22px 44px -16px rgb(4 30 15 / 0.7);
+}
+.sp-luxe-logo-glow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(125 184 67 / 0.45), transparent 65%);
+  animation: sp-luxe-breathe 3.2s ease-in-out infinite;
+}
+@keyframes sp-luxe-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+.sp-luxe-cta {
+  position: relative;
+  overflow: hidden;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2B8040 0%, #187038 48%, #0F4724 100%);
+  box-shadow: 0 16px 32px -14px rgb(15 71 36 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.sp-luxe-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  left: -50%;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  animation: sp-luxe-cta-sheen 3.6s cubic-bezier(.4,0,.2,1) 1.2s infinite;
+}
+@keyframes sp-luxe-cta-sheen { 0% { left: -50%; } 35%, 100% { left: 130%; } }
+.sp-luxe-banner { animation: sp-luxe-banner-in 380ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes sp-luxe-banner-in { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { animation: sp-vt-fade-out 160ms ease-out both; }
+  ::view-transition-new(root) { animation: sp-vt-fade 160ms ease-out both; }
+  @keyframes sp-vt-fade { from { opacity: 0; } }
+  @keyframes sp-vt-fade-out { to { opacity: 0; } }
+  .sp-luxe-banner { animation-name: sp-vt-fade; }
+  .sp-skel::after, .sp-luxe-head::after, .sp-luxe-logo-glow, .sp-luxe-cta::after { animation: none; }
+}

@@ -2,6 +2,14 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { PORTAL_SHELLS, PORTAL_SHELL_PATTERNS } from './services/pwaNavigation';
+
+// Navigasi ke /agapps, /custapp, /operatorapp, /admin dilayani dari jaringan
+// (Vercel menulis ulang ke cangkang HTML-nya sendiri), bukan dari index.html.
+// Lihat services/pwaNavigation.ts untuk alasannya.
+const PORTAL_NAV_RE = new RegExp(
+  `^https?://[^/]+(?:${PORTAL_SHELLS.map(s => s.prefix).join('|')})(?:/|$|\\?)`,
+);
 
 export default defineConfig(() => {
     return {
@@ -25,6 +33,10 @@ export default defineConfig(() => {
             skipWaiting: true,
             clientsClaim: true,
             cleanupOutdatedCaches: true,
+            // v2.70.0: index.html hanya untuk situs. Cangkang portal punya
+            // manifest sendiri; tanpa denylist ini Chrome membaca manifest situs
+            // di /agapps dan tidak pernah menawarkan pasang Apps Mitra.
+            navigateFallbackDenylist: PORTAL_SHELL_PATTERNS,
             globIgnores: [
               '**/AgentPortal-*.js', '**/AdminPortal-*.js', '**/AdminViews-*.js',
               '**/OperatorPortal-*.js', '**/InsurerPortal-*.js', '**/CustomerPortal-*.js',
@@ -39,6 +51,15 @@ export default defineConfig(() => {
               '**/c2pa_bg-*.wasm', '**/c2pa_bg-*.js', '**/c2pa_worker-*.js', '**/c2paReader-*.js',
             ],
             runtimeCaching: [
+              {
+                urlPattern: PORTAL_NAV_RE,
+                handler: 'NetworkFirst',
+                options: {
+                  cacheName: 'sp-portal-shells',
+                  networkTimeoutSeconds: 4,
+                  expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 7 },
+                },
+              },
               {
                 urlPattern: /\/assets\/.*\.(?:js|css)$/,
                 handler: 'CacheFirst',

@@ -1,6 +1,8 @@
 import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
 import { Language } from '../../../types';
+import { SitePageSkeleton } from '../../../src/pages/site/SitePageSkeleton';
+import { STATIC_PAGES } from '../sitePaths';
 
 const ProductsPage = lazy(() => import('../../../src/pages/ProductsPage'));
 const FinancingPage = lazy(() => import('../../../src/pages/FinancingPage'));
@@ -33,7 +35,6 @@ const MARKETING_PAGES: Record<string, React.FC<any>> = {
   '/contact': ContactPage,
 };
 
-const STATIC_PAGES = ['careers', 'agents', 'partnership', 'privacy', 'terms', 'security', 'cookie', 'refund'];
 
 export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setLang, persistLang, darkMode, setDarkMode, navigate, onSignIn }) => {
   if (pathname === '/insurer-portal' || pathname === '/insurerapp') {
@@ -43,7 +44,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   const productMatch = pathname.match(/^\/product\/(car|travel|pa|property|health|climate)$/);
   if (productMatch) {
     return (
-      <Suspense fallback={<PortalLoader />}>
+      <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} />}>
         <ProductInfoPage productId={productMatch[1]} lang={lang} onBack={() => navigate('/')} onSignIn={onSignIn} />
       </Suspense>
     );
@@ -51,7 +52,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
 
   if (pathname === '/kalkulator') {
     return (
-      <Suspense fallback={<PortalLoader />}>
+      <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} />}>
         <PremiumCalculatorPage lang={lang} onBack={() => navigate('/')} onSignIn={onSignIn} />
       </Suspense>
     );
@@ -68,7 +69,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   const MarketingPage = MARKETING_PAGES[pathname];
   if (MarketingPage) {
     return (
-      <Suspense fallback={<PortalLoader />}>
+      <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} />}>
         <MarketingPage onSignIn={onSignIn} navigate={navigate} lang={lang} setLang={setLang} darkMode={darkMode} setDarkMode={setDarkMode} />
       </Suspense>
     );
@@ -77,7 +78,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   const blogSlugMatch = pathname.match(/^\/blog\/([a-z0-9-]+)$/);
   if (pathname === '/blog' || blogSlugMatch) {
     return (
-      <Suspense fallback={<PortalLoader />}>
+      <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} variant="article" />}>
         <BlogPage slug={blogSlugMatch ? blogSlugMatch[1] : undefined} onBack={() => navigate('/')} onSignIn={onSignIn} navigate={navigate} />
       </Suspense>
     );
@@ -86,7 +87,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   const staticPageId = STATIC_PAGES.find(p => pathname === `/${p}`);
   if (staticPageId) {
     return (
-      <Suspense fallback={<PortalLoader />}>
+      <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} variant="article" />}>
         <StaticInfoPage pageId={staticPageId} lang={lang} setLang={setLang} darkMode={darkMode} setDarkMode={setDarkMode} navigate={navigate} onSignIn={onSignIn} />
       </Suspense>
     );

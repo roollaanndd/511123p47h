@@ -14,6 +14,7 @@ import {
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
+import { runPageTransition, usesViewTransition } from './services/pageTransition';
 import { trackPageView } from './services/analytics';
 import TermsModal from './components/TermsModal';
 import AgentPinGate from './components/agent/AgentPinGate';
@@ -95,6 +96,9 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const [lang, setLang]           = useState<Language>(detectLang);
   const [entryUser, setEntryUser] = useState<{ name: string } | null>(null);
   const [currentPath, setCurrentPath] = useState(() => initialRoute ?? window.location.pathname);
+  // Halaman yang sedang tampil, untuk transisi tombol kembali (popstate).
+  const currentPathRef = useRef(currentPath);
+  useEffect(() => { currentPathRef.current = currentPath; }, [currentPath]);
   const [pendingRoleUser, setPendingRoleUser] = useState<{ id: string; name: string; email: string; intendedRole?: 'CUSTOMER' | 'AGENT' } | null>(null);
   const [showTc, setShowTc] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -166,9 +170,14 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, []);
 
   const navigate = useCallback((path: string) => {
+    const from = window.location.pathname;
     window.history.pushState({}, '', path);
-    setCurrentPath(path);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    // v2.70.0: antar halaman situs berganti dengan transisi halus (View Transitions);
+    // portal dan browser lain tetap langsung. Lihat services/pageTransition.ts.
+    runPageTransition(from, path, () => {
+      setCurrentPath(path);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
   }, []);
 
   const handleAuthSuccess = useCallback(async (user: any) => {
@@ -409,7 +418,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, []);
 
   useEffect(() => {
-    const fn = () => setCurrentPath(window.location.pathname);
+    // Tombol kembali/maju browser memakai transisi yang sama dengan navigate().
+    const fn = () => {
+      const to = window.location.pathname;
+      runPageTransition(currentPathRef.current, to, () => setCurrentPath(to));
+    };
     window.addEventListener('popstate', fn);
     return () => window.removeEventListener('popstate', fn);
   }, []);
@@ -423,6 +436,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
     // halaman: portal punya transisi kontennya sendiri.
     const within = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
     if (['/admin', '/b2bapps'].some(base => within(base)(previousPath) && within(base)(currentPath))) return;
+    // Antar halaman situs sudah dianimasikan View Transitions (runPageTransition).
+    if (usesViewTransition(previousPath, currentPath)) return;
     const root = document.getElementById('root');
     if (!root) return;
     root.classList.remove('sp-page-enter');
