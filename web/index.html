@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Game Apps Mitra</title>
+<meta name="claude:search" content="Contoh tiga game untuk Apps Mitra SurePath yang bisa dimainkan di HP: Tameng Jalan, Catur, dan Juragan Jalur, bergaya kertas berlapis hijau. Berisi usulan letak menunya di Beranda, cara bermain dengan mitra lain, dan apa yang bisa tayang sekarang. Playable game prototypes, chess, original board game, coverage quiz.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<main id="usulan">
+  <header class="buka">
+    <h1>Tiga game untuk mitra, sambil menunggu</h1>
+    <p>Mainkan dulu di sini. Yang Anda pilih baru saya bangun di Apps Mitra.</p>
+  </header>
+  <section class="rak" aria-label="Pilih game"></section>
+
+  <section class="bagian belah">
+    <div>
+      <h2>Pintunya di Beranda, di bawah produk</h2>
+      <p>Satu kartu bergambar, selalu di tempat yang sama. Tugas hari ini dan jualan tetap lebih dulu, dan bar bawah tidak bertambah.</p>
+      <p>Kartu yang sama muncul di layar Order terkirim, saat mitra memang sedang menunggu asuransi.</p>
+      <button type="button" class="btn" data-buka="beranda">Buka dari Beranda</button>
+    </div>
+    <div class="hpmini" aria-hidden="true"><img src="gambar/letak-menu.webp" alt="" loading="lazy" width="780" height="1100"></div>
+  </section>
+
+  <section class="bagian">
+    <h2>Lawannya jarang online bersamaan</h2>
+    <p>Mitra aktif sekitar 120 orang per bulan, jadi permainan langsung akan sering sepi. Karena itu gilirannya boleh berjam-jam.</p>
+    <ol class="alur">
+      <li><b>Undang.</b> Kirim tautan giliran ke rekan lewat WhatsApp. Isi permainan ada di tautan itu.</li>
+      <li><b>Bergantian.</b> HP rekan memeriksa ulang semua langkah dari awal. Tautan yang diubah ditolak.</li>
+      <li><b>Tidak dibalas.</b> Setelah 24 jam Anda bisa mengingatkan sekali, melanjutkan lawan komputer, atau menutup tanpa pemenang.</li>
+    </ol>
+    <p>Lawan hanya melihat nama main, misalnya "Elang Hijau". Pesan di dalam game berupa reaksi siap pakai, tanpa obrolan bebas.</p>
+  </section>
+
+  <section class="bagian">
+    <h2>Yang bisa tayang tanpa menunggu server</h2>
+    <div class="siap">
+      <div><h3>Bisa langsung</h3><ul><li>Ketiga game lawan komputer, juga tanpa sinyal</li><li>Catur dan Juragan Jalur berdua di satu HP</li><li>Keduanya bergantian lewat tautan WhatsApp</li></ul></div>
+      <div><h3>Menunggu server</h3><ul><li>Mencari lawan sesama mitra di aplikasi</li><li>Pemberitahuan "giliran Anda" di aplikasi</li><li>Langkah diperiksa server, bukan hanya HP lawan</li></ul></div>
+    </div>
+    <p>Bagian server perlu token Supabase yang baru dan izin Anda untuk tabel baru di database.</p>
+  </section>
+
+  <section class="bagian">
+    <h2>Batas yang saya pasang</h2>
+    <ul class="batas">
+      <li><b>Pekerjaan selalu menang.</b> Order atau klaim yang butuh mitra menjeda game, lalu game bisa dilanjutkan. <button type="button" class="tautan" data-buka="kerja">Lihat contohnya</button></li>
+      <li><b>Tanpa hadiah.</b> Tidak ada koin, komisi, uang, atau taruhan.</li>
+      <li><b>Ringan.</b> Game baru diunduh saat dibuka, jadi waktu buka aplikasi tidak berubah.</li>
+      <li><b>Milik sendiri.</b> Gambar, papan, dan lawan komputernya dibuat untuk SurePath. Juragan Jalur bukan tiruan Monopoly: jalannya berkelok, tanpa dadu, sewa, dan uang.</li>
+    </ul>
+    <p class="kecil">Semua nama dan angka di halaman ini contoh. Jawaban Tameng Jalan mengikuti tabel jaminan yang dipakai Pathy (PSAKBI).</p>
+  </section>
+</main>
+
+<div id="app" hidden><div class="hp" role="dialog" aria-modal="true" aria-label="Contoh game Apps Mitra"><div class="layar"></div><div class="lembar-latar" hidden></div><div class="pesan" role="status"></div></div></div>
+
+<script src="js/catur.js"></script>
+<script src="js/juragan.js"></script>
+<script src="js/tameng.js"></script>
+<script src="js/papan.js"></script>
+<script src="js/app.js"></script>
+<script src="js/l-tameng.js"></script>
+<script src="js/l-catur.js"></script>
+<script src="js/l-juragan.js"></script>
+</body>
+</html>
