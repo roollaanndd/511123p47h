@@ -78,7 +78,7 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Apa perbedaan Asuransi All Risk dan TLO?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Asuransi All Risk (Comprehensive) menanggung kerusakan akibat tabrakan, goresan, banjir, gempa, huru-hara, dan kehilangan total. Asuransi TLO (Total Loss Only) hanya menanggung kerusakan total (biaya perbaikan ≥ 75% nilai kendaraan) atau kehilangan. All Risk lebih mahal tapi proteksinya lebih lengkap. TLO lebih murah dan cocok untuk kendaraan tua."
+          "text": "Asuransi All Risk (Comprehensive) menanggung kerusakan sebagian maupun total akibat tabrakan, pencurian, dan kebakaran. Banjir, gempa, dan huru-hara adalah perluasan yang bisa ditambahkan. Asuransi TLO (Total Loss Only) hanya menanggung kerusakan total (biaya perbaikan ≥ 75% nilai kendaraan) atau kehilangan. All Risk lebih mahal tapi proteksinya lebih lengkap. TLO lebih murah dan cocok untuk kendaraan tua."
         }
       },
       {

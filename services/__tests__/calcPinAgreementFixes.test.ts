@@ -44,7 +44,9 @@ describe('1. Premium calculator removes Batas Bawah / Batas Atas', () => {
     expect(src).not.toContain('Batas Atas');
     expect(src).not.toContain('Lower Limit');
     expect(src).not.toContain('Upper Limit');
-    expect(src).toContain('bands.mid.annual');
+    // Dasar nilai tengah kini di services/publicPremium.ts, dipakai kedua kalkulator (DSK-05).
+    expect(src).toContain('usePublicPremium');
+    expect(read('services/publicPremium.ts')).toContain("PUBLIC_RATE_BAND: OjkBand = 'MID'");
   });
 
   it('PremiumCalculatorPage does not show batas bawah wording', () => {
