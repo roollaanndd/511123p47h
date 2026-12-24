@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Inbox } from 'lucide-react';
 import { listContactLeads, updateContactLead, type ContactLead } from '../../services/website';
 import { useToast } from '../ui';
+import LoadFailed from '../shared/LoadFailed';
 
 /**
  * v2.8.0 — Antrean contact leads di admin (temuan gap analysis: fitur ini
@@ -20,12 +21,20 @@ const ContactLeadsAdmin: React.FC = () => {
   const [status, setStatus] = useState<'NEW' | 'CONTACTED' | 'CLOSED'>('NEW');
   const [leads, setLeads] = useState<ContactLead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async (s: 'NEW' | 'CONTACTED' | 'CLOSED') => {
     setLoading(true);
-    setLeads(await listContactLeads(s));
-    setLoading(false);
+    setLoadFailed(false);
+    try {
+      setLeads(await listContactLeads(s));
+    } catch {
+      setLeads([]);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(status); }, [status, load]);
@@ -65,6 +74,8 @@ const ContactLeadsAdmin: React.FC = () => {
 
       {loading ? (
         <p className="text-xs text-ds-ink3 py-8 text-center">Memuat prospek…</p>
+      ) : loadFailed ? (
+        <LoadFailed what="Prospek" onRetry={() => void load(status)} />
       ) : leads.length === 0 ? (
         <div className="py-12 text-center">
           <Inbox size={28} className="mx-auto text-ds-ink3/50 mb-2" />

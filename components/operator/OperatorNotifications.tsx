@@ -7,6 +7,7 @@ import { AgentEmpty } from '../agent/AgentArt';
 import { listNotifications, markNotificationRead, markAllNotificationsRead, type OperatorNotification } from '../../services/operatorService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   lang: Language;
@@ -64,14 +65,17 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
   const toast = useToast();
   const [items, setItems] = useState<OperatorNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await listNotifications(false, 100);
       setItems(data);
     } catch (e: any) {
       console.error('OperatorNotifications load:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -160,6 +164,8 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
               <SkeletonCard />
               <SkeletonCard />
             </div>
+          ) : loadFailed ? (
+            <LoadFailed what="Notifikasi" onRetry={() => void load()} />
           ) : items.length === 0 ? (
             <AgentEmpty
               title="Belum ada notifikasi"

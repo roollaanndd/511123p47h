@@ -31,7 +31,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
   const [pendingAgents, setPendingAgents] = useState<OperatorAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [newLeadCount, setNewLeadCount] = useState(0);
+  const [newLeadCount, setNewLeadCount] = useState<number | null>(0);
   const [leadsOpen, setLeadsOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -40,11 +40,11 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
       const [sum, agents, newLeads] = await Promise.all([
         getQueueSummary(),
         listPendingAgents(),
-        listContactLeads('NEW'),
+        listContactLeads('NEW').catch(() => null),
       ]);
       setSummary(sum);
       setPendingAgents(agents);
-      setNewLeadCount(newLeads.length);
+      setNewLeadCount(newLeads === null ? null : newLeads.length);
       setUpdatedAt(new Date());
     } catch (e: any) {
       console.error('OperatorDashboard load:', e);
@@ -117,7 +117,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
     { id: 'claims',      label: 'Klaim',        iconId: 'claims_admin',  count: summary?.pendingClaims ?? 0,      onClick: () => onNavigate('claims') },
     { id: 'withdrawals', label: 'Penarikan',    iconId: 'withdrawals',   count: summary?.pendingWithdrawals ?? 0, onClick: () => onNavigate('withdrawals') },
     { id: 'agents',      label: 'Verifikasi',   iconId: 'agents',        count: summary?.pendingAgents ?? 0,      onClick: () => onNavigate('agents') },
-    { id: 'leads',       label: 'Prospek',      iconId: 'notifications', count: newLeadCount,                     onClick: () => setLeadsOpen(true) },
+    { id: 'leads',       label: 'Prospek',      iconId: 'notifications', count: newLeadCount ?? 0,                     onClick: () => setLeadsOpen(true) },
   ];
 
   return (
@@ -337,11 +337,11 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">
-                {newLeadCount > 0 ? `${newLeadCount} prospek baru menunggu` : 'Tidak ada prospek baru'}
+                {newLeadCount === null ? 'Prospek gagal dimuat' : newLeadCount > 0 ? `${newLeadCount} prospek baru menunggu` : 'Tidak ada prospek baru'}
               </p>
               <p className="text-2xs text-ds-ink3">Dari formulir kontak myinsurepath.com</p>
             </div>
-            {newLeadCount > 0 ? (
+            {newLeadCount ? (
               <span className="shrink-0 text-2xs font-bold bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
                 {newLeadCount}
               </span>

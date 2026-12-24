@@ -16,6 +16,7 @@ import {
 } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import { matchHolderName, type NameMatch } from '../../services/agentBankAccounts';
+import LoadFailed from '../shared/LoadFailed';
 
 /**
  * v2.51.0: tanda kecocokan nama pemilik rekening dengan nama akun Mitra.
@@ -56,6 +57,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
   const [activeStatus, setActiveStatus] = useState<string>('PENDING_L1');
   const [withdrawals, setWithdrawals] = useState<OperatorWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<OperatorWithdrawal | null>(null);
   const [rejectModal, setRejectModal] = useState<OperatorWithdrawal | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -74,12 +76,14 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listWithdrawals(status, 200);
       setWithdrawals(data);
     } catch (e: any) {
       console.error('OperatorWithdrawals load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat penarikan: ${e.message}`);
     } finally {
       setLoading(false);
@@ -164,7 +168,9 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {withdrawals.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailed what="Penarikan" onRetry={() => void load()} />
+      ) : withdrawals.length === 0 ? (
         <AgentEmpty
           title="Tidak ada penarikan"
           desc="Antrian penarikan kosong untuk status ini."

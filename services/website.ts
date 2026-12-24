@@ -935,7 +935,8 @@ export async function listContactLeads(
   status?: 'NEW' | 'CONTACTED' | 'CLOSED',
 ): Promise<ContactLead[]> {
   const { data, error } = await callGateway('list_contact_leads', status ? { status } : {});
-  if (error) { console.error('listContactLeads:', error); return []; }
+  // Dilempar, bukan []: antrean yang gagal dimuat bukan antrean kosong.
+  if (error) { console.error('listContactLeads:', error); throw new Error(String(error)); }
   return (data?.leads ?? []) as ContactLead[];
 }
 

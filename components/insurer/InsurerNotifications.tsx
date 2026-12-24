@@ -9,6 +9,7 @@ import { AgentEmpty } from '../agent/AgentArt';
 import { getInsurerDashboard, type InsurerOrder } from '../../services/insurerService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   authToken: string;
@@ -36,14 +37,17 @@ const COLOR_MAP: Record<string, string> = {
 const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate }) => {
   const [orders, setOrders] = useState<InsurerOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const d = await getInsurerDashboard(authToken);
       setOrders(d.orders.slice(0, 20));
     } catch (e) {
       console.error('InsurerNotifications load:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -91,6 +95,8 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
               <SkeletonCard />
               <SkeletonCard />
             </div>
+          ) : loadFailed ? (
+            <LoadFailed what="Aktivitas" onRetry={() => void load()} />
           ) : orders.length === 0 ? (
             <AgentEmpty
               title="Belum ada aktivitas"

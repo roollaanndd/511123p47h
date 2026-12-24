@@ -9,6 +9,7 @@ import { listClaims, updateClaimStatus, type OperatorClaim } from '../../service
 import { claimAgeHours } from '../../services/adminMetrics';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -35,16 +36,19 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
   const [claims, setClaims] = useState<OperatorClaim[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedClaim, setSelectedClaim] = useState<OperatorClaim | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listClaims(status, 200);
       setClaims(data);
     } catch (e: any) {
       console.error('OperatorClaims load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat klaim: ${e.message}`);
     } finally {
       setLoading(false);
@@ -158,7 +162,9 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {filtered.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailed what="Klaim" onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada klaim"
           desc="Antrian klaim kosong untuk status ini."

@@ -15,6 +15,7 @@ import {
 import { safeWhatsAppLink } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import { useToast, OverlayPortal } from '../ui';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   open: boolean;
@@ -36,14 +37,21 @@ const OperatorContactLeads: React.FC<Props> = ({ open, onClose }) => {
   const reduce = useReducedMotion();
   const [leads, setLeads] = useState<ContactLead[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<'NEW' | 'CONTACTED' | 'CLOSED' | 'ALL'>('NEW');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const rows = await listContactLeads(filter === 'ALL' ? undefined : filter);
-    setLeads(rows);
-    setLoading(false);
+    setLoadFailed(false);
+    try {
+      setLeads(await listContactLeads(filter === 'ALL' ? undefined : filter));
+    } catch {
+      setLeads([]);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, [filter]);
 
   useEffect(() => { if (open) load(); }, [open, load]);
@@ -117,7 +125,8 @@ const OperatorContactLeads: React.FC<Props> = ({ open, onClose }) => {
             {/* List */}
             <div className="flex-1 overflow-y-auto px-5 py-3 space-y-3">
               {loading && <p className="text-sm text-ds-ink3 text-center py-8">Memuat…</p>}
-              {!loading && leads.length === 0 && (
+              {!loading && loadFailed && <LoadFailed what="Prospek" onRetry={() => void load()} />}
+              {!loading && !loadFailed && leads.length === 0 && (
                 <p className="text-sm text-ds-ink3 text-center py-8">
                   Tidak ada prospek untuk filter ini.
                 </p>

@@ -15,6 +15,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import AgentKycReviewPanel from './AgentKycReviewPanel';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -43,6 +44,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
   const [agents, setAgents] = useState<OperatorAgent[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<OperatorAgent | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -51,6 +53,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       // Pass the active tab to the API so the gateway filters server-side.
       // This fixes the bug where VERIFIED and ALL tabs were always empty.
@@ -58,6 +61,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
       setAgents(data);
     } catch (e: any) {
       console.error('OperatorAgents load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat agen: ${e.message}`);
     } finally {
       setLoading(false);
@@ -199,7 +203,9 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {filtered.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailed what="Agen" onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada agen"
           desc={activeStatus === 'PENDING'

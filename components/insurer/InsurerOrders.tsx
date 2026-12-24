@@ -35,6 +35,7 @@ import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/log
 import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   authToken: string;
@@ -127,6 +128,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     return 'SUBMITTED';
   });
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [query, setQuery] = useState('');
   // v2.43.0: saringan sumber, urutan dan halaman antrean.
   const [source, setSource] = useState<OrderSourceFilter>('ALL');
@@ -187,12 +189,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const d = await getInsurerDashboard(authToken);
       setAllOrders(d.orders);
       setInsurerName(d.insurer?.name ?? '');
     } catch (e: any) {
       console.error('InsurerOrders load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat order: ${e.message}`);
     } finally {
       setLoading(false);
@@ -498,7 +502,9 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         </label>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadFailed ? (
+        <LoadFailed what="Order" onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada order"
           desc={query || source !== 'ALL' ? 'Tidak ada pengajuan yang cocok dengan saringan ini.' : 'Tidak ada pengajuan untuk status ini.'}
