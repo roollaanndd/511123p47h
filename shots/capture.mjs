@@ -239,11 +239,28 @@ const TIER = [
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const scenes = {
+  // Kelancaran gulir dengan CPU diperlambat 6 kali, dan berat gambar yang diunduh Beranda.
+  async cepat(open) {
+    for (const [tab] of [['Beranda'], ['Dompet'], ['Profil']]) {
+      const { page, ctx } = await agent(open, '', { device: ANDROID });
+      if (tab !== 'Beranda') await ke(page, tab, 2500); else await page.waitForTimeout(1500);
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+      const r = await page.evaluate(() => new Promise(done => {
+        const d = []; let last = performance.now(); const t0 = last; let y = 0; let dir = 6;
+        const step = now => { d.push(now - last); last = now; y += dir; const max = document.documentElement.scrollHeight - innerHeight; if (y > Math.min(max, 700) || y < 0) dir = -dir; scrollTo(0, y); if (now - t0 < 4000) requestAnimationFrame(step); else { d.shift(); d.sort((a, b) => a - b); done({ bingkai: d.length, median: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), terburuk: +d.at(-1).toFixed(1) }); } };
+        requestAnimationFrame(step);
+      }));
+      const berat = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => /\.(webp|png|svg|jpg)/.test(e.name)).reduce((t, e) => t + (e.encodedBodySize || 0), 0));
+      console.log('cepat', tab, JSON.stringify(r), 'gambar KB', Math.round(berat / 1024));
+      await ctx.close();
+    }
+  },
   // Salinan layar jadi (HTML dan CSS yang terpakai) untuk halaman contoh yang bisa diketuk.
   async demo(open) {
     const snap = {};
     const grab = page => page.evaluate(() => document.querySelector('.ag-app').outerHTML);
-    for (const [n, hash] of [['beranda', ''], ['komisi', '#komisi'], ['dompet', '#dompet'], ['profil', '#profil']]) {
+    for (const [n, hash] of [['beranda', ''], ['komisi', '#komisi'], ['dompet', '#tarik-dana'], ['profil', '#profil']]) {
       const { page, ctx } = await open(`/agapps${hash}`, { role: 'AGENT', slow: 9000, hour: 12 });
       await dockOf(page).waitFor({ state: 'attached', timeout: 45000 });
       await page.waitForTimeout(1500);
@@ -316,7 +333,7 @@ const scenes = {
     }
   },
   async kerangka(open) {
-    for (const [n, hash] of [['beranda', ''], ['komisi', '#komisi'], ['dompet', '#dompet'], ['profil', '#profil'], ['polis', '#polis'], ['klien', '#klien'], ['klaim', '#klaim'], ['peringkat', '#peringkat'], ['notifikasi', '#notifikasi']]) {
+    for (const [n, hash] of [['beranda', ''], ['komisi', '#komisi'], ['dompet', '#tarik-dana'], ['profil', '#profil'], ['polis', '#polis'], ['klien', '#klien'], ['klaim', '#klaim'], ['peringkat', '#peringkat'], ['notifikasi', '#notifikasi']]) {
       const { page, ctx } = await open(`/agapps${hash}`, { role: 'AGENT', slow: 9000, hour: 12 });
       await dockOf(page).waitFor({ state: 'attached', timeout: 45000 });
       await page.waitForTimeout(1500);
