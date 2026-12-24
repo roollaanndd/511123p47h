@@ -1,0 +1,70 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Klaim
+
+Polis
+Klaim
+Perpanjangan
+Endorsemen
+Lapor Klaim
+
+Laporkan kejadian nasabah dan pantau sampai dibayar.
+
+Lapor klaim baru
+
+2
+
+Diproses
+
+1
+
+Disetujui
+
+1
+
+Dibayar
+
+Semua
+5
+Diajukan
+1
+Ditinjau
+1
+Disetujui
+1
+Dibayar
+1
+Ditolak
+1
+Andi Pratama
+KLM-UJI-003 · Tabrakan
+Ditinjau
+Rp 6.500.000
+5 hari lalu
+Dewi Lestari
+KLM-UJI-004 · Banjir / bencana
+Disetujui
+Rp 12.400.000
+5 hari lalu
+Budi Santoso
+KLM-UJI-001 · Tabrakan
+Diajukan
+Rp 6.500.000
+13 jam lalu
+Siti Rahmawati
+KLM-UJI-005 · Tabrakan
+Dibayarkan
+Rp 6.500.000
+6 Nov 2026
+Joko Widianto
+KLM-UJI-006 · Tabrakan
+Ditolak
+Rp 6.500.000
+15 Okt 2026
+Beranda
+Polis
+Buat
+Dompet
+Profil

@@ -1,0 +1,49 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Dompet
+
+Komisi
+Tarik dana
+Peringkat
+
+Saldo tersedia
+
+Rp
+0
+Tarik dana
+
+Minimal penarikan Rp 10.000
+
+Menunggu dicairkan
+0 pengajuan
+Rp
+0
+Total komisi masuk
+Sejak akun dibuat
+Rp
+0
+Total sudah ditarik
+Ke rekening Anda
+Rp
+0
+Rekening pencairan
+Belum ada rekening, tambahkan dulu
+Tambah
+Riwayat
+0
+Penarikan
+0
+Rekening
+0
+
+Belum ada mutasi
+
+Komisi yang masuk dan dana yang Anda tarik akan tampil di sini.
+
+Beranda
+Polis
+Buat
+Dompet
+Profil

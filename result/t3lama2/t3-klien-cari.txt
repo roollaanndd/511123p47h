@@ -1,0 +1,31 @@
+SurePath Mitra · SP-AGT-0021
+
+Klien
+
+Buku Klien
+
+Kontak, status, dan riwayat polis setiap klien.
+
+Semua
+4
+Prospek
+1
+Aktif
+3
+Tidak aktif
+0
+
+0 klien
+
+Perbarui
+Tambah klien
+
+Klien tidak ditemukan
+
+Coba ubah pencarian atau tambah klien baru.
+
+Beranda
+Polis
+Buat
+Dompet
+Profil
