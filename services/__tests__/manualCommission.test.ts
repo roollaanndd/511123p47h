@@ -27,7 +27,7 @@ function makeDb(opts: DbOpts = {}) {
   const inserted: Array<{ table: string; row: Row }> = [];
   const updates: Array<{ table: string; row: Row; match: Row }> = [];
   const rpcCalls: Array<{ fn: string; params: Row }> = [];
-  const thenable = { then: (res: () => void) => { res(); return thenable; } };
+  const thenable = { then: (res: (r: { data: null; error: null }) => void) => { res({ data: null, error: null }); return thenable; } };
 
   // Query builder yang semua method-nya mengembalikan dirinya sendiri
   // sampai salah satu terminator (maybeSingle/single/then/limit-await)

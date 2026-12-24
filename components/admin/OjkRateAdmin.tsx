@@ -158,14 +158,14 @@ const OjkRateAdmin: React.FC = () => {
     if (!form) return;
     const draft = { ...emptyDraft(), ...form, version: `${form.version}-draft`, is_active: false };
     delete (draft as any).id;
-    const ok = await createOjkRateSet(draft as any);
-    if (ok) { flash('Draft baru dibuat.'); load(); } else { flash('Gagal membuat draft.'); }
+    const res = await createOjkRateSet(draft as any);
+    if (res.ok) { flash('Draft baru dibuat.'); load(); } else { toastUi.error(`Gagal membuat draft. ${res.error}`); }
   };
 
   const handleActivate = async () => {
     if (!form || form.is_active) return;
-    const ok = await activateOjkRateSet(form.id);
-    if (ok) { flash('Versi ini sekarang aktif.'); load(); } else { flash('Gagal mengaktifkan.'); }
+    const res = await activateOjkRateSet(form.id);
+    if (res.ok) { flash('Versi ini sekarang aktif.'); load(); } else { toastUi.error(`Gagal mengaktifkan. ${res.error}`); }
   };
 
   const handleDelete = async () => {
@@ -184,8 +184,8 @@ const OjkRateAdmin: React.FC = () => {
   const handleNewBlank = async () => {
     const draft = emptyDraft();
     draft.version = `SEOJK-draft-${new Date().toISOString().slice(0, 10)}`;
-    const ok = await createOjkRateSet(draft);
-    if (ok) { flash('Draft kosong dibuat.'); load(); } else { flash('Gagal membuat draft.'); }
+    const res = await createOjkRateSet(draft);
+    if (res.ok) { flash('Draft kosong dibuat.'); load(); } else { toastUi.error(`Gagal membuat draft. ${res.error}`); }
   };
 
   if (loading) {

@@ -18,7 +18,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { setActiveBulkRateConfig, type BulkRateConfig } from '../../_shared/b2bFleetRating.ts';
 import { clayPatch } from './clayFields.ts';
 
-import { safeError } from '../../_shared/errorMap.ts';
+import { isSchemaError, safeError } from '../../_shared/errorMap.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const CAN_EDIT_RATES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'];
@@ -62,17 +62,6 @@ function publicPlan(p: Record<string, unknown>) {
     benefits: p.benefits ?? [], pros: p.pros ?? [], cons: p.cons ?? [],
     sort_order: p.sort_order ?? 0, accent_color: p.accent_color ?? null, icon: p.icon ?? null, featured: p.featured ?? false,
   };
-}
-
-/** Kolom yang belum ada = migrasi belum diterapkan; admin perlu tahu itu, bukan "coba lagi". */
-function planSaveError(error: { code?: string; message?: string }): { body: unknown; status: number } {
-  if (error.code === 'PGRST204' || error.code === '42703') {
-    return {
-      status: 503,
-      body: { error: 'Paket belum bisa disimpan: migrasi basis data 20261114120000 belum diterapkan.', code: 'MIGRATION_PENDING' },
-    };
-  }
-  return safeError(error);
 }
 
 export async function handleB2BSettingsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -190,11 +179,11 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
       };
       if (params.id) {
         const { data, error } = await db.from('sp_b2b_plans').update(payload).eq('id', String(params.id)).select().maybeSingle();
-        if (error) { const _err = planSaveError(error); return json(_err.body, _err.status); }
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
       const { data, error } = await db.from('sp_b2b_plans').insert({ ...payload, created_by: caller.spUser?.id ?? null }).select().single();
-      if (error) { const _err = planSaveError(error); return json(_err.body, _err.status); }
+      if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
       return json({ data });
     }
 
@@ -203,7 +192,9 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
       const id = String(params.id ?? '');
       if (!id) return json({ error: 'id required' }, 400);
       // Cek apakah paket masih dipakai; kalau ya, non-aktifkan saja, jangan hapus.
-      const { count } = await db.from('sp_b2b_batch_items').select('id', { head: true, count: 'exact' }).eq('plan_id', id);
+      const { count, error: usageErr } = await db.from('sp_b2b_batch_items').select('id', { head: true, count: 'exact' }).eq('plan_id', id);
+      // Kolom plan_id belum ada berarti belum ada unit yang memakai paket apa pun.
+      if (usageErr && !isSchemaError(usageErr)) { const _err = safeError(usageErr); return json(_err.body, _err.status); }
       if ((count ?? 0) > 0) {
         await db.from('sp_b2b_plans').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
         return json({ data: { success: true, deactivated: true } });

@@ -89,7 +89,7 @@ export async function saveQuote(data: Omit<SpQuote, 'id' | 'created_at'>): Promi
 export async function updateQuoteStatus(id: string, status: SpQuote['status']): Promise<boolean> {
   const { error } = await supabase
     .from('sp_quotes')
-    .update({ status, updated_at: new Date().toISOString() })
+    .update({ status })
     .eq('id', id);
   if (error) {
     console.error('updateQuoteStatus error:', error);

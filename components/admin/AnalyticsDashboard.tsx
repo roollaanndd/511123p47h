@@ -82,7 +82,8 @@ const AnalyticsDashboard = () => {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-      const { data: analyticsRaw } = await callGateway('admin_analytics_data', {});
+      const { data: analyticsRaw, error } = await callGateway('admin_analytics_data', {});
+      if (error) throw new Error(String(error));
       const analyticsData = (analyticsRaw as any) ?? {};
       const orders = (analyticsData.orders ?? []) as any[];
       const agents = (analyticsData.agents ?? []) as any[];

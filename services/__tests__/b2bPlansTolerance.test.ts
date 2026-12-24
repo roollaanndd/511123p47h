@@ -33,7 +33,7 @@ describe('server', () => {
     const res = await handleB2BSettingsAction('admin_save_b2b_plan', fakeCtx(db, ADMIN, { code: 'X', name: 'X', loading_rate: 0 }));
     expect(res.status).toBe(503);
     expect(res.body).toMatchObject({ code: 'MIGRATION_PENDING' });
-    expect(res.body.error).toContain('20261114120000');
+    expect(res.body.error).toContain('pembaruan basis data belum diterapkan');
   });
 });
 

@@ -246,7 +246,7 @@ export async function handleManualCommissionAction(
 
       // 1) Catat baris sp_commissions sebagai referensi (muncul di
       //    CommissionLedger, konsisten dengan admin_create_commission).
-      const { data: commissionRow } = await db.from('sp_commissions').insert({
+      const { data: commissionRow, error: ledgerErr } = await db.from('sp_commissions').insert({
         agent_id: req.agent_id,
         client_name: `Manual: ${req.policy_ref ?? 'offline'}`,
         product_type: 'MANUAL',
@@ -257,8 +257,16 @@ export async function handleManualCommissionAction(
         status: 'PAID',
         paid_at: nowIso,
         created_at: nowIso,
-        updated_at: nowIso,
       }).select('id').maybeSingle();
+      if (ledgerErr) {
+        // Belum ada uang yang bergerak: kembalikan ke PENDING supaya bisa diputuskan ulang.
+        const { error: revertErr } = await db.from('sp_manual_commission_requests')
+          .update({ status: 'PENDING', decided_by: null, decided_at: null, decision_note: null })
+          .eq('id', requestId).eq('status', 'APPROVED');
+        if (revertErr) console.error('master_decide_manual_commission: request stuck as APPROVED', requestId, revertErr.code ?? 'unknown');
+        const _err = safeError(ledgerErr);
+        return json(_err.body, _err.status);
+      }
 
       // 2) Kredit wallet via RPC. Reference: id permintaan manual ini.
       if (Number(req.commission_amount) > 0) {
@@ -283,14 +291,17 @@ export async function handleManualCommissionAction(
       // 3) Koin via sp_coin_ledger + RPC increment_coins_balance.
       if (Number(req.coin_amount) > 0) {
         const coins = Math.floor(Number(req.coin_amount));
-        await db.from('sp_coin_ledger').insert({
+        const { error: coinErr } = await db.from('sp_coin_ledger').insert({
           agent_id: req.agent_id,
           type: 'EARNED',
           coins,
           rp_value: coins * 1000,
           description: `Koin manual: ${req.policy_ref ?? 'offline'} — disetujui ${caller.email}`,
         });
-        await db.rpc('increment_coins_balance', { p_agent_id: req.agent_id, p_delta: coins });
+        const { error: balanceErr } = await db.rpc('increment_coins_balance', { p_agent_id: req.agent_id, p_delta: coins });
+        if (coinErr || balanceErr) {
+          console.error('master_decide_manual_commission: coin credit incomplete', requestId, { ledger: coinErr?.code ?? null, balance: balanceErr?.code ?? null });
+        }
       }
 
       // 4) Ambil wallet tx id yang baru dibuat (reference_id = request id).

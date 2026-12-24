@@ -60,6 +60,8 @@ export interface SpB2BBatch {
   /** v2.20.0 — hanya di respons penugasan asuransi: unit mobil yang ditolak aturan underwriting asuransi itu. */
   uw_declined_count?: number;
   uw_declined_message?: string;
+  /** Unit belum dinilai karena datanya gagal dibaca. */
+  uw_check_failed?: boolean;
   batch_number: string;
   client_id: string;
   company_name: string;

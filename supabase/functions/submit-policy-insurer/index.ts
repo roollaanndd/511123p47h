@@ -5,7 +5,7 @@ import { verifyAuth, adminOnly } from '../_shared/auth.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 import { lookupAgentCodes, sanitizeVehicleDetailsForInsurer } from '../_shared/insurerView.ts';
 
-// ── SSRF guard: api_endpoint must be HTTPS and not a private/loopback address ──
+// ── SSRF guard: endpoint_url must be HTTPS and not a private/loopback address ──
 function isAllowedEndpoint(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -39,21 +39,23 @@ async function manualAdapter(
   const msg = `Pengajuan polis manual diperlukan untuk order ${order.order_number ?? order.id} ke ${insurerName}`;
 
   // Insert admin notification
-  await supabase.from('sp_admin_notifications').insert({
+  // Satu-satunya jejak jalur manual: bila gagal, admin harus tahu.
+  const { error: notifyErr } = await supabase.from('sp_admin_notifications').insert({
     type: 'MANUAL_SUBMISSION',
     title: `Pengajuan Manual: ${order.order_number ?? order.id}`,
     body: msg,
     order_id: order.id,
     read: false,
   });
+  if (notifyErr) throw new Error(`manual submission notification failed: ${notifyErr.code ?? 'unknown'}`);
 
-  console.log('manual adapter:', msg);
+  console.log('manual adapter:', order.order_number ?? order.id);
   return { policy_number: null, method: 'MANUAL' };
 }
 
 async function restAdapter(
   order: any,
-  config: { api_endpoint: string; api_key: string; headers?: Record<string, string> },
+  config: { endpoint_url: string; api_key: string },
   supabase: SupabaseClient<any, any, any, any, any>,
 ): Promise<{ policy_number: string | null; method: 'API' }> {
   // Asuransi hanya menerima kode agen, bukan data agen, dan data kendaraan
@@ -78,11 +80,10 @@ async function restAdapter(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${config.api_key}`,
-    ...(config.headers ?? {}),
   };
 
   const res = await fetchWithTimeout(
-    config.api_endpoint,
+    config.endpoint_url,
     {
       method: 'POST',
       headers,
@@ -158,30 +159,26 @@ Deno.serve(async (req) => {
       if (insurerRow?.name) insurerName = insurerRow.name;
     }
 
-    // 3. Check for API config (table may not exist yet)
-    let apiConfig: { api_endpoint: string; api_key: string; headers?: Record<string, string> } | null = null;
+    // 3. Check for API config (Admin › Asuransi › Integrasi API)
+    let apiConfig: { endpoint_url: string; api_key: string } | null = null;
 
-    try {
-      const { data: configRow } = await supabase
+    if (order.insurer_id) {
+      const { data: configRow, error: configErr } = await supabase
         .from('sp_insurer_api_configs')
-        .select('api_endpoint, api_key, extra_headers')
-        .eq('insurer_id', order.insurer_id ?? '')
+        .select('endpoint_url, api_key')
+        .eq('insurer_id', order.insurer_id)
         .eq('is_active', true)
         .maybeSingle();
+      // Gagal membaca konfigurasi bukan alasan menahan polis: lanjut ke jalur manual.
+      if (configErr) console.error('submit-policy-insurer: API config unreadable, using manual flow:', configErr.code ?? 'unknown');
 
-      if (configRow?.api_endpoint && configRow?.api_key) {
-        if (!isAllowedEndpoint(configRow.api_endpoint)) {
-          console.error('Blocked disallowed api_endpoint:', configRow.api_endpoint);
+      if (configRow?.endpoint_url && configRow?.api_key) {
+        if (!isAllowedEndpoint(configRow.endpoint_url)) {
+          console.error('Blocked disallowed endpoint_url for insurer', order.insurer_id);
           return json({ success: false, error: 'Invalid insurer API endpoint' }, 400);
         }
-        apiConfig = {
-          api_endpoint: configRow.api_endpoint,
-          api_key:      configRow.api_key,
-          headers:      configRow.extra_headers ?? undefined,
-        };
+        apiConfig = { endpoint_url: configRow.endpoint_url, api_key: configRow.api_key };
       }
-    } catch {
-      // Table doesn't exist yet — continue with manual flow
     }
 
     // 4. Route to adapter
@@ -200,10 +197,18 @@ Deno.serve(async (req) => {
 
     // 5. Update order if we received a policy number
     if (policyNumber) {
-      await supabase
+      const { error: saveErr } = await supabase
         .from('sp_policy_orders')
         .update({ policy_number: policyNumber, updated_at: new Date().toISOString() })
         .eq('id', order_id);
+      if (saveErr) {
+        console.error('submit-policy-insurer: policy number not saved for order', order_id, saveErr.code ?? 'unknown');
+        // 200: functions.invoke membuang isi respons non-2xx, padahal nomornya harus sampai ke admin.
+        return json({
+          success: false, policy_number: policyNumber,
+          error: `Asuransi sudah memberi nomor polis ${policyNumber}, tetapi belum tersimpan. Catat nomornya dan jangan kirim ulang.`,
+        });
+      }
     }
 
     return json({

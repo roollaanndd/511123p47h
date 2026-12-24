@@ -16,11 +16,11 @@ export interface DecoyAccessAttempt {
 /**
  * Catat upaya akses ke decoy endpoint dan kembalikan respons palsu.
  */
-export function decoyAccess(
+export async function decoyAccess(
   db: any,
   target: string,
   meta: { ip?: string | null; userAgent?: string | null } = {},
-): { ok: false; error: string; retry_after: number } {
+): Promise<{ ok: false; error: string; retry_after: number }> {
   const attempt: DecoyAccessAttempt = {
     actor: null,
     action: 'decoy_access_attempt',
@@ -33,16 +33,18 @@ export function decoyAccess(
   // Catat ke console (server log).
   void console.warn('[DECOY] Akses ilegal terdeteksi:', JSON.stringify(attempt));
 
-  // Coba tulis ke audit log jika tersedia.
+  // Ditunggu: query supabase-js baru dikirim saat di-await, dan fungsi edge bisa
+  // berhenti begitu respons terkirim. Kegagalan tidak mengubah respons palsunya.
   try {
-    void db.from('sp_audit_log').insert({
-      actor: attempt.actor,
-      domain: 'security',
-      action: attempt.action,
-      payload: { target: attempt.target, ip: attempt.ip, user_agent: attempt.userAgent },
+    const { error } = await db.from('sp_audit_log').insert({
+      table_name: 'security',
+      action: 'DECOY_ACCESS',
+      new_data: { target: attempt.target, ip: attempt.ip, user_agent: attempt.userAgent },
+      reason: 'Akses ke rute jebakan',
     });
+    if (error) console.error('[DECOY] audit log failed:', error.code ?? 'unknown');
   } catch {
-    /* swalokan */
+    console.error('[DECOY] audit log failed: unexpected');
   }
 
   const retryAfter = Math.floor(Math.random() * 5) + 1;
@@ -56,12 +58,12 @@ export function decoyAccess(
 /**
  * Handler untuk route decoy di edge function.
  */
-export function handleDecoyRoute(
+export async function handleDecoyRoute(
   db: any,
   path: string,
   req: Request,
-): Response {
-  const result = decoyAccess(db, path, {
+): Promise<Response> {
+  const result = await decoyAccess(db, path, {
     ip: req.headers.get('x-forwarded-for') ?? null,
     userAgent: req.headers.get('user-agent') ?? null,
   });

@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
+import { missingOjkRates, parseOjkRateSet } from '../../_shared/ojkRateSet.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { detectRasterMime, matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
@@ -573,13 +574,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
 
     case 'admin_save_ojk_rate_set': {
         if (!caller.isRateAdmin) return json({ error: 'Forbidden: rate admin only' }, 403);
-        const { data, error } = await db.from('sp_ojk_rate_sets').insert({
-          version: String(params.version ?? ''),
-          source_reference: String(params.source_reference ?? ''),
-          effective_date: String(params.effective_date ?? new Date().toISOString().slice(0, 10)),
-          is_active: false,
-          rates: params.rates ?? {},
-        }).select().single();
+        const parsed = parseOjkRateSet(params);
+        if ('error' in parsed) return json({ error: parsed.error, code: 'VALIDATION_FAILED' }, 400);
+        const { data, error } = await db.from('sp_ojk_rate_sets')
+          .insert({ ...parsed.row, is_active: false, created_by: caller.ownerId })
+          .select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
@@ -588,9 +587,27 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!caller.isRateAdmin) return json({ error: 'Forbidden: rate admin only' }, 403);
         const rateSetId = String(params.rate_set_id ?? '');
         if (!rateSetId) return json({ error: 'rate_set_id required' }, 400);
-        await db.from('sp_ojk_rate_sets').update({ is_active: false }).eq('is_active', true);
-        const { data, error } = await db.from('sp_ojk_rate_sets').update({ is_active: true, updated_at: new Date().toISOString() }).eq('id', rateSetId).select().maybeSingle();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        // Diperiksa sebelum versi lama dimatikan: versi yang hilang atau belum
+        // lengkap akan membuat kalkulator tanpa tarif.
+        const { data: next, error: readErr } = await db.from('sp_ojk_rate_sets').select('*').eq('id', rateSetId).maybeSingle();
+        if (readErr) { const _err = safeError(readErr); return json(_err.body, _err.status); }
+        if (!next) return json({ error: 'Versi tarif tidak ditemukan', code: 'NOT_FOUND' }, 404);
+        const missing = missingOjkRates(next);
+        if (missing.length > 0) {
+          return json({ error: `Tarif belum lengkap: ${missing.join(', ')}. Lengkapi dulu sebelum diaktifkan.`, code: 'VALIDATION_FAILED' }, 400);
+        }
+        const now = new Date().toISOString();
+        const { data: replaced, error: offErr } = await db.from('sp_ojk_rate_sets')
+          .update({ is_active: false, updated_at: now }).eq('is_active', true).neq('id', rateSetId).select('id');
+        if (offErr) { const _err = safeError(offErr); return json(_err.body, _err.status); }
+        const { data, error } = await db.from('sp_ojk_rate_sets').update({ is_active: true, updated_at: now }).eq('id', rateSetId).select().maybeSingle();
+        if (error) {
+          for (const old of replaced ?? []) {
+            const { error: undoErr } = await db.from('sp_ojk_rate_sets').update({ is_active: true }).eq('id', old.id);
+            if (undoErr) console.error('admin_activate_ojk_rate_set: no active rate set left', undoErr.code ?? 'unknown');
+          }
+          const _err = safeError(error); return json(_err.body, _err.status);
+        }
         return json({ data });
       }
 

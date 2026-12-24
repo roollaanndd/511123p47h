@@ -29,6 +29,11 @@ Dispatcher menolak secara bawaan. Setiap action wajib punya keputusan di `ACTION
 
 - `INSURANCE_ADMIN` hanya boleh `get_my_profile` dan `ensure_profile`. Selain itu 403 `USE_INSURER_APP`: peran itu bekerja di `/insurerapp` dengan token asuransi.
 - Angka pendapatan dan pembayaran SurePath (`admin_stats`, `admin_analytics_data`, `admin_transaksi_overview`, `admin_list_payments`) untuk admin dan finance, bukan `OPERATOR`.
+- Kolom atau tabel yang belum ada di basis data dijawab 503 `MIGRATION_PENDING` oleh `safeError`, tanpa nama kolom. Mengulang tidak membantu; terapkan migrasinya (`docs/DATABASE_STATE.md`).
+- `create_notification` dan `admin_create_user_notification`: `order_id` disimpan di `metadata.order_id` (`sp_notifications` tidak punya kolom itu).
+- `admin_save_ojk_rate_set` menerima satu kunci per kolom `sp_ojk_rate_sets` dan memeriksa bentuknya (`_shared/ojkRateSet.ts`); hasilnya selalu draf. `admin_activate_ojk_rate_set` menolak versi yang selnya belum lengkap dan tidak mematikan versi aktif sebelum pemeriksaan lolos.
+- `admin_update_b2b_submission` menerima `status` dan `admin_notes`.
+- `admin_b2b_bulk_assign_insurer` mengembalikan `uw_check_failed: true` bila unitnya gagal dibaca untuk penilaian underwriting; penugasannya tetap tersimpan.
 - Rate OJK hanya `MASTER_ADMIN` dan `ADMIN`.
 
 ## Kontrol uang

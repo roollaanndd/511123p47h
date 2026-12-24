@@ -25,6 +25,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
 import ModuleIcon from '../shared/ModuleIcon';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -71,6 +72,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
   const [batchInsurerChoice, setBatchInsurerChoice] = useState<Record<string, string>>({});
   const [assigningBatchId, setAssigningBatchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<OperatorOrder | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -88,6 +90,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       if (viewMode === 'b2b') {
         const [batches, insurers] = await Promise.all([
@@ -103,6 +106,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
       }
     } catch (e: any) {
       console.error('OperatorOrders load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat data: ${e.message}`);
     } finally {
       setLoading(false);
@@ -148,6 +152,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
     try {
       const updated = await assignB2BBatchInsurer(batch.id, insurerId);
       toast.success(`Batch ${batch.batch_number} ditugaskan ke ${updated.insurer_name ?? 'Insurer'} & notifikasi WA terkirim`);
+      if (updated.uw_check_failed) {
+        toast.warning('Syarat underwriting unitnya belum bisa diperiksa. Periksa manual sebelum lanjut.');
+      }
       if (updated.uw_declined_count) {
         toast.warning(`${updated.uw_declined_count} unit tidak memenuhi syarat underwriting ${updated.insurer_name ?? 'asuransi ini'}. ${updated.uw_declined_message ?? ''}`);
       }
@@ -320,7 +327,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
       )}
 
       {/* B2B Bulk Batches List */}
-      {viewMode === 'b2b' ? (
+      {loadFailed ? (
+        <LoadFailed what={viewMode === 'b2b' ? 'Batch B2B' : 'Order'} onRetry={() => void load()} />
+      ) : viewMode === 'b2b' ? (
         filteredBatches.length === 0 ? (
           <AgentEmpty
             title="Belum ada batch B2B"

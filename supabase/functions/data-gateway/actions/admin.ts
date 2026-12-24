@@ -505,11 +505,15 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const nowIso = new Date().toISOString();
         // .eq('status', before.status): dari dua klik bersamaan hanya satu yang menang.
         const { data, error } = await db.from('sp_commissions')
-          .update({ status: newStatus, updated_at: nowIso, ...(newStatus === 'PAID' ? { paid_at: nowIso } : {}) })
+          .update({ status: newStatus, ...(newStatus === 'PAID' ? { paid_at: nowIso } : {}) })
           .eq('id', before.id).eq('status', before.status).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         if (!data) return json({ error: 'Status komisi baru saja berubah. Muat ulang halaman.' }, 409);
 
+        const reopenCommission = async () => {
+          const { error: reopenErr } = await db.from('sp_commissions').update({ status: 'PENDING', paid_at: null }).eq('id', before.id);
+          if (reopenErr) console.error('admin_update_commission: commission stuck as PAID without credit', before.id, reopenErr.code ?? 'unknown');
+        };
         if (newStatus === 'PAID' && !alreadyCredited) {
           // Tandai order lebih dulu supaya trigger pelunasan di basis data tidak
           // mengkredit komisi yang sama; bila sudah ditandai pihak lain, berhenti.
@@ -518,7 +522,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
               .update({ commission_credited_at: nowIso }).eq('id', before.order_id)
               .is('commission_credited_at', null).select('id').maybeSingle();
             if (claimErr) {
-              await db.from('sp_commissions').update({ status: 'PENDING', paid_at: null }).eq('id', before.id);
+              await reopenCommission();
               const _err = safeError(claimErr); return json(_err.body, _err.status);
             }
             alreadyCredited = !claimed;
@@ -535,8 +539,11 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
               // Uang belum masuk: kembalikan status supaya bisa diulang, jangan
               // melaporkan "dibayar" untuk dompet yang tidak bertambah.
               console.error('admin_update_commission: credit_agent_wallet failed', creditErr.code ?? 'unknown');
-              await db.from('sp_commissions').update({ status: 'PENDING', paid_at: null }).eq('id', before.id);
-              if (creditedAtColumn) await db.from('sp_policy_orders').update({ commission_credited_at: null }).eq('id', before.order_id);
+              await reopenCommission();
+              if (creditedAtColumn) {
+                const { error: unclaimErr } = await db.from('sp_policy_orders').update({ commission_credited_at: null }).eq('id', before.order_id);
+                if (unclaimErr) console.error('admin_update_commission: order still marked as credited', before.order_id, unclaimErr.code ?? 'unknown');
+              }
               return json({ error: 'Dompet agen gagal dikredit. Komisi tetap menunggu, coba lagi.', code: 'WALLET_CREDIT_FAILED' }, 500);
             }
           }
@@ -617,7 +624,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const insertRow: Record<string, unknown> = {
           agent_id:         String(params.agent_id),
           client_name:      params.client_name      ? String(params.client_name).slice(0, 200)    : null,
-          client_id:        params.client_id        ? String(params.client_id)                    : null,
           policy_id:        params.policy_id        ? String(params.policy_id)                    : null,
           order_id:         params.order_id         ? String(params.order_id)                     : null,
           order_number:     params.order_number     ? String(params.order_number).slice(0, 100)   : null,
@@ -629,7 +635,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           coin_reward:      coinReward,
           status:           commStatus,
           created_at:       new Date().toISOString(),
-          updated_at:       new Date().toISOString(),
         };
 
         const { data, error } = await db.from('sp_commissions').insert(insertRow).select().maybeSingle();
@@ -659,7 +664,9 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
             body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} tercatat dan akan masuk ke dompet setelah pembayaran nasabah dikonfirmasi.`,
             read: false,
             metadata: { commission_id: c.id, amount: c.commission_amount, status: c.status },
-          }).then(() => {}, () => {});
+          }).then(({ error: notifErr }: { error: { code?: string } | null }) => {
+            if (notifErr) console.error('admin_create_commission: agent notification failed', notifErr.code ?? 'unknown');
+          }, () => {});
         }
         return json({ data });
       }
@@ -671,9 +678,11 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const [ordersRes, agentsRes, claimsRes, paymentsRes] = await Promise.all([
           db.from('sp_policy_orders').select('status, total_premium, product_code, agent_id, created_at').gte('created_at', yearStart),
           db.from('sp_users').select('id, name').eq('role', 'AGENT').eq('verified', true),
-          db.from('sp_claims').select('claim_amount, total_premium').gte('created_at', yearStart),
+          db.from('sp_claims').select('amount_estimated, amount_approved').gte('created_at', yearStart),
           db.from('sp_payments').select('status').gte('created_at', yearStart),
         ]);
+        const failed = [ordersRes, agentsRes, claimsRes, paymentsRes].find((r) => r.error);
+        if (failed) { const _err = safeError(failed.error); return json(_err.body, _err.status); }
         return json({ data: { orders: ordersRes.data ?? [], agents: agentsRes.data ?? [], claims: claimsRes.data ?? [], payments: paymentsRes.data ?? [] } });
       }
 
