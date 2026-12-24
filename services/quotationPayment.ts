@@ -100,6 +100,9 @@ export function resolveQuotationPayment(
       paymentGatewayChannels: DOKU_GATEWAY_DEFAULT.channels,
       paymentNote:
         selection?.paymentNote?.trim() ||
+        (!selection?.bankAccount?.trim()
+          ? 'Nomor rekening dikirim terpisah dalam instruksi pembayaran resmi dari agen atau tim SurePath. Jangan transfer sebelum menerimanya.'
+          : '') ||
         'Transfer langsung ke rekening resmi Penanggung di atas, lalu kirimkan bukti transfer ke agen/tim SurePath untuk penerbitan polis.',
     };
   }

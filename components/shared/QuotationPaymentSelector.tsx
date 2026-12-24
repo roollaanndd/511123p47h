@@ -59,19 +59,6 @@ const QuotationPaymentSelector: React.FC<Props> = ({
   const isEn = lang === 'EN';
 
   const handleSelectMethod = (method: QuotationPaymentMethod) => {
-    if (method === 'INSURER_BANK') {
-      onChange({
-        ...value,
-        method,
-        bankName: value.method === 'INSURER_BANK' ? (value.bankName ?? '') : '',
-        bankAccount: value.method === 'INSURER_BANK' ? (value.bankAccount ?? '') : '',
-        bankAccountName:
-          value.method === 'INSURER_BANK' && value.bankAccountName
-            ? value.bankAccountName
-            : (insurerName ?? ''),
-      });
-      return;
-    }
     onChange({ method });
   };
 
@@ -127,44 +114,11 @@ const QuotationPaymentSelector: React.FC<Props> = ({
       </div>
 
       {value.method === 'INSURER_BANK' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-200/70 dark:border-white/10">
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              {isEn ? 'Insurer Bank' : 'Nama Bank Asuransi'}
-            </label>
-            <input
-              type="text"
-              value={value.bankName ?? ''}
-              onChange={e => onChange({ ...value, bankName: e.target.value })}
-              placeholder="Contoh: BANK MANDIRI"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              {isEn ? 'Account Number' : 'No. Rekening'}
-            </label>
-            <input
-              type="text"
-              value={value.bankAccount ?? ''}
-              onChange={e => onChange({ ...value, bankAccount: e.target.value })}
-              placeholder="Contoh: 123-00-0456789-0"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              {isEn ? 'Account Holder' : 'Atas Nama'}
-            </label>
-            <input
-              type="text"
-              value={value.bankAccountName ?? ''}
-              onChange={e => onChange({ ...value, bankAccountName: e.target.value })}
-              placeholder={insurerName || 'PT Asuransi ...'}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-        </div>
+        <p className="border-t border-slate-200/70 pt-2 text-[11px] leading-relaxed text-slate-600 dark:border-white/10 dark:text-slate-300">
+          {isEn
+            ? 'No account number is printed. Send the customer the official payment instructions from the insurer or the SurePath team.'
+            : 'Nomor rekening tidak dicantumkan. Kirim instruksi pembayaran resmi dari asuransi atau tim SurePath ke nasabah.'}
+        </p>
       )}
     </div>
   );

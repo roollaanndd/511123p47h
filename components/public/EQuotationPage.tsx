@@ -236,13 +236,22 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
           <div className="bg-[#0E2A1C] rounded-2xl p-5 text-white space-y-2">
             <p className="text-[11px] font-bold text-emerald-400 tracking-widest flex items-center gap-2">
               <Landmark size={13} />
-              {p.paymentMethod === 'PAYMENT_GATEWAY'
+              {p.paymentAccountPending
+                ? 'PEMBAYARAN'
+                : p.paymentMethod === 'PAYMENT_GATEWAY'
                 ? 'PEMBAYARAN — PAYMENT GATEWAY ONLINE (DOKU)'
                 : p.paymentMethod === 'INSURER_BANK'
                   ? 'PEMBAYARAN — TRANSFER MANUAL BANK ASURANSI'
                   : 'PEMBAYARAN — TRANSFER REKENING SUREPATH'}
             </p>
-            {p.paymentMethod === 'PAYMENT_GATEWAY' ? (
+            {p.paymentAccountPending ? (
+              <>
+                <p className="text-lg font-extrabold">Menunggu instruksi pembayaran</p>
+                <p className="text-xs leading-relaxed text-emerald-100/75">
+                  Agen Anda akan mengirim instruksi pembayaran resmi. Jangan transfer sebelum menerimanya, dan tanyakan ke tim SurePath bila ragu.
+                </p>
+              </>
+            ) : p.paymentMethod === 'PAYMENT_GATEWAY' ? (
               <>
                 <p className="text-lg font-extrabold">{p.bankName ?? 'DOKU Payment Gateway'}</p>
                 <p className="text-xs font-semibold text-emerald-300">
