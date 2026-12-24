@@ -17,6 +17,7 @@ import {
   AlertTriangle, Camera, Check, CheckCircle2, ExternalLink, Loader2, Lock, MessageCircle, RefreshCw, ScrollText, ShieldCheck,
 } from 'lucide-react';
 import {
+  CONSENT_BUTTON,
   confirmPublicSppa,
   getPublicSppa,
   type PublicSppa,
@@ -236,7 +237,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
       <main className="mx-auto -mt-8 max-w-2xl space-y-4 px-4 pb-16">
         <Card title="Apa itu SPPA?" icon={<ScrollText size={16} className="text-brand-700" aria-hidden />}>
           <p className="text-sm leading-relaxed text-neutral-600">
-            SPPA adalah permintaan Anda kepada perusahaan asuransi untuk menutup asuransi. Agen membantu mengisinya,
+            SPPA adalah permintaan Anda kepada perusahaan asuransi agar kendaraan Anda diasuransikan. Agen membantu mengisinya,
             tetapi Anda yang menyetujui. Perusahaan asuransi menerbitkan polis berdasarkan data di bawah ini, jadi
             pastikan semuanya benar. Data yang tidak benar dapat membuat klaim tidak dibayar.
           </p>
@@ -292,7 +293,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
           </Card>
         )}
 
-        {(agentWa || s.agent_contact?.name) && !paid && (
+        {(agentWa || s.agent_contact?.name) && !paid && !done && !alreadyConsented && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
             <div className="min-w-0 flex-1 text-sm text-amber-900">
@@ -427,14 +428,17 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
               >
                 {submitting && <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden />}
                 {!online
-                  ? 'Saya setuju dengan SPPA ini'
+                  ? CONSENT_BUTTON.offline
                   : alreadyConsented
                   ? `Lanjut bayar ${rupiah(order.total_premium)}`
-                  : `Saya setuju dan lanjut bayar ${rupiah(order.total_premium)}`}
+                  : `${CONSENT_BUTTON.online} ${rupiah(order.total_premium)}`}
               </motion.button>
             )}
             <p className="mt-2 text-center text-2xs leading-relaxed text-neutral-500">
-              {online ? 'Pembayaran hanya lewat halaman resmi yang dibuka dari sini.' : OFFICIAL_INSTRUCTIONS.customer} Jangan transfer ke rekening pribadi siapa pun.
+              {online
+                ? 'Pembayaran hanya lewat halaman resmi yang dibuka dari sini. '
+                : done || alreadyConsented ? '' : `${OFFICIAL_INSTRUCTIONS.customer} `}
+              Jangan transfer ke rekening pribadi siapa pun.
             </p>
           </Card>
         )}

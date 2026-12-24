@@ -7,6 +7,7 @@ import {
   createSppaLink,
   recordAgentAttestation,
 } from '../../../services/sppaConsent';
+import { isOnlinePaymentAvailable } from '../../../services/paymentService';
 import {
   AGENT_ATTESTATION_ITEMS,
   type AgentAttestationKey,
@@ -64,13 +65,13 @@ const SppaHandoffPanel: React.FC<Props> = ({
     if (!orderId || sharing) return;
     setSharing(true);
     setShareError('');
-    const { link, error } = await createSppaLink(orderId);
+    const [{ link, error }, onlinePayment] = await Promise.all([createSppaLink(orderId), isOnlinePaymentAvailable()]);
     setSharing(false);
     if (!link) {
       setShareError(error ?? 'Tautan SPPA gagal dibuat. Coba lagi.');
       return;
     }
-    const message = buildSppaShareMessage({ clientName, orderNumber, vehicle: vehicleLabel, url: link.url });
+    const message = buildSppaShareMessage({ clientName, orderNumber, vehicle: vehicleLabel, url: link.url, onlinePayment });
     const wa = buildSppaWhatsAppUrl(clientPhone, message) ?? `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(wa, '_blank', 'noopener,noreferrer');
     setShared(true);
