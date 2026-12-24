@@ -199,7 +199,39 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         style={{ animation: 'sp-ias-up 0.35s cubic-bezier(.22,1,.36,1)' }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
+        {isAgent ? (
+          /* Kepala Apps Mitra (v2.70.0): hijau hutan dari perisai logo, kilau
+             daun, logo SurePath di ubin putih. Gaya di styles.css (.sp-luxe-*). */
+          <div className="sp-luxe-head px-6 pt-8 pb-6 text-center">
+            <button
+              ref={closeRef}
+              onClick={onClose}
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center active:scale-95 transition"
+              aria-label={t('Tutup', 'Close')}
+            >
+              <X size={16} className="text-white" />
+            </button>
+            <div className="relative mx-auto mb-4 h-[5.25rem] w-[5.25rem]">
+              <span className="sp-luxe-logo-glow" aria-hidden="true" />
+              <div className="sp-luxe-logo relative flex h-full w-full items-center justify-center rounded-[1.6rem]">
+                <img src="/logo-sm.png" alt="SurePath" className="h-[3.6rem] w-auto object-contain" />
+              </div>
+            </div>
+            <p className="text-xs font-bold tracking-[0.06em] text-[#C3E2AC]">{appName}</p>
+            <h3 className="mt-1.5 text-[1.6rem] font-black leading-tight tracking-tight text-white font-sora">
+              {method === 'native' ? t('Pasang aplikasinya', 'Install the app') : heading}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-[17rem] text-[0.8125rem] leading-snug text-white/80">
+              {t('Kantor asuransi Anda, satu ketukan dari layar utama.', 'Your insurance office, one tap from your home screen.')}
+            </p>
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-2xs font-semibold text-white/85">
+              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">{t('Gratis', 'Free')}</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">{t('Tanpa Play Store', 'No app store')}</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">v{APP_VERSION}</span>
+            </div>
+            <div className="sp-luxe-hairline absolute inset-x-0 bottom-0" aria-hidden="true" />
+          </div>
+        ) : (
         <div className="relative px-6 pt-7 pb-4 text-center">
           <button
             ref={closeRef}
@@ -218,15 +250,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
           </h3>
           <p className="text-2xs text-neutral-500 mt-1">v{APP_VERSION}</p>
         </div>
+        )}
 
         {method === 'native' ? (
           <>
-            {isAgent && (
-              <div className="px-6 pb-3">
-                <InstallArt appName={appName} name="home" className="block w-full h-auto max-h-[9.5rem] rounded-2xl" />
-              </div>
-            )}
-            <div className="px-6 pb-2 space-y-2">
+            <div className={`px-6 pb-2 space-y-2${isAgent ? ' pt-5' : ''}`}>
               {benefits.map(b => (
                 <div key={b} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/15">
                   <span className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
@@ -240,8 +268,8 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
               <button
                 onClick={handleInstall}
                 disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform disabled:opacity-60"
-                style={{ background: 'linear-gradient(135deg, #2B8040, #187038)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
+                className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform disabled:opacity-60${isAgent ? ' sp-luxe-cta' : ''}`}
+                style={isAgent ? undefined : { background: 'linear-gradient(135deg, #2B8040, #187038)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
               >
                 <Download size={16} />
                 {busy ? t('Memasang…', 'Installing…') : t('Pasang sekarang', 'Install now')}
@@ -257,7 +285,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         ) : illustrated ? (
           <>
             {/* Satu langkah per layar, dengan gambar bagian layar yang diketuk. */}
-            <div className="px-6 pb-1">
+            <div className={`px-6 pb-1${isAgent ? ' pt-5' : ''}`}>
               <div className="rounded-2xl overflow-hidden bg-emerald-500/[0.06] border border-emerald-500/15">
                 <InstallArt key={current.art} appName={appName} name={current.art as InstallArtName} className="block w-full h-auto max-h-[11rem]" />
               </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { Language } from '../../types';
 import { pathyChat, PathyError } from '../../services/supabaseService';
 import type { PathyCard, PathyDocument } from '../../services/supabaseService';
@@ -13,6 +13,11 @@ import { dayPartOf } from './superapp/SuperAppBackdrop';
 import { usePlatformControl } from './PlatformBroadcastBanner';
 import PathyOrb from './PathyOrb';
 import PathyInsights, { type PathyInsightAction } from './pathy/PathyInsights';
+import { GENUI_CARD_TYPES, withCardIds } from './pathy/genui/program';
+
+// v2.69.0 — kartu generatif (OpenUI). Dimuat hanya saat satu giliran punya
+// kartu premi atau program tampilan dari Pathy.
+const PathyGenUi = lazy(() => import('./pathy/genui/PathyGenUi'));
 
 type Lang = Language | 'EN' | 'ID';
 const isEN = (lang: Lang) => lang === Language.EN;
@@ -724,27 +729,7 @@ const PathyCardView: React.FC<{
         </CardShell>
       );
     }
-    case 'premium':
-      return (
-        <CardShell title={t('Estimasi Premi', 'Premium Estimate')}>
-          <Row label={t('Pertanggungan', 'Sum insured')} value={rp(d.sum_insured)} />
-          <Row label={t('Jenis', 'Coverage')} value={d.coverageType} />
-          <Row label={t('Zona OJK', 'OJK zone')} value={`${d.zone} · ${t('kategori', 'category')} ${d.category}`} />
-          <Row label={t('Tarif dasar', 'Base rate')} value={`${d.ratePercent}%`} />
-          <Row label={t('Premi dasar', 'Base premium')} value={rp(d.basePremium)} />
-          {Number(d.addonPremium) > 0 && <Row label={t('Perluasan', 'Add-ons')} value={rp(d.addonPremium)} />}
-          <Row label={t('Biaya admin + materai', 'Admin + stamp')} value={rp(Number(d.adminFee) + Number(d.stampDuty))} />
-          <div className="pt-1.5 border-t border-slate-100 dark:border-white/10">
-            <Row label={<span className="font-semibold">{t('Total estimasi', 'Estimated total')}</span>} value={<span className="text-brand-700 dark:text-brand-400">{rp(d.total)}</span>} />
-          </div>
-          <p className="text-2xs text-slate-400 leading-snug pt-1">
-            {t(
-              `Tarif OJK ${d.rateSetVersion ?? ''} — estimasi indikatif, premi final ditentukan insurer.`,
-              `OJK tariff ${d.rateSetVersion ?? ''} — indicative estimate; the insurer sets the final premium.`,
-            )}
-          </p>
-        </CardShell>
-      );
+    // v2.69.0 — 'premium' dan 'offers' digambar oleh pathy/genui (OpenUI).
     case 'quote_created':
       return (
         <CardShell title={t('Penawaran Tersimpan', 'Quote Saved')}>
@@ -879,30 +864,6 @@ const PathyCardView: React.FC<{
             {t('Hasil baca AI bisa keliru — ada yang salah? Ketik koreksinya, aku perbaiki.',
                'AI reading can be wrong — something off? Just type the correction.')}
           </p>
-        </CardShell>
-      );
-    }
-    case 'offers': {
-      const list = (d.options ?? []) as any[];
-      return (
-        <CardShell title={t('Opsi penawaran', 'Quote options')}>
-          {d.vehicle?.brand && (
-            <p className="text-2xs text-slate-500 dark:text-slate-400 -mt-0.5">
-              {[d.vehicle.brand, d.vehicle.model, d.vehicle.year].filter(Boolean).join(' ')}
-              {d.sumInsured ? ` · ${rp(d.sumInsured)}` : ''}{d.zone ? ` · ${t('Zona', 'Zone')} ${d.zone}` : ''}
-            </p>
-          )}
-          {list.map((o, i) => (
-            <div key={o.id ?? i} className="rounded-xl border border-slate-100 dark:border-white/10 px-2.5 py-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">{o.label}</span>
-                <span className="font-semibold text-[0.78rem] text-brand-700 dark:text-brand-400 tabular-nums">{rp(o.total)}</span>
-              </div>
-              <p className="text-2xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{o.blurb}</p>
-              <p className="text-2xs text-slate-400 mt-1">{t('Tarif', 'Rate')} {o.ratePercent}%</p>
-            </div>
-          ))}
-          <p className="text-2xs text-slate-400 leading-snug pt-1">{d.disclaimer}</p>
         </CardShell>
       );
     }
@@ -1204,6 +1165,8 @@ interface Message {
   from: 'bot' | 'user';
   text: string;
   cards?: PathyCard[];
+  /** v2.69.0 — program OpenUI dari pathy-agent yang menata kartu (tanpa angka sendiri). */
+  ui?: string;
   /** Answered from the knowledge base only — Pathy could not reach the user's data. */
   degraded?: boolean;
   /** Caveat for this turn (who the real authority is). Bot messages only. */
@@ -1725,6 +1688,7 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
       );
       pushMessage('bot', res.reply, {
         cards: res.cards,
+        ui: res.ui,
         degraded: res.degraded,
         disclaimer: res.disclaimer,
       });
@@ -2106,9 +2070,21 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
                       ))}
                     </div>
                   )}
-                  {(m.cards?.length ?? 0) > 0 && (
+                  {m.from === 'bot' && (m.ui || (m.cards ?? []).some(c => GENUI_CARD_TYPES.has(c.type))) && (
+                    <div className="pl-8">
+                      <Suspense fallback={<div className="pathy-skel mt-2.5 h-40" aria-hidden="true" />}>
+                        <PathyGenUi
+                          cards={withCardIds(m.cards)}
+                          program={m.ui}
+                          en={en}
+                          onAsk={(msg: string) => { askRef.current(msg); }}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
+                  {(m.cards ?? []).some(c => !GENUI_CARD_TYPES.has(c.type)) && (
                     <div className={m.from === 'user' ? '' : 'pl-8'}>
-                      {m.cards!.map((card, i) => (
+                      {m.cards!.filter(c => !GENUI_CARD_TYPES.has(c.type)).map((card, i) => (
                         <PathyCardView
                           key={`${m.id}-${i}`}
                           card={card}

@@ -6,13 +6,13 @@ Menggantikan `docs/PLAY_STORE.md` (v2.5.12) yang sudah usang.
 **Paket:** `com.myinsurepath.os` · **Arsitektur:** Capacitor 8 membungkus bundel web yang sama (`dist/`).
 **Status singkat:** Android bisa dibuild di CI tapi belum layak submit; iOS belum punya proyek.
 
-### Status per 24 Des 2026 (v2.68.0)
+### Status per 24 Des 2026 (v2.72.0)
 
 | Bagian | Status |
 |---|---|
 | Fase A: hapus akun mandiri, app khusus Nasabah/Mitra, login Google disembunyikan di app | Selesai (v2.28.0), file foto ikut terhapus (v2.30.2) |
 | versionCode Android dari APP_VERSION | Selesai (PR #482) |
-| Proyek iOS (`ios/`, Capacitor 8, Swift Package Manager) | Selesai (v2.68.0): khusus iPhone, potret, bundle `com.myinsurepath.os`, ikon 1024, splash, izin kamera/galeri berbahasa Indonesia, `PrivacyInfo.xcprivacy`, skema `com.myinsurepath.os://` |
+| Proyek iOS (`ios/`, Capacitor 8, Swift Package Manager) | Selesai (v2.72.0): khusus iPhone, potret, bundle `com.myinsurepath.os`, ikon 1024, splash, izin kamera/galeri berbahasa Indonesia, `PrivacyInfo.xcprivacy`, skema `com.myinsurepath.os://` |
 | Versi iOS | `MARKETING_VERSION` = APP_VERSION, nomor build = versionCode Android, dijaga `scripts/sync-android-version.mjs` (`--check` di CI) |
 | Build iOS di CI | `.github/workflows/ios-native-build.yml` (macos-26, Xcode 26), **tanpa tanda tangan** |
 | Plugin native (`services/nativeBridge.ts`) | Selesai: unduhan (CSV, PDF, QR) lewat lembar bagikan sistem; tautan luar dan halaman bayar di browser dalam app; tombol back Android; deep link `com.myinsurepath.os://` dan `https://myinsurepath.com/`; splash; getar lewat mesin haptic sistem (iPhone sebelumnya tidak bergetar sama sekali); event `sp:native-resume` saat kembali ke app |

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.68.0 - 2026-12-24
+## v2.72.0 - 2026-12-24
 
 ### App iPhone (proyek iOS) dan fitur native untuk app toko
 
@@ -17,6 +17,48 @@
 - **Service worker tidak didaftarkan di app toko**: berkas app sudah ada di paket, dan cache service worker hanya berisiko menampilkan UI lama setelah update toko.
 - **Belum termasuk**: notifikasi push (butuh Firebase dan kunci APNs), kunci biometrik, Universal Links/App Links (butuh Team ID Apple dan sidik jari Play App Signing). Status lengkap di `docs/STORE_RELEASE.md`.
 - **Uji**: `services/__tests__/nativeBridge.test.ts`.
+
+## v2.71.0 - 2026-12-24
+
+### Admin: backup otomatis di browser dihapus, backup manual terenkripsi
+
+- **Tidak ada lagi backup otomatis**: dulu setiap kali portal admin dibuka (role apa pun), browser menyalin sekitar 35 tabel, termasuk data pribadi nasabah, ke tabel `backups` tanpa enkripsi, ditambah isi penyimpanan lokal browser itu. Bila server menolak ekspor (bukan Master Admin), ia tetap menyimpan baris setengah jadi. Indikator "Backup berjalan" di header ikut hilang.
+- **Backup manual hanya untuk Master Admin**: kartu Backup Data di Pengaturan hanya tampil untuk Master Admin (server memang hanya mengizinkan Master Admin mengekspor). Backup wajib kata sandi enkripsi minimal 12 karakter yang diketik dua kali; isinya hanya disimpan terenkripsi (AES-GCM), dan ringkasannya tidak memuat data. File unduhan menyertakan isi terenkripsi.
+- Bila ekspor server gagal, backup dibatalkan dengan pesan yang jelas, tidak disimpan sebagian.
+- Teks kartu dalam bahasa Indonesia; label jenis backup tidak lagi biru.
+- Tanpa migrasi dan tanpa perubahan server. Backup otomatis lama yang tanpa enkripsi masih ada di tabel `backups`; menghapusnya perlu keputusan pemilik.
+
+## v2.70.0 - 2026-12-24
+
+### Pasang Apps Mitra berfungsi lagi, transisi halus dan skeleton di situs
+
+- **Penyebab tombol pasang Apps Mitra tidak muncul**: service worker menjawab setiap navigasi dengan `index.html` situs dari cache, jadi sejak kunjungan kedua /agapps membaca manifest situs (`SurePath`, start_url `/`) dan bukan manifest Apps Mitra. Di HP yang sudah memasang SurePath situs, Chrome tidak menawarkan pasang sama sekali; di HP lain yang terpasang adalah situs, bukan Apps Mitra. Sekarang navigasi ke /agapps, /agentapp, /custapp, /operatorapp dan /admin diambil dari jaringan (cangkang HTML dan manifest masing-masing) dengan salinan cache untuk offline (`services/pwaNavigation.ts`, `vite.config.ts`). Service worker baru aktif sendiri pada kunjungan berikutnya.
+- **Layar masuk Apps Mitra**: dulu tidak ada ajakan pasang apa pun sebelum login, dan bilah mini Chrome ikut tertahan. Kini muncul kartu kecil di bawah layar dengan logo SurePath dan tombol Pasang (`AgentInstallBanner`), tanpa menutupi formulir. Satu ketukan memasang bila browser siap; di iPhone dan Android tanpa prompt membuka panduan bergambar. "Nanti" menunda 7 hari per versi.
+- **Tampilan pasang Apps Mitra** (`InstallAppSheet` audiens agen): kepala hijau hutan dengan kilau daun, logo SurePath di ubin putih bercahaya, label Gratis, Tanpa Play Store dan versi, tombol Pasang dengan kilau. Situs dan portal lain tidak berubah.
+- **Transisi halus di situs**: pindah halaman situs (termasuk tombol kembali) memakai View Transitions: halaman lama memudar, halaman baru masuk dengan geser 8px dalam 260ms, navbar tetap di tempat. Browser tanpa dukungan dan pengguna dengan pengurangan gerak tetap memakai animasi lama. Portal aplikasi tidak terpengaruh.
+- **Skeleton loading di situs**: layar pemuat penuh "Menyiapkan ruang kamu" saat halaman situs diunduh diganti skeleton berbentuk halaman (navbar, judul, paragraf, tombol, kartu; versi artikel untuk blog dan info) dengan kilau yang berhenti bila pengurangan gerak aktif.
+- Tanpa perubahan logika, harga, alur, database atau edge function.
+- Uji: `services/__tests__/pwaNavigation.test.ts`, `services/__tests__/pageTransition.test.ts`.
+
+## v2.69.0 - 2026-12-24
+
+### Pathy: kartu penawaran dan tabel banding premi (OpenUI)
+
+- **Tabel banding premi**: hasil "bandingkan opsi" kini tampil sebagai tabel Comprehensive, Comprehensive + Perluasan dan TLO dengan setiap komponen premi sebaris, total estimasi dan tarif dasar, plus tombol "Pilih" per opsi yang langsung meminta proposal ke Pathy.
+- **Kartu penawaran**: Pathy bisa menyusun jawaban sendiri, misalnya satu kartu opsi yang direkomendasikan (total besar, rincian, tombol "Pilih opsi ini") dan sampai tiga pilihan balasan cepat. Estimasi premi tunggal juga dirinci per baris (premi dasar, tiap perluasan, Biaya Admin, Materai), tidak lagi digabung.
+- **Angka tetap dari server**: susunan dari Pathy (OpenUI Lang) hanya menunjuk kartu yang dihitung server dari tarif OJK aktif. Server dan klien menolak angka, teks bernominal, komponen asing, dan pemanggilan tool dari browser. Tidak ada komisi, koin atau pendapatan SurePath di kartu ini.
+- **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
+- **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
+- Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
+
+## v2.68.0 - 2026-12-24
+
+### Admin: umur antrean di Antrean Kerja
+
+- **Umur antrean**: order yang menunggu review kini menampilkan "Menunggu review 30 jam" (dihitung dari order masuk), dan order yang sudah disetujui menampilkan "Menunggu terbit" (dihitung dari waktu disetujui), dengan warna abu di bawah 12 jam, kuning 12 sampai 24 jam, dan merah lewat 24 jam. Order yang sudah selesai tetap menampilkan tanggal.
+- **Paling lama di atas**: filter antrean (Menunggu, Foto perlu dicek, Diajukan, Ditinjau, Disetujui) diurutkan dari yang paling lama menunggu, dengan ringkasan jumlah yang menunggu, berapa yang lewat 24 jam, dan yang paling lama. Ringkasan berlaku untuk order yang sudah dimuat.
+- **Tab Pesanan Polis** di Antrean Kerja kini menampilkan jumlah order yang sudah disetujui dan menunggu polis diterbitkan.
+- Tanpa migrasi dan tanpa perubahan server.
 
 ## v2.67.0 - 2026-12-24
 
