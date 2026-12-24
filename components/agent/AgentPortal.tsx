@@ -954,8 +954,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
-            {/* Layar berkepala bukit menaruh kabar ini di bawah kepalanya. */}
-            {!HERO_SCREENS.has(activeTab) && notices}
+            {/* Layar berkepala bukit menaruh kabar ini di bawah kepalanya. Layar
+                yang masih terkunci tidak punya kepala, jadi kabarnya tetap di sini. */}
+            {(!HERO_SCREENS.has(activeTab) || screenLocked) && notices}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${activeTab}-${tabKey}`}
