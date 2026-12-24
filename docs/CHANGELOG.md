@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.68.0 - 2026-12-24
+
+### Admin: umur antrean di Antrean Kerja
+
+- **Umur antrean**: order yang menunggu review kini menampilkan "Menunggu review 30 jam" (dihitung dari order masuk), dan order yang sudah disetujui menampilkan "Menunggu terbit" (dihitung dari waktu disetujui), dengan warna abu di bawah 12 jam, kuning 12 sampai 24 jam, dan merah lewat 24 jam. Order yang sudah selesai tetap menampilkan tanggal.
+- **Paling lama di atas**: filter antrean (Menunggu, Foto perlu dicek, Diajukan, Ditinjau, Disetujui) diurutkan dari yang paling lama menunggu, dengan ringkasan jumlah yang menunggu, berapa yang lewat 24 jam, dan yang paling lama. Ringkasan berlaku untuk order yang sudah dimuat.
+- **Tab Pesanan Polis** di Antrean Kerja kini menampilkan jumlah order yang sudah disetujui dan menunggu polis diterbitkan.
+- Tanpa migrasi dan tanpa perubahan server.
+
 ## v2.67.0 - 2026-12-24
 
 ### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)
