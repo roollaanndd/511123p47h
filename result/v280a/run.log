@@ -1,0 +1,18 @@
+shot v280-beranda-390
+shot v280-buat
+shot v280-promo-390
+shot v280-poster-390-mobil
+shot v280-poster-390-motor
+shot v280-poster-390-perpanjangan
+shot v280-menu
+shot v280-draf-lanjut
+shot v280-beranda-320
+shot v280-promo-320
+shot v280-poster-320-mobil
+shot v280-beranda-gelap
+GAGAL v280Lain: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }).getByText('Dompet', { exact: true }) | 
+shot v280-promo-gelap
+shot v280-poster-gelap-mobil
+shot v280-poster-gelap-motor
+shot v280-poster-gelap-perpanjangan
+OK v280Beranda 45s

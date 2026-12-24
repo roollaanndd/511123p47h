@@ -1,0 +1,5 @@
+shot v280-deal-390-1
+shot v280-deal-390-2
+shot v280-deal-390-3
+shot v280-deal-390-4
+GAGAL v280Deal: locator.fill: Error: strict mode violation: getByLabel('Nomor KTP') resolved to 2 elements: |     1) <input value="" id="deal-ktp" class="ag-num" autocomplete="off" inputmode="numeric" enterkeyhint="done" aria-describedby="deal-ktp-hint"/> aka getByRole('textbox', { name: 'Nomor KTP' }) |     2) <input type="checkbox"/> aka getByRole('checkbox', { name: 'Saya telah membaca, memahami' }) |  | Call log: |   - waiting for getByLabel('Nomor KTP')
