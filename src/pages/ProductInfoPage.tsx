@@ -213,7 +213,7 @@ const ProductInfoPage: React.FC<Props> = ({ productId, lang, onBack, onSignIn })
                   : 'Tinggalkan data Anda dan tim kami akan menghubungi begitu produk tersedia. Gratis, tanpa kewajiban membeli.')
               : (isEN
                   ? 'Sign up, compare premiums from partner insurers, and pay online. The insurer issues your policy once it is approved.'
-                  : 'Daftar, bandingkan premi dari asuransi mitra, lalu bayar online. Polis diterbitkan perusahaan asuransi setelah disetujui.')}
+                  : 'Daftar, bandingkan premi dari asuransi mitra, lalu kirim pesanan. Polis diterbitkan perusahaan asuransi setelah disetujui.')}
           </p>
           <button onClick={onSignIn}
             className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl text-sm font-black text-white transition-all hover:scale-[1.03] active:scale-95"

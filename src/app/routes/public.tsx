@@ -29,7 +29,6 @@ export interface PublicRoutesProps {
   onSignIn: () => void;
   /** Hanya untuk gerbang demo Financing Core (khusus peran admin). */
   currentUser?: { role?: string } | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onAuthSuccess?: (user: any) => void;
 }
 

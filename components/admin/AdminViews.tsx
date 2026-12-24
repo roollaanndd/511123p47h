@@ -407,7 +407,7 @@ export const PartnerDirectorySection: React.FC = () => {
         <div>
           <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Direktori Partner (Top Aktif)</h3>
           <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">
-            {rows.length} terdaftar · {activeSellers} pernah menjual · GWP & komisi nyata dari sp_commissions
+            {rows.length} terdaftar · {activeSellers} pernah menjual · premi dan komisi dari catatan komisi
           </p>
         </div>
         <div className="relative">
@@ -2752,8 +2752,8 @@ export const PaymentsAdminView = () => {
         <div className="space-y-8 animate-fade-in">
             {/* Header */}
             <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran <span className="text-ds-green">Xendit</span></h2>
-                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Semua transaksi invoice dari gateway Xendit</p>
+                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran</h2>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Tagihan dan pembayaran yang tercatat per order</p>
             </div>
 
             {loadError && (
@@ -2907,7 +2907,7 @@ export const WithdrawalsAdminView: React.FC = () => {
       if (due) {
         const disb = await triggerDisbursement(wd.id);
         if (!disb.success) toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
-        else toast.success('Penarikan disetujui dan dikirim ke Xendit.');
+        else toast.success('Penarikan disetujui dan diteruskan ke penyedia pembayaran.');
       } else {
         toast.success('Penarikan disetujui. Pencairan menunggu jadwal 24 jam.');
       }
@@ -3047,7 +3047,7 @@ export const WithdrawalsAdminView: React.FC = () => {
                   <p className="text-xs font-black text-ds-ink">{IDR(wd.amount)}</p>
                 </div>
                 <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Xendit</p>
+                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya transfer</p>
                   <p className="text-xs font-black text-amber-800 dark:text-amber-400">-{IDR(wd.xendit_fee)}</p>
                 </div>
                 <div>
@@ -3096,12 +3096,12 @@ export const WithdrawalsAdminView: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 bg-teal-500/10 border border-teal-500/20 text-teal-800 dark:text-teal-300 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-teal-500/20 transition-all active:scale-95 disabled:opacity-40"
                   >
                     {busy ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan via Xendit'}
+                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan'}
                   </button>
                 )}
                 {wd.status === 'PROCESSING' && (wd as { failure_reason?: string }).failure_reason && (
                   <p className="text-2xs text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-xl px-3 py-2">
-                    Perlu dicek di dasbor Xendit sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
+                    Periksa dulu di dasbor penyedia pembayaran sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
                   </p>
                 )}
                 {wd.status === 'FAILED' && (

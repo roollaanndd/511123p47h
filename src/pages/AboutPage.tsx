@@ -24,19 +24,19 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
   // nyata, bersumber dari `sp_insurers`. Lihat site/insurerPartners.ts.
 
   const VALUES = [
-    { title: t('Transparansi', 'Transparency'), desc: t('Tidak ada biaya tersembunyi, tidak ada klausul yang membingungkan.', 'No hidden fees, no confusing clauses.') },
+    { title: t('Transparansi', 'Transparency'), desc: t('Setiap biaya tampil sebagai baris sendiri sebelum Anda memesan.', 'Every fee is shown as its own line before you order.') },
     { title: t('Humanis', 'Human-Centered'),    desc: t('Di balik teknologi canggih, ada agen nyata yang siap mendampingi.', 'Behind advanced technology, real agents ready to support you.') },
     { title: t('Inovatif', 'Innovative'),        desc: t('Klaim dibantu AI, proses digital dari awal sampai akhir.', 'AI-assisted claims, digital from start to finish.') },
-    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berijin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
+    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berizin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
   ];
 
   const FAQS = [
-    { q: 'Cara beli asuransi mobil online di SurePath?', a: 'Beli asuransi mobil di SurePath bisa dilakukan online: daftar, isi data kendaraan (foto STNK dapat mengisi otomatis), pilih penawaran dan perlindungan, lalu bayar. Polis diterbitkan setelah pembayaran dan verifikasi perusahaan asuransi selesai, lalu dikirim ke email Anda.' },
+    { q: 'Cara beli asuransi mobil online di SurePath?', a: 'Beli asuransi mobil di SurePath bisa dilakukan online: daftar, isi data kendaraan (foto STNK dapat mengisi otomatis), pilih penawaran dan perlindungan, lalu kirim pesanan. Polis diterbitkan setelah pembayaran dan verifikasi perusahaan asuransi selesai, lalu dikirim ke email Anda.' },
     { q: 'Berapa premi asuransi kendaraan bermotor di SurePath?', a: 'Premi ditentukan berdasarkan jenis kendaraan, tahun produksi, wilayah, dan tipe perlindungan. Rata-rata all risk berkisar 1,5%–3,5% dari harga kendaraan per tahun, TLO mulai 0,2%–0,8%. Gunakan kalkulator premi gratis kami untuk estimasi; harga final ditetapkan perusahaan asuransi.' },
     { q: 'Apakah SurePath melayani asuransi armada untuk perusahaan?', a: 'Ya. Portal B2B SurePath membantu perusahaan, termasuk perusahaan leasing, mengelola banyak kendaraan sekaligus: impor armada, pantau perpanjangan, dan ajukan klaim. Akses diberikan oleh tim kami setelah verifikasi perusahaan.' },
     { q: 'Bagaimana cara klaim asuransi dengan cepat?', a: 'Pengajuan klaim bisa dilakukan online: lapor kejadian lewat aplikasi atau WhatsApp, upload dokumen, lalu tim klaim kami meneruskannya ke perusahaan asuransi. Lama proses bergantung pada kelengkapan dokumen dan keputusan insurer.' },
     { q: 'Apa perbedaan asuransi all risk dan TLO?', a: 'All risk menanggung kerusakan sebagian maupun total akibat tabrakan, pencurian dan kebakaran. Banjir, gempa dan huru-hara adalah perluasan yang bisa ditambahkan. TLO hanya menanggung kerugian total (kendaraan hilang atau biaya perbaikan 75% atau lebih dari nilai kendaraan). Premi all risk lebih tinggi.' },
-    { q: 'Apakah SurePath bekerja sama dengan perusahaan asuransi berijin OJK?', a: 'Ya, PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berijin dan diawasi oleh OJK. Seluruh produk yang kami pasarkan berasal dari mitra insurer berlisensi.' },
+    { q: 'Apakah SurePath bekerja sama dengan perusahaan asuransi berizin OJK?', a: 'Ya, PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berizin dan diawasi oleh OJK. Seluruh produk yang kami pasarkan berasal dari mitra insurer berlisensi.' },
     { q: 'Bagaimana cara daftar jadi mitra asuransi di SurePath?', a: 'Daftar sebagai mitra di halaman Program Mitra kami. Syarat: usia minimal 21 tahun, punya KTP, dan memberikan data yang benar. Data pribadi mitra tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen. SurePath menyediakan aplikasi Mitra beserta panduan produk.' },
     { q: 'Apa manfaat asuransi perjalanan SurePath?', a: 'Menanggung: biaya medis darurat, pembatalan/keterlambatan penerbangan, kehilangan bagasi, dan evakuasi medis. Tersedia untuk perjalanan domestik maupun internasional, mulai dari Rp50.000 per perjalanan.' },
   ];
