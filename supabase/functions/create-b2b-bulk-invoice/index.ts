@@ -12,7 +12,8 @@ serveBilling('create-b2b-bulk-invoice', async ({ req, body, caller, db, json }) 
   const { data: batch, error } = await db.from('sp_b2b_batches')
     .select('id, batch_number, client_id, item_count, total_amount').eq('id', batchId).maybeSingle();
   if (error) throw new Error(`baca batch gagal (${error.code})`);
-  const isOwner = Boolean(batch) && [caller.authId, caller.profileId].includes(batch.client_id);
+  const isOwner = Boolean(batch) && (batch.client_id === caller.authId
+    || (Boolean(caller.profileId) && batch.client_id === caller.profileId));
   if (!batch || (!isOwner && !isB2BStaff(caller))) return json({ error: 'Batch tidak ditemukan', code: 'NOT_FOUND' }, 404);
 
   const r = await createOrReuseBill(billDeps(db), { kind: 'batch', id: batch.id });

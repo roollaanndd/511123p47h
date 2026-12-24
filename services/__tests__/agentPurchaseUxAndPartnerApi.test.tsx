@@ -95,7 +95,7 @@ describe('Agent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Inp
 
   it('VehicleUnderwritingWizard enforces 5-step vehicle-first architecture with 1-tap auto-advance, shimmer skeletons, and tactile motion', () => {
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
-    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];");
+    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Kirim'];");
     expect(src).toContain('FlowCardSkeleton');
     expect(src).toContain('handleSelectInsurer');
     expect(src).toContain('whileTap=');

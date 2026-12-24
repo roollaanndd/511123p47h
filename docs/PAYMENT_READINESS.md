@@ -143,7 +143,7 @@ Minta jawaban tertulis dari keduanya, bandingkan dengan daftar yang sama:
 
 | No | Keputusan | Rekomendasi |
 |---|---|---|
-| 1 | **Termin 14 atau 30 hari.** Database: 14 hari sejak polis terbit. Aplikasi: 30 hari sejak order dibuat, dan inilah yang berlaku karena aplikasi mengisi tanggalnya lebih dulu. | 14 hari sejak terbit. Polis sudah aktif sebelum dibayar, jadi termin pendek mengecilkan risiko. Caranya: hapus `payment_due_at` dari `create_policy_order`, lalu ubah angka cadangan di `billingCycle.ts`, `insurers.ts` dan cron. |
+| 1 | **Termin 14 atau 30 hari.** Database: 14 hari sejak polis terbit. Aplikasi: 30 hari sejak order dibuat, dan inilah yang berlaku karena aplikasi mengisi tanggalnya lebih dulu dan trigger (menurut SQL PR #492) hanya mengisi yang kosong. | 14 hari sejak terbit. Polis sudah aktif sebelum dibayar, jadi termin pendek mengecilkan risiko. Caranya: hapus `payment_due_at` dari `create_policy_order`, lalu ubah angka cadangan di `billingCycle.ts`, `insurers.ts` dan cron. |
 | 2 | **Bayar sebelum atau sesudah terbit.** Produksi dibangun untuk terbit dulu; bayar lebih awal juga bekerja. | Terbit dulu untuk penjualan agen, dan izinkan bayar lebih awal. Untuk nasabah yang membeli sendiri, minta operator menunggu pembayaran sebelum menerbitkan. |
 | 3 | **Transfer manual sementara.** Siap di server, dua orang wajib (pencatat dan penyetuju). | Nyalakan (`MANUAL_TRANSFER_ENABLED` = `on`) setelah migrasi diterapkan, layar Finance dibuat, dan ada dua akun Finance milik dua orang berbeda. |
 | 4 | **Siapa berwenang menyetujui refund.** Sekarang semua peran Finance bisa menutup tugas. | Finance Manager, dan Finance Director mulai Rp 25 juta, mengikuti jenjang penarikan. |
