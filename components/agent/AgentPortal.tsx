@@ -14,6 +14,8 @@ import '../../src/styles/agent-light.css';
 import '../../src/styles/agent-clean.css';
 // v2.75.0: kepala bukit kertas dan satu set bayangan, tekan, dan garis. Selalu terakhir.
 import '../../src/styles/agent-bukit.css';
+// v2.80.0: ikon kertas berwarna dan geraknya saat disentuh.
+import '../../src/styles/agent-icons.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import { AgFocusBarProvider, type AgFocusBarState } from './ui/focusBar';
@@ -25,7 +27,8 @@ import {
   useSwipeNavigation,
   type ShortcutItem,
 } from '../shared/nav';
-import { AgHomeSkeleton, AgIcon } from './ui/kit';
+import { AgHomeSkeleton, AgIcon, AgTile } from './ui/kit';
+import { usePaperIconPlay } from './ui/PaperIcon';
 import { tierLayers, useDayPart, warmHeroArt } from './ui/BukitHero';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { agentHashForScreen, agentScreenFromHash, isForeignHash } from './agentRoutes';
@@ -621,7 +624,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const dockMenu: AgMenuItem[] = [
     menu[0],
     { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },
-    { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'plus',       managedId: 'quotes' },
+    { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'quote',      managedId: 'quotes' },
     { id: 'commission', label: t('Commission & wallet', 'Komisi & dompet'), icon: 'commission', managedId: 'commission' },
     ...menu.slice(1, -1),
     { id: 'profile',    label: t('Profile & account', 'Profil & Akun'),     icon: 'profile',    managedId: 'profile' },
@@ -676,6 +679,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const onSwipeTab = (SWIPE_TABS as readonly string[]).includes(activeTab);
   const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;
   const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;
+  usePaperIconPlay();
   useSwipeNavigation(mainRef, {
     // Screens with inline forms (new quote, bank account / withdrawal amount,
     // profile edit) never swipe away — matches B2B's SWIPE_EXCLUDE.
@@ -878,7 +882,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   // Legal agreement gate blocks all app access until signed
   if (agreementOk === false) {
-    return <AgentAgreementGate agent={agent} lang={lang} onAccepted={() => setAgreementOk(true)} />;
+    return <AgentAgreementGate agent={agent} lang={lang} onAccepted={() => setAgreementOk(true)} onLogout={onLogout} />;
   }
 
   const slideOffset = screenDir === 'back' ? -24 : 24;
@@ -922,7 +926,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
-        eyebrow={flowBar?.eyebrow ?? (activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`)}
+        eyebrow={flowBar?.steps ? (flowBar.eyebrow ?? '') : flowBar?.eyebrow ?? (activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`)}
         title={flowBar?.title ?? (activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName))}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
@@ -947,6 +951,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         // layar sekelompok dengan Polis atau Dompet dapat pilihan bagian.
         leading={topLeading}
         segments={topSegments}
+        steps={flowBar?.steps}
+        en={lang === Language.EN}
       />
 
       {/* Main Content */}
@@ -1045,7 +1051,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
               className="ag-account-drawer__row"
               onClick={() => { setAccountOpen(false); run(); }}
             >
-              <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name={icon} size={18} /></span>
+              <AgTile icon={icon} size={36} />
               <span className="min-w-0 flex-1 truncate">{label}</span>
               <AgIcon name="chevron" size={16} className="opacity-40" />
             </button>
@@ -1083,9 +1089,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           role="status" aria-live="polite">
           <div className="ag-glass ag-glass--strong p-4" style={{ boxShadow: 'var(--ag-shadow-lift)' }}>
             <div className="flex items-start gap-3">
-              <div className="ag-tile h-10 w-10 shrink-0">
-                <AgIcon name="bell" size={20} managedId="notifications" />
-              </div>
+              <AgTile icon="bell" size={40} managedId="notifications" />
               <button type="button" className="min-w-0 flex-1 text-left"
                 onClick={() => { setNotificationPopup(null); setShowNotifications(true); }}>
                 <span className="block text-xs font-semibold" style={{ color: 'var(--ag-orange-ink)' }}>{t('New notification', 'Notifikasi baru')}</span>

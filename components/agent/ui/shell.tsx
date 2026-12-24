@@ -34,8 +34,10 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { hasPaperIcon } from './PaperIcon';
 import { SpJualMark } from './SpGlyph';
-import { triggerAgRipple } from './kit';
+import { AgBottomSheet, triggerAgRipple } from './kit';
+import type { AgFlowSteps } from './focusBar';
 import PathyOrb from '../../shared/PathyOrb';
 import {
   AnimatedNavIcon,
@@ -111,6 +113,13 @@ export const AgSegments: React.FC<AgSegmentsProps> = ({ label, items, activeId, 
   );
 };
 
+/** Judul bar atas. Di alur bertahap seluruh judulnya satu tombol: membuka daftar langkah. */
+const AgTopBarHeading: React.FC<{ onPress?: () => void; label: string; children: React.ReactNode }> = ({ onPress, label, children }) => (
+  onPress
+    ? <button type="button" onClick={onPress} aria-label={label} aria-haspopup="dialog" className="ag-topbar__heading ag-press">{children}</button>
+    : <div className="min-w-0 flex-1">{children}</div>
+);
+
 export const AgTopBar: React.FC<{
   /** Baris kecil di atas (sapaan, atau nama app di layar selain Beranda). */
   eyebrow: string;
@@ -133,11 +142,16 @@ export const AgTopBar: React.FC<{
   leading?: AgTopBarLeading;
   /** Pilihan bagian di bawah judul, untuk layar yang satu kelompok dengan tab dock. */
   segments?: AgSegmentsProps;
+  /** v2.80.0: langkah alur fokus: garis tipis di tepi bawah bar, namanya di lembar. */
+  steps?: AgFlowSteps;
+  en?: boolean;
 }> = ({
   eyebrow, title, initial, badge, unreadCount, heroStage = false, onBellClick, onPathy, onAvatarClick,
-  avatarExpanded, labels, leading, segments,
+  avatarExpanded, labels, leading, segments, steps, en = false,
 }) => {
   const reduce = useReducedMotion();
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const stepWord = steps ? (en ? `Step ${steps.current + 1} of ${steps.labels.length}` : `Langkah ${steps.current + 1} dari ${steps.labels.length}`) : '';
   // #1 + #9: satu sumber kebenaran untuk keadaan scroll.
   const { atTop, compact, progress } = useScrollChrome({ topThreshold: 10, collapseDistance: 72, trackProgress: true });
   const scrolled = !atTop;
@@ -174,11 +188,16 @@ export const AgTopBar: React.FC<{
               {initial}
             </button>
           )}
-          <div className="min-w-0 flex-1">
+          <AgTopBarHeading
+            onPress={steps ? () => setStepsOpen(true) : undefined}
+            label={en ? `${stepWord}, see all steps` : `${stepWord}, lihat semua langkah`}
+          >
             <p
               className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors"
               style={reduce ? undefined : { opacity: 1 - progress * 0.35 }}
             >
+              {steps && <span className="ag-topbar__step">{stepWord}</span>}
+              {steps && eyebrow ? ' · ' : ''}
               {eyebrow}
             </p>
             <div className="flex items-center gap-2">
@@ -194,9 +213,13 @@ export const AgTopBar: React.FC<{
                 {title}
               </p>
               {/* Judul membesar lewat transform, jadi lencana digeser sejauh pertumbuhannya. */}
-              {badge && <span className="flex shrink-0" style={{ marginLeft: `${((titleScale - 1) * title.length * 0.6).toFixed(2)}em` }}>{badge}</span>}
+              {(badge || steps) && (
+                <span className="flex shrink-0" style={{ marginLeft: `${((titleScale - 1) * title.length * 0.6).toFixed(2)}em` }}>
+                  {badge ?? <AgIcon name="chevron" size={15} strokeWidth={2.4} className="rotate-90 opacity-50" />}
+                </span>
+              )}
             </div>
-          </div>
+          </AgTopBarHeading>
           {onPathy && (
             <button
               type="button"
@@ -226,6 +249,37 @@ export const AgTopBar: React.FC<{
 
         {segments && segments.items.length > 1 && <AgSegments {...segments} />}
       </div>
+      {steps && (
+        <>
+          <div className="ag-flowline" aria-hidden="true">
+            {steps.labels.map((label, i) => (
+              <i key={label} data-state={i < steps.current ? 'done' : i === steps.current ? 'active' : 'todo'} />
+            ))}
+          </div>
+          <AgBottomSheet open={stepsOpen} onClose={() => setStepsOpen(false)} title={en ? 'Steps' : 'Langkah'} subtitle={title}>
+            <ol className="ag-flowsteps">
+              {steps.labels.map((label, i) => {
+                const state = i < steps.current ? 'done' : i === steps.current ? 'active' : 'todo';
+                const body = (
+                  <>
+                    <span className="ag-flowsteps__dot" aria-hidden="true">{state === 'done' ? <AgIcon name="check" size={15} strokeWidth={3} /> : i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    {state === 'done' && steps.onSelect && <span className="ag-flowsteps__go">{en ? 'Edit' : 'Ubah'}</span>}
+                    {state === 'active' && <span className="ag-flowsteps__now">{en ? 'Now' : 'Sekarang'}</span>}
+                  </>
+                );
+                return (
+                  <li key={label} data-state={state} aria-current={state === 'active' ? 'step' : undefined}>
+                    {state === 'done' && steps.onSelect
+                      ? <button type="button" className="ag-press" onClick={() => { setStepsOpen(false); steps.onSelect?.(i); }}>{body}</button>
+                      : <div>{body}</div>}
+                  </li>
+                );
+              })}
+            </ol>
+          </AgBottomSheet>
+        </>
+      )}
     </div>
   );
 };
@@ -482,8 +536,8 @@ export const AgDock: React.FC<{
                           aria-current={active ? 'page' : undefined}
                           className="ag-dock-sheet__item ag-press"
                         >
-                          <span className="ag-dock-sheet__tile" aria-hidden="true">
-                            <AgIcon name={item.icon} size={22} strokeWidth={1.9} managedId={item.managedId} />
+                          <span className="ag-dock-sheet__tile" data-paper={hasPaperIcon(item.icon) || undefined} aria-hidden="true">
+                            <AgIcon name={item.icon} paper size={hasPaperIcon(item.icon) ? 40 : 30} strokeWidth={1.7} managedId={item.managedId} />
                           </span>
                           <span className="ag-dock-sheet__label">{item.label}</span>
                         </button>

@@ -16,7 +16,7 @@ import { jakartaMonthStart } from '../../supabase/functions/_shared/agentFigures
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgEmpty, AgGlass, AgLoadError, AgRow, AgScreenSkeleton } from './ui/kit';
+import { AgEmpty, AgGlass, AgLoadError, AgRow, AgScreenSkeleton, AgTile } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -224,9 +224,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       {tierCfg && !isDefaultTier ? (
         <AgGlass strong className="p-4">
           <div className="flex items-center gap-3 mb-4">
-            <span className="ag-tile h-11 w-11 shrink-0" aria-hidden="true">
-              <AgIcon name="medal" size={22} style={{ color: tierCfg.color }} />
-            </span>
+            <AgTile icon="medal" size={44} managedId={false} />
             <div>
               <p className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ag-ink3)' }}>
                 {t('Your tier', 'Tier Anda')}

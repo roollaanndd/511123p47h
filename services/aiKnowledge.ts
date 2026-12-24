@@ -13,8 +13,9 @@ export const COMPANY_INFO = {
   tagline: 'Your Path to Protection',
   website: 'myinsurepath.com',
   description: 'SurePath adalah platform distribusi asuransi digital yang bekerja sama dengan perusahaan asuransi berizin dan diawasi OJK. Kami menyalurkan produk asuransi kendaraan, perjalanan, kecelakaan diri, dan proteksi barang.',
-  role: 'Insurance Broker / Agen Broker Asuransi',
-  license: 'Berizin dan diawasi Otoritas Jasa Keuangan (OJK)',
+  // SurePath bukan penanggung dan bukan pialang: izin OJK milik penerbit polis.
+  role: 'Platform teknologi yang memasarkan produk asuransi; bukan perusahaan asuransi dan bukan pialang asuransi',
+  license: 'Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi Otoritas Jasa Keuangan (OJK)',
   bankAccount: {
     bank: 'BCA',
     accountNumber: '5730 - 807 - 807',

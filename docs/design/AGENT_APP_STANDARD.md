@@ -71,6 +71,18 @@ Permintaan pemilik 25 Desember 2026: data kendaraan harus terlihat sebelum asura
 - **Peringkat tersamar.** Layar mitra hanya menerima `PartnerBoard`: jumlah posisi, dan baris miliknya. Jangan menampilkan nama, kode, tier, atau nominal mitra lain, juga tidak sebagai inisial atau selisih rupiah. Posisi lain memakai nama gunung (`PLACE_NAMES`), jaraknya memakai `climbLine`.
 - **Angka mitra** dihitung di `supabase/functions/_shared/agentFigures.ts`: bulan menurut WIB, komisi pada bulan cairnya, polis = order `ISSUED`. Layar dan server memakai modul yang sama.
 
+### 0.0.6 "Lebih hidup, lebih lega" (v2.80.0)
+
+Permintaan pemilik 25 Desember 2026: ikon yang kreatif dan interaktif, bagian promosi di Beranda, kepala alur beli yang tidak ramai, dan perjanjian yang enak dibaca.
+
+- **Ikon**: `PaperIcon` untuk menu, ubin, dan baris (`AgTile`, `AgMark`, `<AgIcon paper>`). Ikon garis (`AgIcon` biasa) tinggal untuk tombol dan bar. Jangan menaruh ikon kertas di atas kapsul berwarna; lembarnya sendiri sudah berwarna. Urutan yang menang: gambar admin, ikon kertas, ikon garis.
+- **Gerak ikon** hanya dari `agent-icons.css`: merenggang saat ditekan, gerak khas sekali saat disentuh, muncul berlapis di kisi menu. Tidak ada gerak yang berulang sendiri.
+- **Alur bertahap**: layar mengirim `steps` lewat `useFocusBar`; bar atas menulis "Langkah 2 dari 5", garis tipis di tepinya menunjukkan sejauh mana, dan daftar langkah ada di lembar. Jangan menambah rel langkah, judul kedua, atau kartu total di bawah bar.
+- **Promosi** (`AgentPromoBanner.tsx`): promosi admin dulu, lalu poster. Tidak bergeser sendiri. Kalimat poster (`services/promoPoster.ts`) menyebut perusahaan asuransi sebagai penerbit polis, tidak memuat harga, diskon, atau janji hasil klaim, dan nomor HP mitra mati dari awal.
+- **Izin OJK** dimiliki perusahaan asuransi penerbit polis. Jangan menulis SurePath atau PT Ruang Proteksi Indonesia sebagai "berizin", "terdaftar", penanggung, atau pialang.
+- **Perjanjian** (`AgentAgreementGate.tsx`): baca, lalu setujui. Teks tampil kata per kata dari `agreementContent.ts`; hanya tata letaknya yang boleh diubah di sini. Tombolnya tetap bertulis SAYA SETUJU karena disebut di Pasal 11.2, dan kotaknya tidak pernah tercentang dari awal.
+- **Yang disimpan di HP** hanya pilihan kalkulator dan id klien (`services/quoteDraft.ts`), 7 hari, dan dihapus saat keluar akun. Jangan menyimpan nama, nomor HP, KTP, atau foto dokumen.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

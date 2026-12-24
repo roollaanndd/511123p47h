@@ -18,8 +18,9 @@ import { AgArt } from './ui/art';
 import { useHideBalance } from './ui/hideBalance';
 import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
 import PaperScene from './ui/PaperScene';
-import { SpGlyph, SpManagedGlyph, SpShieldTile, type SpGlyphName } from './ui/SpGlyph';
+import { SpGlyph } from './ui/SpGlyph';
 import { useProductAvailability } from '../shared/ProductComingSoon';
+import { loadQuoteDraft } from '../../services/quoteDraft';
 import { isProductComingSoon } from '../../services/productAvailability';
 
 interface Props {
@@ -53,7 +54,7 @@ interface Props {
  */
 
 const AgentHome: React.FC<Props> = ({
-  agentId, stats, recentCommissions, onNavigate, lang, walletBalance, notices, loadFailed = false, orderLocked = false,
+  agent, agentId, stats, recentCommissions, onNavigate, lang, walletBalance, notices, loadFailed = false, orderLocked = false,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const dayPart = useDayPart();
@@ -73,14 +74,7 @@ const AgentHome: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (!agentId) return;
-    try {
-      const raw = window.sessionStorage.getItem('surepath:agent-quote-draft:' + agentId);
-      const draft = raw ? JSON.parse(raw) : null;
-      setSavedDraftProduct(draft?.product ?? null);
-    } catch {
-      setSavedDraftProduct(null);
-    }
+    setSavedDraftProduct(loadQuoteDraft(agentId)?.product ?? null);
   }, [agentId]);
 
   const TIP_KEY = 'surepath:agent-tip-liked:' + new Date().toDateString();
@@ -121,39 +115,39 @@ const AgentHome: React.FC<Props> = ({
   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));
 
   // Empat aksi di kartu saldo. Jual = aksi utama (daun); uang = emas.
-  const walletActions: Array<{ id: string; label: string; aria?: string; glyph: SpGlyphName; target: string; managedId?: string; primary?: boolean }> = [
-    { id: 'sell',       label: t('Sell', 'Jual polis'), glyph: 'jual',  target: 'quotes:buy:CAR', primary: true },
-    { id: 'withdraw',   label: t('Withdraw', 'Tarik'),  glyph: 'tarik', target: 'wallet',     managedId: 'withdraw' },
-    { id: 'commission', label: t('Commission', 'Komisi'), glyph: 'komisi', target: 'commission', managedId: 'commission' },
-    { id: 'share',      label: t('Share', 'Bagikan'),   aria: t('Share a quote', 'Bagikan penawaran'), glyph: 'bagi', target: 'quotes:quote' },
+  const walletActions: Array<{ id: string; label: string; aria?: string; icon: AgIconName; target: string; primary?: boolean }> = [
+    { id: 'sell',       label: t('Sell', 'Jual polis'), icon: 'policy', target: 'quotes:buy:CAR', primary: true },
+    { id: 'withdraw',   label: t('Withdraw', 'Tarik'),  icon: 'withdraw', target: 'wallet' },
+    { id: 'commission', label: t('Commission', 'Komisi'), icon: 'commission', target: 'commission' },
+    { id: 'share',      label: t('Share', 'Bagikan'),   aria: t('Share a quote', 'Bagikan penawaran'), icon: 'share', target: 'quotes:quote' },
   ];
 
   // Tab Produk: produk yang bisa dijual sekarang tampil sebagai kartu, alat jual
   // sebagai ubin. managedId menjaga ikon unggahan admin.
-  const products: Array<{ id: string; productCode: string; glyph: SpGlyphName; managedId: string; title: string }> = [
-    { id: 'car',    productCode: 'CAR',        glyph: 'mobil',  managedId: 'car_protection',  title: t('Car', 'Mobil') },
-    { id: 'motor',  productCode: 'MOTORCYCLE', glyph: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor') },
-    { id: 'travel', productCode: 'TRAVEL',     glyph: 'jalan',  managedId: 'travel_safe',     title: t('Travel', 'Perjalanan') },
-    { id: 'pa',     productCode: 'PA',         glyph: 'sehat',  managedId: 'personal_safety', title: t('Accident', 'Kecelakaan') },
-    { id: 'gadget', productCode: 'MPAR',       glyph: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget') },
+  const products: Array<{ id: string; productCode: string; icon: AgIconName; managedId: string; title: string }> = [
+    { id: 'car',    productCode: 'CAR',        icon: 'car',    managedId: 'car_protection',  title: t('Car', 'Mobil') },
+    { id: 'motor',  productCode: 'MOTORCYCLE', icon: 'motor',  managedId: 'moto_protection', title: t('Motorcycle', 'Motor') },
+    { id: 'travel', productCode: 'TRAVEL',     icon: 'travel', managedId: 'travel_safe',     title: t('Travel', 'Perjalanan') },
+    { id: 'pa',     productCode: 'PA',         icon: 'health', managedId: 'personal_safety', title: t('Accident', 'Kecelakaan') },
+    { id: 'gadget', productCode: 'MPAR',       icon: 'gadget', managedId: 'item_shield',     title: t('Gadgets', 'Gadget') },
   ];
-  const tools: Array<{ id: string; target: string; glyph: SpGlyphName; managedId?: string; title: string }> = [
-    { id: 'quick',  target: 'quick',        glyph: 'tinjau', title: t('Quick quote', 'Hitung cepat') },
-    { id: 'calc',   target: 'quotes:calc',  glyph: 'hitung', managedId: 'ojk_rates', title: t('OJK calculator', 'Kalkulator') },
-    { id: 'quote',  target: 'quotes:quote', glyph: 'pdf',    managedId: 'quotes',    title: t('PDF quote', 'Kutipan PDF') },
-    { id: 'client', target: 'clients',      glyph: 'klien',  managedId: 'clients',   title: t('Clients', 'Klien') },
+  const tools: Array<{ id: string; target: string; icon: AgIconName; managedId?: string; title: string }> = [
+    { id: 'quick',  target: 'quick',        icon: 'spark',      title: t('Quick quote', 'Hitung cepat') },
+    { id: 'calc',   target: 'quotes:calc',  icon: 'calculator', managedId: 'ojk_rates', title: t('OJK calculator', 'Kalkulator') },
+    { id: 'quote',  target: 'quotes:quote', icon: 'quote',      managedId: 'quotes',    title: t('PDF quote', 'Kutipan PDF') },
+    { id: 'client', target: 'clients',      icon: 'clients',    managedId: 'clients',   title: t('Clients', 'Klien') },
   ];
 
   // Tab Menu cepat: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
-  const features: Array<{ id: string; label: string; glyph: SpGlyphName }> = [
-    { id: 'policy',       label: t('Policies', 'Polis'),          glyph: 'polis' },
-    { id: 'clients',      label: t('Clients', 'Klien'),           glyph: 'klien' },
-    { id: 'claims',       label: t('Claims', 'Klaim'),            glyph: 'klaim' },
-    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   glyph: 'ulang' },
-    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), glyph: 'ubah' },
-    { id: 'network',      label: t('Network', 'Jaringan'),        glyph: 'jaringan' },
-    { id: 'quotes',       label: t('Quotes', 'Penawaran'),        glyph: 'penawaran' },
-    { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),       glyph: 'peringkat' },
+  const features: Array<{ id: string; label: string; icon: AgIconName }> = [
+    { id: 'policy',       label: t('Policies', 'Polis'),          icon: 'policy' },
+    { id: 'clients',      label: t('Clients', 'Klien'),           icon: 'clients' },
+    { id: 'claims',       label: t('Claims', 'Klaim'),            icon: 'claims' },
+    { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),   icon: 'renewals' },
+    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements' },
+    { id: 'network',      label: t('Network', 'Jaringan'),        icon: 'network' },
+    { id: 'quotes',       label: t('Quotes', 'Penawaran'),        icon: 'quote' },
+    { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),       icon: 'rank' },
   ];
   const [gridTab, setGridTab] = useState<'produk' | 'layanan'>('produk');
   // Produk yang ditandai admin "Segera hadir" cukup disebut dalam satu baris.
@@ -178,6 +172,11 @@ const AgentHome: React.FC<Props> = ({
     return out;
   }, [recentCommissions]);
   const pendingCommissionCount = recentCommissions.filter(c => c.status === 'PENDING').length;
+
+  // Poster promosi hanya untuk mitra yang sudah boleh menjual.
+  const posterOwner = !orderLocked && agent?.name
+    ? { name: String(agent.name), code: agent.agent_code ?? undefined, phone: agent.phone ?? undefined }
+    : undefined;
 
   const RING = 2 * Math.PI * 22;
   const monthCommission = stats.totalCommissionMonth ?? 0;
@@ -240,7 +239,7 @@ const AgentHome: React.FC<Props> = ({
             className="agb-action ag-press"
           >
             <span className="agb-action__icon ag-ripple" aria-hidden="true">
-              {a.managedId ? <SpManagedGlyph name={a.glyph} managedId={a.managedId} size={27} /> : <SpGlyph name={a.glyph} size={a.primary ? 30 : 27} />}
+              {a.primary ? <SpGlyph name="jual" size={30} /> : <AgIcon name={a.icon} paper size={36} />}
             </span>
             <span className="agb-action__label">{a.label}</span>
           </button>
@@ -321,7 +320,7 @@ const AgentHome: React.FC<Props> = ({
                         className="agb-sell__card ag-press ag-ripple"
                         style={{ ['--i' as string]: i }}
                       >
-                        <SpShieldTile name={p.glyph} tint="forest" size={52} managedId={p.managedId} />
+                        <AgIcon name={p.icon} paper size={52} managedId={p.managedId} />
                         <span className="min-w-0">
                           <span className="agb-sell__title">{p.title}</span>
                           <span className="agb-sell__hint">
@@ -348,7 +347,7 @@ const AgentHome: React.FC<Props> = ({
                   className="ag-dna-tile ag-press"
                   style={{ ['--i' as string]: i }}
                 >
-                  <SpShieldTile name={p.glyph} tint="leaf" size={56} managedId={p.managedId} />
+                  <AgIcon name={p.icon} paper size={44} managedId={p.managedId ?? false} />
                   <span className="ag-dna-tile__label">{p.title}</span>
                 </button>
               ))
@@ -360,7 +359,7 @@ const AgentHome: React.FC<Props> = ({
                   className="ag-dna-tile ag-press ag-ripple"
                   style={{ ['--i' as string]: i }}
                 >
-                  <SpShieldTile name={f.glyph} tint={f.id === 'leaderboard' ? 'gold' : 'leaf'} size={56} managedId={f.id} />
+                  <AgIcon name={f.icon} paper size={44} managedId={f.id} />
                   <span className="ag-dna-tile__label">{f.label}</span>
                 </button>
               ))}
@@ -369,9 +368,14 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* ── Promosi: dari admin, dan poster dengan nama mitra ─────────────── */}
+      <AgentPromoBanner lang={lang} onNavigate={onNavigate} owner={posterOwner} />
+
       {/* ── Pasang Apps Mitra (hanya ponsel, hilang setelah terpasang) ───── */}
       <AgentInstallCard userId={agentId} lang={lang} />
 
+      {/* Mitra aktif membukanya lewat tautan di bawah Komisi terbaru. */}
+      {isNew && (
       <div className="ag-rise px-4">
         <button
           type="button"
@@ -390,6 +394,7 @@ const AgentHome: React.FC<Props> = ({
           </span>
         </button>
       </div>
+      )}
       <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
         <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
           <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
@@ -457,11 +462,6 @@ const AgentHome: React.FC<Props> = ({
         </div>
       </AgSection>
 
-      {/* ── Promo ────────────────────────────────────────────────────────── */}
-      <div className="ag-rise px-4" style={{ ['--i' as string]: 6 }}>
-        <AgentPromoBanner lang={lang} onNavigate={onNavigate} onCta={() => onNavigate('quotes')} />
-      </div>
-
       {/* ── Komisi terbaru ───────────────────────────────────────────────── */}
       <AgSection title={t('Recent commissions', 'Komisi terbaru')} action={{ label: t('All', 'Semua'), onClick: () => onNavigate('commission') }} index={8}>
         <div className="px-4">
@@ -491,6 +491,9 @@ const AgentHome: React.FC<Props> = ({
               ))
             )}
           </AgGlass>
+          <button type="button" onClick={(e) => { setGuideOrigin(originFromElement(e.currentTarget)); setGuideOpen(true); }} className="ag-btn ag-btn--quiet ag-press -ml-2 mt-1">
+            {t('How commission works', 'Cara kerja komisi')}
+          </button>
         </div>
       </AgSection>
       </>

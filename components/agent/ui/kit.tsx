@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { hasPaperIcon } from './PaperIcon';
 import { OverlayPortal } from '../../ui/OverlayPortal';
 import PaperScene, { type PaperSceneName } from './PaperScene';
 import BukitHero, { AgHeroRidge, AgHeroScene, AgHeroStrata, AgTierBadge, useDayPart } from './BukitHero';
@@ -92,7 +93,7 @@ export const AgPageHeader: React.FC<{
         <AgIcon name="back" size={20} strokeWidth={2} />
       </button>
     ) : icon ? (
-      <span className="ag-tile h-12 w-12 shrink-0"><AgIcon name={icon} size={24} managedId={managedId} /></span>
+      <AgTile icon={icon} size={48} managedId={managedId} />
     ) : null}
     <div className="min-w-0 flex-1 text-left">
       <h1 className="truncate text-[20px] font-bold leading-[1.2] tracking-[-0.02em]" style={{ color: 'var(--ag-ink)' }}>{title}</h1>
@@ -380,18 +381,52 @@ export const AgTile: React.FC<{
   icon, size = 44, iconSize, managedId, tone = 'emerald', solid = false, className,
 }) => {
   const terrace = TERRACE_TONES.has(tone as AgTone);
+  // v2.80.0: ikon kertas sudah berwarna, jadi ubinnya tidak ikut diwarnai.
+  const paper = !solid && hasPaperIcon(icon);
   return (
     <span
+      data-paper={paper || undefined}
       className={cx('ag-tile shrink-0', !terrace && tone !== 'emerald' && `ag-tile--${tone}`, className)}
       data-tone={terrace ? tone : undefined}
       data-solid={terrace && solid ? 'true' : undefined}
       style={{ width: size, height: size, borderRadius: Math.max(12, Math.round(size * 0.4)) }}
     >
-      <AgIcon name={icon} size={iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
+      <AgIcon name={icon} paper={paper} size={paper ? Math.round(size * 0.86) : iconSize ?? Math.round(size * 0.5)} managedId={managedId} />
+    </span>
+  );
+};
+
+/** Ikon di kiri baris daftar: kertas berwarna, atau kapsul bernada bila namanya belum punya gambar kertas. */
+export const AgMark: React.FC<{ icon: AgIconName; tone?: 'leaf' | 'spark' | 'danger' }> = ({ icon, tone }) => {
+  const paper = hasPaperIcon(icon);
+  return (
+    <span className="agb-today__icon" data-paper={paper || undefined} data-tone={tone} aria-hidden="true">
+      <AgIcon name={icon} paper={paper} size={paper ? 34 : 20} strokeWidth={1.9} managedId={false} />
     </span>
   );
 };
 const TERRACE_TONES = new Set<AgTone>(['forest', 'leaf', 'sun', 'clay', 'jade', 'plum']);
+
+/** Saklar kecil. role=switch supaya pembaca layar
+ *  menyebut status Aktif/Nonaktif; getarnya diatur sendiri (data-no-haptic)
+ *  agar saat dimatikan tidak ikut bergetar sekali lagi. */
+export const AgSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    aria-label={label}
+    disabled={disabled}
+    data-no-haptic
+    onClick={() => onChange(!on)}
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
+  >
+    <span
+      aria-hidden
+      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
+    />
+  </button>
+);
 
 /* ── Baris daftar ───────────────────────────────────────────────────────── */
 export const AgRow: React.FC<{

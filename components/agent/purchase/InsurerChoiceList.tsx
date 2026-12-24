@@ -94,7 +94,7 @@ const TermsPanel: React.FC<{ p: SpInsurerProduct }> = ({ p }) => {
  * Rumusnya sama dengan bilah bawah wizard dan create_policy_order, jadi angka di
  * daftar ini selalu sama dengan angka yang dibayar nasabah.
  */
-const estimatedRowTotal = (r: InsurerChoiceRow): number =>
+export const estimatedRowTotal = (r: InsurerChoiceRow): number =>
   r.breakdown ? applyInsurerFees(r.breakdown, r.product).total + AGENT_APPLICATION_FEE : Number.MAX_SAFE_INTEGER;
 
 const estimatedRowComm = (r: InsurerChoiceRow): number =>
@@ -282,25 +282,17 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
   };
 
   const count = eligibleRows.length;
-  const priced = eligibleRows.find(r => r.breakdown);
 
   return (
     <div className="space-y-4">
-      {/* Harga yang sama ditulis sekali. Yang berbeda tinggal risiko sendiri dan syaratnya. */}
-      {samePrice && priced && (
-        <section className="ag-glass p-4" aria-label="Total bayar">
-          <p className="agb-ins__text">{count > 1 ? `Total bayar setahun, sama di ${count} asuransi` : 'Total bayar setahun'}</p>
-          <p className="agb-ins__total ag-num">{formatIDR(estimatedRowTotal(priced))}</p>
-          <p className="agb-ins__hint">Tarif OJK, sudah termasuk biaya polis, meterai, dan layanan aplikasi.</p>
-        </section>
-      )}
-
+      {/* v2.80.0: harga yang sama tidak diulang di sini, sudah ada di bilah bawah.
+          Yang ditulis hanya yang membantu memilih. */}
       {count > 0 && (
         <div className="space-y-2.5">
           <p className="agb-ins__text">
-            {count < rows.length ? `${count} dari ${rows.length} asuransi bisa dibeli untuk ${contextLabel}.`
-              : samePrice && count > 1 ? (rowsDiffer ? 'Bedanya di risiko sendiri dan syaratnya.' : 'Pilih satu untuk melihat rinciannya.')
-              : `Untuk ${contextLabel}.`}
+            {samePrice && count > 1
+              ? `Total bayarnya sama di ${count} asuransi, sudah termasuk semua biaya. ${rowsDiffer ? 'Bedanya di risiko sendiri dan syaratnya.' : 'Pilih satu untuk melihat rinciannya.'}`
+              : `Untuk ${contextLabel}. Harga sudah termasuk semua biaya.`}
           </p>
           {count >= 2 && sortOptions.length > 1 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Urutkan daftar asuransi">

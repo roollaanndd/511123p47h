@@ -24,7 +24,7 @@ import AgentHome from '../../components/agent/AgentHome';
 import AgentToday from '../../components/agent/AgentToday';
 import { AgentOnboardingChecklistCard } from '../../components/agent/AgentVerificationPending';
 import VehicleUnderwritingWizard from '../../components/agent/VehicleUnderwritingWizard';
-import InsurerChoiceList, { type InsurerChoiceRow } from '../../components/agent/purchase/InsurerChoiceList';
+import InsurerChoiceList, { estimatedRowTotal, type InsurerChoiceRow } from '../../components/agent/purchase/InsurerChoiceList';
 import AgStepHeader from '../../components/agent/ui/AgStepHeader';
 import { AgFocusBarProvider, useFocusBar, type AgFocusBarState } from '../../components/agent/ui/focusBar';
 import { AgTopBar } from '../../components/agent/ui/shell';
@@ -221,15 +221,18 @@ describe('Pilih asuransi', () => {
     const r = row('a', 'Asuransi A');
     const expected = applyInsurerFees(breakdown, r.product).total + AGENT_APPLICATION_FEE;
     expect(expected).toBe(4_061_000);
+    // Bilah bawah memakai rumus yang sama, jadi angkanya tidak ditulis dua kali.
+    expect(estimatedRowTotal(r)).toBe(expected);
+    expect(read('components/agent/VehicleUnderwritingWizard.tsx')).toMatch(/map\(estimatedRowTotal\)/);
     const { container } = list([r]);
-    expect(container.querySelector('.agb-ins__total')?.textContent?.replace(/\s/g, ' ')).toContain('4.061.000');
+    expect(container.textContent).not.toMatch(/4\.061\.000/);
     expect(read('components/agent/VehicleUnderwritingWizard.tsx')).toMatch(/AGENT_APPLICATION_FEE/);
   });
 
-  it('writes an equal price once, and shows what differs on each row', () => {
+  it('leaves an equal price to the bottom bar, and shows what differs on each row', () => {
     const { container } = list([row('a', 'Asuransi A'), row('b', 'Asuransi B', { uw_rules: { deductibles: [{ label: 'Kerugian sebagian', value: 'Rp 500.000 per kejadian' }] } })]);
-    expect(screen.getByText('Total bayar setahun, sama di 2 asuransi')).toBeTruthy();
-    expect(container.textContent?.match(/4\.061\.000/g)?.length).toBe(1);
+    expect(screen.getByText(/Total bayarnya sama di 2 asuransi/)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/4\.061\.000/);
     expect(screen.getByText('Risiko sendiri Rp 500.000 per kejadian')).toBeTruthy();
     // Tidak ada yang bisa diurutkan, jadi tidak ada tombol urut.
     expect(screen.queryByRole('group', { name: 'Urutkan daftar asuransi' })).toBeNull();

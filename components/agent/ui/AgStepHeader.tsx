@@ -1,9 +1,10 @@
-// Langkah alur jual (v2.76.0): satu rel dengan nama tiap langkah.
+// Langkah alur jual (v2.80.0).
 //
-// Judul dan tombol mundur ada di bar atas (ui/focusBar). `inBar` = false hanya
-// saat alurnya dirender tanpa bar itu; di situ judulnya tampil di sini.
+// Judul, tombol mundur, dan langkahnya ada di bar atas (ui/focusBar), jadi di
+// sini tinggal satu kalimat petunjuk kalau langkahnya memang butuh. `inBar` =
+// false hanya saat alurnya dirender tanpa bar itu; judul dan garisnya tampil di
+// sini, dan langkah yang sudah selesai bisa diketuk.
 import React from 'react';
-import { useReducedMotion } from 'motion/react';
 import { AgIcon } from './kit';
 
 export interface AgStepHeaderProps {
@@ -20,38 +21,33 @@ export interface AgStepHeaderProps {
 }
 
 const AgStepHeader: React.FC<AgStepHeaderProps> = ({ title, steps, current, onBack, onStepSelect, note, inBar = false, en = false }) => {
-  const reduce = useReducedMotion();
   const word = en ? 'Step' : 'Langkah';
   return (
-    <header className="ag-steps">
-      {!inBar && (
-        <div className="mb-3 flex items-center gap-3">
-          <button type="button" onClick={onBack} aria-label={en ? 'Back' : 'Kembali'} className="ag-iconbtn ag-press shrink-0">
-            <AgIcon name="back" size={20} strokeWidth={2.1} />
-          </button>
-          <h2 className="ag-title min-w-0 truncate">{title}</h2>
-        </div>
-      )}
+    <header className="ag-steps" data-bare={inBar && !note ? 'true' : undefined}>
       {/* Dibaca pembaca layar setiap kali langkah berganti. */}
       <p className="sr-only" role="status">{`${word} ${current + 1}/${steps.length}: ${steps[current] ?? ''}`}</p>
-      <ol className="ag-steps__rail" data-still={reduce || undefined} style={{ ['--n' as string]: steps.length, ['--done' as string]: steps.length > 1 ? current / (steps.length - 1) : 0 }}>
-        {steps.map((label, i) => {
-          const state = i < current ? 'done' : i === current ? 'active' : 'todo';
-          const dot = (
-            <>
-              <span className="ag-steps__dot" aria-hidden="true">{state === 'done' && <AgIcon name="check" size={11} strokeWidth={3.4} />}</span>
-              <span className="ag-steps__label">{label}</span>
-            </>
-          );
-          return (
-            <li key={label} className="ag-steps__item" data-state={state} aria-current={state === 'active' ? 'step' : undefined}>
-              {state === 'done' && onStepSelect
-                ? <button type="button" onClick={() => onStepSelect(i)} className="ag-steps__hit ag-press" title={en ? `Back to ${label}` : `Kembali ke ${label}`}>{dot}</button>
-                : <span className="ag-steps__hit">{dot}</span>}
-            </li>
-          );
-        })}
-      </ol>
+      {!inBar && (
+        <>
+          <div className="mb-3 flex items-center gap-3">
+            <button type="button" onClick={onBack} aria-label={en ? 'Back' : 'Kembali'} className="ag-iconbtn ag-press shrink-0">
+              <AgIcon name="back" size={20} strokeWidth={2.1} />
+            </button>
+            <h2 className="ag-title min-w-0 truncate">{title}</h2>
+          </div>
+          <ol className="ag-steps__line">
+            {steps.map((label, i) => {
+              const state = i < current ? 'done' : i === current ? 'active' : 'todo';
+              return (
+                <li key={label} data-state={state} aria-current={state === 'active' ? 'step' : undefined}>
+                  {state === 'done' && onStepSelect
+                    ? <button type="button" onClick={() => onStepSelect(i)} aria-label={en ? `Back to ${label}` : `Kembali ke ${label}`} />
+                    : <span className="sr-only">{label}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
       {note && <p className="ag-steps__note">{note}</p>}
     </header>
   );

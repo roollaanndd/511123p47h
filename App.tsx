@@ -11,6 +11,7 @@ import {
   isAgentPinUnlocked, markAgentPinLocked, markAgentPinUnlocked, recordAgentActivity,
   reportAppDownloadedOnce,
 } from './services/agentPin';
+import { clearAllQuoteDrafts } from './services/quoteDraft';
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
@@ -547,6 +548,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const handleLogout = useCallback(async () => {
     if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
     if (agentUserId) clearAgentPinSession(agentUserId);
+    clearAllQuoteDrafts();
     setPinGate(null);
     await supabase.auth.signOut().catch(() => {});
     setCurrentUser(null);

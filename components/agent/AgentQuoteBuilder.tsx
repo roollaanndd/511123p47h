@@ -7,6 +7,7 @@ import {
   saveQuote, addClient, listActiveInsurers, getActiveInsurerIdsForProduct, getActiveOjkRateSet,
   type SpClient, type SpQuote, type SpInsurer, type SpInsurerProduct
 } from '../../services/supabaseService';
+import { clearQuoteDraft, loadQuoteDraft, QUOTE_DRAFT_DAYS, saveQuoteDraft } from '../../services/quoteDraft';
 import { calculateInsurerQuotePricing, getInsurerQuoteDiscountCapPercent } from '../../services/agentQuotePricing';
 import { assessInsurerProduct, applyUwLoading } from '../../services/purchaseEligibility';
 import { listPurchasableInsurerProducts } from '../../services/supabaseService';
@@ -337,35 +338,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const [savedQuote, setSavedQuote] = useState<SpQuote | null>(null);
   const [draftRestoredForAgent, setDraftRestoredForAgent] = useState<string | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-  const draftStorageKey = 'surepath:agent-quote-draft:' + agentId;
 
-  // Resume the last non-sensitive draft for this signed-in agent. Customer
-  // names and phone numbers are intentionally excluded from browser storage.
+  // Lanjutkan draf terakhir mitra ini (services/quoteDraft.ts). Nama dan nomor
+  // nasabah tidak ikut disimpan; keduanya diisi lagi dari daftar klien.
   useEffect(() => {
     if (!agentId) { setDraftRestoredForAgent(null); return; }
     try {
-      const raw = window.sessionStorage.getItem(draftStorageKey);
-      if (raw && !initialProduct) {
-        const draft = JSON.parse(raw);
-        if (draft && draft.version === 1 && draft.agentId === agentId) {
-          if (draft.step && draft.step !== 'success') setStep(draft.step as Step);
-          if (draft.product) setProduct(draft.product as ProductType);
-          if (draft.quoteMode) setQuoteMode(draft.quoteMode as QuoteMode);
-          if (draft.selectedClientId && !initialClientId) {
-            setSelectedClientId(draft.selectedClientId);
-            const matched = clients.find(c => c.id === draft.selectedClientId);
-            if (matched) {
-              setCustomerName(matched.name ?? '');
-              setCustomerPhone(matched.phone ?? '');
-            }
-          }
-          if (draft.carInputs) setCarInputs(draft.carInputs);
-          if (draft.addons) setAddons(draft.addons);
-          if (draft.travelInputs) setTravelInputs(draft.travelInputs);
-          if (draft.paInputs) setPAInputs(draft.paInputs);
-          if (draft.mparInputs) setMPARInputs(draft.mparInputs);
-          setDraftSavedAt(draft.updatedAt ?? null);
-        }
+      const draft = initialProduct ? null : loadQuoteDraft(agentId);
+      if (draft) {
+        const vehicle = draft.product === 'CAR' || draft.product === 'MOTORCYCLE';
+        // Penawaran kendaraan dilanjutkan dari pilihan asuransi, dengan pilihan
+        // lamanya sudah tercentang: asuransi itu bisa saja sudah tidak aktif.
+        const resumed = vehicle && draft.step !== 'product' ? 'insurer' : draft.step;
+        if (resumed && resumed !== 'success') setStep(resumed as Step);
+        if (draft.product) setProduct(draft.product as ProductType);
+        if (vehicle || draft.quoteMode) setQuoteMode(vehicle ? 'penawaran' : draft.quoteMode as QuoteMode);
+        if (vehicle && draft.selectedInsurerId) setSelectedInsurerId(draft.selectedInsurerId);
+        if (draft.selectedClientId && !initialClientId) setSelectedClientId(draft.selectedClientId);
+        if (draft.carInputs) setCarInputs(draft.carInputs as CarInputs);
+        if (draft.addons) setAddons(draft.addons as typeof addons);
+        if (draft.travelInputs) setTravelInputs(draft.travelInputs as TravelInputs);
+        if (draft.paInputs) setPAInputs(draft.paInputs as PAInputs);
+        if (draft.mparInputs) setMPARInputs(draft.mparInputs as MPARInputs);
+        setDraftSavedAt(draft.updatedAt);
       }
       if (initialIntent) {
         setJourneyIntent(initialIntent);
@@ -398,42 +393,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     } finally {
       setDraftRestoredForAgent(agentId);
     }
-  }, [agentId, draftStorageKey, initialIntent, initialProduct, initialClientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [agentId, initialIntent, initialProduct, initialClientId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Daftar klien bisa datang belakangan, terutama saat aplikasi baru dibuka.
+  useEffect(() => {
+    if (!selectedClientId || customerName || customerPhone) return;
+    const matched = clients.find(c => c.id === selectedClientId);
+    if (!matched) return;
+    setCustomerName(matched.name ?? '');
+    setCustomerPhone(matched.phone ?? '');
+  }, [clients, selectedClientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!agentId || draftRestoredForAgent !== agentId) return;
-    try {
-      if (step === 'success') {
-        window.sessionStorage.removeItem(draftStorageKey);
-        setDraftSavedAt(null);
-        return;
-      }
-      if (!product && step === 'product') {
-        window.sessionStorage.removeItem(draftStorageKey);
-        setDraftSavedAt(null);
-        return;
-      }
-      const updatedAt = new Date().toISOString();
-      window.sessionStorage.setItem(draftStorageKey, JSON.stringify({
-        version: 1,
-        agentId,
-        step,
-        product,
-        quoteMode,
-        selectedClientId,
-        carInputs,
-        addons,
-        travelInputs,
-        paInputs,
-        mparInputs,
-        updatedAt,
-      }));
-      setDraftSavedAt(updatedAt);
-    } catch (error) {
-      // Private browsing / storage quota must never block quote creation.
-      console.warn('Could not save agent quote draft:', error);
+    if (step === 'success' || (!product && step === 'product')) {
+      clearQuoteDraft(agentId);
+      setDraftSavedAt(null);
+      return;
     }
-  }, [draftRestoredForAgent, agentId, draftStorageKey, step, product, quoteMode, selectedClientId, carInputs, addons, travelInputs, paInputs, mparInputs]);
+    setDraftSavedAt(saveQuoteDraft(agentId, {
+      step, product, quoteMode: quoteMode ?? undefined, selectedClientId: selectedClientId || undefined,
+      selectedInsurerId: selectedInsurerId || undefined, carInputs, addons, travelInputs, paInputs, mparInputs,
+    }));
+  }, [draftRestoredForAgent, agentId, step, product, quoteMode, selectedClientId, selectedInsurerId, carInputs, addons, travelInputs, paInputs, mparInputs]);
 
   const handleCalculatorToQuote = (prefill: AgentCalculatorPrefill) => {
     setProduct(prefill.vehicleType);
@@ -497,6 +479,16 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
   const clientId = selectedClientId || createdClientId || undefined;
 
+  const vehicleQuoteSteps: Step[] = ['product', 'insurer', 'inputs', 'client', 'quote_summary'];
+  const otherQuoteSteps: Step[] = ['product', 'inputs', 'summary'];
+  const activeSteps: Step[] = product === 'CAR' || product === 'MOTORCYCLE'
+    ? vehicleQuoteSteps
+    : otherQuoteSteps;
+  const activeStepLabels = activeSteps === vehicleQuoteSteps
+    ? [t('Product', 'Produk'), t('Insurer', 'Asuransi'), t('Vehicle', 'Kendaraan'), t('Client', 'Nasabah'), t('Quote', 'Penawaran')]
+    : [t('Product', 'Produk'), t('Details', 'Detail'), t('Quote', 'Penawaran')];
+  const shellStepIdx = Math.max(0, activeSteps.indexOf(step));
+
   // Judul dan tombol mundur ada di bar atas aplikasi. Wizard pembelian mengisi
   // bar itu sendiri; alur produk lain masih memakai kepalanya sendiri.
   const openedToBuy = initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE');
@@ -518,6 +510,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     title: quoting ? flowTitle[step] : laneTitle,
     eyebrow: quoting ? t('New quote', 'Buat penawaran') : undefined,
     onBack: quoting ? () => handleQuoteBack() : undefined,
+    steps: quoteTab === 'new' && journeyIntent === 'quote' ? { labels: activeStepLabels, current: shellStepIdx, onSelect: (i) => handleQuoteStepSelect(i) } : undefined,
   });
 
   // Route OJK products to full underwriting wizard
@@ -884,16 +877,6 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     }
   };
 
-  const vehicleQuoteSteps: Step[] = ['product', 'insurer', 'inputs', 'client', 'quote_summary'];
-  const otherQuoteSteps: Step[] = ['product', 'inputs', 'summary'];
-  const activeSteps: Step[] = isVehicleQuickQuote || product === 'CAR' || product === 'MOTORCYCLE'
-    ? vehicleQuoteSteps
-    : otherQuoteSteps;
-  const activeStepLabels = activeSteps === vehicleQuoteSteps
-    ? [t('Product', 'Produk'), t('Insurer', 'Asuransi'), t('Vehicle', 'Kendaraan'), t('Client', 'Nasabah'), t('Quote', 'Penawaran')]
-    : [t('Product', 'Produk'), t('Details', 'Detail'), t('Quote', 'Penawaran')];
-  const shellStepIdx = Math.max(0, activeSteps.indexOf(step));
-
   const quoteStepMeta: Record<Step, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean; onNext?: () => void }> = {
     product: {
       title: t('Choose Product for Quotation', 'Pilih Produk untuk Penawaran'),
@@ -1024,7 +1007,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       {draftSavedAt && quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-2xs font-semibold text-brand-700 dark:border-white/10 dark:bg-white/5 dark:text-brand-300" role="status">
           <CheckCircle2 size={13} />
-          <span>{t('Draft saved automatically for this session.', 'Draf tersimpan otomatis untuk sesi ini.')}</span>
+          <span>{t(`Draft kept on this phone for ${QUOTE_DRAFT_DAYS} days.`, `Draf tersimpan di HP ini selama ${QUOTE_DRAFT_DAYS} hari.`)}</span>
         </div>
       )}
 
@@ -1100,7 +1083,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               current={shellStepIdx}
               onBack={handleQuoteBack}
               onStepSelect={handleQuoteStepSelect}
-              note={activeQuoteMeta.subtitle}
+              note={step === 'product' ? undefined : activeQuoteMeta.subtitle}
               inBar={inBar}
               en={lang === Language.EN}
             />

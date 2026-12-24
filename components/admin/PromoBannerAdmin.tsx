@@ -8,7 +8,16 @@ import ModuleIcon from '../shared/ModuleIcon';
 const inputCls = 'bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500/50 w-full text-ds-ink placeholder-gray-600 transition-colors';
 const labelCls = 'text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1.5 block';
 
+/** v2.80.0: dua tempat tayang. Apps Mitra kosong = memakai banner situs. */
+const TARGETS = [
+  { key: 'promo_banner', label: 'Situs publik', hint: 'Banner pengumuman di atas halaman' },
+  { key: 'promo_banner_agent', label: 'Apps Mitra', hint: 'Kartu Promosi di Beranda mitra. Bila disembunyikan, banner situs yang tampil di sana.' },
+] as const;
+type TargetKey = typeof TARGETS[number]['key'];
+
 const PromoBannerAdmin: React.FC = () => {
+  const [target, setTarget] = useState<TargetKey>('promo_banner');
+  const forAgent = target === 'promo_banner_agent';
   const [form, setForm] = useState<Partial<SpWebsiteConfig>>({
     section_key: 'promo_banner',
     headline: '',
@@ -26,19 +35,20 @@ const PromoBannerAdmin: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const data = await fetchWebsiteSection('promo_banner');
-    if (data) {
-      setForm({
-        section_key: 'promo_banner',
-        headline: data.headline ?? '',
-        subtitle: data.subtitle ?? '',
-        is_visible: data.is_visible,
-        bg_type: 'none',
-        extra_json: { image_url: data.extra_json?.image_url ?? null },
-      });
-    }
+    setSaved(false);
+    setSaveError(null);
+    const data = await fetchWebsiteSection(target);
+    setForm({
+      section_key: target,
+      headline: data?.headline ?? '',
+      subtitle: data?.subtitle ?? '',
+      cta_text: data?.cta_text ?? '',
+      is_visible: data?.is_visible ?? false,
+      bg_type: 'none',
+      extra_json: { image_url: data?.extra_json?.image_url ?? null, cta_url: data?.extra_json?.cta_url ?? '' },
+    });
     setLoading(false);
-  }, []);
+  }, [target]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -54,7 +64,7 @@ const PromoBannerAdmin: React.FC = () => {
     setUploading(true);
     setSaveError(null);
     try {
-      const url = await uploadSectionImage(file, 'promo_banner');
+      const url = await uploadSectionImage(file, target);
       if (url) {
         set({ extra_json: { ...form.extra_json, image_url: url } });
       } else {
@@ -72,18 +82,24 @@ const PromoBannerAdmin: React.FC = () => {
     set({ extra_json: { ...form.extra_json, image_url: null } });
   };
 
+  const ctaUrl = String(form.extra_json?.cta_url ?? '').trim();
   const handleSave = async () => {
-    setSaving(true);
     setSaved(false);
     setSaveError(null);
+    if (forAgent && ctaUrl && !/^https:\/\/[^\s]+$/i.test(ctaUrl)) {
+      setSaveError('Tautan tombol harus diawali https://. Kosongkan bila tombolnya cukup membuka menu Jual.');
+      return;
+    }
+    setSaving(true);
     try {
       const result = await upsertWebsiteSection({
-        section_key: 'promo_banner',
+        section_key: target,
         headline: form.headline ?? '',
         subtitle: form.subtitle ?? '',
+        ...(forAgent ? { cta_text: form.cta_text?.trim() || null } : {}),
         is_visible: form.is_visible ?? false,
         bg_type: 'none',
-        extra_json: { image_url: form.extra_json?.image_url ?? null },
+        extra_json: { image_url: form.extra_json?.image_url ?? null, ...(ctaUrl ? { cta_url: ctaUrl } : {}) },
       });
       if (!result) {
         setSaveError('Gagal menyimpan banner. Periksa koneksi dan hak akses CMS, lalu coba lagi.');
@@ -110,7 +126,7 @@ const PromoBannerAdmin: React.FC = () => {
           </div>
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-ds-ink">Promo Banner</h3>
-            <p className="text-2xs text-ds-ink2">Banner pengumuman di atas halaman</p>
+            <p className="text-2xs text-ds-ink2">{TARGETS.find(x => x.key === target)?.hint}</p>
           </div>
         </div>
         <button
@@ -124,6 +140,21 @@ const PromoBannerAdmin: React.FC = () => {
           {form.is_visible ? <Eye size={14} /> : <EyeOff size={14} />}
           {form.is_visible ? 'Visible' : 'Hidden'}
         </button>
+      </div>
+
+      <div role="group" aria-label="Tempat tayang" className="flex gap-2">
+        {TARGETS.map(x => (
+          <button
+            key={x.key}
+            type="button"
+            aria-pressed={target === x.key}
+            disabled={saving || uploading}
+            onClick={() => setTarget(x.key)}
+            className={`rounded-xl border px-4 py-2 text-xs font-bold transition-colors disabled:opacity-60 ${target === x.key ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-ds-border text-ds-ink2 hover:text-ds-ink'}`}
+          >
+            {x.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (
@@ -150,6 +181,18 @@ const PromoBannerAdmin: React.FC = () => {
               onChange={e => set({ subtitle: e.target.value })}
             />
           </div>
+          {forAgent && (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label className={labelCls} htmlFor="promo-agent-cta">Tulisan tombol (opsional)</label>
+                <input id="promo-agent-cta" className={inputCls} placeholder="Lihat produk" maxLength={24} value={form.cta_text ?? ''} onChange={e => set({ cta_text: e.target.value })} />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="promo-agent-url">Tautan tombol (opsional)</label>
+                <input id="promo-agent-url" type="url" inputMode="url" className={inputCls} placeholder="Kosong = membuka menu Jual" value={form.extra_json?.cta_url ?? ''} onChange={e => set({ extra_json: { ...form.extra_json, cta_url: e.target.value } })} />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className={labelCls}>Banner Image (optional)</label>
@@ -200,7 +243,7 @@ const PromoBannerAdmin: React.FC = () => {
           </div>
 
           <div className="pt-2">
-            <label className={labelCls}>Preview Live</label>
+            <label className={labelCls}>{forAgent ? 'Pratinjau isi (di Apps Mitra tampil sebagai kartu)' : 'Preview Live'}</label>
             <div className="rounded-2xl overflow-hidden border border-ds-border">
               {previewVisible ? (
                 imageUrl ? (

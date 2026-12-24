@@ -19,7 +19,7 @@ import { uploadClaimPhoto } from '../../services/storage';
 import type { SpClaim, SpPolicyOrder } from '../../services/dbTypes';
 import { formatIDR } from '../car-wizard/WizardUI';
 import AgIcon, { type AgIconName } from './ui/AgIcon';
-import { AgBottomSheet, AgButton, AgChip, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
+import { AgBottomSheet, AgButton, AgChip, AgEmpty, AgListSkeleton, AgLoadError, AgMark, AgSearchInput, AgSegmentedTabs, AgSkeleton, type AgTabOption } from './ui/kit';
 import { SecureDocImage } from '../shared/SecureDoc';
 import {
   AI_DISCLAIMER, CLAIM_DOCUMENTS, CLAIM_TYPES, MAX_CHRONOLOGY, MAX_CLAIM_PHOTOS, MAX_CLAIM_PHOTO_BYTES, MIN_CHRONOLOGY,
@@ -102,9 +102,7 @@ const PolicySummary: React.FC<{ order: SpPolicyOrder; compact?: boolean }> = ({ 
   const plate = plateOf(order);
   return (
     <div className={`${CARD} flex items-start gap-3 p-3.5`} style={cardStyle}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]" style={{ background: 'var(--ag-brand-100)', color: 'var(--ag-brand-700)' }}>
-        <AgIcon name={GROUP_ICON[group]} size={20} />
-      </span>
+      <AgMark icon={GROUP_ICON[group]} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-bold" style={{ color: 'var(--spc-text)' }}>{order.client_name || 'Nasabah'}</span>
         <span className="ag-caption block truncate">{order.product_name}{plate ? ` · ${plate}` : ''}</span>
@@ -867,9 +865,7 @@ const AgentClaims: React.FC<Props> = ({ agentId }) => {
                   <li key={claim.id}>
                     <button type="button" onClick={() => setSelected(claim)} className="ag-press ag-glass agb-claim">
                       <span className="agb-claim__head">
-                        <span className="agb-today__icon" data-tone={claim.status === 'REJECTED' ? 'danger' : turn.who === 'agent' ? 'spark' : 'leaf'} aria-hidden="true">
-                          <AgIcon name={iconForClaim(claim)} size={20} managedId={false} />
-                        </span>
+                        <AgMark icon={iconForClaim(claim)} />
                         <span className="min-w-0 flex-1">
                           <span className="agb-today__title">{claim.client_name ?? 'Nasabah'}</span>
                           <span className="agb-today__hint">{[typeLabel, amount ? formatIDR(amount) : null].filter(Boolean).join(' · ') || (claim.claim_number ?? '')}</span>

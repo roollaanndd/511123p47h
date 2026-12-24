@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { Briefcase, CalendarCheck, Car, Truck, Zap, Gauge, Landmark, ShieldQuestion, ChevronDown, AlertTriangle } from 'lucide-react';
+import { Briefcase, CalendarCheck, Car, Truck, Zap, Gauge, Landmark, ChevronDown, AlertTriangle } from 'lucide-react';
+import AgIcon from '../ui/AgIcon';
 import {
   UW_USE_CATEGORIES,
   UW_VEHICLE_CLASSES,
@@ -134,9 +135,7 @@ const UnderwritingProfileCard: React.FC<Props> = ({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-brand-700 border border-emerald-200/70 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/25">
-            <ShieldQuestion size={18} />
-          </span>
+          <AgIcon name="document" paper size={30} managedId={false} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-sora text-sm font-bold text-neutral-900 dark:text-white">Profil risiko underwriting</p>

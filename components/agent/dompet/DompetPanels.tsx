@@ -8,7 +8,7 @@ import { bankName } from '../../../services/agentBankAccounts';
 import {
   WITHDRAWAL_STEPS, commissionByProduct, groupByDay, ledgerNote, ledgerTitle, withdrawalReturned, withdrawalStage, withdrawalStatus,
 } from '../../../lib/dompet';
-import { AgButton, AgChip, AgEmpty, AgGlass, AgIcon, AgLoadError, AgSegmentedTabs, type AgTabOption } from '../ui/kit';
+import { AgButton, AgChip, AgEmpty, AgGlass, AgIcon, AgLoadError, AgMark, AgSegmentedTabs, type AgTabOption } from '../ui/kit';
 import type { AgIconName } from '../ui/AgIcon';
 
 export type Tr = (en: string, id: string) => string;
@@ -18,6 +18,10 @@ const PAGE = 15;
 
 const PRODUCT_ICON: Record<string, AgIconName> = {
   CAR: 'car', MOTORCYCLE: 'motor', TRAVEL: 'travel', PA: 'health', MPAR: 'gadget', LIFE: 'health',
+};
+/** Tiap jenis mutasi punya gambarnya sendiri, jadi riwayat terbaca tanpa membaca. */
+const LEDGER_ICON: Record<string, AgIconName> = {
+  COMMISSION_CREDIT: 'commission', COIN_CREDIT: 'coin', WITHDRAWAL_DEBIT: 'withdraw', WITHDRAWAL_REVERSAL: 'download',
 };
 export const productName = (t: Tr, type: string) => ({
   CAR: t('Car', 'Mobil'), MOTORCYCLE: t('Motorcycle', 'Motor'), TRAVEL: t('Travel', 'Perjalanan'),
@@ -84,9 +88,7 @@ export const LedgerPanel: React.FC<{ txns: WalletTransaction[]; hidden: boolean;
               const note = [timeOf(tx.created_at, en), ledgerNote(tx)].filter(Boolean).join(' · ');
               return (
                 <div key={tx.id} className="agb-today__row">
-                  <span className="agb-today__icon" data-tone={incoming ? 'leaf' : undefined} aria-hidden="true">
-                    <AgIcon name={incoming ? 'download' : 'withdraw'} size={19} managedId={false} />
-                  </span>
+                  <AgMark icon={LEDGER_ICON[tx.type ?? ''] ?? (incoming ? 'download' : 'withdraw')} />
                   <span className="min-w-0 flex-1">
                     <span className="agb-today__title">{ledgerTitle(tx, en)}</span>
                     <span className="agb-today__hint truncate">{note}</span>
@@ -150,7 +152,7 @@ export const CommissionPanel: React.FC<{
       <AgGlass className="overflow-hidden">
         {filter === 'product' ? commissionByProduct(rows).map(p => (
           <div key={p.type} className="agb-today__row">
-            <span className="agb-today__icon" data-tone="leaf" aria-hidden="true"><AgIcon name={PRODUCT_ICON[p.type] ?? 'policy'} size={20} managedId={false} /></span>
+            <AgMark icon={PRODUCT_ICON[p.type] ?? 'policy'} />
             <span className="min-w-0 flex-1">
               <span className="agb-today__title">{productName(t, p.type)}</span>
               <span className="agb-today__hint">{t(`${p.count} commissions`, `${p.count} komisi`)}</span>
@@ -165,9 +167,7 @@ export const CommissionPanel: React.FC<{
             action={{ label: t('See all', 'Lihat semua'), onClick: () => onFilter('all') }} />
         ) : list.slice(0, limit).map((c, i) => (
           <div key={c.id ?? i} className="agb-today__row">
-            <span className="agb-today__icon" data-tone={c.status === 'PAID' ? 'leaf' : c.status === 'PENDING' ? 'spark' : undefined} aria-hidden="true">
-              <AgIcon name={PRODUCT_ICON[c.product_type] ?? 'policy'} size={20} managedId={false} />
-            </span>
+            <AgMark icon={PRODUCT_ICON[c.product_type] ?? 'policy'} />
             <span className="min-w-0 flex-1">
               <span className="agb-today__title">{c.client_name || t('Client', 'Klien')}</span>
               <span className="agb-today__hint">{productName(t, c.product_type)} · {dateOf(c.created_at, en)}</span>
