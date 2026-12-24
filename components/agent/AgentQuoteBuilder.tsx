@@ -45,7 +45,7 @@ import {
 } from '../../services/vehicleDatabase';
 import { moduleIcon } from '../shared/ModuleIcon';
 import { AgArt, type AgArtName } from './ui/art';
-import type { AgTone } from './ui/kit';
+import { triggerAgRipple, type AgTone } from './ui/kit';
 
 export type AgentJourneyIntent = 'calculator' | 'quote' | 'buy';
 
@@ -92,8 +92,8 @@ interface MPARInputs { category: 'ELECTRONIC' | 'GADGET'; itemName: string; pric
 const PRODUCT_MANAGED_ID: Record<ProductType, string> = { CAR: 'car_protection', MOTORCYCLE: 'moto_protection', TRAVEL: 'travel_safe', PA: 'personal_safety', MPAR: 'item_shield' };
 
 const PRODUCTS: { type: ProductType; icon: React.ElementType; art: AgArtName; tone: AgTone; color: string; bgColor: string; enLabel: string; idLabel: string; enDesc: string; idDesc: string; ojk?: boolean }[] = [
-  { type: 'CAR',        icon: moduleIcon('car_protection'), art: 'product-car', tone: 'forest',        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
-  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'), art: 'product-motor', tone: 'sun',       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
+  { type: 'CAR',        icon: moduleIcon('car_protection'), art: 'product-car', tone: 'forest',        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'Official OJK rates', idDesc: 'Premi tarif resmi OJK', ojk: true },
+  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'), art: 'product-motor', tone: 'sun',       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'Official OJK rates', idDesc: 'Premi tarif resmi OJK', ojk: true },
   { type: 'TRAVEL',     icon: moduleIcon('travel_safe'), art: 'product-travel', tone: 'jade',      color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white', enLabel: 'Travel Insurance',    idLabel: 'Asuransi Perjalanan',  enDesc: 'Domestic & International',        idDesc: 'Domestik & Internasional' },
   { type: 'PA',         icon: moduleIcon('personal_safety'), art: 'product-pa', tone: 'clay',     color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',  enLabel: 'Personal Accident',   idLabel: 'Kecelakaan Diri',      enDesc: 'General & Student Plans',         idDesc: 'Umum & Pelajar' },
   { type: 'MPAR',       icon: moduleIcon('item_shield'), art: 'product-gadget', tone: 'plum', color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',   enLabel: 'Gadget / MPAR',       idLabel: 'Gadget / MPAR',        enDesc: 'Electronics & Gadgets',           idDesc: 'Elektronik & Gadget' },
@@ -150,6 +150,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   // Admin can mark Travel / PA / Gadget / Life "Segera hadir" (Ops Console).
   const { config: productAvailability } = useProductAvailability();
   const isSoon = (code: string | null | undefined) => isProductComingSoon(productAvailability, code);
+  const soonNames = [
+    ...PRODUCTS.filter(p => isSoon(p.type)).map(p => (lang === Language.EN ? p.enLabel : p.idLabel)),
+    ...(isSoon('LIFE') ? [t('Life Insurance', 'Asuransi Jiwa')] : []),
+  ];
   const autoAdvanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -1048,73 +1052,47 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
       {/* ─── LANE 3: BELI POLIS (1-SCREEN DIRECT PURCHASE LAUNCHER) ─── */}
       {quoteTab === 'new' && journeyIntent === 'buy' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3 shadow-xs">
-          <div>
-            <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-brand-700 dark:text-brand-300">
-              {t('Direct Policy Purchase', 'Beli Polis Langsung')}
-            </span>
-            <h2 className="text-base font-black text-slate-900 dark:text-white mt-1">
-              {t('Select a product to start full underwriting', 'Pilih produk untuk langsung ajukan polis')}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('Vehicle-first 5-step flow: specs & premium → insurer → AI survey → client → pay.', 'Alur 5 langkah cepat: kendaraan & premi → asuransi → foto AI → nasabah → bayar.')}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {PRODUCTS.map(p => {
+        <section className="ag-glass p-4" aria-labelledby="buy-lane-title">
+          <h2 id="buy-lane-title" className="ag-title">{t('What are you selling?', 'Polis apa yang dijual?')}</h2>
+          <p className="ag-caption mt-1">{t('Start with a photo of the client’s STNK. The rest fills itself in.', 'Mulai dari foto STNK klien, sisanya terisi sendiri.')}</p>
+          <div className="agb-sell mt-4">
+            {PRODUCTS.filter(p => !isSoon(p.type)).map(p => {
+              const isVehicle = p.type === 'CAR' || p.type === 'MOTORCYCLE';
               return (
-                <motion.button
+                <button
                   key={p.type}
                   type="button"
-                  whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                  onClick={() => {
+                  onClick={(e) => {
+                    triggerAgRipple(e);
                     setQuoteMode('beli');
                     setConvertQuoteToPurchase(false);
-                    if (p.type === 'CAR' || p.type === 'MOTORCYCLE') {
-                      setVehicleWizardType(p.type);
-                    } else if (p.type === 'TRAVEL') {
-                      setActiveProduct('buy_TRAVEL');
-                    } else if (p.type === 'PA') {
-                      setActiveProduct('buy_PA');
-                    } else if (p.type === 'MPAR') {
-                      setActiveProduct('buy_MPAR');
-                    }
+                    if (p.type === 'CAR' || p.type === 'MOTORCYCLE') setVehicleWizardType(p.type);
+                    else setActiveProduct(`buy_${p.type}`);
                   }}
-                  className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
+                  className="agb-sell__card ag-press ag-ripple"
                 >
-                  <span className="ag-qb-art mb-2" data-tone={p.tone}>
-                    <AgArt name={p.art} width={48} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                  <AgArt name={p.art} width={56} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                  <span className="min-w-0">
+                    <span className="agb-sell__title">{lang === Language.EN ? p.enLabel : p.idLabel}</span>
+                    <span className="agb-sell__hint">
+                      {isVehicle ? t('Start with the STNK', 'Mulai dari foto STNK') : lang === Language.EN ? p.enDesc : p.idDesc}
+                    </span>
                   </span>
-                  <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
-                    {lang === Language.EN ? p.enLabel : p.idLabel}
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                    {lang === Language.EN ? p.enDesc : p.idDesc}
-                  </p>
-                  {isSoon(p.type) && <ComingSoonPill className="mt-1.5" />}
-                </motion.button>
+                </button>
               );
             })}
-            <motion.button
-              type="button"
-              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-              onClick={() => { setProduct(null); setActiveProduct('life'); }}
-              className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
-            >
-              <span className="ag-qb-art mb-2" data-tone="leaf">
-                <AgArt name="product-life" width={48} managedId="family_health" />
-              </span>
-              <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
-                {lang === Language.EN ? 'Life Insurance' : 'Asuransi Jiwa'}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                {lang === Language.EN ? 'Term, Whole Life & Unit Link' : 'Jiwa, Seumur Hidup & Unit Link'}
-              </p>
-              {isSoon('LIFE') && <ComingSoonPill className="mt-1.5" />}
-            </motion.button>
+            {!isSoon('LIFE') && (
+              <button type="button" onClick={(e) => { triggerAgRipple(e); setProduct(null); setActiveProduct('life'); }} className="agb-sell__card ag-press ag-ripple">
+                <AgArt name="product-life" width={56} managedId="family_health" />
+                <span className="min-w-0">
+                  <span className="agb-sell__title">{t('Life Insurance', 'Asuransi Jiwa')}</span>
+                  <span className="agb-sell__hint">{t('Term, Whole Life & Unit Link', 'Jiwa, Seumur Hidup & Unit Link')}</span>
+                </span>
+              </button>
+            )}
           </div>
-          <UpcomingProductsList config={productAvailability} title={t('Coming soon', 'Produk lain segera hadir')} className="pt-1" />
-        </div>
+          {soonNames.length > 0 && <p className="agb-sell__soon">{t('Coming soon', 'Segera hadir')}: {soonNames.join(', ')}</p>}
+        </section>
       )}
 
       {/* ─── LANE 2: BUAT PENAWARAN (SINGLE-SCREEN STEPPER) ─── */}

@@ -151,11 +151,13 @@ describe('Hari ini', () => {
     getExpiringPolicies.mockResolvedValue([
       { id: 'p1', type: 'CAR', policy_number: 'POL-1', end_date: inDays(3), client_name_resolved: 'Sari' },
       { id: 'p2', type: 'MOTORCYCLE', policy_number: 'POL-2', end_date: inDays(0), client_name_resolved: '' },
+      { id: 'p3', type: 'CAR', policy_number: 'POL-3', end_date: inDays(200), client_name_resolved: 'Masih lama' },
     ]);
     const { onNavigate } = today({ draftProduct: 'CAR', pendingCount: 2 });
     expect(await screen.findByRole('heading', { name: 'Hari ini, 4 hal' })).toBeTruthy();
     expect(screen.getByText('Polis mobil berakhir 3 hari lagi')).toBeTruthy();
     expect(screen.getByText('Polis motor berakhir hari ini')).toBeTruthy();
+    expect(screen.queryByText('Masih lama')).toBeNull();
     const offer = screen.getByRole('link', { name: 'Tawarkan perpanjangan ke Sari lewat WhatsApp' });
     expect(offer.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?text=/);
     expect(offer.getAttribute('rel')).toContain('noopener');
@@ -183,6 +185,12 @@ describe('Langkah akun mitra baru', () => {
     expect(onOpenStep).toHaveBeenCalledWith('ktp');
     fireEvent.click(screen.getByRole('button', { name: 'Lihat semua langkah' }));
     expect(screen.getByText('Foto profil')).toBeTruthy();
+  });
+
+  it('does not ask again for what is already complete', () => {
+    render(<AgentOnboardingChecklistCard lang={Language.ID} checklist={buildOnboardingChecklist({ phone: '0812', tc_accepted: true, ktp: '3171011003900000', profile_photo_url: 'x' })} onOpenStep={vi.fn()} />);
+    expect(screen.getByText('Bagian Anda sudah selesai')).toBeTruthy();
+    expect(screen.queryByText(/begitu perjanjian, NIK/)).toBeNull();
   });
 
   it('tells why an ID was sent back', () => {
@@ -290,6 +298,10 @@ describe('Jual polis dari kamera', () => {
     expect(read('components/agent/purchase/SppaHandoffPanel.tsx')).toMatch(/\{!waitingReview && onPayOnDevice && \(/);
     // Gagal kirim: data tetap ada, dan order yang sudah bernomor tidak dikirim ulang.
     expect(src).toContain('const orderSent = step === 5 && !submitting && Boolean(orderNumber);');
+    // Kode server tidak pernah tampil ke mitra; pesan aturan order tetap apa adanya.
+    expect(src).toContain("setOrderError(technical ? 'Server belum menjawab. Coba lagi sebentar lagi.' : msg);");
+    // Perkiraan sebelum asuransi dipilih memakai biaya aplikasi yang sama.
+    expect(src).toContain('liveBreakdown.total + AGENT_APPLICATION_FEE');
   });
 });
 

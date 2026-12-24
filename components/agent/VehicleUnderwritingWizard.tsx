@@ -964,8 +964,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Terjadi kesalahan.';
-        setOrderError(msg);
+        const msg = err instanceof Error ? err.message : '';
+        // Pesan teknis (jaringan, kode server) tidak berguna bagi mitra; pesan
+        // dari aturan order tetap ditampilkan apa adanya.
+        const technical = !msg || /gateway|fetch|network|timed? ?out|timeout|non-2xx|unexpected|json|\b5\d\d\b/i.test(msg);
+        setOrderError(technical ? 'Server belum menjawab. Coba lagi sebentar lagi.' : msg);
       } finally {
         setSubmitting(false);
       }
@@ -1192,6 +1195,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     () => (baseBreakdown ? applyUwLoading(baseBreakdown, selectedLoadingPct) : null),
     [baseBreakdown, selectedLoadingPct],
   );
+  /** Perkiraan total bayar sebelum asuransi dipilih, sudah dengan biaya aplikasi
+   *  supaya sama dengan daftar asuransi dan tagihannya. */
+  const estimateTotal = liveBreakdown ? liveBreakdown.total + AGENT_APPLICATION_FEE : null;
 
   // ─── Helpers for Step 1..5 ─────────────────────────────────────────────────
 
@@ -1316,7 +1322,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const marketRangeMin = autoValue && autoValue > 0 ? Math.round(autoValue * 0.95) : 0;
     const marketRangeMax = autoValue && autoValue > 0 ? Math.round(autoValue * 1.05) : 0;
 
-    const vehicleWord = isCar ? 'mobil' : 'motor';
     const typeToggle = (
       <div className="ag-segbar" role="group" aria-label="Jenis kendaraan">
         {([
@@ -1349,7 +1354,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         <div className="aqq space-y-4">
           {typeToggle}
           <StnkScanHero
-            eyebrow={`Jual polis ${vehicleWord}`}
+            eyebrow="Cara tercepat"
             title="Foto STNK klien"
             body="Merek, tahun, plat, dan wilayah terisi sendiri. Anda tinggal memeriksa."
             scanning={stnkScanning}
@@ -1391,12 +1396,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <span className="agb-source__title">
               {stnkOcrResult
                 ? (scanWarnings.length > 0 ? 'STNK terbaca sebagian' : 'STNK terbaca')
-                : stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : 'Isi otomatis dari foto STNK'}
+                : stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : 'Punya STNK klien?'}
             </span>
             <span className="agb-source__hint">
               {stnkOcrResult
                 ? (scanWarnings.length > 0 ? `Periksa lagi ${scanWarnings.join(', ')}.` : 'Periksa datanya, lalu pilih jaminan.')
-                : stnkPrefilled ? 'Tinggal diperiksa.' : 'Merek, tahun, plat, dan wilayah.'}
+                : stnkPrefilled ? 'Tinggal diperiksa.' : 'Foto saja, datanya terisi sendiri.'}
             </span>
           </p>
           <button
@@ -1481,12 +1486,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
             {autoValue && autoValue > 0 ? (
               <div className="mt-3 rounded-xl bg-neutral-50 border border-neutral-200/70 px-3 py-2 text-xs dark:bg-white/5 dark:border-white/10">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="font-medium text-neutral-600 dark:text-neutral-300">Referensi nilai pasar</span>
-                  <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
+                  <span className="whitespace-nowrap font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums">
-                  Rentang wajar ±5%: {formatIDR(marketRangeMin)} – {formatIDR(marketRangeMax)}
+                  Rentang wajar ±5%: {formatIDR(marketRangeMin)} sampai {formatIDR(marketRangeMax)}
                 </p>
               </div>
             ) : null}
@@ -1723,12 +1728,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   Tarif referensi OJK · {coverageLabel}
                 </p>
                 <p className="text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
-                  {formatIDR(liveBreakdown.total)}
+                  {formatIDR(estimateTotal ?? 0)}
                   <span className="text-2xs font-medium text-neutral-500 dark:text-neutral-400"> / thn</span>
                 </p>
               </div>
               <p className="text-xs text-neutral-600 dark:text-neutral-300 tabular-nums">
-                Rate {ratePct} · Zona {zone}{vehicleType === 'CAR' ? ` · Kategori ${getVehicleCategory(sumInsured)}` : ''} · termasuk biaya polis & materai. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
+                Rate {ratePct} · Zona {zone}{vehicleType === 'CAR' ? ` · Kategori ${getVehicleCategory(sumInsured)}` : ''} · termasuk biaya polis, meterai, dan layanan aplikasi. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
               </p>
             </div>
           ) : (
@@ -1862,7 +1867,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           ) : (
             <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 [&>div:first-child]:min-w-[9rem] [&>div:first-child]:flex-1">
                 <SectionHeading
                   title="Identitas kendaraan"
                   hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
@@ -2170,7 +2175,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                           setPhotoValidation(prev => { const n = { ...prev }; delete n[slot.id]; return n; });
                           setAiResult(null);
                         }}
-                        className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-black/85 active:scale-95 text-white flex items-center justify-center z-20 transition-transform"
+                        className="ag-press absolute right-1.5 top-1.5 z-20 flex h-8 !min-h-0 w-8 items-center justify-center rounded-full bg-black/70 text-white after:absolute after:-inset-1.5 after:content-['']"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -2909,7 +2914,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           )}
         </BukitHero>
 
-        <div className="ag-home-sheet space-y-5 px-4">
+        <div className="ag-home-sheet agb-sent__sheet">
           <section aria-label="Langkah berikutnya" className="ag-glass p-4">
             <h3 className="ag-title">Tinggal tiga langkah</h3>
             <ol className="agb-next">
@@ -2988,7 +2993,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       nextLabel: 'Ajukan SPPA',
       canNext: canProceedStep4 && identityComplete,
     },
-    5: { title: 'Mengirim order' },
+    5: { title: 'Kirim order' },
   };
 
   const currentMeta = stepMeta[step] ?? stepMeta[1];
@@ -3028,8 +3033,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // setelah order terkirim, tombol kirinya menutup alur ini.
   const scanFirst = step === 1 && entryView === 'scan';
   const inBar = useFocusBar({
-    title: orderSent ? 'Order terkirim' : currentMeta.title,
-    eyebrow: step === 1 ? 'Kendaraan klien' : orderSent ? sellTitle : vehicleLine,
+    title: orderSent ? sellTitle : currentMeta.title,
+    eyebrow: step === 1 ? 'Kendaraan klien' : orderSent ? 'Selesai' : (vehicleDetails.model || vehicleDetails.make),
     onBack: step === 5 || (!nested && (scanFirst || (step === 1 && stnkPrefilled))) ? undefined : handleBack,
     hero: orderSent,
   });
@@ -3053,7 +3058,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             inBar={inBar}
           />
         )}
-        footerHint="Premi dan komisi muncul di sini setelah data kendaraan lengkap."
+        footerHint="Premi muncul di sini setelah data kendaraan lengkap."
         steps={visibleSteps}
         currentStep={shellStepIndex}
         onBack={handleBack}
@@ -3065,7 +3070,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : estimateTotal ?? 0))
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}

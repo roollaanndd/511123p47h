@@ -107,10 +107,14 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
   const [showDeclined, setShowDeclined] = useState(false);
 
   // Urutan hanya ditawarkan bila memang mengubah sesuatu.
-  const { samePrice, sameComm } = useMemo(() => {
+  const { samePrice, sameComm, rowsDiffer } = useMemo(() => {
     const base = rows.filter(r => r.evaluation.decision !== 'DECLINE');
     const same = (values: number[]) => new Set(values).size <= 1;
-    return { samePrice: same(base.map(estimatedRowTotal)), sameComm: same(base.map(estimatedRowComm)) };
+    return {
+      samePrice: same(base.map(estimatedRowTotal)),
+      sameComm: same(base.map(estimatedRowComm)),
+      rowsDiffer: base.some(r => r.product.uw_rules?.deductibles?.length || r.evaluation.findings.length > 0 || r.evaluation.survey === 'NON_SURVEY'),
+    };
   }, [rows]);
   const sortOptions = [
     { id: 'recommended' as const, label: 'Rekomendasi' },
@@ -293,7 +297,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
         <div className="space-y-2.5">
           <p className="agb-ins__text">
             {count < rows.length ? `${count} dari ${rows.length} asuransi bisa dibeli untuk ${contextLabel}.`
-              : samePrice && count > 1 ? 'Bedanya di risiko sendiri dan syaratnya.'
+              : samePrice && count > 1 ? (rowsDiffer ? 'Bedanya di risiko sendiri dan syaratnya.' : 'Pilih satu untuk melihat rinciannya.')
               : `Untuk ${contextLabel}.`}
           </p>
           {count >= 2 && sortOptions.length > 1 && (

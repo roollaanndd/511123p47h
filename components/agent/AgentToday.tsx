@@ -92,7 +92,8 @@ const AgentToday: React.FC<Props> = ({ agentId, lang, onNavigate, draftProduct, 
     if (!agentId) return undefined;
     let cancelled = false;
     getExpiringPolicies(agentId, RENEWAL_WINDOW_DAYS)
-      .then((result) => {
+      .then((found) => {
+        const result = found.filter((p) => daysUntil(p.end_date) <= RENEWAL_WINDOW_DAYS);
         lastSeen.set(agentId, result);
         if (!cancelled) setPolicies(result);
       })
@@ -111,7 +112,7 @@ const AgentToday: React.FC<Props> = ({ agentId, lang, onNavigate, draftProduct, 
   return (
     <motion.section
       aria-label={title}
-      className="overflow-hidden"
+      className="-mb-6 overflow-hidden pb-6"
       initial={arrivedLate && !reduce ? { height: 0, opacity: 0 } : false}
       animate={{ height: 'auto', opacity: 1 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}

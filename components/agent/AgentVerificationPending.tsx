@@ -223,7 +223,9 @@ export const AgentOnboardingChecklistCard: React.FC<{
           ? tx(lang, `Operator note: ${rejectedNote}`, `Catatan operator: ${rejectedNote}`)
           : canOrder
             ? tx(lang, 'You can already create orders. Withdrawals open once the operator approves your account.', 'Anda sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun Anda.')
-            : tx(lang, 'Orders open as soon as your agreement, NIK, and mobile number are complete.', 'Order langsung terbuka begitu perjanjian, NIK, dan nomor HP lengkap.')}
+            : allOwnDone
+              ? tx(lang, 'We will let you know as soon as orders open.', 'Kami beri tahu begitu Anda bisa membuat order.')
+              : tx(lang, 'Orders open as soon as your agreement, NIK, and mobile number are complete.', 'Order langsung terbuka begitu perjanjian, NIK, dan nomor HP lengkap.')}
       </p>
 
       <ol className="ag-steps__rail mt-4" aria-label={tx(lang, `${requiredDone} of ${requiredTotal} steps done`, `${requiredDone} dari ${requiredTotal} langkah selesai`)}
