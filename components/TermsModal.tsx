@@ -53,56 +53,59 @@ const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
       aria-modal="true"
       role="dialog"
       aria-labelledby="sp-terms-modal-title"
     >
       {/* Fail-closed backdrop — agents must accept T&C before entering the portal */}
-      <div className="absolute inset-0 bg-neutral-100/80 dark:bg-slate-950/75 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-white/60 dark:bg-slate-950/70 backdrop-blur-md" />
 
       {/* Modal */}
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col max-h-[85dvh] overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck size={20} strokeWidth={1.85} />
+      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-t-[28px] sm:rounded-[28px] shadow-[0_-1px_0_rgba(0,0,0,0.04),0_24px_60px_-20px_rgba(28,28,28,0.2)] flex flex-col max-h-[92dvh] overflow-hidden">
+        <div className="px-5 pt-6 pb-4 sm:px-6 flex items-center gap-3.5">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-brand-50 dark:bg-white/10 flex items-center justify-center text-brand-700 dark:text-brand-300">
+            <ShieldCheck size={26} strokeWidth={1.85} />
           </div>
           <div>
-            <h2 id="sp-terms-modal-title" className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 id="sp-terms-modal-title" className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               {isEn ? 'Agent Terms & Conditions' : 'Syarat & Ketentuan Agen'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {isEn ? 'SurePath Partner Compliance Agreement' : 'Persetujuan Kepatuhan Mitra SurePath'}
             </p>
           </div>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+        <div className="overflow-y-auto px-5 pb-5 sm:px-6 space-y-4 text-[0.9375rem] text-slate-700 dark:text-slate-200 leading-relaxed">
           <p className="font-semibold text-slate-900 dark:text-white">
             {isEn
               ? 'By operating as a SurePath partner agent, you agree to the following terms:'
               : 'Dengan bergabung dan beraktivitas sebagai agen mitra SurePath, Anda menyetujui ketentuan berikut:'}
           </p>
-          <ul className="space-y-2.5 list-disc pl-5">
+          <ol className="divide-y divide-slate-200/80 dark:divide-white/10">
             {points.map((point, idx) => (
-              <li key={idx}>{point}</li>
+              <li key={idx} className="flex gap-3.5 py-3 first:pt-0">
+                <span aria-hidden="true" className="w-5 shrink-0 text-right font-bold tabular-nums text-brand-700 dark:text-brand-300">{idx + 1}</span>
+                <span>{point}</span>
+              </li>
             ))}
-          </ul>
-          <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+          </ol>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {isEn
               ? 'By clicking "Agree & Continue", you confirm your acceptance of these Terms & Conditions and our Privacy Policy.'
               : 'Dengan mengklik "Setuju & Lanjutkan", Anda menyatakan menyetujui Syarat & Ketentuan serta Kebijakan Privasi SurePath.'}
           </p>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50/70 dark:bg-slate-950/40">
-          <label htmlFor="tc-accept" className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+        <div className="px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-6 border-t border-slate-200/70 dark:border-white/10 flex flex-col gap-3">
+          <label htmlFor="tc-accept" className="flex min-h-[48px] items-center gap-3 text-[0.9375rem] font-medium text-slate-800 dark:text-slate-100 cursor-pointer select-none">
             <input
               type="checkbox"
               id="tc-accept"
               checked={checked}
               onChange={(e) => setChecked(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600"
+              className="h-6 w-6 shrink-0 accent-brand-700"
             />
             <span>
               {isEn
@@ -110,18 +113,16 @@ const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) =
                 : 'Saya telah membaca dan menyetujui Syarat & Ketentuan'}
             </span>
           </label>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={handleAccept}
-              disabled={!checked || submitting}
-              className="px-5 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
-            >
-              {submitting
-                ? (isEn ? 'Processing…' : 'Memproses…')
-                : (isEn ? 'Agree & Continue' : 'Setuju & Lanjutkan')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleAccept}
+            disabled={!checked || submitting}
+            className="min-h-[52px] w-full rounded-2xl px-5 text-base font-bold text-white bg-brand-700 hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition active:scale-[0.98]"
+          >
+            {submitting
+              ? (isEn ? 'Processing…' : 'Memproses…')
+              : (isEn ? 'Agree & Continue' : 'Setuju & Lanjutkan')}
+          </button>
         </div>
       </div>
     </div>

@@ -30,10 +30,11 @@ describe('Apps Mitra: mode terang dan gelap', () => {
   const portal = read('components/agent/AgentPortal.tsx');
   const css = read('src/styles/agent-light.css');
 
-  it('loads agent-bukit.css last, after agent-light and agent-clean, and brings the theme toggle back', () => {
+  it('keeps the style order (light, clean, bukit, icons) and brings the theme toggle back', () => {
     const imports = [...portal.matchAll(/import '\.\.\/\.\.\/src\/styles\/([\w-]+)\.css';/g)].map(m => m[1]);
     // v2.73.0: latar bersih; v2.75.0: kepala bukit dan rasa sentuh menutup semuanya.
-    expect(imports.slice(-3)).toEqual(['agent-light', 'agent-clean', 'agent-bukit']);
+    // v2.80.0: ikon kertas paling akhir, supaya kapsul ubin lama tidak menang.
+    expect(imports.slice(-4)).toEqual(['agent-light', 'agent-clean', 'agent-bukit', 'agent-icons']);
     expect(portal).toContain('useDarkMode()');
     // v2.76.0: tombol tema pindah ke menu akun; tempatnya di bar atas untuk Pathy.
     // v2.78.0: saklar tema pindah dari laci akun ke Profil.

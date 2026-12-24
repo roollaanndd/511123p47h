@@ -8,7 +8,7 @@ import { maskAccountNumber } from '../../../services/agentSecurity';
 import { BANK_OPTIONS, accountKey, bankName, type SavedBankAccount } from '../../../services/agentBankAccounts';
 import { effectiveCommissionRate, simulateCommission } from '../../../services/commissionSimulator';
 import { formatIDR } from '../../car-wizard/WizardUI';
-import { AgBottomSheet, AgButton, AgChip, AgEmpty, AgGlass, AgIcon, AgListSkeleton } from '../ui/kit';
+import { AgBottomSheet, AgButton, AgChip, AgEmpty, AgGlass, AgListSkeleton, AgMark } from '../ui/kit';
 import { NameMatchNote } from './NameMatchNote';
 import type { Tr } from './DompetPanels';
 
@@ -35,7 +35,7 @@ export const AccountsSheet: React.FC<{
           <AgGlass className="overflow-hidden">
             {accounts.map((acc, i) => (
               <div key={accountKey(acc)} className="agb-today__row">
-                <span className="agb-today__icon" aria-hidden="true"><AgIcon name="bank" size={20} managedId={false} /></span>
+                <AgMark icon="bank" />
                 <span className="min-w-0 flex-1">
                   <span className="agb-today__title ag-num">{bankName(acc.bank_code)} {maskAccountNumber(acc.account_number)}</span>
                   <span className="agb-today__hint">
@@ -101,7 +101,7 @@ export const CoinSheet: React.FC<{ open: boolean; onClose: () => void; t: Tr; ag
               const earned = e.type === 'EARNED';
               return (
                 <div key={e.id ?? i} className="agb-today__row">
-                  <span className="agb-today__icon" data-tone={earned ? 'spark' : undefined} aria-hidden="true"><AgIcon name="coin" size={20} managedId={false} /></span>
+                  <AgMark icon="coin" />
                   <span className="min-w-0 flex-1">
                     <span className="agb-today__title">{e.description ?? (earned ? t('Coins earned', 'Koin masuk') : t('Coins used', 'Koin dipakai'))}</span>
                     <span className="agb-today__hint">{e.created_at ? new Date(e.created_at).toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>

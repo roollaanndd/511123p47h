@@ -49,12 +49,13 @@ import SurveySlotGuide from './purchase/SurveySlotGuide';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
-import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import InsurerChoiceList, { estimatedRowTotal, type InsurerChoiceRow } from './purchase/InsurerChoiceList';
 import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
 import AgStepHeader from './ui/AgStepHeader';
 import StnkScanHero from './ui/StnkScanHero';
 import StnkReadCard from './ui/StnkReadCard';
 import { useFocusBar } from './ui/focusBar';
+import AgIcon, { type AgIconName } from './ui/AgIcon';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
 import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
@@ -249,14 +250,11 @@ const Label: React.FC<{ children: React.ReactNode; inline?: boolean }> = ({ chil
   </label>
 );
 
-/** Judul seksi dalam kartu: nomor urut kecil + Headline 17/24 + petunjuk 13/18. */
-const SectionHeading: React.FC<{ index?: number; title: string; hint?: string }> = ({ index, title, hint }) => (
-  <div className="mb-4 flex items-start gap-3">
-    {index !== undefined && (
-      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold tabular-nums text-brand-700 border border-emerald-200/70 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/25">
-        {index}
-      </span>
-    )}
+/** Judul seksi dalam kartu: ikon kertas + Headline 17/24 + petunjuk 13/18.
+ *  v2.80.0: tanpa nomor, supaya tidak tertukar dengan nomor langkah di bar atas. */
+const SectionHeading: React.FC<{ icon?: AgIconName; title: string; hint?: string }> = ({ icon, title, hint }) => (
+  <div className={`mb-4 flex gap-2.5 ${hint ? 'items-start' : 'items-center'}`}>
+    {icon && <AgIcon name={icon} paper size={30} managedId={false} />}
     <div className="min-w-0">
       <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">{title}</h3>
       {hint && <p className="mt-0.5 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">{hint}</p>}
@@ -1365,6 +1363,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
     return (
       <div className="space-y-4">
+        {!stnkOcrResult && !stnkPrefilled && typeToggle}
+
         {/* Yang terbaca dari STNK, atau jalan kembali ke kamera */}
         {stnkOcrResult ? (
           <StnkReadCard
@@ -1396,12 +1396,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
         )}
 
-        {(!stnkOcrResult && !stnkPrefilled || stnkKindNote) && typeToggle}
+        {stnkKindNote && (stnkOcrResult || stnkPrefilled) && typeToggle}
 
         {/* 1. Kendaraan, Wilayah & Nilai Pertanggungan */}
         <div>
           <SectionCard>
-            <SectionHeading index={1} title="Kendaraan & wilayah" hint="Menentukan kategori OJK, zona tarif, dan nilai pasar." />
+            <SectionHeading icon={isCar ? 'car' : 'motor'} title="Kendaraan & wilayah" />
             <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
               <div>
                 <Label>Merek</Label>
@@ -1418,7 +1418,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   value={vehicleDetails.model}
                   options={modelOptions}
                   onChange={(model: string) => changeVehicle({ model })}
-                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Pilih merek dulu'}
+                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Merek dulu'}
                   disabled={!vehicleDetails.make}
                   allowCustom
                 />
@@ -1548,7 +1548,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* 2. Jaminan + perluasan OJK */}
         <SectionCard>
-          <SectionHeading index={2} title="Jaminan & perluasan" hint="Pilih jaminan utama dan perluasan risiko sesuai kebutuhan." />
+          <SectionHeading icon="policy" title="Jaminan & perluasan" />
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Jenis jaminan">
             {(['COMPREHENSIVE', 'TLO'] as CoverageType[]).map((ct) => {
               const active = coverageType === ct;
@@ -3010,6 +3010,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   };
 
   const stickyPricing = liveBreakdown && selectedInsurerProduct ? agentPricing(pricedBreakdown()) : null;
+  // Sebelum asuransi dipilih, bilah bawah menulis harga yang sama dengan daftarnya:
+  // satu angka bila semuanya sama, "Mulai dari" bila berbeda.
+  const listTotals = step === 2 && !stickyPricing
+    ? eligibilityRows.filter(r => r.evaluation.decision !== 'DECLINE' && r.breakdown).map(estimatedRowTotal)
+    : [];
+  const lowestTotal = listTotals.length > 0 ? Math.min(...listTotals) : null;
+  const pricesDiffer = listTotals.some(v => v !== lowestTotal);
   const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
 
   // Judul dan tombol mundur ada di bar atas aplikasi. Di layar pertama dan
@@ -3017,9 +3024,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const scanFirst = step === 1 && entryView === 'scan';
   const inBar = useFocusBar({
     title: orderSent ? sellTitle : currentMeta.title,
-    eyebrow: step === 1 ? 'Kendaraan klien' : orderSent ? 'Selesai' : (vehicleDetails.model || vehicleDetails.make),
+    eyebrow: orderSent ? 'Selesai' : step === 1 ? undefined : (vehicleDetails.model || vehicleDetails.make),
     onBack: step === 5 || (!nested && (scanFirst || (step === 1 && stnkPrefilled))) ? undefined : handleBack,
     hero: orderSent,
+    steps: orderSent ? undefined : { labels: visibleSteps, current: shellStepIndex, onSelect: step < 5 ? handleStepSelect : undefined },
   });
 
   if (orderSent) return renderOrderSent();
@@ -3050,10 +3058,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5 || scanFirst}
-        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
+        livePremiumLabel={pricesDiffer ? 'Mulai dari' : 'Total bayar'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : estimateTotal ?? 0))
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : lowestTotal ?? estimateTotal ?? 0))
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}

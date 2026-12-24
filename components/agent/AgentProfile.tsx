@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Phone, MapPin, ShieldCheck, BadgeCheck, Save, Copy, CheckCircle, Loader2, AlertCircle, Camera, FileCheck2, Download, Clock3 } from 'lucide-react';
+import { User, Mail, Phone, MapPin, ShieldCheck, BadgeCheck, Save, Copy, CheckCircle, Loader2, AlertCircle, Camera, Download, Clock3 } from 'lucide-react';
 import { Language } from '../../types';
 import { APP_VERSION } from '../../src/version';
 import {
@@ -15,7 +15,7 @@ import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
 import DeleteAccountSheet from '../shared/DeleteAccountSheet';
-import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgProfileSkeleton, type AgTone, type AgIconName } from './ui/kit';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgSwitch, AgTile, AgProfileSkeleton, type AgTone, type AgIconName } from './ui/kit';
 import BukitHero, { AgHeroRidge, AgTierBadge, tierLayers, useDayPart } from './ui/BukitHero';
 import AgIcon from './ui/AgIcon';
 import TierJourney from './TierJourney';
@@ -71,27 +71,6 @@ const ProfileRow: React.FC<{
     ? <button type="button" onClick={onClick} aria-label={ariaLabel} className="ag-row ag-press w-full">{body}</button>
     : <div className="ag-row">{body}</div>;
 };
-
-/** Saklar kecil untuk baris profil. role=switch supaya pembaca layar
- *  menyebut status Aktif/Nonaktif; getarnya diatur sendiri (data-no-haptic)
- *  agar saat dimatikan tidak ikut bergetar sekali lagi. */
-const ProfileSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={on}
-    aria-label={label}
-    disabled={disabled}
-    data-no-haptic
-    onClick={() => onChange(!on)}
-    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
-  >
-    <span
-      aria-hidden
-      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
-    />
-  </button>
-);
 
 const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode }) => {
   const dayPart = useDayPart();
@@ -617,9 +596,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
         <AgGlass className="overflow-hidden">
           <div className="ag-row">
-            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 16 }}>
-              <FileCheck2 className="w-5 h-5" />
-            </span>
+            <AgTile icon="quote" size={40} managedId={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>
                 {agreement?.agreement_no || t('Partnership agreement', 'Perjanjian kemitraan')}
@@ -688,7 +665,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             tone="sun"
             title={t('Dark mode', 'Mode gelap')}
             subtitle={t('Easier on the eyes at night', 'Lebih nyaman di malam hari')}
-            trailing={<ProfileSwitch on={darkMode} label={t('Dark mode', 'Mode gelap')} onChange={onDarkMode} />}
+            trailing={<AgSwitch on={darkMode} label={t('Dark mode', 'Mode gelap')} onChange={onDarkMode} />}
           />
           <ProfileRow
             icon="phone"
@@ -698,7 +675,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               ? t('A light buzz on every menu and choice', 'Getar ringan di setiap menu dan pilihan')
               : t('This device does not support vibration', 'Perangkat ini tidak mendukung getar')}
             trailing={(
-              <ProfileSwitch
+              <AgSwitch
                 on={canVibrate && hapticsOn}
                 disabled={!canVibrate}
                 label={t('Vibrate on tap', 'Getar saat menekan')}

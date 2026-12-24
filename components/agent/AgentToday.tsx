@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { jakartaTodayISO } from '../../supabase/functions/_shared/insuredKyc';
-import { AgIcon, triggerAgRipple, type AgIconName } from './ui/kit';
+import { AgIcon, AgMark, triggerAgRipple, type AgIconName } from './ui/kit';
 import { Language } from '../../types';
 import { whatsappUrl } from '../../services/quickQuote';
 import { getExpiringPolicies, type SpPolicy } from '../../services/supabaseService';
@@ -69,7 +69,7 @@ const TodayRow: React.FC<{
   onPress?: () => void;
 }> = ({ icon, tone, title, hint, action, ariaLabel, href, onPress }) => (
   <li className="agb-today__row">
-    <span className="agb-today__icon" data-tone={tone} aria-hidden="true"><AgIcon name={icon} size={20} strokeWidth={1.9} managedId={false} /></span>
+    <AgMark icon={icon} tone={tone} />
     <span className="min-w-0 flex-1">
       <span className="agb-today__title">{title}</span>
       <span className="agb-today__hint" data-tone={tone}>{hint}</span>
@@ -150,7 +150,7 @@ const AgentToday: React.FC<Props> = ({ agentId, lang, onNavigate, draftProduct, 
             icon="quote"
             tone="leaf"
             title={t(`${product(draftProduct)} quote draft`.trim(), `Draf penawaran ${product(draftProduct)}`.trim())}
-            hint={t('Saved for this session', 'Tersimpan selama aplikasi terbuka')}
+            hint={t('Saved on this phone', 'Tersimpan di HP ini')}
             action={t('Continue', 'Lanjutkan')}
             onPress={() => onNavigate('quotes')}
           />

@@ -17,6 +17,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAdminIcon } from '../../shared/dna/useAdminIcon';
 import { kristalBody, type KristalName } from '../../shared/glass/KristalIcon';
+import PaperIcon, { hasPaperIcon } from './PaperIcon';
 
 const A = 'var(--ag-icon-accent, currentColor)';
 
@@ -92,6 +93,7 @@ const GLYPHS = {
   camera: <><path d="M4 9a2.500 2.500 0 0 1 2.500-2.500H8l1.300-2h5.400l1.300 2h1.500A2.500 2.500 0 0 1 20 9v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 17V9Z" /><circle cx="12" cy="13" r="3.200" stroke={A} /></>,
   offline: <><path d="M4.500 10.500a11 11 0 0 1 4.200-2.700M19.500 10.500A11 11 0 0 0 12 7.300M8 14a5.800 5.800 0 0 1 3-1.500M16 14a5.800 5.800 0 0 0-1.200-.900" /><Dot cx={12} cy={17.500} r={1.400} /><Mark d="M5 4.500l14 15" /></>,
   filter: <><path d="M4 6.500h16M7 12h10M10 17.500h4" /></>,
+  promo: <><path d="M4 10h3.500L16 5.500v13L7.500 14H4a.5.5 0 0 1-.5-.5v-3A.5.5 0 0 1 4 10Z" /><path d="M7.500 14l1.200 5h2.300" /><Mark d="M19 9.500a4 4 0 0 1 0 5" /></>,
   phone: <><path d="M6.500 4h2.600l1.400 3.600-1.800 1.300a11 11 0 0 0 6.400 6.400l1.300-1.800 3.600 1.400v2.600a2 2 0 0 1-2.200 2A15.500 15.500 0 0 1 4.500 6.200 2 2 0 0 1 6.500 4Z" /></>,
 } as const;
 
@@ -150,6 +152,11 @@ export interface AgIconProps {
   className?: string;
   style?: React.CSSProperties;
   strokeWidth?: number;
+  /**
+   * v2.80.0: ikon kertas berlapis berwarna (ui/PaperIcon) untuk menu, ubin, dan
+   * kartu, mulai 24 px. Di dalam teks dan tombol tetap garis satu warna.
+   */
+  paper?: boolean;
   /** Id Icon Manager; default otomatis mengikuti AG_ICON_MANAGED_ID[name]. Set `false` untuk mematikan sinkron. */
   managedId?: string | false;
 }
@@ -157,7 +164,7 @@ export interface AgIconProps {
 /** Gambar unggahan admin (Icon Manager) untuk `id`, bila ada. Kini di components/shared/dna. */
 export { useAdminIcon };
 
-export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.75, managedId }) => {
+export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '', style, strokeWidth = 1.75, paper = false, managedId }) => {
   const effectiveManagedId = managedId === false ? undefined : (managedId ?? AG_ICON_MANAGED_ID[name]);
   const adminSrc = useAdminIcon(effectiveManagedId);
   const [failed, setFailed] = useState(false);
@@ -171,6 +178,7 @@ export const AgIcon: React.FC<AgIconProps> = ({ name, size = 22, className = '',
       />
     );
   }
+  if (paper && hasPaperIcon(name)) return <PaperIcon name={name} size={size} className={className} style={style} />;
   const kristal = AG_KRISTAL[name];
   return (
     <svg

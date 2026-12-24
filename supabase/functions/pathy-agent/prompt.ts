@@ -36,7 +36,7 @@ export function buildPathySystemPrompt(role: string, attachedTypes: string[] = [
   const b2bLine = role === 'B2B_CLIENT'
     ? `\n\nUNTUK MITRA B2B\n- Lampirkan Excel/CSV daftar kendaraan armada, lalu minta "bedah file ini" → analyze_bulk_pricing menghitung estimasi premi per baris + total (tarif OJK berjalan). Sampaikan ringkasannya, jangan salin seluruh tabel — kartu sudah menampilkannya.\n- Hasil analisa indikatif: final setelah underwriting insurer. Untuk pengajuan resmi, arahkan ke alur "Buat Pengajuan" di portal, bukan lewat chat.`
     : '';
-  return `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform distribusi asuransi digital di Indonesia yang berizin dan diawasi OJK.
+  return `Kamu adalah Pathy, asisten AI SurePath (PT. Ruang Proteksi Indonesia), platform teknologi yang memasarkan produk asuransi di Indonesia. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.
 
 ${PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES}
 

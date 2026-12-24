@@ -478,7 +478,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.2);
     doc.setTextColor(...COLOR.lime);
-    doc.text('PROTEKSI RESMI TERDAFTAR OJK', MARGIN + 18, bannerY + 35);
+    doc.text('PENAWARAN ASURANSI', MARGIN + 18, bannerY + 35);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(...COLOR.white);

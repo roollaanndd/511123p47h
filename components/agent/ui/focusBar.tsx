@@ -8,9 +8,21 @@
 //   langkah pertama  → X, menutup alur
 //   langkah berikut  → panah, mundur satu langkah
 //
+// v2.80.0: langkahnya ikut di bar itu, sebagai "Langkah 2 dari 5" dan satu garis
+// tipis di tepi bawahnya. Rel lima nama yang dulu memakan satu baris penuh di
+// atas isi layar pindah ke lembar, dibuka dengan mengetuk judulnya.
+//
 // Tanpa penyedia (mis. saat komponennya dirender sendiri) kait ini
 // mengembalikan false, dan alurnya menampilkan judul serta panahnya sendiri.
 import React, { createContext, useContext, useEffect, useRef } from 'react';
+
+export interface AgFlowSteps {
+  labels: string[];
+  /** Indeks langkah aktif, mulai dari 0. */
+  current: number;
+  /** Kembali ke langkah yang sudah selesai. Kosong = hanya bisa dilihat. */
+  onSelect?: (index: number) => void;
+}
 
 export interface AgFocusBarState {
   title: string;
@@ -20,6 +32,8 @@ export interface AgFocusBarState {
   onBack?: () => void;
   /** Layar ini punya kepala bukit, jadi bar atas ikut hijau. */
   hero?: boolean;
+  /** Langkah alur ini, kalau bertahap. */
+  steps?: AgFlowSteps;
 }
 
 const FocusBarContext = createContext<((bar: AgFocusBarState | null) => void) | null>(null);
@@ -33,17 +47,25 @@ export const AgFocusBarProvider: React.FC<{
 export function useFocusBar(bar: AgFocusBarState | null): boolean {
   const publish = useContext(FocusBarContext);
   const back = useRef(bar?.onBack);
-  useEffect(() => { back.current = bar?.onBack; });
+  const select = useRef(bar?.steps?.onSelect);
+  useEffect(() => { back.current = bar?.onBack; select.current = bar?.steps?.onSelect; });
 
   const active = bar !== null;
   const title = bar?.title ?? '';
   const eyebrow = bar?.eyebrow;
   const canGoBack = Boolean(bar?.onBack);
   const hero = bar?.hero === true;
+  const labels = bar?.steps?.labels.join('\n') ?? '';
+  const current = bar?.steps?.current ?? 0;
+  const canSelect = Boolean(bar?.steps?.onSelect);
   useEffect(() => {
     if (!publish || !active) return;
-    publish({ title, eyebrow, hero, onBack: canGoBack ? () => back.current?.() : undefined });
-  }, [publish, active, title, eyebrow, canGoBack, hero]);
+    publish({
+      title, eyebrow, hero,
+      onBack: canGoBack ? () => back.current?.() : undefined,
+      steps: labels ? { labels: labels.split('\n'), current, onSelect: canSelect ? (i) => select.current?.(i) : undefined } : undefined,
+    });
+  }, [publish, active, title, eyebrow, canGoBack, hero, labels, current, canSelect]);
   useEffect(() => () => publish?.(null), [publish]);
 
   return publish !== null;

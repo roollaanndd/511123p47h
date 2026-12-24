@@ -10,7 +10,7 @@ import ModuleIcon from '../shared/ModuleIcon';
 type SectionKey = 'hero' | 'marquee' | 'products' | 'how_it_works' | 'about' | 'stats' | 'testimonials' | 'footer' | 'splash' | 'promo_banner' | 'onboarding';
 
 const SECTIONS: { key: SectionKey; label: string; desc: string }[] = [
-  { key: 'promo_banner', label: 'Promo Banner', desc: 'Banner pengumuman di atas halaman' },
+  { key: 'promo_banner', label: 'Promo Banner', desc: 'Banner situs dan Promosi di Apps Mitra' },
   { key: 'splash',       label: 'Splash Screen', desc: 'Loading / welcome screen awal' },
   { key: 'onboarding',   label: 'Onboarding Apps', desc: 'Tur perkenalan aplikasi nasabah & agen' },
   { key: 'hero',         label: 'Hero',          desc: 'Headline utama & CTA pertama' },

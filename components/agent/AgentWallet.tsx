@@ -11,7 +11,7 @@ import { requestWithdrawal } from '../../services/supabaseService';
 import { maskAccountNumber, validateWithdrawalInput } from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 import { HoldToFill, Spinner, useShake } from '../ui';
-import { AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, AgEmpty, AgGlass, AgLoadError, AgSkeleton, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
+import { AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, AgEmpty, AgGlass, AgLoadError, AgMark, AgSkeleton, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
 import BukitHero, { AgHeroStrata, useDayPart } from './ui/BukitHero';
 import { useFocusBar } from './ui/focusBar';
 import { useHideBalance } from './ui/hideBalance';
@@ -611,7 +611,7 @@ const AgentWalletView: React.FC<{
             saat sudah ada saldo, karena di situlah foto dibutuhkan. */}
         {kyc && !kyc.complete && (kyc.first_transaction_done || balance > 0) && (
           <button type="button" onClick={() => setShowKyc(true)} className="agb-source ag-press w-full text-left">
-            <span className="agb-today__icon" data-tone="spark" aria-hidden="true"><AgIcon name="camera" size={20} managedId={false} /></span>
+            <AgMark icon="camera" tone="spark" />
             <span className="min-w-0 flex-1">
               <span className="agb-source__title">{t('Add your verification photos', 'Lengkapi foto verifikasi')}</span>
               <span className="agb-source__hint">{t(`${kyc.missing.length} of 3 photos missing. Withdrawals need all three.`, `${kyc.missing.length} dari 3 foto belum ada. Dana bisa dicairkan setelah lengkap.`)}</span>
@@ -623,17 +623,17 @@ const AgentWalletView: React.FC<{
         {/* Rekening, koin, simulator: tiga ubin kecil, isinya di lembar. */}
         <div className="agb-trio">
           <button type="button" className="ag-press" onClick={() => setSheet('accounts')} aria-label={t('Manage payout account', 'Kelola rekening pencairan')}>
-            <AgIcon name="bank" size={20} managedId={false} />
+            <AgIcon name="bank" paper size={30} managedId={false} />
             <span className="agb-trio__label">{t('Account', 'Rekening')}</span>
             <span className="agb-trio__value ag-num">{account ? `${bankName(account.bank_code)} ${maskAccountNumber(account.account_number).replace('•••• ', '••')}` : t('Add', 'Tambahkan')}</span>
           </button>
           <button type="button" className="ag-press" onClick={() => setSheet('coins')} aria-label={t('SurePath coins', 'Koin SurePath')}>
-            <AgIcon name="coin" size={20} managedId={false} />
+            <AgIcon name="coin" paper size={30} managedId={false} />
             <span className="agb-trio__label">{t('Coins', 'Koin')}</span>
             <span className="agb-trio__value ag-num">{hidden ? '•••' : data.coins.toLocaleString('id-ID')}</span>
           </button>
           <button type="button" className="ag-press" onClick={() => setSheet('simulator')} aria-label={t('Commission simulator', 'Simulator komisi')}>
-            <AgIcon name="trend" size={20} managedId={false} />
+            <AgIcon name="trend" paper size={30} managedId={false} />
             <span className="agb-trio__label">{t('Simulator', 'Simulator')}</span>
             <span className="agb-trio__value">{t('Estimate', 'Hitung')}</span>
           </button>

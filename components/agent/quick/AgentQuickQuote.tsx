@@ -418,6 +418,7 @@ const AgentQuickQuote: React.FC<Props> = ({
     eyebrow: view === 'start' ? 'Premi mobil dalam satu menit'
       : vehicle.model ? `${vehicle.brand} ${vehicle.model}`.trim() : 'Hitung cepat',
     onBack: view === 'start' ? undefined : back,
+    steps: view === 'saved' ? undefined : { labels: STEPS.map(s => s.label), current: Math.max(0, STEPS.findIndex(s => s.id === view)) },
   });
 
   if (buying) {
@@ -795,7 +796,7 @@ const CoverageView: React.FC<{
                 <span className="block text-[15px] font-bold">{o.title}</span>
                 <span className="ag-body mt-0.5 block">{o.body}</span>
               </span>
-              <AgIcon name={o.icon} size={22} strokeWidth={1.8} className="shrink-0 opacity-70" />
+              <AgIcon name={o.icon} paper size={36} managedId={false} />
             </motion.button>
           ))}
         </div>

@@ -1,0 +1,76 @@
+/* Ikon kertas berlapis Agent App (v2.80.0). Gambarnya: components/agent/ui/PaperIcon.tsx.
+ *
+ * Tiga gerak, semuanya transform saja:
+ *   muncul   lembarnya terangkat satu per satu seperti buku pop-up (kisi menu)
+ *   ditekan  lembar belakang dan depan merenggang
+ *   disentuh gerak khas ikonnya sekali: payung berayun, mobil melaju
+ */
+.agi { --p3: var(--p3-day); display: block; overflow: visible; filter: drop-shadow(0 1px 1px rgba(10, 40, 22, 0.16)); }
+html.dark .agi { --p3: var(--p3-night); filter: none; }
+.agi > g { transform-box: view-box; transform-origin: 16px 16px; transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* ── Ubin: ikon kertas sudah berwarna, jadi kapsulnya hilang ─────────────── */
+.ag-app .ag-tile[data-paper],
+.ag-app .ag-tile[data-tone][data-paper],
+.ag-app .agb-today__icon[data-paper],
+html.dark .ag-app .agb-today__icon[data-tone][data-paper],
+.ag-app .ag-dock-sheet__tile[data-paper] { background: none; box-shadow: none; border-color: transparent; }
+.ag-app .ag-tile[data-paper] img { filter: none; }
+.ag-app .ag-dock-sheet__item[aria-current="page"] .ag-dock-sheet__tile[data-paper] { background: var(--agk-choice); }
+
+/* ── Ditekan: lembarnya merenggang ───────────────────────────────────────── */
+button:active:not(:disabled) .agi > .agi__1,
+a:active .agi > .agi__1 { transform: translate(-1.5px, 1.4px); transition-duration: 90ms; }
+button:active:not(:disabled) .agi > .agi__3,
+a:active .agi > .agi__3 { transform: translate(1.2px, -1.2px); transition-duration: 90ms; }
+button:active:not(:disabled) .agi > .agi__4,
+a:active .agi > .agi__4 { transform: translate(1.9px, -2px); transition-duration: 90ms; }
+
+/* ── Muncul: hanya di kisi menu, tempat ikonnya jadi pemeran utama ───────── */
+.ag-app .ag-dna-tile .agi > .agi__2,
+.ag-app .ag-dna-tile .agi > .agi__3,
+.ag-app .ag-dna-tile .agi > .agi__4 { animation: agi-muncul 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ag-app .ag-dna-tile .agi > .agi__2 { animation-delay: calc(var(--i, 0) * 40ms + 60ms); }
+.ag-app .ag-dna-tile .agi > .agi__3 { animation-delay: calc(var(--i, 0) * 40ms + 120ms); }
+.ag-app .ag-dna-tile .agi > .agi__4 { animation-delay: calc(var(--i, 0) * 40ms + 200ms); }
+@keyframes agi-muncul { from { opacity: 0; transform: translateY(5px) scale(0.7); } to { opacity: 1; transform: none; } }
+
+/* ── Disentuh: gerak khas ────────────────────────────────────────────────── */
+.ag-app .agi[data-play][data-move="lompat"] > .agi__4 { animation: agi-lompat 560ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+.ag-app .agi[data-play][data-move="putar"] > .agi__2,
+.ag-app .agi[data-play][data-move="putar"] > .agi__3 { animation: agi-putar 620ms cubic-bezier(0.3, 1.3, 0.5, 1); }
+.ag-app .agi[data-play][data-move="melaju"] > .agi__2,
+.ag-app .agi[data-play][data-move="melaju"] > .agi__3,
+.ag-app .agi[data-play][data-move="melaju"] > .agi__4 { animation: agi-melaju 620ms cubic-bezier(0.4, 0, 0.3, 1); }
+.ag-app .agi[data-play][data-move="ayun"] { transform-origin: 50% 8%; animation: agi-ayun 640ms ease-in-out; }
+.ag-app .agi[data-play][data-move="naik"] > .agi__4 { animation: agi-naik 560ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+.ag-app .agi[data-play][data-move="turun"] > .agi__4 { animation: agi-turun 560ms cubic-bezier(0.3, 0.9, 0.4, 1); }
+.ag-app .agi[data-play][data-move="denyut"] { animation: agi-denyut 560ms ease-in-out; }
+.ag-app .agi[data-play][data-move="coret"] > .agi__4 { animation: agi-coret 520ms cubic-bezier(0.3, 1.3, 0.5, 1); }
+
+@keyframes agi-lompat { 0%, 100% { transform: none; } 35% { transform: translateY(-5px) scale(1.12); } 65% { transform: translateY(1px) scale(0.96, 1.04); } }
+@keyframes agi-putar { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+@keyframes agi-melaju { 0% { transform: none; } 45% { transform: translateX(26px); opacity: 1; } 46% { transform: translateX(26px); opacity: 0; } 47% { transform: translateX(-26px); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; } }
+@keyframes agi-ayun { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 80% { transform: rotate(-4deg); } }
+@keyframes agi-naik { 0%, 100% { transform: none; } 45% { transform: translateY(-5px); } }
+@keyframes agi-turun { 0%, 100% { transform: none; } 45% { transform: translateY(5px); } }
+@keyframes agi-denyut { 0%, 100% { transform: none; } 35% { transform: scale(1.14); } 65% { transform: scale(0.97); } }
+@keyframes agi-coret { from { transform: scale(0.3) rotate(-24deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Letak ───────────────────────────────────────────────────────────────── */
+/* Nama menu dua baris bila perlu, tidak lagi terpotong titik tiga. */
+.ag-app .ag-dna-tile { min-height: 5rem; justify-content: flex-start; padding-top: 0.25rem; }
+/* Kata panjang (Perpanjangan) boleh sedikit keluar dari kolomnya, tidak dipenggal. */
+.ag-app .ag-dna-tile__label { width: calc(100% + 0.75rem); margin-inline: -0.375rem; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; }
+.ag-app .ag-dna-grid .grid { row-gap: 1rem; }
+.ag-app .agb-trio .agi { margin: -2px 0 2px -3px; }
+
+@media (max-width: 350px) {
+  .ag-app .agb-today__icon[data-paper] .agi { width: 30px; height: 30px; }
+  .ag-app .ag-dna-tile__label { font-size: 0.75rem; letter-spacing: -0.02em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agi > g { transition: none; transform: none !important; }
+  .ag-app .agi,
+  .ag-app .agi > g { animation: none !important; }
+}

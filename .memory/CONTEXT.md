@@ -1,5 +1,15 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.79.0 Apps Mitra: data kendaraan, peringkat tersamar, angka seragam)
+**Updated:** 2026-12-25 (v2.80.0 Apps Mitra: ikon kertas, Promosi, kepala alur beli, layar perjanjian)
+
+## 25 Des 2026 — v2.80.0 Apps Mitra: ikon kertas, Promosi, alur beli lega, layar perjanjian
+
+- `PaperIcon.tsx` (kelas `.agi`, bukan `.agp` milik `PaperScene`) + `src/styles/agent-icons.css`, diimpor terakhir di `AgentPortal`.
+- Langkah alur fokus lewat `AgFocusBarState.steps`; `AgStepHeader` di dalam bar hanya menulis status untuk pembaca layar.
+- Banner admin untuk mitra: `sp_website_config` kunci `promo_banner_agent`, diedit di Banner Promo, pilihan Apps Mitra. Kosong atau disembunyikan = memakai `promo_banner`.
+- Teks perjanjian TIDAK berubah. Usulan teks baru menunggu pemilik dan pengacara. `AGREEMENT_DOC_VERSION` masih `v1.0-2026` sementara judulnya v2.0-2026.
+- Belum dibangun, menunggu persetujuan pemilik: masuk dan daftar 3 langkah, nav bar baru.
+- Prompt Pathy di `supabase/functions/pathy-agent*` ikut dibetulkan, berlaku setelah deploy edge function jalan lagi.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.6.
 
 ## 25 Des 2026 — v2.79.0 Apps Mitra: data kendaraan, peringkat tersamar, angka seragam
 

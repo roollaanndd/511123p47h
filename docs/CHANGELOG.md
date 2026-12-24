@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.80.0 - 2026-12-25
+
+### Apps Mitra: ikon kertas, Promosi di Beranda, alur beli lebih lega, perjanjian yang nyaman dibaca
+
+- **Ikon kertas berlapis** (`components/agent/ui/PaperIcon.tsx`): 44 ikon digambar sendiri, tiap ikon empat lembar berwarna. Lembarnya merenggang saat ditekan, dan tiap ikon punya gerak khas sekali saat disentuh. Dipakai di menu, daftar, Dompet, Klaim, Profil, dan alur beli. Gambar yang diunggah admin tetap didahulukan.
+- **Kepala alur beli tinggal satu bar** (permintaan pemilik: terlalu ramai). Rel langkah dan judul kedua hilang; langkahnya satu garis tipis di tepi bar, dan nama semua langkah terbuka saat judulnya diketuk. Kartu total besar di Pilih asuransi menjadi satu kalimat.
+- **Promosi di Beranda**, tepat setelah Menu: promosi dari admin, lalu poster siap bagikan (mobil, motor, perpanjangan) dengan nama dan kode mitra. Posternya dibuat di HP mitra, tidak ada yang diunggah. Nomor HP hanya tampil bila mitra menyalakannya.
+- **Admin, Banner Promo** kini punya dua tempat tayang: Situs publik dan Apps Mitra.
+- **Perjanjian Kemitraan dibaca satu layar penuh**, baru setelah sampai akhir muncul halaman persetujuan. Ada tombol Keluar bagi yang belum mau menyetujui. **Isi perjanjian, kalimat persetujuan, versi, dan data yang disimpan tidak berubah.** Syarat & Ketentuan Agen memakai ukuran huruf dan tombol yang sama.
+- **Draf penawaran tersimpan di HP** selama 7 hari, bukan hanya selama aplikasi terbuka (`services/quoteDraft.ts`). Nama dan nomor nasabah tidak ikut disimpan, dan keluar akun menghapusnya. Draf kendaraan dilanjutkan dari pilihan asuransi.
+- **Dibetulkan: kalimat soal OJK.** PDF penawaran Nasabah menulis PT Ruang Proteksi Indonesia "terdaftar dan diawasi OJK", slip penawaran menulis "Proteksi resmi terdaftar OJK", dan Pathy memperkenalkan SurePath sebagai pialang berizin. Kini semuanya menyebut perusahaan asuransi mitra sebagai penerbit polis yang berizin. Bagian Pathy di server baru berlaku setelah deploy edge function berjalan lagi.
+- **Tidak berubah**: tarif, premi, komisi, diskon, masuk, PIN, izin, pembayaran, dan akses data. Tidak ada migrasi dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTampilan280.test.tsx`, `quoteDraft.test.ts`, `promoPoster.test.ts`, `agentTahap2.test.tsx`.
+
 ## v2.79.0 - 2026-12-25
 
 ### Apps Mitra: data kendaraan yang jujur, peringkat tersamar, angka yang sama di semua dashboard
