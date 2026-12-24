@@ -137,7 +137,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
       // flow rather than rebuilding it here.
       if (data.user.user_metadata?.must_change_password === true) {
         await callPublicGateway('request_password_reset', { email: email.trim() });
-        setError('Kata sandi Anda disetel oleh admin. Kami mengirim link untuk membuat kata sandi baru — cek email Anda.');
+        setError('Kata sandi Anda disetel oleh admin. Kami mengirim tautan ke email Anda untuk membuat kata sandi baru.');
         await supabase.auth.signOut();
         setLoading(false);
         return;
@@ -305,11 +305,11 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
           </div>
 
           <h2 className="mt-12 font-extrabold text-3xl xl:text-4xl leading-[1.15]" style={{ letterSpacing: '-0.03em' }}>
-            Satu portal untuk
+            Asuransi armada
             <br />
-            seluruh kebutuhan
+            perusahaan Anda,
             <br />
-            <span style={{ color: '#9fcf78' }}>asuransi korporat.</span>
+            <span style={{ color: '#9fcf78' }}>dari pengajuan sampai polis.</span>
           </h2>
         </div>
 
@@ -320,7 +320,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
             <div>
               <p className="text-sm font-bold">Pengajuan satuan &amp; impor armada massal</p>
-              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Isi Excel sekali — sistem memecah jadi polis per unit.</p>
+              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Satu file Excel dipecah menjadi polis per unit.</p>
             </div>
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-3">
@@ -329,7 +329,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
             <div>
               <p className="text-sm font-bold">Penawaran &amp; PDF siap kirim</p>
-              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Bandingkan, terima, unduh dokumen — dari satu layar.</p>
+              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Bandingkan penawaran penanggung, terima, lalu unduh PDF-nya.</p>
             </div>
           </div>
           <div className="flex items-start gap-4 b2b-brand-stagger-4">
@@ -338,7 +338,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
             </div>
             <div>
               <p className="text-sm font-bold">Status transaksi transparan</p>
-              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Pantau sampai polisi terbit, tanpa perlu bertanya.</p>
+              <p className="text-xs text-white/60 mt-0.5 leading-relaxed">Status setiap pengajuan terlihat sampai polis terbit.</p>
             </div>
           </div>
         </div>
@@ -346,7 +346,7 @@ const B2BLogin: React.FC<B2BLoginProps> = ({ onLoginSuccess, onBack }) => {
         <div className="relative b2b-brand-stagger-4">
           <div className="h-px w-full mb-5" style={{ background: 'linear-gradient(90deg, rgba(255,255,255,0.25), transparent)' }} />
           <p className="text-2xs font-bold text-white/45 uppercase tracking-[0.14em]">
-            Dipercaya mitra multifinance · PT Ruang Proteksi Indonesia
+            Portal Mitra B2B · PT Ruang Proteksi Indonesia
           </p>
         </div>
       </aside>

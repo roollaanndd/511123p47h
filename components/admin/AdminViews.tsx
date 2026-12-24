@@ -828,7 +828,7 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
             onClick={handleSave}
             className={`px-6 py-2.5 rounded-2xl font-black uppercase text-2xs tracking-widest transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
           >
-            {saved ? 'Tersimpan!' : 'Simpan'}
+            {saved ? 'Tersimpan' : 'Simpan'}
           </button>
         </div>
       </div>

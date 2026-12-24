@@ -117,7 +117,7 @@ const InsurerWorkflowBoard: React.FC<Props> = ({ orders, hideAmounts, onNavigate
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {renderQueue(
           'Perlu keputusan Anda',
-          'Tidak ada pengajuan yang menunggu keputusan. Kerja bagus!',
+          'Tidak ada pengajuan yang menunggu keputusan.',
           wf.decisionQueue, 'orders:SUBMITTED', 'Tinjau semua', 'Umur pengajuan sejak masuk',
         )}
         {renderQueue(

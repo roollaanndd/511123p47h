@@ -318,7 +318,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               loading={saving}
               onClick={handleSave}
             >
-              {saved ? t('Saved!', 'Tersimpan!') : t('Save Changes', 'Simpan Perubahan')}
+              {saved ? t('Saved', 'Tersimpan') : t('Save Changes', 'Simpan Perubahan')}
             </B2BButton>
           </div>
         </B2BGlass>

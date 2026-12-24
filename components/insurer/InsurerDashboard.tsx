@@ -206,7 +206,7 @@ const InsurerDashboard: React.FC<Props> = ({ authToken, lang, onNavigate, refres
         description={
           data.kpi.pending > 0
             ? `Ada ${data.kpi.pending} pengajuan menunggu review underwriting Anda.`
-            : 'Semua pengajuan individu tertangani. Riwayat dan pipeline B2B siap dipantau.'
+            : 'Tidak ada pengajuan individu yang menunggu keputusan Anda.'
         }
         actions={
           <>

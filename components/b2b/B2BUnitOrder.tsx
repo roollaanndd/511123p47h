@@ -832,8 +832,8 @@ const B2BUnitOrder: React.FC<Props> = ({
   const activeStepDefs = useMemo(() => {
     if (isQuoteMode) {
       return [
-        { id: 'quote-unit', label: t('Unit & Rate', 'Unit & Tarif'), title: t('Unit & Fleet Rate Simulation', 'Simulasi Unit & Tarif Fleet'), subtitle: t('Enter vehicle specs, TSI, and tenor — instant live fleet pricing.', 'Isi spesifikasi unit, TSI, dan tenor — tarif fleet langsung terhitung.') },
-        { id: 'quote-offer', label: t('Plan & Quote', 'Paket & Penawaran'), title: t('Plan, Extensions & Quotation Export', 'Paket, Perluasan & Cetak Penawaran'), subtitle: t('Choose insurer, plan, and riders — export PDF or upgrade to official order.', 'Pilih asuransi, paket, dan perluasan — cetak PDF atau lanjut jadi order resmi.') },
+        { id: 'quote-unit', label: t('Unit & Rate', 'Unit & Tarif'), title: t('Unit & Fleet Rate Simulation', 'Simulasi Unit & Tarif Fleet'), subtitle: t('Enter vehicle specs, TSI, and tenor; the fleet rate updates as you type.', 'Isi spesifikasi unit, TSI, dan tenor; tarif fleet dihitung saat Anda mengisi.') },
+        { id: 'quote-offer', label: t('Plan & Quote', 'Paket & Penawaran'), title: t('Plan, Extensions & Quotation Export', 'Paket, Perluasan & Cetak Penawaran'), subtitle: t('Choose insurer, plan, and riders, then export a PDF or continue to an official order.', 'Pilih asuransi, paket, dan perluasan, lalu cetak PDF atau lanjutkan jadi order resmi.') },
       ] as const;
     }
     const base = [

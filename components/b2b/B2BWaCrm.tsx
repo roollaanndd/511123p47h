@@ -403,7 +403,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
         if (res.error) {
           toast.error(res.error);
         } else {
-          toast.success(t('WhatsApp message sent!', 'Pesan WhatsApp berhasil dikirim!'));
+          toast.success(t('WhatsApp message sent.', 'Pesan WhatsApp terkirim.'));
           setComposeText('');
           await loadConversations(convStatus);
         }
@@ -422,7 +422,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
         if (res.error) {
           toast.error(res.error);
         } else {
-          toast.success(t('Template message sent!', 'Pesan template berhasil dikirim!'));
+          toast.success(t('Template message sent.', 'Pesan template terkirim.'));
           await loadConversations(convStatus);
         }
       }
