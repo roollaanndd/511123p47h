@@ -30,7 +30,8 @@
 //   - services/vehicleDatabase.ts VEHICLE_BRANDS for fuzzy matching
 
 import { supabase } from './supabaseService';
-import { VEHICLE_BRANDS, getModelsForBrand } from './vehicleDatabase';
+import { getModelsForBrand, getModelsForMotoBrand } from './vehicleDatabase';
+import { carBrandFrom, motoBrandFrom, readYear, tidyPlate, vehicleKindFrom, type StnkVehicleKind } from './stnkFields';
 import { REGEX } from './authService';
 import { lookupPlate } from './plateCodes';
 import { extractStnkData as legacyExtractStnkData, compressImageBase64 } from './geminiService';
@@ -78,6 +79,10 @@ export interface StnkOcrResult {
   plate: string | null;
   brand: string | null;        // matched against VEHICLE_BRANDS
   model: string | null;        // matched against getModelsForBrand(brand)
+  /** Tipe persis seperti di STNK, sebelum dicocokkan ke daftar model (v2.79.0). */
+  modelRead?: string | null;
+  /** Milik mobil atau motor menurut STNK; null bila tidak bisa dipastikan. */
+  kind?: StnkVehicleKind | null;
   variant: string | null;
   color: string | null;
   year: number | null;
@@ -178,7 +183,7 @@ function emptyResult(): StnkOcrResult {
     ok: false,
     status: 'ERROR',
     confidence: 0,
-    ownerName: null, plate: null, brand: null, model: null, variant: null,
+    ownerName: null, plate: null, brand: null, model: null, modelRead: null, kind: null, variant: null,
     color: null, year: null, vin: null, engineNo: null, fuel: null,
     cylinderCc: null, chassisType: null, registrationDate: null,
     expiryDate: null, region: null, zone: null,
@@ -187,11 +192,23 @@ function emptyResult(): StnkOcrResult {
   };
 }
 
+/** Isi silinder: "1.329 CC" dan "1329" sama-sama 1329. */
+function readCc(raw?: string): number | null {
+  const digits = (raw ?? '').replace(/[^\d]/g, '');
+  return digits ? parseInt(digits, 10) : null;
+}
+
+/** Diekspor untuk tes; aplikasi memakainya lewat extractStnkOcr(). */
+export function normaliseStnk(raw: StnkOcrRaw): StnkOcrResult {
+  return normalise(raw, 'stnk-ocr-edge');
+}
+
 function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrResult {
   const f = raw.fields ?? {};
 
   // Plate — uppercase + collapse whitespace, validate against REGEX.PLATE.
-  const plateRaw = (f.plate ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+  // "B1234SPT" yang terbaca tanpa spasi dirapikan dulu (v2.79.0).
+  const plateRaw = tidyPlate(f.plate) ?? (f.plate ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
   const plateValid = REGEX.PLATE.test(plateRaw);
   const plate = plateValid ? plateRaw : (plateRaw || null);
 
@@ -215,21 +232,26 @@ function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrRes
     zone = provinceZone(f.region);
   }
 
-  // Brand — fuzzy match against VEHICLE_BRANDS (case-insensitive contains).
+  const cylinderCc = readCc(f.cylinder_cc);
+  const kind = vehicleKindFrom({ brand: f.brand, model: f.model, chassisType: f.chassis_type, cylinderCc });
+
+  // Brand — dicocokkan ke daftar mobil, atau ke daftar motor bila STNK-nya
+  // milik motor. Merek yang tidak terbaca tetap kosong.
   const brandRaw = (f.brand ?? '').trim();
-  const matchedBrand = VEHICLE_BRANDS.find(b =>
-    brandRaw.toUpperCase().includes(b.toUpperCase()) ||
-    b.toUpperCase().includes(brandRaw.toUpperCase()),
-  );
+  const isMoto = kind === 'MOTORCYCLE';
+  const matchedBrand = isMoto
+    ? motoBrandFrom(brandRaw) ?? carBrandFrom(brandRaw)
+    : carBrandFrom(brandRaw) ?? motoBrandFrom(brandRaw);
   const brand = matchedBrand ?? (brandRaw || null);
   const brandValid = !!matchedBrand;
 
-  // Model — fuzzy match against getModelsForBrand(brand) when brand matched.
+  // Model — fuzzy match against the brand's known models when brand matched.
   let model: string | null = null;
   let modelValid = false;
+  const modelRead = (f.model ?? '').trim() || null;
   if (matchedBrand) {
-    const models = getModelsForBrand(matchedBrand);
-    const modelRaw = (f.model ?? '').trim();
+    const models = isMoto ? getModelsForMotoBrand(matchedBrand) : getModelsForBrand(matchedBrand);
+    const modelRaw = modelRead ?? '';
     const matchedModel = models.find(m =>
       modelRaw && (
         m.toUpperCase().includes(modelRaw.toUpperCase()) ||
@@ -239,7 +261,7 @@ function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrRes
     model = matchedModel ?? (modelRaw || null);
     modelValid = !!matchedModel;
   } else {
-    model = (f.model ?? '').trim() || null;
+    model = modelRead;
   }
 
   // Variant — pass-through.
@@ -249,11 +271,8 @@ function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrRes
   const color = (f.color ?? '').trim() || null;
 
   // Year — 4-digit number between 1980 and currentYear+1.
-  const yearRaw = (f.year ?? '').trim();
-  const yearNum = parseInt(yearRaw, 10);
-  const currentYear = new Date().getFullYear();
-  const yearValid = /^\d{4}$/.test(yearRaw) && yearNum >= 1980 && yearNum <= currentYear + 1;
-  const year = yearValid ? yearNum : null;
+  const year = readYear(f.year);
+  const yearValid = year !== null;
 
   // VIN — 17 chars, no I/O/Q per ISO 3779 (REGEX.VIN enforces this).
   const vinRaw = (f.vin ?? '').trim().toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '');
@@ -281,10 +300,6 @@ function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrRes
   };
   const fuel = fuelRaw ? (fuelMap[fuelRaw] ?? fuelRaw) : null;
 
-  // Cylinder capacity — numeric cc.
-  const ccRaw = (f.cylinder_cc ?? '').replace(/[^\d]/g, '');
-  const cylinderCc = ccRaw ? parseInt(ccRaw, 10) : null;
-
   // Chassis type — pass-through.
   const chassisType = (f.chassis_type ?? '').trim() || null;
 
@@ -311,7 +326,7 @@ function normalise(raw: StnkOcrRaw, source: StnkOcrResult['source']): StnkOcrRes
     confidence: raw.confidence ?? 0,
     notes: raw.notes,
     ownerName: (f.owner_name ?? '').trim() || null,
-    plate, brand, model, variant, color, year, vin, engineNo, fuel,
+    plate, brand, model, modelRead, kind, variant, color, year, vin, engineNo, fuel,
     cylinderCc, chassisType, registrationDate, expiryDate, region, zone,
     validation,
     source,

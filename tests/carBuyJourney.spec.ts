@@ -181,6 +181,9 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
 
   await pick(page, 'Pilih merek...', 'Toyota', true);
   await pick(page, 'Cari model...', 'Avanza');
+  // v2.79.0: tahun tidak lagi terisi diam-diam. Tombol tetap mati sampai dipilih.
+  await expect(page.getByRole('button', { name: /Pilih Asuransi/ }).last()).toBeDisabled();
+  await page.locator('select').filter({ hasText: 'Pilih tahun...' }).first().selectOption(String(new Date().getFullYear() - 3));
   await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
   const up = page.getByPlaceholder('0').first();
   if (!(await up.inputValue())) await up.fill('250000000');

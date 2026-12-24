@@ -6,8 +6,10 @@
 // ditindak hari ini") yang dulu ada jauh di bawah kisi menu.
 import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { jakartaTodayISO } from '../../supabase/functions/_shared/insuredKyc';
 import { AgIcon, triggerAgRipple, type AgIconName } from './ui/kit';
 import { Language } from '../../types';
+import { whatsappUrl } from '../../services/quickQuote';
 import { getExpiringPolicies, type SpPolicy } from '../../services/supabaseService';
 
 type ExpiringPolicy = SpPolicy & { client_name_resolved: string };
@@ -25,12 +27,9 @@ interface Props {
 const RENEWAL_WINDOW_DAYS = 30;
 const MAX_RENEWALS = 3;
 
+/** Selisih hari kalender menurut WIB. */
 function daysUntil(dateStr: string): number {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const end = new Date(dateStr);
-  end.setHours(0, 0, 0, 0);
-  return Math.round((end.getTime() - today.getTime()) / 86400000);
+  return Math.round((Date.parse(dateStr.slice(0, 10)) - Date.parse(jakartaTodayISO())) / 86400000);
 }
 
 /** Kode produk tidak pernah ditampilkan mentah, apalagi di pesan ke klien. */
@@ -49,7 +48,8 @@ function buildWAMessage(policy: ExpiringPolicy, days: number): string {
     `Terima kasih,`,
     `Mitra SurePath`,
   ].join('\n');
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  // Nomor klien dari order; tanpa nomor, WhatsApp meminta mitra memilih kontak.
+  return whatsappUrl(policy.client_phone ?? '', text);
 }
 
 /* Hasil terakhir per mitra, selama aplikasi terbuka: kembali ke Beranda langsung

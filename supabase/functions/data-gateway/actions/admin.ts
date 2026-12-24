@@ -384,7 +384,9 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         orders.forEach((o: any) => {
           ordersByStatus[o.status] = (ordersByStatus[o.status] ?? 0) + 1;
           if (o.status === 'ISSUED') totalPremiumIssued += o.total_premium ?? 0;
-          if (o.agent_id) {
+          // Mitra terbaik dihitung dari polis terbit saja (v2.79.0). Dulu order
+          // yang ditolak dan batal ikut dihitung sebagai penjualan.
+          if (o.agent_id && o.status === 'ISSUED') {
             if (!agentPremiumMap[o.agent_id]) agentPremiumMap[o.agent_id] = { premium: 0, orders: 0 };
             agentPremiumMap[o.agent_id].premium += o.total_premium ?? 0;
             agentPremiumMap[o.agent_id].orders += 1;
@@ -407,7 +409,7 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const toDate = new Date(year + 1, 0, 1).toISOString();
         const [ordersRes, commissionsRes, claimsRes] = await Promise.all([
           db.from('sp_policy_orders').select('total_premium, created_at').eq('status', 'ISSUED').gte('created_at', fromDate).lt('created_at', toDate),
-          db.from('sp_commissions').select('commission_amount, created_at').gte('created_at', fromDate).lt('created_at', toDate),
+          db.from('sp_commissions').select('commission_amount, created_at').neq('status', 'CANCELLED').gte('created_at', fromDate).lt('created_at', toDate),
           db.from('sp_claims').select('amount_approved, created_at').in('status', ['APPROVED', 'PAID']).gte('created_at', fromDate).lt('created_at', toDate),
         ]);
         return json({

@@ -34,7 +34,8 @@ import { buildOnboardingChecklist } from '../agentOnboardingChecklist';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
-const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Hari dihitung menurut WIB, sama dengan layarnya; jam server tes bisa masih kemarin.
+const inDays = (n: number) => new Date(Date.now() + 7 * 3600_000 + n * 86400_000).toISOString().slice(0, 10);
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); getExpiringPolicies.mockReset().mockResolvedValue([]); extractStnkOcr.mockReset(); });
 afterEach(cleanup);
@@ -275,14 +276,32 @@ describe('Jual polis dari kamera', () => {
     expect(container.querySelector('input[capture="environment"]')).toBeTruthy();
   });
 
-  it('fills the form from the STNK, then lets the partner check it', async () => {
-    extractStnkOcr.mockResolvedValue(ocr);
+  it('fills the form from the STNK, then lets the partner check it before any insurer shows', async () => {
+    extractStnkOcr.mockResolvedValue({ ...ocr, model: 'AVANZA 1.3 E CVT' });
     const { container } = wizard();
     upload(container);
-    expect(await screen.findByText('STNK terbaca')).toBeTruthy();
+    const card = await screen.findByRole('region', { name: 'Hasil pindai STNK' });
+    expect(card.textContent).toContain('STNK terbaca');
+    expect(card.textContent).toContain('B 1234 KJT');
+    expect(card.textContent).toContain('2022');
     expect(screen.getByText('Merek')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Pilih Asuransi/ })).toBeTruthy();
+    expect((screen.getByLabelText('Tahun pembuatan') as HTMLSelectElement).value).toBe('2022');
+    expect((screen.getByRole('button', { name: /Pilih Asuransi/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Foto ulang' })).toBeTruthy();
+  });
+
+  it('leaves what the STNK did not say empty, and shows no premium until it is filled', async () => {
+    extractStnkOcr.mockResolvedValue({ ...ocr, ok: false, status: 'PARTIAL', model: 'AVANZA 1.3 E CVT', year: null, validation: { plate: true, year: false, brand: true } });
+    const { container } = wizard();
+    upload(container);
+    expect(await screen.findByText('STNK terbaca sebagian')).toBeTruthy();
+    expect(screen.getByText('Isi tahun dan nilai mobil di bawah.')).toBeTruthy();
+    const year = screen.getByLabelText('Tahun pembuatan') as HTMLSelectElement;
+    expect(year.value).toBe('');
+    expect((screen.getByRole('button', { name: /Pilih Asuransi/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(year, { target: { value: '2019' } });
+    expect(await screen.findByText('STNK terbaca')).toBeTruthy();
+    expect((screen.getByRole('button', { name: /Pilih Asuransi/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('stays at the camera with a clear way on when the photo cannot be read', async () => {

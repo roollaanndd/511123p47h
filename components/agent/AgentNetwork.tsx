@@ -12,6 +12,7 @@ import {
   type DownlineNode,
   type SpAgentTier,
 } from '../../services/supabaseService';
+import { jakartaMonthStart } from '../../supabase/functions/_shared/agentFigures';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
@@ -26,8 +27,6 @@ interface Props {
   agent: any;
 }
 
-const now = new Date();
-const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
 function getInitials(name: string): string {
   return name.split(' ').map(w => w[0] ?? '').slice(0, 2).join('').toUpperCase();
@@ -129,9 +128,11 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   function agentOrders(id: string) {
     return allOrders.filter(o => o.agent_id === id && o.status === 'ISSUED');
   }
+  // Bulan terbit menurut WIB, sama dengan Beranda dan dashboard admin.
+  const monthStart = jakartaMonthStart().getTime();
   function agentGWPMonth(id: string) {
     return allOrders
-      .filter(o => o.agent_id === id && o.status === 'ISSUED' && (o.created_at ?? '') >= startOfMonth)
+      .filter(o => o.agent_id === id && o.status === 'ISSUED' && Date.parse(o.issued_at ?? o.created_at ?? '') >= monthStart)
       .reduce((s, o) => s + (o.total_premium ?? 0), 0);
   }
 

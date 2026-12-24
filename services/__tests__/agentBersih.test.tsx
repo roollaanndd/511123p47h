@@ -111,10 +111,10 @@ describe('Teks di atas kartu', () => {
   });
 
   it('keeps the viewer readable on the ranking board', () => {
-    // v2.78.0: tiga teratas di bukit, baris sendiri berwarna daun dengan teks gelap.
+    // v2.79.0: posisi sendiri satu-satunya titik hijau penuh di jalur, angka putih.
     const css = read('src/styles/agent-bukit.css');
-    expect(css).toContain('.agb-board > li[data-me="true"] { background: var(--agk-choice); }');
-    expect(css).toMatch(/\.agb-board__name \{[^}]*color: var\(--spc-text\)/);
+    expect(css).toMatch(/\.ag-app \.agb-trail__me \{ fill: #187038;/);
+    expect(css).toMatch(/\.ag-app \.agb-trail__meno \{[^}]*fill: #FFFFFF/);
   });
 });
 

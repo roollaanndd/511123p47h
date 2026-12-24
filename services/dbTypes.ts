@@ -68,6 +68,7 @@ export interface SpPolicy {
   agent_id: string;
   client_id?: string;
   client_name: string;
+  client_phone?: string;
   type: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
   status: 'ACTIVE' | 'PENDING' | 'EXPIRED' | 'CANCELLED';
   premium: number;

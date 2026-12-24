@@ -25,7 +25,11 @@ import { applyInsurerFees } from './insurerFees';
 import { buildPremiumLines, type PremiumLine } from './premiumLines';
 import { premiumBase } from '../supabase/functions/_shared/agentEarnings';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
-import { VEHICLE_BRANDS, getModelsForBrand, getMarketValueForYear, VEHICLE_DATABASE } from './vehicleDatabase';
+import {
+  MOTORCYCLE_DATABASE, VEHICLE_BRANDS, VEHICLE_DATABASE,
+  getMarketValueForMotoYear, getMarketValueForYear, getModelsForBrand,
+} from './vehicleDatabase';
+import { motoBrandFrom } from './stnkFields';
 import { lookupPlate } from './plateCodes';
 import { AGENT_APPLICATION_FEE } from './agentFees';
 import type { SpInsurerProduct, SpQuote } from './dbTypes';
@@ -147,8 +151,22 @@ export function matchBrand(raw: string | null | undefined): string | null {
 export function matchVehicleFromStnk(input: VehicleMatchInput): VehicleMatchResult {
   const brand = matchBrand(input.brand);
   if (!brand) return { brand: null, best: null, candidates: [] };
-  const entry = VEHICLE_DATABASE[brand];
-  const models = entry?.models ?? [];
+  return rankModels(brand, VEHICLE_DATABASE[brand]?.models ?? [], input, (model, year) => getMarketValueForYear(brand, model, year));
+}
+
+/** Aturan yang sama untuk motor, dengan daftar harga motor (v2.79.0). */
+export function matchMotoFromStnk(input: VehicleMatchInput): VehicleMatchResult {
+  const brand = motoBrandFrom(input.brand);
+  if (!brand) return { brand: null, best: null, candidates: [] };
+  // Isi silinder motor tertulis di nama tipenya ("NMAX 155"), bukan "0.2".
+  return rankModels(brand, MOTORCYCLE_DATABASE[brand]?.models ?? [], { ...input, cylinderCc: null }, (model, year) => getMarketValueForMotoYear(brand, model, year));
+}
+
+type RankedModel = { model: string; codeStnk?: string; refYear?: number; yearPrices?: Partial<Record<string, number>> };
+
+function rankModels(
+  brand: string, models: RankedModel[], input: VehicleMatchInput, priceOf: (model: string, year: number) => number | null,
+): VehicleMatchResult {
   const year = Number(input.year) || null;
   const rawType = [input.model, input.variant].filter(Boolean).join(' ');
   const query = new Set(modelTokens(rawType));
@@ -177,13 +195,25 @@ export function matchVehicleFromStnk(input: VehicleMatchInput): VehicleMatchResu
     .filter(s => s.score > 0)
     .sort((a, b) => b.score - a.score || a.model.localeCompare(b.model))
     .slice(0, 3)
-    .map(s => ({ ...s, marketValue: year ? getMarketValueForYear(brand, s.model, year) : null }));
+    .map(s => ({ ...s, marketValue: year ? priceOf(s.model, year) : null }));
 
   return { brand, best: candidates[0] ?? null, candidates };
 }
 
 /** Skor di bawah ini dianggap belum cocok: agen diminta memilih model sendiri. */
 export const MATCH_CONFIDENT = 0.6;
+
+/** Selisih minimal dengan tipe kedua. STNK yang hanya menulis "AVANZA" cocok
+ *  dengan belasan tipe yang harganya berbeda jauh, jadi tidak boleh ditebak. */
+export const MATCH_GAP = 0.06;
+
+/** Tipe yang boleh terisi sendiri: cukup mirip dan jelas lebih mirip dari yang lain. */
+export function confidentMatch(m: VehicleMatchResult): VehicleMatchCandidate | null {
+  const [first, second] = m.candidates;
+  if (!first || first.score < MATCH_CONFIDENT) return null;
+  if (second && Math.round((first.score - second.score) * 100) < Math.round(MATCH_GAP * 100)) return null;
+  return first;
+}
 
 /** Provinsi registrasi dari nomor polisi; `fallback` (wilayah dari OCR) bila kode tidak dikenal. */
 export function provinceFromPlate(plate: string | null | undefined, fallback?: string | null): string {

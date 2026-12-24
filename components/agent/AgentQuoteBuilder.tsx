@@ -40,9 +40,10 @@ import MPARInsuranceWizard from '../MPARInsuranceWizard';
 import { ComingSoonPanel, ComingSoonPill, UpcomingProductsList, useProductAvailability } from '../shared/ProductComingSoon';
 import { comingSoonNote, isProductComingSoon } from '../../services/productAvailability';
 import {
-  VEHICLE_BRANDS, getModelsForBrand, getMarketValue, getMarketValueForYear,
-  MOTO_BRANDS, getModelsForMotoBrand, getMarketValueForMoto, getMarketValueForMotoYear,
+  VEHICLE_BRANDS, getModelsForBrand,
+  MOTO_BRANDS, getModelsForMotoBrand,
 } from '../../services/vehicleDatabase';
+import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../services/stnkVehicle';
 import { moduleIcon } from '../shared/ModuleIcon';
 import { AgArt, type AgArtName } from './ui/art';
 import { triggerAgRipple, type AgTone } from './ui/kit';
@@ -214,31 +215,25 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       try {
         const result = await extractStnkOcr(reader.result as string);
         setStnkOcrResult(result);
-        if (result.ok || result.status === 'PARTIAL') {
-          const matchedBrand = result.brand && VEHICLE_BRANDS.includes(result.brand) ? result.brand : '';
-          const modelList = product === 'MOTORCYCLE'
-            ? (matchedBrand ? getModelsForMotoBrand(matchedBrand) : [])
-            : (matchedBrand ? getModelsForBrand(matchedBrand) : []);
-          const matchedModel = matchedBrand
-            ? (modelList.find(m => result.model && m.toUpperCase() === result.model.toUpperCase()) ?? result.model)
-            : result.model;
-          const yearInt = result.year ?? new Date().getFullYear();
-          const price = matchedBrand && matchedModel
-            ? (product === 'MOTORCYCLE'
-                ? getMarketValueForMotoYear(matchedBrand, matchedModel, yearInt)
-                : getMarketValueForYear(matchedBrand, matchedModel, yearInt))
-            : null;
-          setCarInputs(v => ({
-            ...v,
-            brand: matchedBrand || result.brand || v.brand,
-            model: matchedModel || result.model || v.model,
-            year: yearInt || v.year,
-            price: price ?? v.price,
-          }));
-          toast.success(t(
-            `STNK read: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Vehicle data filled automatically.`,
-            `STNK terbaca: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Data kendaraan terisi otomatis.`,
-          ));
+        const opened = product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR';
+        if (result.kind && result.kind !== opened) {
+          toast.error(result.kind === 'MOTORCYCLE'
+            ? t('This STNK belongs to a motorcycle. Choose Motorcycle first.', 'Ini STNK motor. Pilih produk Motor dulu.')
+            : t('This STNK belongs to a car. Choose Car first.', 'Ini STNK mobil. Pilih produk Mobil dulu.'));
+        } else if (result.ok || result.status === 'PARTIAL') {
+          // Aturan yang sama dengan Jual polis (v2.79.0): STNK menggantikan
+          // semua isian kendaraan, dan yang tidak terbaca dikosongkan.
+          const read = vehicleFromStnk(result, opened, PROVINCES);
+          const models = opened === 'CAR' ? getModelsForBrand(read.make) : getModelsForMotoBrand(read.make);
+          const model = models.includes(read.model) ? read.model : '';
+          const price = vehicleValue(opened, read.make, model, read.year) ?? 0;
+          setCarInputs(v => ({ ...v, brand: read.make, model, year: read.year, price, province: read.province || v.province }));
+          const missing = listWords(missingVehicleFields({
+            make: read.make, model, year: read.year, province: read.province || carInputs.province, sumInsured: price,
+          }, opened));
+          toast.success(missing
+            ? t('STNK partly read. Check the fields still empty below.', `STNK terbaca sebagian. Isi ${missing} di bawah.`)
+            : t('STNK read. Check the vehicle data below.', 'STNK terbaca. Periksa data kendaraan di bawah.'));
         } else {
           toast.error(t(
             'The STNK could not be read. Fill the vehicle data manually below.',
@@ -296,7 +291,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     setDiscountRate(current => Math.min(current, cap));
   }, [selectedInsurerProduct]);
 
-  const [carInputs, setCarInputs] = useState<CarInputs>({ province: '', brand: '', model: '', year: new Date().getFullYear(), price: 0, coverage: 'COMPREHENSIVE' });
+  const [carInputs, setCarInputs] = useState<CarInputs>({ province: '', brand: '', model: '', year: 0, price: 0, coverage: 'COMPREHENSIVE' });
   const [addons, setAddons] = useState<AddonState>({ flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 });
   const [travelInputs, setTravelInputs] = useState<TravelInputs>({ destination: '', startDate: '', endDate: '', adults: 1, plan: 'GOLD' });
   const [paInputs, setPAInputs] = useState<PAInputs>({ category: 'GENERAL', plan: 'BASIC' });
@@ -332,10 +327,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   // supaya nasabah dan mitra melihat angka yang sama untuk kendaraan yang sama.
   // (Di sini setelah carInputs dideklarasikan — IIFE dieksekusi saat render.)
   const marketPriceRange = (() => {
-    if (!carInputs.brand || !carInputs.model) return null;
-    const base = product === 'MOTORCYCLE'
-      ? getMarketValueForMotoYear(carInputs.brand, carInputs.model, carInputs.year)
-      : getMarketValueForYear(carInputs.brand, carInputs.model, carInputs.year);
+    const base = vehicleValue(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.brand, carInputs.model, carInputs.year);
     if (!base) return null;
     return { min: Math.round(base * 0.95), max: Math.round(base * 1.05) };
   })();
@@ -629,7 +621,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       })
     : null;
   const quoteDeclined = quoteUw?.decision === 'DECLINE';
-  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.price > 0
+  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.year >= 1980 && carInputs.price > 0
     ? applyUwLoading(calcOjkPremium(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, carInputs.price, getZone(carInputs.province), {
         flood: addons.flood, earthquake: addons.earthquake, riot: addons.riot,
         tplLimit: addons.tplLimit, paDriver: addons.paDriver, paPassengerSeats: addons.paPassengerSeats,
@@ -688,7 +680,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     proceedAfterClient();
   };
   const canProceedInputs = (): boolean => {
-    if (product === 'CAR' || product === 'MOTORCYCLE') return !!carInputs.province && !!carInputs.brand && !!carInputs.model && carInputs.price > 0;
+    if (product === 'CAR' || product === 'MOTORCYCLE') return !!carInputs.province && !!carInputs.brand && !!carInputs.model && carInputs.year >= 1980 && carInputs.price > 0;
     if (product === 'TRAVEL') return !!travelInputs.destination && !!travelInputs.startDate && !!travelInputs.endDate;
     if (product === 'PA') return true;
     if (product === 'MPAR') return !!mparInputs.itemName && mparInputs.price > 0;
@@ -1352,10 +1344,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         disabled={!carInputs.brand}
                         onChange={e => {
                           const model = e.target.value;
-                          const mv = product === 'CAR'
-                            ? getMarketValue(carInputs.brand, model)
-                            : getMarketValueForMoto(carInputs.brand, model);
-                          setCarInputs(v => ({ ...v, model, price: mv ?? v.price }));
+                          // Nilai mengikuti tahun; tanpa tahun dibiarkan kosong.
+                          const mv = vehicleValue(product === 'CAR' ? 'CAR' : 'MOTORCYCLE', carInputs.brand, model, carInputs.year);
+                          setCarInputs(v => ({ ...v, model, price: mv ?? 0 }));
                         }}
                         className={`${inputClass} disabled:opacity-50`}
                       >
@@ -1366,17 +1357,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       </select>
                     </div>
                     <div>
-                      <label className={labelClass}>{t('Year', 'Tahun')}</label>
+                      <label className={labelClass}>{t('Year', 'Tahun')} *</label>
                       <input
                         type="number"
-                        value={carInputs.year}
+                        value={carInputs.year || ''}
+                        placeholder={t('e.g. 2021', 'Misal 2021')}
                         onChange={e => {
-                          const yr = parseInt(e.target.value) || new Date().getFullYear();
-                          const yearPrice = carInputs.model
-                            ? (product === 'CAR'
-                                ? getMarketValueForYear(carInputs.brand, carInputs.model, yr)
-                                : getMarketValueForMotoYear(carInputs.brand, carInputs.model, yr))
-                            : null;
+                          const yr = parseInt(e.target.value) || 0;
+                          const yearPrice = vehicleValue(product === 'CAR' ? 'CAR' : 'MOTORCYCLE', carInputs.brand, carInputs.model, yr);
                           setCarInputs(v => ({ ...v, year: yr, price: yearPrice ?? v.price }));
                         }}
                         className={inputClass}
@@ -1790,7 +1778,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handlePrintQuote}
-                  disabled={printingQuote || loadingInsurerProduct || !selectedInsurerProduct || !selectedInsurer?.logo_url || !insurerQuotePricing || !carInputs.province || !carInputs.brand || !carInputs.model || carInputs.price <= 0}
+                  disabled={printingQuote || loadingInsurerProduct || !selectedInsurerProduct || !selectedInsurer?.logo_url || !insurerQuotePricing || !carInputs.province || !carInputs.brand || !carInputs.model || carInputs.year < 1980 || carInputs.price <= 0}
                   className="h-11 px-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-bold text-xs active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
                   {printingQuote ? <RefreshCw size={13} className="animate-spin" /> : <Download size={13} />}

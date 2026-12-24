@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.78.0 Apps Mitra Tahap 4: Peringkat dan Profil)
+**Updated:** 2026-12-25 (v2.79.0 Apps Mitra: data kendaraan, peringkat tersamar, angka seragam)
+
+## 25 Des 2026 — v2.79.0 Apps Mitra: data kendaraan, peringkat tersamar, angka seragam
+
+- Pemilik bertanya apakah data kendaraan muncul sebelum pilih asuransi. Muncul, tetapi nilainya keliru: Jual polis dan Penawaran memakai `getMarketValue` tanpa tahun, tahun kosong menjadi tahun ini, dan merek kosong menjadi merek pertama. Sekarang semua lewat `services/stnkFields.ts` dan `services/stnkVehicle.ts`. Kelima order produksi saat itu CANCELLED atau REJECTED, jadi tidak ada polis yang terdampak.
+- Pemilik minta nama dan pencapaian mitra lain disamarkan di Peringkat. Aplikasi hanya menerima `PartnerBoard`; server mengosongkan baris mitra lain (`buildBoard`). Admin melihat papan lengkap.
+- `sp_policies` hanya berisi data contoh. Polis = `sp_policy_orders` berstatus ISSUED. Jangan menghitung polis dari `sp_policies`.
+- Bulan memakai WIB, komisi dihitung pada `paid_at`. Aturannya di `_shared/agentFigures.ts`.
+- Bagian `data-gateway` menunggu deploy (rahasia GitHub SUPABASE_ACCESS_TOKEN tidak berlaku sejak 22 Des).
+- Belum diputuskan pemilik: override L1 tier Mitra Bintang 0%, lebih rendah dari Standard 2%; Mitra Bintang dan Elite belum punya syarat.
 
 ## 25 Des 2026 — v2.78.0 Apps Mitra Tahap 4 (bagian tanpa akun luar)
 

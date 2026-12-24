@@ -6,6 +6,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { amountOf, buildBoard, jakartaMonthStart, paidSince } from '../../_shared/agentFigures.ts';
 import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
 import { agentKycState, kycWithdrawalMessage } from '../../_shared/agentKyc.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -18,9 +19,10 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
         const agentId = caller.isAdmin && params.agent_id ? params.agent_id : caller.spUser.id;
         const [commRes, clientRes, policyRes] = await Promise.all([
-          db.from('sp_commissions').select('commission_amount, status, created_at').eq('agent_id', agentId),
+          db.from('sp_commissions').select('commission_amount, status, paid_at, created_at').eq('agent_id', agentId),
           db.from('sp_clients').select('id', { count: 'exact', head: true }).eq('agent_id', agentId),
-          db.from('sp_policies').select('id', { count: 'exact', head: true }).eq('agent_id', agentId).eq('status', 'ACTIVE'),
+          // sp_policies tidak pernah diisi saat polis terbit; polis = order ISSUED.
+          db.from('sp_policy_orders').select('id', { count: 'exact', head: true }).eq('agent_id', agentId).eq('status', 'ISSUED').is('deleted_at', null),
         ]);
         return json({ data: { commissions: commRes.data ?? [], clientCount: clientRes.count ?? 0, activePolicies: policyRes.count ?? 0 } });
       }
@@ -257,25 +259,23 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (caller.spUser.role !== 'AGENT' && !caller.isAdmin) {
           return json({ error: 'Forbidden' }, 403);
         }
-        const now = new Date();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        // v2.79.0 — bulan menurut WIB dan komisi dihitung pada bulan cairnya.
+        // Nama, kode, tier, dan nominal mitra lain tidak pernah dikirim ke
+        // mitra: menyamarkannya di layar saja tidak melindungi datanya.
+        const monthStart = jakartaMonthStart();
         const { data: commData, error: commErr } = await db.from('sp_commissions')
-          .select('agent_id, commission_amount')
+          .select('agent_id, commission_amount, status, paid_at, created_at')
           .eq('status', 'PAID')
-          .gte('created_at', startOfMonth);
+          .or(`paid_at.gte.${monthStart.toISOString()},and(paid_at.is.null,created_at.gte.${monthStart.toISOString()})`);
         if (commErr) { const _err = safeError(commErr); return json(_err.body, _err.status); }
-        const map: Record<string, number> = {};
-        (commData ?? []).forEach((r: any) => { map[r.agent_id] = (map[r.agent_id] ?? 0) + (r.commission_amount ?? 0); });
-        const agentIds = Object.keys(map);
+        const totals: Record<string, number> = {};
+        (commData ?? []).forEach((r: any) => {
+          if (r.agent_id && paidSince(r, monthStart)) totals[r.agent_id] = (totals[r.agent_id] ?? 0) + amountOf(r);
+        });
+        const agentIds = Object.keys(totals);
         if (agentIds.length === 0) return json({ data: [] });
         const { data: users } = await db.from('sp_users').select('id, name, agent_code, tier').in('id', agentIds);
-        const userMap: Record<string, { name: string; agent_code: string; tier: string | null }> = {};
-        (users ?? []).forEach((u: any) => { userMap[u.id] = { name: u.name, agent_code: u.agent_code ?? '', tier: u.tier ?? null }; });
-        const result = agentIds
-          .map(id => ({ agent_id: id, agent_name: userMap[id]?.name ?? 'Agent', agent_code: userMap[id]?.agent_code ?? '', tier: userMap[id]?.tier ?? null, total_commission: map[id] }))
-          .sort((a, b) => b.total_commission - a.total_commission)
-          .slice(0, 10);
-        return json({ data: result });
+        return json({ data: buildBoard(totals, (users ?? []) as any[], caller.ownerIds, caller.isAdmin) });
       }
 
     // ─── New: agent_request_withdrawal (fixes withdrawal bypass + verified check) ──
