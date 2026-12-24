@@ -358,7 +358,9 @@ html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .te
   font-size: 0.875rem;
   font-weight: 600;
   color: #FFE1A0;
-  background: rgba(0, 0, 0, 0.18);
+  /* Warna penuh: angka panjang di layar kecil bisa sampai di depan matahari. */
+  background: #0B3A22;
+  background: color-mix(in srgb, var(--agb-sky-1) 80%, #000000);
   position: relative;
 }
 .ag-app .agb-pending::after { content: ""; position: absolute; inset: -6px 0; }
@@ -563,12 +565,15 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
 .ag-app .agb-layer__hint { display: block; font-size: 0.8125rem; font-weight: 400; opacity: 0.95; }
 .ag-app .agb-layer__value { flex-shrink: 0; margin: 0; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ag-app .agb-layer__value .ag-amount { font-size: inherit; }
-.ag-app .agb-layer__value .ag-amount__cur { opacity: 0.86; font-weight: 600; }
+.ag-app .agb-layer__value .ag-amount__cur { opacity: 0.94; font-weight: 600; }
 .ag-app .agb-layer__value[data-waiting="true"] { color: #FFE1A0; }
 .ag-app .agb-hero--wallet .agb-hero__sky { padding-top: 1.375rem; }
 .ag-app .agb-hero--wallet > .agb-edge { height: 1.625rem; }
 
 .ag-app .agb-hero--profile { padding-bottom: 5.25rem; }
+.ag-app .agb-hero--profile::after { height: 100%; }
+.ag-app .agb-hero--profile::after,
+.ag-app .agb-hero--profile[data-part="sore"]::after { background: radial-gradient(54% 48% at 50% 36%, rgba(141, 198, 63, 0.20), transparent 72%); }
 .ag-app .agb-hero--profile .agb-hero__sky { display: flex; flex-direction: column; align-items: center; padding-top: 0; text-align: center; }
 .ag-app .agb-ridge { position: absolute; z-index: 1; inset: auto 0 0; height: 5.5rem; }
 .ag-app .agb-ridge__layer { position: absolute; inset: auto 0 0; background: var(--agb-fill); }
@@ -579,6 +584,8 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
 
 .ag-app .agb-badge-btn { position: relative; display: block; border-radius: 40%; }
 .ag-app .agb-badge { position: relative; display: block; width: 11.5rem; height: 11.5rem; margin: -1.125rem 0 -0.9375rem; }
+.ag-app .agb-badge[data-layers="2"] { margin-bottom: -0.5rem; }
+.ag-app .agb-badge[data-layers="3"] { margin-bottom: 0.0625rem; }
 .ag-app .agb-badge__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Bentuk bukaan perisai, sedikit lebih besar supaya tepinya masuk ke bawah
  * bingkai kertas. Koordinatnya sama dengan scripts/art/kertas/bukit.py. */
@@ -624,6 +631,7 @@ html.dark .ag-app .ag-dna-tile__soon { box-shadow: 0 0 0 2px #1C1E1D; }
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+.ag-app .agb-name[data-long="true"] { font-size: 1.25rem; }
 .ag-app .agb-code {
   display: inline-flex;
   align-items: center;

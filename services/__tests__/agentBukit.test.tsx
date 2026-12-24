@@ -198,7 +198,7 @@ describe('Satu rasa sentuh', () => {
 describe('Kerangka muat', () => {
   it.each([
     ['Beranda', <AgHomeSkeleton key="h" label="Memuat" />],
-    ['Dompet', <AgWalletSkeleton key="w" label="Memuat" />],
+    ['Dompet', <AgWalletSkeleton key="w" label="Memuat" layers={['Menunggu dicairkan', 'Total komisi masuk', 'Total sudah ditarik']} />],
     ['Profil', <AgProfileSkeleton key="p" label="Memuat" />],
   ])('%s shows its real header at once, so nothing jumps when data arrives', (_name, el) => {
     const { container } = render(el);

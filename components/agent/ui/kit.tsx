@@ -531,7 +531,8 @@ export const AgHomeSkeleton: React.FC<{ label: string }> = ({ label }) => {
 };
 
 /** Kerangka Dompet: langit dan lapisan bukitnya sudah di tempat. */
-export const AgWalletSkeleton: React.FC<{ label: string; layers?: number }> = ({ label, layers = 3 }) => {
+/** `layers`: nama tiap lapisan bukit. Teksnya tetap, jadi langsung tampil. */
+export const AgWalletSkeleton: React.FC<{ label: string; layers: string[] }> = ({ label, layers }) => {
   const part = useDayPart();
   return (
     <div role="status" aria-live="polite" aria-label={label} className="pb-24" data-skeleton="true">
@@ -542,9 +543,10 @@ export const AgWalletSkeleton: React.FC<{ label: string; layers?: number }> = ({
         scene={(
           <AgHeroStrata
             label={label}
-            items={Array.from({ length: layers }, (_, i) => ({
-              id: String(i),
-              label: '',
+            items={layers.map((name, i) => ({
+              id: name,
+              label: name,
+              hint: '\u00A0',
               value: <AgSkeleton className={cx('h-4 w-28 rounded-full', i < 2 && 'agb-skel')} />,
             }))}
           />
@@ -552,7 +554,7 @@ export const AgWalletSkeleton: React.FC<{ label: string; layers?: number }> = ({
       >
         <AgSkeleton className="agb-skel h-4 w-28 rounded-full" />
         <AgSkeleton className="agb-skel mt-4 h-9 w-56 rounded-xl" />
-        <AgSkeleton className="agb-skel mt-5 h-12 w-full rounded-2xl" />
+        <AgSkeleton className="agb-skel mt-4 h-12 w-36 rounded-full" />
       </BukitHero>
       <div className="space-y-3 px-4 pt-2">
         <AgSkeleton className="h-[68px] w-full" style={{ borderRadius: 20 }} />

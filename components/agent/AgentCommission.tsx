@@ -156,7 +156,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
   const activeSection = activeTab === 'coins' ? 'coins' : 'commission';
 
   if (loading && commissions.length === 0) {
-    return <AgWalletSkeleton label={t('Loading commission…', 'Memuat data komisi…')} layers={2} />;
+    return <AgWalletSkeleton label={t('Loading commission…', 'Memuat data komisi…')} layers={[t('Awaiting client payment', 'Menunggu klien membayar'), t('Paid commissions', 'Komisi dibayar')]} />;
   }
 
   return (
@@ -172,7 +172,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
             <AgHeroStrata
               label={t('Commission summary', 'Ringkasan komisi')}
               items={[
-                { id: 'pending', label: t('Awaiting client payment', 'Menunggu klien membayar'), hint: `${pending.length} ${t('commissions', 'komisi')}`, value: <AgAmount value={totalPending} size="md" showDecimals={false} />, waiting: true },
+                { id: 'pending', label: t('Awaiting client payment', 'Menunggu klien membayar'), hint: `${pending.length} ${t('commissions', 'komisi')}`, value: <AgAmount value={totalPending} size="md" showDecimals={false} />, waiting: totalPending > 0 },
                 { id: 'paid', label: t('Paid commissions', 'Komisi dibayar'), hint: `${paid.length} ${t('commissions', 'komisi')}`, value: <AgAmount value={totalEarned} size="md" showDecimals={false} /> },
               ]}
             />

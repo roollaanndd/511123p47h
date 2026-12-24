@@ -339,7 +339,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
         </div>
 
-        <h2 className="agb-name">{profile?.name ?? agent?.name}</h2>
+        <h2 className="agb-name" data-long={(profile?.name ?? agent?.name ?? '').length > 26 || undefined}>{profile?.name ?? agent?.name}</h2>
         <button type="button" onClick={copyCode} aria-label={t('Copy agent code', 'Salin kode agen')} className="agb-code ag-press">
           <span>{agentCode ?? '—'}</span>
           {copied ? <CheckCircle size={15} /> : <Copy size={15} />}

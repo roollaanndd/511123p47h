@@ -843,9 +843,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // Kabar untuk mitra: pengumuman, gagal muat, dan langkah mitra baru.
   const notices = (
     <div className="ag-notices">
-    <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
+    <PlatformBroadcastBanner target="agent" wrapperClassName="px-4 pt-2" />
     {dataLoadError && (
-      <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
+      <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-4 mb-4 mt-3 p-4">
         <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
         <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
         <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">

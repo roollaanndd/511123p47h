@@ -529,7 +529,7 @@ const AgentWalletView: React.FC<{
     URL.revokeObjectURL(url);
   };
 
-  if (loading) return <AgWalletSkeleton label="Memuat data dompet…" />;
+  if (loading) return <AgWalletSkeleton label="Memuat data dompet…" layers={['Menunggu dicairkan', 'Total komisi masuk', 'Total sudah ditarik']} />;
 
   if (loadError) {
     return (
