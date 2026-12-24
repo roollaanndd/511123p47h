@@ -1,12 +1,16 @@
-// Automated encrypted daily backup service
-// Backs up both IndexedDB and Supabase tables to public.backups (insert-only RLS)
+// Backup manual terenkripsi (v2.70.0, temuan audit admin 16 Des).
+//
+// Dulu: backup otomatis berjalan dari browser admin mana pun setiap kali portal
+// dibuka, menyalin ~35 tabel (termasuk data pribadi nasabah) TANPA enkripsi ke
+// public.backups, ditambah isi IndexedDB browser itu. Bila ekspor server ditolak
+// (bukan MASTER_ADMIN), ia jatuh ke query langsung dan tetap menyimpan baris.
+// Sekarang: hanya MASTER_ADMIN (server sudah membatasi admin_backup_export),
+// hanya manual, wajib kata sandi enkripsi, dan isi hanya disimpan terenkripsi.
 
-import { db } from '../db';
 import { supabase } from './supabaseService';
 
-const LAST_BACKUP_KEY = 'sp_last_auto_backup';
-const BACKUP_INTERVAL_MS = 23 * 60 * 60 * 1000; // trigger once per 23 h
 const BACKUP_SALT = 'SurePath-Backup-Salt-v1';
+export const MIN_BACKUP_PASSPHRASE = 12;
 
 // ── Crypto helpers ────────────────────────────────────────────────────────────
 
@@ -29,7 +33,10 @@ async function encryptJSON(json: string, adminKey: string): Promise<string> {
   const buf = new Uint8Array(12 + enc.byteLength);
   buf.set(iv, 0);
   buf.set(new Uint8Array(enc), 12);
-  return btoa(String.fromCharCode(...buf));
+  // Dikonversi per potongan: spread argumen untuk ukuran MB melebihi batas stack.
+  let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
 export async function decryptBackup(encryptedB64: string, adminKey: string): Promise<string> {
@@ -47,40 +54,15 @@ async function sha256hex(text: string): Promise<string> {
 
 // ── Data collection ───────────────────────────────────────────────────────────
 
-async function collectIndexedDB() {
-  const [usersRaw, policies, claims, transactions, auditLogs, providers, customProducts] = await Promise.all([
-    db.users.toArray(),
-    db.policies.toArray(),
-    db.claims.toArray(),
-    db.transactions.toArray(),
-    db.auditLogs.toArray(),
-    db.providers.toArray(),
-    db.customProducts.toArray(),
-  ]);
-  // Strip password hashes from export
-  const users = usersRaw.map(({ passwordHash: _h, salt: _s, ...rest }) => rest);
-  return { users, policies, claims, transactions, auditLogs, providers, customProducts };
-}
-
-async function collectSupabase() {
-  // FIX v1.42.0: route through gateway (service_role) to bypass RLS.
-  // Previously used anon-key client which returned empty results after RLS tightening.
-  // Also expanded from 9 tables to ~35 tables (covers financial, legal, audit, config).
-  try {
-    const { callGateway } = await import('./db');
-    const { data, error } = await callGateway('admin_backup_export', {});
-    if (error || !data) {
-      console.warn('backup_export via gateway failed, falling back to direct query:', error);
-      // Fallback: legacy direct query (will return empty/self-only due to RLS, but at least won't crash)
-      const tables = ['sp_users', 'sp_clients', 'sp_policies', 'sp_commissions', 'sp_claims', 'sp_policy_orders', 'sp_quotes', 'sp_insurers', 'sp_insurer_products'] as const;
-      const results = await Promise.all(tables.map(t => supabase.from(t).select('*').then(r => r.data ?? [])));
-      return Object.fromEntries(tables.map((t, i) => [t, results[i]]));
-    }
-    return (data as any).tables ?? {};
-  } catch (e) {
-    console.warn('collectSupabase error:', e);
-    return {};
-  }
+async function collectSupabase(): Promise<Record<string, unknown[]>> {
+  // Tidak ada jalur cadangan: bila server menolak (bukan MASTER_ADMIN) atau
+  // gagal, backup dibatalkan, bukan disimpan setengah jadi.
+  const { callGateway } = await import('./db');
+  const { data, error } = await callGateway('admin_backup_export', {});
+  if (error || !data) throw new Error(error || 'Ekspor backup ditolak server.');
+  const tables = (data as { tables?: Record<string, unknown[]> }).tables;
+  if (!tables || typeof tables !== 'object') throw new Error('Jawaban ekspor backup tidak terbaca.');
+  return tables;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -114,51 +96,44 @@ export interface BackupResult {
   error?: string;
 }
 
-export async function performBackup(adminKey?: string, type: 'AUTO' | 'MANUAL' = 'MANUAL'): Promise<BackupResult> {
+export async function performBackup(passphrase: string): Promise<BackupResult> {
   try {
-    const [idb, supa] = await Promise.all([collectIndexedDB(), collectSupabase()]);
-    const payload = { version: 'SP_BACKUP_v2', exportedAt: new Date().toISOString(), indexeddb: idb, supabase: supa };
+    if (typeof passphrase !== 'string' || passphrase.length < MIN_BACKUP_PASSPHRASE) {
+      throw new Error(`Kata sandi enkripsi minimal ${MIN_BACKUP_PASSPHRASE} karakter.`);
+    }
+    const supa = await collectSupabase();
+    const payload = { version: 'SP_BACKUP_v3', exportedAt: new Date().toISOString(), supabase: supa };
     const json = JSON.stringify(payload);
     const checksum = await sha256hex(json);
-
-    const rowCounts: Record<string, number> = {
-      ...Object.fromEntries(Object.entries(idb).map(([k, v]) => [k, Array.isArray(v) ? v.length : 0])),
-      ...Object.fromEntries(Object.entries(supa).map(([k, v]) => [k, Array.isArray(v) ? v.length : 0])),
-    };
-    const tablesList = [...Object.keys(idb), ...Object.keys(supa)];
-
-    // FIX v1.42.0: AUTO backups previously stored NO recoverable data when adminKey
-    // was absent (encrypted_data = null, payload only had rowCounts). Now we always
-    // store the plaintext JSON in `payload` (RLS restricts reads to admins) so AUTO
-    // backups are actually recoverable. When adminKey IS provided, we ALSO store
-    // the encrypted version in `encrypted_data` for defense-in-depth.
-    const encryptedData = adminKey ? await encryptJSON(json, adminKey) : null;
-    const label = `${type.toLowerCase()}_${new Date().toISOString().split('T')[0]}_${Date.now()}`;
+    const rowCounts: Record<string, number> = Object.fromEntries(
+      Object.entries(supa).map(([k, v]) => [k, Array.isArray(v) ? v.length : 0]),
+    );
+    const tablesList = Object.keys(supa);
+    const encryptedData = await encryptJSON(json, passphrase);
+    const label = `manual_${new Date().toISOString().split('T')[0]}_${Date.now()}`;
 
     const { error } = await supabase.from('backups').insert({
       label,
-      payload: { rowCounts, exportedAt: payload.exportedAt, checksum, data: adminKey ? null : JSON.parse(json) },
+      // Isi data hanya di encrypted_data; payload hanya ringkasan.
+      payload: { rowCounts, exportedAt: payload.exportedAt, checksum, encrypted: true },
       row_counts: rowCounts,
       encrypted_data: encryptedData,
       checksum,
-      backup_type: type,
+      backup_type: 'MANUAL',
       tables_list: tablesList,
       backup_size_bytes: json.length,
     });
-
     if (error) throw new Error(error.message);
-
-    localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
     return { success: true, label, rowCounts, sizeBytes: json.length };
   } catch (e: any) {
-    return { success: false, label: '', rowCounts: {}, sizeBytes: 0, error: e.message };
+    return { success: false, label: '', rowCounts: {}, sizeBytes: 0, error: e?.message ?? String(e) };
   }
 }
 
 export async function downloadBackup(backupId: number | string): Promise<void> {
   const { data } = await supabase
     .from('backups')
-    .select('label, payload, row_counts, created_at')
+    .select('label, payload, row_counts, encrypted_data, created_at')
     .eq('id', Number(backupId))
     .single();
   if (!data) return;
@@ -169,15 +144,4 @@ export async function downloadBackup(backupId: number | string): Promise<void> {
   a.download = `${data.label ?? 'surepath_backup'}.json`;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-export function shouldAutoBackup(): boolean {
-  const last = localStorage.getItem(LAST_BACKUP_KEY);
-  if (!last) return true;
-  return Date.now() - new Date(last).getTime() > BACKUP_INTERVAL_MS;
-}
-
-export function getLastBackupTime(): Date | null {
-  const last = localStorage.getItem(LAST_BACKUP_KEY);
-  return last ? new Date(last) : null;
 }

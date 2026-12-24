@@ -14,7 +14,7 @@ function adminWatermarkIdentity(user: { email?: string | null; name?: string | n
   const id = (user?.id ?? '').replace(/-/g, '').slice(0, 6);
   return id ? `${who} · ID ${id}` : who;
 }
-import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert, ChevronDown } from 'lucide-react';
+import { LogOut, Search, Menu, Bell, BellRing, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert, ChevronDown } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 import InsurerAppShortcut from './InsurerAppShortcut';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
@@ -62,7 +62,6 @@ import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import { UserRole } from '../../types';
 import { getAdminStats, type AdminStats, uploadLogoImage, getOnlineUsers, type OnlineUsersResult, getAdminNotifications, markAdminNotificationRead, getTierChangeRequests, type SpAdminNotification, getAllClaims, getAdminWithdrawals, type SpClaim, type Withdrawal } from '../../services/supabaseService';
-import { shouldAutoBackup, performBackup } from '../../services/backupService';
 import { SurePathLogo } from '../Navbar';
 import { PathyNavIcon } from '../shared/PathyNavIcon';
 import { buildVisibleNav, groupForSection, sectionForLeaf, bottomNavFor, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
@@ -216,7 +215,6 @@ const AdminPortal = ({
   const [adminStats, setAdminStats]   = useState<AdminStats | null>(null);
   const [logoUrl, setLogoUrl]         = useState<string | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
-  const [backupStatus, setBackupStatus] = useState<'idle' | 'running' | 'ok' | 'fail'>('idle');
   const logoInputRef = useRef<HTMLInputElement>(null);
   // Tema admin: TERANG TETAP (design.md §4 — light-only, tanpa auto-hours).
   // Kunci shared `sp_dark_mode` milik portal customer/agent TIDAK ditulis:
@@ -400,14 +398,8 @@ const AdminPortal = ({
     loadTierQueue();
     const tierInterval = setInterval(loadTierQueue, 60000);
 
-    // Auto daily backup — runs silently on admin portal open if >23h since last
-    if (shouldAutoBackup()) {
-      setBackupStatus('running');
-      performBackup(undefined, 'AUTO')
-        .then(r => setBackupStatus(r.success ? 'ok' : 'fail'))
-        .catch(() => setBackupStatus('fail'))
-        .finally(() => setTimeout(() => setBackupStatus('idle'), 8000));
-    }
+    // v2.70.0 — backup otomatis saat portal dibuka dihapus: dulu berjalan dari
+    // browser setiap role, menyalin data nasabah tanpa enkripsi ke tabel backups.
 
     return () => {
       window.removeEventListener('resize', handleResize);
@@ -1201,22 +1193,6 @@ const AdminPortal = ({
                 </>
               )}
             </div>
-            {/* Auto-backup status indicator.
-                Hidden below `sm` on purpose: the header already carries the
-                search field and four controls, and at 390px this badge was the
-                thing that broke — flex squeezed it until every letter wrapped
-                onto its own line ("B/A/C/K/U/P/...") and the control next to it
-                was pushed off the edge. `whitespace-nowrap shrink-0` stops it
-                shattering at any width where it does show. */}
-            {backupStatus !== 'idle' && (
-              <div role="status" className={`hidden sm:flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0 ${
-                backupStatus === 'fail' ? 'text-rose-700' : 'text-neutral-500'
-              }`}>
-                {backupStatus === 'running' && <Loader2 size={13} className="animate-spin" />}
-                {backupStatus === 'ok'      && <CheckCircle size={13} className="text-[#187038]" />}
-                {backupStatus === 'running' ? 'Backup berjalan...' : backupStatus === 'ok' ? 'Backup selesai' : 'Backup gagal'}
-              </div>
-            )}
             {/* Notifications — pusat notifikasi mini: filter belum-dibaca,
                 ikon per tipe, waktu relatif, badge angka. */}
             <div className="relative">

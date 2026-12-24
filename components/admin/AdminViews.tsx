@@ -32,7 +32,7 @@ import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { BackupRecord } from '../../services/backupService';
-import { listBackups, performBackup, downloadBackup, getLastBackupTime } from '../../services/backupService';
+import { listBackups, performBackup, downloadBackup, MIN_BACKUP_PASSPHRASE } from '../../services/backupService';
 
 const Card: React.FC<{ children?: React.ReactNode, className?: string, onClick?: () => void }> = ({ children, className = "", onClick }) => (
   <div onClick={onClick} className={`p-8 bg-ds-card2 border border-ds-border rounded-[3rem] relative overflow-hidden backdrop-blur-sm group hover:border-emerald-500/30 transition-all duration-500 shadow-xl ${className}`}>
@@ -636,18 +636,19 @@ export const SecurityView = () => {
 // ── Backup View ──────────────────────────────────────────────────────────────
 
 const BackupView: React.FC = () => {
+  // v2.70.0 — hanya manual, hanya MASTER_ADMIN (dicek oleh SettingsView dan
+  // server), wajib kata sandi enkripsi. Tidak ada lagi backup otomatis.
   const [backups, setBackups] = useState<BackupRecord[]>([]);
   const [running, setRunning] = useState(false);
-  const lastTs = getLastBackupTime();
-  const now = Date.now();
-  const ageH = lastTs ? (now - lastTs.getTime()) / 3_600_000 : Infinity;
-  const pillColor = ageH < 24 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : ageH < 48 ? 'bg-amber-500/15 text-amber-800 dark:text-amber-400' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
-  const pillLabel = lastTs ? (ageH < 24 ? 'Up to date' : ageH < 48 ? 'Stale' : 'Outdated') : 'Never';
+  const [pass, setPass] = useState('');
+  const [pass2, setPass2] = useState('');
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const last = backups[0]?.created_at ? new Date(backups[0].created_at) : null;
+  const passOk = pass.length >= MIN_BACKUP_PASSPHRASE && pass === pass2;
 
   const load = async () => {
     try {
-      const result = await listBackups();
-      setBackups(result);
+      setBackups(await listBackups());
     } catch (e) {
       console.error('BackupView load error:', e);
       setBackups([]);
@@ -656,12 +657,18 @@ const BackupView: React.FC = () => {
   useEffect(() => { load(); }, []);
 
   const handleRunBackup = async () => {
+    if (!passOk) return;
     setRunning(true);
+    setMessage(null);
     try {
-      await performBackup();
-      await load();
-    } catch (e) {
-      console.error('BackupView handleRunBackup error:', e);
+      const r = await performBackup(pass);
+      if (r.success) {
+        setMessage({ ok: true, text: `Backup terenkripsi tersimpan (${(r.sizeBytes / 1024).toFixed(0)} KB). Simpan kata sandinya di tempat aman; tanpa itu backup tidak bisa dibuka.` });
+        setPass(''); setPass2('');
+        await load();
+      } else {
+        setMessage({ ok: false, text: `Backup gagal: ${r.error ?? 'alasan tidak diketahui'}` });
+      }
     } finally {
       setRunning(false);
     }
@@ -679,38 +686,56 @@ const BackupView: React.FC = () => {
           </div>
           <div>
             <p className="font-black uppercase text-sm text-ds-ink">Backup Data</p>
-            <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">Auto-backup status</p>
+            <p className="text-2xs font-bold text-ds-ink3">
+              Manual dan terenkripsi. Terakhir: {last ? last.toLocaleString('id-ID') : 'belum pernah'}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className={`px-3 py-1 rounded-full text-2xs font-black uppercase tracking-widest ${pillColor}`}>
-            {pillLabel}
-          </span>
-          <button
-            onClick={handleRunBackup}
-            disabled={running}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500 hover:text-white disabled:opacity-50"
-          >
-            <RefreshCw size={13} className={running ? 'animate-spin' : ''} />
-            {running ? 'Running…' : 'Run Backup Now'}
-          </button>
-        </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
+        <label className="text-2xs font-bold text-ds-ink2 space-y-1">
+          <span>Kata sandi enkripsi (minimal {MIN_BACKUP_PASSPHRASE} karakter)</span>
+          <input type="password" autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)}
+            className="w-full rounded-xl border border-ds-border bg-ds-card px-3 py-2 text-sm text-ds-ink" />
+        </label>
+        <label className="text-2xs font-bold text-ds-ink2 space-y-1">
+          <span>Ulangi kata sandi</span>
+          <input type="password" autoComplete="new-password" value={pass2} onChange={e => setPass2(e.target.value)}
+            className="w-full rounded-xl border border-ds-border bg-ds-card px-3 py-2 text-sm text-ds-ink" />
+        </label>
+        <button
+          onClick={handleRunBackup}
+          disabled={running || !passOk}
+          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <RefreshCw size={13} className={running ? 'animate-spin' : ''} />
+          {running ? 'Membuat backup…' : 'Buat backup'}
+        </button>
+      </div>
+      {pass2.length > 0 && pass !== pass2 && (
+        <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">Kedua kata sandi belum sama.</p>
+      )}
+      {message && (
+        <p role="status" className={`text-xs font-semibold ${message.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'}`}>{message.text}</p>
+      )}
+      <p className="text-2xs text-ds-ink3">
+        Backup lama yang dibuat otomatis sebelum v2.70.0 mungkin berisi data tanpa enkripsi dan masih ada di tabel backups.
+      </p>
 
       {/* Table */}
       {backups.length === 0 ? (
-        <p className="text-center text-2xs text-ds-ink2 font-bold py-6 uppercase tracking-widest">No backups found.</p>
+        <p className="text-center text-xs text-ds-ink2 font-bold py-6">Belum ada backup.</p>
       ) : (
         <div className="overflow-x-auto no-scrollbar">
           <table className="w-full text-left whitespace-nowrap min-w-[580px]">
             <thead>
               <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
-                <th className="py-3 pr-4">Date / Time</th>
-                <th className="py-3 pr-4">Type</th>
-                <th className="py-3 pr-4">Tables</th>
-                <th className="py-3 pr-4">Size (KB)</th>
+                <th className="py-3 pr-4">Waktu</th>
+                <th className="py-3 pr-4">Jenis</th>
+                <th className="py-3 pr-4">Tabel</th>
+                <th className="py-3 pr-4">Ukuran (KB)</th>
                 <th className="py-3 pr-4">Checksum</th>
-                <th className="py-3 text-right">Export</th>
+                <th className="py-3 text-right">Unduh</th>
               </tr>
             </thead>
             <tbody>
@@ -718,7 +743,7 @@ const BackupView: React.FC = () => {
                 <tr key={b.id} className="border-b border-ds-border hover:bg-ds-card2 transition-colors text-xs">
                   <td className="py-3 pr-4 font-mono text-ds-ink2 text-2xs">{new Date(b.created_at).toLocaleString('id-ID')}</td>
                   <td className="py-3 pr-4">
-                    <span className={`px-2 py-0.5 rounded-full text-2xs font-black uppercase tracking-widest ${b.backup_type === 'AUTO' ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-2xs font-black uppercase tracking-widest ${b.backup_type === 'AUTO' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}`}>
                       {b.backup_type}
                     </span>
                   </td>
@@ -729,7 +754,7 @@ const BackupView: React.FC = () => {
                     <button
                       onClick={() => handleDownload(b.id)}
                       className="p-1.5 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-emerald-400 hover:bg-ds-card2 transition-colors"
-                      title="Download backup"
+                      title="Unduh backup"
                     >
                       <FileDown size={13} />
                     </button>
@@ -979,7 +1004,7 @@ export const SettingsView = ({ products, setProducts, currentUserRole }: { produ
             </label>
           </Card>
 
-          <BackupView />
+          {currentUserRole === UserRole.MASTER_ADMIN && <BackupView />}
        </div>
 
        <div className="grid gap-4 mt-8">
