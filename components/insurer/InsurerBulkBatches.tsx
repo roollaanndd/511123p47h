@@ -10,8 +10,10 @@
 // upload, which the private b2b-documents bucket's owner-folder RLS would
 // otherwise reject outright for a caller with no auth.uid() at all.
 import React, { useEffect, useState, useCallback } from 'react';
-import { FileText, Upload, Loader2, CheckCircle2, AlertTriangle, Download, Building2 } from 'lucide-react';
+import { FileText, Upload, Loader2, CheckCircle2, AlertTriangle, Download, Building2, CalendarDays } from 'lucide-react';
+import { formatPeriodDay, periodLengthLabel } from '../shared/PolicyPeriodSummary';
 import { useToast } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
@@ -79,7 +81,11 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
   };
 
   if (loading) {
-    return <div className="flex justify-center py-16"><Loader2 size={28} className="animate-spin text-ds-ink3" /></div>;
+    return (
+      <div className="py-2">
+        <GlassSkeletonList rows={3} filters={false} label="Memuat batch B2B…" />
+      </div>
+    );
   }
 
   if (batches.length === 0) {
@@ -110,6 +116,38 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
               <p className="text-xs text-ds-ink3 tabular-nums">{b.item_count} unit · {fmtIDR(b.total_amount)} · {fmtDate(b.created_at)}</p>
             </div>
           </div>
+
+          {/* v2.55.0 — periode pertanggungan unit, untuk menerbitkan polis induk. */}
+          {b.period_summary?.start_min && b.period_summary.end_max && (
+            <div className="rounded-xl bg-ds-card2 border border-ds-border p-3 space-y-2">
+              <p className="flex items-center gap-1.5 text-xs text-ds-ink3">
+                <CalendarDays size={14} strokeWidth={1.75} /> Periode pertanggungan
+              </p>
+              <p className="text-sm font-semibold text-ds-ink tabular-nums">
+                {formatPeriodDay(b.period_summary.start_min)} – {formatPeriodDay(b.period_summary.end_max)}
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {Object.entries(b.period_summary.terms)
+                  .sort(([a], [c]) => Number(a) - Number(c))
+                  .map(([months, count]) => (
+                    <span
+                      key={months}
+                      className={`rounded-full px-2 py-0.5 text-2xs font-semibold tabular-nums ${Number(months) > 12 ? 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'bg-ds-card text-ds-ink2 border border-ds-border'}`}
+                    >
+                      {count} unit · {periodLengthLabel(Number(months))}
+                    </span>
+                  ))}
+              </div>
+              {b.period_summary.multi_year_units > 0 && (
+                <p className="text-2xs text-ds-ink3 leading-snug">
+                  {b.period_summary.multi_year_units} unit multi-tahun
+                  {(b.period_summary.multi_year_depreciation ?? 0) > 0
+                    ? `: nilai pertanggungan turun ${Math.round((b.period_summary.multi_year_depreciation ?? 0) * 100)}% per tahun`
+                    : ''}. Premi seluruh tahun sudah dibayar di depan.
+                </p>
+              )}
+            </div>
+          )}
 
           {b.status === 'ISSUED' ? (
             <div className="flex items-center justify-between text-xs">

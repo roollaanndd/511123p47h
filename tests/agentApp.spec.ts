@@ -262,8 +262,16 @@ test.describe('Apps Mitra — UI/UX', () => {
 
   test('mitra yang BELUM setuju S&K ditahan gerbang — fail-closed', async ({ page }, testInfo) => {
     await installMocks(page);
-    // Buang cache persetujuan: ini mitra baru.
+    // Buang cache persetujuan: ini mitra baru (belum setuju S&K maupun Perjanjian Kemitraan).
     await page.addInitScript(() => localStorage.removeItem('sp_tc_accepted_ids'));
+    await page.route('**/functions/v1/data-gateway', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* ignore */ }
+      if (action === 'get_my_agreement') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, required: true, active_version: 'v1.0-2026' }) });
+      }
+      return route.fallback();
+    });
     await page.route('**/rest/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 
@@ -279,6 +287,22 @@ test.describe('Apps Mitra — UI/UX', () => {
     // v2.17.0: tur mitra (AgentWelcomeTour) — Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
     // Langkah Pasang hanya ada bila browser bisa memasang; di Chromium headless biasanya ada.
     await installMocks(page);
+    await page.route('**/functions/v1/data-gateway', async route => {
+      let action = '';
+      try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* ignore */ }
+      if (action === 'get_my_agreement') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: { id: 'agr-new', agent_id: AGENT.id, doc_version: 'v1.0-2026', accepted_at: new Date().toISOString() },
+            required: true,
+            active_version: 'v1.0-2026',
+          }),
+        });
+      }
+      return route.fallback();
+    });
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
 
@@ -342,7 +366,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     expect(errs, `error konsol saat membuka Pathy:\n${errs.join('\n')}`).toHaveLength(0);
   });
 
-  test('kutipan 3 ketukan: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
+  test('penawaran 3 langkah: produk → kartu foto STNK memakai kamera', async ({ page }, testInfo) => {
     await installMocks(page);
     await page.route('**/functions/v1/pathy-agent*', route =>
       route.fulfill({
@@ -356,7 +380,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('button', { name: 'Pathy' }).first().click();
     await expect(page.getByRole('dialog', { name: 'Asisten Pathy' })).toBeVisible({ timeout: 15_000 });
 
-    // Ketukan 1: buka alur kutipan → pilih kartu produk.
+    // Langkah 1: buka alur kutipan → pilih kartu produk.
     await page.getByText('Buat kutipan', { exact: true }).first().click();
     await expect(page.getByText('pilih produknya', { exact: false })).toBeVisible({ timeout: 10_000 });
     // Dibatasi ke dalam dialog Pathy. Lokator ini sebelumnya mencari ke
@@ -368,11 +392,11 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('dialog', { name: 'Asisten Pathy' })
       .getByRole('button', { name: /Mobil/ }).click();
 
-    // Ketukan 2: kartu foto STNK dengan tombol kamera nyata.
-    await expect(page.getByText('Ketuk 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
+    // Langkah 2: kartu foto STNK dengan tombol kamera nyata.
+    await expect(page.getByText('Langkah 2: foto STNK', { exact: false })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: /Buka kamera/i })).toBeVisible();
 
-    await testInfo.attach('pathy-kutipan-3-ketukan.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('pathy-penawaran-3-langkah.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test('mitra tanpa PIN wajib membuat PIN 6 digit dulu', async ({ page }, testInfo) => {
@@ -463,7 +487,8 @@ test.describe('Apps Mitra — UI/UX', () => {
 
     await page.getByLabel('PIN 6 digit').fill('333444');
     await expect(page.getByText('Terlalu banyak PIN salah. Coba lagi dalam', { exact: false })).toBeVisible();
-    await expect(page.getByRole('button', { name: '5', exact: true })).toBeDisabled();
+    // v2.41.0: saat terkunci, papan angka diganti kartu hitung mundur.
+    await expect(page.getByRole('button', { name: '5', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Reset PIN lewat email' })).toBeVisible();
     await testInfo.attach('pin-locked.png', { body: await page.screenshot(), contentType: 'image/png' });
   });

@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { sendCatalogEmail } from '../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
   // Fail closed if CRON_SECRET is missing or does not match the caller's secret.
   const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
   const providedSecret = req.headers.get('x-cron-secret') ?? '';
-  if (!cronSecret || providedSecret !== cronSecret) {
+  if (!cronSecret || !(await timingSafeEqualStr(providedSecret, cronSecret))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { ...CORS, 'Content-Type': 'application/json' },
@@ -231,6 +232,85 @@ Deno.serve(async (req) => {
         }
       }
     }
+
+    // ── 3. 30-Day Agent Outstanding Billing Reminders & Overdue Flagging ────
+    const sevenDaysAhead = new Date(now.getTime() + 7 * 86_400_000).toISOString();
+    const { data: unpaidOrders, error: billErr } = await db.from('sp_policy_orders')
+      .select('id, order_number, client_name, agent_id, net_premium, total_premium, status, payment_status, payment_due_at, created_at')
+      .in('status', ['APPROVED', 'ISSUED'])
+      .in('payment_status', ['UNPAID', 'PENDING', 'OVERDUE'])
+      .not('agent_id', 'is', null)
+      .limit(200);
+
+    if (billErr) {
+      results.errors.push(`billing query: ${billErr.message}`);
+    }
+
+    let billingRemindersSent = 0;
+    let billingOverdueMarked = 0;
+
+    for (const order of unpaidOrders ?? []) {
+      const createdMs = order.created_at ? Date.parse(order.created_at) : now.getTime();
+      const dueIso = order.payment_due_at || new Date((Number.isNaN(createdMs) ? now.getTime() : createdMs) + 30 * 86_400_000).toISOString();
+      if (dueIso > sevenDaysAhead) continue;
+
+      // Double-check sp_payments in case payment already settled
+      const { data: paidRow } = await db.from('sp_payments')
+        .select('id')
+        .eq('order_id', order.id)
+        .eq('status', 'PAID')
+        .limit(1);
+      if (paidRow && paidRow.length > 0) {
+        await db.from('sp_policy_orders').update({ payment_status: 'PAID' }).eq('id', order.id);
+        continue;
+      }
+
+      const isOverdue = dueIso < now.toISOString();
+      if (isOverdue && order.payment_status !== 'OVERDUE') {
+        await db.from('sp_policy_orders').update({ payment_status: 'OVERDUE', payment_due_at: dueIso }).eq('id', order.id);
+        billingOverdueMarked++;
+      } else if (!order.payment_due_at) {
+        await db.from('sp_policy_orders').update({ payment_due_at: dueIso }).eq('id', order.id);
+      }
+
+      const reminderKind = isOverdue ? 'BILLING_OVERDUE' : 'BILLING_DUE_SOON';
+      const { data: existingBillNotif } = await db.from('sp_notifications')
+        .select('id')
+        .eq('agent_id', order.agent_id)
+        .eq('metadata->>order_id', order.id)
+        .eq('metadata->>billing_stage', reminderKind)
+        .limit(1);
+      if (existingBillNotif && existingBillNotif.length > 0) continue;
+
+      const amount = Number(order.net_premium ?? order.total_premium ?? 0);
+      const dueStr = new Date(dueIso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const amountStr = `Rp ${amount.toLocaleString('id-ID')}`;
+
+      await db.from('sp_notifications').insert({
+        agent_id: order.agent_id,
+        type: 'PAYMENT_REMINDER',
+        title: isOverdue ? 'Tagihan Premi Jatuh Tempo (30 Hari)' : 'Pengingat Jatuh Tempo Tagihan Premi',
+        body: isOverdue
+          ? `${order.order_number} (${order.client_name}): tagihan ${amountStr} telah melewati jatuh tempo 30 hari (${dueStr}). Mohon segera selesaikan pembayaran.`
+          : `${order.order_number} (${order.client_name}): tagihan ${amountStr} jatuh tempo pada ${dueStr} (30 hari sejak tanggal order).`,
+        read: false,
+        metadata: { order_id: order.id, billing_stage: reminderKind, payment_due_at: dueIso, link: `policy:order:${order.id}` },
+      });
+      billingRemindersSent++;
+
+      if (isOverdue) {
+        await db.from('sp_admin_notifications').insert({
+          type: 'BILLING_OVERDUE',
+          title: 'Tagihan Agen Melewati 30 Hari',
+          body: `${order.order_number} (${order.client_name}): outstanding ${amountStr} melewati jatuh tempo ${dueStr}.`,
+          order_id: order.id,
+          read: false,
+          metadata: { order_id: order.id, agent_id: order.agent_id, payment_due_at: dueIso, amount },
+        });
+      }
+    }
+    (results as any).billing_reminders_sent = billingRemindersSent;
+    (results as any).billing_overdue_marked = billingOverdueMarked;
   } catch (e: any) {
     results.errors.push(`unexpected: ${e.message}`);
   }

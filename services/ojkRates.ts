@@ -139,6 +139,7 @@ export interface AddonRates {
   tplBand3Rate: number; tplBand3Cap: number;
   paDriver: number;
   paPassengerPerSeat: number;
+  authorizedWorkshop?: number;
 }
 
 const DEFAULT_ADDON_RATES: AddonRates = {
@@ -151,6 +152,7 @@ const DEFAULT_ADDON_RATES: AddonRates = {
   tplBand3Rate: 0.0025, tplBand3Cap: 50_000_000,
   paDriver: 50_000,
   paPassengerPerSeat: 25_000,
+  authorizedWorkshop: 0.002,
 };
 
 export interface NonVehicleRates {
@@ -201,6 +203,11 @@ let activeMeta: { version: string; sourceReference: string; effectiveDate: strin
   effectiveDate: '2017-01-01',
 };
 
+/** Salinan tarif perluasan yang sedang aktif, dipakai label rincian premi. */
+export function getActiveAddonRates(): AddonRates {
+  return { ...ADDON_RATES };
+}
+
 export function getActiveOjkRateMeta() {
   return activeMeta;
 }
@@ -231,7 +238,7 @@ export function applyOjkRateSet(row: {
   CAR_TLO_MID  = row.car_tlo_mid;  CAR_TLO_MIN  = row.car_tlo_min;  CAR_TLO_MAX  = row.car_tlo_max;
   MOTO_COMP_MIN = row.moto_comp_min; MOTO_COMP_MID = row.moto_comp_mid; MOTO_COMP_MAX = row.moto_comp_max;
   MOTO_TLO_MIN = row.moto_tlo_min; MOTO_TLO_MID = row.moto_tlo_mid; MOTO_TLO_MAX = row.moto_tlo_max;
-  ADDON_RATES = row.addon_rates;
+  ADDON_RATES = { ...DEFAULT_ADDON_RATES, ...row.addon_rates };
   NON_VEHICLE_RATES = row.non_vehicle_rates;
   activeMeta = { version: row.version, sourceReference: row.source_reference, effectiveDate: row.effective_date };
 }
@@ -276,6 +283,7 @@ export interface AddOns {
   tplLimit: number;       // 0 | 10_000_000 | 25_000_000 | 50_000_000
   paDriver: boolean;      // PA for driver
   paPassengerSeats: number; // 0-7
+  authorizedWorkshop?: boolean; // Bengkel Resmi / ATPM (Comprehensive only)
 }
 
 export const TPL_OPTIONS = [
@@ -300,11 +308,15 @@ function calcTplPremium(limit: number): number {
 export function calcAddonPremium(addons: AddOns, sumInsured: number, coverage: CoverageType = 'COMPREHENSIVE'): number {
   // SRCC & Terorisme: COMP 0.05%, TLO 0.035% (OJK IV.B No.3 & No.4)
   const srccRate = coverage === 'COMPREHENSIVE' ? ADDON_RATES.srccComp : ADDON_RATES.srccTlo;
+  const authRate = ADDON_RATES.authorizedWorkshop ?? DEFAULT_ADDON_RATES.authorizedWorkshop ?? 0.002;
   let total = 0;
   if (addons.flood)            total += sumInsured * ADDON_RATES.flood;      // per Lampiran II Tabel II.B
   if (addons.earthquake)       total += sumInsured * ADDON_RATES.earthquake; // per Lampiran III Tabel III.E
   if (addons.riot)             total += sumInsured * srccRate;               // SRCC OJK IV.B No.3
   if (addons.terrorism)        total += sumInsured * srccRate;               // Terorisme OJK IV.B No.4
+  if (addons.authorizedWorkshop && coverage === 'COMPREHENSIVE') {
+    total += sumInsured * authRate;                                          // Bengkel Resmi / ATPM
+  }
   total += calcTplPremium(addons.tplLimit);                                  // progressive OJK IV.B No.5
   if (addons.paDriver)         total += ADDON_RATES.paDriver;                // OJK IV.B No.6a
   total += addons.paPassengerSeats * ADDON_RATES.paPassengerPerSeat;         // OJK IV.B No.6b
@@ -360,6 +372,7 @@ export interface PremiumBreakdown {
     tpl: number;
     paDriver: number;
     paPassenger: number;
+    authorizedWorkshop?: number;
   };
 }
 
@@ -376,14 +389,18 @@ export function calcPremium(
   const basePremium = Math.round(sumInsured * rate);
 
   const srccRate = coverage === 'COMPREHENSIVE' ? ADDON_RATES.srccComp : ADDON_RATES.srccTlo;
+  const authRate = ADDON_RATES.authorizedWorkshop ?? DEFAULT_ADDON_RATES.authorizedWorkshop ?? 0.002;
   const addonDetail = {
-    flood:       addons.flood        ? Math.round(sumInsured * ADDON_RATES.flood)      : 0,
-    earthquake:  addons.earthquake   ? Math.round(sumInsured * ADDON_RATES.earthquake) : 0,
-    riot:        addons.riot         ? Math.round(sumInsured * srccRate)               : 0,
-    terrorism:   addons.terrorism    ? Math.round(sumInsured * srccRate)               : 0,
-    tpl:         calcTplPremium(addons.tplLimit),
-    paDriver:    addons.paDriver     ? ADDON_RATES.paDriver : 0,
-    paPassenger: addons.paPassengerSeats * ADDON_RATES.paPassengerPerSeat,
+    flood:              addons.flood        ? Math.round(sumInsured * ADDON_RATES.flood)      : 0,
+    earthquake:         addons.earthquake   ? Math.round(sumInsured * ADDON_RATES.earthquake) : 0,
+    riot:               addons.riot         ? Math.round(sumInsured * srccRate)               : 0,
+    terrorism:          addons.terrorism    ? Math.round(sumInsured * srccRate)               : 0,
+    tpl:                calcTplPremium(addons.tplLimit),
+    paDriver:           addons.paDriver     ? ADDON_RATES.paDriver : 0,
+    paPassenger:        addons.paPassengerSeats * ADDON_RATES.paPassengerPerSeat,
+    authorizedWorkshop: (addons.authorizedWorkshop && coverage === 'COMPREHENSIVE')
+      ? Math.round(sumInsured * authRate)
+      : 0,
   };
 
   const addonPremium = Object.values(addonDetail).reduce((a, b) => a + b, 0);

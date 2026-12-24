@@ -89,3 +89,15 @@ Saat logout, seluruh state PIN akun tersebut dihapus.
   `locked_until`) dan hanya mengulang 401 yang berarti sesi ditolak
   (`isSessionRejection`), jadi satu PIN salah tidak lagi terhitung dua kali.
 
+
+### Animasi (v2.25.1)
+
+- `CodeDigits` (motion/react): digit/titik masuk dengan pegas, prop `checking`
+  (gelombang pelan saat server memeriksa) dan `success` (kotak hijau berurutan,
+  memantul, kilau). Getar salah tetap lewat `errorKey`.
+- `PinKeypad`: `whileTap` skala 0.9, riak dari titik sentuh, getar `useHaptic`
+  (`tap` untuk angka, `selection` untuk hapus; hormati `sp_haptics_off`).
+- `AgentPinGate`: langkah (`enter`/`confirm`/`pin`/`forgot`/`code`/`newPin`/
+  `confirmNew`) berganti lewat `AnimatePresence mode="wait"` geser 28px;
+  sukses mengganti ikon dengan `AnimatedCheck` dan membuka portal setelah 650 ms.
+- Semua gerak mati bila `prefers-reduced-motion`.

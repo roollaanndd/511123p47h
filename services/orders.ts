@@ -137,14 +137,21 @@ export async function cancelMyOrder(orderId: string): Promise<SpPolicyOrder | nu
   return (data as SpPolicyOrder) ?? null;
 }
 
-export async function getAllOrders(limit = 500, throwOnError = false): Promise<SpPolicyOrder[]> {
-  const { data, error } = await callGateway('admin_list_orders', { limit });
+export async function getOrderPage(limit = 100, offset = 0, throwOnError = false): Promise<SpPolicyOrder[]> {
+  const pageSize = Math.max(1, Math.min(500, Math.floor(limit) || 500));
+  const pageOffset = Math.max(0, Math.floor(offset) || 0);
+  const { data, error } = await callGateway('admin_list_orders', { limit: pageSize, offset: pageOffset });
   if (error) {
-    console.error('getAllOrders:', error);
+    console.error('getOrderPage:', error);
     if (throwOnError) throw new Error(typeof error === 'string' ? error : 'Gagal memuat pesanan.');
     return [];
   }
   return (data ?? []) as SpPolicyOrder[];
+}
+
+// Backward-compatible bounded read for dashboards and legacy consumers.
+export async function getAllOrders(limit = 500, throwOnError = false): Promise<SpPolicyOrder[]> {
+  return getOrderPage(limit, 0, throwOnError);
 }
 
 export async function updateOrderStatus(

@@ -113,12 +113,38 @@ export function track(event: AnalyticsEvent, params?: Record<string, unknown>): 
  * same route-change effect that applies the document head, so the title it
  * reports is the one the route actually set.
  */
+/**
+ * Audit 2026-12-13: review/dashboard links carry one-time tokens in the path
+ * (/review/<uuid>) or the query (?token=…). Those were sent to GA4 verbatim.
+ * Keep the route shape and marketing params, drop anything that is a token.
+ */
+const SENSITIVE_PARAMS = /^(token|t|code|key|access_token|refresh_token|review_token|otp|sig|signature)$/i;
+const TOKEN_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{20,})$/i;
+
+export function redactPath(path: string): string {
+  return path.split('/').map((seg) => (TOKEN_SEGMENT.test(seg) ? ':id' : seg)).join('/');
+}
+
+export function redactLocation(href: string): string {
+  try {
+    const url = new URL(href);
+    url.pathname = redactPath(url.pathname);
+    for (const k of Array.from(url.searchParams.keys())) {
+      if (SENSITIVE_PARAMS.test(k)) url.searchParams.delete(k);
+    }
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
 export function trackPageView(path: string): void {
   try {
     if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
     window.gtag('event', 'page_view', {
-      page_path: path,
-      page_location: window.location.href,
+      page_path: redactPath(path),
+      page_location: redactLocation(window.location.href),
       page_title: document.title,
     });
   } catch (e) {
@@ -132,8 +158,14 @@ export function setUserId(userId: string, extra?: Record<string, unknown>): void
       // gtag('set', { user_id, ... }) — the 'set' command takes a single
       // object payload. We cast to any here because the overloaded gtag
       // type signature in this app only models 'event'/'config'/'consent'.
+      // Audit 2026-12-13: never forward contact details (email/phone/name)
+      // to Google Analytics — only the opaque id and non-identifying traits.
       const payload: Record<string, unknown> = { user_id: userId };
-      if (extra) Object.assign(payload, extra);
+      if (extra) {
+        for (const [k, v] of Object.entries(extra)) {
+          if (!/^(email|phone|name|full_name)$/i.test(k)) payload[k] = v;
+        }
+      }
       (window.gtag as any)('set', payload);
     }
   } catch (e) {
@@ -143,7 +175,14 @@ export function setUserId(userId: string, extra?: Record<string, unknown>): void
   try {
     const Sentry = (window as any).__SENTRY__;
     if (Sentry?.setUser) {
-      Sentry.setUser({ id: userId, ...extra });
+      // v2.58.0: same rule for Sentry — opaque id and non-identifying traits only.
+      const sentryUser: Record<string, unknown> = { id: userId };
+      if (extra) {
+        for (const [k, v] of Object.entries(extra)) {
+          if (!/^(email|phone|name|full_name)$/i.test(k)) sentryUser[k] = v;
+        }
+      }
+      Sentry.setUser(sentryUser);
     }
   } catch {
     // no-op

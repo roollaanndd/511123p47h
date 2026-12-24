@@ -8,7 +8,7 @@
 // onAuthStateChange milik halaman induk (SIGNED_IN / PASSWORD_RECOVERY);
 // `onVerified` hanya untuk induk yang perlu langkah tambahan.
 //
-// v2.25.0: enam kotak digit, kode dikirim otomatis begitu lengkap (tombol tetap
+// v2.25.0: kotak digit, kode dikirim otomatis begitu lengkap (tombol tetap
 // ada sebagai cadangan), dan setelah 5 kode salah layar meminta email baru.
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
@@ -146,15 +146,17 @@ const EmailCodeEntry: React.FC<Props> = ({
           disabled={verifying || done || tooManyWrong}
           invalid={!!error}
           errorKey={errorKey}
-          label={t('6-digit code from the email', 'Kode 6 digit dari email')}
+          checking={verifying}
+          success={done}
+          label={t(`${EMAIL_CODE_LENGTH}-digit code from the email`, `Kode ${EMAIL_CODE_LENGTH} digit dari email`)}
           describedBy={hintId}
           oneTimeCode
           tone="login"
         />
         <p id={hintId} className="text-xs text-neutral-500 leading-relaxed">
           {t(
-            'Type the 6 digits and we check it right away. Opened the email on another device? The code works here, and the button in the email works too.',
-            'Ketik 6 angkanya, langsung kami periksa. Email dibuka di perangkat lain? Kodenya bisa dipakai di sini, tombol di email juga tetap bisa.',
+            `Type the ${EMAIL_CODE_LENGTH} digits and we check it right away. Opened the email on another device? The code works here, and the button in the email works too.`,
+            `Ketik ${EMAIL_CODE_LENGTH} angkanya, langsung kami periksa. Email dibuka di perangkat lain? Kodenya bisa dipakai di sini, tombol di email juga tetap bisa.`,
           )}
         </p>
         {error && <p role="alert" className="text-rose-600 text-xs font-bold">{error}</p>}

@@ -2,13 +2,18 @@
 import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth, adminOnly } from '../_shared/auth.ts';
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
+import { lookupAgentCodes, sanitizeVehicleDetailsForInsurer } from '../_shared/insurerView.ts';
 
 // ── SSRF guard: api_endpoint must be HTTPS and not a private/loopback address ──
 function isAllowedEndpoint(url: string): boolean {
   try {
-    const { protocol, hostname } = new URL(url);
+    const parsed = new URL(url);
+    const { protocol, hostname } = parsed;
     if (protocol !== 'https:') return false;
-    if (/^localhost$/i.test(hostname))                          return false;
+    if (parsed.username || parsed.password) return false;
+    if (hostname.startsWith('[')) return false; // block all IPv6 literals incl. [::1]
+    if (/^localhost$/i.test(hostname) || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false;
     if (/^127\./.test(hostname))                               return false;
     if (/^10\./.test(hostname))                                return false;
     if (/^172\.(1[6-9]|2[0-9]|3[01])\./.test(hostname))       return false;
@@ -49,14 +54,20 @@ async function manualAdapter(
 async function restAdapter(
   order: any,
   config: { api_endpoint: string; api_key: string; headers?: Record<string, string> },
-  _supabase: SupabaseClient<any, any, any, any, any>,
+  supabase: SupabaseClient<any, any, any, any, any>,
 ): Promise<{ policy_number: string | null; method: 'API' }> {
+  // Asuransi hanya menerima kode agen, bukan data agen, dan data kendaraan
+  // tanpa analisis AI internal SurePath (lihat _shared/insurerView.ts).
+  const codes = await lookupAgentCodes(supabase, [order.agent_id]);
+  const source = codes.get(String(order.agent_id ?? '')) ?? { agent_code: null, order_source: 'LANGSUNG' };
   const payload = {
     order_id:     order.id,
     order_number: order.order_number,
+    agent_code:   source.agent_code,
+    order_source: source.order_source,
     client_name:  order.client_name,
     client_ktp:   order.client_ktp,
-    vehicle:      order.vehicle_details,
+    vehicle:      sanitizeVehicleDetailsForInsurer(order.vehicle_details),
     coverage:     order.coverage_type,
     sum_insured:  order.sum_insured,
     total_premium: order.total_premium,
@@ -70,16 +81,19 @@ async function restAdapter(
     ...(config.headers ?? {}),
   };
 
-  const res = await fetch(config.api_endpoint, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  });
+  const res = await fetchWithTimeout(
+    config.api_endpoint,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    },
+    15_000,
+  );
 
   if (!res.ok) {
-    const errText = await res.text();
-    console.error('restAdapter error:', res.status, errText);
-    throw new Error(`Insurer API responded ${res.status}: ${errText}`);
+    console.error('restAdapter error status:', res.status);
+    throw new Error(`Insurer API responded ${res.status}`);
   }
 
   const data = await res.json();
@@ -202,7 +216,7 @@ Deno.serve(async (req) => {
     });
 
   } catch (err) {
-    console.error('submit-policy-insurer error:', err);
-    return json({ success: false, error: String(err) }, 500);
+    console.error('submit-policy-insurer error:', err instanceof Error ? err.message : 'unexpected error');
+    return json({ success: false, error: 'Gagal memproses pengiriman polis ke asuransi' }, 500);
   }
 });

@@ -1,5 +1,36 @@
 # SurePath Session Context
-**Updated:** 2026-12-14 (v2.23.0 alamat halaman per menu Admin dan B2B)
+**Updated:** 2026-12-24 (v2.63.0 kunci foto survei di persetujuan admin)
+
+## 24 Des 2026 — v2.63.0 kunci foto survei di persetujuan admin
+
+- `services/approvalGuards.ts` (klien) dan `supabase/functions/_shared/photoGuard.ts` (server) memakai awalan alasan yang sama `PHOTO_OVERRIDE_PREFIX`; ubah keduanya bersamaan (ada tes yang memeriksa).
+- `admin_update_order` menolak APPROVED bila `vehicle_details.photo_verification.status === 'DITOLAK'` (bukan motor) tanpa catatan beralasan, kode PHOTO_REJECTED 409.
+- `paymentDifference(payment, total_premium)` dipakai di kartu pembayaran OrderDetailModal.
+
+## 24 Des 2026 — v2.62.0 admin Fase 2 bagian 1
+
+- Nav admin: section `queue` "Antrean Kerja" (approvals, policy_orders, documents, endorsements) di grup today; grup policies tinggal claims. Alias alamat lama di `adminRoutes.ts` (LEGACY_PATH_ALIASES).
+- Mitra: `components/admin/agentDirectory.ts` (filter murni) + AgentManagementView pakai DataTable/FilterBar/DetailDrawer.
+- Bar bawah HP: `bottomNavFor(role, allowed)` di navigation.ts.
+- Status usulan per temuan ada di artifact "Usulan admin dashboard SurePath".
+
+## 24 Des 2026 — v2.60.0 Mitra boleh order dengan data KYC
+
+- Keputusan pemilik: Mitra tier 1 (belum disetujui operator) boleh `create_policy_order` bila `tc_accepted`, NIK 16 digit, HP terisi, identitas tidak REJECTED. Aturan di `_shared/trust.ts` (`agentKycDataComplete`, `canCreatePolicyOrder`, `AGENT_KYC_DATA_ACTIONS`) dan dicek ulang di orders.ts.
+- Tetap tier 2: tarik dana, tukar koin, klaim, referral. Dompet tetap terkunci di Apps Mitra. Klien membaca `trust_can_order` dari `get_my_profile`.
+
+## 23 Des 2026 — v2.57.0 kaca es (Portal B2B & Portal Asuransi)
+
+- Owner minta portal B2B, menu order B2B dan portal asuransi "full glass glossy" dengan latar es transparan blur. Aturan di `docs/DESIGN_SYSTEM.md` §17; token di `src/styles/sp-icy-glass.css`; komponen `components/shared/glass/` (IcyBackdrop, GlassIconTile, GlassStepper, GlassSkeleton*, ikon Kristal `Gi*`).
+- Cakupan hanya kelas `sp-icy-glass` di akar B2BPortal dan InsurerPortal. `StepFlowShell appearance="glass"` hanya dipakai B2BUnitOrder; agent tetap 'default'.
+- Jangan animasikan `filter` di wadah kaca: memutus `backdrop-filter` anak.
+- PR #515 (menu B2B 7 item) belum di-merge; bila dilanjutkan perlu rebase ke ikon Kristal di `B2BPortal.tsx`/`dashboard/ui.tsx`.
+
+## 17 Des 2026 — v2.42.0 admin dashboard fase 1
+
+- Owner menyetujui rekomendasi audit admin. Fase 1: AI Admin wajib konfirmasi manusia, penarikan mengikuti status server dan jadwal 24 jam, dasbor Finance tanpa tombol setujui langsung, nonaktifkan akun nyata (`is_suspended` + ban Auth), tarif komisi lewat gateway, komisi dikredit sekali (cek `sp_wallet_transactions`).
+- `callGateway` tidak melempar galat: selalu periksa `{ error }`. Itu sumber pesan "sukses" palsu.
+- Belum dikerjakan (butuh keputusan atau migrasi): pembatasan INSURANCE_ADMIN per insurer di gateway (portal Insurer memakai banyak aksi `admin_*`), matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
 
 ## 14 Des 2026 — v2.23.0 alamat halaman per menu
 

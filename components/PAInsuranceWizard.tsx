@@ -6,6 +6,10 @@ import { createXenditInvoice } from '../services/paymentService';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
+import { localTodayISO, policyEndISO } from '../supabase/functions/_shared/policyTerm';
+import { withComingSoonGate } from './shared/ProductComingSoon';
+import { cleanPhoneInput, initialContact, isClientContactComplete, isValidIdPhone, orderContactFields, sellsForClient } from '../services/clientContactForm';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -14,6 +18,8 @@ const STEPS = ['Select Category', 'Select Plan', 'Insured Data', 'Beneficiary', 
 /* Fix: Added lang to props */
 const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
+  // v2.53.0 — tanggal mulai berlaku dipilih di langkah Review; masa 1 tahun.
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [paData, setPaData] = useState<PAState>({
     category: 'GENERAL',
     planCode: '',
@@ -21,12 +27,12 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
     beneficiaryRelation: ''
   });
   
-  // Local state for insured data, pre-filled from currentUser
-  const [insuredData, setInsuredData] = useState({
-    name: currentUser?.name || '',
-    ktp: currentUser?.ktp || '',
-    email: currentUser?.email || '',
-    birthDate: ''
+  // Data tertanggung. Nasabah: terisi dari akunnya. Mitra: kosong, karena
+  // Mitra menjual untuk orang lain (lihat services/clientContactForm.ts).
+  const forClient = sellsForClient(currentUser);
+  const [insuredData, setInsuredData] = useState(() => {
+    const init = initialContact(currentUser);
+    return { name: init.name, ktp: init.ktp, email: init.email, phone: init.phone, birthDate: '' };
   });
 
   const [isSuccess, setIsSuccess] = useState(false);
@@ -45,15 +51,14 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
 
   const handleActivate = async () => {
     if (isProcessing || !selectedPlanData) return;
+    if (forClient && !isClientContactComplete(insuredData)) return;
     setIsProcessing(true);
     setSubmitError(null);
     try {
       const order = await createPolicyOrder({
         agent_id: currentUser?.id ?? '',
-        client_id: currentUser?.id,
-        client_name: insuredData.name || currentUser?.name || 'Nasabah',
-        client_phone: currentUser?.phone,
-        client_ktp: insuredData.ktp || currentUser?.ktp,
+        client_id: forClient ? undefined : currentUser?.id,
+        ...orderContactFields(currentUser, insuredData),
         product_code: 'PA_INSURANCE',
         product_name: `Asuransi Kecelakaan Diri PA-${paData.planCode} (${paData.category})`,
         vehicle_type: undefined,
@@ -77,8 +82,8 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
         coin_reward: 0,
         insurer_name: 'SurePath PA',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
+        start_date: policyStart,
+        end_date: policyEndISO(policyStart, 1),
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
@@ -257,6 +262,26 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
               onChange={(e) => setInsuredData({...insuredData, email: e.target.value})}
             />
           </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">{forClient ? 'Nomor HP Nasabah' : 'Nomor HP'}</label>
+            <input
+              type="tel"
+              inputMode="tel"
+              placeholder="08xxxxxxxxxx"
+              value={insuredData.phone}
+              onChange={(e) => setInsuredData({...insuredData, phone: cleanPhoneInput(e.target.value)})}
+              aria-invalid={insuredData.phone !== '' && !isValidIdPhone(insuredData.phone)}
+              className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white text-gray-900 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
+            />
+            {insuredData.phone !== '' && !isValidIdPhone(insuredData.phone) && (
+              <p className="text-xs text-rose-600">Nomor HP belum valid. Contoh: 081234567890.</p>
+            )}
+          </div>
+          {forClient && (
+            <p className="text-xs text-gray-500 leading-relaxed" data-testid="client-data-note">
+              Isi dengan data nasabah, bukan data Anda. Nama dan nomor HP nasabah wajib diisi.
+            </p>
+          )}
        </div>
     </div>
   );
@@ -300,6 +325,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
 
   const renderStep4 = () => (
     <div className="space-y-6 animate-fade-in">
+       <CoveragePeriodCard startDate={policyStart} onStartDateChange={setPolicyStart} lang={_lang === Language.EN ? 'EN' : 'ID'} />
        <div className="rounded-2xl bg-gray-50 border border-gray-100 p-4 space-y-3">
           <div className="flex justify-between items-center">
              <span className="text-sm text-gray-500">Plan</span>
@@ -440,7 +466,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
              {step < STEPS.length - 1 && (
                 <button
                   onClick={handleNext}
-                  disabled={(step === 1 && !paData.planCode) || (step === 3 && !paData.beneficiaryName)}
+                  disabled={(step === 1 && !paData.planCode) || (step === 2 && forClient && !isClientContactComplete(insuredData)) || (step === 3 && !paData.beneficiaryName)}
                   className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 px-8 flex items-center gap-2"
                 >
                   Lanjut <ChevronRight size={16}/>
@@ -452,4 +478,5 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
   );
 };
 
-export default PAInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(PAInsuranceWizard, 'PA', (p) => p.onComplete);

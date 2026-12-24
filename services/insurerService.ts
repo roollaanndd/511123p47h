@@ -58,7 +58,11 @@ export async function verifyInsurerLoginCode(
 
 export interface InsurerProfile {
   id: string;
+  code?: string | null;
   name: string;
+  description?: string | null;
+  highlight_bullets?: string[] | null;
+  featured?: boolean;
   logo_url?: string | null;
   admin_name?: string | null;
   admin_email?: string | null;
@@ -72,12 +76,21 @@ export interface InsurerOrder {
   order_number: string | null;
   client_name: string;
   client_phone: string | null;
+  client_email?: string | null;
   product_name: string;
   product_code: string;
   coverage_type: string;
   sum_insured: number | null;
   total_premium: number | null;
-  net_premium: number | null;
+  /** Kode agen pengaju (mis. SP-20810). Satu-satunya data agen yang diterima asuransi. */
+  agent_code?: string | null;
+  /** MITRA = lewat agen SurePath, LANGSUNG = nasabah membeli sendiri. */
+  order_source?: 'MITRA' | 'LANGSUNG';
+  addons?: Record<string, any> | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  ai_score?: number | null;
+  ai_verdict?: string | null;
   status: string;
   insurer_decision?: 'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null;
   insurer_decision_notes?: string | null;
@@ -86,9 +99,27 @@ export interface InsurerOrder {
   policy_document_url: string | null;
   vehicle_image_url: string | null;
   vehicle_details: Record<string, any> | null;
+  payment_due_at?: string | null;
+  payment_status?: string | null;
   created_at: string;
   reviewed_at: string | null;
   issued_at: string | null;
+  // v2.35.0 — kolom SPPA lengkap dari get_insurer_dashboard.
+  client_ktp?: string | null;
+  vehicle_type?: string | null;
+  zone?: number | null;
+  vehicle_category?: string | null;
+  ojk_rate?: number | null;
+  base_premium?: number | null;
+  addon_premium?: number | null;
+  admin_fee?: number | null;
+  stamp_duty?: number | null;
+  application_fee?: number | null;
+  delivery_method?: string | null;
+  delivery_region?: string | null;
+  delivery_fee?: number | null;
+  discount_rate?: number | null;
+  paid_at?: string | null;
 }
 
 export interface InsurerKpi {
@@ -125,7 +156,6 @@ export interface InsurerPayment {
   payment_channel: string | null;
   paid_amount: number | null;
   paid_at: string | null;
-  payer_email: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -195,18 +225,19 @@ export interface InsurerOrderDocument {
 
 /**
  * Dokumen pelengkap pengajuan (STNK, foto survey, laporan audit foto) untuk
- * satu order milik insurer ini. Signed URL diterbitkan server (TTL 300 s).
+ * satu order milik insurer ini, plus signed URL e-polis bila sudah terbit.
+ * Signed URL diterbitkan server (TTL 300 s).
  */
 export async function listInsurerOrderDocuments(
   token: string,
   orderNumber: string,
-): Promise<InsurerOrderDocument[]> {
-  const { data, error } = await callGatewayToken<{ order_number: string; documents: InsurerOrderDocument[] }>(
+): Promise<{ documents: InsurerOrderDocument[]; policySignedUrl: string | null }> {
+  const { data, error } = await callGatewayToken<{ order_number: string; documents: InsurerOrderDocument[]; policy_signed_url?: string | null }>(
     'insurer_list_order_documents',
     { token, order_number: orderNumber },
   );
   if (error) throw new Error(error);
-  return data?.documents ?? [];
+  return { documents: data?.documents ?? [], policySignedUrl: data?.policy_signed_url ?? null };
 }
 
 // ─── Corporate B2B underwriting queue ──────────────────────────────────────
@@ -290,6 +321,16 @@ export interface InsurerBulkBatch {
   master_policy_number: string | null;
   master_policy_signed_url: string | null;
   created_at: string;
+  /** v2.55.0 — ringkasan periode unit di batch (dihitung server). */
+  period_summary?: {
+    start_min: string | null;
+    end_max: string | null;
+    /** jumlah unit per jangka waktu (bulan), mis. { "12": 8, "36": 2 } */
+    terms: Record<string, number>;
+    multi_year_units: number;
+    /** penyusutan TSI per tahun tertinggi di unit multi-tahun (0 = tanpa penyusutan) */
+    multi_year_depreciation?: number;
+  } | null;
 }
 
 export async function listInsurerBulkBatches(token: string): Promise<InsurerBulkBatch[]> {
@@ -331,25 +372,119 @@ export async function uploadInsurerPolicy(
   file: File,
   policyNumber: string,
 ): Promise<void> {
-  // Step 1: upload PDF to policy-documents bucket
-  const rawExt = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
-  const ext = rawExt.replace(/[^a-z0-9]/gi, '').slice(0, 10) || 'pdf';
-  const path = `${orderId}/policy-${Date.now()}.${ext}`;
+  // v2.28.2: insurer tidak punya sesi Supabase, jadi unggah langsung ke
+  // policy-documents (privat, INSERT khusus admin) selalu ditolak RLS.
+  // Gateway menerbitkan URL unggah bertanda tangan untuk satu path di folder
+  // nomor order, sama seperti alur master polis B2B.
+  const { data: signed, error: signErr } = await callGatewayToken<{ path: string; token: string }>(
+    'insurer_policy_request_upload_url',
+    { token, order_id: orderId, file_name: file.name },
+  );
+  if (signErr || !signed) throw new Error(signErr ?? 'Gagal menyiapkan unggahan.');
+
   const { error: upErr } = await supabase.storage
     .from('policy-documents')
-    .upload(path, file, { upsert: true, contentType: 'application/pdf' });
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType: 'application/pdf' });
   if (upErr) throw new Error(`Upload gagal: ${upErr.message}`);
 
-  // Step 2: get public URL (gateway will resolve to signed URL when serving)
-  const { data: urlData } = supabase.storage.from('policy-documents').getPublicUrl(path);
-  const policyDocumentUrl = urlData.publicUrl;
+  // URL objek (bucket privat): penampil dokumen menukarnya jadi signed URL.
+  const { data: urlData } = supabase.storage.from('policy-documents').getPublicUrl(signed.path);
 
-  // Step 3: call gateway to update order + send notifications
   const { error } = await callGatewayToken('insurer_upload_policy', {
     token,
     order_id: orderId,
-    policy_document_url: policyDocumentUrl,
+    policy_document_url: urlData.publicUrl,
     policy_number: policyNumber,
   });
   if (error) throw new Error(error);
 }
+
+export interface UpdateInsurerProfilePayload {
+  description?: string | null;
+  highlight_bullets?: string[];
+  logo_url?: string | null;
+  pic_name?: string | null;
+  pic_email?: string | null;
+  pic_phone?: string | null;
+}
+
+/**
+ * Self-service insurer profile update (brief info, highlight bullets, PIC contacts, logo URL).
+ * Syncs directly to sp_insurers so Agent Apps & B2B Portal cards reflect changes immediately.
+ */
+export async function updateInsurerProfile(
+  token: string,
+  payload: UpdateInsurerProfilePayload,
+): Promise<InsurerProfile> {
+  const { data, error } = await callGatewayToken<InsurerProfile>('insurer_update_profile', {
+    token,
+    ...payload,
+  });
+  if (error || !data) throw new Error(error ?? 'Gagal menyimpan profil perusahaan asuransi.');
+  return data;
+}
+
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_MAX_EDGE = 1024;
+
+/**
+ * Perkecil gambar besar (sisi terpanjang 1024 px, WebP) sebelum diunggah.
+ * Mengembalikan file asli bila browser tidak mendukung kanvas/createImageBitmap;
+ * pemanggil lalu menolak dengan pesan batas ukuran yang jelas.
+ */
+export async function shrinkLogoImage(file: File): Promise<File> {
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, LOGO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));
+    if (!blob || blob.type !== 'image/webp') return file;
+    const base = file.name.replace(/\.[^.]+$/, '') || 'logo';
+    return new File([blob], `${base}.webp`, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Upload to a private staging bucket, then let the gateway normalize and
+ * publish a fresh image under `insurer-logos`.
+ */
+export async function uploadInsurerProfileLogo(
+  token: string,
+  file: File,
+): Promise<string> {
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Format logo harus PNG, JPG, atau WebP.');
+  }
+  // Foto dari kamera ponsel biasanya 3-6 MB. Perkecil dulu di perangkat
+  // supaya tidak ditolak batas 2 MB bucket.
+  if (file.size > LOGO_MAX_BYTES) file = await shrinkLogoImage(file);
+  if (file.size > LOGO_MAX_BYTES) {
+    throw new Error('Ukuran file logo maksimal 2 MB.');
+  }
+
+  const { data: signed, error: signErr } = await callGatewayToken<{ path: string; token: string }>(
+    'insurer_logo_request_upload_url',
+    { token, file_name: file.name, content_type: file.type },
+  );
+  if (signErr || !signed) throw new Error(signErr ?? 'Gagal menyiapkan unggahan logo.');
+
+  const { error: upErr } = await supabase.storage
+    .from('insurer-logo-staging')
+    .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type, upsert: true });
+  if (upErr) throw new Error(`Upload logo gagal: ${upErr.message}`);
+
+  const updated = await updateInsurerProfile(token, { logo_url: `staging:${signed.path}` });
+  if (!updated.logo_url) throw new Error('Logo tidak berhasil diterbitkan.');
+  return updated.logo_url;
+}
+

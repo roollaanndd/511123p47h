@@ -7,6 +7,7 @@ import {
   type SpLifeApplication,
 } from '../../services/supabaseService';
 import { moduleIcon } from '../shared/ModuleIcon';
+import { withComingSoonGate } from '../shared/ProductComingSoon';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -22,38 +23,9 @@ function calcAge(dob: string): number {
   return age;
 }
 
-function getBaseRate(age: number): number {
-  if (age <= 25) return 0.012;
-  if (age <= 35) return 0.018;
-  if (age <= 45) return 0.028;
-  if (age <= 55) return 0.045;
-  return 0.075;
-}
-
-const PRODUCT_MULTIPLIER: Record<string, number> = {
-  TERM_LIFE: 1.0, WHOLE_LIFE: 2.5, UNIT_LINK: 3.5, ENDOWMENT: 3.0,
-};
-
-const RIDER_LOADING: Record<string, number> = {
-  CRITICAL_ILLNESS: 0.12, DISABILITY: 0.08, ACCIDENT: 0.05, HOSPITAL_CASH: 0.10,
-};
-
-function calcAnnualPremium(
-  sumAssured: number,
-  age: number,
-  productCode: string,
-  smoker: boolean,
-  riders: string[],
-): number {
-  if (!sumAssured || !age || !productCode) return 0;
-  const base = sumAssured * getBaseRate(age) * (PRODUCT_MULTIPLIER[productCode] ?? 1.0) * (smoker ? 1.5 : 1.0);
-  const riderLoad = riders.reduce((acc, r) => acc + (RIDER_LOADING[r] ?? 0), 0);
-  return Math.round(base * (1 + riderLoad));
-}
-
-const FREQ_DIVISOR: Record<string, number> = {
-  MONTHLY: 12, QUARTERLY: 4, SEMI_ANNUAL: 2, ANNUAL: 1,
-};
+// No premium is computed here (v2.38.1). Life cover is not yet backed by a
+// signed insurer, so the wizard shows no premium figure; the partner insurer
+// prices the application after underwriting.
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -86,10 +58,10 @@ const FREQS = [
 ] as const;
 
 const RIDERS = [
-  { code: 'CRITICAL_ILLNESS', label: 'Critical Illness Rider', desc: 'Santunan 36 penyakit kritis',       Icon: Brain,         loading: '+12%' },
-  { code: 'DISABILITY',       label: 'Disability Rider',       desc: 'Pembebasan premi bila cacat total', Icon: Accessibility, loading: '+8%' },
-  { code: 'ACCIDENT',         label: 'Accident Rider',         desc: 'Santunan kecelakaan ganda',         Icon: Zap,           loading: '+5%' },
-  { code: 'HOSPITAL_CASH',    label: 'Hospital Cash Rider',    desc: 'Tunjangan harian rawat inap',       Icon: BedDouble,     loading: '+10%' },
+  { code: 'CRITICAL_ILLNESS', label: 'Critical Illness Rider', desc: 'Santunan penyakit kritis',       Icon: Brain },
+  { code: 'DISABILITY',       label: 'Disability Rider',       desc: 'Pembebasan premi bila cacat total', Icon: Accessibility },
+  { code: 'ACCIDENT',         label: 'Accident Rider',         desc: 'Santunan kecelakaan ganda',         Icon: Zap },
+  { code: 'HOSPITAL_CASH',    label: 'Hospital Cash Rider',    desc: 'Tunjangan harian rawat inap',       Icon: BedDouble },
 ];
 
 const HEALTH_QUESTIONS = [
@@ -160,8 +132,6 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
   const [benefPct, setBenefPct] = useState(100);
 
   const age = calcAge(clientDob);
-  const annualPremium = calcAnnualPremium(sumAssured, age, productCode, smoker, riders);
-  const periodPremium = annualPremium / (FREQ_DIVISOR[paymentFreq] ?? 1);
 
   const hasYesHealth = Object.values(healthDecl).some(Boolean);
   const allHealthAnswered = Object.keys(healthDecl).length === HEALTH_QUESTIONS.length;
@@ -202,7 +172,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
       beneficiary_name: benefName,
       beneficiary_relation: benefRelation,
       beneficiary_percentage: benefPct,
-      indicative_premium: annualPremium,
+      indicative_premium: null,
       status: 'SUBMITTED',
     });
     setSubmitting(false);
@@ -222,7 +192,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
           {t('Order Number', 'Nomor Aplikasi')}: <span className="font-mono font-bold text-slate-900 dark:text-white">{successApp.order_number}</span>
         </p>
         <p className="text-xs text-slate-400 mb-6">
-          {t('Prudential will review and contact within 3-5 business days.', 'Prudential akan mereview dan menghubungi dalam 3-5 hari kerja.')}
+          {t('The SurePath team will contact you about the next step.', 'Tim SurePath akan menghubungi Anda untuk langkah berikutnya.')}
         </p>
         <button
           onClick={() => { setSuccessApp(null); setStep(1); setProductCode(''); setClientName(''); setClientDob(''); setClientPhone(''); setClientEmail(''); setSmoker(false); setSumAssured(500_000_000); setRiders([]); setHealthDecl({}); setBenefName(''); setHealthIdx(0); }}
@@ -243,7 +213,7 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
         </button>
         <div>
           <h1 className="font-bold text-slate-900 dark:text-white text-lg leading-tight">
-            Prudential Life Insurance
+            {t('Life Insurance', 'Asuransi Jiwa')}
           </h1>
           <p className="text-xs text-slate-400">{t('New Application', 'Aplikasi Baru')}</p>
         </div>
@@ -283,11 +253,10 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
             sumAssured={sumAssured} setSumAssured={setSumAssured}
             policyTermYears={policyTermYears} setPolicyTermYears={setPolicyTermYears}
             paymentFreq={paymentFreq} setPaymentFreq={setPaymentFreq}
-            annualPremium={annualPremium} periodPremium={periodPremium}
             t={t}
           />
         )}
-        {step === 4 && <StepRiders riders={riders} setRiders={setRiders} annualPremium={annualPremium} t={t} />}
+        {step === 4 && <StepRiders riders={riders} setRiders={setRiders} t={t} />}
         {step === 5 && (
           <StepHealth
             healthDecl={healthDecl} setHealthDecl={setHealthDecl}
@@ -310,7 +279,6 @@ const LifeInsuranceWizard: React.FC<Props> = ({ agentId, lang, onBack }) => {
             smoker={smoker} sumAssured={sumAssured} policyTermYears={policyTermYears}
             paymentFreq={paymentFreq} riders={riders} healthDecl={healthDecl}
             benefName={benefName} benefRelation={benefRelation} benefPct={benefPct}
-            annualPremium={annualPremium} periodPremium={periodPremium}
             age={age} t={t}
           />
         )}
@@ -476,9 +444,8 @@ const StepCoverage: React.FC<{
   sumAssured: number; setSumAssured: (v: number) => void;
   policyTermYears: number; setPolicyTermYears: (v: number) => void;
   paymentFreq: string; setPaymentFreq: (v: 'MONTHLY' | 'QUARTERLY' | 'SEMI_ANNUAL' | 'ANNUAL') => void;
-  annualPremium: number; periodPremium: number;
   t: (en: string, id: string) => string;
-}> = ({ productCode, sumAssured, setSumAssured, policyTermYears, setPolicyTermYears, paymentFreq, setPaymentFreq, annualPremium, periodPremium, t }) => {
+}> = ({ productCode, sumAssured, setSumAssured, policyTermYears, setPolicyTermYears, paymentFreq, setPaymentFreq, t }) => {
   const terms = TERMS[productCode] ?? [10];
   return (
     <div>
@@ -515,10 +482,8 @@ const StepCoverage: React.FC<{
           </div>
         </Field>
         <div className="p-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{t('Indicative Premium', 'Premi Indikatif')}</p>
-          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{fmtIDR(Math.round(periodPremium))}<span className="text-sm font-medium">/{FREQS.find(f => f.value === paymentFreq)?.label ?? ''}</span></p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('Annual:', 'Tahunan:')} {fmtIDR(annualPremium)}</p>
-          <p className="text-2xs text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{t('Premium', 'Premi')}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t('Premium is set by the partner insurer after underwriting.', 'Premi ditetapkan mitra asuransi setelah underwriting. SurePath belum menampilkan perkiraan premi untuk produk ini.')}</p>
         </div>
       </div>
     </div>
@@ -527,17 +492,15 @@ const StepCoverage: React.FC<{
 
 const StepRiders: React.FC<{
   riders: string[]; setRiders: (v: string[]) => void;
-  annualPremium: number;
   t: (en: string, id: string) => string;
-}> = ({ riders, setRiders, annualPremium, t }) => {
+}> = ({ riders, setRiders, t }) => {
   const toggle = (code: string) => setRiders(riders.includes(code) ? riders.filter(r => r !== code) : [...riders, code]);
-  const totalLoading = riders.reduce((acc, r) => acc + (RIDER_LOADING[r] ?? 0), 0);
   return (
     <div>
       <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{t('Optional Riders', 'Rider Tambahan (Opsional)')}</h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{t('Add extra coverage to your policy.', 'Tambahkan perlindungan ekstra pada polis Anda.')}</p>
       <div className="space-y-3">
-        {RIDERS.map(({ code, label, desc, Icon, loading }) => {
+        {RIDERS.map(({ code, label, desc, Icon }) => {
           const selected = riders.includes(code);
           return (
             <button key={code} onClick={() => toggle(code)}
@@ -549,14 +512,13 @@ const StepRiders: React.FC<{
                 <p className="font-semibold text-sm text-slate-900 dark:text-white">{label}</p>
                 <p className="text-xs text-slate-400">{desc}</p>
               </div>
-              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${selected ? 'bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950' : 'bg-slate-100 dark:bg-white/10 text-slate-500'}`}>{loading}</span>
             </button>
           );
         })}
       </div>
       {riders.length > 0 && (
         <div className="mt-4 p-3 bg-slate-50 dark:bg-white/5 rounded-xl text-xs text-slate-500">
-          {t('Rider loading:', 'Loading rider:')} +{Math.round(totalLoading * 100)}% → {t('Est. annual', 'Est. tahunan')}: {fmtIDR(Math.round(annualPremium))}
+          {t('Rider costs are set by the partner insurer after underwriting.', 'Biaya rider ditetapkan mitra asuransi setelah underwriting.')}
         </div>
       )}
     </div>
@@ -605,7 +567,7 @@ const StepHealth: React.FC<{
       {hasYesHealth && (
         <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-500/20 rounded-xl flex items-start gap-2">
           <AlertTriangle size={14} className="text-ds-amber mt-0.5 flex-shrink-0" />
-          <p className="text-xs text-amber-700 dark:text-amber-400">Informasi ini akan dikonfirmasi saat underwriting Prudential. Premi akhir mungkin disesuaikan.</p>
+          <p className="text-xs text-amber-700 dark:text-amber-400">Informasi ini akan diperiksa mitra asuransi saat underwriting dan bisa memengaruhi keputusan serta premi.</p>
         </div>
       )}
     </div>
@@ -649,9 +611,9 @@ const StepSummary: React.FC<{
   sumAssured: number; policyTermYears: number; paymentFreq: string;
   riders: string[]; healthDecl: Record<string, boolean>;
   benefName: string; benefRelation: string; benefPct: number;
-  annualPremium: number; periodPremium: number; age: number;
+  age: number;
   t: (en: string, id: string) => string;
-}> = ({ productCode, clientName, clientDob, clientGender, clientPhone, clientEmail, smoker, sumAssured, policyTermYears, paymentFreq, riders, benefName, benefRelation, benefPct, annualPremium, periodPremium, t }) => {
+}> = ({ productCode, clientName, clientDob, clientGender, clientPhone, clientEmail, smoker, sumAssured, policyTermYears, paymentFreq, riders, benefName, benefRelation, benefPct, t }) => {
   const freqLabel = FREQS.find(f => f.value === paymentFreq)?.label ?? paymentFreq;
   return (
     <div>
@@ -684,10 +646,8 @@ const StepSummary: React.FC<{
           <SummaryRow label={t('Percentage', 'Persentase')} value={`${benefPct}%`} />
         </SummarySection>
         <div className="p-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl">
-          <p className="text-sm font-bold text-slate-900 dark:text-white mb-2">{t('Premium Breakdown', 'Rincian Premi')}</p>
-          <SummaryRow label={t('Annual', 'Tahunan')} value={fmtIDR(annualPremium)} />
-          <SummaryRow label={`${freqLabel}`} value={fmtIDR(Math.round(periodPremium))} />
-          <p className="text-2xs text-slate-400 mt-2 italic">Premi ini bersifat indikatif dan dapat berubah sesuai hasil underwriting Prudential</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-white mb-1">{t('Premium', 'Premi')}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t('Premium is set by the partner insurer after underwriting.', 'Premi ditetapkan mitra asuransi setelah underwriting. SurePath belum menampilkan perkiraan premi untuk produk ini.')}</p>
         </div>
       </div>
     </div>
@@ -719,4 +679,5 @@ const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }
   </div>
 );
 
-export default LifeInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(LifeInsuranceWizard, 'LIFE', (p) => p.onBack);

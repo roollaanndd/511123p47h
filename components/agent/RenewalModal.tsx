@@ -144,14 +144,14 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm px-4 pb-8 sm:pb-0">
-      <div className="w-full max-w-md bg-white dark:bg-ds-card rounded-[20px] border border-slate-100 dark:border-white/10 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100 dark:border-white/10">
+      <div className="ag-rise w-full max-w-md bg-white dark:bg-ds-card rounded-[24px] border border-slate-100 dark:border-white/10 shadow-lg overflow-hidden" style={{ transformOrigin: 'bottom center' }}>
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100 dark:border-white/10 text-left">
           <div>
-            <p className="font-black text-base tracking-tight">{t('Process Renewal', 'Proses Renewal')}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{order.client_name}</p>
+            <p className="font-bold text-[20px] leading-[1.2] tracking-tight">{t('Process Renewal', 'Proses Renewal')}</p>
+            <p className="text-[14px] text-slate-500 mt-1">{order.client_name}</p>
           </div>
-          <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
-            <X size={14} />
+          <button onClick={onClose} className="ag-press w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center" aria-label={t('Close', 'Tutup')}>
+            <X size={16} />
           </button>
         </div>
 
@@ -212,7 +212,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
             <button
               onClick={handleCreate}
               disabled={saving || blocked}
-              className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl font-bold text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition-all"
+              className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl font-bold text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition"
             >
               {saving ? t('Creating…', 'Membuat…') : t('Create Renewal Order', 'Buat Order Renewal')}
             </button>

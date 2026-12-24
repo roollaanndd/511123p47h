@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronRight, Menu, X, Globe, Lock, Mail, Building2 } from 'lucide-react';
+import { ChevronRight, Menu, X, Globe, Mail, Building2 } from 'lucide-react';
 import { Language } from '../../../types';
 import { SurePathLogo } from '../../../components/Navbar';
 import {
@@ -7,6 +7,7 @@ import {
   SectionBackground, SiteChromeContext, AmbientBgVideo, ACCENT,
 } from './siteKit';
 import { FloatingWhatsApp } from '../../../components/ui';
+import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
 
@@ -75,7 +76,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
 
   const go = (path: string) => { setMenuOpen(false); navigate(path); };
   const isActive = (id: string) => active === id;
-  // Home hero is always full-bleed dark video; ensure crisp light nav contrast before scroll
+  // Home hero renders full-bleed dark video; keep crisp light nav contrast before scroll
   const overDarkHero = active === 'home' && !scrolled;
   const navTextMain = overDarkHero ? '#fafafa' : th.textMain;
   const navTextMuted = overDarkHero ? 'rgba(241,245,249,0.78)' : th.textMuted;
@@ -84,12 +85,12 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
   const navBtnColor = overDarkHero ? '#fafafa' : th.navBtnColor;
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-14 py-4 transition-all duration-300 ${scrolled ? 'backdrop-blur-md' : ''}`}
+    <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-14 py-4 transition-[background-color,border-color] duration-200 ${scrolled ? 'backdrop-blur-md' : ''}`}
       style={{ background: scrolled ? th.navBg : 'transparent', borderBottom: scrolled ? `1px solid ${th.navBorder}` : 'none' }}>
 
       {/* Logo — uses transparent RGBA shield emblem (/logo.png) so it blends cleanly on dark & light */}
       <a href="/" onClick={e => { e.preventDefault(); go('/'); }} className="flex items-center gap-2.5 group flex-shrink-0">
-        <img src="/logo.png" alt="SurePath" className="h-7 w-auto object-contain drop-shadow-[0_2px_8px_rgba(22,163,74,0.32)] transition-transform duration-300 group-hover:scale-105"
+        <img src="/logo.png" alt="SurePath" className="h-7 w-auto object-contain"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         <span className="text-xl font-semibold tracking-tight" style={{ color: navTextMain }}>
           Sure<span style={{ color: overDarkHero ? 'var(--sp-logo-leaf)' : ACCENT }}>Path</span>
@@ -110,7 +111,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
       {/* Right actions */}
       <div className="flex items-center gap-2">
         <button onClick={() => setLang(lang === Language.EN ? Language.ID : Language.EN)} aria-label="Switch language"
-          className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all hover:opacity-80"
+          className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
           style={{ background: navBtnBg, color: navBtnColor }}>
           <Globe size={12} /> {lang}
         </button>
@@ -118,22 +119,17 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
             only), so this is the only discoverable way to reach /b2bapps; the
             portal existed with no entry point anywhere on the site before. */}
         <button onClick={() => go('/b2bapps')}
-          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all hover:opacity-80"
+          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
           style={{ background: navBtnBg, color: navBtnColor }}>
           <Building2 size={12} /> {t('Portal B2B', 'B2B Portal')}
         </button>
-        <button onClick={() => go('/admin')}
-          className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all hover:opacity-80"
-          style={{ background: navBtnBg, color: navBtnColor }}>
-          <Lock size={12} /> Admin
-        </button>
         <button onClick={onSignIn}
-          className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all active:scale-[0.97] hover:opacity-90"
+          className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold transition-[opacity,transform] active:scale-[0.98] hover:opacity-90"
           style={{ background: overDarkHero ? 'var(--sp-logo-leaf)' : th.textMain, color: overDarkHero ? '#0a0a0a' : (darkMode ? '#171717' : '#ffffff') }}>
           {t('Masuk', 'Get Started')}
         </button>
         <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"
-          className="md:hidden p-2.5 rounded-lg transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
+          className="md:hidden p-2.5 rounded-lg transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
           style={{ background: navBtnBg, color: navBtnColor }}>
           {menuOpen ? <X size={16} /> : <Menu size={16} />}
         </button>
@@ -151,15 +147,13 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
             </a>
           ))}
           <div className="flex gap-2 mt-2">
-            <button onClick={() => go('/b2bapps')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
+            <button onClick={() => go('/b2bapps')} className="flex-1 py-2.5 rounded-xl text-xs font-semibold border"
               style={{ borderColor: th.cardBorder, color: th.textMuted }}>B2B</button>
-            <button onClick={() => go('/admin')} className="flex-1 py-2.5 rounded-xl text-xs font-black border"
-              style={{ borderColor: th.cardBorder, color: th.textMuted }}>Admin</button>
-            <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-black text-white shadow-sm"
+            <button onClick={onSignIn} className="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white shadow-sm"
               style={{ background: '#187038', color: '#ffffff' }}>{t('Masuk', 'Get Started')}</button>
           </div>
           <button onClick={() => { setLang(lang === Language.EN ? Language.ID : Language.EN); localStorage.setItem('SUREPATH_LANG', lang === Language.EN ? 'ID' : 'EN'); }}
-            className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-bold border transition-all"
+            className="flex items-center justify-center gap-2 w-full mt-2 py-2.5 rounded-xl text-xs font-semibold border transition-colors"
             style={{ borderColor: th.cardBorder, color: th.textMuted }}>
             <Globe size={12} /> {lang === Language.EN ? 'Switch to Bahasa' : 'Switch to English'}
           </button>
@@ -233,6 +227,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
       { label: t('Syarat & Ketentuan', 'Terms & Conditions'),  path: '/terms' },
       { label: t('Keamanan Data', 'Data Security'),            path: '/security' },
       { label: t('Kebijakan Cookie', 'Cookie Policy'),         path: '/cookie' },
+      { label: t('Pembatalan & Refund', 'Cancellation & Refunds'), path: '/refund' },
       { label: t('Kemitraan', 'Partnership'),                  path: '/partnership' },
     ]},
   ];
@@ -248,7 +243,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
           {/* Brand column */}
           <div className="col-span-2 flex flex-col gap-5">
             <div className="flex items-center gap-2.5">
-              <img loading="lazy" src="/logo.png" alt="SurePath" className="h-8 w-auto object-contain drop-shadow-[0_2px_10px_rgba(22,163,74,0.35)]"
+              <img loading="lazy" src="/logo.png" alt="SurePath" className="h-8 w-auto object-contain"
                 onError={(e) => {
                   const tg = e.target as HTMLImageElement; tg.style.display = 'none';
                   const n = tg.nextElementSibling as HTMLElement | null; if (n) n.style.display = 'flex';
@@ -261,9 +256,9 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               </span>
             </div>
             <p className="text-sm leading-relaxed max-w-xs" style={{ color: 'rgba(255,255,255,0.85)' }}>
-              {t('Platform asuransi digital yang transparan, manusiawi, dan beneran berpihak ke kamu.', 'A transparent, human-centered digital insurance platform built around your real needs.')}
+              {t('Platform teknologi untuk membeli asuransi dengan transparan dan sesuai kebutuhan Anda.', 'A transparent technology platform for buying insurance that fits your real needs.')}
             </p>
-            <p className="text-xs font-light italic" style={{ color: 'rgba(255,255,255,0.75)' }}>"Your Path to Protection."</p>
+            <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>Your Path to Protection</p>
 
             {/* Contact details */}
             <div className="flex flex-col gap-2.5 mt-1">
@@ -286,7 +281,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               <button
                 id="sp-preferred-source-btn"
                 type="button"
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-white/15 bg-white px-3 py-2 text-xs font-semibold text-slate-900 transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-white/15 bg-white px-3 py-2 text-xs font-semibold text-neutral-900 transition-opacity hover:opacity-90"
                 aria-label={t('Tambahkan SurePath ke sumber pilihan Google', 'Add SurePath as a Google preferred source')}
                 onClick={() => {
                   const api = (window as PreferredSourceWindow).__spPreferredSource;
@@ -294,7 +289,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
                   else window.open('https://www.google.com/preferences/source?q=myinsurepath.com', '_blank', 'noopener,noreferrer');
                 }}
               >
-                {t('☆ Tambahkan SurePath di Google', '☆ Add SurePath on Google')}
+                {t('Tambahkan SurePath di Google', 'Add SurePath on Google')}
               </button>
               <a href="https://www.google.com/preferences/source?q=myinsurepath.com" target="_blank" rel="noopener noreferrer"
                 className="inline-block mt-2 text-xs font-semibold transition-opacity hover:opacity-80"
@@ -310,9 +305,9 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
                 { key: 'tw', label: 'Twitter / X', href: 'https://x.com/myinsurepath' },
               ].map(s => (
                 <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:scale-110"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors hover:bg-white/10"
                   style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <span className="text-2xs font-black uppercase tracking-wide" style={{ color: 'rgba(255,255,255,0.75)' }}>{s.key}</span>
+                  <span className="text-2xs font-semibold uppercase" style={{ color: 'rgba(255,255,255,0.82)' }}>{s.key}</span>
                 </a>
               ))}
             </div>
@@ -321,7 +316,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
           {/* Link columns */}
           {columns.map(col => (
             <div key={col.title}>
-              <p className="text-2xs font-black uppercase tracking-[0.25em] mb-5" style={{ color: 'rgba(255,255,255,0.75)' }}>{col.title}</p>
+              <p className="text-xs font-semibold mb-4" style={{ color: 'rgba(255,255,255,0.85)' }}>{col.title}</p>
               <ul className="space-y-3">
                 {col.links.map(l => (
                   <li key={l.path}>
@@ -353,15 +348,15 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
             ].map(l => (
               <a key={l.path} href={l.path} onClick={e => { e.preventDefault(); navigate(l.path); }} className="text-2xs transition-colors hover:text-white" style={{ color: 'rgba(255,255,255,0.65)', textDecoration: 'none' }}>{l.label}</a>
             ))}
+            <button type="button" onClick={openCookieSettings}
+              className="text-2xs transition-colors hover:text-white"
+              style={{ color: 'rgba(255,255,255,0.65)' }}>
+              {t('Pengaturan Cookie', 'Cookie Settings')}
+            </button>
             <button onClick={() => navigate('/b2bapps')} aria-label="Portal B2B"
               className="flex items-center gap-1 text-2xs transition-colors hover:text-white"
               style={{ color: 'rgba(255,255,255,0.65)' }}>
               <Building2 size={9} /> B2B
-            </button>
-            <button onClick={() => navigate('/admin')} aria-label="Admin"
-              className="flex items-center gap-1 text-2xs transition-colors hover:text-white"
-              style={{ color: 'rgba(255,255,255,0.65)' }}>
-              <Lock size={9} /> Admin
             </button>
           </div>
         </div>

@@ -38,7 +38,9 @@
 | [PLATFORM_DOCS.md](PLATFORM_DOCS.md) | Catatan per platform (PWA/Android/Capacitor) |
 | [SEO.md](SEO.md) | strategi & implementasi SEO |
 | [SECURITY_LAYERING.md](SECURITY_LAYERING.md) | Lapisan keamanan (edge/frontend/db) |
+| [SURVEY_PHOTO_SCORING.md](SURVEY_PHOTO_SCORING.md) | Skor foto survei: tabel poin tetap, ambang 80, panduan Pathy, batasan |
 | [SECURITY_POLICY.md](SECURITY_POLICY.md) | Kebijakan keamanan proyek |
+| [COMPLIANCE_SECURITY.md](COMPLIANCE_SECURITY.md) | 40 hal hukum & keamanan: status, bukti, keputusan yang ditunggu |
 
 ## Desain & UI/UX
 

@@ -1,10 +1,11 @@
 // InsurerPayments.tsx — Bayar tab. Payment list + reconciliation summary.
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, Clock, Download, Eye, EyeOff, Search, X } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, EyeOff, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { useToast } from '../ui';
+import { GlassSkeletonList } from '../shared/glass';
 import { useT } from '../../src/i18n';
 import { listInsurerPayments, type InsurerPayment } from '../../services/insurerService';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../../services/opsInsurerSecurity';
 import { AdminCountUp, AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import InsurerHero from './InsurerHero';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
   authToken: string;
@@ -50,6 +52,7 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
   const [activeStatus, setActiveStatus] = useState<string>('PAID');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
     try { return sessionStorage.getItem(INSURER_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
   });
@@ -63,20 +66,29 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
     });
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setLoadError(null);
     try {
       const data = await listInsurerPayments(authToken);
       setAllPayments(data);
     } catch (e: any) {
       console.error('InsurerPayments load:', e);
-      toast.error(`Gagal memuat pembayaran: ${e.message}`);
+      const message = e?.message ?? 'Gagal memuat pembayaran.';
+      setLoadError(message);
+      if (!silent) toast.error(`Gagal memuat pembayaran: ${message}`);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [authToken, toast]);
 
-  useEffect(() => { load(); }, [load, refreshTick]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [load, refreshTick]);
 
   const filtered = allPayments.filter(p => {
     if (activeStatus !== 'ALL' && p.status !== activeStatus) return false;
@@ -92,45 +104,34 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
   const totalPaid = allPayments.filter(p => p.status === 'PAID').reduce((s, p) => s + (p.paid_amount ?? p.amount ?? 0), 0);
   const totalPending = allPayments.filter(p => p.status === 'PENDING').reduce((s, p) => s + (p.amount ?? 0), 0);
 
-  const handleExportCSV = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerAdminRipple(e);
-    if (allPayments.length === 0) {
-      toast.error('Tidak ada data untuk diexport');
-      return;
-    }
-    const headers = ['No. Order', 'Nasabah', 'Produk', 'Jumlah', 'Status', 'Metode', 'Tanggal Bayar'];
-    const dataRows = allPayments.map(p => [
-      p.order_number ?? p.order_id.slice(0, 8),
-      p.client_name ?? '-',
-      p.product_name ?? '-',
-      fmtIdr(p.paid_amount ?? p.amount),
-      p.status,
-      `${p.payment_method ?? '-'} ${p.payment_channel ?? ''}`.trim(),
-      p.paid_at ? new Date(p.paid_at).toLocaleString('id-ID') : '-',
-    ]);
-    const summaryRows = [
-      ['RINGKASAN', 'Total Lunas', fmtIdr(totalPaid), 'Total Pending', fmtIdr(totalPending), '', ''],
-      ['', '', '', '', '', '', ''],
-    ];
-    const csv = [...summaryRows, headers, ...dataRows]
-      .map(row => row.map(sanitizeCsvCell).join(','))
-      .join('\n');
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SurePath_Payments_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('CSV berhasil didownload');
-  };
+  const buildPaymentReportSpec = () => ({
+    filenameBase: 'SurePath-Laporan-Pembayaran-Insurer',
+    title: 'Laporan Pembayaran Premi Insurer',
+    subtitle: `Status filter: ${activeStatus}`,
+    sheetName: 'Pembayaran Premi',
+    summary: [
+      { label: 'Total Lunas', value: fmtIdr(totalPaid) },
+      { label: 'Total Pending', value: fmtIdr(totalPending) },
+      { label: 'Jumlah Lunas', value: String(paidCount) },
+      { label: 'Jumlah Pending', value: String(pendingCount) },
+    ],
+    columns: [
+      { header: 'No. Order', width: 18, value: (p: typeof allPayments[number]) => p.order_number ?? p.order_id.slice(0, 8) },
+      { header: 'Nasabah', width: 22, value: (p: typeof allPayments[number]) => p.client_name ?? '-' },
+      { header: 'Produk', width: 22, value: (p: typeof allPayments[number]) => p.product_name ?? '-' },
+      { header: 'Nominal (IDR)', width: 18, align: 'right' as const, value: (p: typeof allPayments[number]) => p.paid_amount ?? p.amount ?? 0 },
+      { header: 'Status', width: 14, value: (p: typeof allPayments[number]) => p.status },
+      { header: 'Metode', width: 18, value: (p: typeof allPayments[number]) => `${p.payment_method ?? '-'} ${p.payment_channel ?? ''}`.trim() },
+      { header: 'Tanggal Bayar', width: 20, value: (p: typeof allPayments[number]) => (p.paid_at ? new Date(p.paid_at).toLocaleString('id-ID') : '-') },
+    ],
+    rows: allPayments,
+  });
+  void sanitizeCsvCell;
 
   if (loading) {
     return (
-      <div className="px-5 pt-5 space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <div className="px-5 pt-5">
+        <GlassSkeletonList rows={4} label="Memuat pembayaran…" />
       </div>
     );
   }
@@ -148,23 +149,28 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
               onClick={togglePrivacy}
               aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
               aria-pressed={hideAmounts}
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
-              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
+              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
             >
               {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              aria-label="Export CSV pembayaran"
-              className="adm-ripple adm-press inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-white/10 border border-white/20 text-white text-2xs font-black uppercase tracking-wider backdrop-blur-sm hover:border-ds-admin-lime/50 hover:bg-white/15"
-              style={{ ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.35)' }}
-            >
-              <Download size={13} /> Export CSV
-            </button>
+            <PolicyReportExportMenu
+              getSpec={buildPaymentReportSpec}
+              label="Laporan"
+              variant="compact"
+              disabled={allPayments.length === 0}
+              onExported={(fmt) => toast.success(`Laporan pembayaran ${fmt.toUpperCase()} berhasil diunduh`)}
+              onError={() => toast.error('Gagal mengekspor laporan pembayaran')}
+            />
           </>
         }
       />
+
+      {loadError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 p-4">
+          <p className="text-xs font-semibold text-rose-900 dark:text-rose-200">Data mungkin belum terbaru: {loadError}</p>
+          <button type="button" onClick={() => void load()} className="shrink-0 text-xs font-bold text-rose-800 underline dark:text-rose-200">Coba lagi</button>
+        </div>
+      )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3">

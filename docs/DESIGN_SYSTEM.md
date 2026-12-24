@@ -110,12 +110,15 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 - Efek tekan: skala 0.97, tanpa ripple berwarna.
 - Ganti layar: fade + geser 8px sesuai arah.
 - Dengan `prefers-reduced-motion`, hanya opacity yang berubah.
+- Apps Mitra (v2.30.2): bagian layar masuk dengan `ag-rise` (`--i` untuk urutan); wadah daftar memakai `ag-stagger` sehingga baris muncul berurutan 40ms per baris, berhenti di baris ke-8. Angka uang utama memakai `AgCountUp`. Cincin progres memakai `ag-ring-progress` dengan `--ring-circ`. Tombol tidak diberi `transition-all`; pakai `transition` atau tidak sama sekali.
 
 ## 7. Ikonografi
 
 - Lucide / `AgIcon`, garis **1.75**, ukuran 20 (aksi), 22 (dock), 16 (inline).
 - Ikon monokrom mengikuti warna teks. Ikon aktif berada di kapsul hijau hutan dengan ikon putih.
 - **Tidak ada** ubin ikon multi-warna. Ubin layanan memakai kapsul `--spc-surface-2` dengan ikon ink.
+- Pengecualian Apps Mitra: lapisan Terrace (v2.15.0, permintaan owner) memakai ubin bernada kategori (`AgTile tone=`). Ikon di dalamnya tetap satu warna dari keluarga `AgIcon`.
+- Apps Mitra hanya memakai `AgIcon` (keluarga "Jalur"). Ikon baru digambar di grid 24 dengan garis 1.75; `coin` dan `medal` ditambahkan di v2.30.2. Medali peringkat memakai kelas `ag-medal--1/2/3`, bukan emoji.
 
 ## 8. Komponen inti
 
@@ -136,6 +139,8 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 | **Sheet** | Kaca kuat, radius atas 28, scrim hitam 40% |
 
 Pola navigasi seluler v2.9.32 (mengecil saat scroll, swipe, tahan untuk pintasan, push drawer) tetap berlaku.
+
+Sejak v2.30.0 setiap navigasi bawah memakai `useAutoHideNav` (`components/shared/nav/hooks.ts`) dan kelas `.nav-autohide` + `data-nav-hidden`: di bawah 1024 px menyingkir setelah gulir turun ±28 px, kembali saat gulir naik ±10 px, di puncak, di ujung halaman, saat pindah menu, dan saat tab mendapat fokus keyboard. Tidak menyingkir saat kolom isian fokus atau lembar menu terbuka. Indikator menu aktif adalah satu elemen bersama (`layoutId`) yang bergeser antar tab. Navigasi bawah baru wajib memakai keduanya, bukan logika scroll sendiri.
 
 ## 9. Pathy
 
@@ -326,7 +331,7 @@ Setiap menu punya alamat halaman sendiri di domain yang sama. Tidak ada subdomai
 
 | Aturan | Cara |
 |---|---|
-| Satu menu, satu alamat | Admin: `/admin/<bagian>` dan `/admin/<bagian>/<tab>` dari `components/admin/adminRoutes.ts`. B2B: `/b2bapps/<menu>` dari `components/b2b/b2bRoutes.ts`. Slug bahasa Indonesia, huruf kecil, tanda hubung. |
+| Satu menu, satu alamat | Admin: `/admin/<bagian>` dan `/admin/<bagian>/<tab>` dari `components/admin/adminRoutes.ts`. B2B: `/b2bapps/<menu>` dari `components/b2b/b2bRoutes.ts`. Apps Mitra: `/agapps#<layar>` dari `components/agent/agentRoutes.ts` (hash, karena login membandingkan `/agapps` persis; hash milik login Supabase tidak pernah ditimpa). Slug bahasa Indonesia, huruf kecil, tanda hubung. |
 | Menu adalah tautan | Item menu samping, tab dan menu bawah memakai `<a href>`; klik kiri biasa ditangani di aplikasi (`isPlainLeftClick`), klik tengah atau Ctrl/Cmd+klik membuka tab baru. |
 | Riwayat browser | Pindah menu memakai `pushState`; `popstate` mengembalikan menu. Kembali dan maju harus selalu berfungsi. |
 | Alamat lama | Dialihkan ke alamat baru dengan `replaceState`, tanpa entri riwayat tambahan. Jangan hapus alias lama tanpa alasan. |
@@ -335,3 +340,107 @@ Setiap menu punya alamat halaman sendiri di domain yang sama. Tidak ada subdomai
 | Hosting | Setiap awalan portal punya rewrite di `vercel.json` dan `server.ts` ke shell HTML-nya sebelum fallback publik. |
 
 Urutan menu samping mengikuti seberapa sering dipakai, grup paling atas untuk pekerjaan harian. Label memakai kata kerja atau benda yang jelas dalam bahasa Indonesia; hindari nama teknis vendor (mis. "Pembayaran Premi", bukan "Pembayaran Xendit"). Menambah menu baru berarti menambah slug di file rute dan test `adminRoutes.test.ts` atau `b2bRoutes.test.ts` ikut memeriksanya.
+
+## 16. Standar Craft UI, Motion, Tipografi & Dark Mode (Aturan Tetap)
+
+Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (terutama seluruh menu **Agent Apps** dan seluruh portal ke depan).
+
+### 16.1 Lima Aturan UI Craft
+
+1. **Bayangan lebih lembut (Softer shadows):** Gunakan bayangan tipis yang menyebar lembut (`0 2px 10px rgba(15, 31, 23, 0.05)`, `0 10px 28px rgba(15, 31, 23, 0.08)`), bukan noda gelap pekat (selalu jaga alpha ≤ `0.22`).
+2. **Sudut serasi (Matching corners):** Radius elemen di dalam kartu selalu mengikuti rumus `innerRadius = max(8px, outerRadius - padding)`. Contoh: kartu `rounded-[24px]` dengan padding `12px` memakai elemen dalam `rounded-[12px]`; kartu `rounded-[20px]` dengan padding `8px` memakai `rounded-[12px]`.
+3. **Tanpa warna murni (No pure colors):** Hindari `#000000` murni dan abu-abu steril tanpa tint. Gunakan abu-abu bertint hangat/emerald lembut (`#132219`, `#4A5D52`, `#6B7D72`, `#F4F7F5`) dan tetap patuhi larangan warna biru SurePath (§2 & §12).
+4. **Satu set ikon (One icon set):** Ikon modul, menu dan fitur memakai keluarga **Kristal** (§17.3) di semua portal: `KristalIcon`/`ModuleIcon`/`AgIcon`. `lucide-react` hanya untuk kontrol polos (chevron, tutup, cari, spinner, tema) dengan `strokeWidth={1.75}` / `2` dan ukuran seragam per konteks. Nol emoji di seluruh UI.
+5. **Format angka rapi (Format your numbers):** Selalu pakai `tabular-nums`, pemisah ribuan (`id-ID` / `en-US`), dua angka desimal bila nominal pecahan ditampilkan, serta ukuran lebih kecil dan warna lebih tenang untuk prefix mata uang (`Rp`) dan angka desimal/sen (`,00`).
+
+### 16.2 Lima Aturan Motion
+
+1. **Jangan pernah pakai `linear` untuk gerak UI:** Selalu gunakan kurva ease-out dengan awal cepat dan berhenti halus: `cubic-bezier(0.22, 1, 0.36, 1)` (hanya spinner putar yang boleh `linear`).
+2. **Jangan jatuhkan semua item sekaligus (Staggered lists):** Daftar kartu, baris riwayat, dan menu item masuk berurutan dengan jeda `25–45ms` per item (maksimal total stagger ~`240ms`) agar mata mengikuti hirarki secara alami.
+3. **Tombol wajib punya sensasi tekan (Tactile press):** Saat ditekan, tombol menyusut ringan (`scale(0.97)`) lalu memantul halus kembali (`spring` / ease-out `180ms`).
+4. **Durasi singkat (`200–300ms`):** Transisi halaman, sheet, popover, dan accordion berlangsung `200–300ms` — tidak pernah 1 detik penuh.
+5. **Buka dari titik sentuh (Contextual origin):** Menu dropdown, popover, action sheet, dan panel cepat tumbuh keluar dari tombol yang ditekan (`transform-origin` mengarah ke tombol pemicu, mis. `origin-bottom-center` untuk dock bawah, `origin-top-right` untuk tombol pojok kanan atas).
+
+### 16.3 Lima Aturan Tipografi
+
+1. **Empat skala utama (`14, 16, 20, 28`):**
+   - `14px` (`text-[14px]` / `text-sm`): teks isi, label utama, input, tombol.
+   - `16px` (`text-[16px]` / `text-base`): subjudul kartu, nama item daftar, CTA penting.
+   - `20px` (`text-[20px]` / `text-xl`): judul seksi & angka KPI kartu.
+   - `28px` (`text-[28px]`): judul hero layar & saldo/metric utama.
+   - *(Metadata/chip mikro tetap mengikuti lantai minimum `11px–12px` dari §12 bila benar-benar diperlukan.)*
+2. **Hanya dua bobot utama:** `font-normal` (`400`) untuk teks bacaan dan `font-bold` (`700`) untuk judul & angka fokus (hindari mencampur 4–5 bobot berbeda dalam satu kartu).
+3. **Line height terkontrol:** `leading-[1.5]` (`1.5`) untuk teks bacaan/paragraf, dan lebih rapat `leading-[1.15]`–`leading-[1.25]` untuk judul `20px` & `28px`.
+4. **Abu-abu untuk detail sekunder:** Metadata, tanggal, dan sublabel memakai abu-abu bertint yang lebih ringan (`#566A5E` / `var(--ag-muted)`) namun tetap mudah dibaca (kontras ≥ 4.5:1).
+5. **Rata kiri untuk paragraf (Align left):** Paragraf penjelasan, deskripsi kartu, dan catatan selalu `text-left` — hindari paragraf multi-baris `text-center` yang melelahkan dibaca (kecuali judul/ikon pendek 1 baris pada empty state atau splash).
+
+### 16.4 Lima Aturan Dark Mode
+
+1. **Hindari hitam murni (`#000000`):** Pakai abu-abu gelap bertint (`#111513`, `#161B18`) agar lebih lembut dan kedalaman tetap terjaga.
+2. **Elevasi lewat permukaan lebih terang:** Di mode gelap, bayangan hampir tak terlihat — semakin tinggi kartu/popover, semakin terang permukaannya (`#161B18` → `#1E2521` → `#262F2A`).
+3. **Lembutkan teks:** Gunakan off-white (`#ECF2EE`) untuk judul dan abu-abu lembut (`#A6B5AC`) untuk teks bacaan, bukan putih `#FFFFFF` menyilaukan.
+4. **Desaturasi warna brand:** Kurangi saturasi hijau/aksen di permukaan gelap agar tidak bergetar di mata.
+5. **Verifikasi kontras:** Minimal `4.5:1` untuk teks isi dan `3:1` untuk teks besar / komponen UI.
+
+### 16.5 Lima Aturan Spasi (Spacing)
+
+1. **Satu skala spasi (`8, 16, 24`):** Gunakan hanya kelipatan `8px`, `16px`, dan `24px` (`gap-2`, `gap-4`, `gap-6`, `p-4`, `p-6`) — hindari angka acak seperti `13px`, `18px`, atau `22px`.
+2. **Kelompokkan elemen (Proximity):** Jarak `8px` di dalam satu kelompok elemen terkait, dan `24px` antar kelompok/seksi yang berbeda.
+3. **Satu garis margin:** Seluruh elemen pada layar mulai di garis kiri yang sama (`px-4` / `16px` di seluler) agar mata memindai lurus tanpa zig-zag.
+4. **Padding seragam di kartu:** Ruang dalam kartu sama di keempat sisinya (`p-4` / `16px` atau `p-6` / `24px`).
+5. **Ruang untuk ibu jari (Thumb room):** Tombol aksi utama minimal setinggi `48px` (`min-h-[48px]`) dengan jarak minimal `8px` (`gap-2`) antar tombol bersebelahan.
+
+### 16.6 Tata Letak Responsif (Mobile, Tablet, Web)
+
+1. **Mobile:** 4 kolom, margin tepi `16px`, satu fokus tugas per layar, navigasi utama di bagian bawah (bottom dock) dalam jangkauan ibu jari.
+2. **Tablet:** Jangan sekadar meregangkan tampilan ponsel — gunakan grid 8 kolom, tampilkan daftar dan detail berdampingan (master-detail), dan pindahkan navigasi ke side rail.
+3. **Web (Desktop):** Grid 12 kolom, sidebar penuh, dan batasi lebar maksimum konten (`max-w-6xl` / panjang baris bacaan tetap nyaman) agar teks tidak melebar tak terkendali.
+4. **Breakpoint berbasis konten, bukan merek perangkat:** Geser lebar jendela — titik di mana tata letak mulai patah/sempit itulah breakpoint yang dipakai.
+
+
+
+## 17. Kaca Es (Icy Glass) — Portal B2B dan Portal Asuransi (v2.57.0)
+
+**Keputusan owner (23 Des 2026):** UI portal B2B, menu order B2B dan portal asuransi dibuat lebih modern: kaca penuh yang berkilau (glossy) di atas latar es bening yang transparan dan blur, tetap sesuai DNA SurePath, dengan ikon khusus, transisi halus, skeleton loading dan stepper. Ini pengecualian sadar dari §3 ("tidak ada atmosfer berwarna") **khusus untuk dua portal ini**; Agent, Customer, Operator dan Admin tetap memakai kanvas putih §3.
+
+**Sumber:** `src/styles/sp-icy-glass.css` (token dan kelas `.icy-*`), komponen di `components/shared/glass/`. Cakupan dipasang dengan kelas `sp-icy-glass` di akar `B2BPortal` (`.sp-b2b-root`) dan `InsurerPortal` (`.sp-insurer-premium`). Di luar cakupan itu kelas `.icy-*` tidak punya efek.
+
+### 17.1 Latar es (`IcyBackdrop`)
+- Putih beku netral (`#FFFFFF` → `#F5F7F4`) dengan cahaya tipis dari hijau logo (brand-100 62%, brand-200 34%) di dua sudut, satu kilau putih, bidang kristal miring tipis dan butiran beku 4,5%. **Tidak ada biru.**
+- Dua cahaya bergeser sangat pelan (38–46 detik). Dengan `prefers-reduced-motion` latar diam; dengan `prefers-reduced-transparency` latar menjadi putih polos.
+
+### 17.2 Kaca
+| Token | Terang | Gelap |
+|---|---|---|
+| `--icy-glass` / `-top` | putih 66% → 86% (gradien atas ke bawah) | `#1E201E` 62% → 72% |
+| `--icy-glass-strong` / `-top` | putih 84% → 96% | `#1E201E` 86% → 92% |
+| `--icy-edge` | putih 78% (tepi kilau) | putih 9% |
+| `--icy-hairline` | ink 7% (tepi netral agar terbaca di putih) | putih 6% |
+| `--icy-blur` | `blur(22px) saturate(175%)` | sama |
+
+- Kartu = isi gradien + tepi kilau + garis rambut netral + bayangan netral lembut + sorot dalam 1px di atas (glossy). Bayangan tidak pernah berwarna kecuali tombol/ubin hijau aktif.
+- Di Portal B2B token `--b2b-glass*`, sidebar, topbar dan skeleton diarahkan ke token es; `B2BGlass` membaca `--b2b-glass-fill`. Kartu `bg-white` berbentuk kartu (rounded-2xl/3xl, atau rounded-xl berborder) ikut menjadi kaca; **kolom isian tetap putih pekat**.
+- Di Portal Asuransi `--ds-card`/`--ds-card2` menjadi transparan dan kartu `bg-ds-card` berbentuk kartu menjadi kaca; hero `--ds-admin-hero`, header, tab bar dan rail samping memakai kaca es.
+- **Jangan pakai `filter` (mis. `blur()`) di animasi wadah**: `filter` dan `opacity < 1` yang menetap pada leluhur memutus `backdrop-filter` kartu kaca di dalamnya. Transisi memakai geser + skala + opacity saja.
+- Fallback: tanpa dukungan `backdrop-filter` atau dengan `prefers-reduced-transparency`, kaca menjadi permukaan solid.
+
+### 17.3 Ikon Kristal (`GlassIcons`, `KristalIcon`) — satu set untuk semua portal (v2.62.0)
+- Digambar sendiri di grid 24, garis 1.75, ujung membulat, satu bidang faset `currentColor` 14%. Satu warna, mengikuti teks. Tanda tangan props sama dengan Lucide sehingga dipakai langsung di `B2BNavItem`, `PortalTabBar` dan `PortalSideRail`.
+- **Sejak v2.62.0 berlaku di semua portal**, khususnya Agent App, Admin, Portal B2B dan Portal Asuransi. `KRISTAL_BY_ID` memetakan setiap ID Icon Manager dan id menu Admin ke satu gambar menurut arti. Dua tampilan: `KristalIcon` (garis) dan `KristalTile` (ubin hijau logo berkilau #2B8040 → #187038, aktif; mode gelap daun #9FCF78 → #7DB843; varian `soft` untuk item tidak aktif). Ubin menggantikan pelat ilustrasi lama sebagai cadangan `ManagedPortalIcon`/`PathyNavIcon`.
+- Agent App: `AgIcon` menggambar ikon modul dari Kristal (`AG_KRISTAL`); ikon kontrol tetap gambar Jalur. Admin: mode "line" memakai Kristal, Lucide hanya cadangan.
+- Gerak hover: ikon membesar 8% dan faset berkilau sekali (220–700ms, ease-out §16.2), mati dengan `prefers-reduced-motion`. Sumber dan lisensi rujukan di `docs/ICON_SYSTEM_AUDIT.md`.
+- Ikon menu sidebar B2B duduk di `GlassIconTile` (kapsul kaca 28px; aktif = gradien hijau hutan dengan ikon putih, sesuai §7). Ikon unggahan admin (`ManagedPortalIcon`) tetap menang di tab bar asuransi.
+- Ikon baru masuk ke `GLASS_ICONS` (dibuat dengan `make()`), dipetakan di `KRISTAL_BY_ID` bila mewakili ID Icon Manager, dan diuji di `services/__tests__/icyGlassPortals.test.tsx` dan `services/__tests__/kristalIcons.test.tsx`.
+
+### 17.4 Stepper (`GlassStepper`)
+- `<ol>` dengan `aria-current="step"`; titik bernomor 32px (28px di ponsel), selesai = centang hijau di tint brand-50, aktif = gradien hijau dengan cincin daun, berhenti = silang merah + teks. Rel penghubung terisi lewat `scaleX` (tanpa animasi saat reduced-motion).
+- Langkah selesai bisa dipilih untuk kembali bila layar memberi `onStepSelect`; langkah depan tidak bisa dilompati.
+- Di ponsel label disembunyikan dan diganti satu baris "Langkah N dari M · nama" (kecuali `labelsAlways` untuk 3–4 langkah pendek).
+- Dipakai di: Order Unit dan Kalkulator & Penawaran B2B (`StepFlowShell appearance="glass"`), Impor Massal, Pengajuan Lain, dan detail order Portal Asuransi (Diajukan → Keputusan → Unggah e-polis → Terbit, tahap dari `services/insurerWorkflow.ts`). Agent app tetap memakai stepper bar §6.
+
+### 17.5 Skeleton (`GlassSkeleton`)
+- Bidang beku netral dengan kilau putih yang lewat (1,5 detik), bentuk mengikuti isi asli: `GlassSkeletonDashboard`, `GlassSkeletonList`, `GlassSkeletonForm`, `GlassSkeletonCard`. Satu `role="status"` per preset dengan teks "Memuat …"; bentuknya `aria-hidden`.
+- Skeleton B2B lama (`.b2b-skel`) mendapat kilau yang sama di dalam cakupan; skeleton formulir B2B memuat bentuk stepper.
+
+### 17.6 Transisi
+- Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.

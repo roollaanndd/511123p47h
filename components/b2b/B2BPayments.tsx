@@ -9,11 +9,13 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Banknote, RefreshCw, CheckCircle2, Clock, AlertCircle, ExternalLink, FileDown } from 'lucide-react';
 import { Language } from '../../types';
-import { getMyB2BPayments, type B2BPaymentEntry } from '../../services/b2bBulk';
+import { getMyB2BPayments, b2bFriendlyError, type B2BPaymentEntry } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { safeExternalUrl } from '../../services/b2bSecurity';
+import { EmptyState } from '../ui/EmptyState';
 import {
-  B2BGlass, B2BKpi, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BGlass, B2BKpi, B2BKpiSkeleton, B2BPill, B2BSectionHeader, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
+  B2BLoadErrorState,
   type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
@@ -45,17 +47,25 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const PAGE_SIZE = 100;
 
   const load = useCallback(async (reset: boolean) => {
     setLoading(true);
+    setLoadError('');
     const nextOffset = reset ? 0 : offset;
-    const batch = await getMyB2BPayments({ limit: PAGE_SIZE, offset: nextOffset });
-    setRows(prev => reset ? batch : [...prev, ...batch]);
-    setHasMore(batch.length === PAGE_SIZE);
-    setOffset(nextOffset + batch.length);
-    setLoading(false);
-  }, [offset]);
+    try {
+      const batch = await getMyB2BPayments({ limit: PAGE_SIZE, offset: nextOffset });
+      setRows(prev => reset ? batch : [...prev, ...batch]);
+      setHasMore(batch.length === PAGE_SIZE);
+      setOffset(nextOffset + batch.length);
+    } catch (err) {
+      // Galat tidak boleh tampil sebagai "Belum ada pembayaran".
+      setLoadError(b2bFriendlyError(err, lang === Language.EN));
+    } finally {
+      setLoading(false);
+    }
+  }, [offset, lang]);
 
   useEffect(() => { void load(true); }, []);
 
@@ -92,44 +102,48 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
   return (
     <div className="max-w-7xl mx-auto space-y-5 pb-24">
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
-        <B2BKpi
-          label={t('Total paid', 'Total lunas')}
-          value={totalPaid}
-          hint={t(`${paidCount} invoice(s)`, `${paidCount} invoice`)}
-          tone="success"
-          icon={CheckCircle2}
-          format={formatIDR}
-        />
-        <B2BKpi
-          label={t('Pending', 'Menunggu bayar')}
-          value={totalPending}
-          hint={t(`${pendingCount} invoice(s)`, `${pendingCount} invoice`)}
-          tone={pendingCount > 0 ? 'warn' : 'default'}
-          icon={Clock}
-          format={formatIDR}
-        />
-        <B2BKpi
-          label={t('Transactions', 'Transaksi')}
-          value={rows.length}
-          hint={t('all time', 'sepanjang waktu')}
-          tone="default"
-          icon={Banknote}
-        />
-        <B2BKpi
-          label={t('This month', 'Bulan ini')}
-          value={rows.filter(r => {
-            if (r.status !== 'PAID' || !r.paid_at) return false;
-            const d = new Date(r.paid_at);
-            const now = new Date();
-            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-          }).reduce((s, r) => s + (r.paid_amount ?? 0), 0)}
-          hint={t('paid this month', 'lunas bulan ini')}
-          tone="accent"
-          icon={Banknote}
-          format={formatIDR}
-        />
-      </div>
+      {loading && rows.length === 0 ? (
+        <B2BKpiSkeleton />
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 b2b-stagger">
+          <B2BKpi
+            label={t('Total paid', 'Total lunas')}
+            value={totalPaid}
+            hint={t(`${paidCount} invoice(s)`, `${paidCount} invoice`)}
+            tone="success"
+            icon={CheckCircle2}
+            format={formatIDR}
+          />
+          <B2BKpi
+            label={t('Pending', 'Menunggu bayar')}
+            value={totalPending}
+            hint={t(`${pendingCount} invoice(s)`, `${pendingCount} invoice`)}
+            tone={pendingCount > 0 ? 'warn' : 'default'}
+            icon={Clock}
+            format={formatIDR}
+          />
+          <B2BKpi
+            label={t('Transactions', 'Transaksi')}
+            value={rows.length}
+            hint={t('all time', 'sepanjang waktu')}
+            tone="default"
+            icon={Banknote}
+          />
+          <B2BKpi
+            label={t('This month', 'Bulan ini')}
+            value={rows.filter(r => {
+              if (r.status !== 'PAID' || !r.paid_at) return false;
+              const d = new Date(r.paid_at);
+              const now = new Date();
+              return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            }).reduce((s, r) => s + (r.paid_amount ?? 0), 0)}
+            hint={t('paid this month', 'lunas bulan ini')}
+            tone="accent"
+            icon={Banknote}
+            format={formatIDR}
+          />
+        </div>
+      )}
 
       {/* Filter + list */}
       <B2BGlass className="p-5">
@@ -169,15 +183,21 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
 
         {loading && rows.length === 0 ? (
           <B2BListSkeleton rows={5} />
+        ) : loadError && rows.length === 0 ? (
+          <B2BLoadErrorState
+            title={t('Payments could not be loaded', 'Riwayat pembayaran belum bisa dimuat')}
+            message={loadError}
+            retryLabel={t('Try again', 'Coba lagi')}
+            retrying={loading}
+            onRetry={() => void load(true)}
+          />
         ) : visible.length === 0 ? (
-          <div className="py-14 text-center">
-            <Banknote size={28} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-sm text-slate-500">
-              {filter === 'ALL' && !search
-                ? t('No payments yet.', 'Belum ada pembayaran.')
-                : t('No payments match this filter.', 'Tidak ada pembayaran sesuai filter.')}
-            </p>
-          </div>
+          <EmptyState
+            size="sm"
+            title={filter === 'ALL' && !search
+              ? t('No payments yet.', 'Belum ada pembayaran.')
+              : t('No payments match this filter.', 'Tidak ada pembayaran sesuai filter.')}
+          />
         ) : (
           <ol className="space-y-2.5 b2b-stagger">
             {visible.map((p) => {
@@ -185,11 +205,11 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
               const Icon = meta.icon;
               const safeUrl = safeExternalUrl(p.invoice_url);
               return (
-                <li key={p.id} className="p-4 rounded-xl border border-slate-200/70 hover:bg-white/60 transition-colors">
+                <li key={p.id} className="p-4 rounded-xl border border-neutral-200/70 hover:bg-white/60 transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-black text-slate-900 truncate">
+                        <p className="text-sm font-black text-neutral-900 truncate">
                           {p._title}
                         </p>
                         <B2BPill tone={p._kind === 'batch' ? 'info' : 'accent'}>
@@ -197,16 +217,16 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                         </B2BPill>
                       </div>
                       {p._subtitle && (
-                        <p className="text-xs text-slate-500 truncate mt-0.5">{p._subtitle}</p>
+                        <p className="text-xs text-neutral-500 truncate mt-0.5">{p._subtitle}</p>
                       )}
-                      <p className="text-2xs text-slate-500 mt-1 tabular-nums">
+                      <p className="text-2xs text-neutral-500 mt-1 tabular-nums">
                         {t('Created', 'Dibuat')}: {fmtDate(p.created_at, lang)}
                         {p.paid_at && ` · ${t('Paid', 'Lunas')}: ${fmtDate(p.paid_at, lang)}`}
                         {p.expired_at && p.status === 'PENDING' && ` · ${t('Expires', 'Kedaluwarsa')}: ${fmtDate(p.expired_at, lang)}`}
                       </p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-black text-slate-900 tabular-nums"
+                      <p className="text-sm font-black text-neutral-900 tabular-nums"
                          style={{ fontFamily: '"JetBrains Mono",monospace' }}>
                         {formatIDR(p.paid_amount ?? 0)}
                       </p>
@@ -220,7 +240,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                   </div>
 
                   {safeUrl && (
-                    <div className="mt-3 pt-3 border-t border-slate-200/70 flex gap-2 flex-wrap">
+                    <div className="mt-3 pt-3 border-t border-neutral-200/70 flex gap-2 flex-wrap">
                       {p.status === 'PENDING' && (
                         <a
                           href={safeUrl}
@@ -236,7 +256,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-slate-700 bg-white border border-slate-200 hover:border-emerald-300 transition-all active:scale-[0.97]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-2xs font-bold text-neutral-700 bg-white border border-neutral-200 hover:border-emerald-300 transition-all active:scale-[0.97]"
                       >
                         <FileDown size={11} /> {t('View invoice', 'Lihat invoice')}
                       </a>
@@ -248,7 +268,16 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
           </ol>
         )}
 
-        {hasMore && rows.length > 0 && (
+        {loadError && rows.length > 0 && (
+          <p role="alert" className="pt-4 text-center text-xs font-medium text-rose-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load(false)} className="font-bold underline underline-offset-2">
+              {t('Try again', 'Coba lagi')}
+            </button>
+          </p>
+        )}
+
+        {hasMore && rows.length > 0 && !loadError && (
           <div className="pt-4 flex justify-center">
             <button
               type="button"
@@ -262,7 +291,7 @@ const B2BPayments: React.FC<Props> = ({ lang }) => {
         )}
       </B2BGlass>
 
-      <p className="text-2xs text-slate-500 leading-relaxed text-center">
+      <p className="text-2xs text-neutral-500 leading-relaxed text-center">
         {t(
           'Invoices and receipts are issued via our official payment gateway (DOKU). For reconciliation questions contact SurePath finance.',
           'Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.',

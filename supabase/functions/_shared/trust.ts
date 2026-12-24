@@ -77,6 +77,10 @@ export interface TrustSubject {
     verified?: boolean | null;
     identity_status?: string | null;
     created_at?: string | null;
+    /** NIK 16 digit — diisi saat Mitra menyetujui perjanjian (v2.44.0). */
+    ktp?: string | null;
+    phone?: string | null;
+    tc_accepted?: boolean | null;
   } | null;
 }
 
@@ -148,7 +152,7 @@ export function deriveTier(s: TrustSubject): TrustVerdict {
 // modulnya masing-masing, dan menggerbang ganda hanya menambah tempat gagal.
 
 export const ACTION_MIN_TIER: Record<string, TrustTier> = {
-  create_policy_order:     TIER_VERIFIED,  // menerbitkan order polis sungguhan
+  create_policy_order:     TIER_VERIFIED,  // menerbitkan order polis sungguhan (Mitra dengan data KYC lengkap: lihat AGENT_KYC_DATA_ACTIONS)
   submit_claim:            TIER_VERIFIED,  // mengajukan klaim
   agent_request_withdrawal: TIER_VERIFIED, // uang keluar
   redeem_coins:            TIER_VERIFIED,  // menukar imbalan jadi nilai
@@ -172,6 +176,40 @@ export const ACTION_MIN_TIER: Record<string, TrustTier> = {
   // menunggu persetujuan dengan fitur transaksi tetap terkunci di bawah.
   accept_agreement:        TIER_EMAIL_OK,  // tanda tangan elektronik — prasyarat verifikasi
 };
+
+// ─── Mitra dengan data KYC lengkap boleh membuat order (v2.60.0) ─────────────
+//
+// Keputusan pemilik 24 Des 2026: Mitra baru yang sudah mengisi data KYC
+// (perjanjian ditandatangani dengan NIK 16 digit, nomor HP terisi) boleh
+// menerbitkan order tanpa menunggu persetujuan operator. Foto KTP, selfie dan
+// buku tabungan tetap diminta sebelum pencairan pertama (v2.44.0), dan
+// `agent_request_withdrawal`, `redeem_coins`, `submit_claim` serta
+// `apply_referral` tetap menuntut TIER_VERIFIED.
+//
+// Sengaja tidak menambah tier baru: tier menggambarkan akun, sedangkan
+// pengecualian ini hanya berlaku untuk satu peran dan satu aksi. Domain sampah
+// dan email yang belum dikonfirmasi tetap tier 0, jadi tetap tertahan.
+
+/** Aksi yang terbuka untuk Mitra tier 1 bila data KYC-nya lengkap. */
+export const AGENT_KYC_DATA_ACTIONS = new Set<string>(['create_policy_order']);
+
+/** Data KYC Mitra lengkap: perjanjian, NIK 16 digit, nomor HP, identitas tidak ditolak. */
+export function agentKycDataComplete(spUser: TrustSubject['spUser']): boolean {
+  if (!spUser) return false;
+  if (String(spUser.role ?? '').toUpperCase() !== 'AGENT') return false;
+  if (spUser.tc_accepted !== true) return false;
+  if (!/^[0-9]{16}$/.test(String(spUser.ktp ?? '').trim())) return false;
+  if (String(spUser.phone ?? '').trim().length < 8) return false;
+  if (String(spUser.identity_status ?? '').toUpperCase() === 'REJECTED') return false;
+  return true;
+}
+
+/** Apakah akun ini boleh membuat order polis sekarang. Dipakai server dan dikirim ke klien. */
+export function canCreatePolicyOrder(subject: TrustSubject): boolean {
+  const { tier } = deriveTier(subject);
+  if (tier >= TIER_VERIFIED) return true;
+  return tier >= TIER_EMAIL_OK && agentKycDataComplete(subject.spUser);
+}
 
 export function requiredTier(action: string): TrustTier {
   return ACTION_MIN_TIER[action] ?? TIER_UNTRUSTED;
@@ -204,6 +242,20 @@ export function evaluateTrust(
   }
   if (tier >= required) {
     return { allowed: true, tier, required };
+  }
+
+  const isAgent = String(subject.spUser?.role ?? '').toUpperCase() === 'AGENT';
+  if (isAgent && tier >= TIER_EMAIL_OK && AGENT_KYC_DATA_ACTIONS.has(action)) {
+    if (agentKycDataComplete(subject.spUser)) {
+      return { allowed: true, tier, required };
+    }
+    return {
+      allowed: false,
+      tier,
+      required,
+      code: 'VERIFICATION_REQUIRED',
+      message: 'Lengkapi data KYC dulu (perjanjian mitra dengan NIK dan nomor HP) untuk membuat order. Fitur lain tetap bisa dipakai.',
+    };
   }
 
   const sebab = alasan[0] ?? 'Akun belum terverifikasi.';

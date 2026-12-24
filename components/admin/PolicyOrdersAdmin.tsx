@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Upload, ChevronDown, Download, Link, Circle } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
-  getAllOrders, updateOrderStatus, uploadPolicyDocument,
+  getOrderPage, updateOrderStatus, uploadPolicyDocument,
   addNotification, addCommission, awardCoins,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
@@ -21,7 +22,17 @@ import ModuleIcon from '../shared/ModuleIcon';
 import { ORDER_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import SurveyPhotoVerificationPanel from './SurveyPhotoVerificationPanel';
-import { readSurveyPhotoVerification, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerification } from '../../services/surveyPhotoVerification';
+import { buildStoredOrderLines } from '../../services/premiumLines';
+import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
+import { photoApprovalGuard, overrideNote, paymentDifference } from '../../services/approvalGuards';
+import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
+import {
+  listAdminOrderDocuments, orderDocumentUrl, orderDocumentLabel,
+  buildFullOrderReportSpec, buildSummaryOrderReportSpec,
+  type OrderDocument, type ExportableOrder,
+} from '../../services/orderExport';
+import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — salinan
 // lokal sebelumnya melenceng dari adminUI/OperatorOrders untuk status yang sama.
@@ -47,7 +58,7 @@ const AI_SCORE_COLOR = (score?: number) => {
 interface DetailProps {
   order: SpPolicyOrder;
   onClose: () => void;
-  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => void;
+  onStatusChange: (id: string, status: SpPolicyOrder['status'], extras?: any) => Promise<boolean>;
   payment?: SpPayment | null;
   onPhotoVerification?: (id: string, result: SurveyPhotoVerification) => void;
 }
@@ -55,18 +66,56 @@ interface DetailProps {
 /** Order yang foto survei-nya ditandai AI dan masih menunggu keputusan. */
 const needsPhotoReview = (o: SpPolicyOrder): boolean =>
   (o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW')
-  && readSurveyPhotoVerification(o.vehicle_details)?.status === 'PERLU_CEK_UNDERWRITER';
+  && needsPhotoAttention(o.vehicle_details);
 
 const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChange, payment, onPhotoVerification }) => {
   const [notes, setNotes] = useState('');
+  // v2.63.0 — Setujui terkunci bila foto survei terakhir DITOLAK, kecuali
+  // admin menyatakan sudah memeriksa dan menulis alasannya.
+  const photoGuard = photoApprovalGuard(order);
+  const [photoOverride, setPhotoOverride] = useState(false);
+  const approveLocked = photoGuard.blocked && !(photoOverride && notes.trim().length >= 10);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
   const [insurerMsg, setInsurerMsg] = useState<{ text: string; isError: boolean } | null>(null);
   const [downloadingSlip, setDownloadingSlip] = useState(false);
+  const [printingSppa, setPrintingSppa] = useState(false);
+  const [docs, setDocs] = useState<OrderDocument[] | null>(null);
+  const [docsError, setDocsError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const reduceMotion = useReducedMotion();
+
+  // v2.35.0 — dokumen order (STNK, KTP, BSTK, foto & laporan survei).
+  useEffect(() => {
+    if (!order.order_number) { setDocs([]); return; }
+    let alive = true;
+    setDocs(null);
+    setDocsError(false);
+    listAdminOrderDocuments(order.order_number)
+      .then(list => { if (alive) setDocs(list); })
+      .catch(() => { if (alive) { setDocs([]); setDocsError(true); } });
+    return () => { alive = false; };
+  }, [order.order_number]);
+
+  // SPPA ini khusus asuransi kendaraan; order travel/PA/MPAR tidak punya data kendaraan.
+  const isVehicleOrder = order.vehicle_type === 'CAR' || order.vehicle_type === 'MOTORCYCLE'
+    || order.coverage_type === 'COMPREHENSIVE' || order.coverage_type === 'TLO';
+
+  const handlePrintSppa = async () => {
+    if (printingSppa) return;
+    setPrintingSppa(true);
+    try {
+      await downloadSppaPdf(order as unknown as ExportableOrder);
+    } catch (e) {
+      console.error('SPPA download failed:', e);
+      toast.error('Gagal menyiapkan SPPA. Coba lagi.');
+    } finally {
+      setPrintingSppa(false);
+    }
+  };
 
   const handleDownloadSlip = async () => {
     if (downloadingSlip) return;
@@ -100,19 +149,24 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     }
   };
 
-  const v = order.vehicle_details ?? {};
-
   const handleApprove = async () => {
+    if (approveLocked) {
+      toast.error('Foto survei ditolak. Minta foto ulang, atau centang pernyataan dan tulis alasan minimal 10 huruf.');
+      return;
+    }
     setSaving(true);
-    await onStatusChange(order.id, 'APPROVED', { reviewer_notes: notes });
+    const reviewerNotes = photoGuard.blocked ? overrideNote(notes) : notes;
+    const ok = await onStatusChange(order.id, 'APPROVED', { reviewer_notes: reviewerNotes });
     setSaving(false);
+    if (ok) toast.success('Order disetujui.');
   };
 
   const handleReject = async () => {
     if (!notes.trim()) { toast.error('Wajib isi catatan penolakan.'); return; }
     setSaving(true);
-    await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
     setSaving(false);
+    if (ok) toast.success('Order ditolak.');
   };
 
   const handleReview = async () => {
@@ -132,10 +186,13 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     const policyNumber = order.policy_number
       ?? `SP-${(order.product_code ?? 'MRKB').replace(/_/g, '-')}-${Date.now().toString(36).toUpperCase()}`;
 
-    await onStatusChange(order.id, 'ISSUED', {
+    const issued = await onStatusChange(order.id, 'ISSUED', {
       policy_number: policyNumber,
       policy_document_url: docUrl,
     });
+    // v2.41.0 — bila server menolak status ISSUED, berhenti di sini: tanpa
+    // baris komisi, koin, notifikasi ke mitra, atau kiriman ke penanggung.
+    if (!issued) { setUploading(false); return; }
 
     // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
     // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
@@ -185,7 +242,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       type: 'SYSTEM',
       title: `Polis ${policyNumber} Telah Diterbitkan!`,
       body: `Order ${order.order_number} untuk ${order.client_name} telah disetujui dan polis dapat diunduh.`,
-      metadata: { link: 'quotes', order_id: order.id, policy_document_url: docUrl },
+      metadata: { link: `policy:order:${order.id}`, order_id: order.id, policy_document_url: docUrl },
     });
 
     // Notify agent — commission + coins earned
@@ -227,6 +284,18 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       }
       footer={
         <div className="flex gap-3 flex-wrap">
+          {isVehicleOrder && (
+          <motion.button
+            type="button"
+            disabled={printingSppa}
+            onClick={handlePrintSppa}
+            whileTap={reduceMotion || printingSppa ? undefined : { scale: 0.96 }}
+            className="flex items-center gap-1.5 px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 disabled:opacity-60 transition-colors"
+          >
+            <Printer size={12} />
+            {printingSppa ? 'Menyiapkan…' : 'Cetak SPPA'}
+          </motion.button>
+          )}
           <button
             disabled={downloadingSlip}
             onClick={handleDownloadSlip}
@@ -254,7 +323,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <button
               disabled={saving}
               onClick={handleReview}
-              className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-blue-500/10 text-blue-700 dark:text-blue-400 hover:bg-blue-500 hover:text-white transition-colors"
+              className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-teal-500/10 text-teal-800 dark:text-teal-300 hover:bg-teal-600 hover:text-white transition-colors"
             >
               {saving ? '…' : 'Mulai Review'}
             </button>
@@ -262,9 +331,10 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
           {(order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
             <>
               <button
-                disabled={saving}
+                disabled={saving || approveLocked}
                 onClick={handleApprove}
-                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors"
+                title={approveLocked ? 'Foto survei ditolak. Minta foto ulang, atau centang pernyataan dan tulis alasan.' : undefined}
+                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {saving ? '…' : 'Setujui'}
               </button>
@@ -294,44 +364,114 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
       }
     >
         <div className="space-y-5">
-          {/* Client info */}
-          <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Informasi Klien</p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['Nama', order.client_name],
-                ['Telepon', order.client_phone ?? '-'],
-                ['KTP', order.client_ktp ?? '-'],
-              ].map(([k, v]) => (
-                <div key={k} className="bg-ds-card2 rounded-2xl p-3">
-                  <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
-                  <p className="text-sm font-bold mt-0.5">{v}</p>
+          {/* v2.35.0 — Pemegang polis / tertanggung (KYC SPPA, fallback ke kolom order lama) */}
+          {(() => {
+            const ins = readInsured(order as unknown as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pemegang Polis / Tertanggung</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['Nama', ins.name],
+                    ['NIK (KTP)', ins.nik],
+                    ['Tanggal Lahir', ins.birthDate],
+                    ['Pekerjaan', ins.occupation],
+                    ['Telepon', ins.phone],
+                    ['Email', ins.email],
+                    ['Alamat', ins.address],
+                    ['Kota / Kode Pos', `${ins.city} ${ins.postalCode !== '-' ? ins.postalCode : ''}`.trim()],
+                  ].map(([k, val]) => (
+                    <div key={k} className="bg-ds-card2 rounded-2xl p-3">
+                      <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
+                      <p className="text-sm font-bold mt-0.5 break-words">{val}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            );
+          })()}
 
-          {/* Vehicle details */}
-          <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Detail Kendaraan</p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['Jenis', order.vehicle_type === 'MOTORCYCLE' ? 'Roda 2 (Motor)' : 'Roda 4 (Mobil)'],
-                ['Merk / Model', `${v.make ?? '-'} ${v.model ?? ''}`],
-                ['Tahun', v.year ?? '-'],
-                ['Warna', v.color ?? '-'],
-                ['Plat Nomor', v.plate ?? '-'],
-                ['No. Rangka', v.chassis ?? '-'],
-                ['No. Mesin', v.engine ?? '-'],
-                ['Penggunaan', v.usage ?? '-'],
-                ['Provinsi / Zona', `${v.province ?? '-'} (Zona ${order.zone})`],
-              ].map(([k, val]) => (
-                <div key={k} className="bg-ds-card2 rounded-2xl p-3">
-                  <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
-                  <p className="text-sm font-bold mt-0.5 break-all">{val}</p>
+          {/* Vehicle details — rangka/mesin dibaca dari chassis_number ?? chassis */}
+          {(() => {
+            const veh = readVehicle(order as unknown as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Detail Kendaraan</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['Jenis', veh.type],
+                    ['Merk / Model', veh.makeModel],
+                    ['Tahun', veh.year],
+                    ['Warna', veh.color],
+                    ['Plat Nomor', veh.plate],
+                    ['No. Rangka', veh.chassis],
+                    ['No. Mesin', veh.engine],
+                    ['Penggunaan', veh.use],
+                    ['Kendaraan Baru', veh.brandNew],
+                    ['Leasing', veh.leasing],
+                    ['Provinsi / Zona', `${veh.province} (Zona ${order.zone ?? '-'})`],
+                  ].map(([k, val]) => (
+                    <div key={k} className="bg-ds-card2 rounded-2xl p-3">
+                      <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k}</p>
+                      <p className="text-sm font-bold mt-0.5 break-all">{val}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            );
+          })()}
+
+          {/* Pernyataan SPPA */}
+          {isVehicleOrder && (() => {
+            const dec = readDeclarations(order as unknown as ExportableOrder);
+            return (
+              <div>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Pernyataan SPPA</p>
+                <div className="bg-ds-card2 rounded-2xl p-4 space-y-2">
+                  {dec.items.map(d => (
+                    <div key={d.key} className="flex items-start gap-2 text-xs">
+                      {d.accepted
+                        ? <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        : <XCircle size={14} className="mt-0.5 shrink-0 text-ds-ink3" />}
+                      <span className={d.accepted ? 'text-ds-ink' : 'text-ds-ink3'}>{d.text}</span>
+                    </div>
+                  ))}
+                  <p className="text-[11px] text-ds-ink3 border-t border-ds-border pt-2">
+                    {dec.acceptedAt
+                      ? `Disetujui pemohon ${formatIdDate(dec.acceptedAt, true)}`
+                      : 'Pernyataan belum tercatat (order dibuat sebelum formulir SPPA digital).'}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Dokumen order */}
+          <div>
+            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Dokumen</p>
+            {docs === null ? (
+              <p className="text-xs text-ds-ink3">Memuat dokumen…</p>
+            ) : docs.length === 0 ? (
+              <p className="text-xs text-ds-ink3">
+                {docsError ? 'Daftar dokumen gagal dimuat. Tutup lalu buka lagi detail order ini.' : 'Belum ada dokumen untuk order ini.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {docs.map(d => {
+                  const url = orderDocumentUrl(d);
+                  return (
+                    <SecureDocLink
+                      key={d.id}
+                      url={url}
+                      className="flex items-center gap-2 bg-ds-card2 rounded-2xl px-3 py-2.5 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 transition-colors"
+                    >
+                      <FileText size={13} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
+                      <span className="truncate">{orderDocumentLabel(d)}</span>
+                    </SecureDocLink>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Vehicle image + AI score */}
@@ -372,6 +512,8 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <SurveyPhotoVerificationPanel
               orderNumber={order.order_number}
               vehicleDetails={order.vehicle_details}
+              productName={order.product_name}
+              clientName={order.client_name}
               onUpdated={(r) => onPhotoVerification?.(order.id, r)}
             />
           )}
@@ -381,19 +523,30 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Rincian Premi</p>
             <div className="bg-ds-card2 rounded-2xl p-4 space-y-2">
               {[
-                ['Jenis Pertanggungan', order.coverage_type],
+                ['Jenis Pertanggungan', coverageLabel(order.coverage_type)],
                 ['Harga Pertanggungan', formatIDR(order.sum_insured)],
+                ['Periode', `${formatIdDate(order.start_date)} s/d ${formatIdDate(order.end_date)}`],
                 ['OJK Rate', order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-                ['Premi Dasar', formatIDR(order.base_premium)],
-                ['Premi Add-on', formatIDR(order.addon_premium)],
-                ['Biaya Admin', formatIDR(order.admin_fee)],
-                ['Bea Materai', formatIDR(order.stamp_duty)],
               ].map(([k, val]) => (
                 <div key={k} className="flex justify-between text-xs">
                   <span className="text-ds-ink3 font-medium">{k}</span>
                   <span className="font-bold">{val}</span>
                 </div>
               ))}
+              {/* v2.27.0 — premi, setiap perluasan dan setiap biaya tampil sendiri. */}
+              <div className="border-t border-ds-border pt-2 space-y-2">
+                {buildStoredOrderLines(order).lines.map((line) => (
+                  <div key={line.key} className="flex justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="text-ds-ink3 font-medium">{line.label}</span>
+                      {line.note && <p className="text-[11px] leading-4 text-ds-ink3/70">{line.note}</p>}
+                    </div>
+                    <span className={`shrink-0 font-bold ${line.amount < 0 ? 'text-ds-green' : ''}`}>
+                      {line.amount < 0 ? `- ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="border-t border-ds-border pt-2 flex justify-between">
                 <span className="text-xs font-black uppercase tracking-widest text-ds-ink2">Total Premi</span>
                 <span className="font-black text-ds-green">{formatIDR(order.total_premium)}</span>
@@ -401,29 +554,73 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
             </div>
           </div>
 
-          {/* Payment status */}
-          {payment && (
-            <div className={`p-4 rounded-2xl ${
-              payment.status === 'PAID' ? 'bg-emerald-500/10 border border-emerald-500/20' :
-              payment.status === 'PENDING' ? 'bg-amber-500/10 border border-amber-500/20' :
-              'bg-slate-500/10 border border-slate-500/20'
-            }`}>
-              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Status Pembayaran</p>
-              {payment.status === 'PAID' ? (
-                <div className="space-y-1">
-                  <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dibayar</p>
-                  <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
+          {/* Payment & 30-Day Agent Outstanding Billing status */}
+          {(() => {
+            const billing = computeOrderBillingState(order, payment);
+            return (
+              <div className={`p-4 rounded-2xl border ${
+                billing.isPaid ? 'bg-emerald-500/10 border-emerald-500/20' :
+                billing.isOverdue ? 'bg-rose-500/10 border-rose-500/25' :
+                billing.isDueSoon || payment?.status === 'PENDING' ? 'bg-amber-500/10 border-amber-500/20' :
+                'bg-neutral-500/5 border-ds-border'
+              }`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <p className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Status Pembayaran & Tagihan Agen (30 Hari)</p>
+                  <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
+                    billing.isPaid ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' :
+                    billing.isOverdue ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' :
+                    'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}>
+                    {billing.label}
+                  </span>
                 </div>
-              ) : payment.status === 'PENDING' && safeAdminUrl(payment.invoice_url) ? (
-                <div className="space-y-2">
-                  <p className="text-xs text-amber-800 dark:text-amber-400 font-semibold">Invoice aktif — menunggu pembayaran</p>
-                  <a href={safeAdminUrl(payment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1">
-                    <Link size={10} /> Buka Invoice
-                  </a>
-                </div>
-              ) : (
-                <p className="text-xs text-ds-ink3 font-semibold">Invoice {payment.status}</p>
-              )}
+                {billing.isPaid ? (
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">✓ Premi Telah Dilunasi</p>
+                    {(() => {
+                      const diff = paymentDifference(payment, order.total_premium);
+                      if (diff === null) return null;
+                      return (
+                        <p role="alert" className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                          {diff < 0
+                            ? `Kurang bayar ${formatIDR(-diff)}: dibayar ${formatIDR(payment!.paid_amount ?? 0)}, total premi ${formatIDR(order.total_premium)}.`
+                            : `Lebih bayar ${formatIDR(diff)}: dibayar ${formatIDR(payment!.paid_amount ?? 0)}, total premi ${formatIDR(order.total_premium)}.`}
+                        </p>
+                      );
+                    })()}
+                    {payment && (
+                      <p className="text-2xs text-ds-ink3">{formatIDR(payment.paid_amount ?? payment.amount)} · {payment.payment_method ?? payment.payment_channel ?? '—'} · {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : ''}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-ds-ink font-semibold tabular-nums">
+                      Outstanding: {formatIDR(billing.amountDue)} · Jatuh tempo: {formatShortIdDate(billing.dueAt)}
+                    </p>
+                    {payment?.status === 'PENDING' && safeAdminUrl(payment.invoice_url) && (
+                      <a href={safeAdminUrl(payment.invoice_url)!} target="_blank" rel="noopener noreferrer" className="text-2xs font-bold text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1">
+                        <Link size={11} /> Buka Invoice Aktif
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* v2.63.0 — kunci Setujui saat foto survei ditolak */}
+          {photoGuard.blocked && (order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW') && (
+            <div role="alert" className="p-4 rounded-2xl border border-rose-500/25 bg-rose-500/10 space-y-2">
+              <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
+                Foto survei ditolak{photoGuard.score !== null ? ` (skor ${photoGuard.score})` : ''}, jadi tombol Setujui terkunci.
+              </p>
+              <p className="text-xs text-ds-ink2">
+                Kirim tautan ulasan ke mitra untuk foto ulang. Bila Anda sudah memeriksa foto dan tetap ingin menyetujui, centang di bawah dan tulis alasannya di Catatan Reviewer.
+              </p>
+              <label className="flex items-start gap-2 text-xs font-semibold text-ds-ink">
+                <input type="checkbox" checked={photoOverride} onChange={e => setPhotoOverride(e.target.checked)} className="mt-0.5" />
+                Saya sudah memeriksa foto dan bertanggung jawab atas persetujuan ini.
+              </label>
             </div>
           )}
 
@@ -481,6 +678,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
 const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPending = false }) => {
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreOrders, setHasMoreOrders] = useState(true);
+  const [visibleLimit, setVisibleLimit] = useState(30);
   // Mode antrean: dipakai oleh menu "Antrean Review". Semua keputusan tetap
   // terjadi di satu layar ini — tidak ada lagi view persetujuan terpisah yang
   // menyembunyikan dokumen dan riwayat order.
@@ -490,31 +690,73 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
   const [adminNotifs, setAdminNotifs] = useState<SpAdminNotification[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
+  const listToast = useToast();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    const [data, notifs] = await Promise.all([getAllOrders(), getAdminNotifications()]);
-    setOrders(data);
-    setAdminNotifs(notifs);
-    if (data.length > 0) {
-      const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
-      const map: Record<string, SpPayment> = {};
-      pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
-      setPayments(map);
+    setVisibleLimit(30);
+    try {
+      const [data, notifs] = await Promise.all([getOrderPage(100, 0, true), getAdminNotifications()]);
+      setOrders(data);
+      setHasMoreOrders(data.length === 100);
+      setAdminNotifs(notifs);
+      if (data.length > 0) {
+        const pmts = await getPaymentsByOrderIds(data.map(o => o.id));
+        const map: Record<string, SpPayment> = {};
+        pmts.forEach(p => { if (!map[p.order_id]) map[p.order_id] = p; });
+        setPayments(map);
+      } else {
+        setPayments({});
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat daftar polis.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, [listToast]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const loadMoreOrders = async () => {
+    if (loadingMore) return;
+    if (visibleLimit < visible.length) {
+      setVisibleLimit(limit => Math.min(limit + 30, visible.length));
+      return;
+    }
+    if (!hasMoreOrders) return;
+    setLoadingMore(true);
+    try {
+      const page = await getOrderPage(100, orders.length, true);
+      setOrders(current => [...current, ...page.filter(order => !current.some(existing => existing.id === order.id))]);
+      setHasMoreOrders(page.length === 100);
+      if (page.length > 0) {
+        const pmts = await getPaymentsByOrderIds(page.map(order => order.id));
+        setPayments(current => {
+          const next = { ...current };
+          pmts.forEach(payment => { if (!next[payment.order_id]) next[payment.order_id] = payment; });
+          return next;
+        });
+      }
+    } catch (error) {
+      listToast.error(error instanceof Error ? error.message : 'Gagal memuat order berikutnya.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const unreadCount = adminNotifs.filter(n => !n.read).length;
 
   const handleStatusChange = async (id: string, status: SpPolicyOrder['status'], extras?: any) => {
-    await updateOrderStatus(id, status, extras);
+    const ok = await updateOrderStatus(id, status, extras);
+    if (!ok) {
+      listToast.error('Status order tidak berubah karena server menolak perubahan ini. Muat ulang lalu coba lagi.');
+      return false;
+    }
     setOrders(prev => prev.map(o =>
       o.id === id ? { ...o, status, ...extras } : o
     ));
     setSelected(prev => prev && prev.id === id ? { ...prev, status, ...extras } : prev);
+    return true;
   };
 
   const FILTERS = ['ALL', 'PENDING', 'PHOTO_REVIEW', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'];
@@ -544,6 +786,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
       plate.includes(q)
     );
   });
+  const renderedOrders = visible.slice(0, visibleLimit);
 
   const counts: Record<string, number> = { ALL: orders.length };
   FILTERS.slice(1).forEach(f => {
@@ -648,7 +891,37 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
         onSearchChange={setSearch}
         searchPlaceholder="Cari order, klien, KTP, plat, produk…"
         onRefresh={load}
+        extra={
+          // v2.35.0 — ekspor data SPPA lengkap untuk order yang sedang tampil.
+          // Excel/CSV memuat semua kolom; PDF memakai kolom ringkas agar terbaca.
+          <PolicyReportExportMenu<ExportableOrder>
+            label="Ekspor Order"
+            variant="compact"
+            disabled={loading || visible.length === 0}
+            getSpec={() => buildFullOrderReportSpec(visible as unknown as ExportableOrder[], {
+              audience: 'admin',
+              filenameBase: 'SurePath-Order-Polis',
+              title: 'Data Order Polis (SPPA)',
+              subtitle: `Filter: ${filterLabel(filter)}${search.trim() ? ` · Cari "${search.trim()}"` : ''}`,
+              summary: [{ label: 'Jumlah order', value: String(visible.length) }],
+            })}
+            getPdfSpec={() => buildSummaryOrderReportSpec(visible as unknown as ExportableOrder[], {
+              audience: 'admin',
+              filenameBase: 'SurePath-Order-Polis',
+              title: 'Data Order Polis',
+              subtitle: `Filter: ${filterLabel(filter)}`,
+              summary: [{ label: 'Jumlah order', value: String(visible.length) }],
+            })}
+            onExported={fmt => listToast.success(`Ekspor ${fmt.toUpperCase()} siap diunduh.`)}
+            onError={() => listToast.error('Ekspor gagal. Coba lagi.')}
+          />
+        }
       />
+      {!loading && (
+        <p className="text-2xs text-ds-ink3">
+          {orders.length} order dimuat bertahap{hasMoreOrders ? ' · masih ada data berikutnya' : ''}; filter, ringkasan, dan ekspor berlaku untuk order yang sudah dimuat.
+        </p>
+      )}
 
       {/* Order list */}
       {loading ? (
@@ -663,7 +936,7 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
         />
       ) : (
         <div className="space-y-3">
-          {visible.map(order => {
+          {renderedOrders.map(order => {
             const m = statusMetaFor(order.status);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
@@ -698,15 +971,16 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
                       {(() => {
                         const pv = readSurveyPhotoVerification(order.vehicle_details);
                         if (!pv) return null;
-                        return pv.status === 'LOLOS'
-                          ? <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos AI</span>
-                          : <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto perlu dicek</span>;
+                        if (pv.status === 'LOLOS') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Foto lolos · {pv.score}</span>;
+                        if (pv.status === 'DITOLAK') return <span className="text-2xs font-black text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">Foto ditolak · {pv.score}</span>;
+                        return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Foto belum dapat dinilai</span>;
                       })()}
                       {(() => {
-                        const pmt = payments[order.id];
-                        if (pmt?.status === 'PAID') return <span className="text-2xs font-black text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">✓ Lunas</span>;
-                        if (pmt?.status === 'PENDING') return <span className="text-2xs font-black text-amber-800 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Invoice Aktif</span>;
-                        return null;
+                        const b = computeOrderBillingState(order, payments[order.id]);
+                        if (!b.isPaid && !b.isPayable) return null;
+                        if (b.isPaid) return <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">✓ Lunas</span>;
+                        if (b.isOverdue) return <span className="text-2xs font-bold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
+                        return <span className="text-2xs font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full">{b.label}</span>;
                       })()}
                       <span className="text-2xs text-ds-ink3">
                         {order.created_at ? new Date(order.created_at).toLocaleDateString('id-ID') : ''}
@@ -719,6 +993,19 @@ const PolicyOrdersAdmin: React.FC<{ initialPending?: boolean }> = ({ initialPend
               </div>
             );
           })}
+          {(visibleLimit < visible.length || hasMoreOrders) && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <p className="text-2xs text-ds-ink3">Menampilkan {renderedOrders.length} dari {visible.length} order yang sudah dimuat.</p>
+              <button
+                type="button"
+                onClick={() => void loadMoreOrders()}
+                disabled={loadingMore}
+                className="rounded-xl border border-ds-border bg-ds-card px-4 py-2 text-xs font-bold text-ds-ink transition-colors hover:bg-ds-card2 disabled:opacity-60"
+              >
+                {loadingMore ? 'Memuat…' : visibleLimit < visible.length ? 'Tampilkan 30 order lagi' : 'Muat 100 order berikutnya'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

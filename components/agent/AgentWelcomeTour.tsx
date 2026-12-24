@@ -36,13 +36,15 @@ export interface AgentWelcomeTourProps {
   agentName?: string | null;
   /** Akun belum diverifikasi operator: langkah terakhir menawarkan aksi yang tidak terkunci. */
   pendingVerification?: boolean;
+  /** v2.60.0 — data KYC lengkap: order terbuka walau masih menunggu operator. */
+  canOrder?: boolean;
   /** Dipanggil saat selesai/dilewati. `target` = tab tujuan (format handleTabChange) bila mitra memilih aksi. */
   onComplete: (target?: string) => void;
 }
 
 const SWIPE_THRESHOLD = 48;
 
-const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pendingVerification = false, onComplete }) => {
+const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pendingVerification = false, canOrder = false, onComplete }) => {
   const en = lang === 'EN';
   const t = (enStr: string, id: string) => (en ? enStr : id);
 
@@ -204,7 +206,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       case 'install': {
         const native = method === 'native';
         const hint =
-          method === 'ios-safari' ? t('On iPhone: tap Share, then "Add to Home Screen".', 'Di iPhone: ketuk Bagikan, lalu "Tambah ke Layar Utama".')
+          method === 'ios-safari' ? t('On iPhone: tap Share, then "Add to Home Screen".', 'Di iPhone: pilih Bagikan, lalu "Tambah ke Layar Utama".')
           : method === 'ios-in-app' ? t('You opened this inside another app. Open it in Chrome or Safari to install.', 'Anda membukanya dari aplikasi lain. Buka di Chrome atau Safari untuk memasang.')
           : method === 'browser-menu' ? t('Use the browser menu (⋮), then "Install app".', 'Lewat menu browser (⋮), lalu "Instal aplikasi".')
           : null;
@@ -219,7 +221,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           extra: (
             <>
               <ul className="agw-list agw-list--compact" role="list">
-                <li className="agw-tick"><Smartphone size={18} aria-hidden /> {t('One tap from the home screen', 'Sekali ketuk dari layar utama')}</li>
+                <li className="agw-tick"><Smartphone size={18} aria-hidden /> {t('One tap from the home screen', 'Langsung buka dari layar utama')}</li>
                 <li className="agw-tick"><Maximize2 size={18} aria-hidden /> {t('Full screen, no browser bar', 'Layar penuh, tanpa bilah browser')}</li>
               </ul>
               {installNote === 'accepted' && (
@@ -239,14 +241,14 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       }
       case 'start':
       default:
-        return pendingVerification
+        return pendingVerification && !canOrder
           ? {
               art: 'onb-verify',
               eyebrow: t('Account check', 'Verifikasi akun'),
               title: t('Your account is being verified', 'Akun Anda sedang diverifikasi'),
               body: t(
-                'Our team is checking your details. Meanwhile, add your first clients. Issuing policies and withdrawing funds open once you are verified.',
-                'Tim kami sedang memeriksa data Anda. Sambil menunggu, tambahkan klien pertama. Penerbitan polis dan penarikan dana terbuka setelah verifikasi.',
+                'Sign the agreement with your ID number and add your mobile number, and orders open right away. Withdrawing funds opens once you are verified.',
+                'Tanda tangani perjanjian dengan NIK dan isi nomor HP, lalu order langsung terbuka. Penarikan dana terbuka setelah verifikasi.',
               ),
               primary: { label: t('Add a client', 'Tambah klien'), icon: <ChevronRight size={18} aria-hidden />, onClick: () => finish('clients') },
               secondary: { label: t('Check status in Profile', 'Cek status di Profil'), onClick: () => finish('profile') },
@@ -275,7 +277,20 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     >
       <style>{AGW_CSS}</style>
 
-      {/* Pita hutan + ilustrasi */}
+      {/* Garis Jalur: bergeser sedikit tiap langkah (paralaks), tergambar sekali saat dibuka. */}
+      <svg className="agw-path" viewBox="0 0 390 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+        <g className="agw-path__shift" style={{ transform: `translateX(${-index * 28}px)` }}>
+          <g fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1">
+            <path d="M-40 120 C60 90 140 140 230 112 C300 90 360 70 480 96" />
+            <path d="M-40 168 C70 138 150 188 240 160 C310 138 370 118 480 144" />
+            <path d="M-40 216 C80 186 160 236 250 208 C320 186 380 166 480 192" />
+          </g>
+          <path className="agw-path__line" d="M-20 470 C60 460 110 390 170 340 C236 286 280 300 330 230 C366 180 392 120 480 96"
+            fill="none" stroke="#8DC63F" strokeWidth="2.4" strokeLinecap="round" pathLength={1} />
+        </g>
+      </svg>
+
+      {/* Ilustrasi di ubin kaca */}
       <div className="agw-band" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="agw-top">
           {index > 0 ? (
@@ -285,18 +300,22 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           ) : <span className="agw-icon-spacer" aria-hidden />}
           <div className="agw-progress" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={index + 1}
             aria-label={t(`Step ${index + 1} of ${steps.length}`, `Langkah ${index + 1} dari ${steps.length}`)}>
-            {steps.map((s, i) => <span key={s} className={i <= index ? 'is-on' : ''} />)}
+            {steps.map((s, i) => <span key={s} className={i < index ? 'is-on' : i === index ? 'is-on is-current' : ''} />)}
           </div>
           {!last ? (
             <button type="button" className="agw-skip" onClick={() => finish()}>{t('Skip', 'Lewati')}</button>
           ) : <span className="agw-icon-spacer" aria-hidden />}
         </div>
         <div className={`agw-art ${dir === 1 ? 'agw-in-fwd' : 'agw-in-back'}`} key={`art-${step}`}>
-          <img src={`/art/agent/${content.art}.svg`} alt="" aria-hidden="true" draggable={false} width={320} height={240} />
+          <div className="agw-glass">
+            <img src={`/art/agent/${content.art}.svg`} alt="" aria-hidden="true" draggable={false} width={320} height={240} />
+            <span className="agw-glass__sheen" aria-hidden="true" />
+          </div>
         </div>
       </div>
 
-      {/* Isi */}
+      {/* Isi di lembar bawah */}
+      <div className="agw-sheet">
       <div className="agw-body">
         <div className={`agw-copy ${dir === 1 ? 'agw-in-fwd' : 'agw-in-back'}`} key={`copy-${step}`}>
           <span className="agw-eyebrow">{content.eyebrow}</span>
@@ -314,6 +333,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           <button type="button" className="agw-secondary" onClick={content.secondary.onClick}>{content.secondary.label}</button>
         ) : <span className="agw-secondary-spacer" aria-hidden />}
       </div>
+      </div>
 
       {sheetOpen && (
         <InstallAppSheet
@@ -327,111 +347,163 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   );
 };
 
-/* Gaya terlingkup `agw-*`: lepas dari aturan global portal (.text-white dsb.)
- * yang menimpa kelas utilitas. Ukuran memakai rem supaya ikut ukuran teks
+/* Gaya terlingkup `agw-*` (DNA "Jalur Perlindungan", v2.48.0): layar penuh hutan
+ * dengan Garis Jalur, ilustrasi di ubin kaca, isi di lembar bawah. Lepas dari
+ * aturan global portal (.text-white dsb.) yang menimpa kelas utilitas. Ukuran memakai rem supaya ikut ukuran teks
  * sistem; isi tengah menggulir bila teks diperbesar, tombol tetap terlihat. */
 const AGW_CSS = `
 .agw {
-  --agw-canvas: #F5F5F3; --agw-ink: #14201A; --agw-ink-2: #4A5A50; --agw-ink-3: #6B7A70;
-  --agw-card: #FFFFFF; --agw-line: rgba(20,40,28,.08); --agw-forest: #187038; --agw-forest-ink: #187038;
-  --agw-tint: #E6F2EA; --agw-sun: #F5B335;
-  --agw-band: radial-gradient(70% 60% at 100% 0%, rgba(245,179,53,.22), transparent 70%), url('/art/agent/terrace-band.svg') right -40px top 0 / 460px auto no-repeat, linear-gradient(160deg, #0F4724 0%, #187038 55%, #2B8040 100%);
-  position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column;
-  background: var(--agw-canvas); color: var(--agw-ink);
+  --agw-ink: #15201A; --agw-ink-2: #4B5A52; --agw-ink-3: #5E6D65;
+  --agw-card: #FFFFFF; --agw-sheet: #FFFFFF; --agw-line: rgba(20,40,28,.08); --agw-forest: #187038; --agw-forest-ink: #187038;
+  --agw-tint: #E4F1E8; --agw-ease: cubic-bezier(.22,1,.36,1);
+  --agw-bg: radial-gradient(70% 40% at 50% 22%, rgba(141,198,63,.22), transparent 70%), linear-gradient(170deg, #0A2E1B 0%, #0E3B22 40%, #17582F 78%, #2E7D3A 100%);
+  position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; isolation: isolate;
+  background: var(--agw-bg); color: var(--agw-ink);
   font-family: inherit; -webkit-tap-highlight-color: transparent;
-  transition: opacity .22s ease; opacity: 1; overscroll-behavior: contain;
+  transition: opacity .22s var(--agw-ease); opacity: 1; overscroll-behavior: contain;
 }
 .dark .agw {
-  --agw-canvas: #0D110F; --agw-ink: #F1F5F2; --agw-ink-2: #B9C6BE; --agw-ink-3: #8FA197;
-  --agw-card: #161C19; --agw-line: rgba(255,255,255,.07); --agw-forest: #2B8040; --agw-forest-ink: #9FCF78;
+  --agw-ink: #ECF2EE; --agw-ink-2: #A6B5AC; --agw-ink-3: #93A49A;
+  --agw-card: #1E2521; --agw-sheet: #161B18; --agw-line: rgba(255,255,255,.07); --agw-forest: #2B8040; --agw-forest-ink: #9FCF78;
   --agw-tint: rgba(141,198,63,.14);
-  --agw-band: radial-gradient(70% 60% at 100% 0%, rgba(245,179,53,.12), transparent 70%), url('/art/agent/terrace-band.svg') right -40px top 0 / 460px auto no-repeat, linear-gradient(160deg, #082E17 0%, #0F4724 55%, #165E30 100%);
+  --agw-bg: radial-gradient(70% 40% at 50% 22%, rgba(141,198,63,.14), transparent 70%), linear-gradient(170deg, #07210F 0%, #0A2E1B 48%, #0E3B22 100%);
 }
 .agw--leaving { opacity: 0; }
 
-.agw-band {
-  position: relative; flex: 0 0 auto; display: flex; flex-direction: column;
-  height: min(46dvh, 416px); min-height: 180px;
-  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0;
-  background: var(--agw-band); border-radius: 0 0 2.25rem 2.25rem; overflow: hidden;
-  box-shadow: 0 18px 40px -28px rgba(4,53,36,.6); touch-action: pan-y;
+/* Garis Jalur di belakang, paralaks per langkah. */
+.agw-path { position: absolute; inset: 0 0 auto 0; z-index: -1; width: 100%; height: 70%; pointer-events: none; }
+.agw-path__shift { transition: transform .5s var(--agw-ease); }
+.agw-path__line {
+  stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px rgba(141,198,63,.45));
+  animation: agw-draw 1.4s var(--agw-ease) .15s forwards;
 }
-.agw[data-step="value"] .agw-band { height: min(30dvh, 260px); }
-@media (max-height: 740px) {
-  .agw-band { height: 38dvh; }
-  .agw[data-step="value"] .agw-band { height: 30dvh; }
+
+.agw-band {
+  position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 11rem;
+  padding: max(.75rem, env(safe-area-inset-top)) 1rem 0; touch-action: pan-y;
 }
 .agw-top { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
 .agw-icon-btn, .agw-icon-spacer { flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; }
 .agw-icon-btn {
-  display: grid; place-items: center; border-radius: 999px; border: 0;
-  background: rgba(255,255,255,.14); color: #fff; cursor: pointer;
+  display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
-.agw-progress { flex: 1; display: flex; gap: .375rem; }
-.agw-progress span { flex: 1; height: .3125rem; border-radius: 999px; background: rgba(255,255,255,.24); transition: background .3s ease; }
-.agw-progress span.is-on { background: #fff; }
+.agw-progress { flex: 1; display: flex; gap: .5rem; }
+.agw-progress span { position: relative; flex: 1; height: .25rem; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.22); }
+.agw-progress span::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff;
+  transform: scaleX(0); transform-origin: left center; transition: transform .3s var(--agw-ease);
+}
+.agw-progress span.is-on::after { transform: scaleX(1); }
+.agw-progress span.is-current::after { background: #8DC63F; animation: agw-fill .6s var(--agw-ease) both; }
 .agw-skip {
-  flex: 0 0 auto; min-width: 2.75rem; height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 0;
-  background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: .875rem; cursor: pointer;
+  flex: 0 0 auto; min-width: 2.75rem; height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .875rem; cursor: pointer;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
+.agw-icon-btn:active, .agw-skip:active, .agw-primary:active, .agw-secondary:active { transform: scale(.97); }
 .agw-icon-btn:focus-visible, .agw-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.agw-art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: .5rem 0 1rem; }
-.agw-art img { width: auto; height: 100%; max-height: 240px; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.agw-art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1rem 0 1.5rem; }
 
-.agw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.5rem 1.5rem .5rem; }
-.agw-copy { max-width: 30rem; margin: 0 auto; }
-.agw-eyebrow {
-  display: inline-flex; align-items: center; min-height: 1.625rem; padding: .25rem .75rem; border-radius: 999px; line-height: 1.25;
-  background: var(--agw-tint); color: var(--agw-forest-ink);
-  font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+/* Ubin kaca dengan kilau saat langkah berganti. */
+.agw-glass {
+  position: relative; display: grid; place-items: center; height: 100%; max-height: 15rem; aspect-ratio: 4 / 3;
+  padding: 1rem; overflow: hidden; border-radius: 2rem;
+  background: linear-gradient(150deg, rgba(255,255,255,.18), rgba(255,255,255,.07));
+  border: 1px solid rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 24px 48px -24px rgba(4,24,12,.6);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
 }
-.agw-title { margin: .75rem 0 .5rem; font-size: 1.625rem; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; color: var(--agw-ink); outline: none; }
-.agw-text { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--agw-ink-2); }
+.agw-glass img { width: auto; height: 100%; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.agw-glass__sheen {
+  position: absolute; inset: -20%; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.4) 50%, transparent 62%);
+  transform: translateX(-120%); animation: agw-sheen .9s var(--agw-ease) .25s forwards;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .agw-glass, .agw-icon-btn, .agw-skip { background: rgba(255,255,255,.16); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .agw-glass, .agw-icon-btn, .agw-skip { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.16); }
+}
+
+/* Lembar bawah: isi dan tombol. */
+.agw-sheet {
+  position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 66svh;
+  background: var(--agw-sheet); border-radius: 1.75rem 1.75rem 0 0;
+  box-shadow: 0 -18px 40px -28px rgba(4,24,12,.55);
+}
+.agw-sheet::before {
+  content: ""; position: absolute; top: .5rem; left: 50%; width: 2.5rem; height: .25rem; margin-left: -1.25rem;
+  border-radius: 999px; background: var(--agw-line);
+}
+.agw[data-step="value"] .agw-sheet { max-height: 74svh; }
+.agw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.5rem 1.5rem .5rem; }
+.agw-copy { max-width: 30rem; margin: 0 auto; text-align: left; }
+.agw-eyebrow {
+  display: inline-flex; align-items: center; min-height: 1.75rem; padding: .25rem .75rem; border-radius: 999px; line-height: 1.25;
+  background: var(--agw-tint); color: var(--agw-forest-ink); font-size: .75rem; font-weight: 700;
+}
+.agw-title { margin: .5rem 0 .5rem; font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: var(--agw-ink); outline: none; }
+.agw-text { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--agw-ink-2); }
 
 .agw-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .agw-row {
-  display: flex; align-items: center; gap: .75rem; padding: .625rem .75rem; border-radius: 1.125rem;
-  background: var(--agw-card); border: 1px solid var(--agw-line);
+  display: flex; align-items: center; gap: 1rem; padding: .5rem 1rem .5rem .5rem; border-radius: 1rem;
+  background: var(--agw-card); border: 1px solid var(--agw-line); box-shadow: 0 2px 10px rgba(15,31,23,.04);
 }
-.agw-row-art { flex: 0 0 3rem; width: 3rem; height: 3rem; border-radius: .875rem; background: var(--agw-tint); display: grid; place-items: center; overflow: hidden; }
+.agw-row-art { flex: 0 0 3rem; width: 3rem; height: 3rem; border-radius: .75rem; background: var(--agw-tint); display: grid; place-items: center; overflow: hidden; }
 .agw-row-art img { width: 2.75rem; height: auto; }
-.agw-row-title { display: block; font-size: .9375rem; font-weight: 800; color: var(--agw-ink); line-height: 1.3; }
-.agw-row-desc { display: block; margin-top: .125rem; font-size: .8125rem; color: var(--agw-ink-3); line-height: 1.45; }
-.agw-list--compact { gap: .625rem; }
-.agw-tick { display: flex; align-items: center; gap: .625rem; font-size: .9375rem; font-weight: 600; color: var(--agw-ink); }
+.agw-row-title { display: block; font-size: 1rem; font-weight: 700; color: var(--agw-ink); line-height: 1.3; }
+.agw-row-desc { display: block; margin-top: .125rem; font-size: .875rem; color: var(--agw-ink-3); line-height: 1.45; }
+.agw-list--compact { gap: .5rem; }
+.agw-tick { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 400; color: var(--agw-ink); }
 .agw-tick svg { flex: 0 0 auto; color: var(--agw-forest-ink); }
-.agw-hint { margin: 1rem 0 0; padding: .75rem .875rem; border-radius: 1rem; background: var(--agw-card); border: 1px solid var(--agw-line); font-size: .875rem; line-height: 1.5; color: var(--agw-ink-2); }
-.agw-note { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 0; font-size: .875rem; font-weight: 600; color: var(--agw-ink-2); }
+.agw-hint { margin: 1rem 0 0; padding: .75rem 1rem; border-radius: 1rem; background: var(--agw-card); border: 1px solid var(--agw-line); font-size: .875rem; line-height: 1.5; color: var(--agw-ink-2); }
+.agw-note { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 0; font-size: .875rem; font-weight: 700; color: var(--agw-ink-2); }
 .agw-note--ok { color: var(--agw-forest-ink); }
 
 .agw-actions {
-  flex: 0 0 auto; display: flex; flex-direction: column; gap: .25rem;
-  padding: .75rem 1.5rem max(1rem, env(safe-area-inset-bottom));
+  flex: 0 0 auto; display: flex; flex-direction: column; gap: .5rem;
+  padding: .5rem 1.5rem max(1rem, env(safe-area-inset-bottom));
   max-width: 33rem; width: 100%; margin: 0 auto; position: relative;
 }
 /* Isi yang menggulir di bawah tombol memudar, jadi jelas masih ada lanjutan. */
 .agw-actions::before {
   content: ""; position: absolute; left: 0; right: 0; top: -1.5rem; height: 1.5rem;
-  background: linear-gradient(to bottom, transparent, var(--agw-canvas)); pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--agw-sheet)); pointer-events: none;
 }
 .agw-primary {
-  display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.5rem; width: 100%;
-  border: 0; border-radius: 1.125rem; background: var(--agw-forest); color: #fff;
-  font-size: 1rem; font-weight: 800; cursor: pointer;
-  box-shadow: 0 14px 28px -14px rgba(24,112,56,.7); transition: transform .12s ease, filter .15s ease;
+  display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; width: 100%; white-space: nowrap;
+  border: 0; border-radius: .75rem; background: var(--agw-forest); color: #fff;
+  font-size: 1rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 12px 24px -14px rgba(24,112,56,.7);
+  transition: transform .18s var(--agw-ease), filter .2s var(--agw-ease);
 }
-.agw-primary:active { transform: scale(.985); }
+.agw-primary:hover { filter: brightness(1.06); }
 .agw-primary:focus-visible, .agw-secondary:focus-visible { outline: 2px solid var(--agw-forest-ink); outline-offset: 3px; }
 .agw-secondary, .agw-secondary-spacer { min-height: 3rem; }
-.agw-secondary { width: 100%; border: 0; background: transparent; color: var(--agw-forest-ink); font-size: .9375rem; font-weight: 700; border-radius: 1rem; cursor: pointer; }
+.agw-secondary {
+  width: 100%; border: 0; background: transparent; color: var(--agw-forest-ink); font-size: 1rem; font-weight: 700;
+  border-radius: .75rem; cursor: pointer; transition: transform .18s var(--agw-ease);
+}
 
 @keyframes agw-in-fwd { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes agw-in-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
-.agw-in-fwd { animation: agw-in-fwd .38s cubic-bezier(.22,1,.36,1) both; }
-.agw-in-back { animation: agw-in-back .38s cubic-bezier(.22,1,.36,1) both; }
+@keyframes agw-draw { to { stroke-dashoffset: 0; } }
+@keyframes agw-sheen { to { transform: translateX(120%); } }
+@keyframes agw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.agw-in-fwd { animation: agw-in-fwd .3s var(--agw-ease) both; }
+.agw-in-back { animation: agw-in-back .3s var(--agw-ease) both; }
+.agw-copy.agw-in-fwd, .agw-copy.agw-in-back { animation-delay: .04s; }
 @media (prefers-reduced-motion: reduce) {
-  .agw, .agw-in-fwd, .agw-in-back, .agw-primary, .agw-progress span { animation: none !important; transition: none !important; }
+  .agw, .agw *, .agw *::after { animation: none !important; transition: none !important; }
+  .agw-path__line { stroke-dashoffset: 0; }
+  .agw-glass__sheen { display: none; }
+  .agw-progress span.is-current::after { transform: scaleX(1); }
 }
+@media (max-height: 640px) { .agw-glass { max-height: 9rem; } }
 @media (min-height: 760px) { .agw-body { padding-top: 2rem; } }
 `;
 

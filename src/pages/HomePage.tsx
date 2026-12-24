@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ArrowRight, ChevronRight, ChevronDown,
+  ArrowRight, ChevronRight,
   Zap, Users, Search, BarChart2,
   ScanLine, ImageOff, Calculator, UserCheck,
 } from 'lucide-react';
@@ -8,7 +8,7 @@ import SiteLayout from './site/SiteLayout';
 import { trackEvent } from '../analytics';
 import PremiumCalcWidget from './site/PremiumCalcWidget';
 import {
-  SitePageProps, useT, useSiteTheme, Reveal, 
+  SitePageProps, useT, useSiteTheme, Reveal,
   HeroVideo, PRODUCTS, SectionLabel, useWebsiteConfig,
 } from './site/siteKit';
 
@@ -22,8 +22,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   // const statsConfig = useWebsiteConfig('stats'); // re-enable with STATS section
   const productsConfig = useWebsiteConfig('products');
 
-  const heroHeadline  = heroConfig?.headline    || t('Kami Ada,\nBuat Kamu Tenang.', 'We\'re here\nto protect.');
-  const heroCta       = heroConfig?.cta_text    || t('Konsultasi Gratis', 'Book a Consultation');
+  const heroHeadline  = heroConfig?.headline    || t('Asuransi yang jelas,\nperlindungan yang tenang.', 'Insurance made clear,\nprotection made calm.');
+  const heroCta       = heroConfig?.cta_text    || t('Hitung Premi', 'Get a Quote');
   const heroCtaSec    = heroConfig?.cta_secondary_text || t('Lihat Produk', 'Our Products');
   const productsLabel = productsConfig?.headline || t('Produk Kami', 'Our Products');
 
@@ -36,73 +36,82 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   //   ];
 
   const WHY = [
-    { color: '#14776b', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum rekomendasiin produk apapun, kita pahami dulu konteks hidupmu. Bukan yang paling menguntungkan komisi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
-    { color: '#7c3aed', Icon: Users,     title: t('Mitra Berlisensi', 'Licensed Partners'),               desc: t('Semua mitra udah lulus sertifikasi resmi dan terus update ilmunya — jadi kamu dapat saran yang beneran valid.', 'All our partners hold official certifications and continuously update their knowledge.') },
-    { color: '#d97706', Icon: BarChart2, title: t('Pilihan Terlengkap', 'Widest Selection'),               desc: t('Berbagai produk dari insurer terpercaya dalam satu platform. Apapun kebutuhan perlindunganmu, ada di sini.', 'A wide range of products from trusted insurers in one platform.') },
-    { color: accent,    Icon: Zap,       title: 'Digital-First, Human Touch',                              desc: t('Teknologi bikin semuanya gampang, tapi di baliknya ada manusia nyata yang peduli dan siap bantu.', 'Technology makes everything easy, but behind it are real humans who care and are ready to help.') },
+    { color: '#14776b', Icon: Search,    title: t('Analisis Kebutuhan Cerdas', 'Smart Needs Analysis'),   desc: t('Sebelum menawarkan produk, kami memahami kebutuhan dan kondisi Anda lebih dulu, bukan sekadar produk dengan komisi tertinggi.', 'Before recommending any product, we deeply understand your life context — not just the most commission-profitable ones.') },
+    { color: '#187038', Icon: Users,     title: t('Didampingi Mitra Agen', 'Agent Support'),               desc: t('Mitra agen membantu Anda memilih perlindungan dan mengisi data, sementara keputusan tetap di tangan Anda.', 'Partner agents help you choose cover and fill in your details, while the decision stays with you.') },
+    { color: '#d97706', Icon: BarChart2, title: t('Bandingkan di Satu Tempat', 'Compare in One Place'),               desc: t('Bandingkan penawaran asuransi kendaraan dari beberapa perusahaan asuransi berizin OJK dalam satu platform. Produk lain segera hadir.', 'Compare vehicle insurance offers from several OJK-licensed insurers in one platform. More products are coming soon.') },
+    { color: accent,    Icon: Zap,       title: 'Digital-First, Human Touch',                              desc: t('Proses berjalan digital, dan tim kami tetap siap membantu setiap kali Anda membutuhkan.', 'Technology makes everything easy, but behind it are real humans who care and are ready to help.') },
   ];
 
   return (
     <SiteLayout {...props} active="home" bgVideo="/promo.mp4">
 
-      {/* ═══════════════ HERO ═══════════════ */}
-      <section className="relative min-h-screen min-h-[100dvh] flex items-end overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, hsl(130 60% 4%) 0%, hsl(0 0% 5%) 50%, hsl(220 30% 6%) 100%)' }}>
-        {/* Video full-bleed; object-position pushes the subject right on desktop so the
-            left side is still video content — no seam, colors always blend.
-            Single mounted <video> — desktop position handled inside HeroVideo so the
-            1.1 MB mp4 is downloaded once, not once per hidden breakpoint variant. */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden"><HeroVideo desktopPosition="78% center" /></div>
-        {/* Desktop: subtle left scrim for copy legibility — translucent so video shows through */}
-        <div className="absolute inset-0 pointer-events-none hidden lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.46) 32%, rgba(0,0,0,0.12) 56%, transparent 72%)', zIndex: 1 }} />
-        {/* Top band keeps the white nav legible over the light, silvery video
-            frames; bottom band carries the copy on mobile. Both measured for
-            ≥4.5:1 white-on-video at the brightest frame. */}
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 18%, rgba(0,0,0,0.16) 50%, rgba(0,0,0,0.62) 100%)', zIndex: 1 }} />
-        <div className="relative w-full max-w-[90%] sm:max-w-md lg:max-w-2xl px-6 md:px-10 pb-12 md:pb-16 pt-32 pointer-events-none" style={{ zIndex: 2 }}>
-          <h1 className="font-bold uppercase leading-[1.05] tracking-[-0.05em] mb-3 md:mb-5 opacity-0 animate-fade-up"
-            style={{ fontSize: 'clamp(3rem,8vw,6rem)', animationDelay: '0.2s', color: 'hsl(0 0% 96%)' }}>
-            Sure<span style={{ color: 'var(--sp-logo-leaf)', textShadow: '0 2px 18px rgba(0,0,0,0.35)' }}>Path</span>
-          </h1>
-          <p className="font-light mb-3 md:mb-6 opacity-0 animate-fade-up" style={{ fontSize: 'clamp(1.125rem,2.5vw,1.875rem)', animationDelay: '0.4s', color: 'rgba(245,245,245,0.8)' }}>
-            {heroHeadline.split('\n')[0]}
-            {heroHeadline.includes('\n') && <><br />{heroHeadline.split('\n').slice(1).join('\n')}</>}
-          </p>
-          <p className="font-light mb-6 md:mb-8 max-w-lg opacity-0 animate-fade-up" style={{ fontSize: 'clamp(0.875rem,1.5vw,1.125rem)', animationDelay: '0.55s', color: 'rgba(255,255,255,0.78)', lineHeight: '1.7', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>
-            {heroConfig?.subtitle || t('Asuransi yang beneran ngerti kebutuhanmu — transparan, manusiawi, dan nggak ribet. Satu platform, semua perlindungan yang kamu butuhkan.', 'A transparent, human-centered digital insurance platform built around your real needs — not just numbers on paper.')}
-          </p>
-          <div className="opacity-0 animate-fade-up mb-6 md:mb-8 max-w-lg" style={{ animationDelay: '0.625s' }}>
-            <div style={{ height: '1px', background: 'rgba(141,198,63,0.45)' }} />
-          </div>
-          <div className="flex flex-wrap gap-3 opacity-0 animate-fade-up" style={{ animationDelay: '0.7s' }}>
-            <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
-              style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em', boxShadow: '0 10px 24px -12px rgba(0,0,0,0.55)' }}>
-              {heroCta}
-            </button>
-            <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }} className="pointer-events-auto px-6 py-3 md:px-8 md:py-4 text-sm cursor-pointer transition-all active:scale-[0.97] hover:brightness-110"
-              style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.25)', color: 'white', borderRadius: '14px', fontWeight: 700, letterSpacing: '0.02em' }}>
-              {heroCtaSec}
-            </button>
-          </div>
-          <div className="mt-5 md:mt-7 flex items-center gap-2 opacity-0 animate-fade-up" style={{ animationDelay: '0.85s' }}>
-            <span className="inline-block w-2 h-2 rounded-full flex-shrink-0 animate-trust-pulse" style={{ background: 'var(--sp-logo-leaf)' }} />
-            <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.82)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>
-              {t('Platform asuransi terpercaya', 'Trusted insurance platform')}
-              <span className="mx-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>·</span>
-              Jakarta, Indonesia
-              <span className="mx-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>·</span>
-              {t('Amanah & Terpercaya', 'Trusted & Reliable')}
-            </p>
-          </div>
+      {/* ═══════════════ HERO — full-bleed background video + live calculator ═══════════════ */}
+      <section className="relative min-h-[100dvh] flex items-center overflow-hidden pt-28 md:pt-32 pb-16 md:pb-24 px-6"
+        style={{ background: 'linear-gradient(135deg, hsl(130 60% 4%) 0%, hsl(0 0% 5%) 50%, hsl(140 28% 7%) 100%)' }}>
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <HeroVideo desktopPosition="78% center" />
         </div>
-        <div className="absolute bottom-8 right-8 z-10 flex flex-col items-center pointer-events-none" style={{ gap: '2px' }}>
-          <ChevronDown size={20} className="animate-chevron-1" style={{ color: 'var(--sp-logo-leaf)' }} />
-          <ChevronDown size={20} className="animate-chevron-2" style={{ color: 'var(--sp-logo-leaf)', marginTop: '-8px' }} />
+        {/* Desktop left scrim + top/bottom legibility gradient over the video */}
+        <div className="absolute inset-0 pointer-events-none hidden lg:block"
+          style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.74) 0%, rgba(0,0,0,0.52) 45%, rgba(0,0,0,0.28) 100%)', zIndex: 1 }} />
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.22) 25%, rgba(0,0,0,0.34) 65%, rgba(0,0,0,0.68) 100%)', zIndex: 1 }} />
+
+        <div className="relative max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center" style={{ zIndex: 2 }}>
+          <div className="lg:col-span-6">
+            <span className="inline-block text-2xs font-black uppercase tracking-[0.26em] px-3 py-1.5 rounded-full mb-5"
+              style={{ background: 'rgba(125,184,67,0.16)', border: '1px solid rgba(125,184,67,0.38)', color: 'var(--sp-logo-leaf)' }}>
+              {t('Polis dari asuransi mitra berizin OJK', 'Policies from OJK-licensed partner insurers')}
+            </span>
+            <h1 className="font-bold leading-[1.05] tracking-[-0.03em] mb-5 opacity-0 animate-fade-up"
+              style={{ fontSize: 'clamp(2.25rem,5.5vw,4rem)', color: 'hsl(0 0% 96%)', animationDelay: '0.1s' }}>
+              {heroHeadline.split('\n')[0]}
+              {heroHeadline.includes('\n') && (
+                <>
+                  <br />
+                  <span style={{ color: 'var(--sp-logo-leaf)', textShadow: '0 2px 18px rgba(0,0,0,0.35)' }}>
+                    {heroHeadline.split('\n').slice(1).join('\n')}
+                  </span>
+                </>
+              )}
+            </h1>
+            <p className="mb-8 max-w-lg opacity-0 animate-fade-up"
+              style={{ fontSize: 'clamp(1rem,1.6vw,1.1875rem)', color: 'rgba(255,255,255,0.84)', lineHeight: 1.7, textShadow: '0 1px 3px rgba(0,0,0,0.55)', animationDelay: '0.25s' }}>
+              {heroConfig?.subtitle || t('Bandingkan penawaran dari perusahaan asuransi berizin OJK, hitung premi tanpa daftar, dan beli dengan pendampingan agen. Semua biaya ditampilkan di muka.', 'Compare offers from OJK-licensed insurers, calculate a premium without signing up, and buy with an agent beside you. Every cost is shown upfront.')}
+            </p>
+            <div className="flex flex-wrap gap-3 mb-8 opacity-0 animate-fade-up" style={{ animationDelay: '0.4s' }}>
+              <button onClick={() => { trackEvent('hero_cta_click', { label: 'primary' }); onSignIn(); }}
+                className="px-7 py-3.5 text-sm font-semibold cursor-pointer transition-[filter,transform] duration-150 active:scale-[0.98] hover:brightness-105"
+                style={{ background: 'var(--sp-logo-leaf)', color: 'hsl(0 0% 4%)', borderRadius: 12 }}>
+                {heroCta}
+              </button>
+              <button onClick={() => { trackEvent('hero_cta_click', { label: 'secondary' }); navigate('/products'); }}
+                className="px-7 py-3.5 text-sm font-semibold text-white cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98] hover:bg-white/15"
+                style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.28)', borderRadius: 12 }}>
+                {heroCtaSec}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl opacity-0 animate-fade-up" style={{ animationDelay: '0.55s' }}>
+              {[
+                { href: '/app', Icon: UserCheck, title: t('Untuk Nasabah', 'For customers'), sub: t('Beli dan kelola polis', 'Buy and manage policies') },
+                { href: '/agapps', Icon: Users, title: t('Untuk Agen', 'For agents'), sub: t('Jual dan pantau komisi', 'Sell and track commission') },
+                { href: '/b2bapps', Icon: BarChart2, title: t('Untuk Perusahaan', 'For companies'), sub: t('Kelola armada', 'Manage fleets') },
+              ].map(a => (
+                <a key={a.href} href={a.href} onClick={e => { e.preventDefault(); navigate(a.href); }}
+                  className="rounded-xl p-3.5 transition-colors hover:bg-black/65"
+                  style={{ background: 'rgba(10,20,14,0.56)', border: '1px solid rgba(255,255,255,0.18)', backdropFilter: 'blur(12px)', textDecoration: 'none' }}>
+                  <a.Icon size={16} style={{ color: 'var(--sp-logo-leaf)', marginBottom: 6 }} />
+                  <p className="text-xs font-bold text-white">{a.title}</p>
+                  <p className="text-2xs mt-0.5" style={{ color: 'rgba(255,255,255,0.74)' }}>{a.sub}</p>
+                </a>
+              ))}
+            </div>
+          </div>
+          <div className="lg:col-span-6 opacity-0 animate-fade-up" style={{ animationDelay: '0.35s' }}>
+            <PremiumCalcWidget lang={lang} darkMode={props.darkMode} onSignIn={onSignIn} onDetail={() => navigate('/kalkulator')} />
+          </div>
         </div>
       </section>
-
-      {/* ═══════════════ INTERACTIVE STATS COUNTER ═══════════════ */}
-      <InteractiveStats darkMode={props.darkMode} lang={lang} />
 
       {/* ═══════════════ WHY — left-border cards, ordinal bg ═══════════════ */}
       <section className="py-24 px-6" style={{ background: videoBg3 }}>
@@ -111,8 +120,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             <div className="mb-14 max-w-xl">
               <SectionLabel darkMode={props.darkMode}>{t('Kenapa SurePath?', 'Why SurePath?')}</SectionLabel>
               <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,3rem)', color: textMain }}>
-                {t('Asuransi yang benar-benar', 'Insurance that truly')}{' '}
-                <span style={{ color: accent }}>{t('bekerja untukmu', 'works for you')}</span>
+                {t('Asuransi yang berpihak', 'Insurance that is on')}{' '}
+                <span style={{ color: accent }}>{t('pada kebutuhan Anda', 'your side')}</span>
               </h2>
             </div>
           </Reveal>
@@ -149,7 +158,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                 <SectionLabel darkMode={props.darkMode}>{productsLabel}</SectionLabel>
                 <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
                   {t('Perlindungan untuk setiap', 'Protection for every')}{' '}
-                  <span style={{ color: accent }}>{t('aspek hidupmu', 'aspect of life')}</span>
+                  <span style={{ color: accent }}>{t('aspek hidup Anda', 'aspect of life')}</span>
                 </h2>
               </div>
               <button onClick={() => navigate('/products')} className="flex items-center gap-2 text-sm font-semibold transition-colors" style={{ color: accent }}>
@@ -165,7 +174,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                   onClick={e => { e.preventDefault(); trackEvent('product_card_click', { slug: p.slug }); navigate(`/product/${p.slug}`); }} aria-label={p.name}>
                   {/* Coloured header */}
                   <div className="flex items-center justify-center" style={{ height: 72, background: `linear-gradient(135deg, ${p.color}20 0%, ${p.color}08 100%)` }}>
-                    <p.Icon color={p.color} size={34} className="transition-transform duration-300 group-hover:scale-110" />
+                    <p.Icon color={p.color} size={34} />
                   </div>
                   {/* Colour accent rule */}
                   <div style={{ height: 2, background: p.color, flexShrink: 0 }} />
@@ -174,7 +183,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <h3 className="font-bold text-sm leading-tight" style={{ color: textMain }}>{p.name}</h3>
                       {p.comingSoon && (
-                        <span className="shrink-0 text-2xs font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded-full"
+                        <span className="shrink-0 text-2xs font-semibold px-2.5 py-0.5 rounded-full"
                           style={{ background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}35` }}>
                           {t('Segera Hadir', 'Coming Soon')}
                         </span>
@@ -239,53 +248,26 @@ const HomePage: React.FC<SitePageProps> = (props) => {
         </div>
       </section>
 
-      {/* ═══════════════ LIVE PREMIUM CALCULATOR ═══════════════ */}
-      <section className="py-20 px-6" style={{ background: videoBg3, borderTop: `1px solid ${cardBorder}` }}>
-        <div className="max-w-5xl mx-auto">
-          <Reveal>
-            <div className="text-center mb-10 max-w-2xl mx-auto">
-              <SectionLabel darkMode={props.darkMode}>{t('Kalkulator Premi', 'Premium Calculator')}</SectionLabel>
-              <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-                {t('Cek premi mobilmu', 'Check your premium')}{' '}
-                <span style={{ color: accent }}>{t('langsung di sini', 'right here')}</span>
-              </h2>
-              <p className="text-base mt-3" style={{ color: textMuted }}>
-                {t('Tanpa daftar, tanpa ribet — hasilnya muncul seketika saat kamu mengatur pilihan.',
-                   'No sign-up, no hassle — the estimate updates the instant you adjust the options.')}
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={80}>
-            <PremiumCalcWidget
-              lang={lang}
-              darkMode={props.darkMode}
-              onSignIn={onSignIn}
-              onDetail={() => navigate('/kalkulator')}
-            />
-          </Reveal>
-        </div>
-      </section>
-
       {/* ═══════════════ FINAL CTA ═══════════════ */}
       <section className="py-24 px-6" style={{ background: videoBg2 }}>
         <Reveal>
           <div className="max-w-3xl mx-auto text-center">
             <SectionLabel darkMode={props.darkMode}>{t('Mulai Hari Ini', 'Start Today')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-5" style={{ fontSize: 'clamp(2rem,4.5vw,3.5rem)', color: textMain }}>
-              {t('Siap memulai', 'Ready to begin')}{' '}
-              <span style={{ color: accent }}>{t('perjalanan proteksimu?', 'your protection journey?')}</span>
+              {t('Siap memulai', 'Ready to start')}{' '}
+              <span style={{ color: accent }}>{t('perlindungan Anda?', 'your protection journey?')}</span>
             </h2>
             <p className="text-base max-w-xl mx-auto mb-10 leading-relaxed" style={{ color: textMuted }}>
-              {t('Mulai lindungi yang paling berharga dalam hidupmu — transparan, manusiawi, dan nggak ribet.', 'Start protecting what matters most — transparent, human-centered, and hassle-free.')}
+              {t('Mulai dari hitung premi, lalu lanjutkan sendiri atau bersama agen. Anda yang memutuskan.', 'Start protecting what matters most — transparent, human-centered, and hassle-free.')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button onClick={() => { trackEvent('final_cta_click'); onSignIn(); }}
-                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-bold text-white transition-all hover:scale-[1.02]"
-                style={{ background: accent, boxShadow: `0 10px 30px -10px ${accent}` }}>
+                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ background: accent }}>
                 {t('Mulai Sekarang', 'Start Now')} <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </button>
               <button onClick={() => navigate('/products')}
-                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold transition-all"
+                className="group flex items-center justify-center gap-3 px-10 py-4 rounded-xl text-base font-semibold transition-colors"
                 style={{ background: cardBg, border: `1px solid ${cardBorder}`, color: textMain }}>
                 {t('Lihat Semua Produk', 'View All Products')}
               </button>
@@ -296,89 +278,6 @@ const HomePage: React.FC<SitePageProps> = (props) => {
 
     </SiteLayout>
   );
-};
-
-// ─── Interactive Animated Stats Counter ──────────────────────────────────────
-// Counts up from 0 to target when scrolled into view (IntersectionObserver).
-// Creates a memorable "wow" moment on the homepage.
-
-const InteractiveStats: React.FC<{ darkMode: boolean; lang: any }> = ({ darkMode }) => {
-  const [visible, setVisible] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const STATS = [
-    { target: 5,    suffix: '',     label: 'Produk Asuransi',   color: '#00C16A' },
-    { target: 24,   suffix: '/7',   label: 'Support Online',     color: '#1F8F80' },
-    { target: 60,   suffix: ' detik', label: 'Pendaftaran Cepat', color: '#F59E0B' },
-    { target: 100,  suffix: '%',    label: 'Tarif Transparan',   color: '#7C3AED' },
-  ];
-
-  // v2.9.1 — latar penuh (bukan transparent) agar menyatu dengan hero dark di
-  // atas dan section WHY di bawah. Latar transparan sebelumnya memperlihatkan
-  // video promo di belakang → ada pita terang di antara dua section gelap.
-  const bg = darkMode
-    ? 'linear-gradient(to bottom, hsl(220 30% 6%) 0%, hsl(222 28% 7%) 60%, rgba(22,30,50,0.95) 100%)'
-    : 'linear-gradient(to bottom, rgba(245,242,237,0.98) 0%, rgba(245,242,237,0.94) 100%)';
-
-  return (
-    <section ref={ref} className="py-16 px-6 relative" style={{ background: bg }}>
-      <div className="max-w-5xl mx-auto">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-          {STATS.map((stat, i) => (
-            <div key={i} className="text-center" style={{
-              opacity: visible ? 1 : 0,
-              transform: visible ? 'translateY(0)' : 'translateY(20px)',
-              transition: `all 0.6s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.15}s`,
-            }}>
-              <div className="text-4xl md:text-5xl font-black tracking-tight" style={{ color: stat.color }}>
-                <CountUp target={stat.target} start={visible} />
-                <span style={{ fontSize: '0.6em' }}>{stat.suffix}</span>
-              </div>
-              <p className="text-xs md:text-sm font-bold uppercase tracking-widest mt-2" style={{
-                color: darkMode ? '#A3A3A3' : '#6B7280',
-              }}>
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// CountUp component — animates from 0 to target
-const CountUp: React.FC<{ target: number; start: boolean }> = ({ target, start }) => {
-  const [count, setCount] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!start) return;
-    const duration = 1500;
-    const steps = 60;
-    const increment = target / steps;
-    let current = 0;
-    const interval = setInterval(() => {
-      current += increment;
-      if (current >= target) {
-        setCount(target);
-        clearInterval(interval);
-      } else {
-        setCount(Math.floor(current));
-      }
-    }, duration / steps);
-    return () => clearInterval(interval);
-  }, [start, target]);
-
-  return <>{count}</>;
 };
 
 export default HomePage;

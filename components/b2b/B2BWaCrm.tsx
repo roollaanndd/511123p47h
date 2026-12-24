@@ -998,7 +998,7 @@ const B2BWaCrm: React.FC<Props> = ({ client, submissions, lang }) => {
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-slate-400">
                       {connected
-                        ? t('No contacts found. Add one or click Sync B2B PICs.', 'Belum ada kontak. Tambah baru atau klik Sinkron PIC B2B.')
+                        ? t('No contacts found. Add one or click Sync B2B PICs.', 'Belum ada kontak. Tambah baru atau pilih Sinkron PIC B2B.')
                         : t('Connect wacrm to list and sync contacts.', 'Hubungkan wacrm untuk melihat & menyinkronkan kontak.')}
                     </td>
                   </tr>

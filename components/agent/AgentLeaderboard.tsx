@@ -5,6 +5,8 @@ import { getLeaderboard, getAgentStats, type AgentStats } from '../../services/s
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
+import AgIcon from './ui/AgIcon';
+import { AgCountUp } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { SpAgentTier } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -39,7 +41,6 @@ const thresholdLabel = (tier: SpAgentTier, lang: Language): string => {
 
 const initials = (name: string) => name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
-const rankMedal: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 // Circular SVG Progress
 const CircularProgress: React.FC<{ value: number; size?: number; color?: string }> = ({
@@ -55,7 +56,7 @@ const CircularProgress: React.FC<{ value: number; size?: number; color?: string 
 
   return (
     <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E5E5E5"
+      <circle cx={cx} cy={cy} r={r} fill="none" style={{ stroke: 'var(--spc-surface-2)' }}
         strokeWidth={strokeWidth} />
       <circle
         cx={cx} cy={cy} r={r} fill="none"
@@ -64,7 +65,8 @@ const CircularProgress: React.FC<{ value: number; size?: number; color?: string 
         strokeDasharray={circ}
         strokeDashoffset={offset}
         strokeLinecap="round"
-        style={{ transition: 'stroke-dashoffset 1s ease' }}
+        className="ag-ring-progress"
+        style={{ ['--ring-circ' as string]: circ }}
       />
     </svg>
   );
@@ -147,7 +149,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             <div className="relative flex-shrink-0">
               <CircularProgress value={progress} size={110} color={color} />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="font-black text-xl leading-none text-ds-ink">{Math.round(progress)}%</span>
+                <span className="font-black text-xl leading-none text-ds-ink"><AgCountUp value={Math.round(progress)} format={n => `${n}%`} /></span>
                 <span className="text-2xs text-ds-ink3 font-bold mt-0.5">
                   {t('done', 'tercapai')}
                 </span>
@@ -156,7 +158,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             <div className="flex-1 space-y-2">
               <div>
                 <p className="text-2xs text-ds-ink3 font-bold">{t('Earned', 'Komisi Bulan Ini')}</p>
-                <p className="ag-num font-black text-xl tracking-tight text-ds-ink">{formatIDR(myCommission)}</p>
+                <p className="ag-num font-black text-xl tracking-tight text-ds-ink"><AgCountUp value={myCommission} format={formatIDR} /></p>
               </div>
               <div>
                 <p className="text-2xs text-ds-ink3 font-bold">{t('Target', 'Target')}</p>
@@ -167,7 +169,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border"
                   style={{ background: tint(color, '14'), borderColor: tint(color, '33') }}
                 >
-                  {myTier.emoji && <span className="text-sm">{myTier.emoji}</span>}
+                  <AgIcon name="medal" size={14} style={{ color }} />
                   <span className="text-2xs font-black" style={{ color }}>
                     {myTier.name}
                   </span>
@@ -222,7 +224,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                 return (
                   <div
                     key={tierDef.code}
-                    className={`rounded-xl px-3 py-2 border transition-all ${active ? 'ring-2 ring-offset-1' : ''}`}
+                    className={`rounded-xl px-3 py-2 border transition ${active ? 'ring-2 ring-offset-1' : ''}`}
                     style={{
                       background: tint(tierDef.color, '0d'),
                       borderColor: tint(tierDef.color, '33'),
@@ -230,7 +232,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                     }}
                   >
                     <div className="flex items-center gap-1.5">
-                      {tierDef.emoji && <span className="text-sm">{tierDef.emoji}</span>}
+                      <AgIcon name="medal" size={14} style={{ color: tierDef.color }} />
                       <span className="text-2xs font-black" style={{ color: tierDef.color }}>{tierDef.name}</span>
                       {active && <Star size={10} style={{ color: tierDef.color }} className="ml-auto" fill="currentColor" />}
                     </div>
@@ -272,12 +274,11 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
               )}
             />
           ) : (
-            <div className="divide-y divide-ds-border">
+            <div className="ag-stagger divide-y divide-ds-border">
               {leaderboard.map((entry, idx) => {
                 const rank = idx + 1;
                 const isMe = entry.agent_id === agentId;
                 const entryTier = getTierByCode(tiers, entry.tier);
-                const medal = rankMedal[rank];
 
                 return (
                   <div
@@ -287,8 +288,10 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                     }`}
                   >
                     {/* Rank badge */}
-                    <div className={`w-6 text-center text-xs font-bold ${rank === 1 ? 'text-white' : 'text-ds-ink3'}`}>
-                      {medal ?? rank}
+                    <div className={`w-6 flex justify-center text-xs font-bold ${rank === 1 ? 'text-white' : 'text-ds-ink3'}`}>
+                      {rank <= 3
+                        ? <span className={`ag-medal ag-medal--${rank}`} role="img" aria-label={t(`Rank ${rank}`, `Peringkat ${rank}`)}><AgIcon name="medal" size={20} /></span>
+                        : rank}
                     </div>
 
                     {/* Avatar */}
@@ -314,7 +317,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                         {entry.agent_code && (
                           <span className={`text-2xs font-bold ${rank === 1 ? 'text-white/50' : 'text-ds-ink3'}`}>{entry.agent_code}</span>
                         )}
-                        {entryTier?.emoji && <span className="text-2xs">{entryTier.emoji}</span>}
+                        {entryTier && <span className="inline-flex" title={entryTier.name}><AgIcon name="medal" size={12} style={{ color: entryTier.color }} /></span>}
                       </div>
                     </div>
 

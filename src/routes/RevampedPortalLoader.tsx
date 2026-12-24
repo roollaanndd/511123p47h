@@ -1,5 +1,6 @@
 import React from 'react';
 import { Language } from '../../types';
+import { Mascot } from '../../components/ui/Mascot';
 
 const COPY = {
   EN: { loading: 'Getting your space ready', detail: 'Your protection, made simple.' },
@@ -27,7 +28,7 @@ export const RevampedPortalLoader: React.FC<{ lang?: Language }> = ({ lang = Lan
           <div className="absolute inset-3 rounded-full" style={{background:'radial-gradient(circle,rgba(0,193,106,.10),rgba(242,140,40,.025) 65%,transparent)',animation:'sp-loader-pulse 2.8s ease-in-out infinite'}} />
           <div className="absolute inset-1 rounded-full border" style={{borderColor:'#e6efe9'}} />
           <div className="absolute inset-1 rounded-full border-[2px] border-transparent" style={{borderTopColor:'#00A85B',borderRightColor:'#B7D84B',borderBottomColor:'#F28C28',animation:'sp-loader-spin 2.4s linear infinite'}} />
-          <img src="/logo-sm.png" alt="SurePath" width="76" height="86" className="relative z-10 object-contain" />
+          <Mascot pose="think" size={84} shadow eager label="Pathy SurePath" className="relative z-10" />
           <span className="absolute right-1 top-5 h-2.5 w-2.5 rounded-full" style={{background:'#F28C28',boxShadow:'0 0 0 4px rgba(242,140,40,.10)'}} />
         </div>
         <div className="mt-6 text-base font-bold tracking-[.18em]" style={{fontFamily:"'Sora',sans-serif",color:'#0f4724'}}>SurePath</div>

@@ -3,6 +3,7 @@ import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
 import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
+import { SESSION_EXPIRED_EVENT, isSessionRejection } from './services/db';
 import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
 import {
@@ -25,7 +26,7 @@ import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
-import { effectiveAppsFor } from './src/app/routeHelpers';
+import { effectiveAppsFor, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
@@ -117,9 +118,14 @@ const App = ({ initialRoute }: AppProps = {}) => {
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refresh);
+    // Mitra yang baru login langsung memakai harga admin, tidak menunggu fokus ulang.
+    const { data: { subscription: overrideAuthSub } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN') refresh();
+    });
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', refresh);
+      overrideAuthSub.unsubscribe();
     };
   }, []);
 
@@ -181,7 +187,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
       const { setUserId, track } = await import('./services/analytics');
       setUserId(enrichedUser.id ?? enrichedUser.supabaseId ?? '', {
         role: enrichedUser.role,
-        email: enrichedUser.email,
       });
       track('login', { role: enrichedUser.role, method: enrichedUser.method ?? 'email' });
     } catch { /* analytics is non-blocking */ }
@@ -200,6 +205,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
                                  userWithVersion.role === UserRole.MASTER_ADMIN;
         // Sama untuk Portal B2B: /b2bapps/quotes tetap di Penawaran.
         if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
+        // v2.40.0 — Pathy Coll: staf yang masuk dari /wacrm tetap di sana.
+        if (WACRM_ROLES.includes(userWithVersion.role) && isWacrmPath(entryPath)) return;
         navigate(entryPath === '/b2bapps' && b2bEntryEligible
           ? '/b2bapps'
           : rolePath(userWithVersion));
@@ -242,8 +249,21 @@ const App = ({ initialRoute }: AppProps = {}) => {
           }
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
-              .then(({ data, error }: any) => {
+              .then(({ data, error, status }: any) => {
+                if (error && isSessionRejection({ error, status })) {
+                  localStorage.removeItem(SESSION_KEY);
+                  sessionStorage.removeItem(SESSION_KEY);
+                  setCurrentUser(null);
+                  setAppMode(false);
+                  setPinGate(null);
+                  setLoginError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+                  return;
+                }
                 if (!error && data) {
+                  if ((data as any).tc_accepted === true && restoredId) {
+                    cacheTcAcceptedId(restoredId);
+                    setShowTc(false);
+                  }
                   const refreshedUser = {
                     ...user,
                     allowed_apps: (data as any).allowed_apps ?? null,
@@ -286,10 +306,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if ('profile' in result && result.profile) {
           const profile = result.profile;
           const tcAccepted = profile.role === UserRole.AGENT
-            ? (isTcCachedLocally(profile.id)
-                || await getUserTcStatus(profile.id).catch(() => false))
+            ? ((profile as any).tc_accepted === true
+                || isTcCachedLocally(profile.id)
+                || await getUserTcStatus(profile.id).catch(() => true))
             : true;
-          if (tcAccepted) { cacheTcAcceptedId(profile.id); }
+          if (tcAccepted) { cacheTcAcceptedId(profile.id); setShowTc(false); }
           else { setShowTc(true); }
           handleAuthSuccess({
             id: profile.id, name: profile.name, email: profile.email,
@@ -358,6 +379,30 @@ const App = ({ initialRoute }: AppProps = {}) => {
     }
   }, [handleAuthSuccess, initialRoute]);
 
+  // Global session-expiry guard: runs even when sessionRestored === true so
+  // revocations on another device (400 Invalid Refresh Token / SIGNED_OUT) or
+  // unrecoverable 401s never leave the user stuck in a zombie session.
+  useEffect(() => {
+    if (!currentUser) return;
+    const clearExpiredSession = () => {
+      if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      setPinGate(null);
+      setCurrentUser(null);
+      setAppMode(false);
+      setLoginError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') clearExpiredSession();
+    });
+    window.addEventListener(SESSION_EXPIRED_EVENT, clearExpiredSession);
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(SESSION_EXPIRED_EVENT, clearExpiredSession);
+    };
+  }, [currentUser]);
+
   const handleSetLang = useCallback((l: Language) => {
     setLang(l);
     localStorage.setItem('SUREPATH_LANG', l);
@@ -409,16 +454,29 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (!agentUserId) { setPinChecking(false); setPinGate(null); return; }
     let cancelled = false;
     setPinChecking(true);
-    getAgentPinStatus(agentUserId)
+    const loadPinStatus = async () => {
+      try {
+        return await getAgentPinStatus(agentUserId);
+      } catch {
+        // Coba sekali lagi (menangani token sesi yang masih refresh tepat setelah login).
+        await new Promise(r => window.setTimeout(r, 900));
+        if (cancelled) return null;
+        return await getAgentPinStatus(agentUserId);
+      }
+    };
+    loadPinStatus()
       .then(status => {
-        if (cancelled) return;
+        if (cancelled || !status) return;
         if (!status.configured) setPinGate({ mode: 'setup', userId: agentUserId });
         else if (!isAgentPinUnlocked(agentUserId)) setPinGate({ mode: 'unlock', userId: agentUserId });
         else setPinGate(null);
       })
       .catch(() => {
         if (cancelled) return;
-        const mode = cachedPinConfigured(agentUserId) === false ? 'setup' : 'unlock';
+        // Hanya masuk ke 'unlock' jika kita PASTI tahu PIN sudah dibuat.
+        // Bila belum diketahui (null) atau false, arahkan ke 'setup' — server
+        // set_pin tetap menolak 409 bila akun sebenarnya sudah punya PIN.
+        const mode = cachedPinConfigured(agentUserId) === true ? 'unlock' : 'setup';
         setPinGate({ mode, userId: agentUserId });
       })
       .finally(() => { if (!cancelled) setPinChecking(false); });
@@ -426,14 +484,19 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, [agentUserId]);
 
   useEffect(() => {
-    if (!agentUserId) return;
+    if (!agentUserId || pinChecking) return;
     const lockIfIdle = () => {
       if (!isAgentPinIdle(agentUserId)) return false;
+      const configured = cachedPinConfigured(agentUserId);
+      // Jangan pernah memaksa layar 'unlock' untuk akun yang belum punya PIN.
+      if (configured !== true) {
+        if (configured === false) {
+          setPinGate(prev => prev ?? { mode: 'setup', userId: agentUserId });
+        }
+        return false;
+      }
       markAgentPinLocked(agentUserId);
-      setPinGate(prev => prev ?? {
-        mode: cachedPinConfigured(agentUserId) === false ? 'setup' : 'unlock',
-        userId: agentUserId,
-      });
+      setPinGate(prev => prev ?? { mode: 'unlock', userId: agentUserId });
       return true;
     };
     const onActivity = () => {
@@ -449,7 +512,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       document.removeEventListener('visibilitychange', onActivity);
       window.clearInterval(timer);
     };
-  }, [agentUserId]);
+  }, [agentUserId, pinChecking]);
 
   useEffect(() => {
     if (!agentUserId) return;
@@ -509,6 +572,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
   if (pinGate && agentUserId) {
     return (
       <AgentPinGate
+        key={`${pinGate.userId}:${pinGate.mode}`}
         mode={pinGate.mode}
         userId={pinGate.userId}
         email={currentUser.email}
@@ -573,6 +637,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
 };
 
 import { ToastProvider, ConfirmDialogProvider } from './components/ui';
+import CookieConsentBanner from './components/shared/CookieConsentBanner';
 
 const AppWithProviders: React.FC<AppProps> = ({ initialRoute }) => (
   <ToastProvider>
@@ -580,6 +645,7 @@ const AppWithProviders: React.FC<AppProps> = ({ initialRoute }) => (
       <>
         <App initialRoute={initialRoute} />
         <AppUpdateNotification />
+        <CookieConsentBanner />
       </>
     </ConfirmDialogProvider>
   </ToastProvider>

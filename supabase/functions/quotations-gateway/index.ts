@@ -20,6 +20,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { clientIpFromHeaders, canUseEmailIdentity } from '../_shared/identity.ts';
 import { safeError } from '../_shared/errorMap.ts';
 import { escapeTelegramHtml } from '../_shared/fieldFilter.ts';
+import { enforceQuotationPayment } from '../_shared/quotationPayment.ts';
 
 const ALLOWED_ORIGINS = ['https://myinsurepath.com', 'https://www.myinsurepath.com'];
 const PREVIEW_RE = /^https:\/\/[a-z0-9-]+-roollaanndds-projects\.vercel\.app$/i;
@@ -119,12 +120,12 @@ Deno.serve(async (req) => {
         // interpolating the JWT email into PostgREST's .or() filter grammar,
         // where `ilike`'s `*` wildcard let a crafted signup address resolve to
         // another user's id — the id this gateway then treats as the owner.
-        let { data: spUser } = await db.from('sp_users').select('id').eq('id', userData.user.id).maybeSingle();
+        let { data: spUser } = await db.from('sp_users').select('id, role').eq('id', userData.user.id).maybeSingle();
         // Sama dengan data-gateway (v2.18.6): fallback email hanya untuk alamat
         // yang SUDAH dikonfirmasi — akun belum terkonfirmasi tidak boleh
         // mewarisi profil (dan kuotasi, termasuk rekening bayar) orang lain.
         if (!spUser && email && canUseEmailIdentity(userData.user.email_confirmed_at ?? null)) {
-          ({ data: spUser } = await db.from('sp_users').select('id').eq('email', email).maybeSingle());
+          ({ data: spUser } = await db.from('sp_users').select('id, role').eq('email', email).maybeSingle());
         }
         if (!spUser) return json({ error: 'No profile' }, 403);
 
@@ -136,7 +137,8 @@ Deno.serve(async (req) => {
         if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
           return json({ error: 'Invalid quotation payload' }, 400);
         }
-        const payload = rawPayload as Record<string, unknown>;
+        // Audit 2026-12-13: only accountable roles may publish a custom bank account.
+        const payload = enforceQuotationPayment(rawPayload as Record<string, unknown>, spUser.role as string | null);
         if (new TextEncoder().encode(JSON.stringify(payload)).length > 65_536) {
           return json({ error: 'Quotation payload terlalu besar (maks 64 KB)' }, 413);
         }

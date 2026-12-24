@@ -9,11 +9,13 @@
 
 export const B2B_BASE = '/b2bapps';
 
+// 'wacrm' dicabut (audit B2B): /b2bapps/wacrm kini tidak dikenal sehingga
+// portal membuka Dashboard dan merapikan alamatnya (replaceState).
 export const B2B_SECTIONS = [
-  'dashboard', 'fleet', 'wacrm',
+  'dashboard', 'fleet',
   'new-quote', 'new-unit', 'new-single', 'new-bulk',
   'submissions', 'batches', 'quotes', 'workshops',
-  'payments', 'audit', 'analytics', 'documents', 'profile',
+  'payments', 'audit', 'analytics', 'documents', 'faq', 'profile',
 ] as const;
 
 export type B2BSection = typeof B2B_SECTIONS[number];

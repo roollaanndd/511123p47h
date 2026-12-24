@@ -10,7 +10,7 @@ interface Props {
   onLogout: () => void;
 }
 
-const UNPAID = ['PENDING_PAYMENT', 'AWAITING_PAYMENT', 'PENDING', 'UNPAID', 'SUBMITTED'];
+const CLOSED_STATUSES = new Set(['CANCELLED', 'REJECTED', 'DECLINED']);
 
 const daysSince = (iso?: string | null) => {
   if (!iso) return 0;
@@ -35,7 +35,11 @@ export const CollectionsDashboard: React.FC<Props> = ({ userRole, currentUser, o
     try {
       const res = await callGateway('admin_list_orders', { limit: 300 });
       const rows = ((res as any)?.data ?? []) as any[];
-      setOrders(rows.filter(o => UNPAID.includes(String(o.status ?? '').toUpperCase())));
+      setOrders(rows.filter(o => {
+        const st = String(o.status ?? '').toUpperCase();
+        const paySt = String(o.payment_status ?? 'UNPAID').toUpperCase();
+        return !CLOSED_STATUSES.has(st) && paySt !== 'PAID' && paySt !== 'WAIVED';
+      }));
     } finally {
       setLoading(false);
     }

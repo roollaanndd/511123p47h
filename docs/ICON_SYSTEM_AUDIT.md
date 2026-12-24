@@ -2,6 +2,27 @@
 
 Status: implementation notes for the Admin Icon Manager and shared portal icons.
 
+## v2.62.0 — satu set ikon Kristal untuk semua portal
+
+Keputusan owner (23 Des 2026): ikon custom dipasang khususnya di Agent App, Portal B2B, Portal Asuransi dan Admin, dengan satu gaya yang konsisten. Sampel 8 ikon ditunjukkan dulu (light dan dark, dok Agent, menu samping, uji ukuran 16 sampai 28px) sebelum set penuh.
+
+- **Satu keluarga:** semua ikon modul/menu memakai keluarga **Kristal** (`components/shared/glass/GlassIcons.tsx`): 49 gambar buatan sendiri, grid 24, garis 1,75, ujung membulat, satu bidang faset `currentColor` 14%. 21 gambar dari v2.57.0 tetap, 28 gambar baru (komisi, notifikasi, jaringan, mobil, asuransi mobil, motor, perpanjangan, Pathy, percakapan, email, tarik dana, peringkat, orang, produk, gawai, perlindungan diri, perjalanan, kesehatan, endorsement, pesanan, rate, perusahaan asuransi, dashboard, website, gambar, keamanan, pengaturan, struk).
+- **Pemetaan per arti:** `KRISTAL_BY_ID` di `components/shared/glass/KristalIcon.tsx` memetakan setiap ID Icon Manager dan setiap id menu Admin ke satu gambar. Uji `services/__tests__/kristalIcons.test.tsx` gagal bila ID Icon Manager baru ditambahkan tanpa gambar.
+- **Dua tampilan dari gambar yang sama:** `KristalIcon` (garis satu warna, mengikuti teks) untuk Admin, B2B, Portal Asuransi, tab bar portal dan ikon modul Agent App; `KristalTile` (gambar di atas ubin hijau logo yang berkilau, `src/styles/sp-kristal.css`) sebagai pengganti pelat ilustrasi "Aureate Emerald" di `ManagedPortalIcon`, `PathyNavIcon` dan pratinjau Icon Manager.
+- **Agent App:** `AgIcon` menggambar ikon modul (beranda, polis, dompet, komisi, klien, klaim, jaringan, peringkat, Pathy, produk, dll.) dari Kristal (`AG_KRISTAL`). Ikon kontrol (chevron, tutup, cari, tambah, tema, salin, dll.) tetap gambar "Jalur". Dok bawah tetap memakai pil aktifnya sendiri.
+- **Admin:** mode ikon "line" (`iconStyle.tsx`) memakai Kristal untuk setiap id yang dikenal; Lucide hanya cadangan.
+- **Unggahan admin tetap menang** di semua tempat (ManagedPortalIcon, AgIcon, PathyNavIcon).
+- `SurePathPremiumIcon` dan `SurePathBrandIcon` tidak lagi dipakai sebagai cadangan ikon menu; `RoleScene` dan ilustrasi lain di dalamnya tetap.
+
+### Sumber dan lisensi
+
+Semua path digambar sendiri untuk SurePath. Tidak ada path yang disalin dari Lucide, Heroicons, Phosphor, Material atau set lain, dan logo tidak digambar ulang. Dua proyek dipakai sebagai rujukan cara kerja saja, tanpa kode yang disalin dan tanpa dependensi baru. Lisensi dibaca dari file LICENSE di repo masing-masing pada 23 Des 2026:
+
+| Proyek | Lisensi | Dipakai untuk |
+|---|---|---|
+| [sergiobanhos/generate-icons](https://github.com/sergiobanhos/generate-icons) | MIT, (c) 2026 Sergio Banhos | Metode: baca token desain, tulis aturan gaya, tunjukkan 6 sampai 8 sampel di UI nyata, baru gambar set penuh. |
+| [pqoqubbw/icons](https://github.com/pqoqubbw/icons) | MIT, (c) 2024-2026 pqoqubbw | Inspirasi gerak hover (ikon membesar sedikit, faset berkilau sekali). Kode animasi ditulis sendiri di `sp-kristal.css`, menghormati `prefers-reduced-motion`. |
+
 ## Findings from the current implementation
 
 1. `PortalIconManager` has 48 managed IDs, four SVG styles (Studio, Orbit, Bold, Illustrative), upload overrides, and a 12-item sketch PNG library.

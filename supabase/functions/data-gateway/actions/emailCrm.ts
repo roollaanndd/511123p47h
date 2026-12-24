@@ -14,7 +14,11 @@
 //   - kampanye ditolak seluruhnya bila melampaui sisa kuota harian (tidak
 //     terkirim sebagian), karena paket gratis Resend hanya 100 email/hari;
 //   - kirim ulang dengan nama kampanye + email yang sama tidak menggandakan
-//     (Idempotency-Key Resend).
+//     (Idempotency-Key Resend);
+//   - v2.58.0: setiap email kampanye membawa tautan berhenti berlangganan
+//     (token HMAC, `_shared/unsubscribe.ts`), dan email yang sudah berhenti
+//     (`sp_email_unsubscribes`) tidak dikirimi. Kalau daftar itu tidak bisa
+//     dibaca, kampanye ditolak (gagal tertutup).
 
 import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
@@ -26,6 +30,7 @@ import {
   EMAIL_CONFIG_KEY, loadEmailCrmConfig, sendCatalogEmail, sentToday, firstName,
   DEFAULT_DAILY_CAP, type EmailCrmConfig,
 } from '../../_shared/emailNotify.ts';
+import { unsubscribeSecret, unsubscribeUrl } from '../../_shared/unsubscribe.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown) => json({ data });
@@ -58,7 +63,21 @@ async function saveConfig(db: any, cfg: EmailCrmConfig) {
   });
 }
 
-async function resolveAudience(db: any, segment: Segment): Promise<Array<{ email: string; name: string }>> {
+type Audience = { rows: Array<{ email: string; name: string }>; unsubscribeReady: boolean };
+
+/** Buang email yang sudah berhenti berlangganan. ready=false bila daftar tidak terbaca. */
+async function dropUnsubscribed(db: any, rows: Array<{ email: string; name: string }>): Promise<Audience> {
+  const blocked = new Set<string>();
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200).map((r) => r.email);
+    const { data, error } = await db.from('sp_email_unsubscribes').select('email').in('email', chunk);
+    if (error) return { rows, unsubscribeReady: false };
+    for (const r of data ?? []) blocked.add(String(r.email ?? '').toLowerCase());
+  }
+  return { rows: rows.filter((r) => !blocked.has(r.email)), unsubscribeReady: true };
+}
+
+async function resolveAudience(db: any, segment: Segment): Promise<Audience> {
   const rows: Array<{ email?: string | null; name?: string | null }> = [];
   if (segment === 'INSURERS') {
     const { data } = await db.from('sp_insurers').select('name, pic_name, pic_email, admin_email, is_active').eq('is_active', true).limit(500);
@@ -81,7 +100,7 @@ async function resolveAudience(db: any, segment: Segment): Promise<Array<{ email
     seen.add(email);
     out.push({ email, name: String(r.name ?? '') });
   }
-  return out;
+  return dropUnsubscribed(db, out);
 }
 
 function safeCtaUrl(raw: unknown): string | null {
@@ -215,10 +234,15 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
 
     case 'admin_email_audiences': {
       const out: Record<string, number> = {};
-      for (const seg of Object.keys(SEGMENTS) as Segment[]) out[seg] = (await resolveAudience(db, seg)).length;
+      let unsubscribeReady = true;
+      for (const seg of Object.keys(SEGMENTS) as Segment[]) {
+        const aud = await resolveAudience(db, seg);
+        out[seg] = aud.rows.length;
+        if (!aud.unsubscribeReady) unsubscribeReady = false;
+      }
       const crm = await loadEmailCrmConfig(db);
       const today = await sentToday(db);
-      return ok({ counts: out, labels: SEGMENTS, remainingToday: Math.max(0, crm.dailyCap - today), dailyCap: crm.dailyCap });
+      return ok({ counts: out, labels: SEGMENTS, remainingToday: Math.max(0, crm.dailyCap - today), dailyCap: crm.dailyCap, unsubscribeReady });
     }
 
     case 'admin_email_send_campaign': {
@@ -238,7 +262,13 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
 
       const crm = await loadEmailCrmConfig(db);
       if (crm.paused) return json({ error: 'Pengiriman email sedang dijeda. Aktifkan kembali di tab Pengaturan.' }, 409);
-      const audience = await resolveAudience(db, segment);
+      const aud = await resolveAudience(db, segment);
+      if (!aud.unsubscribeReady) {
+        return json({ error: 'Daftar berhenti berlangganan belum bisa dibaca, jadi kampanye ditahan. Hubungi tim teknis.' }, 409);
+      }
+      const secret = await unsubscribeSecret((k) => ((globalThis as { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env.get(k)));
+      if (!secret) return json({ error: 'Tautan berhenti berlangganan belum bisa dibuat, jadi kampanye ditahan. Hubungi tim teknis.' }, 409);
+      const audience = aud.rows;
       if (audience.length === 0) return json({ error: 'Segmen ini belum punya penerima beralamat email' }, 400);
       const offset = Math.max(0, Math.floor(Number(params.offset) || 0));
       const remaining = Math.max(0, crm.dailyCap - (await sentToday(db)));
@@ -263,11 +293,13 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
       let sent = 0; let failed = 0;
       for (const r of slice) {
         if (sent + failed >= remaining) break;
+        const unsub = await unsubscribeUrl(r.email, secret);
         const res = await sendCatalogEmail({
           db, resendKey: RESEND_KEY, key: 'campaign', to: r.email,
-          vars: { nama: firstName(r.name), cta_url: cta || '' },
+          vars: { nama: firstName(r.name), cta_url: cta || '', unsub_url: unsub },
           overrideText: draft, force: true, campaign: label, createdBy: caller.authId,
           idempotencyKey: `campaign:${slug}:${r.email}`, crmConfig: crm,
+          headers: { 'List-Unsubscribe': `<${unsub}>, <mailto:halo@myinsurepath.com?subject=Berhenti%20berlangganan>` },
         });
         if (res.ok) sent++; else failed++;
         await sleep(130);

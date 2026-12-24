@@ -1,16 +1,14 @@
 // documents.ts — document registry actions.
 //
-// Audit 28 Okt 2026: dokumen yang disubmit nasabah/agen (STNK, foto survey,
-// laporan audit foto) sebelumnya tidak pernah tersimpan. Kini klien mengunggah
-// berkas langsung ke bucket privat `order-documents` (dengan policy storage
-// yang mengecek kepemilikan order), lalu mendaftarkannya lewat aksi
-// `orders_attach_documents`. Unduhan memakai signed URL yang diterbitkan
-// `documents_signed_url` setelah validasi akses — tidak ada policy SELECT
-// langsung untuk klien pada bucket tersebut.
+// Order uploads pass through this authenticated action for signature checks,
+// image re-encoding and ownership enforcement. The separate registry action
+// records metadata; downloads use signed URLs after access validation.
 
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Bucket yang boleh ditandatangani lewat gateway. order-documents adalah
@@ -18,8 +16,11 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 // sudah punya policy sendiri, tetapi lewat gateway pemeriksaannya seragam.
 const SIGNABLE_BUCKETS = new Set(['order-documents', 'agent-docs', 'policy-documents']);
 
-// Tipe dokumen yang boleh dilampirkan ke order.
-const ORDER_DOC_TYPES = new Set(['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT']);
+// Tipe dokumen yang boleh dilampirkan ke order. KTP pemegang polis dan
+// BSTK (berita acara serah terima mobil baru) ikut diarsipkan sejak v2.35.0.
+// BSTK belum punya doc_type sendiri di constraint DB, jadi disimpan sebagai
+// OTHER dengan meta.kind = 'BSTK'.
+const ORDER_DOC_TYPES = new Set(['STNK', 'VEHICLE_PHOTO', 'SURVEY_PHOTO', 'SURVEY_AUDIT_REPORT', 'KTP', 'OTHER']);
 
 const SIGNED_URL_TTL = 300; // detik
 
@@ -107,6 +108,135 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
 
   switch (action) {
 
+    // User and admin uploads pass through trusted validation before storage.
+    // Callers supply an entity, never a storage path or object name.
+    case 'upload_validated_document': {
+      if (!caller.spUser) return json({ error: 'No profile' }, 403);
+      const bucket = String(params.bucket ?? '');
+      const entityId = String(params.entity_id ?? '').trim();
+      const mime = String(params.mime_type ?? '').toLowerCase();
+      const encoded = typeof params.file_b64 === 'string' ? params.file_b64 : '';
+      const maxBytes = bucket === 'b2b-documents' ? 10 * 1024 * 1024
+        : bucket === 'website-assets' && params.asset_type === 'section' ? 5 * 1024 * 1024
+        : 4 * 1024 * 1024;
+      if (!['order-documents', 'vehicle-images', 'claim-photos', 'policy-documents', 'agent-docs', 'b2b-documents', 'website-assets', 'insurer-logos'].includes(bucket) || !entityId) {
+        return json({ error: 'Unggahan atau entitas tidak valid' }, 400);
+      }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(entityId)) return json({ error: 'Entitas tidak valid' }, 400);
+      if (!encoded || encoded.length > Math.ceil(maxBytes / 3) * 4 + 8 || !(await ctx.checkRateLimit(`file-upload:${caller.ownerId}`, 40))) {
+        return json({ error: 'Berkas terlalu besar atau terlalu sering diunggah.' }, 429);
+      }
+      let bytes: Uint8Array;
+      try {
+        const binary = atob(encoded);
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      } catch { return json({ error: 'Berkas tidak terbaca.' }, 400); }
+      const isRaster = mime.startsWith('image/');
+      if (bytes.length > maxBytes) return json({ error: `Berkas melebihi batas ${maxBytes / 1024 / 1024} MB.` }, 400);
+      const normalized = isRaster
+        ? await normalizeRasterImage(bytes, mime, { maxBytes, maxPixels: 12_000_000, maxEdge: 2400 })
+        : null;
+      if (isRaster && !normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
+      if (!isRaster) {
+        const allowedNonRaster = mime === 'application/pdf'
+          || (bucket === 'b2b-documents' && [
+            'application/zip', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel', 'text/csv',
+          ].includes(mime));
+        if (!allowedNonRaster || !matchesFileSignature(bytes, mime)) {
+          return json({ error: 'Format atau isi berkas tidak valid.' }, 400);
+        }
+      }
+      if ((bucket === 'vehicle-images' || bucket === 'claim-photos') && !isRaster) {
+        return json({ error: 'Bucket ini hanya menerima gambar.' }, 400);
+      }
+      if (bucket === 'agent-docs' && !isRaster && mime !== 'application/pdf') return json({ error: 'Dokumen agen harus berupa gambar atau PDF.' }, 400);
+      if (bucket === 'policy-documents' && isRaster) return json({ error: 'Dokumen polis harus PDF.' }, 400);
+      if (['website-assets', 'insurer-logos'].includes(bucket) && !isRaster) return json({ error: 'Aset branding harus berupa gambar.' }, 400);
+      if (bucket === 'b2b-documents' && !isRaster && ![
+        'application/pdf', 'application/zip', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-excel', 'text/csv',
+      ].includes(mime)) return json({ error: 'Format lampiran B2B tidak didukung.' }, 400);
+
+      const storedBytes = normalized?.bytes ?? bytes;
+      const storedMime = normalized?.mime ?? mime;
+      const ext = normalized?.ext ?? (mime === 'application/pdf' ? 'pdf'
+        : mime === 'application/zip' ? 'zip'
+        : mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ? 'xlsx'
+        : mime === 'application/vnd.ms-excel' ? 'xls' : 'csv');
+      let path: string;
+      if (bucket === 'claim-photos') {
+        if (!caller.ownerIds.includes(entityId) && !caller.isAdmin) return json({ error: 'Forbidden' }, 403);
+        path = `${entityId}/${crypto.randomUUID()}.${ext}`;
+      } else if (bucket === 'agent-docs') {
+        if (!caller.ownerIds.includes(entityId) && !caller.isAdmin) return json({ error: 'Forbidden' }, 403);
+        const documentKind = String(params.document_kind ?? 'ktp');
+        path = documentKind === 'agreement'
+          ? `${entityId}/agreement-${crypto.randomUUID()}.${ext}`
+          : `${entityId}/ktp-${crypto.randomUUID()}.${ext}`;
+      } else if (bucket === 'b2b-documents') {
+        if (!caller.ownerIds.includes(entityId) && !isB2BStaff(caller)) return json({ error: 'Forbidden' }, 403);
+        const namespace = String(params.namespace ?? 'bulk-source');
+        const slot = String(params.slot ?? 'file').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'file';
+        const recordId = String(params.record_id ?? '').trim();
+        if (namespace === 'submission') {
+          if (!/^[0-9a-f-]{36}$/i.test(recordId)) return json({ error: 'Submission tidak valid' }, 400);
+          const { data: submission } = await db.from('sp_b2b_submissions').select('id, client_id').eq('id', recordId).maybeSingle();
+          if (!submission || String(submission.client_id) !== entityId) return json({ error: 'Submission tidak ditemukan' }, 404);
+          path = `${entityId}/${recordId}/${slot}-${crypto.randomUUID()}.${ext}`;
+        } else if (namespace === 'vehicle-photo') {
+          if (!isRaster) return json({ error: 'Foto kendaraan harus berupa gambar.' }, 400);
+          path = `${entityId}/vehicle-photos/${slot}-${crypto.randomUUID()}.${ext}`;
+        } else if (namespace === 'unit-document') {
+          path = `${entityId}/unit-documents/${slot}-${crypto.randomUUID()}.${ext}`;
+        } else if (namespace === 'bulk-source') {
+          path = `${entityId}/bulk-source/${slot}-${crypto.randomUUID()}.${ext}`;
+        } else return json({ error: 'Jenis unggahan B2B tidak dikenal.' }, 400);
+      } else if (bucket === 'website-assets' || bucket === 'insurer-logos') {
+        if (!caller.isCoreAdmin || caller.insurerId) return json({ error: 'Forbidden' }, 403);
+        const assetKey = entityId.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 48);
+        if (bucket === 'insurer-logos') {
+          const { data: insurer } = await db.from('sp_insurers').select('id').eq('id', entityId).maybeSingle();
+          if (!insurer) return json({ error: 'Insurer tidak ditemukan' }, 404);
+          path = `${assetKey}/logo-${crypto.randomUUID()}.${ext}`;
+        } else {
+          const assetType = String(params.asset_type ?? 'section');
+          const folder = assetType === 'portal-icon' ? 'app-icons' : assetType === 'logo' ? 'logo' : 'sections';
+          path = `${folder}/${assetKey}-${crypto.randomUUID()}.${ext}`;
+        }
+      } else {
+        const idLike = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(entityId);
+        const { data: order, error } = await db.from('sp_policy_orders')
+          .select('id, order_number, agent_id, client_id')
+          .eq(idLike ? 'id' : 'order_number', entityId).maybeSingle();
+        if (error) { const e = safeError(error); return json(e.body, e.status); }
+        if (!order) return json({ error: 'Order tidak ditemukan' }, 404);
+        const ownsOrder = caller.ownerIds.includes(String(order.agent_id ?? ''))
+          || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
+        if (!ownsOrder && !caller.isAdmin) return json({ error: 'Forbidden' }, 403);
+        const folder = String(order.order_number || order.id);
+        path = bucket === 'vehicle-images'
+          ? `${folder}/vehicle-${crypto.randomUUID()}.${ext}`
+          : bucket === 'policy-documents'
+            ? `${folder}/policy-${crypto.randomUUID()}.${ext}`
+            : `${folder}/${crypto.randomUUID()}.${ext}`;
+      }
+      const { error: uploadErr } = await db.storage.from(bucket).upload(path, storedBytes, {
+        contentType: storedMime, upsert: false,
+      });
+      if (uploadErr) { console.error('[documents] validated file upload failed:', uploadErr.message); return json({ error: 'Unggahan gagal disimpan.' }, 500); }
+      const { data: publicData } = db.storage.from(bucket).getPublicUrl(path);
+      let signedUrl: string | null = null;
+      if (bucket === 'b2b-documents') {
+        const { data: signed } = await db.storage.from(bucket).createSignedUrl(path, 60 * 24 * 60 * 60);
+        signedUrl = signed?.signedUrl ?? null;
+      }
+      const url = ['vehicle-images', 'policy-documents', 'website-assets', 'insurer-logos'].includes(bucket) ? publicData.publicUrl
+        : `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/${bucket}/${path}`;
+      return json({ data: { path, url, signed_url: signedUrl, size_bytes: storedBytes.length, mime: storedMime } });
+    }
+
     // ── Daftarkan dokumen order + tulis URL ke vehicle_details ─────────────
     case 'orders_attach_documents': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
@@ -171,6 +301,13 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
               break;
             case 'SURVEY_AUDIT_REPORT':
               vd.survey_report_url = canonical;
+              break;
+            case 'KTP':
+              vd.ktp_url = canonical;
+              break;
+            case 'OTHER':
+              if (String((r.meta as any)?.kind ?? '') === 'BSTK') vd.bstk_url = canonical;
+              else if (String((r.meta as any)?.kind ?? '') === 'PRIOR_POLICY') vd.prior_policy_url = canonical;
               break;
             case 'SURVEY_PHOTO': {
               const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];

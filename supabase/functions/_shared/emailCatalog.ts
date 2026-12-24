@@ -74,6 +74,8 @@ export interface EmailTemplateDef {
   /** Tautan kedua (mis. masuk ke portal) — variabel URL dan label tombol sekunder. */
   secondaryUrlVar?: string;
   secondaryLabel?: string;
+  /** Tautan berhenti berlangganan (v2.31.0, wajib untuk email kampanye). */
+  unsubscribeUrlVar?: string;
   defaults: EmailTemplateText;
 }
 
@@ -197,7 +199,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk mengaktifkan akun baru (Nasabah atau Mitra) yang mendaftar sendiri. Selalu aktif.',
     audience: 'Pengguna', category: 'Akun', flow: 'welcome', locked: true,
     trigger: 'Pengunjung mendaftar dengan email dan kata sandi, atau menekan "Kirim ulang email".',
-    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com'), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('verify_url', 'Tautan verifikasi', `${APP}`), v('email', 'Email pendaftar', 'rina@email.com'), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'verify_url',
     codeVar: 'kode',
     defaults: {
@@ -255,7 +257,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan masuk yang dikirim ke pemilik akun saat memilih login lewat email.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna memilih "Masuk dengan email" di halaman login.',
-    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60'), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('login_url', 'Tautan masuk', `${APP}`), v('menit', 'Masa berlaku (menit)', '60'), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'login_url',
     codeVar: 'kode',
     defaults: {
@@ -277,7 +279,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Tautan untuk membuat kata sandi baru, dikirim lewat Resend.',
     audience: 'Pengguna', category: 'Keamanan', flow: 'password-reset', locked: true,
     trigger: 'Pengguna menekan "Lupa kata sandi?" atau admin mengirim tautan setel ulang.',
-    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`), v('kode', 'Kode cadangan (6 digit)', '482915')],
+    vars: [NAME, v('reset_url', 'Tautan atur ulang', `${APP}?reset=1`), v('kode', 'Kode cadangan (8 digit)', '48291537')],
     ctaUrlVar: 'reset_url',
     codeVar: 'kode',
     defaults: {
@@ -599,8 +601,9 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     description: 'Dasar untuk pengumuman layanan ke pengguna. Isi ditulis di tab Kampanye.',
     audience: 'Pengguna', category: 'Kampanye', flow: 'notifications', locked: false,
     trigger: 'Dikirim manual oleh admin dari tab Kampanye.',
-    vars: [NAME, v('cta_url', 'Tautan tombol', APP)],
+    vars: [NAME, v('cta_url', 'Tautan tombol', APP), v('unsub_url', 'Tautan berhenti berlangganan', `${APP}/berhenti-langganan`)],
     ctaUrlVar: 'cta_url',
+    unsubscribeUrlVar: 'unsub_url',
     defaults: {
       subject: 'Kabar terbaru dari SurePath',
       preheader: 'Ada informasi yang perlu Anda ketahui.',
@@ -706,6 +709,7 @@ export function renderCatalogEmail(
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
   // Kode cadangan hanya menyertai tombol: tanpa tautan, kode juga tidak ada.
   const code = def.codeVar ? val(def.codeVar) : '';
+  // 6–10 angka: rentang yang bisa disetel Supabase Auth (produksi: 8).
   const hasCode = hasCta && /^\d{6,10}$/.test(code);
   if (hasCode) {
     blocks.push(paragraphBlock(CODE_LEAD));
@@ -715,6 +719,12 @@ export function renderCatalogEmail(
   const hasSecondary = Boolean(def.secondaryLabel && secUrl && isHttps(secUrl));
   if (hasSecondary) {
     blocks.push(paragraphBlock(`Atau <a href="${escapeHtml(secUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">${escapeHtml(def.secondaryLabel as string)}</a> untuk mengelola semua pengajuan Anda.`));
+  }
+
+  const unsubUrl = def.unsubscribeUrlVar ? val(def.unsubscribeUrlVar) : '';
+  const hasUnsub = Boolean(unsubUrl && isHttps(unsubUrl));
+  if (hasUnsub) {
+    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? <a href="${escapeHtml(unsubUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">Berhenti berlangganan</a>. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
   }
 
   const subject = plain(t.subject, vars);
@@ -728,6 +738,15 @@ export function renderCatalogEmail(
     note: t.note ? rich(t.note, vars) : undefined,
     signoff: def.signoff,
     hero: def.hero ? HERO_FILES[def.hero] : undefined,
+    // Maskot Pathy hadir di semua email otomatis non-keamanan (email OTP/kode tetap minimalis).
+    mascot: def.locked
+      ? undefined
+      : {
+          src: /welcome|issued|paid|approved|confirmed/i.test(def.key)
+            ? 'https://myinsurepath.com/art/mascot/pathy-celebrate.png'
+            : 'https://myinsurepath.com/art/mascot/pathy-wave.png',
+          alt: 'Pathy SurePath',
+        },
   });
 
   const lines = [
@@ -741,6 +760,7 @@ export function renderCatalogEmail(
     ...(hasCode ? [CODE_LEAD, `Kode: ${code}`, ''] : []),
     ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
+    ...(hasUnsub ? ['', `Berhenti berlangganan pengumuman dan penawaran: ${unsubUrl}`] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
   ];
   return { subject, html, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() };

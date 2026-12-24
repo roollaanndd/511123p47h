@@ -110,6 +110,15 @@ Deno.serve(async (req) => {
     const external_id   = payload?.referenceNo ?? payload?.partnerReferenceNo ?? payload?.externalId;
     const status        = typeof payload?.status === 'string' ? payload.status.toUpperCase() : 'PENDING';
     const paidAmount    = payload?.paidAmount ?? payload?.amount ?? null;
+    // Audit 2026-12-13: DOKU SNAP sends amounts as { value: "10000.00", currency }.
+    // Number(object) is NaN and NaN never exceeded the mismatch tolerance, so an
+    // unreadable amount used to count as fully paid. Parse every shape, and
+    // treat anything unreadable as a mismatch for manual review.
+    const parsePaid = (v: unknown): number => {
+      const raw = v && typeof v === 'object' ? (v as Record<string, unknown>).value : v;
+      if (raw == null || raw === '') return NaN;
+      return Number(String(raw).replace(/,/g, ''));
+    };
     const paymentMethod = payload?.paymentMethod ?? payload?.paymentChannel ?? null;
     const paidAt        = payload?.paidAt ?? payload?.transactionDate ?? null;
 
@@ -164,8 +173,8 @@ Deno.serve(async (req) => {
         .single();
 
       const expectedAmount = Number(order?.total_premium ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
-      const amountMismatch = order && Math.abs(actualPaid - expectedAmount) > 100;
+      const actualPaid = parsePaid(paidAmount);
+      const amountMismatch = order && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for order ${payment.order_id}: expected ${expectedAmount}, paid ${actualPaid}`);
@@ -335,91 +344,95 @@ Deno.serve(async (req) => {
             .from('sp_users').select('role').eq('id', order.agent_id).maybeSingle();
           const sellerIsAgent = sellerRow?.role === 'AGENT';
           if (sellerIsAgent && orderDetails?.commission_amount && orderDetails.commission_amount > 0) {
-            const { data: agentRow } = await supabase
-              .from('sp_users')
-              .select('upline_id, tier')
-              .eq('id', order.agent_id)
-              .single();
-
-            const { data: tierRows } = await supabase
-              .from('sp_agent_tiers')
-              .select('code, coin_bonus_rate, l1_override_rate, l2_override_rate, is_default');
-            const TIER_CFG: Record<string, { coinBonusRate: number; l1OverrideRate: number; l2OverrideRate: number }> = {};
-            let defaultCode = 'STANDARD';
-            for (const r of (tierRows ?? []) as any[]) {
-              TIER_CFG[r.code] = { coinBonusRate: Number(r.coin_bonus_rate ?? 0), l1OverrideRate: Number(r.l1_override_rate ?? 0), l2OverrideRate: Number(r.l2_override_rate ?? 0) };
-              if (r.is_default) defaultCode = r.code;
-            }
-            const STANDARD_CFG = TIER_CFG[defaultCode] ?? { coinBonusRate: 0, l1OverrideRate: 0.02, l2OverrideRate: 0 };
-
-            await supabase.rpc('credit_agent_wallet', {
-              p_agent_id:       order.agent_id,
-              p_amount:         orderDetails.commission_amount,
-              p_reference_id:   payment.order_id,
-              p_reference_type: 'ORDER',
-              p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
-            });
-
-            // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
-            // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
-            const commRow = {
-              agent_id:          order.agent_id,
-              order_id:          payment.order_id,
-              order_number:      orderDetails.order_number ?? null,
-              client_name:       orderDetails.client_name ?? null,
-              product_type:      orderDetails.product_code ?? orderDetails.product_name ?? null,
-              premium_amount:    orderDetails.total_premium ?? null,
-              commission_rate:   orderDetails.commission_rate ?? null,
-              commission_amount: orderDetails.commission_amount,
-              status:            'PAID',
-              paid_at:           new Date().toISOString(),
-              coin_reward:       orderDetails.coin_reward ?? 0,
-            };
-            const { data: existingComm } = await supabase.from('sp_commissions')
-              .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
-              .limit(1).maybeSingle();
-            const { error: commErr } = existingComm
-              ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
-              : await supabase.from('sp_commissions').insert(commRow);
-            if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
-
-            // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
-            //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
-            //    dan diberikan sekali saat polis diterbitkan.
-
-            if (agentRow?.upline_id) {
-              const { data: l1Row } = await supabase
+            const maxCommission = Math.round(actualPaid * 0.30);
+            const safeCommissionAmount = Math.min(Math.round(Number(orderDetails.commission_amount)), maxCommission);
+            if (safeCommissionAmount > 0) {
+              const { data: agentRow } = await supabase
                 .from('sp_users')
                 .select('upline_id, tier')
-                .eq('id', agentRow.upline_id)
+                .eq('id', order.agent_id)
                 .single();
 
-              const l1TierCfg = l1Row?.tier ? (TIER_CFG[l1Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-              const l1Override = Math.round(orderDetails.commission_amount * l1TierCfg.l1OverrideRate);
-              if (l1Override > 0) {
-                await supabase.rpc('credit_override_commission', {
-                  p_upline_id:    agentRow.upline_id,
-                  p_amount:       l1Override,
-                  p_reference_id: payment.order_id,
-                  p_description:  `Override L1 dari downline – order ${orderDetails.order_number ?? ''}`,
-                });
+              const { data: tierRows } = await supabase
+                .from('sp_agent_tiers')
+                .select('code, coin_bonus_rate, l1_override_rate, l2_override_rate, is_default');
+              const TIER_CFG: Record<string, { coinBonusRate: number; l1OverrideRate: number; l2OverrideRate: number }> = {};
+              let defaultCode = 'STANDARD';
+              for (const r of (tierRows ?? []) as any[]) {
+                TIER_CFG[r.code] = { coinBonusRate: Number(r.coin_bonus_rate ?? 0), l1OverrideRate: Number(r.l1_override_rate ?? 0), l2OverrideRate: Number(r.l2_override_rate ?? 0) };
+                if (r.is_default) defaultCode = r.code;
+              }
+              const STANDARD_CFG = TIER_CFG[defaultCode] ?? { coinBonusRate: 0, l1OverrideRate: 0.02, l2OverrideRate: 0 };
 
-                if (l1Row?.upline_id) {
-                  const { data: l2Row } = await supabase
-                    .from('sp_users')
-                    .select('tier')
-                    .eq('id', l1Row.upline_id)
-                    .single();
+              await supabase.rpc('credit_agent_wallet', {
+                p_agent_id:       order.agent_id,
+                p_amount:         safeCommissionAmount,
+                p_reference_id:   payment.order_id,
+                p_reference_type: 'ORDER',
+                p_description:    `Komisi order ${orderDetails.order_number ?? ''} telah dikreditkan`,
+              });
 
-                  const l2TierCfg = l2Row?.tier ? (TIER_CFG[l2Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
-                  const l2Override = Math.round(orderDetails.commission_amount * l2TierCfg.l2OverrideRate);
-                  if (l2Override > 0) {
-                    await supabase.rpc('credit_override_commission', {
-                      p_upline_id:    l1Row.upline_id,
-                      p_amount:       l2Override,
-                      p_reference_id: payment.order_id,
-                      p_description:  `Override L2 dari downline – order ${orderDetails.order_number ?? ''}`,
-                    });
+              // v2.22.1 — idempoten: bila penerbitan polis sudah membuat baris
+              // komisi untuk order ini, baris itu ditandai PAID, bukan dibuat ganda.
+              const commRow = {
+                agent_id:          order.agent_id,
+                order_id:          payment.order_id,
+                order_number:      orderDetails.order_number ?? null,
+                client_name:       orderDetails.client_name ?? null,
+                product_type:      orderDetails.product_code ?? orderDetails.product_name ?? null,
+                premium_amount:    orderDetails.total_premium ?? null,
+                commission_rate:   orderDetails.commission_rate ?? null,
+                commission_amount: safeCommissionAmount,
+                status:            'PAID',
+                paid_at:           new Date().toISOString(),
+                coin_reward:       orderDetails.coin_reward ?? 0,
+              };
+              const { data: existingComm } = await supabase.from('sp_commissions')
+                .select('id').eq('order_id', payment.order_id).neq('status', 'CANCELLED')
+                .limit(1).maybeSingle();
+              const { error: commErr } = existingComm
+                ? await supabase.from('sp_commissions').update({ ...commRow, updated_at: new Date().toISOString() }).eq('id', existingComm.id)
+                : await supabase.from('sp_commissions').insert(commRow);
+              if (commErr) console.error('Commission ledger insert failed:', commErr.code ?? 'unknown');
+
+              // 2. v2.22.1 — tidak ada lagi bonus koin tier di sini. Koin agen
+              //    sudah dihitung dari tarif tier saat order dibuat (coin_reward)
+              //    dan diberikan sekali saat polis diterbitkan.
+
+              if (agentRow?.upline_id) {
+                const { data: l1Row } = await supabase
+                  .from('sp_users')
+                  .select('upline_id, tier')
+                  .eq('id', agentRow.upline_id)
+                  .single();
+
+                const l1TierCfg = l1Row?.tier ? (TIER_CFG[l1Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
+                const l1Override = Math.round(safeCommissionAmount * l1TierCfg.l1OverrideRate);
+                if (l1Override > 0) {
+                  await supabase.rpc('credit_override_commission', {
+                    p_upline_id:    agentRow.upline_id,
+                    p_amount:       l1Override,
+                    p_reference_id: payment.order_id,
+                    p_description:  `Override L1 dari downline – order ${orderDetails.order_number ?? ''}`,
+                  });
+
+                  if (l1Row?.upline_id) {
+                    const { data: l2Row } = await supabase
+                      .from('sp_users')
+                      .select('tier')
+                      .eq('id', l1Row.upline_id)
+                      .single();
+
+                    const l2TierCfg = l2Row?.tier ? (TIER_CFG[l2Row.tier] ?? STANDARD_CFG) : STANDARD_CFG;
+                    const l2Override = Math.round(safeCommissionAmount * l2TierCfg.l2OverrideRate);
+                    if (l2Override > 0) {
+                      await supabase.rpc('credit_override_commission', {
+                        p_upline_id:    l1Row.upline_id,
+                        p_amount:       l2Override,
+                        p_reference_id: payment.order_id,
+                        p_description:  `Override L2 dari downline – order ${orderDetails.order_number ?? ''}`,
+                      });
+                    }
                   }
                 }
               }
@@ -507,7 +520,7 @@ Deno.serve(async (req) => {
         .single();
 
       const expectedAmount = Number(batch?.total_amount ?? 0);
-      const actualPaid = Number(paidAmount ?? 0);
+      const actualPaid = parsePaid(paidAmount);
 
       if (batch?.status === 'CANCELLED') {
         await supabase.from('sp_admin_notifications').insert({
@@ -519,7 +532,7 @@ Deno.serve(async (req) => {
         });
         return new Response('ok', { status: 200, headers: CORS });
       }
-      const amountMismatch = batch && Math.abs(actualPaid - expectedAmount) > 100;
+      const amountMismatch = batch && (!Number.isFinite(actualPaid) || Math.abs(actualPaid - expectedAmount) > 100);
 
       if (amountMismatch) {
         console.error(`Amount mismatch for batch ${payment.batch_id}: expected ${expectedAmount}, paid ${actualPaid}`);

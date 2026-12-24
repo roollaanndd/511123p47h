@@ -3,10 +3,54 @@
 // Xendit invoice edge function for a batch. See services/b2bFleetRating.ts
 // for the rating engine and services/b2bBulkParser.ts for the file reader.
 import { callGateway, supabase } from './db';
-import { prepareB2BDocument } from './storage';
+import { prepareB2BDocument, uploadFileViaGateway, B2B_DOC_MAX_BYTES } from './storage';
 import type { VehicleClass, Zone, FleetCoverage, FleetAddOns } from './b2bFleetRating';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+
+// v2.28.x — pesan galat yang ramah untuk layar B2B. Galat mentah dari gateway
+// ("Gateway error 502: …", "Failed to fetch", kode snake_case, teks Inggris)
+// tidak pernah ditampilkan ke klien; pesan bisnis berbahasa Indonesia dari
+// server diteruskan apa adanya. Pemanggil tetap mencatat galat mentah ke console.
+export function b2bFriendlyError(raw: unknown, en = false): string {
+  const msg = String((raw as { message?: unknown })?.message ?? raw ?? '').trim();
+  const t = (e: string, i: string) => (en ? e : i);
+  if (!msg) return t('Something went wrong. Please try again.', 'Terjadi kendala. Silakan coba lagi.');
+  if (/timeout|timed out|aborted/i.test(msg)) {
+    return t('The server took too long to respond. Please try again.', 'Server terlalu lama merespons. Silakan coba lagi.');
+  }
+  if (/failed to fetch|networkerror|network request failed|load failed|offline/i.test(msg)) {
+    return t('Could not connect. Check your internet connection and try again.', 'Tidak dapat terhubung. Periksa koneksi internet Anda, lalu coba lagi.');
+  }
+  if (/not authenticated|invalid jwt|jwt expired|unauthori[sz]ed|\b401\b/i.test(msg)) {
+    return t('Your session has ended. Please sign in again.', 'Sesi Anda sudah berakhir. Silakan masuk lagi.');
+  }
+  if (/forbidden|no b2b profile|\b403\b/i.test(msg)) {
+    return t('Your account does not have access to this data.', 'Akun Anda tidak punya akses ke data ini.');
+  }
+  if (/too many|rate limit|\b429\b/i.test(msg)) {
+    return t('Too many requests. Wait a moment, then try again.', 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.');
+  }
+  if (/gateway error|\b50[0-4]\b|internal server error|service unavailable|bad gateway/i.test(msg)) {
+    return t('The server is busy right now. Please try again shortly.', 'Server sedang sibuk. Silakan coba lagi sebentar lagi.');
+  }
+  // Teks yang tampak teknis atau berbahasa Inggris → pesan umum.
+  const looksTechnical = /[a-z]+_[a-z_]+|\bnull\b|undefined|exception|stack|json|sql|violates|constraint|\{|\}/i.test(msg);
+  const looksEnglish = /\b(the|failed|error|invalid|cannot|could not|unable|not found|required|must|please)\b/i.test(msg);
+  if (!en && (looksTechnical || looksEnglish)) return 'Terjadi kendala saat memproses permintaan. Silakan coba lagi.';
+  if (en && looksTechnical) return 'Something went wrong while processing the request. Please try again.';
+  return msg;
+}
+
+/** Galat muat data B2B dengan pesan yang sudah ramah (lihat b2bFriendlyError). */
+export class B2BLoadError extends Error {
+  readonly raw: string;
+  constructor(raw: unknown) {
+    super(b2bFriendlyError(raw));
+    this.name = 'B2BLoadError';
+    this.raw = String((raw as { message?: unknown })?.message ?? raw ?? '');
+  }
+}
 
 export type B2BBatchStatus = 'DRAFT' | 'SUBMITTED' | 'INVOICED' | 'PAID' | 'ISSUED' | 'CANCELLED';
 export type B2BBatchItemStatus = 'PENDING' | 'READY' | 'ISSUED';
@@ -397,21 +441,13 @@ export interface B2BBulkSourceUpload {
 }
 
 export async function uploadB2BBulkSourceFile(clientId: string, batchNumberHint: string, file: File): Promise<B2BBulkSourceUpload | { error: string }> {
-  const ext = (file.name.split('.').pop() ?? 'bin').toLowerCase();
-  // Sanitasi batchNumberHint mencegah path traversal
-  const safeBatchHint = batchNumberHint.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-  const path = `${clientId}/bulk-source/${safeBatchHint}-${Date.now()}.${ext}`;
-  // Tipe MIME ditentukan dari ekstensi bila peramban tidak memberinya (lihat storage.ts).
   const prepared = prepareB2BDocument(file);
   if ('error' in prepared) { console.error('uploadB2BBulkSourceFile:', prepared.error); return { error: prepared.error }; }
-  const { data, error } = await supabase.storage.from('b2b-documents').upload(path, prepared.file, { upsert: true, contentType: prepared.file.type });
-  if (error || !data) {
-    console.error('uploadB2BBulkSourceFile:', error);
-    return { error: error?.message ?? 'Gagal mengunggah file sumber.' };
-  }
-  // data.path adalah path yang BENAR sesuai server (aman terhadap perbedaan
-  // sanitasi); jangan bangun path manual di sisi klien.
-  return { path: data.path, size: prepared.file.size, mime: prepared.file.type || 'application/octet-stream' };
+  const uploaded = await uploadFileViaGateway(prepared.file, 'b2b-documents', clientId, {
+    namespace: 'bulk-source', slot: batchNumberHint,
+  }, B2B_DOC_MAX_BYTES);
+  if (!uploaded) return { error: 'Format, ukuran, atau akses file sumber tidak valid.' };
+  return { path: uploaded.path, size: uploaded.size_bytes, mime: uploaded.mime };
 }
 
 /** Admin: minta tautan unduh berumur pendek untuk file sumber sebuah batch. */
@@ -463,7 +499,7 @@ export async function getMyB2BActivity(opts: { limit?: number; offset?: number }
     limit: opts.limit,
     offset: opts.offset,
   });
-  if (error) { console.error('getMyB2BActivity:', error); return []; }
+  if (error) { console.error('getMyB2BActivity:', error); throw new B2BLoadError(error); }
   return (data ?? []) as SpB2BActivityEntry[];
 }
 
@@ -475,7 +511,8 @@ export interface B2BPaymentEntry {
   invoice_url: string | null;
   status: string;
   paid_amount: number | null;
-  xendit_fee: number | null;
+  /** Tidak lagi dikirim gateway sejak v2.28.2 (biaya internal). */
+  xendit_fee?: number | null;
   created_at: string;
   paid_at: string | null;
   expired_at: string | null;
@@ -493,7 +530,7 @@ export async function getMyB2BPayments(opts: { limit?: number; offset?: number }
     limit: opts.limit,
     offset: opts.offset,
   });
-  if (error) { console.error('getMyB2BPayments:', error); return []; }
+  if (error) { console.error('getMyB2BPayments:', error); throw new B2BLoadError(error); }
   return (data ?? []) as B2BPaymentEntry[];
 }
 
@@ -502,10 +539,23 @@ export async function getMyB2BPayments(opts: { limit?: number; offset?: number }
 // layar dokumen dapat merender link unduh langsung.
 export type SpB2BBatchWithSignedUrl = SpB2BBatch & { master_policy_signed_url?: string | null };
 
+// Perbaikan audit B2B: daftar tidak lagi ditandatangani saat dimuat. URL
+// bertanda tangan hanya berlaku 5 menit, jadi tautan yang dibuat saat layar
+// dibuka sudah mati ketika klien memilih Unduh beberapa menit kemudian.
+// Layar Dokumen kini meminta URL segar per batch saat dokumen dibuka
+// (getMyB2BMasterPolicyUrl). Baris tetap memuat master_policy_document_url
+// (PATH di bucket privat) sehingga layar tahu dokumen mana yang tersedia.
 export async function getMyB2BBatchesWithDocuments(): Promise<SpB2BBatchWithSignedUrl[]> {
-  const { data, error } = await callGateway('b2b_bulk_list_batches', { include_master_policy_url: true });
-  if (error) { console.error('getMyB2BBatchesWithDocuments:', error); return []; }
+  const { data, error } = await callGateway('b2b_bulk_list_batches', {});
+  if (error) { console.error('getMyB2BBatchesWithDocuments:', error); throw new B2BLoadError(error); }
   return (data ?? []) as SpB2BBatchWithSignedUrl[];
+}
+
+/** URL unduh polis induk yang segar (berlaku 5 menit), diminta saat dokumen dibuka. */
+export async function getMyB2BMasterPolicyUrl(batchId: string): Promise<string | null> {
+  const { data, error } = await callGateway('b2b_bulk_get_batch', { batch_id: batchId });
+  if (error) { console.error('getMyB2BMasterPolicyUrl:', error); throw new B2BLoadError(error); }
+  return (data as { batch?: { master_policy_signed_url?: string | null } } | null)?.batch?.master_policy_signed_url ?? null;
 }
 
 // FIX 2026-11-05: b2b-documents is a PRIVATE bucket. The previous version of
@@ -708,7 +758,7 @@ export interface B2BFleetRenewalItem {
 
 export async function getMyB2BFleetRenewals(withinDays = 90): Promise<B2BFleetRenewalItem[]> {
   const { data, error } = await callGateway('b2b_fleet_renewals', { within_days: withinDays });
-  if (error) { console.error('getMyB2BFleetRenewals:', error); return []; }
+  if (error) { console.error('getMyB2BFleetRenewals:', error); throw new B2BLoadError(error); }
   return ((data as { items?: B2BFleetRenewalItem[] } | null)?.items ?? []) as B2BFleetRenewalItem[];
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, Upload, Check, Shield, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, Upload, Shield, Sparkles, X } from 'lucide-react';
+import { GlassStepper } from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import {
@@ -28,8 +29,8 @@ interface Props {
 
 type ProductType = 'FLEET_MV' | 'BONDING' | 'GROUP_HEALTH';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all';
-const LABEL = 'block text-2xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider';
+const INPUT = 'w-full rounded-xl border border-neutral-200 bg-white/80 px-4 py-2.5 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all';
+const LABEL = 'block text-2xs font-bold text-neutral-500 mb-1.5 uppercase tracking-wider';
 
 const PRODUCT_LABEL: Record<string, string> = {
   FLEET_MV:     'Armada Kendaraan',
@@ -298,7 +299,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
 
   const renderStep1 = () => (
     <div className="space-y-3">
-      <h2 className="font-black text-lg text-slate-900">{t('Choose Product Type', 'Pilih Jenis Produk')}</h2>
+      <h2 className="font-black text-lg text-neutral-900">{t('Choose Product Type', 'Pilih Jenis Produk')}</h2>
       {[
         { type: 'FLEET_MV' as ProductType, Icon: moduleIcon('car_protection'), title: t('Fleet MV', 'Armada Kendaraan'), desc: t('Vehicle fleet insurance, 50+ vehicles', 'Asuransi kendaraan armada, 50+ unit') },
         { type: 'BONDING' as ProductType, Icon: moduleIcon('documents'), title: t('Bonding', 'Surety Bond'), desc: t('Contract bonds, bid bonds, performance bonds', 'Jaminan kontrak, penawaran, dan pelaksanaan') },
@@ -315,15 +316,15 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
             className={`w-full flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
               active
                 ? 'border-emerald-500 bg-emerald-50/50 shadow-sm'
-                : 'border-slate-200/80 bg-white/70 hover:border-emerald-300'
+                : 'border-neutral-200/80 bg-white/70 hover:border-emerald-300'
             }`}
           >
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-emerald-600 text-white' : 'bg-neutral-100 text-neutral-500'}`}>
               <Icon size={28} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-black text-sm text-slate-900">{title}</div>
-              <div className="text-xs text-slate-500 mt-0.5">{desc}</div>
+              <div className="font-black text-sm text-neutral-900">{title}</div>
+              <div className="text-xs text-neutral-500 mt-0.5">{desc}</div>
             </div>
             {active && <CheckCircle2 size={18} className="text-emerald-600 flex-shrink-0 mt-1" />}
           </motion.button>
@@ -334,7 +335,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
 
   const renderStep2 = () => (
     <div className="space-y-4">
-      <h2 className="font-black text-lg text-slate-900">{t('Company & Contact', 'Perusahaan & Kontak')}</h2>
+      <h2 className="font-black text-lg text-neutral-900">{t('Company & Contact', 'Perusahaan & Kontak')}</h2>
       {field(t('Company Name *', 'Nama Perusahaan *'), 'company_name')}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {field(t('PIC Name *', 'Nama PIC *'), 'pic_name')}
@@ -360,6 +361,22 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
       {detailField(t('Estimated Fleet Value (IDR)', 'Nilai Armada (IDR)'), 'fleet_value', 'number')}
       {detailSelect(t('Coverage Type', 'Jenis Pertanggungan'), 'coverage_type', ['Comprehensive', 'TLO'])}
       {detailField(t('Locations of Use', 'Lokasi Operasional'), 'locations', 'text', 'Jakarta, Surabaya…')}
+      {/* v2.55.0 — periode pertanggungan yang diminta. Multi-tahun (maks. 3
+          tahun) untuk mobil baru; Zurich multi-tahun hanya lewat pengajuan ini. */}
+      <div className="rounded-2xl border border-neutral-200 p-4 space-y-4">
+        <p className="text-sm font-semibold text-neutral-900">{t('Coverage period', 'Periode pertanggungan')}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {detailField(t('Effective date', 'Tanggal efektif'), 'coverage_start', 'date')}
+          {detailSelect(t('Coverage length', 'Masa pertanggungan'), 'policy_term', ['1 tahun', '2 tahun', '3 tahun'])}
+        </div>
+        {detailSelect(t('Vehicle condition', 'Kondisi kendaraan'), 'vehicle_condition', ['Baru', 'Bekas', 'Campuran'])}
+        <p className="text-xs text-neutral-500 leading-snug">
+          {t(
+            'More than 1 year (up to 3 years) is for new cars. Zurich multi-year cover is only available through this request; the insurer confirms it before you order.',
+            'Lebih dari 1 tahun (maks. 3 tahun) untuk mobil baru. Polis multi-tahun Zurich hanya bisa lewat pengajuan ini, dan asuransi mengonfirmasinya sebelum Anda memesan.',
+          )}
+        </p>
+      </div>
     </div>
   );
 
@@ -389,7 +406,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
 
   const renderStep3 = () => (
     <div className="space-y-4">
-      <h2 className="font-black text-lg text-slate-900">{t('Product Details', 'Detail Produk')}</h2>
+      <h2 className="font-black text-lg text-neutral-900">{t('Product Details', 'Detail Produk')}</h2>
       {productType === 'FLEET_MV'     && renderStep3Fleet()}
       {productType === 'BONDING'      && renderStep3Bonding()}
       {productType === 'GROUP_HEALTH' && renderStep3Health()}
@@ -400,12 +417,12 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
     const docs = productType ? DOC_REQS[productType] : [];
     return (
       <div className="space-y-4">
-        <h2 className="font-black text-lg text-slate-900">{t('Document Upload', 'Unggah Dokumen')}</h2>
-        <p className="text-xs text-slate-500">{t('Upload required documents. You can skip and upload later.', 'Unggah dokumen yang diperlukan. Bisa dilengkapi nanti.')}</p>
+        <h2 className="font-black text-lg text-neutral-900">{t('Document Upload', 'Unggah Dokumen')}</h2>
+        <p className="text-xs text-neutral-500">{t('Upload required documents. You can skip and upload later.', 'Unggah dokumen yang diperlukan. Bisa dilengkapi nanti.')}</p>
         {docs.map(({ key, en, id }) => (
-          <div key={key} className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 flex items-center justify-between gap-3">
+          <div key={key} className="rounded-2xl border border-neutral-200/80 bg-white/70 p-4 flex items-center justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold text-slate-800 truncate">{t(en, id)}</div>
+              <div className="text-xs font-bold text-neutral-800 truncate">{t(en, id)}</div>
               {uploadedDocs[key] && !uploadErrors[key] && (
                 <div className="flex items-center gap-1 mt-1 text-emerald-700 text-2xs font-bold">
                   <CheckCircle2 size={12} /> {t('Uploaded', 'Terunggah')}
@@ -445,10 +462,10 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
     return (
       <div className="space-y-4">
         <div>
-          <h2 className="font-black text-lg text-slate-900">
+          <h2 className="font-black text-lg text-neutral-900">
             {t('Choose Preferred Insurers', 'Pilih Perusahaan Asuransi')}
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-neutral-500 mt-1">
             {t(
               `Optional. Pick up to ${MAX_PREFERRED_INSURERS} insurers you'd like to receive quotes from. Leave empty to let SurePath route the best match for your profile.`,
               `Opsional. Pilih hingga ${MAX_PREFERRED_INSURERS} perusahaan asuransi yang Anda inginkan untuk menerima penawaran. Kosongkan jika ingin SurePath memilihkan yang paling sesuai.`,
@@ -549,7 +566,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
             ))}
           </div>
         ) : filteredInsurers.length === 0 ? (
-          <div className="text-center py-8 text-sm text-slate-500">
+          <div className="text-center py-8 text-sm text-neutral-500">
             {insurerQuery
               ? t('No insurer matched your search.', 'Tidak ada penanggung yang cocok dengan pencarian.')
               : t('No active insurer available right now.', 'Belum ada penanggung aktif saat ini.')}
@@ -578,31 +595,31 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
                     selected
                       ? 'border-2 border-emerald-500 bg-emerald-50/60 shadow-sm'
                       : disableOthers
-                        ? 'border border-slate-200/80 bg-white/40 opacity-50 cursor-not-allowed'
-                        : 'border border-slate-200/80 bg-white/70 hover:border-emerald-300'
+                        ? 'border border-neutral-200/80 bg-white/40 opacity-50 cursor-not-allowed'
+                        : 'border border-neutral-200/80 bg-white/70 hover:border-emerald-300'
                   }`}
                 >
                   <div
                     aria-hidden
                     className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                      selected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
+                      selected ? 'bg-emerald-600 text-white' : 'bg-neutral-100 text-neutral-500'
                     }`}
                   >
                     <Shield size={18} strokeWidth={B2B_ICON_STROKE} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-black text-sm text-slate-900 truncate">
+                    <div className="font-black text-sm text-neutral-900 truncate">
                       {ins.name ?? ins.code ?? t('Insurer', 'Penanggung')}
                     </div>
                     {ins.description && (
-                      <div className="text-2xs text-slate-500 mt-0.5 line-clamp-2">
+                      <div className="text-2xs text-neutral-500 mt-0.5 line-clamp-2">
                         {ins.description}
                       </div>
                     )}
                     {Array.isArray(ins.highlight_bullets) && ins.highlight_bullets.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {ins.highlight_bullets.slice(0, 2).map((b, i) => (
-                          <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold bg-slate-100 text-slate-700">
+                          <span key={i} className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold bg-neutral-100 text-neutral-700">
                             {b}
                           </span>
                         ))}
@@ -625,22 +642,22 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
       .filter(Boolean) as string[];
     return (
       <div className="space-y-4">
-        <h2 className="font-black text-lg text-slate-900">{t('Review & Confirm', 'Periksa & Konfirmasi')}</h2>
-        <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-4 space-y-2">
-          <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Product', 'Produk')}</span><span className="font-bold text-slate-900">{productType ? (PRODUCT_LABEL[productType] ?? productType) : '—'}</span></div>
-          <div className="flex justify-between text-sm"><span className="text-slate-500">{t('Company', 'Perusahaan')}</span><span className="font-bold text-slate-900">{company.company_name}</span></div>
-          <div className="flex justify-between text-sm"><span className="text-slate-500">PIC</span><span className="font-bold text-slate-900">{company.pic_name}</span></div>
-          <div className="flex justify-between text-sm"><span className="text-slate-500">Email</span><span className="font-bold text-slate-900 truncate ml-2">{company.pic_email}</span></div>
+        <h2 className="font-black text-lg text-neutral-900">{t('Review & Confirm', 'Periksa & Konfirmasi')}</h2>
+        <div className="rounded-2xl bg-neutral-50/80 border border-neutral-200/70 p-4 space-y-2">
+          <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Product', 'Produk')}</span><span className="font-bold text-neutral-900">{productType ? (PRODUCT_LABEL[productType] ?? productType) : '—'}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Company', 'Perusahaan')}</span><span className="font-bold text-neutral-900">{company.company_name}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-neutral-500">PIC</span><span className="font-bold text-neutral-900">{company.pic_name}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-neutral-500">Email</span><span className="font-bold text-neutral-900 truncate ml-2">{company.pic_email}</span></div>
           {Object.entries(details).map(([k, v]) => (
-            v ? <div key={k} className="flex justify-between text-sm"><span className="text-slate-500 capitalize">{k.replace(/_/g, ' ')}</span><span className="font-bold text-slate-900 truncate ml-2">{String(v)}</span></div> : null
+            v ? <div key={k} className="flex justify-between text-sm"><span className="text-neutral-500 capitalize">{k.replace(/_/g, ' ')}</span><span className="font-bold text-neutral-900 truncate ml-2">{String(v)}</span></div> : null
           ))}
           <div className="flex justify-between text-sm">
-            <span className="text-slate-500">{t('Docs uploaded', 'Dok. terunggah')}</span>
-            <span className="font-bold text-slate-900">{Object.keys(uploadedDocs).length}</span>
+            <span className="text-neutral-500">{t('Docs uploaded', 'Dok. terunggah')}</span>
+            <span className="font-bold text-neutral-900">{Object.keys(uploadedDocs).length}</span>
           </div>
           <div className="flex justify-between text-sm items-start gap-2">
-            <span className="text-slate-500 flex-shrink-0">{t('Preferred insurers', 'Penanggung dipilih')}</span>
-            <span className="font-bold text-slate-900 text-right min-w-0">
+            <span className="text-neutral-500 flex-shrink-0">{t('Preferred insurers', 'Penanggung dipilih')}</span>
+            <span className="font-bold text-neutral-900 text-right min-w-0">
               {selectedInsurerNames.length > 0
                 ? selectedInsurerNames.join(', ')
                 : t('SurePath will route', 'Dirutekan SurePath')}
@@ -665,41 +682,22 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-5">
-        <h1 className="text-2xl font-black text-slate-900" style={{ letterSpacing: '-0.025em' }}>
+        <h1 className="text-2xl font-black text-neutral-900" style={{ letterSpacing: '-0.025em' }}>
           {t('New B2B Submission', 'Pengajuan Baru')}
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-neutral-500 mt-1">
           {t('Submit a single corporate insurance request.',
              'Ajukan permintaan asuransi korporat satuan (Armada, Surety Bond, atau Kesehatan Kumpulan).')}
         </p>
       </div>
       <B2BGlass className="p-6 lg:p-8">
-        {/* Step indicator */}
-        <div className="flex items-center gap-1.5 mb-6">
-          {STEPS.map((st, i) => (
-            <React.Fragment key={st.en}>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <div className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-black transition-all ${
-                  i < step
-                    ? 'bg-emerald-600 text-white'
-                    : i === step
-                      ? 'bg-emerald-600 text-white ring-4 ring-emerald-500/20'
-                      : 'bg-slate-200/80 text-slate-500'
-                }`}>
-                  {i < step ? <Check size={13} strokeWidth={3} /> : i + 1}
-                </div>
-                <span className={`text-2xs font-bold hidden sm:inline ${
-                  i < step ? 'text-emerald-700' : i === step ? 'text-emerald-700' : 'text-slate-400'
-                }`}>
-                  {lang === Language.EN ? st.en : st.id}
-                </span>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div className={`flex-1 h-0.5 rounded-full transition-colors duration-300 ${i < step ? 'bg-emerald-500' : 'bg-slate-200'}`} />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+        {/* Stepper kaca 6 langkah (v2.57.0) */}
+        <GlassStepper
+          className="mb-6"
+          steps={STEPS.map((st) => (lang === Language.EN ? st.en : st.id))}
+          current={step}
+          ariaLabel={t('Submission steps', 'Langkah pengajuan')}
+        />
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -730,7 +728,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
           </div>
         )}
 
-        <div className="flex gap-3 mt-6 pt-5 border-t border-slate-200/70">
+        <div className="flex gap-3 mt-6 pt-5 border-t border-neutral-200/70">
           {step > 0 && (
             <B2BButton variant="ghost" icon={ChevronLeft} onClick={handleBack}>
               {t('Back', 'Kembali')}

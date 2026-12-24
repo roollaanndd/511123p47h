@@ -3,6 +3,19 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
+
+- `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada, sehingga `list_active_b2b_plans` (daftar paket di Portal B2B) gagal 400 → gateway 500.
+- `20261219_insurer_logos_mime.sql`: bucket `insurer-logos` di produksi tanpa `allowed_mime_types` (NULL), file apa pun bisa tersimpan publik. Migrasi membatasi ke PNG/JPG/WebP, 2 MB. Bucket belum berisi objek (unggah logo insurer selalu gagal sebelum v2.34.1).
+- `sp_vehicle_overrides` sengaja tidak bisa dibaca anon (RLS + tanpa grant). Klien sejak v2.34.1 tidak lagi query tanpa sesi.
+
+## Hapus akun mandiri (v2.28.0, migrasi `20261217_account_deletion_requests.sql`, diterapkan ke produksi 2026-12-13)
+
+- Kolom baru `sp_users.deletion_requested_at` (`timestamptz`, null). Terisi = akun nonaktif. Trigger `trg_guard_sp_users_deletion_state` menolak perubahan kolom ini dari klien (policy `sp_users_self_update`); hanya service role (data-gateway) dan admin yang boleh.
+- Tabel baru `sp_account_deletion_requests`: satu baris per permintaan (`status` PENDING / COMPLETED / REJECTED, `source` APP / WEB, `reason`, `admin_note` ≤500). Satu PENDING per pengguna (unique index parsial). RLS aktif tanpa policy klien; hanya lewat data-gateway. Tidak menyimpan nama atau email.
+- Diterapkan 2026-12-13 sebelum merge PR-nya (edge function ikut ter-deploy saat merge dan butuh tabel ini). Rollback ada di kepala file migrasi.
+- File yang diunggah (foto KTP, foto profil) di storage belum ikut dihapus: anonimisasi hanya mengosongkan URL-nya. Lanjutan berikutnya.
+
 ## Pendapatan per asuransi untuk finance (v2.20.0, migrasi `20261213_oona_underwriting_rules.sql` + `20261214_insurer_finance_revenue.sql`, **SUDAH DITERAPKAN 13 Des 2026**)
 
 - `sp_insurer_finance_terms`: tarif komisi OJK dan pendapatan tambahan per asuransi (`product_type` `ALL` atau jenis produk), berlaku mulai `effective_from`. Unik per (insurer_id, product_type, effective_from). RLS aktif tanpa policy klien; dibaca/ditulis hanya lewat data-gateway (role finance). Seed: OONA `ALL` 25% + 25%, berlaku 13 Des 2026.

@@ -36,10 +36,12 @@ describe('katalog', () => {
     expect(r.html).toContain('PT Ruang Proteksi Indonesia');
     expect(r.html).not.toMatch(/\{\{|\}\}/);      // tidak ada variabel tersisa
     expect(r.html).not.toMatch(/gradient|<script/i);
-    // Satu-satunya gambar yang diizinkan: ilustrasi header dari domain SurePath sendiri.
+    // Gambar yang diizinkan hanya dari domain SurePath sendiri (hero + maskot Pathy pada email non-OTP).
     const imgs = r.html.match(/<img\b[^>]*>/gi) ?? [];
-    expect(imgs.length).toBe(def.hero ? 1 : 0);
-    for (const tag of imgs) expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/email\/hero-[a-z]+\.png"/);
+    expect(imgs.length).toBe((def.hero ? 1 : 0) + (def.locked ? 0 : 1));
+    for (const tag of imgs) {
+      expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/(?:email\/hero-[a-z]+|art\/mascot\/pathy-(?:wave|celebrate))\.png"/);
+    }
     expect(r.text).not.toMatch(/\{\{|\}\}/);
     expect(r.text).toContain('Tim SurePath');
   });
@@ -56,8 +58,8 @@ describe('keamanan render', () => {
   it('teks admin di-escape, hanya **tebal** yang jadi <strong>', () => {
     const def = get('campaign');
     const r = renderCatalogEmail(def, { intro: '<img src=x onerror=alert(1)> **penting**' }, { nama: 'A', cta_url: '' });
-    expect(r.html).not.toContain('<img');
-    expect(r.html).toContain('&lt;img');
+    expect(r.html).not.toContain('<img src=x');
+    expect(r.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(r.html).toContain('<strong>penting</strong>');
   });
 
@@ -112,6 +114,12 @@ describe('kode cadangan (v2.22.0)', () => {
     expect(bad.text).not.toContain('Kode:');
     const noCta = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'javascript:x', kode: '482915' });
     expect(noCta.html).not.toContain('482915');
+    // Kode 8 angka (setelan produksi) tampil; di atas 10 angka tidak.
+    const eight = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '12345678' });
+    expect(eight.text).toContain('Kode: 12345678');
+    const long = renderCatalogEmail(def, undefined, { nama: 'A', reset_url: 'https://auth.example/r', kode: '12345678901' });
+    expect(long.html).not.toContain('12345678901');
+    expect(long.text).not.toContain('Kode:');
   });
 
   it('dipasang di email verifikasi, tautan masuk dan atur ulang kata sandi', () => {

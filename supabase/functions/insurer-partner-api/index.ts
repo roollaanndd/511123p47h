@@ -23,6 +23,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { toInsurerOrders } from '../_shared/insurerView.ts';
 
 const HOURLY_LIMIT = 240;
 
@@ -208,7 +209,7 @@ Deno.serve(async (req) => {
 
     let q = db
       .from('sp_policy_orders')
-      .select('id, order_number, status, product_code, product_name, client_name, vehicle_type, vehicle_details, coverage_type, sum_insured, zone, addons, total_premium, net_premium, start_date, end_date, ai_score, ai_verdict, policy_number, created_at, updated_at')
+      .select('id, order_number, agent_id, status, product_code, product_name, client_name, vehicle_type, vehicle_details, coverage_type, sum_insured, zone, addons, total_premium, start_date, end_date, ai_score, ai_verdict, policy_number, created_at, updated_at')
       .eq('insurer_id', insurerId)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -219,7 +220,10 @@ Deno.serve(async (req) => {
 
     const { data, error } = await q;
     if (error) return json({ error: 'Failed to load orders' }, 500);
-    return json({ data: data ?? [], insurer_id: insurerId });
+    // Kode agen saja; net_premium (membuka komisi) dan analisis AI internal
+    // di vehicle_details tidak ikut.
+    const orders = await toInsurerOrders(db, (data ?? []) as Record<string, unknown>[]);
+    return json({ data: orders, insurer_id: insurerId });
   }
 
   // ── 4. Route: POST /orders/:orderId/decision ──────────────────────────────
@@ -249,6 +253,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!order) return json({ error: 'Order not found for this insurer' }, 404);
+    // Audit 2026-12-13: same lifecycle as the insurer portal — a decision is
+    // only possible while the order is waiting for review. Before, a partner
+    // key could flip an ISSUED/PAID/CANCELLED order back to APPROVED.
+    const DECIDABLE = ['SUBMITTED', 'UNDER_REVIEW'];
+    if (!DECIDABLE.includes(String(order.status))) {
+      return json({ error: `Order status ${order.status} cannot receive a decision` }, 409);
+    }
 
     const nextStatus = decision === 'REQUEST_INFO' ? 'UNDER_REVIEW' : decision;
     const nowIso = new Date().toISOString();
@@ -265,6 +276,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
+      .in('status', DECIDABLE)
       .select('id, order_number, status, insurer_decision, reviewed_at')
       .maybeSingle();
 
@@ -334,6 +346,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!order) return json({ error: 'Order not found for this insurer' }, 404);
+    // Audit 2026-12-13: a policy can only be issued for an approved order
+    // (or re-sent for one already issued), as in the insurer portal.
+    const ISSUABLE = ['APPROVED', 'ISSUED'];
+    if (!ISSUABLE.includes(String(order.status))) {
+      return json({ error: `Order status ${order.status} cannot be issued` }, 409);
+    }
 
     const nowIso = new Date().toISOString();
     const { data: updated, error: updErr } = await db
@@ -347,6 +365,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
+      .in('status', ISSUABLE)
       .select('id, order_number, status, policy_number, policy_document_url, issued_at')
       .maybeSingle();
 

@@ -13,8 +13,10 @@
 //     buruknya dengan tidak menggerbang sama sekali.
 
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   deriveTier, evaluateTrust, requiredTier, isUntrustedEmail,
+  agentKycDataComplete, canCreatePolicyOrder,
   ENFORCEMENT_FROM, ACTION_MIN_TIER,
   TIER_UNTRUSTED, TIER_EMAIL_OK, TIER_VERIFIED,
 } from '../../supabase/functions/_shared/trust.ts';
@@ -179,5 +181,83 @@ describe('penurunan tier', () => {
     const v = deriveTier(subjek({ verified: true, identity_status: 'UNSUBMITTED' }));
     expect(v.tier).toBe(TIER_VERIFIED);
     expect(v.alasan.join(' ')).toMatch(/identitas belum ditinjau/i);
+  });
+});
+
+// ─── v2.60.0: Mitra dengan data KYC lengkap boleh membuat order ──────────────
+//
+// Keputusan pemilik 24 Des 2026. Yang dikunci di sini: order terbuka begitu
+// data KYC lengkap, tetapi uang keluar (tarik dana, tukar koin), klaim dan
+// referral TETAP menunggu operator, dan domain sampah tetap tertahan.
+
+describe('Mitra dengan data KYC lengkap (v2.60.0)', () => {
+  const mitra = (o: Record<string, unknown> = {}) => ({
+    email: 'sari@gmail.com',
+    emailConfirmedAt: '2026-12-20T00:00:00Z',
+    spUser: {
+      role: 'AGENT', verified: false, identity_status: 'UNSUBMITTED', created_at: BARU,
+      ktp: '3174012345678901', phone: '081234567890', tc_accepted: true,
+      ...o,
+    },
+  });
+
+  it('data lengkap → boleh membuat order walau belum disetujui operator', () => {
+    const s = mitra();
+    expect(deriveTier(s).tier).toBe(TIER_EMAIL_OK);
+    expect(agentKycDataComplete(s.spUser)).toBe(true);
+    expect(canCreatePolicyOrder(s)).toBe(true);
+    expect(evaluateTrust('create_policy_order', s).allowed).toBe(true);
+  });
+
+  it('tarik dana, tukar koin, klaim dan referral tetap menunggu operator', () => {
+    const s = mitra();
+    for (const aksi of ['agent_request_withdrawal', 'redeem_coins', 'submit_claim', 'apply_referral']) {
+      expect(evaluateTrust(aksi, s).allowed).toBe(false);
+    }
+  });
+
+  it.each([
+    ['perjanjian belum ditandatangani', { tc_accepted: false }],
+    ['NIK kosong', { ktp: null }],
+    ['NIK bukan 16 digit', { ktp: '31740123' }],
+    ['nomor HP kosong', { phone: '' }],
+    ['identitas ditolak operator', { identity_status: 'REJECTED' }],
+  ])('%s → order tetap terkunci dengan pesan yang menyebut data KYC', (_label, patch) => {
+    const s = mitra(patch);
+    expect(canCreatePolicyOrder(s)).toBe(false);
+    const d = evaluateTrust('create_policy_order', s);
+    expect(d.allowed).toBe(false);
+    expect(d.code).toBe('VERIFICATION_REQUIRED');
+    expect(d.message).toMatch(/data KYC/);
+  });
+
+  it('domain sampah dan email belum dikonfirmasi tetap tertahan meski data lengkap', () => {
+    expect(evaluateTrust('create_policy_order', { ...mitra(), email: 'x@example.com' }).allowed).toBe(false);
+    expect(evaluateTrust('create_policy_order', { ...mitra(), emailConfirmedAt: null }).allowed).toBe(false);
+  });
+
+  it('pengecualian hanya untuk peran AGENT', () => {
+    const nasabah = mitra({ role: 'CUSTOMER', verified: false, identity_status: 'UNSUBMITTED' });
+    expect(deriveTier(nasabah).tier).toBe(TIER_EMAIL_OK);
+    expect(evaluateTrust('create_policy_order', nasabah).allowed).toBe(false);
+  });
+
+  it('Mitra yang sudah disetujui operator tetap boleh order tanpa data tambahan', () => {
+    const s = mitra({ verified: true, ktp: null, phone: null, tc_accepted: null });
+    expect(canCreatePolicyOrder(s)).toBe(true);
+  });
+
+  it('create_policy_order di server memakai aturan data KYC yang sama', () => {
+    const src = readFileSync('supabase/functions/data-gateway/actions/orders.ts', 'utf8');
+    expect(src).toMatch(/verified === false\s*\n?\s*&& !agentKycDataComplete\(caller\.spUser\)/);
+    expect(readFileSync('supabase/functions/data-gateway/actions/users.ts', 'utf8')).toMatch(/trust_can_order: canCreatePolicyOrder/);
+  });
+
+  it('Apps Mitra membuka Buat dari trust_can_order, Dompet tetap terkunci', () => {
+    const portal = readFileSync('components/agent/AgentPortal.tsx', 'utf8');
+    expect(portal).toMatch(/function lockedScreens\(pending: boolean, canOrder: boolean\)/);
+    expect(portal).toMatch(/id !== 'quotes'/);
+    expect(portal).toMatch(/pendingVerification=\{pendingVerification && !canOrder\}/);
+    expect(readFileSync('services/users.ts', 'utf8')).toMatch(/trust_can_order/);
   });
 });

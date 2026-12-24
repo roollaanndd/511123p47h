@@ -36,11 +36,38 @@ export interface GatewayResponse {
   [key: string]: unknown;
 }
 
+export const SESSION_EXPIRED_EVENT = 'sp-session-expired';
+const TOKEN_EXPIRY_SKEW_SEC = 30;
+let inFlightRefresh: Promise<string | undefined> | null = null;
+
+export function notifySessionExpired(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+  } catch { /* ignore */ }
+}
+
+export function isPostgrestAuthError(
+  error: { message?: string; code?: string; status?: number } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.status === 401 || error.code === 'PGRST301' || error.code === 'PGRST302') return true;
+  const msg = String(error.message ?? '');
+  return /jwt expired|invalid jwt|invalid claim|missing.*authorization/i.test(msg);
+}
+
+function isTransientNetworkError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  if (e.name === 'AbortError') return false;
+  return /failed to fetch|load failed|networkerror|network request failed|err_network/i.test(e.message);
+}
+
 async function postToGateway(
   token: string,
   action: string,
   params?: Record<string, unknown>,
   options?: { idempotencyKey?: string },
+  attempt = 0,
 ): Promise<GatewayResponse> {
   try {
     // FIX v1.49.1: Add 15-second timeout to prevent infinite loading
@@ -96,22 +123,45 @@ async function postToGateway(
     if (e?.name === 'AbortError') {
       return { error: 'Request timeout (15s). Server mungkin sedang sibuk. Coba lagi.' };
     }
+    // Saat HP/laptop baru bangun dari sleep, Wi-Fi/seluler sering butuh ~500ms
+    // untuk tersambung ulang (Safari: "Load failed", Chrome: "Failed to fetch").
+    // Ulang sekali secara otomatis sebelum menampilkan galat ke pengguna.
+    if (attempt === 0 && isTransientNetworkError(e)) {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      return postToGateway(token, action, params, options, 1);
+    }
     return { error: String(e?.message ?? e) };
   }
 }
 
-async function currentAccessToken(): Promise<string | undefined> {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session?.access_token ?? undefined;
+/**
+ * Singleflight token refresh: mencegah beberapa request paralel memanggil
+ * `supabase.auth.refreshSession()` bersamaan saat perangkat bangun dari sleep,
+ * yang di Supabase Refresh Token Rotation bisa memicu `token_revoked`.
+ */
+export async function ensureFreshSession(): Promise<string | undefined> {
+  if (inFlightRefresh) return inFlightRefresh;
+  inFlightRefresh = (async () => {
+    try {
+      const { data } = await supabase.auth.refreshSession();
+      return data.session?.access_token ?? undefined;
+    } catch {
+      return undefined;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+  return inFlightRefresh;
 }
 
-async function refreshedAccessToken(): Promise<string | undefined> {
-  try {
-    const { data } = await supabase.auth.refreshSession();
-    return data.session?.access_token ?? undefined;
-  } catch {
-    return undefined;
+async function currentAccessToken(): Promise<string | undefined> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) return undefined;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof session.expires_at === 'number' && session.expires_at <= nowSec + TOKEN_EXPIRY_SKEW_SEC) {
+    return (await ensureFreshSession()) ?? session.access_token;
   }
+  return session.access_token;
 }
 
 /**
@@ -134,8 +184,11 @@ export async function callGateway(
   options?: { idempotencyKey?: string },
 ): Promise<GatewayResponse> {
   let token = await currentAccessToken();
-  if (!token) token = await refreshedAccessToken();
-  if (!token) return { error: 'Not authenticated' };
+  if (!token) token = await ensureFreshSession();
+  if (!token) {
+    notifySessionExpired();
+    return { error: 'Not authenticated', status: 401 };
+  }
 
   let res = await postToGateway(token, action, params, options);
   // 401 / "invalid token" berarti gateway menolak SEBELUM aksi dijalankan,
@@ -144,9 +197,11 @@ export async function callGateway(
   // sudah lama dibuka (panel batch + dashboard ikut merah karenanya).
   const authRejected = isSessionRejection(res);
   if (authRejected) {
-    const fresh = await refreshedAccessToken();
+    const fresh = await ensureFreshSession();
     if (fresh && fresh !== token) {
       res = await postToGateway(fresh, action, params, options);
+    } else {
+      notifySessionExpired();
     }
   }
   return res;

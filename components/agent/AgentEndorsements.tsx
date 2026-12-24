@@ -11,7 +11,7 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgBottomSheet, AgButton } from './ui/kit';
+import { AgBottomSheet, AgButton, AgScreenSkeleton } from './ui/kit';
 
 interface Props {
   agentId: string;
@@ -111,9 +111,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
-      </div>
+      <AgScreenSkeleton label={t('Loading endorsements…', 'Memuat endorsemen…')} />
     );
   }
 
@@ -130,7 +128,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       >
         <button
           onClick={openModal}
-          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-slate-900 rounded-xl text-xs font-bold shadow-sm hover:brightness-95 transition-all"
+          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-slate-900 rounded-xl text-xs font-bold shadow-sm hover:brightness-95 transition"
         >
           <Plus size={14} /> {t('Request', 'Ajukan')}
         </button>
@@ -152,7 +150,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
           />
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="ag-stagger space-y-3">
           {endorsements.map((e) => (
             <div
               key={e.id}

@@ -16,12 +16,15 @@ import { validateUpload, UPLOAD_RULES } from '../../services/uploadGuard';
 import { generateAgreementPDF } from '../../services/agreementPdf';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ChangePasswordModal from '../shared/ChangePasswordModal';
-import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, type AgTone, type AgIconName } from './ui/kit';
+import DeleteAccountSheet from '../shared/DeleteAccountSheet';
+import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgScreenSkeleton, type AgTone, type AgIconName } from './ui/kit';
 import AgIcon from './ui/AgIcon';
 import { maskAccountNumber } from '../../services/agentSecurity';
+import { BANK_OPTIONS, bankName, loadDeviceAccounts, saveDeviceAccounts, accountKey } from '../../services/agentBankAccounts';
 import { markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import { hapticsSupported, isAppleTouch, isHapticsOff, setHapticsOff, vibrate } from '../ui/haptics';
 
 interface Props {
   agent: any;
@@ -68,6 +71,27 @@ const ProfileRow: React.FC<{
     : <div className="ag-row">{body}</div>;
 };
 
+/** Saklar kecil untuk baris profil. role=switch supaya pembaca layar
+ *  menyebut status Aktif/Nonaktif; getarnya diatur sendiri (data-no-haptic)
+ *  agar saat dimatikan tidak ikut bergetar sekali lagi. */
+const HapticSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    aria-label={label}
+    disabled={disabled}
+    data-no-haptic
+    onClick={() => onChange(!on)}
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
+  >
+    <span
+      aria-hidden
+      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
+    />
+  </button>
+);
+
 const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, darkMode = false }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
@@ -84,6 +108,9 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [ktpUploading, setKtpUploading] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [hapticsOn, setHapticsOn] = useState(() => !isHapticsOff());
+  const canVibrate = hapticsSupported() || isAppleTouch();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const ktpInputRef = useRef<HTMLInputElement>(null);
   const { tiers } = useTierDefinitions();
@@ -91,28 +118,26 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   const [form, setForm] = useState({ name: '', phone: '', address: '' });
 
   interface BankAccount { bank_code: string; account_number: string; account_holder_name: string; }
-  const BANK_STORAGE_KEY = 'SUREPATH_SAVED_BANK';
-  // FIX v1.42.0: use sessionStorage instead of localStorage for bank PII.
-  const BANK_STORAGE: Storage | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-  const [savedAccount, setSavedAccount] = useState<BankAccount | null>(() => {
-    try { return JSON.parse(BANK_STORAGE?.getItem(BANK_STORAGE_KEY) ?? 'null'); } catch { return null; }
-  });
+  // v2.51.0: Profil dan Dompet memakai satu daftar rekening dan kode bank yang
+  // sama dengan server (services/agentBankAccounts). Rekening utama = yang pertama.
+  const [savedAccount, setSavedAccount] = useState<BankAccount | null>(() => loadDeviceAccounts()[0] ?? null);
   const [showBankForm, setShowBankForm] = useState(false);
   const [bankForm, setBankForm] = useState({ bank_code: '', account_number: '', account_holder_name: '' });
 
-  const INDONESIAN_BANKS = ['BCA', 'BRI', 'BNI', 'Mandiri', 'CIMB Niaga', 'BSI', 'Permata'];
-
   const saveBankAccount = () => {
     if (!bankForm.bank_code || !bankForm.account_number || !bankForm.account_holder_name) return;
-    BANK_STORAGE?.setItem(BANK_STORAGE_KEY, JSON.stringify(bankForm));
-    setSavedAccount(bankForm);
+    const k = accountKey(bankForm);
+    saveDeviceAccounts([bankForm, ...loadDeviceAccounts().filter(a => accountKey(a) !== k)]);
+    setSavedAccount(loadDeviceAccounts()[0] ?? null);
     setShowBankForm(false);
     setBankForm({ bank_code: '', account_number: '', account_holder_name: '' });
   };
 
   const deleteBankAccount = () => {
-    BANK_STORAGE?.removeItem(BANK_STORAGE_KEY);
-    setSavedAccount(null);
+    if (!savedAccount) return;
+    const k = accountKey(savedAccount);
+    saveDeviceAccounts(loadDeviceAccounts().filter(a => accountKey(a) !== k));
+    setSavedAccount(loadDeviceAccounts()[0] ?? null);
   };
 
   useEffect(() => {
@@ -195,7 +220,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       };
       reader.readAsDataURL(file);
     });
-    const publicUrl = await uploadAgentAvatar(agentId, url);
+    const publicUrl = await uploadAgentAvatar(url);
     if (publicUrl) {
       setProfile(p => p ? { ...p, profile_photo_url: publicUrl } as any : p);
     }
@@ -220,10 +245,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-        <Loader2 className="w-10 h-10 text-brand-500 animate-spin motion-reduce:animate-none" />
-        <p className="text-ds-ink3 text-sm">{t('Loading profile…', 'Memuat profil…')}</p>
-      </div>
+      <AgScreenSkeleton label={t('Loading profile…', 'Memuat profil…')} hero={236} rows={5} chips={false} />
     );
   }
 
@@ -281,6 +303,14 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   return (
     <div className="ag-profile min-h-screen pb-28">
       {showChangePassword && <ChangePasswordModal email={profile?.email ?? agent?.email ?? ""} lang={lang} onClose={() => setShowChangePassword(false)} />}
+      {showDeleteAccount && (
+        <DeleteAccountSheet
+          role="AGENT"
+          lang={lang}
+          onClose={() => setShowDeleteAccount(false)}
+          onDeleted={() => { setShowDeleteAccount(false); onLogout(); }}
+        />
+      )}
 
       {/* 1. Identitas — kartu kepala berpita hutan (sama dengan pita Beranda,
           docs/design/AGENT_VISUAL_REFRESH.md §2), membulat seperti kartu
@@ -344,7 +374,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           )}
           {tierDef && !tierDef.is_default && (
             <span className="ag-prof-pill">
-              <span aria-hidden="true">{tierDef.emoji}</span> {tierDef.name}
+              <AgIcon name="medal" size={14} style={{ color: tierDef.color || undefined }} /> {tierDef.name}
             </span>
           )}
         </div>
@@ -430,7 +460,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                   type="button"
                   onClick={() => ktpInputRef.current?.click()}
                   disabled={ktpUploading}
-                  className={`ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition-all disabled:opacity-50 ${
+                  className={`ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                     ktpDocUrl
                       ? 'bg-ds-card2 border border-ds-border text-ds-ink2'
                       : 'bg-ds-red-lt text-ds-red border border-ds-red-lt'
@@ -447,7 +477,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             icon="camera"
             tone="leaf"
             title={docs[1].label}
-            subtitle={docs[1].done ? t('Tap to change', 'Ketuk untuk mengganti') : t('Tap to upload', 'Ketuk untuk mengunggah')}
+            subtitle={docs[1].done ? t('Tap to change', 'Pilih untuk mengganti') : t('Tap to upload', 'Pilih untuk mengunggah')}
             trailing={statusChip(docs[1].done)}
             onClick={() => avatarInputRef.current?.click()}
           />
@@ -456,7 +486,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             <ProfileRow
               icon="bank"
               tone="forest"
-              title={<span className="ag-num">{savedAccount.bank_code} · {maskAccountNumber(savedAccount.account_number)}</span>}
+              title={<span className="ag-num">{bankName(savedAccount.bank_code)} · {maskAccountNumber(savedAccount.account_number)}</span>}
               subtitle={savedAccount.account_holder_name}
               trailing={
                 <button type="button" onClick={deleteBankAccount} className="ag-press shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ag-prof-danger">
@@ -492,7 +522,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             <label className="text-2xs font-bold text-ds-ink3 block mb-1">Bank</label>
             <select value={bankForm.bank_code} onChange={e => setBankForm(p => ({ ...p, bank_code: e.target.value }))} className={inputCls}>
               <option value="">— Pilih Bank —</option>
-              {INDONESIAN_BANKS.map(b => <option key={b} value={b}>{b}</option>)}
+              {BANK_OPTIONS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
           </div>
           <div>
@@ -520,8 +550,8 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           <AgGlass className="p-4">
             <section aria-label={t('Agent tier details', 'Detail tier agen')}>
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl" style={{ color: tierDef.color || '#737373', background: `${tierDef.color || '#737373'}18` }}>
-                  {tierDef.emoji || '✦'}
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ color: tierDef.color || 'var(--ag-ink3)', background: tierDef.color ? `${tierDef.color}18` : 'var(--spc-surface-2)' }}>
+                  <AgIcon name="medal" size={22} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="ag-caption">{t('Your partner tier', 'Tier mitra Anda')}</p>
@@ -717,7 +747,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
         <AgGlass className="overflow-hidden">
           <div className="ag-row">
-            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 14 }}>
+            <span className="ag-tile shrink-0" data-tone="jade" style={{ width: 40, height: 40, borderRadius: 16 }}>
               <FileCheck2 className="w-5 h-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -801,6 +831,26 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             }}
           />
           <ProfileRow
+            icon="phone"
+            tone="leaf"
+            title={t('Vibrate on tap', 'Getar saat menekan')}
+            subtitle={canVibrate
+              ? t('A light buzz on every menu and choice', 'Getar ringan di setiap menu dan pilihan')
+              : t('This device does not support vibration', 'Perangkat ini tidak mendukung getar')}
+            trailing={(
+              <HapticSwitch
+                on={canVibrate && hapticsOn}
+                disabled={!canVibrate}
+                label={t('Vibrate on tap', 'Getar saat menekan')}
+                onChange={next => {
+                  setHapticsOff(!next);
+                  setHapticsOn(next);
+                  if (next) vibrate('selection');
+                }}
+              />
+            )}
+          />
+          <ProfileRow
             icon="help"
             tone="sun"
             title={t('Need help?', 'Butuh bantuan?')}
@@ -813,6 +863,14 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       {/* 7. Keluar — baris destruktif yang tenang */}
       <AgGlass className="mx-4 mt-4 overflow-hidden">
         <ProfileRow icon="logout" tone="clay" title={t('Sign Out', 'Keluar')} onClick={onLogout} danger />
+        <ProfileRow
+          icon="warning"
+          tone="clay"
+          title={t('Delete account', 'Hapus akun')}
+          subtitle={t('Deactivate now, personal data removed within 30 days', 'Nonaktif sekarang, data pribadi dihapus dalam 30 hari')}
+          onClick={() => setShowDeleteAccount(true)}
+          danger
+        />
       </AgGlass>
       <p className="ag-caption ag-num text-center mt-5 pb-2">
         SurePath · v{APP_VERSION}

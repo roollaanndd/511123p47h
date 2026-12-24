@@ -576,7 +576,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-bold ${SHEET_TEXT}`}>Polis PDF</p>
-                      <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Klik untuk buka di tab baru</p>
+                      <p className={`text-2xs ${SHEET_TEXT_MUTED}`}>Buka di tab baru</p>
                     </div>
                     <ExternalLink size={14} className={SHEET_TEXT_MUTED} />
                   </a>

@@ -239,6 +239,7 @@ export interface ChatCompletionParams {
   messages: any[];
   maxTokens?: number;
   temperature?: number;
+  seed?: number;
   responseFormat?: { type: 'json_object' | 'text' };
   // deno-lint-ignore no-explicit-any
   tools?: any[];
@@ -260,6 +261,10 @@ export function buildChatCompletionBody(
     messages: params.messages,
     temperature: params.temperature ?? 0.4,
   };
+
+  if (typeof params.seed === 'number' && Number.isFinite(params.seed)) {
+    body.seed = Math.trunc(params.seed);
+  }
 
   if (cfg.provider === 'groq') {
     const isGptOss = model.startsWith('openai/gpt-oss');
@@ -307,26 +312,41 @@ export async function fetchChatCompletion(
   const { body, model, hasImages } = buildChatCompletionBody(cfg, params);
   const headers = buildProviderHeaders(cfg, params.title);
 
+  const timeoutSignal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(25_000)
+      : undefined;
+
   const res = await fetch(cfg.endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    ...(timeoutSignal ? { signal: timeoutSignal } : {}),
   });
 
   if (
     !res.ok &&
     cfg.provider === 'groq' &&
     !hasImages &&
-    (res.status === 404 || res.status === 400) &&
     model !== GROQ_FALLBACK_TEXT_MODEL
   ) {
-    const errBody = await res.clone().text().catch(() => '');
-    if (/model_not_found|decommissioned|does not exist|not found|access/i.test(errBody)) {
+    const isRateOrCapacity = res.status === 429 || res.status === 503;
+    const isMissingModel =
+      (res.status === 404 || res.status === 400) &&
+      /model_not_found|decommissioned|does not exist|not found|access/i.test(
+        await res.clone().text().catch(() => ''),
+      );
+    if (isRateOrCapacity || isMissingModel) {
       const retry = buildChatCompletionBody(cfg, { ...params, model: GROQ_FALLBACK_TEXT_MODEL });
+      const retrySignal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(25_000)
+          : undefined;
       const retryRes = await fetch(cfg.endpoint, {
         method: 'POST',
         headers,
         body: JSON.stringify(retry.body),
+        ...(retrySignal ? { signal: retrySignal } : {}),
       });
       return { res: retryRes, modelUsed: retry.model };
     }

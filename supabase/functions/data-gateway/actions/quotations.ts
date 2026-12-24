@@ -12,6 +12,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
 import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
+import { enforceQuotationPayment } from '../../_shared/quotationPayment.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Payload fields safe to expose on the public e-quotation page. The stored
@@ -61,7 +62,8 @@ export async function handleQuotationsAction(action: string, ctx: GatewayContext
       if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
         return json({ error: 'Invalid quotation payload' }, 400);
       }
-      const payload = rawPayload as Record<string, unknown>;
+      // Audit 2026-12-13: only accountable roles may publish a custom bank account.
+      const payload = enforceQuotationPayment(rawPayload as Record<string, unknown>, caller.role ?? caller.spUser.role);
       const payloadSize = new TextEncoder().encode(JSON.stringify(payload)).length;
       if (payloadSize > 65_536) {
         return json({ error: 'Quotation payload terlalu besar (maks 64 KB)' }, 413);

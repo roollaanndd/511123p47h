@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { ShieldCheck, FileText, Loader2, Download, AlertCircle, CheckCircle2, Archive } from 'lucide-react';
 import { Language } from '../../types';
-import { acceptAgreement, attachAgreementPdf, SpAgentAgreement } from '../../services/supabaseService';
+import { acceptAgreement, attachAgreementPdf, getMyAgreement, SpAgentAgreement } from '../../services/supabaseService';
 import { generateAgreementPDF, buildAgreementPdfBlob } from '../../services/agreementPdf';
 import { uploadAgentAgreementPdfBlob } from '../../services/supabaseService';
 import { AGREEMENT_META, AGREEMENT_CLAUSES } from './agreementContent';
@@ -47,7 +47,12 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
       // Surface a more specific message for known recoverable cases.
       let msg = t('Failed to record agreement. Please try again.', 'Gagal menyimpan persetujuan. Coba lagi.');
       if (error?.code === '23505') {
-        // unique_violation — agent already accepted this doc version
+        // unique_violation — agent already accepted this doc version: lanjut masuk otomatis.
+        const existing = await getMyAgreement().catch(() => null);
+        if (existing) {
+          onAccepted(existing);
+          return;
+        }
         msg = t(
           'You have already accepted this agreement version. Reload the app to continue.',
           'Anda telah menyetujui versi perjanjian ini. Muat ulang aplikasi untuk melanjutkan.'
@@ -237,7 +242,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
           )}
 
           <button onClick={handleAccept} disabled={!canSubmit}
-            className="w-full h-13 py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed bg-brand-700 hover:bg-brand-800">
+            className="w-full h-13 py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed bg-brand-700 hover:bg-brand-800">
             {submitting ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
             {t('I AGREE', 'SAYA SETUJU')}
           </button>

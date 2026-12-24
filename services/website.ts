@@ -5,7 +5,14 @@
 // Anything customer- or portal-facing that isn't tied to a specific agent's
 // wallet/clients/orders ends up here.
 
-import { supabase, callGateway, callPublicGateway } from './db';
+import {
+  supabase,
+  callGateway,
+  callPublicGateway,
+  ensureFreshSession,
+  isPostgrestAuthError,
+  notifySessionExpired,
+} from './db';
 import { createClient } from '@supabase/supabase-js';
 import { createAdminNotification } from './notifications';
 import { recordPathyTurn } from './pathyLog';
@@ -378,12 +385,14 @@ export async function createPromoCode(
 }
 
 export async function updatePromoCode(id: string, updates: Partial<SpPromoCode>): Promise<boolean> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('sp_promo_codes')
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) { console.error('updatePromoCode:', error); return false; }
-  return true;
+  // RLS yang menolak update tidak memberi galat, hanya 0 baris berubah.
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function validatePromoCode(
@@ -754,26 +763,44 @@ async function pathyKnowledgeFallback(
 
 // ─── B2B Submissions & Quotes ─────────────────────────────────────────────────
 
+async function runAuthedQuery<T>(
+  label: string,
+  run: () => PromiseLike<{ data: T[] | null; error: { message: string; code?: string; status?: number } | null }>,
+): Promise<T[]> {
+  let { data, error } = await run();
+  if (error && isPostgrestAuthError(error)) {
+    const fresh = await ensureFreshSession();
+    if (fresh) {
+      ({ data, error } = await run());
+    }
+    if (error && isPostgrestAuthError(error)) {
+      notifySessionExpired();
+    }
+  }
+  if (error) { console.error(`${label}:`, error); throw new Error(error.message); }
+  return (data ?? []) as T[];
+}
+
 export async function getB2BSubmissions(clientId: string): Promise<SpB2BSubmission[]> {
-  const { data, error } = await supabase
-    .from('sp_b2b_submissions')
-    .select('*')
-    .eq('client_id', clientId)
-    .order('created_at', { ascending: false });
   // v2.8.6 — melempar alih-alih menelan jadi []: array kosong terbaca
   // "belum ada ajuan" dan menyembunyikan kegagalan dari klien. Pemanggil
   // (B2BPortal, B2BSubmissions) menangkapnya dan menampilkan panel Coba lagi.
-  if (error) { console.error('getB2BSubmissions:', error); throw new Error(error.message); }
-  return (data ?? []) as SpB2BSubmission[];
+  return runAuthedQuery<SpB2BSubmission>('getB2BSubmissions', () =>
+    supabase
+      .from('sp_b2b_submissions')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false }),
+  );
 }
 
 export async function getAllB2BSubmissions(): Promise<SpB2BSubmission[]> {
-  const { data, error } = await supabase
-    .from('sp_b2b_submissions')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) { console.error('getAllB2BSubmissions:', error); throw new Error(error.message); }
-  return (data ?? []) as SpB2BSubmission[];
+  return runAuthedQuery<SpB2BSubmission>('getAllB2BSubmissions', () =>
+    supabase
+      .from('sp_b2b_submissions')
+      .select('*')
+      .order('created_at', { ascending: false }),
+  );
 }
 
 export async function updateB2BSubmissionStatus(
@@ -789,26 +816,26 @@ export async function updateB2BSubmissionStatus(
 }
 
 export async function getB2BQuotes(clientId: string): Promise<SpB2BQuote[]> {
-  const { data, error } = await supabase
-    .from('sp_b2b_quotes')
-    .select('*')
-    .eq('client_id', clientId)
-    .order('created_at', { ascending: false });
   // v2.8.6 — melempar, bukan [] (lihat getB2BSubmissions).
-  if (error) { console.error('getB2BQuotes:', error); throw new Error(error.message); }
-  return (data ?? []) as SpB2BQuote[];
+  return runAuthedQuery<SpB2BQuote>('getB2BQuotes', () =>
+    supabase
+      .from('sp_b2b_quotes')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false }),
+  );
 }
 
 // v2.8.1 - Mode pantau MASTER_ADMIN di portal B2B: ambil penawaran SEMUA
 // klien korporat. Aman untuk role lain juga: RLS sp_b2b_quotes (client_sel /
 // admin_all) yang membatasi hasil sesuai pemanggil, bukan query ini.
 export async function getAllB2BQuotes(): Promise<SpB2BQuote[]> {
-  const { data, error } = await supabase
-    .from('sp_b2b_quotes')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) { console.error('getAllB2BQuotes:', error); throw new Error(error.message); }
-  return (data ?? []) as SpB2BQuote[];
+  return runAuthedQuery<SpB2BQuote>('getAllB2BQuotes', () =>
+    supabase
+      .from('sp_b2b_quotes')
+      .select('*')
+      .order('created_at', { ascending: false }),
+  );
 }
 
 export async function createB2BQuote(

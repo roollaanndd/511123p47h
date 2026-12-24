@@ -74,4 +74,26 @@ describe('kode cadangan', () => {
       key: 'login-magic-link', vars: expect.objectContaining({ kode: '445566' }),
     }));
   });
+  // v2.52.1 — setelan produksi 8 angka; aplikasi ikut 8.
+  it('kode 8 angka ikut di email atur ulang kata sandi bersama tautannya', async () => {
+    const { ctx, send } = makeCtx({ email: 'a@b.co', otp: '12345678' });
+    const res = await handlePasswordResetAction('request_password_reset', ctx);
+    const vars = ((send.mock.calls[0] as unknown[])[0] as { vars: Record<string, string> }).vars;
+    expect(vars.kode).toBe('12345678');
+    expect(vars.reset_url).toBe('https://auth.example/verify#t');
+    expect(JSON.stringify(res?.body)).not.toContain('12345678');
+  });
+
+  it('kode di luar 6–10 angka tidak ikut; panjang beda hanya dicatat panjangnya', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const long = makeCtx({ email: 'a@b.co', otp: '12345678901' });
+    await handlePasswordResetAction('request_password_reset', long.ctx);
+    expect(((long.send.mock.calls[0] as unknown[])[0] as { vars: Record<string, string> }).vars.kode).toBeUndefined();
+    const six = makeCtx({ email: 'a@b.co', otp: '123456' });
+    await handlePasswordResetAction('request_password_reset', six.ctx);
+    expect(((six.send.mock.calls[0] as unknown[])[0] as { vars: Record<string, string> }).vars.kode).toBe('123456');
+    expect(JSON.stringify(warn.mock.calls)).toContain('email_otp_length_mismatch');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('123456');
+    warn.mockRestore();
+  });
 });

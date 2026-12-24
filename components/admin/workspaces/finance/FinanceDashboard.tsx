@@ -9,6 +9,8 @@ interface Props {
   userRole: string;
   currentUser: any;
   onLogout: () => void;
+  /** Opens another admin screen (goToTab in AdminPortal). */
+  onNavigate?: (tab: string) => void;
 }
 
 const formatIDR = (n: number) => `Rp ${n.toLocaleString('id-ID')}`;
@@ -18,7 +20,7 @@ const formatIDRCompact = (n: number) => {
   return `Rp ${n.toLocaleString('id-ID')}`;
 };
 
-export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLogout }) => {
+export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLogout, onNavigate }) => {
   const [stats, setStats] = useState<any>(null);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,10 +30,15 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
     try {
       const [s, w] = await Promise.allSettled([
         getAdminStats(),
-        callGateway('admin_list_withdrawals', { status: 'PENDING', limit: 10 }),
+        // v2.41.0 (audit admin): real statuses are PENDING_L1/L2/L3, so the
+        // old status:'PENDING' filter always returned an empty queue.
+        callGateway('admin_list_withdrawals', { limit: 200 }),
       ]);
       if (s.status === 'fulfilled') setStats(s.value);
-      if (w.status === 'fulfilled') setWithdrawals((w.value as any)?.data ?? []);
+      if (w.status === 'fulfilled') {
+        const rows = ((w.value as any)?.data ?? []) as any[];
+        setWithdrawals(rows.filter(r => String(r.status ?? '').startsWith('PENDING')));
+      }
     } finally {
       setLoading(false);
     }
@@ -85,7 +92,7 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
                 <p className="text-2xs font-black uppercase tracking-[0.22em] text-ds-ink3">Antrian Penarikan</p>
                 <h3 className="text-lg font-black tracking-tight">Prioritas Hari Ini</h3>
               </div>
-              <button className="text-xs font-bold text-ds-green">Lihat semua</button>
+              <button onClick={() => onNavigate?.('withdrawals')} className="text-xs font-bold text-ds-green">Lihat semua</button>
             </div>
             <div className="divide-y divide-ds-border">
               {withdrawals.length === 0 && !loading && (
@@ -95,21 +102,19 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
                   <p className="text-xs text-ds-ink3">Semua antrian penarikan sudah tertangani.</p>
                 </div>
               )}
-              {withdrawals.map((w: any) => (
+              {withdrawals.slice(0, 10).map((w: any) => (
                 <div key={w.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-bold">{w.agent_name || w.agent_id}</p>
-                    <p className="text-xs text-ds-ink3">{w.bank_name} • {w.account_number}</p>
+                    <p className="text-sm font-bold">{w.sp_users?.name || w.agent_name || 'Mitra'}</p>
+                    <p className="text-xs text-ds-ink3">{w.bank_code} • {w.account_number}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-sm font-black tabular-nums">{formatIDR(w.amount)}</p>
                       <p className="text-2xs font-bold uppercase tracking-[0.18em] text-ds-ink3">{w.status}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <button className="rounded-full border border-ds-border px-3 py-1 text-xs font-bold">Tolak</button>
-                      <button className="rounded-full bg-ds-green px-3 py-1 text-xs font-bold text-ds-on-green">Setujui</button>
-                    </div>
+                    {/* Approval needs the tier checks in Penarikan Dana, so this opens it. */}
+                    <button onClick={() => onNavigate?.('withdrawals')} className="rounded-full bg-ds-green px-3 py-1 text-xs font-bold text-ds-on-green">Tinjau</button>
                   </div>
                 </div>
               ))}
@@ -122,13 +127,13 @@ export const FinanceDashboard: React.FC<Props> = ({ userRole, currentUser, onLog
             </div>
             <div className="grid gap-2 p-4">
               {[
-                { label: 'Komisi Ledger', desc: 'Lihat & filter komisi' },
-                { label: 'Rekonsiliasi Xendit', desc: 'Cocokkan pembayaran' },
-                { label: 'Daftar Penarikan', desc: 'Kelola seluruh penarikan' },
-                { label: 'Laporan Keuangan', desc: 'Export harian/bulanan' },
-                { label: 'Dompet Agen', desc: 'Saldo & mutasi' },
+                { label: 'Komisi Ledger', desc: 'Lihat & filter komisi', tab: 'commission_ledger' },
+                { label: 'Pembayaran Xendit', desc: 'Cocokkan pembayaran masuk', tab: 'payments' },
+                { label: 'Daftar Penarikan', desc: 'Kelola seluruh penarikan', tab: 'withdrawals' },
+                { label: 'Laporan Keuangan', desc: 'Ringkasan & ekspor', tab: 'financial' },
+                { label: 'Kredit Manual', desc: 'Persetujuan kredit komisi', tab: 'credit_approvals' },
               ].map(item => (
-                <button key={item.label} className="flex items-center justify-between rounded-2xl border border-ds-border px-4 py-3 text-left transition-all hover:border-ds-green/40 hover:shadow-ds-sm">
+                <button key={item.label} onClick={() => onNavigate?.(item.tab)} className="flex items-center justify-between rounded-2xl border border-ds-border px-4 py-3 text-left transition-all hover:border-ds-green/40 hover:shadow-ds-sm">
                   <div>
                     <p className="text-sm font-bold">{item.label}</p>
                     <p className="text-xs text-ds-ink3">{item.desc}</p>

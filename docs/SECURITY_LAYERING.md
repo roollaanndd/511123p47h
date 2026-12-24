@@ -135,6 +135,12 @@ Penolakan mengembalikan **HTTP 403** dengan `code: 'VERIFICATION_REQUIRED'` supa
 `trust_reasons` hasil `deriveTier` yang sama, supaya klien dapat mengunci
 tampilan tanpa menyalin aturan tier (termasuk masa tenggang akun lama).
 
+Sejak v2.60.0 ada satu pengecualian sempit: AGENT tier 1 dengan data KYC
+lengkap (perjanjian, NIK 16 digit, nomor HP, identitas tidak ditolak) boleh
+`create_policy_order` (`AGENT_KYC_DATA_ACTIONS`). Uang keluar, klaim dan
+referral tetap menuntut tier 2. `get_my_profile` mengirim hasilnya sebagai
+`trust_can_order`.
+
 ---
 
 ## Bagian 5 — Yang butuh tangan Anda

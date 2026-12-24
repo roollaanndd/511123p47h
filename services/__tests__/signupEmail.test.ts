@@ -7,6 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   handleSignupEmailAction,
   sanitizeSignupData,
+  signupPasswordProblem,
   signupRedirectFor,
 } from '../../supabase/functions/data-gateway/actions/signupEmail.ts';
 
@@ -84,8 +85,18 @@ describe('register_with_email', () => {
     expect((await handleSignupEmailAction('register_with_email',
       makeCtx({ params: { email: 'a@contoh.co.id', password: '123' } }).ctx))?.status).toBe(400);
     const weak = await handleSignupEmailAction('register_with_email',
-      makeCtx({ params: { email: 'a@contoh.co.id', password: 'abcdef' }, signup: 'weak' }).ctx);
+      makeCtx({ params: { email: 'a@contoh.co.id', password: 'abcdefg1' }, signup: 'weak' }).ctx);
     expect(weak?.status).toBe(400);
+  });
+
+  it('v2.31.0: minimal 8 karakter dengan huruf dan angka', async () => {
+    for (const pw of ['abc12', 'abcdefgh', '12345678']) {
+      const res = await handleSignupEmailAction('register_with_email',
+        makeCtx({ params: { email: 'a@contoh.co.id', password: pw } }).ctx);
+      expect(res?.status).toBe(400);
+    }
+    expect(signupPasswordProblem('rahasia1')).toBeNull();
+    expect(signupPasswordProblem('x1'.repeat(40))).toMatch(/maksimal 72/);
   });
 
   it('menolak email tidak valid atau domain uji, dan menghormati batas laju', async () => {
@@ -110,6 +121,21 @@ describe('sanitizeSignupData', () => {
     expect(out.name).toHaveLength(120);
     expect(out.ktp).toHaveLength(16);
     expect(out).not.toHaveProperty('is_admin');
+  });
+
+  it('v2.31.0: menyimpan bukti persetujuan dengan waktu dari server', () => {
+    const out = sanitizeSignupData({ terms_version: 'v2.0', privacy_version: '2026-12-16', age_confirmed: 'yes', consented_at: '1999-01-01' });
+    expect(out.terms_version).toBe('v2.0');
+    expect(out.privacy_version).toBe('2026-12-16');
+    expect(out.age_confirmed).toBe('yes');
+    expect(out.consented_at).not.toBe('1999-01-01');
+    expect(Date.parse(out.consented_at)).toBeGreaterThan(Date.parse('2026-01-01'));
+  });
+
+  it('v2.31.0: tanpa konfirmasi usia, versi dokumen tidak dicatat sebagai persetujuan', () => {
+    const out = sanitizeSignupData({ terms_version: 'v2.0', privacy_version: '2026-12-16' });
+    expect(out).not.toHaveProperty('terms_version');
+    expect(out).not.toHaveProperty('consented_at');
   });
 });
 

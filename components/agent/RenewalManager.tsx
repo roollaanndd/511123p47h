@@ -13,7 +13,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import RenewalModal from './RenewalModal';
-import { AgSegmentedTabs } from './ui/kit';
+import { AgSegmentedTabs, AgScreenSkeleton } from './ui/kit';
 import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
 interface Props {
@@ -140,10 +140,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <div className="w-10 h-10 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
-        <p className="text-sm text-slate-400 font-bold">{t('Loading renewals…', 'Memuat renewal…')}</p>
-      </div>
+      <AgScreenSkeleton label={t('Loading renewals…', 'Memuat perpanjangan…')} hero={0} rows={5} />
     );
   }
 
@@ -259,7 +256,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
                     ) : (
                       <button
                         onClick={() => setModal(order)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] active:scale-95 motion-reduce:active:scale-100 transition-all"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] active:scale-95 motion-reduce:active:scale-100 transition"
                       >
                         <RefreshCw size={11} />
                         {t('Proses Renewal','Proses Renewal')}

@@ -68,20 +68,44 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 
 ### Komisi agen, koin, dan pendapatan SurePath (aturan tetap, v2.22.1)
 
-- Komisi agen = tarif komisi produk asuransi × total premi, dikurangi SEMUA diskon ke nasabah (diskon agen maupun kode promo), minimal 0. Satu sumber: `supabase/functions/_shared/agentEarnings.ts`, dipakai `create_policy_order`. `sp_users.commission_rate` hanya dipakai bila produk tidak ditemukan.
-- Koin SurePath = tarif koin tier agen (`sp_agent_tiers.coin_bonus_rate`, Admin › Tier & Promo) × total premi / Rp1.000. Tidak ada tarif koin per produk dan tidak ada bonus koin lain; koin diberikan sekali saat polis terbit (`award_coins` idempoten per order).
+- Dasar hitung komisi, koin dan diskon agen = premi saja (premi pokok termasuk loading UW + perluasan), lewat `premiumBase()`. Biaya polis, materai, biaya aplikasi dan ongkos kirim tidak pernah ikut (v2.29.0).
+- Komisi agen = tarif komisi produk asuransi × dasar premi, dikurangi SEMUA diskon ke nasabah (diskon agen maupun kode promo), minimal 0. Satu sumber: `supabase/functions/_shared/agentEarnings.ts`, dipakai `create_policy_order`. `sp_users.commission_rate` hanya dipakai bila produk tidak ditemukan.
+- Koin SurePath = tarif koin tier agen (`sp_agent_tiers.coin_bonus_rate`, Admin › Tier & Promo) × dasar premi / Rp1.000. Tidak ada tarif koin per produk dan tidak ada bonus koin lain; koin diberikan sekali saat polis terbit (`award_coins` idempoten per order).
 - Aturan ini sama untuk SEMUA asuransi, tanpa pengecualian per asuransi. Batas diskon produk ≤ tarif komisinya (maks. 25%). Urutan sumber tarif: produk per asuransi → Konfigurasi Produk → tarif cadangan profil agen (hanya produk tanpa tarif, mis. PA).
 - Komisi dan koin hanya untuk role AGENT. Nasabah, B2B, dan admin mendapat 0.
 - Pendapatan SurePath dari asuransi (komisi OJK, pendapatan tambahan) diatur hanya di Admin › Asuransi › Pendapatan SurePath (MASTER_ADMIN/ADMIN) dan dibaca hanya di Admin › Keuangan. Jangan pernah mengirim angka ini ke app agen, mitra, B2B, nasabah, atau portal asuransi.
 - Tarif komisi dan koin produk (`base_commission_rate`, `coin_rate`) dibaca lewat aksi gateway di `actions/insurers.ts`, bukan `supabase.from('sp_insurer_products'|'sp_product_configs').select('*')` di klien. Kolom itu hanya untuk agen pemilik dan admin.
 
-### Verifikasi AI foto survei (aturan tetap, v2.24.0)
+### Skor foto survei (aturan tetap, v2.26.0) — lihat `docs/SURVEY_PHOTO_SCORING.md`
 
-- Edge function `verify-survey-photos` memeriksa foto survei order mobil: sudut wajib ada dan layak (blur, gelap, terpotong), plat dan nomor rangka dicocokkan dengan data STNK, kerusakan terlihat dicatat, tanda kecurangan (foto sama dipakai di order lain lewat `sp_photo_hashes`, foto layar/tangkapan layar, tanggal EXIF jauh dari tanggal order, software edit). Logika murni ada di `supabase/functions/verify-survey-photos/logic.ts`.
-- Hasil hanya **Lolos** atau **Perlu dicek underwriter**. AI tidak pernah menolak nasabah: temuan menambah finding `PHOTO_AI_REVIEW` (severity REFER) di `uw_server`, jadi keputusan paling berat dari foto adalah rujukan ke underwriter. Verdict Pathy `REJECTED` di wizard agen juga hanya rujukan ("Ajukan untuk Persetujuan"), bukan jalan buntu.
-- Hasil disimpan server di `vehicle_details.photo_verification` (jsonb, tanpa tabel atau kolom baru). Klien tidak boleh menulisnya: `create_policy_order` membuangnya dari input, lampiran foto survei baru menghapusnya, perpanjangan polis membuangnya.
-- Foto tetap privat: AI membaca lewat signed URL 5 menit, admin melihat lewat `SecureDocImage`. Non-admin hanya menerima status dan hitungan, bukan rincian temuan.
-- Pakai provider AI yang sudah ada (`resolveAiProvider` + `inspectWithPrompt`), tidak ada layanan berbayar baru. Batas 20 panggilan per jam per pengguna.
+- **Skor dihitung kode, bukan AI.** Model (Pathy, prompt berversi `pathy-photo-v1` di `verify-survey-photos/pathyPhotoPrompt.ts`, temperature 0, JSON) hanya melaporkan temuan per foto: plat/rangka/warna/merek yang terbaca, tingkat edit/AI/layar/unduhan (TIDAK/MUNGKIN/JELAS, wajib dengan bukti), kerusakan. Skor 100 dikurangi poin dari tabel tetap `RULES` di `verify-survey-photos/scoring.ts` (`skor-foto-v1`). Hasil model di-cache per SHA-256 + versi prompt, jadi foto yang sama selalu dapat skor yang sama.
+- **Status**: temuan tolak langsung (duplikat order lain/klaim, plat/rangka beda, kendaraan jelas beda, penanda AI di metadata) atau skor < 80 = **DITOLAK** (`PHOTO_AI_REJECT`, DECLINE). Foto tidak terbaca = **BELUM DAPAT DINILAI** (`PHOTO_AI_REVIEW`, REFER). Selain itu **LOLOS**. Acuan waktu = saat unggah; foto lebih dari 5 hari (EXIF, nama berkas, atau cap tanggal di foto) dipotong poin.
+- **Wizard agen, nasabah dan B2B tidak bisa mengajukan order DITOLAK**; agen harus mengganti foto dan menilai ulang. Hanya kegagalan teknis penilaian atau BELUM DAPAT DINILAI yang dirujuk ke admin. Order tanpa penilaian sama sekali tidak bisa lanjut (kecuali mobil baru BSTK tanpa survei).
+- **Mengubah tabel poin, ambang 80 atau batas 5 hari butuh persetujuan pemilik**, menaikkan `SCORING_VERSION`, memperbarui dokumen dan uji `services/__tests__/surveyPhotoScoring.test.ts` (uji memastikan dokumen memuat setiap kode dan poinnya). Mengubah teks prompt wajib menaikkan `PROMPT_VERSION`.
+- Hasil disimpan server di `vehicle_details.photo_verification` (jsonb, tanpa tabel atau kolom baru). Klien tidak boleh menulisnya: `create_policy_order` membuangnya, lampiran foto baru menghapusnya, perpanjangan membuangnya.
+- Foto tetap privat (signed URL 5 menit, admin lewat `SecureDocImage`). Non-admin hanya menerima status, skor dan potongan, bukan foto orang lain. Batas 20 panggilan per jam per pengguna. Tidak ada deteksi yang 100%: metadata bisa dihapus (mis. WhatsApp) atau dipalsukan, dan deteksi AI/edit bersifat probabilistik; batasan ini ditulis di dokumen.
+
+### SPPA disetujui nasabah sebelum bayar (aturan tetap) — lihat `docs/SPPA.md`
+
+- SPPA (Surat Permintaan Penutupan Asuransi) adalah permintaan **nasabah** kepada penanggung. Agen boleh mengisi wizard, tetapi order wizard (yang membawa `vehicle_details.declarations`) hanya bisa ditagih setelah nasabah menyetujui sendiri di `/sppa/<token>` (`confirm_public_sppa`), atau agen menyimpan atestasi terpisah (`record_sppa_agent_attestation`, hanya kode agen). Invoice dibuat lewat `_shared/xenditOrderInvoice.ts` (409 `SPPA_CONSENT_REQUIRED` / `SPPA_CONTENT_CHANGED`). Jangan membuat jalur invoice lain yang melewati gerbang ini.
+- Persetujuan disimpan server di `vehicle_details.sppa_consent` (jsonb). Klien tidak boleh menulis `sppa_consent`, `sppa_agent_attestation`, `sppa_submit_fp`: `create_policy_order` membuangnya, perpanjangan membuangnya.
+- Teks S&K pembelian hanya di `supabase/functions/_shared/purchaseTerms.ts`. Mengubah teks wajib menaikkan `PURCHASE_TERMS_VERSION` dan memperbarui `docs/SYARAT_KETENTUAN_PEMBELIAN.md` (uji `sppaConsent.test.ts` membandingkannya). Teks masih DRAF sampai ditinjau konsultan hukum.
+
+### Rincian premi dan total bayar (aturan tetap, v2.27.0)
+
+- Rincian premi tidak dikelompokkan. Setiap komponen tampil sebagai baris sendiri dengan dasar hitungnya: premi dasar (tarif OJK × harga kendaraan), tambahan usia mobil, bengkel resmi, banjir & angin topan, gempa bumi & tsunami, huru-hara (SRCC), terorisme, TPL, kecelakaan diri pengemudi dan penumpang, biaya polis, bea materai, biaya layanan aplikasi, ongkos kirim polis cetak, lalu diskon. Satu sumber: `services/premiumLines.ts` (`buildPremiumLines` untuk hitungan baru, `buildStoredOrderLines` untuk order tersimpan), ditampilkan lewat `components/shared/PremiumLinesList.tsx`. Jangan membuat label gabungan seperti "Add-on & Admin" atau "Biaya Admin + Materai + Aplikasi".
+- Total di layar harus sama dengan tagihan. `create_policy_order` menghitung ulang total = premi dasar + perluasan + biaya polis + materai + `application_fee` + `delivery_fee` − diskon, jadi setiap biaya yang ditampilkan wajib dikirim di payload order, dan diskon wajib ikut mengurangi total di layar.
+- Diskon maksimal sama untuk semua asuransi: sebesar tarif komisi produk, paling tinggi 25% untuk roda 4 (OJK). Setiap rupiah diskon mengurangi komisi agen. Layar menyebutnya dengan kalimat itu.
+
+### Tanggal efektif dan masa pertanggungan (aturan tetap, v2.53.0)
+
+- Setiap pembelian wajib punya tanggal efektif (mulai hari ini s/d 60 hari ke depan) dan tanggal berakhir yang dihitung server. Satu sumber aturan: `supabase/functions/_shared/policyTerm.ts`, dipakai wizard agen, wizard nasabah, B2B dan `create_policy_order` / `b2b_bulk_create_batch`.
+- Masa pertanggungan normal 1 tahun. Mobil baru boleh multi-tahun maks. 3 tahun KHUSUS OONA (aturan owner 18 Des 2026). Asuransi dan produk lain hanya 1 tahun; tenor B2B maks. 12 bulan kecuali mobil baru + OONA atau Intra Asia (maks. 36 bulan, v2.54.0); Zurich multi-tahun B2B harus lewat menu Pengajuan dulu (`POLICY_TERM_NEEDS_SUBMISSION`). Server menolak selebihnya (`POLICY_TERM_NOT_ALLOWED`).
+- Premi multi-tahun = jumlah premi OJK tiap tahun atas nilai pertanggungan yang turun `MULTI_YEAR_SI_DEPRECIATION` (10%) per tahun; biaya polis dan materai sekali. Mengubah aturan ini butuh persetujuan owner.
+
+### Bahasa di aplikasi
+
+- Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.
 
 ### server.ts (local dev only)
 

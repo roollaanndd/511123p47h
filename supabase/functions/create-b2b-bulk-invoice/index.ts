@@ -3,6 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
+import { isB2BStaff } from '../_shared/b2bAccess.ts';
 
 // ─── Create Doku Invoice for a B2B bulk batch ─────────────────────────────────
 //
@@ -59,7 +61,7 @@ async function getDokuToken(
   const stringToSign = `${method}:${endpointUrl}:${partnerId}:${secretKey}:${timestamp}:${bodyHash}`;
   const signature = await hmacSha512Hex(secretKey, stringToSign);
 
-  const res = await fetch(`${baseUrl}${endpointUrl}`, {
+  const res = await fetchWithTimeout(`${baseUrl}${endpointUrl}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -68,11 +70,10 @@ async function getDokuToken(
       'X-SIGNATURE': signature,
     },
     body,
-  });
+  }, 15_000);
 
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Doku token request failed: ${res.status} ${errText}`);
+    throw new Error(`Doku token request failed (HTTP ${res.status})`);
   }
 
   const data = await res.json();
@@ -130,8 +131,11 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Batch not found' }, 404);
     }
 
-    const isOwner = batch.client_id === caller.authId;
-    if (!isOwner && !caller.isAdmin) {
+    // v2.28.2: akun lama punya sp_users.id yang beda dari auth id, dan staf
+    // asuransi yang ditautkan (INSURANCE_ADMIN + insurer_id) bukan staf B2B.
+    const isOwner = batch.client_id === caller.authId
+      || (!!caller.profileId && batch.client_id === caller.profileId);
+    if (!isOwner && !isB2BStaff(caller)) {
       return json(CORS, { error: 'Forbidden: you do not own this batch' }, 403);
     }
 
@@ -217,7 +221,7 @@ Deno.serve(async (req) => {
     const bodyStr = JSON.stringify(dokuBody);
     const signature = await makeDokuSignature(DOKU_PARTNER_ID, accessToken, DOKU_SECRET_KEY, timestamp, endpointUrl, bodyStr);
 
-    const dokuRes = await fetch(`${DOkuBaseUrl}${endpointUrl}`, {
+    const dokuRes = await fetchWithTimeout(`${DOkuBaseUrl}${endpointUrl}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -227,7 +231,7 @@ Deno.serve(async (req) => {
         'Authorization': `Bearer ${accessToken}`,
       },
       body: bodyStr,
-    });
+    }, 15_000);
 
     if (!dokuRes.ok) {
       const errText = await dokuRes.text();
@@ -284,7 +288,7 @@ Deno.serve(async (req) => {
       clientId: batch.client_id,
       batchId: batch.id,
       batchNumber: batch.batch_number,
-      actorRole: caller.isAdmin ? 'ADMIN' : 'B2B_CLIENT',
+      actorRole: isOwner ? 'B2B_CLIENT' : (caller.role ?? 'ADMIN'),
       actorEmail: caller.email ?? null,
       action: 'bulk_invoice_created',
       summary: `Invoice pembayaran Rp ${totalAmount.toLocaleString('id-ID')} dibuat untuk ${batch.batch_number} (${batch.item_count} unit).`,

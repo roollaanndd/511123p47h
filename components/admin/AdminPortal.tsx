@@ -6,7 +6,15 @@ import '../../src/styles/admin-craft.css';
 import '../../src/styles/admin-v4.css';
 import '../../src/styles/dash-terrace.css';
 import { IconStyleProvider } from '../shared/iconStyle';
-import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert } from 'lucide-react';
+import ScreenWatermark, { maskIdentity } from '../shared/dna/ScreenWatermark';
+
+/** Identitas watermark: email tersamar + potongan ID, tanpa data pribadi utuh. */
+function adminWatermarkIdentity(user: { email?: string | null; name?: string | null; id?: string | null } | null | undefined): string {
+  const who = maskIdentity(user?.email || user?.name);
+  const id = (user?.id ?? '').replace(/-/g, '').slice(0, 6);
+  return id ? `${who} · ID ${id}` : who;
+}
+import { LogOut, Search, Menu, Bell, BellRing, CheckCircle, X, Loader2, RefreshCw, PanelLeftClose, PanelLeftOpen, CornerDownLeft, Keyboard, ShieldAlert, ChevronDown } from 'lucide-react';
 import { adminNotifMeta, adminNotifTimeAgo } from './notifMeta';
 import InsurerAppShortcut from './InsurerAppShortcut';
 // ── Performance: lazy-load all admin views ──────────────────────────────────
@@ -49,6 +57,7 @@ const DocumentsAdminView = lazy(() => import('./DocumentsAdminView'));
 const TierPromoConfigAdmin = lazy(() => import('./TierPromoConfigAdmin'));
 const AdminWaCrmView = lazy(() => import('./AdminWaCrmView'));
 const AdminEmailCrmView = lazy(() => import('./AdminEmailCrmView'));
+const AccountDeletionQueue = lazy(() => import('./AccountDeletionQueue'));
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import { UserRole } from '../../types';
@@ -56,7 +65,7 @@ import { getAdminStats, type AdminStats, uploadLogoImage, getOnlineUsers, type O
 import { shouldAutoBackup, performBackup } from '../../services/backupService';
 import { SurePathLogo } from '../Navbar';
 import { PathyNavIcon } from '../shared/PathyNavIcon';
-import { buildVisibleNav, groupForSection, sectionForLeaf, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
+import { buildVisibleNav, groupForSection, sectionForLeaf, bottomNavFor, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
 import { pathForLeaf, resolveAdminPath, isAdminPath, isPlainLeftClick, adminDocumentTitle } from './adminRoutes';
 // Workspace dashboards per peran (fitur branch redesign — role workspaces):
 // peran tertentu memperoleh dashboard khusus menggantikan DashboardView umum.
@@ -89,14 +98,8 @@ const AdminViewLoader: React.FC<{ tab?: string }> = ({ tab }) => (
 // kebenaran bersama dengan matriks izin di Pengaturan (anti-drift).
 
 // ── Bar navigasi bawah (< 1024px) ────────────────────────────────────────────
-// Empat tujuan tersibuk; sisanya tetap lewat drawer. Difilter per izin role
-// dengan allowedLeafIds, jadi role tanpa akses tidak pernah melihat tombolnya.
-const BOTTOM_NAV: Array<{ id: string; label: string }> = [
-  { id: 'dashboard',    label: 'Ringkasan' },
-  { id: 'approvals',    label: 'Review' },
-  { id: 'policy_orders', label: 'Polis' },
-  { id: 'claims_admin', label: 'Klaim' },
-];
+// Empat tujuan tersibuk per role (v2.62.0, lihat bottomNavFor di navigation.ts);
+// sisanya tetap lewat drawer. Hanya menu yang boleh dibuka role itu yang tampil.
 
 const formatRole = (role: string) =>
   role.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -105,6 +108,7 @@ const formatRole = (role: string) =>
 const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
+  account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
   payments: 'Pembayaran premi via Xendit.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
@@ -129,8 +133,10 @@ const TAB_SUBTITLE: Record<string, string> = {
   financial: 'Kesehatan keuangan dan laporan periode platform.',
   vehicle_pricelist: 'Database harga kendaraan.',
   website_editor: 'Kelola konten website publik.',
+  contact_leads: 'Pesan masuk dan prospek dari formulir kontak website publik.',
   ai_admin: 'Asisten AI untuk tugas administratif.',
   ai_finance: 'Asisten AI untuk analisis keuangan.',
+  pathy_ai: 'Konfigurasi dan uji asisten Pathy AI.',
   ops_console: 'Konsol operasional harian lintas tim.',
   portal_icons: 'Kelola ikon ilustratif seluruh portal.',
   pathy_logs: 'Transkrip percakapan asisten Pathy.',
@@ -186,6 +192,8 @@ const ADMIN_SOURCE_LABELS: Record<AdminSourceKey, string> = {
   online: 'Pengguna online',
 };
 
+const SIDEBAR_GROUP_IDS = ['core', 'operations', 'finance', 'network', 'catalog', 'platform'] as const;
+
 // ─── Main component ───────────────────────────────────────────────────────────
 const AdminPortal = ({
   onLogout, products, setProducts, userRole, currentUser,
@@ -236,6 +244,32 @@ const AdminPortal = ({
   const sidebarScrollTop = useRef(0);
   const setSidebarNavRef = useCallback((node: HTMLElement | null) => {
     if (node) node.scrollTop = sidebarScrollTop.current;
+  }, []);
+  // Collapsible sidebar groups: keeps the 6-group / 19-section hierarchy tidy
+  // while always auto-expanding the group containing the active tab.
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = sessionStorage.getItem('sp_admin_collapsed_groups');
+      if (raw === null) return { catalog: true, platform: true };
+      const activeSet = new Set(raw.split(','));
+      const initial: Record<string, boolean> = {};
+      for (const id of SIDEBAR_GROUP_IDS) {
+        if (activeSet.has(id)) initial[id] = true;
+      }
+      return initial;
+    } catch {
+      return { catalog: true, platform: true };
+    }
+  });
+  const toggleGroup = useCallback((groupId: string) => {
+    setCollapsedGroups(prev => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try {
+        const serialized = SIDEBAR_GROUP_IDS.filter(id => Boolean(next[id])).join(',');
+        sessionStorage.setItem('sp_admin_collapsed_groups', serialized);
+      } catch { /* ignore */ }
+      return next;
+    });
   }, []);
   // The CMS content area is its own scroll container, so switching views has to
   // return it to the top explicitly — otherwise a view opened from halfway down
@@ -678,27 +712,59 @@ const AdminPortal = ({
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain adm-mask-y no-scrollbar pr-0.5"
         aria-label="Menu admin"
       >
-        {visibleNav.map(({ group, sections }, groupIndex) => (
-          <div key={group.id} className="sp-nav-group">
-            {isRail ? (
-              groupIndex > 0 ? <div className="mx-auto my-2 h-px w-6 bg-neutral-200" /> : null
-            ) : (
-              <p className={`adm4-group-label ${groupIndex === 0 ? 'mt-1' : 'mt-5'}`}>{group.label}</p>
-            )}
-            <div className="space-y-px">
-              {sections.map(section => (
-                <AdminSectionNavButton
-                  key={section.id}
-                  section={section}
-                  badge={navBadgeForSection(section.children)}
-                  active={section.children.includes(activeTab)}
-                  isRail={isRail}
-                  link={menuLink(section.children[0], () => setMobileOpen(false))}
-                />
-              ))}
+        {visibleNav.map(({ group, sections }, groupIndex) => {
+          const hasActive = sections.some(s => s.children.includes(activeTab));
+          const groupBadge = sections.reduce((sum, s) => sum + (navBadgeForSection(s.children) ?? 0), 0);
+          const isCollapsed = !isRail && !hasActive && Boolean(collapsedGroups[group.id]);
+          return (
+            <div key={group.id} className="sp-nav-group">
+              {isRail ? (
+                groupIndex > 0 ? <div className="mx-auto my-2 h-px w-6 bg-neutral-200" /> : null
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleGroup(group.id)}
+                  className={`adm4-group-toggle ${groupIndex === 0 ? 'mt-1' : 'mt-3.5'}`}
+                >
+                  <span className="truncate">{group.label}</span>
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    {isCollapsed && groupBadge > 0 && (
+                      <span className="adm4-count">{groupBadge > 99 ? '99+' : groupBadge}</span>
+                    )}
+                    <ChevronDown
+                      size={13}
+                      strokeWidth={2}
+                      className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90 opacity-60' : 'opacity-80'}`}
+                    />
+                  </span>
+                </button>
+              )}
+              <AnimatePresence initial={false}>
+                {!isCollapsed && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden space-y-px"
+                  >
+                    {sections.map(section => (
+                      <AdminSectionNavButton
+                        key={section.id}
+                        section={section}
+                        badge={navBadgeForSection(section.children)}
+                        active={section.children.includes(activeTab)}
+                        isRail={isRail}
+                        link={menuLink(section.children[0], () => setMobileOpen(false))}
+                      />
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* v2.18.4 — Master Admin bisa membuka dashboard Insurer App. */}
@@ -711,7 +777,7 @@ const AdminPortal = ({
       {/* Akun: satu baris, keluar sebagai ikon. */}
       <div className={`adm4-account ${isRail ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2.5'}`}>
         <div className="adm4-avatar" title={currentUser?.email ?? formatRole(userRole)}>
-          {(currentUser?.name ?? currentUser?.email ?? userRole)[0].toUpperCase()}
+          {(currentUser?.name?.trim() || currentUser?.email?.trim() || userRole || 'A')[0].toUpperCase()}
         </div>
         {!isRail && (
           <div className="min-w-0 flex-1">
@@ -748,6 +814,7 @@ const AdminPortal = ({
         userRole,
         currentUser,
         onLogout,
+        onNavigate: goToTab,
       };
       const dash = (() => {
         switch (ws) {
@@ -806,6 +873,7 @@ const AdminPortal = ({
       // Pesanan Polis, lengkap dengan dokumen, pembayaran, dan riwayat.
       case 'approvals':        return <PolicyOrdersAdmin initialPending />;
       case 'user_mgmt':        return <UserManagementView />;
+      case 'account_deletions': return <AccountDeletionQueue />;
       case 'policy_orders':    return <PolicyOrdersAdmin />;
       case 'agents':           return <AgentManagementView />;
       case 'agent_agreements': return <AgentAgreementsAdmin />;
@@ -897,6 +965,8 @@ const AdminPortal = ({
     <AdminStyles />
     <IconStyleProvider value="line">
     <div className={`sp-modern-app sp-admin-root adm4 flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
+      {/* Watermark tipis (v2.48.0): logo + identitas admin tersamar agar tangkapan layar bisa dilacak */}
+      <ScreenWatermark identity={adminWatermarkIdentity(currentUser)} />
       {/* ── Animated background ───────────────────────────────────────────── */}
       <style>{`
         @keyframes orb1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(60px,-40px) scale(1.15)} }
@@ -1307,8 +1377,7 @@ const AdminPortal = ({
             className={`fixed bottom-0 left-0 right-0 z-30 flex items-stretch border-t ${headerBg}`}
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           >
-            {BOTTOM_NAV
-              .filter(item => allowedLeafIds.has(item.id))
+            {bottomNavFor(userRole, allowedLeafIds)
               .map(item => {
                 const active = activeTab === item.id;
                 return (

@@ -3,6 +3,8 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 import type { AppRouteProps } from '../routeHelpers';
 import { RecoveryGateRoutes, AuthEntryRoutes, SelectAppRoutes, DefaultAuthGateRoutes } from './auth';
 import { StandaloneRoutes } from './standalone';
+import { NativeAppRoutes } from './native';
+import { DeleteAccountRoutes } from './deleteAccount';
 import { InsurerRoutes } from './insurer';
 import { PublicRoutes } from './public';
 import { AppIsolationGuard } from './isolation';
@@ -12,6 +14,7 @@ import { MarketingRoutes } from './marketing';
 import { AgentRoutes } from './agent';
 import { B2BRoutes, B2BAuthEntryRoutes } from './b2b';
 import { CustomerRoutes } from './customer';
+import { WacrmRoutes } from './wacrm';
 import AppSwitcher from '../../../components/shared/AppSwitcher';
 import { UserRole } from '../../../types';
 
@@ -61,8 +64,21 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
   const standalone = StandaloneRoutes(props);
   if (standalone) return standalone;
 
+  // v2.28.0 — inside the Android/iOS app only: Nasabah and Mitra, legal pages
+  // and the payment/QR flows above. Everything else is web-only (native.tsx).
+  const native = NativeAppRoutes(props);
+  if (native) return native;
+
+  const deleteAccount = DeleteAccountRoutes(props);
+  if (deleteAccount) return deleteAccount;
+
   const insurer = InsurerRoutes(props);
   if (insurer) return insurer;
+
+  // v2.40.0 — Pathy Coll (/wacrm) punya login sendiri dan harus mengklaim
+  // pathname-nya sebelum catch-all Admin CMS. Ditaruh sebelum modul publik.
+  const wacrm = WacrmRoutes(props);
+  if (wacrm) return withSwitcher(wacrm);
 
   // The public/marketing module declares its own narrow prop contract (pre-
   // split it received exactly these seven), so it is fed explicitly rather

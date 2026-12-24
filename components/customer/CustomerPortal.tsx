@@ -34,6 +34,8 @@ import { parkRenewalPrefill } from '../../services/renewalHandoff';
 import ClaimTimeline from '../shared/ClaimTimeline';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
+import { ComingSoonPill, UpcomingProductsList, useProductAvailability } from '../shared/ProductComingSoon';
+import { isProductComingSoon } from '../../services/productAvailability';
 import { CLAIM_OPEN_EVENT } from '../../services/claimHandoff';
 import OrderDetailSheet from './OrderDetailSheet';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
@@ -70,6 +72,17 @@ const TABS: { id: string; labelEn: string; labelId: string; Icon: PortalTab['Ico
 
 const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  // Admin marks non-vehicle products "Segera hadir" (Ops Console). While Travel
+  // is not sold, the home screen stops promoting it.
+  const { config: productAvailability } = useProductAvailability();
+  const travelSoon = isProductComingSoon(productAvailability, 'TRAVEL');
+  const PRODUCT_CODE_BY_ID: Record<string, string> = { travel: 'TRAVEL', pa: 'PA', mpar: 'MPAR' };
+  const buySub = (() => {
+    const parts = [t('Car', 'Mobil')];
+    if (!travelSoon) parts.push('Travel');
+    if (!isProductComingSoon(productAvailability, 'MPAR')) parts.push('Gadget');
+    return parts.length === 1 ? t('Car and more soon', 'Mobil, produk lain segera hadir') : parts.join(', ');
+  })();
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('CUSTOMER'));
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -142,10 +155,32 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
     return t('Good Evening', 'Selamat Malam');
   }, [lang]);
 
+  // Order yang dibuka dari notifikasi ('history:order:<id>', mis. e-polis terbit).
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
   const navigate = (page: string) => {
+    if (page.startsWith('history:order:')) {
+      setFocusOrderId(page.slice('history:order:'.length) || null);
+      page = 'history';
+    }
     setActivePage(page);
     scrollPortalToTop(scrollRef.current);
   };
+  useEffect(() => {
+    if (!focusOrderId || !currentUser?.id) return;
+    let cancelled = false;
+    // Ambil data segar: notifikasi bisa datang sebelum daftar di layar diperbarui,
+    // dan e-polis harus langsung bisa diunduh dari lembar yang terbuka.
+    getCustomerOrders(currentUser.id, true)
+      .then(list => {
+        if (cancelled) return;
+        setCustomerPolicies(list);
+        const match = list.find(o => o.id === focusOrderId);
+        if (match) setSelectedOrder(match);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setFocusOrderId(null); });
+    return () => { cancelled = true; };
+  }, [focusOrderId, currentUser?.id]);
 
   // The drawer marks notifications read on its own — resync the header badge
   // when it closes.
@@ -296,7 +331,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   </h4>
                   <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     {latestPolicy
-                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap diakses dalam 1 ketukan.')
+                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap Anda buka kapan saja.')
                       : t('Choose vehicle, travel, or personal protection with instant OJK pricing.', 'Pilih proteksi kendaraan, perjalanan, atau diri dengan tarif resmi OJK.')}
                   </p>
 
@@ -314,7 +349,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   <button
                     type="button"
                     onClick={() => navigate(latestPolicy ? 'history' : 'products')}
-                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 text-sm font-extrabold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.58)] hover:brightness-105 active:scale-[0.98] transition-all"
+                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.42)] hover:brightness-105 active:scale-[0.98] transition-[filter,transform]"
                   >
                     <span>{latestPolicy ? t('View My Policies', 'Lihat Riwayat Polis') : t('Explore Protection Plans', 'Mulai Proteksi Sekarang')}</span>
                     <ArrowRight size={15} />
@@ -351,8 +386,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     <div className="rounded-2xl border bg-white dark:bg-ds-card2 p-4 shadow-xs" style={{ borderColor: `${TIER_COLOR[topRenewal.tier]}55` }}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-2xs font-black uppercase tracking-wider" style={{ color: TIER_COLOR[topRenewal.tier] }}>{label}</span>
-                          <p className="text-sm font-black text-ds-ink mt-0.5 truncate">{topRenewal.productName}</p>
+                          <span className="text-2xs font-semibold" style={{ color: TIER_COLOR[topRenewal.tier] }}>{label}</span>
+                          <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{topRenewal.productName}</p>
                           <p className="text-xs text-ds-ink3 mt-0.5">{when}</p>
                         </div>
                         <button
@@ -362,7 +397,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                             parkRenewalPrefill({ order_number: src.order_number, product_name: src.product_name, vehicle: src.vehicle_details });
                             navigate('buy-car');
                           }}
-                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#2B8040] px-4 py-2.5 text-xs font-black text-white active:scale-95 transition-transform cursor-pointer"
+                          className="flex-shrink-0 rounded-full bg-[#00A859] hover:bg-[#2B8040] px-4 py-2.5 text-xs font-semibold text-white active:scale-95 transition-transform cursor-pointer"
                         >
                           {t('Renew', 'Perpanjang')}
                         </button>
@@ -385,7 +420,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     {
                       id: 'buy',
                       label: t('Buy Protection', 'Beli Proteksi'),
-                      sub: t('Car, Travel, PA & Gadget', 'Mobil, Travel & Gadget'),
+                      sub: buySub,
                       iconId: 'product' as const,
                       tint: 'bg-emerald-50 dark:bg-emerald-500/15',
                       onClick: () => navigate('products'),
@@ -393,7 +428,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     {
                       id: 'claim',
                       label: t('File a Claim', 'Ajukan Klaim'),
-                      sub: t('Fast AI photo triage', 'Foto & pantau cepat'),
+                      sub: t('Photo upload & tracking', 'Foto & pantau cepat'),
                       iconId: 'claims' as const,
                       tint: 'bg-rose-50 dark:bg-rose-500/15',
                       onClick: () => navigate('claim'),
@@ -403,15 +438,15 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                       label: t('My Policies', 'Polis Saya'),
                       sub: customerPolicies.length > 0 ? t(`${customerPolicies.length} policies`, `${customerPolicies.length} polis tersimpan`) : t('e-Policy & receipts', 'e-Polis & kwitansi'),
                       iconId: 'policy' as const,
-                      tint: 'bg-sky-50 dark:bg-sky-500/15',
+                      tint: 'bg-ds-card2',
                       onClick: () => navigate('history'),
                     },
                     {
                       id: 'pathy',
                       label: t('Ask Pathy AI', 'Tanya Pathy AI'),
-                      sub: t('24/7 smart assistant', 'Asisten pintar 24/7'),
+                      sub: t('24/7 policy assistant', 'Asisten polis 24/7'),
                       iconId: 'pathy' as const,
-                      tint: 'bg-violet-50 dark:bg-violet-500/15',
+                      tint: 'bg-emerald-50 dark:bg-emerald-500/15',
                       onClick: openPathy,
                     },
                   ].map(mod => {
@@ -421,13 +456,13 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                         key={mod.id}
                         type="button"
                         onClick={mod.onClick}
-                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(28, 28, 28,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-all flex flex-col gap-2.5"
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 text-left shadow-[0_6px_20px_-12px_rgba(28, 28, 28,0.1)] hover:border-emerald-400/60 active:scale-[0.97] transition-[border-color,transform] flex flex-col gap-2.5"
                       >
                         <span className={`grid h-11 w-11 place-items-center rounded-2xl ${mod.tint}`}>
                           <Icon size={26} />
                         </span>
                         <div>
-                          <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight">{mod.label}</p>
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">{mod.label}</p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{mod.sub}</p>
                         </div>
                       </button>
@@ -440,14 +475,14 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
               <AICard
                 message={latestPolicy
                   ? t(
-                      `Hi ${currentUser?.name?.split(' ')[0]}! Your ${latestPolicy.product_name} is active. File a claim anytime by snapping a photo.`,
-                      `Halo ${currentUser?.name?.split(' ')[0]}! Polis ${latestPolicy.product_name} kamu aktif. Lapor klaim kapan saja cukup dengan foto.`
+                      `Hi ${currentUser?.name?.split(' ')[0]}, your ${latestPolicy.product_name} is active. File a claim anytime by uploading incident photos.`,
+                      `Halo ${currentUser?.name?.split(' ')[0]}, polis ${latestPolicy.product_name} kamu aktif. Lapor klaim kapan saja dengan mengunggah foto kejadian.`
                     )
                   : t(
-                      'Get insured in minutes. Our AI makes claims fast and effortless.',
-                      'Dapatkan asuransi dalam hitungan menit. AI kami membuat klaim jadi cepat & mudah.'
+                      'Apply for motor, travel, or property protection online and track claims from one place.',
+                      'Ajukan proteksi kendaraan, perjalanan, atau barang secara online dan pantau klaim dari satu tempat.'
                     )}
-                suggestion={latestPolicy ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
+                suggestion={latestPolicy && !travelSoon ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
                 cta={{ label: t('Chat with Pathy', 'Chat dengan Pathy'), onClick: openPathy }}
               />
 
@@ -457,7 +492,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 customerName={currentUser?.name?.split(' ')[0]}
               />
 
-              {/* Featured for you */}
+              {/* Featured for you (hidden while Travel is "Segera hadir") */}
+              {!travelSoon && (
               <div>
                 <SectionLabel>{t('Featured for You', 'Pilihan Untukmu')}</SectionLabel>
                 <FeaturedCard
@@ -468,13 +504,14 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   illustration={<Plane size={120} className="text-white/15 rotate-12" strokeWidth={1.2} />}
                 />
               </div>
+              )}
 
               {/* Recent Activity */}
               {(customerPolicies.length > 0 || customerClaims.length > 0) && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">{t('Recent Activity', 'Aktivitas Terbaru')}</p>
-                    <button onClick={() => navigate('history')} className="text-xs font-bold text-ds-green">{t('All', 'Semua')}</button>
+                    <p className="text-xs font-semibold text-ds-ink3">{t('Recent Activity', 'Aktivitas Terbaru')}</p>
+                    <button onClick={() => navigate('history')} className="text-xs font-semibold text-ds-green">{t('All', 'Semua')}</button>
                   </div>
                   <div className="sp-glass rounded-2xl overflow-hidden">
                     {customerPolicies.slice(0, 2).map((p, i) => (
@@ -486,7 +523,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                           <p className="text-sm font-bold text-ds-ink truncate">{p.product_name}</p>
                           <p className="text-2xs text-ds-ink3">{new Date(p.created_at ?? '').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${p.status === 'ISSUED' ? 'bg-ds-green-tint text-ds-green' : 'bg-ds-amber-lt text-ds-amber'}`}>
+                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ISSUED' ? 'bg-ds-green-tint text-ds-green' : 'bg-ds-amber-lt text-ds-amber'}`}>
                           {p.status}
                         </span>
                       </div>
@@ -500,7 +537,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                           <p className="text-sm font-bold text-ds-ink truncate">{t('Claim', 'Klaim')} #{c.claim_number ?? c.id.slice(0, 8)}</p>
                           <p className="text-2xs text-ds-ink3">{new Date(c.created_at ?? '').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-ds-red-lt text-ds-red">{c.status}</span>
+                        <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-ds-red-lt text-ds-red">{c.status}</span>
                       </div>
                     ))}
                   </div>
@@ -516,59 +553,62 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
             <div className="space-y-5 pb-32 pt-2">
               {/* Header */}
               <div>
-                <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-1">{t('Protection Centre', 'Pusat Proteksi')}</p>
-                <h2 className="text-2xl font-black tracking-tight text-ds-ink">
+                <p className="text-xs font-semibold text-ds-ink3 mb-1">{t('Protection Centre', 'Pusat Proteksi')}</p>
+                <h2 className="text-2xl font-bold tracking-tight text-ds-ink">
                   {t('Choose Your', 'Pilih')} <span className="text-ds-green">{t('Protection', 'Proteksi')}</span>
                 </h2>
               </div>
 
-              {/* AI recommendation strip */}
+              {/* AI recommendation strip (only while Travel is sold) */}
+              {!travelSoon && (
               <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-ds-green-tint">
                 <ModuleIcon id="pathy" size={28} className="flex-shrink-0" />
-                <p className="text-xs font-bold text-ds-green flex-1">{t('Pathy recommends: add Travel protection — fits your profile', 'Pathy rekomendasikan: tambah proteksi Travel — sesuai profilmu')}</p>
+                <p className="text-xs font-semibold text-ds-green flex-1">{t('Pathy recommends: add Travel protection — fits your profile', 'Pathy rekomendasikan: tambah proteksi Travel — sesuai profilmu')}</p>
                 <button onClick={() => navigate('buy-travel')} className="flex-shrink-0">
                   <ArrowRight size={14} className="text-ds-green" />
                 </button>
               </div>
+              )}
 
-              {/* Product cards — creative tilt-tile layout */}
+              {/* Product cards */}
               <div className="grid grid-cols-1 gap-3.5">
                 {(products ?? []).filter(p => p?.id).map((p, pIdx) => (
                   <div
                     key={p.id}
                     onClick={() => p.active && navigate(`buy-${p.id}`)}
                     style={{ animationDelay: `${pIdx * 60}ms` }}
-                    className={`group relative sp-glass rounded-[1.6rem] p-4 pl-5 flex items-center gap-4 transition-all duration-300 overflow-hidden animate-fade-in ${p.active ? 'cursor-pointer hover:-translate-y-1 hover:shadow-ds-md active:scale-[0.98]' : 'opacity-40 grayscale pointer-events-none'}`}
+                    className={`group relative sp-glass rounded-3xl p-4 pl-5 flex items-center gap-4 transition-[transform,box-shadow] duration-200 overflow-hidden animate-fade-in ${p.active ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-ds-md active:scale-[0.99]' : 'opacity-40 grayscale pointer-events-none'}`}
                   >
                     {/* left color rail — product identity */}
                     <div className={`absolute left-0 top-3 bottom-3 w-1.5 rounded-r-full ${p.bg ?? 'bg-ds-card2'} opacity-80`} />
-                    {/* oversized ghost icon watermark */}
-                    <div className={`absolute -right-4 -bottom-6 opacity-[0.06] group-hover:opacity-[0.12] group-hover:-rotate-6 transition-all duration-500 ${p.color ?? 'text-ds-ink3'}`}>
+                    {/* subtle watermark */}
+                    <div className={`absolute -right-4 -bottom-6 opacity-[0.05] group-hover:opacity-[0.09] transition-opacity duration-300 ${p.color ?? 'text-ds-ink3'}`}>
                       {p.icon && React.createElement(p.icon, { size: 104, strokeWidth: 1.4 })}
                     </div>
-                    {/* hover glow */}
-                    <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="absolute top-0 right-8 w-36 h-36 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(78,154,58,0.10) 0%, transparent 70%)' }} />
-                    </div>
-                    {/* icon tile — gradient ring, lifts on hover */}
-                    <div className={`relative z-10 w-14 h-14 rounded-[1.15rem] flex items-center justify-center flex-shrink-0 ${p.bg ?? 'bg-ds-card2'} ${p.color ?? 'text-ds-ink3'} shadow-ds-sm ring-1 ring-black/5 group-hover:scale-110 group-hover:-rotate-6 group-hover:shadow-lg transition-all duration-300`}>
+                    {/* icon tile */}
+                    <div className={`relative z-10 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ${p.bg ?? 'bg-ds-card2'} ${p.color ?? 'text-ds-ink3'} shadow-ds-sm ring-1 ring-black/5 transition-shadow duration-200`}>
                       {p.icon && React.createElement(p.icon, { size: 26, strokeWidth: 2 })}
                     </div>
                     <div className="flex-1 min-w-0 relative z-10">
                       <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-black text-[0.95rem] text-ds-ink tracking-tight">{p.title}</h4>
-                        {p.tech && <span className="px-2 py-0.5 rounded-full text-[8.5px] font-black uppercase tracking-widest bg-ds-green-tint text-ds-green">{p.tech}</span>}
+                        <h4 className="font-bold text-[0.95rem] text-ds-ink tracking-tight">{p.title}</h4>
+                        {PRODUCT_CODE_BY_ID[p.id] && isProductComingSoon(productAvailability, PRODUCT_CODE_BY_ID[p.id])
+                          ? <ComingSoonPill />
+                          : p.tech && <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-ds-green-tint text-ds-green">{p.tech}</span>}
                       </div>
                       <p className="text-xs text-ds-ink2 leading-relaxed line-clamp-2">{p.desc}</p>
                     </div>
                     {p.active && (
-                      <div className="relative z-10 w-9 h-9 rounded-full bg-ds-green text-ds-on-green flex items-center justify-center flex-shrink-0 shadow-ds-green group-hover:scale-110 group-hover:translate-x-0.5 transition-all duration-200">
+                      <div className="relative z-10 w-9 h-9 rounded-full bg-ds-green text-ds-on-green flex items-center justify-center flex-shrink-0 shadow-ds-green group-hover:translate-x-0.5 transition-transform duration-200">
                         <ArrowRight size={15} />
                       </div>
                     )}
                   </div>
                 ))}
               </div>
+
+              {/* Products announced, no buy flow yet */}
+              <UpcomingProductsList config={productAvailability} exclude={['HEALTH']} title={t('Coming soon', 'Segera hadir')} />
             </div>
           </PageTransition>
         );
@@ -579,9 +619,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
             <div className="pb-32">
               {/* Pre-claim hero */}
               <HeroCard variant="navy" className="mb-4">
-                <p className="text-2xs font-black uppercase tracking-wider text-white/60 mb-1">{t('Claim Assistant', 'Asisten Klaim')}</p>
-                <h3 className="text-lg font-black text-white mb-1">{t('File a Claim', 'Lapor Klaim')}</h3>
-                <p className="text-[12px] text-white/70 leading-snug">{t('Photo + AI = instant processing. Most claims settled in 24h.', 'Foto + AI = proses instan. Sebagian besar klaim selesai dalam 24 jam.')}</p>
+                <p className="text-2xs font-semibold text-white/70 mb-1">{t('Claim Assistant', 'Asisten Klaim')}</p>
+                <h3 className="text-lg font-bold text-white mb-1">{t('File a Claim', 'Lapor Klaim')}</h3>
+                <p className="text-[12px] text-white/75 leading-snug">{t('Upload incident photos and track claim review progress step by step.', 'Unggah foto kejadian dan pantau proses peninjauan klaim langkah demi langkah.')}</p>
               </HeroCard>
               <ClaimManager onComplete={() => navigate('home')} lang={lang} currentUser={currentUser} />
             </div>
@@ -612,39 +652,39 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
             <div className="space-y-5 pb-32 pt-2">
               {/* Summary hero */}
               <HeroCard>
-                <p className="text-2xs font-black uppercase tracking-wider text-white/75 mb-3">{t('My Protection Wallet', 'Dompet Proteksi Saya')}</p>
+                <p className="text-xs font-semibold text-white/80 mb-3">{t('My Protection Wallet', 'Dompet Proteksi Saya')}</p>
                 <div className="flex gap-6">
                   <div>
                     <p className="text-2xs text-white/70">{t('Total Premium', 'Total Premi')}</p>
-                    <p className="text-xl font-black text-white">{formatIDR(totalValue)}</p>
+                    <p className="text-xl font-bold text-white tabular-nums">{formatIDR(totalValue)}</p>
                   </div>
                   <div className="w-px bg-white/15" />
                   <div>
                     <p className="text-2xs text-white/70">{t('Active', 'Aktif')}</p>
-                    <p className="text-xl font-black text-ds-green-on-dark">{activePolicies.length}</p>
+                    <p className="text-xl font-bold text-ds-green-on-dark tabular-nums">{activePolicies.length}</p>
                   </div>
                   <div className="w-px bg-white/15" />
                   <div>
                     <p className="text-2xs text-white/70">{t('Pending', 'Proses')}</p>
-                    <p className="text-xl font-black" style={{ color: '#F5B942' }}>{pendingClaims.length}</p>
+                    <p className="text-xl font-bold tabular-nums" style={{ color: '#F5B942' }}>{pendingClaims.length}</p>
                   </div>
                 </div>
               </HeroCard>
 
               {/* Protection score — consistent with the home dashboard */}
-              <section className="relative overflow-hidden rounded-[1.5rem] border border-emerald-500/15 bg-gradient-to-r from-[#0B4539] to-[#08785A] p-4 text-white shadow-[0_12px_32px_rgba(3,72,53,0.14)]">
+              <section className="relative overflow-hidden rounded-3xl border border-emerald-500/15 bg-gradient-to-r from-[#0B4539] to-[#08785A] p-4 text-white shadow-[0_12px_32px_rgba(3,72,53,0.14)]">
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
                     <ModuleIcon id="security" size={38} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-bold uppercase tracking-[0.11em] text-emerald-100/80">{t('Protection score','Skor proteksi')}</p>
-                    <p className="mt-0.5 text-sm font-extrabold">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (currentUser.trustScore >= 80 ? t('Strong account score','Skor akun kuat') : currentUser.trustScore >= 50 ? t('Room to improve','Masih bisa ditingkatkan') : t('Build your protection profile','Lengkapi profil proteksi')) : t('Score not available','Skor belum tersedia')}</p>
+                    <p className="text-2xs font-semibold text-emerald-100/85">{t('Protection score','Skor proteksi')}</p>
+                    <p className="mt-0.5 text-sm font-bold">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (currentUser.trustScore >= 80 ? t('Strong account score','Skor akun kuat') : currentUser.trustScore >= 50 ? t('Room to improve','Masih bisa ditingkatkan') : t('Build your protection profile','Lengkapi profil proteksi')) : t('Score not available','Skor belum tersedia')}</p>
                     <p className="mt-0.5 text-[11px] text-white/75">{t('Account score · not a measure of policy benefits','Skor akun · bukan ukuran manfaat polis')}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-black leading-none">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? Math.round(Math.max(0,Math.min(100,currentUser.trustScore))) : '—'}</p>
-                    <p className="mt-1 text-2xs font-bold text-white/70">/ 100</p>
+                    <p className="text-2xl font-bold leading-none tabular-nums">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? Math.round(Math.max(0,Math.min(100,currentUser.trustScore))) : '—'}</p>
+                    <p className="mt-1 text-2xs font-semibold text-white/70">/ 100</p>
                   </div>
                 </div>
                 {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-emerald-300 transition-[width] duration-1000 ease-out motion-reduce:transition-none" style={{width:`${Math.max(0,Math.min(100,currentUser.trustScore))}%`}} /></div>}
@@ -653,7 +693,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
               {/* Policies */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-ds-ink3 flex items-center gap-1.5">
                     <ModuleIcon id="policy" size={20} />
                     {t('My Policies', 'Polis Saya')}
                   </p>
@@ -671,8 +711,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 ) : customerPolicies.length === 0 ? (
                   <div className="p-8 bg-ds-card rounded-2xl border border-dashed border-ds-border flex flex-col items-center text-center gap-3">
                     <EmptyStateSearch size={100} />
-                    <p className="text-ds-ink2 text-sm font-bold">{t('No policies yet.', 'Belum ada polis.')}</p>
-                    <button onClick={() => navigate('products')} className="px-5 py-2 bg-ds-green text-ds-on-green rounded-xl font-black text-2xs tracking-wider shadow-ds-green active:scale-95 transition-transform">
+                    <p className="text-ds-ink2 text-sm font-semibold">{t('No policies yet.', 'Belum ada polis.')}</p>
+                    <button onClick={() => navigate('products')} className="px-5 py-2 bg-ds-green text-ds-on-green rounded-xl font-semibold text-xs shadow-ds-green active:scale-95 transition-transform">
                       {t('Browse Plans', 'Lihat Paket')}
                     </button>
                   </div>
@@ -690,14 +730,14 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                           <ModuleIcon id={p.vehicle_type === 'CAR' ? 'car_protection' : 'policy'} size={32} />
                         </div>
                         <div>
-                          <p className="text-sm font-black text-ds-ink">{p.policy_number ?? p.order_number ?? p.id.slice(0,8).toUpperCase()}</p>
+                          <p className="text-sm font-bold text-ds-ink">{p.policy_number ?? p.order_number ?? p.id.slice(0,8).toUpperCase()}</p>
                           <p className="text-xs text-ds-ink3">{p.product_code}{p.end_date ? ` · ${t('Exp','Exp')} ${new Date(p.end_date).toLocaleDateString('id-ID')}` : ''}</p>
                           {pDesc[p.status] && <p className="text-2xs text-ds-ink3 mt-0.5">{pDesc[p.status]}</p>}
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-sm font-black text-ds-green">{formatIDR(p.total_premium)}</p>
-                        <span className={`text-2xs font-black px-2 py-0.5 rounded-full mt-1 inline-block ${meta.cls}`}>{meta.label}</span>
+                        <p className="text-sm font-bold text-ds-green tabular-nums">{formatIDR(p.total_premium)}</p>
+                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full mt-1 inline-block ${meta.cls}`}>{meta.label}</span>
                       </div>
                     </div>
                   );
@@ -706,8 +746,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
 
               {/* Claims */}
               <div className="space-y-3">
-                <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest flex items-center gap-1.5">
-                  <AlertCircle size={11} className="text-ds-red" />
+                <p className="text-xs font-semibold text-ds-ink3 flex items-center gap-1.5">
+                  <AlertCircle size={12} className="text-ds-red" />
                   {t('My Claims', 'Klaim Saya')}
                 </p>
                 {customerClaims.length === 0 ? (

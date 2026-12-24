@@ -219,9 +219,9 @@ describe('Architectural separation & zero-regression contracts across Agent & B2
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
     expect(src).toContain('StepFlowShell');
     expect(src).toContain('StepInfoDrawer');
-    // Must preserve valid product codes (no MRKBB regression) and no bogus discount slider
+    // Must preserve valid product codes (no MRKBB regression) and strictly cap agent-funded discount
     expect(src).toContain("const typeCode = vehicleType === 'CAR' ? '4' : '2';");
-    expect(src).not.toContain('setDiscountRate');
+    expect(src).toContain('Math.max(0, Math.min(maxDiscPct, rawPct))');
   });
 
   it('B2BPortal exposes dedicated Kalkulator & Penawaran (new-quote) alongside Order Unit (new-unit)', () => {

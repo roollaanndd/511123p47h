@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
-import SurePathPremiumIcon from './SurePathPremiumIcon';
-import SurePathBrandIcon, { hasBrandArt } from './SurePathBrandIcon';
+import { KristalTile } from './glass/KristalIcon';
 
 /** Canonical artwork keys understood by the SurePath SVG icon library. */
 export type SurePathGlyph =
@@ -17,7 +16,7 @@ export type SurePathGlyph =
 const GLYPH_BY_ID: Record<string, SurePathGlyph> = {
   home: 'home', dashboard: 'home', policy: 'document', quotes: 'quote',
   profile: 'people', notifications: 'bell', clients: 'people', users: 'people',
-  agents: 'network', insurers: 'bank', b2b: 'network', user_mgmt: 'people',
+  agents: 'network', insurers: 'bank', b2b: 'network', user_mgmt: 'people', account_deletions: 'people',
   claims: 'shield', claims_admin: 'shield', approvals: 'shield', payments: 'payment',
   withdraw: 'withdraw', withdrawals: 'withdraw', transactions: 'payment',
   activity_log: 'analytics', commission: 'wallet', commission_ledger: 'wallet',
@@ -66,11 +65,12 @@ export default function ManagedPortalIcon({ id, glyph, size = 24, fallback, clas
       style={{ width: size, height: size, objectFit: 'contain', display: 'block', flexShrink: 0 }}
     />;
   }
-  if (!id && fallback) return <>{fallback}</>;
-  const artworkId = glyph ?? GLYPH_BY_ID[id] ?? id;
+  // Tanpa unggahan: pemanggil yang memberi `fallback` (mis. PortalTabBar dengan
+  // ikon garis) memakai fallback itu; selain itu ubin Kristal di bawah.
+  if (fallback) return <>{fallback}</>;
+  // Tanpa unggahan admin: ikon Kristal di atas ubin hijau logo (v2.62.0).
+  // `glyph` (override per layar) didahulukan, lalu arti id.
   return <span className={className} style={{ width: size, height: size, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-    {hasBrandArt(id)
-      ? <SurePathBrandIcon id={id} size={size} className={imageClassName} />
-      : <SurePathPremiumIcon id={artworkId} size={size} className={imageClassName} />}
+    <KristalTile id={id} glyph={glyph ?? GLYPH_BY_ID[id]} size={size} className={imageClassName} />
   </span>;
 }

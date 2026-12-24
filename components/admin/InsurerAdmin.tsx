@@ -319,7 +319,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
             </div>
             {initial && (
               <>
-                <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp"
                   className="hidden" onChange={handleLogoUpload} />
                 <button type="button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}
                   className={`${secondaryBtn} flex items-center gap-1.5`}>
@@ -737,6 +737,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             value={form.uw_rules}
             onChange={next => set('uw_rules', next)}
             coverage={form.vehicle_coverage}
+            insurerName={insurerName}
           />
         )}
 

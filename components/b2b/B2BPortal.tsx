@@ -11,11 +11,12 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  LayoutDashboard, Plus, User, Sparkles, ShieldCheck, CalendarDays, History,
-  Wrench, Banknote, ClipboardList, BarChart3, FolderOpen, Bell, CheckCheck,
-  RefreshCw, Sun, Moon, FileCheck, Layers, MessageSquare, LayoutGrid, Calculator,
-  Car, Upload, FilePlus, Inbox, FileText,
+  MessageSquare, ShieldCheck, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Inbox,
 } from 'lucide-react';
+import {
+  IcyBackdrop, GiHome, GiCalendar, GiAnalytics, GiCreate, GiQuote, GiOrderUnit, GiBulkImport, GiSubmission,
+  GiBatches, GiQuotes, GiPayments, GiDocuments, GiWorkshop, GiAudit, GiHelp, GiCompany, GiPathy, GiBell,
+} from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
 import {
@@ -33,17 +34,20 @@ import '../../src/styles/dash-terrace.css';
 import '../../src/styles/nav-patterns.css';
 import {
   B2BAmbient, B2BShell, B2BGlass, B2BToastProvider, B2BCommandPalette,
-  B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill,
+  B2BPageSkeleton, B2BListSkeleton, B2BSidePanel, B2BConfirmModal, B2BPill, B2BButton,
   B2B_ICON_STROKE,
   type B2BNavItem, type B2BCommandAction,
 } from './dashboard/ui';
 import type { B2BMobileTab, B2BMobileNavLabels } from './dashboard/mobileNav';
+import { EmptyState } from '../ui/EmptyState';
 
 // Creation forms and long inputs: a stray horizontal swipe there would throw
 // typed work away, so swipe navigation is off on these sections.
-const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile', 'wacrm'];
+const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-single', 'profile'];
+// Wizard order/penawaran: keluar dengan data terisi meminta konfirmasi dulu.
+const WIZARD_SECTIONS: string[] = ['new-unit', 'new-quote'];
 import B2BDashboard from './B2BDashboard';
-import { b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
+import { B2B_SECTIONS, b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
 
@@ -58,7 +62,10 @@ const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
 const B2BAnalytics      = lazy(() => import('./B2BAnalytics'));
 const B2BDocuments      = lazy(() => import('./B2BDocuments'));
-const B2BWaCrm          = lazy(() => import('./B2BWaCrm'));
+const B2BFaq            = lazy(() => import('./B2BFaq'));
+// WA CRM (B2BWaCrm.tsx) sengaja tidak dipasang lagi: menu itu membuka inbox
+// WhatsApp bersama SurePath ke setiap klien B2B (audit B2B). Alamat lama
+// /b2bapps/wacrm tidak dikenal b2bRoutes dan jatuh ke Dashboard.
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 
 interface Props {
@@ -70,12 +77,11 @@ interface Props {
 type Section =
   | 'dashboard'
   | 'fleet'
-  | 'wacrm'
   | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
   | 'quotes'
   | 'workshops'
-  | 'payments' | 'audit' | 'analytics' | 'documents'
+  | 'payments' | 'audit' | 'analytics' | 'documents' | 'faq'
   | 'profile';
 
 const IDLE_WARN_MS = 25 * 60 * 1000;   // 25 min inactivity → show security warning
@@ -115,10 +121,25 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     if (firstRun) window.history.replaceState(window.history.state, '', target + window.location.search);
     else window.history.pushState({ spB2BSection: activeId }, '', target);
   }, [activeId]);
+  // Wizard order/penawaran melapor apakah ada isian yang belum dikirim.
+  const wizardDirtyRef = useRef(false);
+  const activeIdRef = useRef<Section>(activeId);
+  activeIdRef.current = activeId;
+  const [pendingLeave, setPendingLeave] = useState<null | (() => void)>(null);
   useEffect(() => {
     const onPopState = () => {
       const section = b2bSectionFromPath(window.location.pathname);
-      if (section) setActiveId(section as Section);
+      if (!section) return;
+      const current = activeIdRef.current;
+      if (section !== current && wizardDirtyRef.current && WIZARD_SECTIONS.includes(current)) {
+        // Tombol kembali browser tidak bisa menunggu modal; pakai dialog bawaan.
+        if (!window.confirm('Tinggalkan halaman ini? Data order yang sudah Anda isi belum dikirim dan akan hilang.')) {
+          window.history.pushState({ spB2BSection: current }, '', b2bPathForSection(current));
+          return;
+        }
+        wizardDirtyRef.current = false;
+      }
+      setActiveId(section as Section);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -133,6 +154,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [loadErrorDetail, setLoadErrorDetail] = useState('');
+  const [dataRefreshing, setDataRefreshing] = useState(false);
+  const [lastDataUpdatedAt, setLastDataUpdatedAt] = useState<number | null>(null);
+  const dataLoadInFlight = useRef(false);
+  const lastDataSuccessAt = useRef(0);
 
   // In-app notifications (backed by sp_notifications via data-gateway)
   const [notifOpen, setNotifOpen] = useState(false);
@@ -143,10 +168,13 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const lastActivityRef = useRef<number>(Date.now());
   const [idleWarningSec, setIdleWarningSec] = useState<number | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (!client?.id) return;
+  const loadData = useCallback(async (silent = false) => {
+    if (!client?.id || dataLoadInFlight.current) return;
+    dataLoadInFlight.current = true;
+    if (silent) setDataRefreshing(true);
     setLoadError(false);
     setLoadErrorDetail('');
+    let succeeded = false;
     try {
       if (isMaster) {
         const [subs, qs, batches, clients] = await Promise.all([
@@ -161,23 +189,30 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         setCompanyByClient(Object.fromEntries(
           clients.map(c => [c.id, c.company_name || c.name || '—']),
         ));
-        setInitialLoading(false);
-        return;
+        succeeded = true;
+      } else {
+        const [subs, qs, batches] = await Promise.all([
+          getB2BSubmissions(client.id),
+          getB2BQuotes(client.id),
+          getB2BBulkBatches(),
+        ]);
+        setSubmissions(subs);
+        setQuotes(qs);
+        setBulkBatches(batches);
+        succeeded = true;
       }
-      const [subs, qs, batches] = await Promise.all([
-        getB2BSubmissions(client.id),
-        getB2BQuotes(client.id),
-        getB2BBulkBatches(),
-      ]);
-      setSubmissions(subs);
-      setQuotes(qs);
-      setBulkBatches(batches);
-      setInitialLoading(false);
     } catch (error) {
       console.error('Unable to load B2B portal data:', error);
       setLoadErrorDetail('Gagal memuat data. Silakan coba lagi nanti.');
       setLoadError(true);
+    } finally {
       setInitialLoading(false);
+      setDataRefreshing(false);
+      dataLoadInFlight.current = false;
+      if (succeeded) {
+        lastDataSuccessAt.current = Date.now();
+        setLastDataUpdatedAt(lastDataSuccessAt.current);
+      }
     }
   }, [client?.id, isMaster]);
 
@@ -195,6 +230,22 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   }, [client?.id]);
 
   useEffect(() => { void loadData(); }, [loadData]);
+  // Table changes are available through the authenticated gateway reads. B2B
+  // clients cannot receive direct-table Realtime events, so refresh visible
+  // sessions periodically and when users return to the portal.
+  useEffect(() => {
+    const refreshIfStale = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastDataSuccessAt.current < 15_000) return;
+      void loadData(true);
+    };
+    const timer = window.setInterval(refreshIfStale, 60_000);
+    document.addEventListener('visibilitychange', refreshIfStale);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfStale);
+    };
+  }, [loadData]);
   useEffect(() => {
     void loadNotifications();
     const poll = window.setInterval(() => { if (document.visibilityState === 'visible') void loadNotifications(); }, 60_000);
@@ -234,7 +285,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     setIdleWarningSec(null);
   };
 
-  const handleSelect = (id: string) => {
+  const selectNow = (id: string) => {
     if (id.startsWith('batches:')) {
       setBatchInitialFilter(id.slice('batches:'.length) || 'ALL');
       setActiveId('batches');
@@ -243,8 +294,21 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     if (id === 'new-order' || id === 'new-unit') { setUnitOrderDraft(null); setActiveId('new-unit'); return; }
     if (id === 'history')   { setBatchInitialFilter('ALL'); setActiveId('batches'); return; }
     if (id === 'batches')   { setBatchInitialFilter('ALL'); }
-    setActiveId(id as Section);
+    // Menu yang tidak dikenal (mis. WA CRM yang sudah dicabut) → Dashboard.
+    setActiveId((B2B_SECTIONS as readonly string[]).includes(id) ? id as Section : 'dashboard');
   };
+
+  // Keluar dari wizard dengan isian yang belum dikirim → konfirmasi dulu.
+  const guardLeave = (go: () => void) => {
+    if (wizardDirtyRef.current && WIZARD_SECTIONS.includes(activeIdRef.current)) {
+      setPendingLeave(() => go);
+      return;
+    }
+    go();
+  };
+
+  const handleSelect = (id: string) => guardLeave(() => selectNow(id));
+  const handleWizardDirty = useCallback((dirty: boolean) => { wizardDirtyRef.current = dirty; }, []);
 
   const pendingRequests = submissions.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
   const pendingQuotes = quotes.filter(q => q.status === 'PENDING').length;
@@ -252,40 +316,40 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const unreadNotifCount = notifications.filter(n => !n.read).length;
 
   const nav: B2BNavItem[] = useMemo(() => [
-    { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: LayoutDashboard, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: GiHome, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: GiCalendar, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: GiAnalytics, groupLabel: t('Overview', 'Ikhtisar') },
     {
       id: 'new-order',
       label: t('Create order', 'Buat order'),
-      icon: Plus,
+      icon: GiCreate,
       featured: true,
       groupLabel: t('Create', 'Aksi'),
       children: [
-        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
-        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: Car },
-        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: Upload },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
+        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: GiQuote },
+        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: GiOrderUnit },
+        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: GiBulkImport },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: GiSubmission },
       ],
     },
     {
       id: 'history',
       label: t('Activity', 'Riwayat'),
-      icon: History,
+      icon: GiBatches,
       badge: pendingRequests + pendingQuotes + actionBatches,
-      groupLabel: t('Monitor', 'Pantau'),
+      groupLabel: t('Operations', 'Operasional'),
       children: [
-        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
-        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: FileCheck },
+        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: GiBatches },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: GiSubmission },
+        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: GiQuotes },
       ],
     },
-    { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'documents', label: t('Documents', 'Dokumen'), icon: FolderOpen, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: Wrench, groupLabel: t('Monitor', 'Pantau') },
-    { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: User, groupLabel: t('Account', 'Akun') },
+    { id: 'payments', label: t('Payments', 'Pembayaran'), icon: GiPayments, groupLabel: t('Operations', 'Operasional') },
+    { id: 'documents', label: t('Documents', 'Dokumen'), icon: GiDocuments, groupLabel: t('Operations', 'Operasional') },
+    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: GiWorkshop, groupLabel: t('Operations', 'Operasional') },
+    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: GiAudit, groupLabel: t('Account', 'Akun') },
+    { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: GiHelp, groupLabel: t('Account', 'Akun') },
+    { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: GiCompany, groupLabel: t('Account', 'Akun') },
   ], [pendingRequests, pendingQuotes, actionBatches, lang]);
 
   // Bottom tab bar below lg. Order = swipe order for the non-featured tabs
@@ -293,38 +357,37 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   // "Lainnya" grows the bar into the full menu.
   const mobileTabs: B2BMobileTab[] = useMemo(() => [
     {
-      id: 'dashboard', label: t('Home', 'Dashboard'), icon: LayoutDashboard, matches: ['dashboard'],
+      id: 'dashboard', label: t('Home', 'Dashboard'), icon: GiHome, matches: ['dashboard'],
       shortcuts: [
-        { id: 'analytics', label: t('Analytics', 'Analitik'), icon: BarChart3 },
-        { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: CalendarDays },
-        { id: 'wacrm', label: t('WA CRM', 'WA CRM'), icon: MessageSquare },
+        { id: 'analytics', label: t('Analytics', 'Analitik'), icon: GiAnalytics },
+        { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: GiCalendar },
       ],
     },
     {
-      id: 'batches', label: t('Activity', 'Riwayat'), icon: History, matches: ['batches', 'submissions', 'quotes'],
+      id: 'batches', label: t('Activity', 'Riwayat'), icon: GiBatches, matches: ['batches', 'submissions', 'quotes'],
       badge: pendingRequests + pendingQuotes + actionBatches,
       shortcuts: [
-        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: Layers },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: Inbox },
-        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: FileCheck },
+        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: GiBatches },
+        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: GiSubmission },
+        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: GiQuotes },
       ],
     },
     {
-      id: 'new-unit', label: t('Create', 'Buat'), icon: Plus, featured: true,
+      id: 'new-unit', label: t('Create', 'Buat'), icon: GiCreate, featured: true,
       matches: ['new-unit', 'new-quote', 'new-bulk', 'new-single'],
       shortcuts: [
-        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: Calculator },
-        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: Car },
-        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: Upload },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: FilePlus },
+        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: GiQuote },
+        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: GiOrderUnit },
+        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: GiBulkImport },
+        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: GiSubmission },
       ],
     },
     {
-      id: 'payments', label: t('Payments', 'Bayar'), icon: Banknote, matches: ['payments', 'documents'],
+      id: 'payments', label: t('Payments', 'Bayar'), icon: GiPayments, matches: ['payments', 'documents'],
       shortcuts: [
-        { id: 'payments', label: t('Payments', 'Pembayaran'), icon: Banknote },
-        { id: 'documents', label: t('Documents', 'Dokumen'), icon: FileText },
-        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ClipboardList },
+        { id: 'payments', label: t('Payments', 'Pembayaran'), icon: GiPayments },
+        { id: 'documents', label: t('Documents', 'Dokumen'), icon: GiDocuments },
+        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: GiAudit },
       ],
     },
     { id: 'more', label: t('More', 'Lainnya'), icon: LayoutGrid, matches: [], opensMenu: true },
@@ -344,25 +407,27 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   const breadcrumb = useMemo((): string[] => {
     const root = t('Portal B2B', 'Portal B2B');
-    const crCreate = t('Create', 'Buat');
-    const crMonitor = t('Activity', 'Riwayat');
+    const crOverview = t('Overview', 'Ikhtisar');
+    const crCreate = t('Create', 'Aksi');
+    const crOps = t('Operations', 'Operasional');
+    const crAccount = t('Account', 'Akun');
     switch (activeId) {
-      case 'dashboard':   return [root, t('Dashboard', 'Dashboard')];
-      case 'fleet':       return [root, t('Fleet Calendar', 'Kalender Armada')];
-      case 'wacrm':       return [root, t('WhatsApp CRM', 'WA CRM')];
-      case 'workshops':   return [root, crMonitor, t('Workshop directory', 'Direktori Bengkel')];
+      case 'dashboard':   return [root, crOverview, t('Dashboard', 'Dashboard')];
+      case 'fleet':       return [root, crOverview, t('Fleet Calendar', 'Kalender Armada')];
+      case 'analytics':   return [root, crOverview, t('Analytics', 'Analitik')];
       case 'new-quote':   return [root, crCreate, t('Calculator & Quote', 'Kalkulator & Penawaran')];
       case 'new-unit':    return [root, crCreate, t('Unit Order', 'Order Unit')];
       case 'new-single':  return [root, crCreate, t('Other Request', 'Pengajuan Lain')];
       case 'new-bulk':    return [root, crCreate, t('Bulk Import', 'Impor Massal')];
-      case 'submissions': return [root, crMonitor, t('Requests', 'Pengajuan')];
-      case 'batches':     return [root, crMonitor, t('Orders & Batches', 'Order Unit & Batch')];
-      case 'quotes':      return [root, crMonitor, t('Quotes', 'Penawaran')];
-      case 'payments':    return [root, crMonitor, t('Payments', 'Pembayaran')];
-      case 'documents':   return [root, crMonitor, t('Documents', 'Dokumen')];
-      case 'analytics':   return [root, crMonitor, t('Analytics', 'Analitik')];
-      case 'audit':       return [root, crMonitor, t('Activity Log', 'Riwayat Aktivitas')];
-      case 'profile':     return [root, t('Profile & Security', 'Profil & Keamanan')];
+      case 'submissions': return [root, crOps, t('Requests', 'Pengajuan')];
+      case 'batches':     return [root, crOps, t('Orders & Batches', 'Order Unit & Batch')];
+      case 'quotes':      return [root, crOps, t('Quotes', 'Penawaran')];
+      case 'payments':    return [root, crOps, t('Payments', 'Pembayaran')];
+      case 'documents':   return [root, crOps, t('Documents', 'Dokumen')];
+      case 'workshops':   return [root, crOps, t('Workshop directory', 'Direktori Bengkel')];
+      case 'audit':       return [root, crAccount, t('Activity Log', 'Riwayat Aktivitas')];
+      case 'faq':         return [root, crAccount, t('Help & FAQ', 'Bantuan & FAQ')];
+      case 'profile':     return [root, crAccount, t('Profile & Security', 'Profil & Keamanan')];
     }
     return [root];
   }, [activeId, lang]);
@@ -379,24 +444,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   const commandActions: B2BCommandAction[] = useMemo(() => [
     {
-      id: 'cmd-wacrm',
-      label: t('Open WhatsApp CRM Hub', 'Buka WhatsApp CRM Hub'),
-      group: t('Quick Action', 'Aksi Cepat'),
-      icon: MessageSquare,
-      onRun: () => setActiveId('wacrm'),
-    },
-    {
       id: 'cmd-pathy',
       label: t('Ask Pathy AI Assistant', 'Tanya Asisten Pathy AI'),
       group: t('Quick Action', 'Aksi Cepat'),
-      icon: Sparkles,
+      icon: GiPathy,
       onRun: openPathy,
     },
     {
       id: 'cmd-notifs',
       label: t('Open Notifications', 'Buka Notifikasi'),
       group: t('Quick Action', 'Aksi Cepat'),
-      icon: Bell,
+      icon: GiBell,
       onRun: () => { setNotifOpen(true); void loadNotifications(); },
     },
     {
@@ -430,6 +488,19 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     } else if (type.includes('QUOTE')) {
       handleSelect('quotes');
       setNotifOpen(false);
+    } else if (type.includes('PAY') || type.includes('INVOICE')) {
+      handleSelect('payments');
+      setNotifOpen(false);
+    } else if (type.includes('SUBMISSION') || type.includes('REQUEST')) {
+      handleSelect('submissions');
+      setNotifOpen(false);
+    } else if (type.includes('POLICY') || type.includes('DOCUMENT')) {
+      handleSelect('documents');
+      setNotifOpen(false);
+    } else {
+      // Tipe lain: buka riwayat aktivitas, tempat setiap kejadian akun tercatat.
+      handleSelect('audit');
+      setNotifOpen(false);
     }
   };
 
@@ -440,17 +511,42 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   };
 
   const renderContent = () => {
-    if (isMaster && (activeId === 'new-unit' || activeId === 'new-single' || activeId === 'new-bulk')) {
+    if (isMaster && (activeId === 'new-unit' || activeId === 'new-quote' || activeId === 'new-single' || activeId === 'new-bulk')) {
+      const isQuote = activeId === 'new-quote';
       return (
         <div className="max-w-md mx-auto mt-8">
           <B2BGlass className="p-6 text-center space-y-3">
             <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
               <ShieldCheck size={18} className="text-emerald-700" />
             </div>
-            <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {t('Submissions are created by B2B client accounts. As Master Admin you can review all client submissions in Requests and Quotes.',
-                 'Pengajuan dibuat oleh akun klien B2B. Sebagai Master Admin, Anda dapat memantau seluruh ajuan klien pada Pengajuan dan Penawaran.')}
+            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+            <p className="text-xs text-neutral-600 leading-relaxed">
+              {isQuote
+                ? t('The calculator and quotes are made from a B2B client account, because the price uses that client\'s rates and data. As Master Admin you can review every client quote in Quotes.',
+                    'Kalkulator dan penawaran dibuat dari akun klien B2B, karena harganya memakai tarif dan data klien itu. Sebagai Master Admin, Anda dapat melihat semua penawaran klien di menu Penawaran.')
+                : t('Submissions are created by B2B client accounts. As Master Admin you can review all client submissions in Requests and Quotes.',
+                    'Pengajuan dibuat oleh akun klien B2B. Sebagai Master Admin, Anda dapat memantau seluruh ajuan klien pada Pengajuan dan Penawaran.')}
+            </p>
+            <div className="pt-1">
+              <B2BButton variant="ghost" icon={isQuote ? FileCheck : Inbox} onClick={() => handleSelect(isQuote ? 'quotes' : 'submissions')}>
+                {isQuote ? t('Open Quotes', 'Buka Penawaran') : t('Open Requests', 'Buka Pengajuan')}
+              </B2BButton>
+            </div>
+          </B2BGlass>
+        </div>
+      );
+    }
+    if (isMaster && activeId === 'fleet') {
+      return (
+        <div className="max-w-md mx-auto mt-8">
+          <B2BGlass className="p-6 text-center space-y-3">
+            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
+              <ShieldCheck size={18} className="text-emerald-700" />
+            </div>
+            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+            <p className="text-xs text-neutral-600 leading-relaxed">
+              {t('The fleet calendar shows one client\'s own units. Renewals for every client are visible under CMS → B2B → Bulk Batches.',
+                 'Kalender armada menampilkan unit milik satu klien. Perpanjangan seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
             </p>
           </B2BGlass>
         </div>
@@ -459,14 +555,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
     switch (activeId) {
       case 'fleet':
-        return <B2BFleetCalendar lang={lang} />;
-
-      case 'wacrm':
-        return (
-          <Suspense fallback={<B2BPageSkeleton variant="dashboard" />}>
-            <B2BWaCrm client={client} submissions={submissions} lang={lang} />
-          </Suspense>
-        );
+        return <B2BFleetCalendar lang={lang} clientId={client?.id ?? ''} />;
 
       case 'workshops':
         return (
@@ -488,9 +577,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             companyByClient={companyByClient}
             lang={lang}
             loading={initialLoading}
+            refreshing={dataRefreshing}
+            lastUpdatedAt={lastDataUpdatedAt}
             loadError={loadError}
             loadErrorDetail={loadErrorDetail}
             onRetry={() => { void loadData(); }}
+            onRefresh={() => { void loadData(true); }}
           />
         );
       case 'new-quote':
@@ -501,6 +593,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               clientId={client?.id ?? ''}
               client={client}
               onDone={() => handleSelect('dashboard')}
+              onDirtyChange={handleWizardDirty}
               onUpgradeToOrder={(draft) => {
                 setUnitOrderDraft(draft);
                 setActiveId('new-unit');
@@ -518,7 +611,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               initialDraft={unitOrderDraft}
               clientId={client?.id ?? ''}
               client={client}
-              onDone={() => { setUnitOrderDraft(null); void loadData(); handleSelect('batches'); }}
+              onDone={() => guardLeave(() => { setUnitOrderDraft(null); void loadData(); selectNow('batches'); })}
+              onDirtyChange={handleWizardDirty}
               lang={lang}
             />
           </Suspense>
@@ -589,8 +683,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Payments for all clients are visible in the Admin Bulk Batches view.',
                      'Pembayaran seluruh klien dapat dilihat pada CMS Admin, tab Bulk Batches.')}
                 </p>
@@ -623,8 +717,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Documents for all clients are visible under CMS → B2B → Bulk Batches.',
                      'Dokumen seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
                 </p>
@@ -645,8 +739,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                 <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
                   <ShieldCheck size={18} className="text-emerald-700" />
                 </div>
-                <p className="font-black text-sm text-slate-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {t('Full activity log for every client is available under CMS → B2B → Aktivitas.',
                      'Log aktivitas seluruh klien tersedia di CMS → B2B → Aktivitas.')}
                 </p>
@@ -657,6 +751,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         return (
           <Suspense fallback={<B2BPageSkeleton variant="list" />}>
             <B2BAuditLog lang={lang} />
+          </Suspense>
+        );
+      case 'faq':
+        return (
+          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
+            <B2BFaq lang={lang} onNavigate={handleSelect} />
           </Suspense>
         );
       case 'profile':
@@ -678,9 +778,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   return (
     <B2BToastProvider>
       <div
-        className="sp-b2b-root b2b-dvh-min relative transition-colors duration-200"
-        style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
+        className="sp-b2b-root sp-icy-glass b2b-dvh-min relative transition-colors duration-200"
+        style={{ fontFamily: 'var(--spc-font, Inter, system-ui, sans-serif)' }}
       >
+        <IcyBackdrop />
         <B2BAmbient />
         <B2BCommandPalette nav={nav} onSelect={handleSelect} extraActions={commandActions} />
 
@@ -703,14 +804,11 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               type="button"
               onClick={openPathy}
               data-pressable
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white transition-all duration-150 hover:scale-[1.03] active:scale-95"
-              style={{
-                background: 'linear-gradient(115deg, #087a58 0%, #2B8040 100%)',
-                boxShadow: '0 6px 16px -6px rgba(5,150,105,0.4)',
-              }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-ds-on-green transition-transform hover:scale-[1.02] active:scale-95"
+              style={{ background: 'var(--spc-primary)' }}
               aria-label={t('Ask Pathy', 'Tanya Pathy')}
             >
-              <Sparkles size={13} strokeWidth={B2B_ICON_STROKE} />
+              <MessageSquare size={13} strokeWidth={B2B_ICON_STROKE} />
               <span className="hidden sm:inline">Pathy</span>
             </button>
           }
@@ -746,16 +844,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           {notifLoading && notifications.length === 0 ? (
             <B2BListSkeleton rows={4} />
           ) : notifications.length === 0 ? (
-            <div className="py-14 text-center space-y-2">
-              <div className="mx-auto w-11 h-11 rounded-2xl bg-emerald-50 flex items-center justify-center">
-                <Bell size={18} strokeWidth={B2B_ICON_STROKE} className="text-emerald-600" />
-              </div>
-              <p className="text-sm font-bold text-slate-900">{t('No notifications yet', 'Belum ada notifikasi')}</p>
-              <p className="text-xs text-slate-500">
-                {t('Master policy issuances and quote updates will appear here.',
-                   'Penerbitan polis induk dan pembaruan penawaran akan muncul di sini.')}
-              </p>
-            </div>
+            <EmptyState
+              pose="celebrate"
+              title={t('No notifications yet', 'Belum ada notifikasi')}
+              description={t('Master policy issuances and quote updates will appear here.',
+                             'Penerbitan polis induk dan pembaruan penawaran akan muncul di sini.')}
+            />
           ) : (
             <ul className="space-y-2 b2b-stagger">
               {notifications.map((n) => {
@@ -780,11 +874,11 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="text-xs font-black text-slate-900 truncate flex-1">{n.title}</p>
+                            <p className="text-xs font-black text-neutral-900 truncate flex-1">{n.title}</p>
                             {!n.read && <B2BPill tone="accent">{t('New', 'Baru')}</B2BPill>}
                           </div>
-                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.body}</p>
-                          <p className="text-2xs text-slate-400 mt-1.5">{fmtNotifTime(n.created_at, lang)}</p>
+                          <p className="text-xs text-neutral-600 mt-1 leading-relaxed">{n.body}</p>
+                          <p className="text-2xs text-neutral-400 mt-1.5">{fmtNotifTime(n.created_at, lang)}</p>
                         </div>
                       </div>
                     </button>
@@ -794,6 +888,26 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             </ul>
           )}
         </B2BSidePanel>
+
+        {/* Keluar dari wizard order/penawaran dengan isian yang belum dikirim */}
+        <B2BConfirmModal
+          open={pendingLeave !== null}
+          title={t('Leave this order?', 'Tinggalkan order ini?')}
+          description={t(
+            'The details you entered have not been sent and will be lost.',
+            'Data yang sudah Anda isi belum dikirim dan akan hilang.',
+          )}
+          confirmLabel={t('Leave', 'Tinggalkan')}
+          cancelLabel={t('Keep editing', 'Lanjut mengisi')}
+          variant="danger"
+          onConfirm={() => {
+            const go = pendingLeave;
+            wizardDirtyRef.current = false;
+            setPendingLeave(null);
+            go?.();
+          }}
+          onCancel={() => setPendingLeave(null)}
+        />
 
         {/* Corporate session idle security modal */}
         <B2BConfirmModal
@@ -837,10 +951,10 @@ const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> =
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -5 }}
-        transition={reduce ? { duration: 0.01 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.995 }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.997 }}
+        transition={reduce ? { duration: 0.01 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
       >
         {children}
       </motion.div>

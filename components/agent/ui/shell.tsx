@@ -1,22 +1,25 @@
-// Kerangka apps mitra "Kaca Pagi" (v2.9.0): header kaca + top menu + dock.
+// Kerangka apps mitra "Kaca Pagi" (v2.9.0): header kaca + dock.
 //
 // Tiga-tiganya khusus apps mitra. PortalHeader / PortalTabBar / SuperAppHeader
 // di components/shared tetap dipakai portal lain dan tidak disentuh.
 //
 //   AgTopBar  — bar kaca yang menempel di atas SEMUA layar (Beranda juga):
-//               avatar, sapaan atau judul layar, bel, tema. Di bawahnya top
-//               menu: rel pil yang menggeser, berisi tujuan yang dulu hanya
-//               bisa dicapai lewat ubin Beranda (Klien, Klaim, Perpanjangan,
-//               Jaringan, Peringkat, Endorsemen, Tarik dana, Pathy).
+//               avatar (atau tombol kembali/tutup di layar dalam), sapaan atau
+//               judul layar, bel. v2.47.0 "Rapi penuh": rel pil sepuluh tujuan
+//               di bawahnya dihapus. Gantinya, layar yang satu kelompok dengan
+//               tab dock memakai AgSegments: pilihan kecil di bawah judul
+//               (Polis | Klaim | Perpanjangan | Endorsemen, dan
+//               Komisi | Tarik dana | Peringkat).
 //   AgDock    — navigasi utama lima tujuan. Empat tab sederajat dengan pil
 //               hijau yang meluncur ke tab aktif, dan satu tombol oranye
 //               "Buat" di tengah — satu-satunya oranye di navigasi.
 //
 // v2.9.32 — pola navigasi seluler (components/shared/nav):
-//   #1 Mengecil saat scroll: rel menu atas melipat, dock jadi pil ikon saja.
+//   #1 Saat scroll: v2.44.0: dock tidak lagi menyingkir
+//      atau mengecil; ia melebar jadi bar kaca beku selebar layar.
 //   #2 Pil mengambang: dock berdiri lepas dari tepi layar.
 //   #3 Tumbuh jadi menu: geser dock ke atas, atau ketuk tombol "Semua fitur"
-//      saat dock ringkas — dock memanjang jadi lembar menu.
+//      saat dock melebar — dock memanjang jadi lembar menu.
 //   #5 Ikon beranimasi: ikon tab memantul saat menjadi aktif.
 //   #6 Cari di bawah: kolom cari ada di dasar lembar menu, dekat ibu jari.
 //   #8 Tahan untuk pintasan: tahan (atau klik kanan) ikon dock.
@@ -31,11 +34,13 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { SpJualMark } from './SpGlyph';
 import { triggerAgRipple } from './kit';
 import {
   AnimatedNavIcon,
   ShortcutMenu,
   matchesQuery,
+  useAutoHideNav,
   useLongPress,
   useScrollChrome,
   useSheetFocus,
@@ -56,6 +61,55 @@ const SPRING = { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.8
 const ICON_HOP = { type: 'spring' as const, stiffness: 520, damping: 24, mass: 0.7 };
 
 /* ── Bar atas ───────────────────────────────────────────────────────────── */
+export interface AgTopBarLeading {
+  /** 'back' untuk layar turunan, 'close' untuk alur fokus (buat penawaran). */
+  kind: 'back' | 'close';
+  label: string;
+  onPress: () => void;
+}
+
+export interface AgSegmentItem { id: string; label: string }
+
+export interface AgSegmentsProps {
+  /** Nama kelompok untuk pembaca layar, mis. "Bagian Polis". */
+  label: string;
+  items: AgSegmentItem[];
+  activeId: string;
+  onSelect: (id: string) => void;
+}
+
+/**
+ * Pilihan bagian di bawah judul (v2.47.0). Satu baris tetap, tidak menggeser
+ * dan tidak melipat saat scroll: isinya paling banyak empat layar yang satu
+ * kelompok dengan tab dock, jadi semuanya selalu terlihat.
+ */
+export const AgSegments: React.FC<AgSegmentsProps> = ({ label, items, activeId, onSelect }) => {
+  const reduce = useReducedMotion();
+  return (
+    <nav aria-label={label} className="ag-seg">
+      <div className="ag-seg__track">
+        {items.map(item => {
+          const active = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); if (!active) onSelect(item.id); }}
+              aria-current={active ? 'page' : undefined}
+              className="ag-seg__item ag-press ag-ripple"
+            >
+              {active && (
+                <motion.span layoutId="ag-seg-pill" className="ag-seg__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
+              )}
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};
+
 export const AgTopBar: React.FC<{
   /** Baris kecil di atas (sapaan, atau nama app di layar selain Beranda). */
   eyebrow: string;
@@ -64,36 +118,29 @@ export const AgTopBar: React.FC<{
   initial: string;
   badge?: React.ReactNode;
   unreadCount: number;
-  darkMode: boolean;
+  /** Tak lagi dipakai: Agent App selalu terang (v2.44.0). Dibiarkan agar pemanggil lama tetap jalan. */
+  darkMode?: boolean;
   /** True saat berada di atas kanopi lengkung OVO sehingga header menyatu bening sebelum scroll. */
   heroStage?: boolean;
   onBellClick: () => void;
-  onToggleDark: () => void;
+  /** Bila diisi, tombol tema ditampilkan. Agent App tidak mengisinya (selalu terang). */
+  onToggleDark?: () => void;
   onAvatarClick: () => void;
   /** Avatar membuka laci akun (dialog) — diumumkan ke pembaca layar. */
   avatarExpanded?: boolean;
-  labels: { notifications: string; theme: string; profile: string; menu: string };
-  menu: AgMenuItem[];
-  activeId: string;
-  onSelect: (id: string) => void;
+  labels: { notifications: string; theme?: string; profile: string };
+  /** Bila diisi, tombol kembali/tutup menggantikan avatar (layar dalam dan alur fokus). */
+  leading?: AgTopBarLeading;
+  /** Pilihan bagian di bawah judul, untuk layar yang satu kelompok dengan tab dock. */
+  segments?: AgSegmentsProps;
 }> = ({
   eyebrow, title, initial, badge, unreadCount, darkMode, heroStage = false, onBellClick, onToggleDark, onAvatarClick,
-  avatarExpanded, labels, menu, activeId, onSelect,
+  avatarExpanded, labels, leading, segments,
 }) => {
-  const railRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   // #1 + #9: satu sumber kebenaran untuk keadaan scroll.
   const { atTop, compact, progress } = useScrollChrome({ topThreshold: 10, collapseDistance: 72, trackProgress: true });
   const scrolled = !atTop;
-
-  // Item aktif selalu terlihat di rel, tanpa pengguna harus menggesernya sendiri.
-  useEffect(() => {
-    const rail = railRef.current;
-    const el = rail?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!rail || !el) return;
-    const target = el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2;
-    rail.scrollTo?.({ left: Math.max(0, target), behavior: reduce ? 'auto' : 'smooth' });
-  }, [activeId, reduce]);
 
   const overHero = heroStage && !scrolled;
   // #9 Judul melipat: 1.22× di puncak, ukuran bar setelah ±72px. Hanya
@@ -105,16 +152,28 @@ export const AgTopBar: React.FC<{
     <div className="ag-topbar nav-push-layer" data-scrolled={scrolled} data-hero-stage={overHero} data-condensed={compact}>
       <div className="ag-topbar__inner">
         <div className="flex items-center gap-3 px-4 pb-2 pt-2.5">
-          <button
-            type="button"
-            onClick={(e) => { triggerAgRipple(e); onAvatarClick(); }}
-            aria-label={labels.profile}
-            aria-haspopup={avatarExpanded !== undefined ? 'dialog' : undefined}
-            aria-expanded={avatarExpanded}
-            className="ag-avatar ag-press ag-ripple shrink-0"
-          >
-            {initial}
-          </button>
+          {leading ? (
+            <button
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); leading.onPress(); }}
+              aria-label={leading.label}
+              data-leading={leading.kind}
+              className="ag-iconbtn ag-iconbtn--lead ag-press ag-ripple shrink-0"
+            >
+              <AgIcon name={leading.kind} size={20} strokeWidth={2.1} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); onAvatarClick(); }}
+              aria-label={labels.profile}
+              aria-haspopup={avatarExpanded !== undefined ? 'dialog' : undefined}
+              aria-expanded={avatarExpanded}
+              className="ag-avatar ag-press ag-ripple shrink-0"
+            >
+              {initial}
+            </button>
+          )}
           <div className="min-w-0 flex-1">
             <p
               className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors"
@@ -137,14 +196,16 @@ export const AgTopBar: React.FC<{
               {badge}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
-            aria-label={labels.theme}
-            className="ag-iconbtn ag-press ag-ripple shrink-0"
-          >
-            <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
-          </button>
+          {onToggleDark && (
+            <button
+              type="button"
+              onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
+              aria-label={labels.theme}
+              className="ag-iconbtn ag-press ag-ripple shrink-0"
+            >
+              <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => { triggerAgRipple(e); onBellClick(); }}
@@ -156,33 +217,7 @@ export const AgTopBar: React.FC<{
           </button>
         </div>
 
-        {/* #1 Rel melipat saat scroll turun; `inert` mengeluarkannya dari urutan Tab selama terlipat. */}
-        <nav aria-label={labels.menu} ref={railRef} className="ag-menu" inert={compact}>
-          {menu.map(item => {
-            const active = !item.onPress && item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={(e) => {
-                  triggerAgRipple(e);
-                  if (item.onPress) item.onPress();
-                  else onSelect(item.id);
-                }}
-                aria-current={active ? 'page' : undefined}
-                className="ag-menu__item ag-press ag-ripple"
-              >
-                {active && (
-                  <motion.span layoutId="ag-menu-pill" className="ag-menu__pill" transition={reduce ? { duration: 0 } : SPRING} aria-hidden="true" />
-                )}
-                <AnimatedNavIcon active={active}>
-                  <AgIcon name={item.icon} size={16} strokeWidth={1.9} managedId={item.managedId} />
-                </AnimatedNavIcon>
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+        {segments && segments.items.length > 1 && <AgSegments {...segments} />}
       </div>
     </div>
   );
@@ -212,7 +247,7 @@ export interface AgDockLabels {
 const DockButton: React.FC<{
   tab: AgDockTab;
   active: boolean;
-  /** Tab induk dari layar menu atas: indikator menyala, tapi bukan "halaman ini". */
+  /** Tab induk dari layar dalam (Klaim, Tarik dana, Klien, …): indikator menyala, tapi bukan "halaman ini". */
   parentActive?: boolean;
   locked: boolean;
   lockedHint?: string;
@@ -222,6 +257,9 @@ const DockButton: React.FC<{
 }> = ({ tab, active: isPage, parentActive = false, locked, lockedHint, shortcuts, onSelect, onOpenShortcuts }) => {
   const active = isPage || parentActive;
   const reduce = useReducedMotion();
+  const [pressBurst, setPressBurst] = useState(false);
+  const burstTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current); }, []);
   const hasShortcuts = !!shortcuts?.length;
   const hold = useLongPress(hasShortcuts ? (el) => onOpenShortcuts(tab, el) : undefined);
   const ariaLabel = locked && lockedHint ? `${tab.label} — ${lockedHint}` : tab.label;
@@ -237,7 +275,15 @@ const DockButton: React.FC<{
   };
   const common = {
     type: 'button' as const,
-    onClick: (e: React.MouseEvent<HTMLButtonElement>) => { triggerAgRipple(e); onSelect(tab.id); },
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+      triggerAgRipple(e);
+      if (tab.create && !reduce) {
+        setPressBurst(true);
+        if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = window.setTimeout(() => setPressBurst(false), 750);
+      }
+      onSelect(tab.id);
+    },
     onKeyDown,
     'aria-label': ariaLabel,
     'aria-current': isPage ? ('page' as const) : parentActive ? ('true' as const) : undefined,
@@ -248,11 +294,15 @@ const DockButton: React.FC<{
   if (tab.create) {
     return (
       <button {...common} className="ag-dock__item ag-dock__item--create ag-press nav-holdable">
-        <span className="ag-dock__create ag-ripple" aria-hidden="true" style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}>
-          <AnimatedNavIcon active={active}>
-            <AgIcon name={tab.icon} size={18} strokeWidth={2.4} managedId={tab.id} />
-          </AnimatedNavIcon>
-        </span>
+        <motion.span
+          className="ag-dock__create ag-dock__create--shield ag-ripple"
+          aria-hidden="true"
+          style={{ ['--ag-ripple-color' as string]: 'rgba(255, 255, 255, 0.5)' }}
+          animate={reduce ? undefined : pressBurst ? { scale: [1, 1.15, 0.96, 1.04, 1], y: [0, -5, 0, -2, 0] } : { scale: active ? 1.05 : 1, y: active ? -2 : 0 }}
+          transition={reduce ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <SpJualMark size={44} />
+        </motion.span>
         <span className="ag-dock__label">{tab.label}</span>
         {lock}
       </button>
@@ -268,7 +318,7 @@ const DockButton: React.FC<{
       )}
       <motion.span
         aria-hidden="true"
-        animate={reduce ? undefined : { scale: active ? 1.04 : 1 }}
+        animate={reduce ? undefined : { scale: active ? 1.12 : 1, y: active ? -1 : 0 }}
         transition={ICON_HOP}
         className="inline-flex items-center justify-center"
       >
@@ -309,17 +359,22 @@ export const AgDock: React.FC<{
   indicatorId?: string;
 }> = ({ tabs, activeId, onSelect, lockedIds, lockedHint, shortcuts, menu, labels, indicatorId }) => {
   const reduce = useReducedMotion();
-  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 10 });
+  const { atTop } = useScrollChrome({ topThreshold: 10 });
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: AgDockTab; el: HTMLElement } | null>(null);
+  // v2.46.0 gaya iPhone: pil kaca beku mengambang. Gulir turun → dock turun
+  // menghilang dengan halus; gulir naik (atau tiba di dasar) → muncul lagi,
+  // dan saat layar sudah digulir, konten di belakangnya tampak sedikit kabur.
+  // Gaya: src/styles/agent-light.css (bagian 4).
   const sheetId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ y: number; x: number; id: number } | null>(null);
   const canExpand = !!menu?.length && !!labels;
   useSheetFocus(expanded && canExpand, sheetRef);
-  const compact = scrolledCompact && !expanded;
+  const scrolled = !atTop && !expanded;
+  const { hidden, reveal } = useAutoHideNav({ resetKey: activeId, enabled: !expanded });
 
   // Tutup lembar saat layar berganti dari luar (mis. notifikasi).
   useEffect(() => { setExpanded(false); }, [activeId]);
@@ -360,7 +415,13 @@ export const AgDock: React.FC<{
   };
 
   return (
-    <div className="ag-dock-wrap nav-push-layer" data-compact={compact} data-expanded={expanded}>
+    <div
+      className="ag-dock-wrap nav-push-layer nav-autohide"
+      data-scrolled={scrolled}
+      data-nav-hidden={hidden && !expanded}
+      data-expanded={expanded}
+      onFocusCapture={reveal}
+    >
       <AnimatePresence initial={false}>
         {expanded && canExpand && labels && (
           <>
@@ -382,10 +443,11 @@ export const AgDock: React.FC<{
               aria-modal="true"
               aria-label={labels.allFeatures}
               className="ag-dock-sheet"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}
-              animate={reduce ? { opacity: 1 } : { opacity: 1, height: 'auto', y: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0, y: 24 }}
-              transition={reduce ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 34, mass: 0.85 }}
+              style={{ transformOrigin: 'bottom center' }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 18 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 14 }}
+              transition={reduce ? { duration: 0.01 } : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               onPointerDown={onSwipeStart}
               onPointerUp={onSwipeEnd('down')}
             >
@@ -398,10 +460,15 @@ export const AgDock: React.FC<{
               </div>
               {results.length > 0 ? (
                 <ul className="ag-dock-sheet__grid">
-                  {results.map(item => {
+                  {results.map((item, idx) => {
                     const active = !item.onPress && item.id === activeId;
                     return (
-                      <li key={item.id}>
+                      <motion.li
+                        key={item.id}
+                        initial={reduce ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={reduce ? { duration: 0 } : { duration: 0.22, delay: Math.min(idx * 0.025, 0.2), ease: [0.22, 1, 0.36, 1] }}
+                      >
                         <button
                           type="button"
                           onClick={() => choose(item)}
@@ -413,7 +480,7 @@ export const AgDock: React.FC<{
                           </span>
                           <span className="ag-dock-sheet__label">{item.label}</span>
                         </button>
-                      </li>
+                      </motion.li>
                     );
                   })}
                 </ul>
@@ -476,9 +543,9 @@ export const AgDock: React.FC<{
             />
           ))}
         </nav>
-        {/* #2 + #3 Saat dock ringkas, gelembung ini menumbuhkan menu lengkap. */}
+        {/* #2 + #3 Saat dock melebar, gelembung ini menumbuhkan menu lengkap. */}
         <AnimatePresence initial={false}>
-          {canExpand && labels && (compact || expanded) && (
+          {canExpand && labels && (scrolled || expanded) && (
             <motion.button
               key="ag-dock-more"
               type="button"

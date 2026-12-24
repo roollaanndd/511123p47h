@@ -17,7 +17,8 @@ import {
   UploadedOrderDoc,
 } from './storage';
 import { buildSurveyAuditReportPdf, SurveyReportInput } from './surveyReportPdf';
-import { readPhotoExif, PhotoExifMeta } from './photoExif';
+import type { PhotoExifMeta } from './photoExif';
+import { prepareSurveyPhoto, type SurveyPhotoClientMeta } from './surveyPhotoMeta';
 import { requestSurveyPhotoVerification } from './surveyPhotoVerification';
 
 // Label slot foto — konsisten dengan StepSurvey (car wizard) dan wizard agen.
@@ -27,6 +28,7 @@ export const SURVEY_SLOT_LABELS: Record<string, string> = {
   right:    'Sisi Kanan',
   left:     'Sisi Kiri',
   interior: 'Dashboard',
+  chassis:  'Nomor Rangka',
 };
 
 export interface OrderDocGatewayPayload {
@@ -57,20 +59,22 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([arr], { type: mime });
 }
 
-const fileToDataUrl = (file: File | Blob): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(new Error('Gagal membaca berkas'));
-    r.readAsDataURL(file as Blob);
+/** Baca File gambar sebagai dataURL (untuk dikompres sebelum diarsipkan). */
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Gagal membaca berkas'));
+    reader.readAsDataURL(file);
   });
+}
 
 const extOf = (dataUrl: string): string =>
   dataUrl.match(/data:image\/(jpe?g|png|webp)/i)?.[1]?.replace('jpeg', 'jpg') ?? 'jpg';
 
 // ─── Pure: susun payload gateway dari hasil unggahan ────────────────────────
 export function buildOrderDocPayload(
-  uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; exif?: PhotoExifMeta | null }>,
+  uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; kind?: string; exif?: PhotoExifMeta | null; photo?: SurveyPhotoClientMeta | null }>,
   orderNumber: string,
 ): OrderDocGatewayPayload[] {
   return uploads
@@ -84,10 +88,15 @@ export function buildOrderDocPayload(
       size_bytes: u.uploaded!.size,
       meta: {
         slot: u.slot ?? null,
+        // v2.35.0: jenis dokumen yang belum punya doc_type sendiri (BSTK).
+        ...(u.kind ? { kind: u.kind } : {}),
         file: u.fileName,
         order_number: orderNumber,
         // Data perangkat dari berkas asli (sebelum kompresi membuangnya).
         ...(u.exif && (u.exif.taken_at || u.exif.software || u.exif.device) ? { exif: u.exif } : {}),
+        // v2.26.0: sinyal berkas asli untuk skor foto (nama berkas, jenis,
+        // tanggal ambil, aplikasi edit, GPS, penanda AI).
+        ...(u.photo ? { photo: u.photo } : {}),
       },
     }));
 }
@@ -125,6 +134,12 @@ export interface AttachOrderDocsInput {
   vehicle: SurveyReportInput['vehicle'];
   /** Car wizard: hasil OCR STNK + state survey (foto base64). */
   stnkDataUrl?: string | null;
+  /** Wizard agen (v2.35.0): berkas asli STNK, KTP pemegang polis, BSTK. */
+  stnkFile?: File | null;
+  ktpFile?: File | null;
+  bstkFile?: File | null;
+  /** v2.49.0 — copy polis periode sebelumnya (khusus OONA, pengganti survei foto). */
+  priorPolicyFile?: File | null;
   stnkResult?: any;
   surveyPhotos?: Record<string, string> | null;
   survey?: any;
@@ -145,20 +160,37 @@ export async function attachOrderDocuments(
   const { orderNumber } = input;
   if (!orderNumber) return { ...result, skipped: 'order_number kosong' };
 
-  const uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; label: string; exif?: PhotoExifMeta | null }> = [];
+  const uploads: Array<{ docType: string; fileName: string; uploaded: UploadedOrderDoc | null; slot?: string; kind?: string; label: string; photo?: SurveyPhotoClientMeta | null }> = [];
 
-  // 1) STNK
-  if (input.stnkDataUrl) {
+  // 1) Dokumen identitas: STNK, KTP pemegang polis, BSTK mobil baru.
+  //    PDF (mis. BSTK hasil scan) diunggah apa adanya; gambar dikompres.
+  const idDocs: Array<{ docType: string; base: string; label: string; kind?: string; dataUrl?: string | null; file?: File | null }> = [
+    { docType: 'STNK', base: 'stnk', label: 'Foto STNK', dataUrl: input.stnkDataUrl, file: input.stnkFile },
+    { docType: 'KTP', base: 'ktp', label: 'Foto KTP', file: input.ktpFile },
+    { docType: 'OTHER', base: 'bstk', label: 'BSTK', kind: 'BSTK', file: input.bstkFile },
+    { docType: 'OTHER', base: 'polis-lama', label: 'Copy polis sebelumnya', kind: 'PRIOR_POLICY', file: input.priorPolicyFile },
+  ];
+  for (const d of idDocs) {
+    if (!d.dataUrl && !d.file) continue;
     try {
-      const compressed = await compressImageBase64(input.stnkDataUrl, 1600);
-      const uploaded = await uploadOrderDocumentObject(
-        dataUrlToBlob(compressed), orderNumber, `stnk.${extOf(compressed)}`);
-      uploads.push({ docType: 'STNK', fileName: `stnk.${extOf(compressed)}`, uploaded, label: 'Foto STNK' });
-      if (!uploaded) result.failed.push('Foto STNK');
+      let blob: Blob;
+      let fileName: string;
+      if (!d.dataUrl && d.file && d.file.type === 'application/pdf') {
+        blob = d.file;
+        fileName = `${d.base}.pdf`;
+      } else {
+        const raw = d.dataUrl ?? await fileToDataUrl(d.file as File);
+        const compressed = await compressImageBase64(raw, 1600);
+        blob = dataUrlToBlob(compressed);
+        fileName = `${d.base}.${extOf(compressed)}`;
+      }
+      const uploaded = await uploadOrderDocumentObject(blob, orderNumber, fileName);
+      uploads.push({ docType: d.docType, fileName, uploaded, label: d.label, kind: d.kind });
+      if (!uploaded) result.failed.push(d.label);
     } catch (e) {
-      console.warn('[orderDocuments] STNK:', e);
-      uploads.push({ docType: 'STNK', fileName: 'stnk.jpg', uploaded: null, label: 'Foto STNK' });
-      result.failed.push('Foto STNK');
+      console.warn(`[orderDocuments] ${d.base}:`, e);
+      uploads.push({ docType: d.docType, fileName: `${d.base}.jpg`, uploaded: null, label: d.label, kind: d.kind });
+      result.failed.push(d.label);
     }
   }
 
@@ -173,20 +205,18 @@ export async function attachOrderDocuments(
     const fileName = `survey-${slot}.jpg`;
     try {
       let uploaded: UploadedOrderDoc | null = null;
-      let exif: PhotoExifMeta | null = null;
-      if (dataUrlPhotos?.[slot]) {
-        exif = await readPhotoExif(dataUrlPhotos[slot]);
-        const compressed = await compressImageBase64(dataUrlPhotos[slot], 1600);
+      let photo: SurveyPhotoClientMeta | null = null;
+      // Foto yang sama persis dengan yang sudah dinilai saat pengecekan awal
+      // (prepareSurveyPhoto mengingat hasil kompresinya), supaya skornya
+      // tidak berubah ketika dinilai ulang setelah order dibuat.
+      const source = dataUrlPhotos?.[slot] ?? filePhotos?.[slot] ?? null;
+      if (source) {
+        const prepared = await prepareSurveyPhoto(source);
+        photo = prepared.meta;
         uploaded = await uploadOrderDocumentObject(
-          dataUrlToBlob(compressed), orderNumber, fileName);
-      } else if (filePhotos?.[slot]) {
-        exif = await readPhotoExif(filePhotos[slot]);
-        const raw = await fileToDataUrl(filePhotos[slot]);
-        const compressed = await compressImageBase64(raw, 1600);
-        uploaded = await uploadOrderDocumentObject(
-          dataUrlToBlob(compressed), orderNumber, fileName);
+          dataUrlToBlob(prepared.dataUrl), orderNumber, fileName);
       }
-      uploads.push({ docType: 'SURVEY_PHOTO', fileName, uploaded, slot, label, exif });
+      uploads.push({ docType: 'SURVEY_PHOTO', fileName, uploaded, slot, label, photo });
       if (!uploaded) result.failed.push(`Foto ${label}`);
     } catch (e) {
       console.warn(`[orderDocuments] foto ${slot}:`, e);

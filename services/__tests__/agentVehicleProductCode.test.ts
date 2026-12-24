@@ -50,10 +50,17 @@ describe('kode produk wizard kendaraan Mitra', () => {
     expect(SOURCE).not.toContain("? 'B4' : 'B2'");
   });
 
-  it('wizard tidak lagi memasang slider diskon yang diabaikan gateway', () => {
-    // create_policy_order menimpa discount_rate dengan 0 bila tidak ada kode
-    // promo tervalidasi, jadi kontrol diskon bebas di layar ini menjanjikan
-    // potongan yang tidak pernah terjadi.
-    expect(SOURCE).not.toContain('setDiscountRate');
+  it('kontrol diskon Mitra dibatasi ketat sesuai batas komisi dan diverifikasi server (v2.29.0)', () => {
+    // Sejak v2.20.0/v2.29.0, create_policy_order mendukung diskon agen
+    // (resolveAgentFundedDiscount: maks. min(max_discount_rate, komisi, 25%))
+    // dan menimpa 0 untuk non-AGENT tanpa promo. Wizard wajib membatasi input
+    // diskon ke [0, maxDiscPct] agar angka di layar selalu sinkron dengan server.
+    expect(SOURCE).toContain('Math.max(0, Math.min(maxDiscPct, rawPct))');
+    expect(SOURCE).toContain('discount_rate: cappedDiscountRate');
+    const ordersAction = readFileSync(
+      resolve(__dirname, '../../supabase/functions/data-gateway/actions/orders.ts'),
+      'utf8',
+    );
+    expect(ordersAction).toContain('resolveAgentFundedDiscount');
   });
 });

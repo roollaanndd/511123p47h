@@ -1,6 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 
 // ─── Send WhatsApp (Dual-Transport: wacrm Primary + Fonnte Fallback) ─────────
 //
@@ -106,17 +108,16 @@ Deno.serve(async (req) => {
         .select('role')
         .eq('id', userData.user.id)
         .maybeSingle();
-      const ADMIN_ROLES = [
-        'MASTER_ADMIN',
-        'ADMIN',
-        'FINANCE',
-        'FINANCE_MANAGER',
-        'FINANCE_DIRECTOR',
-        'INSURANCE_ADMIN',
-        'OPERATOR',
-      ];
-      if (!spUser?.role || !ADMIN_ROLES.includes(spUser.role)) {
+      // v2.41.0 — hanya staf yang mengelola pesan nasabah. Staf keuangan dan
+      // admin asuransi tidak punya alasan mengirim WA bebas ke nomor apa pun.
+      const WA_SENDER_ROLES = ['MASTER_ADMIN', 'ADMIN', 'OPERATOR'];
+      if (!spUser?.role || !WA_SENDER_ROLES.includes(spUser.role)) {
         return jsonResponse({ error: 'Forbidden: admin only' }, 403);
+      }
+      // Batas kirim per staf: 60 pesan per jam.
+      const allowed = await checkRateLimit(db, `wa:${userData.user.id}`, 'send_whatsapp', 60);
+      if (!allowed) {
+        return jsonResponse({ error: 'Terlalu banyak pesan WhatsApp dalam satu jam. Coba lagi nanti.' }, 429);
       }
     } catch (e) {
       console.warn('send-whatsapp auth check failed:', e);
@@ -269,7 +270,7 @@ Deno.serve(async (req) => {
 
       if (FONNTE_TOKEN) {
         provider = 'fonnte';
-        const fRes = await fetch('https://api.fonnte.com/send', {
+        const fRes = await fetchWithTimeout('https://api.fonnte.com/send', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -280,7 +281,7 @@ Deno.serve(async (req) => {
             message: safeMessage,
             countryCode: '62',
           }),
-        });
+        }, 10_000);
         const fData = await fRes.json().catch(() => ({}));
         responseText = `[fonnte] ${JSON.stringify(fData)}`;
         if (fData.status === true || fData.status === 'true') {

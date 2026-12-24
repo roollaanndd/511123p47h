@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { photoApprovalGuard } from '../../services/approvalGuards';
 import { Bot, CheckCircle, AlertTriangle, RefreshCw, Zap, ChevronRight, Clock, Eye, Sparkles } from 'lucide-react';
 import {
   getAllOrders, updateOrderStatus, runAIPolicyReview,
@@ -6,6 +7,7 @@ import {
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
 import ModuleIcon from '../shared/ModuleIcon';
+import { useToast } from '../ui';
 
 const RISK_COLOR: Record<string, string> = {
   LOW:    'text-ds-green',
@@ -30,6 +32,11 @@ const AIAdminView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<OrderWithAI | null>(null);
   const [applying, setApplying] = useState(false);
+  // v2.41.0 (audit admin, Fase 1): "Auto-Apply" dulu menyetujui/menolak
+  // polis sendiri lewat useEffect tanpa konfirmasi manusia dan mengabaikan
+  // hasil server. Sekarang mode ini hanya MENYOROT rekomendasi di atas ambang;
+  // keputusan tetap harus dikonfirmasi admin satu per satu atau sekaligus.
+  const toast = useToast();
   const [autoMode, setAutoMode] = useState(false);
   const [autoThreshold, setAutoThreshold] = useState(90);
   const [runningBatch, setRunningBatch] = useState(false);
@@ -77,29 +84,71 @@ const AIAdminView: React.FC = () => {
     setRunningBatch(false);
   };
 
-  const applyDecision = async (order: OrderWithAI, rec: AIPolicyReview) => {
-    if (rec.recommendation === 'REQUEST_INFO') {
-      console.warn('Gunakan "Mulai Review" dan tambahkan catatan untuk meminta informasi tambahan.');
-      return;
-    }
-    setApplying(true);
+  const decisionLabel = (rec: AIPolicyReview) => rec.recommendation === 'APPROVE' ? 'Setujui' : 'Tolak';
+
+  // Returns true only when the server accepted the status change.
+  const commitDecision = async (order: OrderWithAI, rec: AIPolicyReview): Promise<boolean> => {
     const newStatus = rec.recommendation === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-    await updateOrderStatus(order.id, newStatus, {
-      reviewer_notes: `[AI Admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
+    // v2.63.0 — rekomendasi AI tidak boleh menyetujui order yang foto
+    // surveinya DITOLAK; itu keputusan manusia di Antrean Kerja.
+    if (newStatus === 'APPROVED' && photoApprovalGuard(order as any).blocked) return false;
+    const ok = await updateOrderStatus(order.id, newStatus, {
+      reviewer_notes: `[Rekomendasi AI, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
     });
-    setOrders(prev => prev.filter(o => o.id !== order.id));
-    setSelected(null);
-    setApplying(false);
+    if (ok) setOrders(prev => prev.filter(o => o.id !== order.id));
+    return ok;
   };
 
-  useEffect(() => {
-    if (!autoMode || runningBatch) return;
-    const ready = orders.filter(o => o._aiReview && !o._analyzing && (o._aiReview.confidence ?? 0) >= autoThreshold);
-    if (ready.length === 0) return;
-    ready.forEach(o => {
-      if (o._aiReview) applyDecision(o, o._aiReview);
-    });
-  }, [autoMode, orders, autoThreshold]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyDecision = async (order: OrderWithAI, rec: AIPolicyReview) => {
+    if (rec.recommendation === 'REQUEST_INFO') {
+      toast.info('Gunakan "Mulai Review" dan tambahkan catatan untuk meminta informasi tambahan.');
+      return;
+    }
+    if (rec.recommendation === 'APPROVE' && photoApprovalGuard(order as any).blocked) {
+      toast.error('Foto survei order ini ditolak. Setujui hanya lewat Antrean Kerja dengan alasan tertulis.');
+      return;
+    }
+    const who = order.client_name ?? order.order_number ?? 'pengajuan ini';
+    if (!window.confirm(`${decisionLabel(rec)} polis untuk ${who} sesuai rekomendasi AI?`)) return;
+    setApplying(true);
+    try {
+      const ok = await commitDecision(order, rec);
+      if (ok) {
+        toast.success(`Pengajuan ${rec.recommendation === 'APPROVE' ? 'disetujui' : 'ditolak'}.`);
+        setSelected(null);
+      } else {
+        toast.error('Server menolak perubahan status. Muat ulang lalu coba lagi.');
+      }
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  // Rekomendasi yang lolos ambang, siap dikonfirmasi sekaligus oleh admin.
+  const highlighted = autoMode
+    ? orders.filter(o => o._aiReview && !o._analyzing
+        && o._aiReview.recommendation !== 'REQUEST_INFO'
+        && !(o._aiReview.recommendation === 'APPROVE' && photoApprovalGuard(o as any).blocked)
+        && (o._aiReview.confidence ?? 0) >= autoThreshold)
+    : [];
+
+  const confirmHighlighted = async () => {
+    if (highlighted.length === 0) return;
+    const nApprove = highlighted.filter(o => o._aiReview?.recommendation === 'APPROVE').length;
+    const nReject = highlighted.length - nApprove;
+    if (!window.confirm(`Konfirmasi ${highlighted.length} rekomendasi AI? ${nApprove} disetujui, ${nReject} ditolak.`)) return;
+    setApplying(true);
+    let ok = 0;
+    try {
+      for (const o of highlighted) {
+        if (o._aiReview && await commitDecision(o, o._aiReview)) ok++;
+      }
+    } finally {
+      setApplying(false);
+    }
+    if (ok === highlighted.length) toast.success(`${ok} pengajuan diproses.`);
+    else toast.error(`${ok} dari ${highlighted.length} berhasil. Sisanya ditolak server, cek lalu coba lagi.`);
+  };
 
   const pendingCount = orders.filter(o => !o._aiReview).length;
   const analyzedCount = orders.filter(o => o._aiReview).length;
@@ -121,7 +170,7 @@ const AIAdminView: React.FC = () => {
         <div className="flex flex-col gap-2 items-end">
           {/* Auto-mode toggle */}
           <div className="flex items-center gap-3 rounded-2xl bg-ds-card border border-ds-border shadow-sm px-4 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">Auto-Apply</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">Sorot rekomendasi</span>
             <button
               onClick={() => setAutoMode(!autoMode)}
               className={`relative w-10 h-5 rounded-full transition-colors ${autoMode ? 'bg-emerald-500' : 'bg-ds-border'}`}
@@ -340,7 +389,7 @@ const AIAdminView: React.FC = () => {
                               : 'bg-amber-500 hover:bg-amber-600 text-white'
                         } disabled:opacity-50`}
                       >
-                        {applying ? '…' : `Terapkan: ${selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta Info'}`}
+                        {applying ? '…' : `Konfirmasi: ${selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta Info'}`}
                       </button>
                       <button
                         onClick={() => { setSelected(null); }}
@@ -368,15 +417,21 @@ const AIAdminView: React.FC = () => {
         </div>
       )}
 
-      {/* Auto-mode banner */}
+      {/* Highlight banner: confirmation stays with the admin */}
       {autoMode && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-          <div className="flex items-center gap-3 bg-ds-card border border-ds-border rounded-full px-6 py-3 shadow-xl">
-            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+          <div className="flex items-center gap-3 bg-ds-card border border-ds-border rounded-full px-4 py-2 shadow-xl">
             <p className="text-xs font-semibold text-ds-ink2">
-              Auto-Apply aktif · Threshold {autoThreshold}% confidence
+              {highlighted.length} rekomendasi ≥ {autoThreshold}% siap dikonfirmasi
             </p>
-            <button onClick={() => setAutoMode(false)} className="text-ds-ink3 hover:text-ds-ink ml-2">
+            <button
+              onClick={confirmHighlighted}
+              disabled={applying || highlighted.length === 0}
+              className="h-8 px-3 rounded-full bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 disabled:opacity-40 active:scale-[0.97] transition-transform"
+            >
+              Tinjau &amp; konfirmasi
+            </button>
+            <button onClick={() => setAutoMode(false)} aria-label="Matikan sorotan" className="text-ds-ink3 hover:text-ds-ink">
               <Eye size={14} />
             </button>
           </div>

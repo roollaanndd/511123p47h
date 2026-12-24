@@ -738,7 +738,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
           <p className="mt-3 text-sm leading-6 text-emerald-50/75">Coba alur kerja pembiayaan dengan data fiktif untuk pilot Mutiara Finance. Tidak ada transaksi, pencairan, atau perubahan data produksi.</p>
           <div className="mt-6 rounded-2xl border border-white/10 bg-black/15 p-4">
             <p className="text-2xs font-bold uppercase tracking-[.14em] text-emerald-100/55">Demo profile</p>
-            <p className="mt-2 text-sm font-semibold">angkouw84+admindemo@gmail.com</p>
+            <p className="mt-2 text-sm font-semibold">Sandbox Financing Preview</p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
               <span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-emerald-200">Role: Financing Demo</span>
               <span className="rounded-full bg-white/10 px-2.5 py-1 text-white/70">Read-only production boundary</span>
@@ -759,7 +759,7 @@ const FinancingPage: React.FC<SitePageProps> = (props) => {
       <header className="border-b border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-xl sm:px-6">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
           <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white"><Building2 size={21} /></span><div><p className="text-sm font-black text-slate-900">SurePath <span className="text-emerald-700">Financing Core</span></p><p className="mt-0.5 text-2xs text-slate-500">Independent operations workspace · {backendMode === 'live' ? 'Live API' : 'Demo'}</p></div></div>
-          <div className="flex items-center gap-2"><span className="hidden rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 sm:inline-flex">angkouw84+admindemo@gmail.com</span><button onClick={() => { try { sessionStorage.removeItem('sp_financing_demo_session'); } catch {} setDemoEntered(false); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">Keluar Demo</button></div>
+          <div className="flex items-center gap-2"><span className="hidden rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 sm:inline-flex">Sandbox Financing Preview</span><button onClick={() => { try { sessionStorage.removeItem('sp_financing_demo_session'); } catch {} setDemoEntered(false); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">Keluar Demo</button></div>
         </div>
       </header>
       <main className="min-h-screen bg-[#f5f7f8] px-3 pb-12 pt-5 text-slate-900 sm:px-5 sm:pt-6 lg:px-7">

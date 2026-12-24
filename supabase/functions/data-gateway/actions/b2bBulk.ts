@@ -26,10 +26,30 @@ import {
   normalizePolicyNumber, reconcileBatchTotal, type PolicyNumberRow, type UnitPolicyAssignment,
 } from '../../_shared/b2bBatchIntegrity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { isB2BStaff } from '../../_shared/b2bAccess.ts';
+import { matchesFileSignature } from '../../_shared/fileUploadSecurity.ts';
+import { termMonthsError } from '../../_shared/policyTerm.ts';
+import { jakartaTodayISO } from '../../_shared/insuredKyc.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const ok = (data: unknown): ActionResult => json({ data });
 const err = (message: string, status = 400): ActionResult => json({ error: message }, status);
+
+async function verifyAndPromoteMasterPolicy(db: any, sourcePath: string, batchId: string): Promise<string | null> {
+  if (!sourcePath.startsWith(`${batchId}/`) || sourcePath.includes('..') || !sourcePath.toLowerCase().endsWith('.pdf')) return null;
+  const { data: file, error } = await db.storage.from('b2b-documents').download(sourcePath);
+  if (error || !file || file.size <= 0 || file.size > 20 * 1024 * 1024) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesFileSignature(bytes, 'application/pdf')) return null;
+  // Keep the registered key unreachable by any still-live signed PUT URL.
+  const finalPath = `${batchId}/verified-master-policy-${crypto.randomUUID()}.pdf`;
+  const { error: saveError } = await db.storage.from('b2b-documents').upload(finalPath, bytes, {
+    contentType: 'application/pdf', upsert: false,
+  });
+  if (saveError) return null;
+  await db.storage.from('b2b-documents').remove([sourcePath]).catch(() => {});
+  return finalPath;
+}
 
 // v2.20.0 — produk CAR aktif sebuah asuransi untuk penilaian unit B2B.
 // Kolom uw_rules dibaca terpisah: bila migration 20261213 belum diapply,
@@ -104,6 +124,8 @@ interface ClientItemInput {
   // Order unit (v2.8.23) — semuanya opsional; baris impor massal tidak
   // mengirimnya dan diperlakukan persis seperti sebelumnya.
   coverageStartDate?: string;      // "YYYY-MM-DD", tanggal efektif pertanggungan
+  /** v2.53.0 — mobil baru: order unit kondisi BARU, atau baris impor dengan tahun model >= tahun lalu. */
+  brandNew?: boolean;
   multiYearDepreciation?: boolean; // true → TSI menyusut 10%/tahun (rate dari server)
   discountRate?: number;           // diskon pilihan klien; dijepit ke diskon rate set
   discountShownOnPolicy?: boolean; // diskon dicetak di polis atau tidak
@@ -316,12 +338,19 @@ function validateItem(raw: unknown, index: number): { item: ClientItemInput; err
       vehiclePhotos,
       vehicleCondition,
       policyCopyExpiry,
+      brandNew: isUnitOrder
+        ? vehicleCondition === 'BARU'
+        : Number(r.modelYear) >= Number(jakartaTodayISO().slice(0, 4)) - 1,
     },
   };
 }
 
 export async function handleB2BBulkAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller } = ctx;
+  const { db, params } = ctx;
+  // v2.28.2: di modul B2B, "admin" berarti staf SurePath. Akun asuransi yang
+  // ditautkan (INSURANCE_ADMIN + app_metadata.insurer_id) tidak boleh membuka
+  // data B2B lintas klien, jadi isAdmin-nya dimatikan di sini.
+  const caller = { ...ctx.caller, isAdmin: isB2BStaff(ctx.caller) };
 
   switch (action) {
     // ── Client: create a batch from reviewed rows ──────────────────────────
@@ -379,15 +408,19 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // waktu meng-assign insurer. Status insurer harus aktif.
       let preferredInsurerNote: string | null = null;
       let preferredInsurerId: string | null = null;
+      let preferredInsurerCode: string | null = null;
+      let preferredInsurerName: string | null = null;
       if (params.preferred_insurer_id) {
         const { data: insurer } = await db
           .from('sp_insurers')
-          .select('id, name, is_active')
+          .select('id, name, code, is_active')
           .eq('id', String(params.preferred_insurer_id))
           .maybeSingle();
         if (insurer && insurer.is_active) {
           preferredInsurerNote = `Pilihan asuransi klien: ${insurer.name}`;
           preferredInsurerId = insurer.id;
+          preferredInsurerCode = insurer.code ?? null;
+          preferredInsurerName = insurer.name ?? null;
         }
       }
 
@@ -396,6 +429,30 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         const v = validateItem(rawItems[i], i);
         if ('error' in v && !('item' in v)) return err(v.error, 400);
         validated.push((v as { item: ClientItemInput }).item);
+      }
+
+      // v2.53.0 — masa pertanggungan (aturan owner 18 Des 2026, _shared/
+      // policyTerm.ts): normal 12 bulan; lebih dari itu hanya mobil baru
+      // dengan asuransi pilihan OONA atau Intra Asia (v2.54.0), maks. 36
+      // bulan. Zurich multi-tahun harus lewat Pengajuan B2B dulu. Setiap unit wajib punya
+      // tanggal efektif; baris tanpa tanggal mulai hari ini (WIB).
+      for (let i = 0; i < validated.length; i++) {
+        const it = validated[i];
+        const termErr = termMonthsError(it.tenorMonths, {
+          insurerCode: preferredInsurerCode,
+          insurerName: preferredInsurerName,
+          vehicleType: it.vehicleClass === 'CAR' ? 'CAR' : it.vehicleClass,
+          isBrandNew: it.brandNew === true,
+          channel: 'B2B',
+        });
+        if (termErr) {
+          const submission = termErr.includes('Pengajuan');
+          return json({
+            error: `Baris ${i + 1}: ${termErr}`,
+            code: submission ? 'POLICY_TERM_NEEDS_SUBMISSION' : 'POLICY_TERM_NOT_ALLOWED',
+          }, 400);
+        }
+        if (!it.coverageStartDate) it.coverageStartDate = jakartaTodayISO();
       }
 
       // v2.20.0 — bila klien memilih asuransi, unit mobil dinilai dengan aturan
@@ -794,7 +851,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: batch } = await db.from('sp_b2b_batches').select('id').eq('id', batchId).maybeSingle();
       if (!batch) return err('Batch not found', 404);
       const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
-      const path = `${batchId}/master-policy-${Date.now()}.${ext}`;
+      if (ext !== 'pdf') return err('Polis induk harus berformat PDF.', 400);
+      const path = `${batchId}/master-policy-${crypto.randomUUID()}.${ext}`;
       const { data: signed, error: signErr } = await db.storage.from('b2b-documents').createSignedUploadUrl(path);
       if (signErr || !signed) return err(signErr?.message ?? 'Gagal membuat signed upload URL', 400);
       return ok({ path, signed_url: signed.signedUrl, token: signed.token });
@@ -826,6 +884,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (batch.status !== 'PAID' && batch.status !== 'ISSUED') {
         return err(`Batch belum dibayar (status: ${batch.status}). Polis hanya dapat diterbitkan untuk batch PAID.`, 409);
       }
+      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, masterPolicyPath, batchId);
+      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
 
       // v2.9.28 — nomor polis per unit + peringatan copy polis kedaluwarsa
       // (v2.9.29: peringatan, bukan penghalang — lihat resolveUnitPolicyNumbers).
@@ -839,7 +899,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: updated, error: updErr } = await db.from('sp_b2b_batches').update({
         status: 'ISSUED',
         master_policy_number: policyNumber,
-        master_policy_document_url: masterPolicyPath,
+        master_policy_document_url: verifiedMasterPolicyPath,
         insurer_name: insurerName,
         issued_at: ts,
         updated_at: ts,
@@ -883,7 +943,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         }, () => {});
       }
 
-      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(masterPolicyPath, 300);
+      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(verifiedMasterPolicyPath, 300);
 
       // v2.9.29 — copy polis kedaluwarsa dilaporkan ke admin agar bisa ditagih
       // ulang ke klien; polis tetap terbit karena batch sudah dibayar.
@@ -1029,15 +1089,40 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         .order('created_at', { ascending: false });
       if (batchesErr) { const _err = safeError(batchesErr); return err(_err.body.error, _err.status); }
 
+      // v2.55.0 — ringkasan periode per batch untuk menerbitkan polis induk:
+      // tanggal efektif paling awal, akhir paling lambat, dan jumlah unit per
+      // jangka waktu (unit multi-tahun terlihat jelas). Hanya kolom periode.
+      const batchIds = (batches ?? []).map((b: any) => b.id);
+      const periodByBatch = new Map<string, { start_min: string | null; end_max: string | null; terms: Record<string, number>; multi_year_units: number; multi_year_depreciation: number }>();
+      if (batchIds.length > 0) {
+        const { data: periodRows } = await db.from('sp_b2b_batch_items')
+          .select('batch_id, coverage_start_date, coverage_end_date, tenor_months, depreciation_rate')
+          .in('batch_id', batchIds);
+        for (const r of periodRows ?? []) {
+          const cur = periodByBatch.get(r.batch_id) ?? { start_min: null, end_max: null, terms: {}, multi_year_units: 0, multi_year_depreciation: 0 };
+          const st = r.coverage_start_date ? String(r.coverage_start_date).slice(0, 10) : null;
+          const en = r.coverage_end_date ? String(r.coverage_end_date).slice(0, 10) : null;
+          if (st && (!cur.start_min || st < cur.start_min)) cur.start_min = st;
+          if (en && (!cur.end_max || en > cur.end_max)) cur.end_max = en;
+          const m = Number(r.tenor_months) || 12;
+          cur.terms[String(m)] = (cur.terms[String(m)] ?? 0) + 1;
+          if (m > 12) {
+            cur.multi_year_units += 1;
+            cur.multi_year_depreciation = Math.max(cur.multi_year_depreciation, Number(r.depreciation_rate) || 0);
+          }
+          periodByBatch.set(r.batch_id, cur);
+        }
+      }
+
       // Sign whichever ISSUED batches already have a master policy path, so
       // the dashboard can offer a working download link without a second
       // round trip (same inline-signing shape as insurer_list_order_documents).
       const withUrls = await Promise.all((batches ?? []).map(async (b: any) => {
         if (!b.master_policy_document_url || b.master_policy_document_url.startsWith('http')) {
-          return { ...b, master_policy_signed_url: null };
+          return { ...b, master_policy_signed_url: null, period_summary: periodByBatch.get(b.id) ?? null };
         }
         const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(b.master_policy_document_url, 300);
-        return { ...b, master_policy_signed_url: signed?.signedUrl ?? null };
+        return { ...b, master_policy_signed_url: signed?.signedUrl ?? null, period_summary: periodByBatch.get(b.id) ?? null };
       }));
       return ok(withUrls);
     }
@@ -1061,9 +1146,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: batch } = await db.from('sp_b2b_batches').select('id, status, insurer_id').eq('id', batchId).maybeSingle();
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
-
       const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
-      const path = `${batchId}/master-policy-${Date.now()}.${ext}`;
+      if (ext !== 'pdf') return err('Polis induk harus berformat PDF.', 400);
+      const path = `${batchId}/master-policy-${crypto.randomUUID()}.${ext}`;
       const { data: signed, error: signErr } = await db.storage.from('b2b-documents').createSignedUploadUrl(path);
       if (signErr || !signed) return err(signErr?.message ?? 'Gagal membuat signed upload URL', 400);
       return ok({ path, signed_url: signed.signedUrl, token: signed.token });
@@ -1089,6 +1174,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (!batch || batch.insurer_id !== authToken.insurer_id) return err('Batch not found or not assigned to your insurer', 404);
       if (batch.status !== 'PAID') return err(`Batch belum berstatus PAID (status: ${batch.status})`, 409);
 
+      const verifiedMasterPolicyPath = await verifyAndPromoteMasterPolicy(db, path, batchId);
+      if (!verifiedMasterPolicyPath) return err('Berkas polis induk tidak valid atau gagal diverifikasi.', 400);
+
       // v2.9.28 — nomor polis per unit + peringatan copy polis kedaluwarsa
       // (v2.9.29: peringatan, bukan penghalang — lihat resolveUnitPolicyNumbers).
       const resolved = await resolveUnitPolicyNumbers(db, batchId, policyNumber, params.unit_policy_numbers);
@@ -1100,7 +1188,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { data: updated, error: updErr } = await db.from('sp_b2b_batches').update({
         status: 'ISSUED',
         master_policy_number: policyNumber || null,
-        master_policy_document_url: path,
+        master_policy_document_url: verifiedMasterPolicyPath,
         issued_at: ts,
         updated_at: ts,
       }).eq('id', batchId).select().maybeSingle();
@@ -1167,7 +1255,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         userAgent: ctx.reqUserAgent,
       });
 
-      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(path, 300);
+      const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(verifiedMasterPolicyPath, 300);
       return ok({
         ...updated,
         master_policy_signed_url: signed?.signedUrl ?? null,
@@ -1329,7 +1417,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // Kumpulkan id order milik caller — dibatasi ke 500 terbaru, alasan sama.
       const { data: myOrders, error: oErr } = await db
         .from('sp_policy_orders')
-        .select('id, product_name, premium_amount, status, created_at')
+        .select('id, product_name, total_premium, status, created_at')
         .eq('client_id', caller.spUser.id)
         .order('created_at', { ascending: false })
         .limit(OWNER_LOOKUP_CAP);
@@ -1347,7 +1435,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       ].filter(Boolean).join(',');
       const { data: payments, error: pErr } = await db
         .from('sp_payments')
-        .select('id, batch_id, order_id, invoice_url, status, paid_amount, xendit_fee, created_at, paid_at, expired_at')
+        // v2.28.2: xendit_fee adalah biaya internal SurePath, tidak dikirim ke klien.
+        // Kolom sp_payments memakai `amount` + `paid_amount` (tidak ada `expired_at`).
+        .select('id, batch_id, order_id, invoice_url, status, amount, paid_amount, created_at, paid_at')
         .or(orFilter)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
@@ -1357,6 +1447,8 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // Enrichment ringan: tempel judul yang bisa dibaca manusia
       const enriched = (payments ?? []).map((p: any) => ({
         ...p,
+        paid_amount: p.paid_amount ?? p.amount ?? null,
+        expired_at: null,
         _kind: p.batch_id ? 'batch' : 'order',
         _title: p.batch_id
           ? (batchMeta[p.batch_id]?.batch_number ?? '(batch dihapus)')

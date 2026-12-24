@@ -2,10 +2,10 @@
 # This file tells AI search tools (ChatGPT, Perplexity, Google AI Overview, etc.)
 # about SurePath's business, key pages, and what we do.
 
-> SurePath adalah platform asuransi digital (insurtech) Indonesia yang menghubungkan nasabah, agen, dan perusahaan asuransi dalam satu ekosistem. SurePath bekerja sama dengan perusahaan asuransi yang berizin OJK.
+> SurePath adalah platform teknologi (insurtech) Indonesia yang menghubungkan nasabah, agen, dan perusahaan asuransi dalam satu ekosistem. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.
 
 ## About
-SurePath (PT Ruang Proteksi Indonesia) adalah platform asuransi digital pertama di Indonesia yang memungkinkan pembelian polis asuransi kendaraan, perjalanan, kecelakaan diri, dan properti secara online dengan premi transparan berbasis tarif OJK.
+SurePath (PT Ruang Proteksi Indonesia) adalah platform teknologi yang memudahkan pembelian polis asuransi secara online dengan rincian premi yang transparan berbasis tarif OJK. Saat ini yang sudah bisa dibeli adalah asuransi kendaraan; produk lain sedang disiapkan bersama perusahaan asuransi mitra.
 
 ## Key Pages
 - [Beranda](https://myinsurepath.com/) — Halaman utama dengan informasi produk
@@ -20,11 +20,11 @@ SurePath (PT Ruang Proteksi Indonesia) adalah platform asuransi digital pertama 
 - [Terms of Service](https://myinsurepath.com/terms)
 
 ## Products
-1. **Asuransi Mobil** — Comprehensive & TLO dengan tarif OJK, survey foto AI, claim cepat
-2. **Asuransi Perjalanan** — Proteksi medis & keterlambatan pesawat domestik/internasional
-3. **Asuransi Kecelakaan Diri** — Santunan kecelakaan diri, pendaftaran online singkat
-4. **Proteksi Barang (MPAR)** — Gadget, elektronik, furnitur
-5. **Konsultasi Kesehatan** — Chat AI medis gratis
+1. **Asuransi Mobil** — Comprehensive & TLO dengan tarif OJK dan survei foto berbantuan AI. **Status: dapat dibeli.**
+2. **Asuransi Perjalanan** — Proteksi medis & keterlambatan pesawat domestik/internasional. **Status: segera hadir, belum dapat dibeli.**
+3. **Asuransi Kecelakaan Diri** — Santunan kecelakaan diri. **Status: segera hadir, belum dapat dibeli.**
+4. **Proteksi Barang (MPAR)** — Gadget dan elektronik. **Status: segera hadir, belum dapat dibeli.**
+5. **Asuransi Kesehatan** — Rawat inap dan rawat jalan. **Status: segera hadir, belum dapat dibeli.**
 6. **Proteksi Iklim (Climate Shield)** — Proteksi parametrik banjir & cuaca ekstrem untuk rumah, UMKM, pertanian, dan bisnis. **Status: dalam pengembangan, belum dapat dibeli** — tersedia pendaftaran minat.
 
 ## Penggunaan AI
@@ -32,8 +32,8 @@ SurePath memakai AI untuk pekerjaan yang berulang dan mudah salah, bukan untuk m
 - **Smart Scan STNK** — membaca data kendaraan dari foto STNK, lalu memvalidasi silang plat/merek/model/nomor rangka. Semua kolom tetap dapat dikoreksi pengguna.
 - **Pemeriksaan keaslian foto klaim** — metadata foto, sidik gambar untuk mendeteksi foto yang dipakai ulang, dan indikasi manipulasi.
 - **ClaimSense** — estimasi indikatif biaya perbaikan berbasis tabel harga suku cadang internal.
-- **Survei kendaraan berbasis foto** — penilaian enam aspek sebagai bahan pertimbangan penelaah.
-- **Pathy** — asisten digital untuk pertanyaan produk, status polis, dan proses klaim (hanya membaca data, tidak dapat mengubah).
+- **Survei kendaraan berbasis foto** — AI mencatat temuan dari daftar tetap; skor dihitung dari tabel potongan tetap, dan skor di bawah 80 ditolak otomatis.
+- **Pathy** — asisten digital untuk pertanyaan produk, status polis, dan proses klaim; bisa menghitung perkiraan premi dan menyiapkan penawaran atas permintaan pengguna, tetapi tidak dapat membayar, membatalkan polis, atau menyetujui klaim.
 - **Asisten informasi kesehatan** — bukan diagnosa medis.
 Batasan: AI SurePath tidak pernah membuat keputusan finansial final. Penerbitan polis dan persetujuan klaim selalu melewati manusia, dan keputusan final berada pada perusahaan asuransi berizin OJK penerbit polis. Data pribadi disaring sebelum dan sesudah pemrosesan.
 

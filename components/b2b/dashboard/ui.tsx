@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Search, Bell, BellRing, Sun, Moon, LogOut, ChevronRight, X, Menu, ArrowUpRight, Loader2, Shield,
+  Check, AlertCircle, Info, RefreshCw,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
@@ -24,9 +25,14 @@ import {
   useSwipeNavigation,
 } from '../../shared/nav';
 import { B2BMobileTabBar, type B2BMobileTab, type B2BMobileNavLabels } from './mobileNav';
+import { EmptyState } from '../../ui/EmptyState';
+import { GlassIconTile } from '../../shared/glass';
 
 /** Matched Lucide stroke weight calibrated to Sora's geometric letter stems. */
 export const B2B_ICON_STROKE = 1.75;
+
+/** Ikon menu: Lucide atau keluarga Kristal (components/shared/glass). */
+export type B2BIconType = React.ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>;
 
 /* ──────────────────────────────────────────────────────────────────────────
    Blurred Icon Swap — smooth state morph (Sun↔Moon, Menu↔X, Check↔Shield,
@@ -58,10 +64,7 @@ export const B2BIconSwap: React.FC<{
 };
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Ambient background + global animations.
-   Mounted once per portal by <B2BShell>. The dot grid + two drifting blobs
-   echo B2BLogin so the signed-in surface feels like the same product as the
-   signed-out one. Uses multiply blending in light mode / screen in dark mode.
+   Shared B2B motion and surface styles, mounted once by the portal.
 ────────────────────────────────────────────────────────────────────────── */
 export const B2BAmbient: React.FC = () => (
   <>
@@ -149,20 +152,6 @@ export const B2BAmbient: React.FC = () => (
         .b2b-ripple-container.is-rippling::after { animation: none !important }
       }
     `}</style>
-    <div aria-hidden className="b2b-blend-ambient fixed inset-0 pointer-events-none z-0" style={{
-      backgroundImage: 'radial-gradient(var(--b2b-border-alpha, rgba(6,78,59,0.07)) 1px, transparent 1px)',
-      backgroundSize: '28px 28px',
-    }} />
-    <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
-      top: '-20%', left: '-10%', width: '55%', height: '55%',
-      background: 'radial-gradient(ellipse, var(--b2b-accent-soft, rgba(5,150,105,0.09)) 0%, transparent 70%)',
-      animation: 'b2b-drift-a 20s ease-in-out infinite',
-    }} />
-    <div aria-hidden className="b2b-blob b2b-blend-ambient fixed pointer-events-none z-0" style={{
-      bottom: '-25%', right: '-15%', width: '60%', height: '60%',
-      background: 'radial-gradient(ellipse, var(--b2b-emerald-soft, rgba(78,154,58,0.07)) 0%, transparent 72%)',
-      animation: 'b2b-drift-b 22s ease-in-out infinite',
-    }} />
   </>
 );
 
@@ -179,10 +168,14 @@ export const B2BGlass: React.FC<{
   <div
     className={`b2b-concentric-card transition-colors duration-200 ${className}`}
     style={{
-      background: strong ? 'var(--b2b-glass-strong, rgba(255,255,255,0.90))' : 'var(--b2b-glass, rgba(255,255,255,0.78))',
-      backdropFilter: 'blur(20px) saturate(145%)',
-      WebkitBackdropFilter: 'blur(20px) saturate(145%)',
-      border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
+      // Di dalam `.sp-icy-glass` isi kaca jadi gradien berkilau (--b2b-glass-fill);
+      // di luar itu jatuh ke warna kaca lama.
+      background: strong
+        ? 'var(--b2b-glass-strong-fill, var(--b2b-glass-strong, rgba(255,255,255,0.90)))'
+        : 'var(--b2b-glass-fill, var(--b2b-glass, rgba(255,255,255,0.78)))',
+      backdropFilter: 'var(--icy-blur, blur(20px) saturate(145%))',
+      WebkitBackdropFilter: 'var(--icy-blur, blur(20px) saturate(145%))',
+      border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.09))',
       boxShadow: strong
         ? 'var(--b2b-shadow-strong, 0 20px 48px -28px rgba(28, 28, 28,0.22))'
         : 'var(--b2b-shadow, 0 8px 28px -20px rgba(28, 28, 28,0.16))',
@@ -279,8 +272,8 @@ export const B2BSectionHeader: React.FC<{
 }> = ({ title, subtitle, action }) => (
   <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
     <div className="min-w-0">
-      <h3 className="text-sm font-black text-slate-900" style={{ letterSpacing: '-0.015em' }}>{title}</h3>
-      {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+      <h3 className="text-sm font-black text-neutral-900" style={{ letterSpacing: '-0.015em' }}>{title}</h3>
+      {subtitle && <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>}
     </div>
     {action}
   </div>
@@ -294,8 +287,8 @@ export const B2BSectionHeader: React.FC<{
 ────────────────────────────────────────────────────────────────────────── */
 export type B2BPillTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'accent' | 'spark';
 const PILL_STYLE: Record<B2BPillTone, string> = {
-  neutral: 'bg-slate-100 text-slate-700',
-  info:    'bg-blue-50 text-blue-700',
+  neutral: 'bg-neutral-100 text-neutral-700',
+  info:    'bg-jade-50 text-jade-700',
   warn:    'bg-amber-50 text-amber-700',
   success: 'bg-emerald-50 text-emerald-700',
   danger:  'bg-rose-50 text-rose-700',
@@ -303,12 +296,48 @@ const PILL_STYLE: Record<B2BPillTone, string> = {
   spark:   'bg-orange-50 text-orange-700',
 };
 /**
- * Fallback label for a status code that has no translation in a view's map,
- * e.g. `AWAITING_PAYMENT` → "Awaiting payment". Keeps an unknown status from
- * rendering as a shouted enum now that pills no longer upper-case their text.
+ * Fallback label for a status code that has no translation in a view's map.
+ * Portal B2B berbahasa Indonesia: kode status yang dikenal diterjemahkan
+ * (`AWAITING_PAYMENT` → "Menunggu pembayaran"); kode yang tidak dikenal
+ * tetap dirapikan menjadi kalimat agar tidak tampil sebagai enum berteriak.
  */
+const STATUS_ID: Record<string, string> = {
+  DRAFT: 'Draf',
+  PENDING: 'Menunggu',
+  SUBMITTED: 'Diajukan',
+  REVIEWING: 'Sedang ditinjau',
+  IN_REVIEW: 'Sedang ditinjau',
+  UNDER_REVIEW: 'Sedang ditinjau',
+  PENDING_REVIEW: 'Menunggu peninjauan',
+  QUOTED: 'Penawaran dikirim',
+  APPROVED: 'Disetujui',
+  ACCEPTED: 'Diterima',
+  REJECTED: 'Ditolak',
+  DECLINED: 'Ditolak',
+  INVOICED: 'Ditagih',
+  AWAITING_PAYMENT: 'Menunggu pembayaran',
+  PENDING_PAYMENT: 'Menunggu pembayaran',
+  UNPAID: 'Belum dibayar',
+  PAID: 'Lunas',
+  PARTIALLY_PAID: 'Dibayar sebagian',
+  PROCESSING: 'Sedang diproses',
+  ISSUED: 'Terbit',
+  ACTIVE: 'Aktif',
+  COMPLETED: 'Selesai',
+  DONE: 'Selesai',
+  CANCELLED: 'Batal',
+  CANCELED: 'Batal',
+  EXPIRED: 'Kedaluwarsa',
+  FAILED: 'Gagal',
+  REFUNDED: 'Dikembalikan',
+  CONVERTED: 'Jadi order',
+  READY: 'Siap',
+  ON_HOLD: 'Ditahan',
+};
 export const humanizeStatus = (code: string | null | undefined): string => {
   if (!code) return '';
+  const known = STATUS_ID[code.trim().toUpperCase().replace(/[\s-]+/g, '_')];
+  if (known) return known;
   const words = code.replace(/[_-]+/g, ' ').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -352,7 +381,7 @@ export const B2BKpi: React.FC<{
     <>
       <div className="p-5">
         <div className="flex items-start justify-between gap-3 mb-3">
-          <span className="text-xs font-semibold text-slate-600 leading-snug pt-0.5">{label}</span>
+          <span className="text-xs font-semibold text-neutral-600 leading-snug pt-0.5">{label}</span>
           {Icon && (
             <span className={`${toneCls} dt-tile transition-transform duration-200 group-hover:scale-105`}>
               <Icon size={18} strokeWidth={2.2} aria-hidden />
@@ -362,7 +391,7 @@ export const B2BKpi: React.FC<{
         {/* Sans + digit tabular; tanpa truncate — nilai Rupiah panjang dulu terpotong
             jadi "Rp 298.420.0…" di kartu Analitik. */}
         <div
-          className={`dt-num text-2xl sm:text-[28px] leading-tight font-extrabold break-words ${tone === 'default' ? 'text-slate-900' : ''}`}
+          className={`dt-num text-2xl sm:text-[28px] leading-tight font-extrabold break-words ${tone === 'default' ? 'text-neutral-900' : ''}`}
           style={{ color: tone === 'default' ? undefined : 'var(--dt-ink)' }}
         >
           {numeric && animate
@@ -371,12 +400,12 @@ export const B2BKpi: React.FC<{
         </div>
         {(hint || onClick) && (
           <div className="flex items-center justify-between gap-2 mt-1.5">
-            <span className="text-xs text-slate-500 truncate">{hint ?? ''}</span>
+            <span className="text-xs text-neutral-500 truncate">{hint ?? ''}</span>
             {onClick && (
               <ArrowUpRight
                 size={13}
                 strokeWidth={B2B_ICON_STROKE}
-                className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0"
+                className="text-neutral-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[color,transform] flex-shrink-0"
               />
             )}
           </div>
@@ -399,7 +428,7 @@ export const B2BKpi: React.FC<{
           background: 'var(--b2b-glass, rgba(255,255,255,0.78))',
           backdropFilter: 'blur(20px) saturate(145%)',
           WebkitBackdropFilter: 'blur(20px) saturate(145%)',
-          border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.12))',
+          border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.09))',
           boxShadow: 'var(--b2b-shadow, 0 8px 28px -20px rgba(28, 28, 28,0.16))',
         }}
       >
@@ -456,7 +485,7 @@ export function B2BFilterTabs<T extends string>({
             className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-2xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
               active
                 ? 'text-white'
-                : 'text-slate-600 hover:text-emerald-700 bg-white/60 hover:bg-emerald-50/70 b2b-alpha-border'
+                : 'text-neutral-600 hover:text-emerald-700 bg-white/60 hover:bg-emerald-50/70 b2b-alpha-border'
             }`}
           >
             {active && (
@@ -471,7 +500,7 @@ export function B2BFilterTabs<T extends string>({
             {typeof opt.count === 'number' && (
               <span
                 className={`relative z-10 px-1.5 py-0.2 rounded-full text-2xs font-black tabular-nums ${
-                  active ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
+                  active ? 'bg-white/20 text-white' : 'bg-neutral-200/70 text-neutral-600'
                 }`}
               >
                 {opt.count}
@@ -505,8 +534,16 @@ export function B2BTable<T extends { id: string }>({
   empty?: React.ReactNode;
   loading?: boolean;
 }) {
-  if (loading) return <B2BTableSkeleton rows={5} cols={columns.length} />;
-  if (rows.length === 0) return <div className="py-14 text-center text-sm text-slate-500">{empty ?? 'Belum ada data.'}</div>;
+  // Skeleton hanya saat belum ada baris: muat ulang latar tidak boleh
+  // mengedipkan tabel yang sudah tampil (audit B2B).
+  if (loading && rows.length === 0) return <B2BTableSkeleton rows={5} cols={columns.length} />;
+  if (rows.length === 0) {
+    // Pesan kosong berupa teks → EmptyState bersama; node kustom tetap dirender apa adanya.
+    if (empty == null || typeof empty === 'string') {
+      return <EmptyState size="sm" title={(empty as string | undefined) ?? 'Belum ada data.'} />;
+    }
+    return <div className="py-14 text-center text-sm text-neutral-500">{empty}</div>;
+  }
 
   const alignCls = { left: 'text-left', right: 'text-right', center: 'text-center' };
   const hideCls = (h?: 'md' | 'lg') => h === 'md' ? 'hidden md:table-cell' : h === 'lg' ? 'hidden lg:table-cell' : '';
@@ -519,7 +556,7 @@ export function B2BTable<T extends { id: string }>({
             {columns.map(c => (
               <th
                 key={c.key}
-                className={`py-2.5 px-3 font-bold text-2xs text-slate-500 uppercase tracking-widest ${alignCls[c.align ?? 'left']} ${hideCls(c.hideBelow)}`}
+                className={`py-2.5 px-3 font-bold text-2xs text-neutral-500 uppercase tracking-widest ${alignCls[c.align ?? 'left']} ${hideCls(c.hideBelow)}`}
                 style={{ width: c.width }}
               >
                 {c.header}
@@ -540,12 +577,12 @@ export function B2BTable<T extends { id: string }>({
               } : undefined}
               role={onRowClick ? 'button' : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-emerald-50/60 ${onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
+              className={`border-b b2b-alpha-divider last:border-0 focus-visible:outline-none focus-visible:bg-emerald-50/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600/70 ${onRowClick ? 'cursor-pointer hover:bg-emerald-50/40' : ''}`}
             >
               {columns.map(c => (
                 <td
                   key={c.key}
-                  className={`py-3 px-3 ${alignCls[c.align ?? 'left']} ${hideCls(c.hideBelow)} text-slate-700`}
+                  className={`py-3 px-3 ${alignCls[c.align ?? 'left']} ${hideCls(c.hideBelow)} text-neutral-700`}
                 >
                   {c.render(row)}
                 </td>
@@ -557,6 +594,37 @@ export function B2BTable<T extends { id: string }>({
     </div>
   );
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Gagal muat — pengganti daftar kosong saat data tidak bisa dimuat. Daftar
+   kosong berarti "belum ada data"; galat harus terlihat sebagai galat dengan
+   satu aksi "Coba lagi" (audit B2B).
+────────────────────────────────────────────────────────────────────────── */
+export const B2BLoadErrorState: React.FC<{
+  message?: string;
+  onRetry: () => void;
+  retrying?: boolean;
+  title?: string;
+  retryLabel?: string;
+  size?: 'sm' | 'md';
+  className?: string;
+}> = ({
+  message, onRetry, retrying = false, title = 'Data belum bisa dimuat',
+  retryLabel = 'Coba lagi', size = 'md', className = '',
+}) => (
+  <EmptyState
+    pose="oops"
+    size={size}
+    title={title}
+    description={message || 'Terjadi kendala saat memuat data. Silakan coba lagi.'}
+    className={className}
+    action={(
+      <B2BButton variant="ghost" icon={RefreshCw} loading={retrying} onClick={onRetry}>
+        {retryLabel}
+      </B2BButton>
+    )}
+  />
+);
 
 /* ──────────────────────────────────────────────────────────────────────────
    Side panel — smooth spring right-slide drawer with dynamic viewport (100dvh)
@@ -589,7 +657,7 @@ export const B2BSidePanel: React.FC<{
             transition={reduce ? { duration: 0 } : { duration: 0.2 }}
             onClick={onClose}
             aria-hidden
-            className="absolute inset-0 bg-slate-900/30 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-neutral-900/30 backdrop-blur-[3px]"
           />
           <motion.aside
             role="dialog"
@@ -604,25 +672,25 @@ export const B2BSidePanel: React.FC<{
               background: 'var(--b2b-panel, rgba(255,255,255,0.97))',
               backdropFilter: 'blur(24px) saturate(145%)',
               WebkitBackdropFilter: 'blur(24px) saturate(145%)',
-              borderLeft: '1px solid var(--b2b-border-alpha-strong, rgba(67,56,202,0.14))',
+              borderLeft: '1px solid var(--b2b-border-alpha-strong, rgba(28,28,28,0.10))',
             }}
           >
             <header className="flex items-start justify-between gap-3 p-5 border-b b2b-alpha-divider">
               <div className="min-w-0">
-                <h2 className="font-black text-base text-slate-900" style={{ letterSpacing: '-0.02em' }}>{title}</h2>
-                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+                <h2 className="font-black text-base text-neutral-900" style={{ letterSpacing: '-0.02em' }}>{title}</h2>
+                {subtitle && <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup"
-                className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors active:scale-95"
+                className="p-2 rounded-xl hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 transition-colors active:scale-95"
               >
                 <X size={16} strokeWidth={B2B_ICON_STROKE} />
               </button>
             </header>
             <div className="b2b-scroll b2b-mask-y flex-1 overflow-y-auto p-5">{children}</div>
-            {footer && <footer className="border-t b2b-alpha-divider p-5 b2b-safe-pb bg-slate-50/50">{footer}</footer>}
+            {footer && <footer className="border-t b2b-alpha-divider p-5 b2b-safe-pb bg-neutral-50/50">{footer}</footer>}
           </motion.aside>
         </div>
       )}
@@ -667,7 +735,7 @@ export const B2BConfirmModal: React.FC<{
             transition={reduce ? { duration: 0 } : { duration: 0.18 }}
             onClick={() => { if (!loading) onCancel(); }}
             aria-hidden
-            className="absolute inset-0 bg-slate-900/45 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-neutral-900/45 backdrop-blur-[3px]"
           />
           <motion.div
             role="alertdialog"
@@ -680,7 +748,7 @@ export const B2BConfirmModal: React.FC<{
             className="relative w-full max-w-md b2b-concentric-card p-6 shadow-2xl space-y-4"
             style={{
               background: 'var(--b2b-panel, rgba(255,255,255,0.98))',
-              border: '1px solid var(--b2b-border-alpha-strong, rgba(67,56,202,0.2))',
+              border: '1px solid var(--b2b-border-alpha-strong, rgba(24,112,56,0.18))',
             }}
           >
             <div className="flex items-start gap-3">
@@ -691,7 +759,7 @@ export const B2BConfirmModal: React.FC<{
                     ? 'rgba(225,29,72,0.12)'
                     : variant === 'success'
                       ? 'rgba(5,150,105,0.12)'
-                      : 'rgba(67,56,202,0.12)',
+                      : 'rgba(28,28,28,0.09)',
                 }}
               >
                 <Shield
@@ -703,8 +771,8 @@ export const B2BConfirmModal: React.FC<{
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-black text-slate-900" style={{ letterSpacing: '-0.02em' }}>{title}</h3>
-                <div className="text-xs text-slate-600 leading-relaxed mt-1.5">{description}</div>
+                <h3 className="text-base font-black text-neutral-900" style={{ letterSpacing: '-0.02em' }}>{title}</h3>
+                <div className="text-xs text-neutral-600 leading-relaxed mt-1.5">{description}</div>
               </div>
             </div>
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -728,14 +796,14 @@ export const B2BConfirmModal: React.FC<{
 export interface B2BNavItem {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   badge?: number;
   /** Primary CTA — aksen oranye + indikator kecil berdenyut. */
   featured?: boolean;
   /** Pengelompokan visual: label section di atas item. */
   groupLabel?: string;
   /** `icon` is optional: the sidebar ignores it, the mobile menu uses it (falls back to the parent's). */
-  children?: { id: string; label: string; icon?: LucideIcon }[];
+  children?: { id: string; label: string; icon?: B2BIconType }[];
 }
 
 /* v2.9.5 — Nav button dengan animasi keren:
@@ -765,7 +833,7 @@ const B2BNavButton: React.FC<{
     }
   };
 
-  const base = 'relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200';
+  const base = 'relative w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[44px] rounded-xl text-left transition-[color,background-color] duration-200';
   const featured = item.featured;
 
   return (
@@ -776,16 +844,16 @@ const B2BNavButton: React.FC<{
         aria-expanded={item.children?.length ? open : undefined}
         whileHover={reduce ? undefined : { x: parentActive ? 0 : 2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
-        className={`${base} ${parentActive ? 'font-bold text-emerald-900 dark:text-emerald-200' : featured ? 'font-bold text-orange-700 hover:text-orange-800' : 'text-slate-600 hover:text-slate-900 font-medium'}`}
+        className={`${base} ${parentActive ? 'font-bold text-emerald-900 dark:text-emerald-200' : featured ? 'font-bold text-orange-700 hover:text-orange-800' : 'text-neutral-600 hover:text-neutral-900 font-medium'}`}
       >
         {/* Pil indikator aktif, meluncur antar menu via layoutId */}
         {parentActive && (
           <motion.span
             layoutId="b2b-nav-pill"
-            className="absolute inset-0 rounded-xl"
-            style={{ background: featured
-              ? 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))'
-              : 'linear-gradient(115deg, rgba(4,120,87,0.13), rgba(78,154,58,0.07))' }}
+            className={`absolute inset-0 rounded-xl ${featured ? '' : 'icy-nav-pill'}`}
+            style={featured
+              ? { background: 'linear-gradient(115deg, rgba(234,88,12,0.14), rgba(249,115,22,0.08))' }
+              : undefined}
             transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
             aria-hidden
           />
@@ -805,27 +873,24 @@ const B2BNavButton: React.FC<{
           animate={parentActive && !reduce ? { rotate: [0, -6, 0] } : {}}
           transition={{ duration: 0.4, ease: 'easeOut' }}
         >
-          <Icon size={16} strokeWidth={B2B_ICON_STROKE} />
+          <GlassIconTile active={!!parentActive} tone={featured ? 'featured' : undefined} size={28}>
+            <Icon size={16} strokeWidth={B2B_ICON_STROKE} />
+          </GlassIconTile>
         </motion.span>
         <span className="relative z-10 text-xs tracking-wide flex-1 flex items-center gap-1.5">
           {item.label}
           {featured && (
-            <motion.span
-              aria-hidden
-              className="inline-block w-1 h-1 rounded-full bg-orange-500"
-              animate={reduce ? {} : { scale: [1, 1.5, 1], opacity: [1, 0.6, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            />
+            // Titik penanda statis: animasi berulang tanpa henti mengganggu
+            // pengguna yang sensitif terhadap gerak (audit B2B).
+            <span aria-hidden className="inline-block w-1 h-1 rounded-full bg-orange-500" />
           )}
         </span>
         {typeof item.badge === 'number' && item.badge > 0 && (
-          <motion.span
+          <span
             className="relative z-10 text-2xs leading-none font-black px-1.5 py-0.5 rounded-full bg-emerald-700 text-white min-w-[18px] text-center"
-            animate={reduce ? {} : { scale: [1, 1.08, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           >
             {item.badge}
-          </motion.span>
+          </span>
         )}
         {item.children?.length ? (
           <motion.span
@@ -861,7 +926,7 @@ const B2BNavButton: React.FC<{
                   className={`w-full text-left px-2.5 py-1.5 rounded-lg text-2xs transition-colors ${
                     c.id === activeId
                       ? 'bg-emerald-50 text-emerald-800 font-bold'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-emerald-50/50 font-medium'
+                      : 'text-neutral-500 hover:text-neutral-900 hover:bg-emerald-50/50 font-medium'
                   }`}
                 >
                   {c.label}
@@ -987,7 +1052,7 @@ const ShellTopbar: React.FC<{
       <button
         type="button"
         onClick={onToggleDrawer}
-        className="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-emerald-50 transition-colors"
+        className="lg:hidden p-2 -ml-2 rounded-xl text-neutral-600 hover:text-neutral-900 hover:bg-emerald-50 transition-colors"
         aria-label={drawerOpen ? 'Tutup menu' : 'Buka menu'}
         aria-expanded={drawerOpen}
         aria-haspopup="dialog"
@@ -1013,8 +1078,8 @@ const ShellTopbar: React.FC<{
               const isLast = i === breadcrumb.length - 1;
               return (
                 <React.Fragment key={i}>
-                  {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="hidden sm:inline text-slate-400 flex-shrink-0" />}
-                  <span className={`truncate ${isLast ? 'b2b-topbar__title font-bold text-slate-900' : 'hidden sm:inline text-slate-500'}`}>
+                  {i > 0 && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} className="hidden sm:inline text-neutral-400 flex-shrink-0" />}
+                  <span className={`truncate ${isLast ? 'b2b-topbar__title font-bold text-neutral-900' : 'hidden sm:inline text-neutral-500'}`}>
                     {b}
                   </span>
                 </React.Fragment>
@@ -1029,19 +1094,19 @@ const ShellTopbar: React.FC<{
         <button
           type="button"
           onClick={openCommandPalette}
-          className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-2xs font-bold text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 transition-colors b2b-alpha-border"
-          aria-label="Open command palette (⌘K)"
+          className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-2xs font-bold text-neutral-500 hover:text-emerald-800 hover:bg-emerald-50 transition-colors b2b-alpha-border"
+          aria-label="Buka palet perintah (⌘K)"
           title="⌘K"
         >
           <Search size={12} strokeWidth={B2B_ICON_STROKE} />
-          <kbd className="font-bold text-slate-400 bg-white/60 b2b-alpha-border rounded px-1.5 py-0.5 text-2xs">⌘K</kbd>
+          <kbd className="font-bold text-neutral-400 bg-white/60 b2b-alpha-border rounded px-1.5 py-0.5 text-2xs">⌘K</kbd>
         </button>
         {rightSlot}
         {onBellClick && (
           <button
             type="button"
             onClick={onBellClick}
-            className="relative p-2 rounded-xl hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 transition-colors"
+            className="relative p-2 rounded-xl hover:bg-emerald-50 text-neutral-600 hover:text-emerald-800 transition-colors"
             aria-label="Notifikasi"
             title="Notifikasi"
           >
@@ -1060,7 +1125,7 @@ const ShellTopbar: React.FC<{
         <button
           type="button"
           onClick={onToggleDark}
-          className="p-2 rounded-xl hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 transition-colors"
+          className="p-2 rounded-xl hover:bg-emerald-50 text-neutral-600 hover:text-emerald-800 transition-colors"
           aria-label="Ganti tema"
           title={darkMode ? 'Mode terang' : 'Mode gelap'}
         >
@@ -1081,6 +1146,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
   mobileTabs, mobileLabels, swipeExcludeIds, children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const reduce = useReducedMotion();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const surfaceRef = useRef<HTMLDivElement>(null);
   const swipeBackRef = useRef<HTMLDivElement>(null);
@@ -1115,24 +1181,20 @@ export const B2BShell: React.FC<B2BShellProps> = ({
       {/* Brand */}
       <div className="px-5 py-5 flex items-center gap-3 border-b b2b-alpha-divider">
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{
-            background: 'linear-gradient(115deg, #187038 0%, #2B8040 100%)',
-            boxShadow: '0 8px 20px -8px rgba(4,120,87,0.5)',
-          }}
+          className="w-10 h-10 rounded-2xl bg-ds-green-tint flex items-center justify-center flex-shrink-0 p-1.5"
         >
-          <span className="text-white font-black text-xs tracking-wider">SP</span>
+          <img src="/favicon-64.png" alt="" className="w-full h-full object-contain" />
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-black text-slate-900" style={{ letterSpacing: '-0.015em' }}>
-            Sure<span style={{ color: 'var(--b2b-emerald, #2B8040)' }}>Path</span>
+          <div className="text-sm font-black text-neutral-900" style={{ letterSpacing: '-0.015em' }}>
+            Sure<span style={{ color: 'var(--spc-accent, #187038)' }}>Path</span>
           </div>
-          <div className="text-2xs font-bold text-slate-400 uppercase tracking-widest">Korporat</div>
+          <div className="text-2xs font-bold text-neutral-400 uppercase tracking-widest">Korporat</div>
         </div>
         <button
           type="button"
           onClick={() => setDrawerOpen(false)}
-          className="lg:hidden ml-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          className="lg:hidden ml-auto p-1.5 rounded-lg text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
           aria-label="Tutup menu"
         >
           <X size={16} strokeWidth={B2B_ICON_STROKE} />
@@ -1147,7 +1209,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
           return (
             <React.Fragment key={item.id}>
               {showGroup && (
-                <div className={`px-2 ${idx === 0 ? 'pt-0' : 'pt-3'} pb-1 text-2xs font-black text-slate-400 uppercase tracking-widest`}>
+                <div className={`px-2 ${idx === 0 ? 'pt-0' : 'pt-3'} pb-1 text-2xs font-black text-neutral-400 uppercase tracking-widest`}>
                   {item.groupLabel}
                 </div>
               )}
@@ -1171,14 +1233,14 @@ export const B2BShell: React.FC<B2BShellProps> = ({
           >
             <B2BAvatar initials={user.initials} size="sm" tone="brand" />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
-              <div className="text-2xs text-slate-500 truncate">{user.code}</div>
+              <div className="text-xs font-bold text-neutral-900 truncate">{user.name}</div>
+              <div className="text-2xs text-neutral-500 truncate">{user.code}</div>
             </div>
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60"
+            className="p-2 rounded-lg hover:bg-rose-50 text-neutral-400 hover:text-rose-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60"
             aria-label="Keluar"
             title="Keluar"
           >
@@ -1192,7 +1254,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
   return (
     <div
       className="b2b-dvh-min flex relative z-10"
-      style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
+      style={{ fontFamily: 'var(--spc-font, Inter, system-ui, sans-serif)' }}
     >
       {/* Sidebar — desktop */}
       <aside
@@ -1241,7 +1303,17 @@ export const B2BShell: React.FC<B2BShellProps> = ({
 
         {/* Content */}
         <main className={`flex-1 p-4 lg:p-6 b2b-safe-pb ${mobileTabs ? 'b2b-main-mobile-pad' : ''}`}>
-          {children}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeId}
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
@@ -1272,7 +1344,7 @@ export const B2BSearchInput: React.FC<{
   className?: string;
 }> = ({ value, onChange, placeholder = 'Cari…', className = '' }) => (
   <div className={`relative ${className}`}>
-    <Search size={13} strokeWidth={B2B_ICON_STROKE} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+    <Search size={13} strokeWidth={B2B_ICON_STROKE} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
     <input
       type="search"
       value={value}
@@ -1281,17 +1353,17 @@ export const B2BSearchInput: React.FC<{
       className="w-full pl-9 pr-8 py-2 rounded-xl text-xs outline-none transition-all duration-150"
       style={{
         background: 'var(--b2b-input-bg, rgba(255,255,255,0.82))',
-        border: '1px solid var(--b2b-border-alpha, rgba(67,56,202,0.14))',
+        border: '1px solid var(--b2b-border-alpha, rgba(28,28,28,0.10))',
       }}
-      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--b2b-border-alpha-strong, rgba(67,56,202,0.5))'; }}
-      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--b2b-border-alpha, rgba(67,56,202,0.14))'; }}
+      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--b2b-border-alpha-strong, rgba(24,112,56,0.45))'; }}
+      onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--b2b-border-alpha, rgba(28,28,28,0.10))'; }}
     />
     {value && (
       <button
         type="button"
         onClick={() => onChange('')}
         aria-label="Hapus pencarian"
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
       >
         <X size={12} strokeWidth={B2B_ICON_STROKE} />
       </button>
@@ -1473,10 +1545,21 @@ export const B2BPageSkeleton: React.FC<{ variant?: 'dashboard' | 'list' | 'form'
   if (variant === 'form') {
     return (
       <div className="max-w-3xl mx-auto b2b-stagger space-y-4 py-3">
-        <div className="space-y-2">
-          <B2BSkeleton width="55%" height={22} />
-          <B2BSkeleton width="80%" height={12} />
-        </div>
+        <B2BGlass className="p-4 sm:p-5 space-y-3">
+          <div className="space-y-2">
+            <B2BSkeleton width="55%" height={22} />
+            <B2BSkeleton width="80%" height={12} />
+          </div>
+          {/* Bentuk stepper kaca: titik + rel */}
+          <div className="flex items-center gap-2 pt-1" aria-hidden>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <React.Fragment key={i}>
+                <B2BSkeleton width={30} height={30} rounded="full" className="shrink-0" />
+                {i < 4 && <B2BSkeleton height={3} rounded="full" className="flex-1" />}
+              </React.Fragment>
+            ))}
+          </div>
+        </B2BGlass>
         <B2BGlass className="p-5 space-y-4">
           <B2BSkeleton width="40%" height={11} />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1500,7 +1583,7 @@ export const B2BPageSkeleton: React.FC<{ variant?: 'dashboard' | 'list' | 'form'
               <B2BSkeleton width="20%" height={12} />
             </div>
           ))}
-          <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+          <div className="pt-2 border-t border-neutral-100 flex justify-between items-center">
             <B2BSkeleton width="20%" height={10} />
             <B2BSkeleton width="35%" height={20} />
           </div>
@@ -1649,10 +1732,11 @@ export const B2BToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setTimeout(() => dismiss(id), 3800);
   };
 
-  const tone: Record<ToastVariant, { bg: string; border: string; icon: string }> = {
-    success: { bg: 'rgba(5,150,105,0.98)',  border: 'rgba(5,150,105,0.35)',  icon: '✓' },
-    error:   { bg: 'rgba(225,29,72,0.98)',  border: 'rgba(225,29,72,0.35)',  icon: '!' },
-    info:    { bg: 'rgba(67,56,202,0.98)',  border: 'rgba(67,56,202,0.35)',  icon: 'i' },
+  // Ikon lucide (tanpa emoji/simbol teks); info memakai jade, bukan biru/indigo.
+  const tone: Record<ToastVariant, { bg: string; border: string; icon: LucideIcon }> = {
+    success: { bg: 'rgba(5,150,105,0.98)',  border: 'rgba(5,150,105,0.35)',  icon: Check },
+    error:   { bg: 'rgba(225,29,72,0.98)',  border: 'rgba(225,29,72,0.35)',  icon: AlertCircle },
+    info:    { bg: 'rgba(17,95,87,0.98)',   border: 'rgba(17,95,87,0.35)',   icon: Info },
   };
 
   return (
@@ -1686,7 +1770,7 @@ export const B2BToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 className="flex items-center justify-center w-6 h-6 rounded-full text-xs font-black flex-shrink-0"
                 style={{ background: 'rgba(255,255,255,0.22)' }}
               >
-                {tone[t.variant].icon}
+                {React.createElement(tone[t.variant].icon, { size: 13, strokeWidth: 2.25, 'aria-hidden': true })}
               </span>
               <span className="text-xs font-bold leading-snug flex-1">{t.msg}</span>
               <button
@@ -1713,7 +1797,7 @@ export interface B2BCommandAction {
   id: string;
   label: string;
   group: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   onRun: () => void;
 }
 export const B2BCommandPalette: React.FC<{
@@ -1741,7 +1825,7 @@ export const B2BCommandPalette: React.FC<{
 
   useEffect(() => { if (open) { setQ(''); setCursor(0); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
 
-  const entries: Array<{ id: string; label: string; group: string; icon: LucideIcon; run: () => void }> = [];
+  const entries: Array<{ id: string; label: string; group: string; icon: B2BIconType; run: () => void }> = [];
   for (const item of nav) {
     if (item.children?.length) {
       for (const c of item.children) {
@@ -1773,12 +1857,12 @@ export const B2BCommandPalette: React.FC<{
             exit={{ opacity: 0 }}
             transition={reduce ? { duration: 0 } : { duration: 0.16 }}
             aria-hidden
-            className="absolute inset-0 bg-slate-900/45 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-neutral-900/45 backdrop-blur-[3px]"
           />
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Command palette"
+            aria-label="Palet perintah"
             onClick={e => e.stopPropagation()}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -10 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
@@ -1789,12 +1873,12 @@ export const B2BCommandPalette: React.FC<{
               background: 'var(--b2b-panel, rgba(255,255,255,0.98))',
               backdropFilter: 'blur(24px) saturate(145%)',
               WebkitBackdropFilter: 'blur(24px) saturate(145%)',
-              border: '1px solid var(--b2b-border-alpha-strong, rgba(67,56,202,0.18))',
+              border: '1px solid var(--b2b-border-alpha-strong, rgba(24,112,56,0.16))',
               boxShadow: '0 24px 60px -24px rgba(28, 28, 28,0.45)',
             }}
           >
             <div className="flex items-center gap-2 px-4 py-3 border-b b2b-alpha-divider">
-              <Search size={14} strokeWidth={B2B_ICON_STROKE} className="text-slate-400" />
+              <Search size={14} strokeWidth={B2B_ICON_STROKE} className="text-neutral-400" />
               <input
                 ref={inputRef}
                 value={q}
@@ -1805,13 +1889,13 @@ export const B2BCommandPalette: React.FC<{
                   if (e.key === 'Enter' && results[cursor]) { e.preventDefault(); pick(results[cursor]); }
                 }}
                 placeholder="Cari halaman atau aksi…"
-                className="flex-1 bg-transparent outline-none text-sm text-slate-900 placeholder-slate-400"
+                className="flex-1 bg-transparent outline-none text-sm text-neutral-900 placeholder-neutral-400"
               />
-              <kbd className="text-2xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 b2b-alpha-border">ESC</kbd>
+              <kbd className="text-2xs font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 b2b-alpha-border">ESC</kbd>
             </div>
             <div className="max-h-[min(20rem,52dvh)] overflow-y-auto b2b-scroll b2b-mask-y p-2">
               {results.length === 0 ? (
-                <div className="text-center text-xs text-slate-400 py-8">Tidak ada hasil.</div>
+                <div className="text-center text-xs text-neutral-400 py-8">Tidak ada hasil.</div>
               ) : (
                 results.map((r, i) => {
                   const RI = r.icon;
@@ -1822,25 +1906,25 @@ export const B2BCommandPalette: React.FC<{
                       onMouseEnter={() => setCursor(i)}
                       onClick={() => pick(r)}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 b2b-concentric-inner text-left transition-all ${
-                        i === cursor ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-emerald-50/60'
+                        i === cursor ? 'bg-emerald-50 text-emerald-700' : 'text-neutral-700 hover:bg-emerald-50/60'
                       }`}
                     >
-                      <RI size={14} strokeWidth={B2B_ICON_STROKE} className={i === cursor ? 'text-emerald-600' : 'text-slate-400'} />
+                      <RI size={14} strokeWidth={B2B_ICON_STROKE} className={i === cursor ? 'text-emerald-600' : 'text-neutral-400'} />
                       <span className="text-xs font-bold flex-1 truncate">{r.label}</span>
-                      <span className="text-2xs font-bold text-slate-400 uppercase tracking-widest">{r.group}</span>
+                      <span className="text-2xs font-bold text-neutral-400 uppercase tracking-widest">{r.group}</span>
                       {i === cursor && <ChevronRight size={12} strokeWidth={B2B_ICON_STROKE} />}
                     </button>
                   );
                 })
               )}
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 border-t b2b-alpha-divider text-2xs text-slate-400">
-              <kbd className="font-bold px-1.5 py-0.5 rounded bg-slate-100 b2b-alpha-border">↑↓</kbd>
+            <div className="flex items-center gap-2 px-4 py-2 border-t b2b-alpha-divider text-2xs text-neutral-400">
+              <kbd className="font-bold px-1.5 py-0.5 rounded bg-neutral-100 b2b-alpha-border">↑↓</kbd>
               <span>navigasi</span>
-              <kbd className="font-bold px-1.5 py-0.5 rounded bg-slate-100 b2b-alpha-border">↵</kbd>
+              <kbd className="font-bold px-1.5 py-0.5 rounded bg-neutral-100 b2b-alpha-border">↵</kbd>
               <span>pilih</span>
               <span className="ml-auto">
-                <kbd className="font-bold px-1.5 py-0.5 rounded bg-slate-100 b2b-alpha-border">⌘ K</kbd>
+                <kbd className="font-bold px-1.5 py-0.5 rounded bg-neutral-100 b2b-alpha-border">⌘ K</kbd>
                 <span className="ml-1">buka</span>
               </span>
             </div>

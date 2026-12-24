@@ -50,7 +50,10 @@ export async function generateB2BInvoicePDF(
   options: B2BInvoiceOptions = {},
 ): Promise<void> {
   const { jsPDF } = await import('jspdf');
-  const mode = options.mode ?? 'INVOICE';
+  // Default PENAWARAN: dokumen ini dibuat di klien sebelum tagihan resmi ada,
+  // jadi tidak boleh tampil sebagai invoice kecuali pemanggil memintanya
+  // secara eksplisit untuk tagihan yang sudah diterbitkan (audit B2B).
+  const mode = options.mode ?? 'QUOTATION';
   const outputAction = options.outputAction ?? 'save';
   const isInvoice = mode === 'INVOICE';
 
@@ -107,11 +110,11 @@ export async function generateB2BInvoicePDF(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...WHITE);
-  doc.text(isInvoice ? 'INVOICE' : 'QUOTATION', badgeX + badgeW / 2, y + 7.2, { align: 'center' });
+  doc.text(isInvoice ? 'INVOICE' : 'PENAWARAN', badgeX + badgeW / 2, y + 7.2, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(220, 248, 230);
-  doc.text(isInvoice ? 'TAGIHAN PREMI ASURANSI' : 'PENAWARAN PREMI ASURANSI', badgeX + badgeW / 2, y + 11.2, {
+  doc.text(isInvoice ? 'TAGIHAN PREMI ASURANSI' : 'QUOTATION · BUKAN TAGIHAN', badgeX + badgeW / 2, y + 11.2, {
     align: 'center',
   });
 
@@ -167,7 +170,7 @@ export async function generateB2BInvoicePDF(
   const cardH = 14.5;
   const metaCards = [
     {
-      label: isInvoice ? 'No. Invoice' : 'No. Quotation',
+      label: isInvoice ? 'No. Invoice' : 'No. Penawaran',
       value: safeText(options.invoiceNumber || data.quotationNumber),
     },
     {
@@ -175,7 +178,7 @@ export async function generateB2BInvoicePDF(
       value: safeText(options.invoiceDate || data.issueDate),
     },
     {
-      label: 'Jatuh Tempo',
+      label: isInvoice ? 'Jatuh Tempo' : 'Berlaku Sampai',
       value: safeText(options.dueDate || data.validUntil || data.issueDate),
     },
     {
@@ -318,7 +321,7 @@ export async function generateB2BInvoicePDF(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
   doc.setTextColor(220, 248, 230);
-  doc.text('TOTAL PREMI PEMBAYARAN', margin + 7, y + 8.3);
+  doc.text(isInvoice ? 'TOTAL PREMI PEMBAYARAN' : 'ESTIMASI TOTAL PREMI', margin + 7, y + 8.3);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13.5);
@@ -378,47 +381,67 @@ export async function generateB2BInvoicePDF(
     });
   }
 
-  // Cara Pembayaran BCA Box
+  // Cara Pembayaran hanya untuk invoice resmi. Penawaran tidak boleh memuat
+  // rekening tujuan: klien bisa mentransfer sebelum tagihan resmi terbit.
   y += infoH + 4;
-  doc.setFillColor(...SOFT_BG);
-  doc.setDrawColor(...EMERALD);
-  doc.setLineWidth(0.45);
-  doc.roundedRect(margin, y, contentW, 25, 1.8, 1.8, 'FD');
+  if (isInvoice) {
+    doc.setFillColor(...SOFT_BG);
+    doc.setDrawColor(...EMERALD);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(margin, y, contentW, 25, 1.8, 1.8, 'FD');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...EMERALD);
-  doc.text('CARA PEMBAYARAN (TRANSFER BANK)', margin + 4, y + 5.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...EMERALD);
+    doc.text('CARA PEMBAYARAN (TRANSFER BANK)', margin + 4, y + 5.5);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.6);
-  doc.setTextColor(...DARK);
-  doc.text('Bank Transfer ke Rekening Resmi:', margin + 4, y + 10.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...DARK);
+    doc.text('Bank Transfer ke Rekening Resmi:', margin + 4, y + 10.8);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
-  doc.setTextColor(...DARK);
-  doc.text('PT RUANG PROTEKSI INDONESIA', margin + 4, y + 16);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.8);
+    doc.setTextColor(...DARK);
+    doc.text('PT RUANG PROTEKSI INDONESIA', margin + 4, y + 16);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...EMERALD);
-  doc.text('BCA 5730-807-807', margin + 4, y + 21.2);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...EMERALD);
+    doc.text('BCA 5730-807-807', margin + 4, y + 21.2);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.6);
-  doc.setTextColor(...MUTED);
-  doc.text('BCA KCU Sudirman, Jakarta', margin + 52, y + 21.2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    doc.setTextColor(...MUTED);
+    doc.text('BCA KCU Sudirman, Jakarta', margin + 52, y + 21.2);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.1);
-  doc.setTextColor(...MUTED);
-  doc.text(
-    `Mohon cantumkan No. ${isInvoice ? 'Invoice' : 'Quotation'} (${safeText(options.invoiceNumber || data.quotationNumber)}) pada berita transfer.`,
-    pageW - margin - 4,
-    y + 16,
-    { align: 'right' },
-  );
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.1);
+    doc.setTextColor(...MUTED);
+    doc.text(
+      `Mohon cantumkan No. Invoice (${safeText(options.invoiceNumber || data.quotationNumber)}) pada berita transfer.`,
+      pageW - margin - 4,
+      y + 16,
+      { align: 'right' },
+    );
+  } else {
+    doc.setFillColor(...SOFT_BG);
+    doc.setDrawColor(...EMERALD);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(margin, y, contentW, 16, 1.8, 1.8, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...EMERALD);
+    doc.text('PENAWARAN, BUKAN TAGIHAN', margin + 4, y + 5.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.4);
+    doc.setTextColor(...DARK);
+    const qLines = doc.splitTextToSize(
+      'Angka di atas adalah estimasi premi. Mohon tidak melakukan pembayaran sebelum menerima tagihan resmi dari SurePath melalui portal B2B.',
+      contentW - 8,
+    );
+    doc.text(qLines.slice(0, 2), margin + 4, y + 10.2);
+  }
 
   // Contact Footer
   const footerY = pageH - 12;
@@ -435,13 +458,13 @@ export async function generateB2BInvoicePDF(
   doc.setFontSize(6.8);
   doc.setTextColor(...MUTED);
   doc.text(
-    'surepath.id  |  support@surepath.id  |  Dokumen ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.',
+    'myinsurepath.com  |  halo@myinsurepath.com  |  Dokumen ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.',
     margin,
     footerY + 3.8,
   );
   doc.text('Halaman 1 dari 1', pageW - margin, footerY + 3.8, { align: 'right' });
 
-  const defaultName = `${isInvoice ? 'SurePath-Invoice' : 'SurePath-Quotation'}-${safeText(
+  const defaultName = `${isInvoice ? 'SurePath-Invoice' : 'SurePath-Penawaran'}-${safeText(
     options.invoiceNumber || data.quotationNumber,
     'document',
   ).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;

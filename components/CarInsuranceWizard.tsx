@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Car, ChevronLeft, ChevronRight, ShieldCheck, CheckCircle2, ArrowRight, Clock, AlertTriangle, ExternalLink } from 'lucide-react';
 import { InsuranceType, Language } from '../types';
 import { DamageIssue, PhotoFlag } from '../services/geminiService';
@@ -9,8 +9,12 @@ import {
   getVehicleMarketValue,
   type SpInsurerProduct,
 } from '../services/supabaseService';
-import { assessInsurerProduct, sortByEligibility } from '../services/purchaseEligibility';
+import { assessInsurerProduct, sortByEligibility, applyUwLoading } from '../services/purchaseEligibility';
+import { combineTermBreakdowns } from '../services/policyTermPricing';
+import { allowedTermYears, localTodayISO, policyEndISO, termSchedule } from '../supabase/functions/_shared/policyTerm';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
 import { priceCustomerCarProduct, type CustomerCarPricing } from '../services/customerCarPricing';
+import { buildPremiumLines } from '../services/premiumLines';
 import { useMyTierCoinRate } from '../hooks/useMyTierCoinRate';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
 import UnderwritingProfileCard, {
@@ -60,6 +64,9 @@ const POLICY_DELIVERY_FEE = 20000;
 
 const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
+  // v2.53.0 — tanggal efektif dan masa pertanggungan dipilih di langkah Ringkasan.
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
+  const [policyTermYears, setPolicyTermYears] = useState<number>(1);
   const isAgentVerified = currentUser?.verified === true;
   const tierCoinRate = useMyTierCoinRate(Boolean(currentUser?.id));
   const [loading, setLoading] = useState(false);
@@ -306,6 +313,15 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     [availableProducts, selectedProductId],
   );
   const selectedEvaluation = selectedProduct ? assessments[selectedProduct.id] ?? null : null;
+  // v2.53.0 — >1 tahun hanya mobil baru + OONA (aturan yang sama di server).
+  const termChoices = allowedTermYears({
+    insurerCode: selectedProduct?.insurer_code,
+    insurerName: selectedProduct?.insurer_name,
+    vehicleType: 'CAR',
+    isBrandNew: uwProfile.isBrandNew,
+  });
+  const termYears = termChoices.includes(policyTermYears) ? policyTermYears : 1;
+  const policyEnd = policyEndISO(policyStart, termYears);
 
   // Produk yang terpilih lalu menjadi tidak memenuhi syarat (mis. profil risiko
   // diubah) dilepas, supaya tidak ada pembelian atas produk yang ditolak.
@@ -321,12 +337,11 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   // selected product (with fallback to defaults).
   // Hitungan tarif OJK (sama untuk semua asuransi), dipakai kartu tiap produk
   // dan rincian produk yang dipilih.
-  const ojkCalc = useMemo(() => {
-    if (!vehicle.price) return null;
+  const calcForSumInsured = useCallback((si: number) => {
     const coverageType: 'COMPREHENSIVE' | 'TLO' =
       coverage.type === InsuranceType.COMPREHENSIVE ? 'COMPREHENSIVE' : 'TLO';
     const zone: Zone = (parseInt(vehicle.region) as Zone) || 3;
-    return calcPremium('CAR', coverageType, vehicle.price, zone, {
+    return calcPremium('CAR', coverageType, si, zone, {
       flood: coverage.flood,
       earthquake: coverage.earthquake,
       riot: coverage.srcc,
@@ -335,7 +350,19 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       paDriver: coverage.paDriver > 0,            // customer UI: 0 = off, >0 = on
       paPassengerSeats: coverage.paPassenger > 0 ? 4 : 0,
     });
-  }, [vehicle.price, vehicle.region, coverage]);
+  }, [vehicle.region, coverage]);
+  const ojkCalc = useMemo(
+    () => (vehicle.price ? calcForSumInsured(vehicle.price) : null),
+    [vehicle.price, calcForSumInsured],
+  );
+  // v2.53.0 — polis multi-tahun: premi tiap tahun atas nilai pertanggungan
+  // yang menyusut, dijumlahkan; biaya polis & materai tetap sekali.
+  const termCalc = useMemo(() => {
+    if (!ojkCalc || termYears <= 1) return ojkCalc;
+    return combineTermBreakdowns(
+      termSchedule(policyStart, termYears, vehicle.price).map(y => applyUwLoading(calcForSumInsured(y.sumInsured), 0)),
+    );
+  }, [ojkCalc, termYears, policyStart, vehicle.price, calcForSumInsured]);
 
   // Harga lengkap tiap produk dengan biaya, diskon & loading-nya sendiri, jadi
   // angka di kartu sama dengan angka yang ditagih bila produk itu dipilih.
@@ -353,7 +380,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
   const premiumBreakdown = useMemo(() => {
     if (!vehicle.price || !ojkCalc) return null;
-    const calc = ojkCalc;
+    const calc = termCalc ?? ojkCalc;
 
     // Biaya admin & materai dari produk yang dipilih, loading usia dari aturan
     // underwriting produk itu. Rumus yang sama dipakai kartu tiap asuransi
@@ -387,7 +414,29 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
     const expansionTotal = priced.expansionTotal;
 
+    // v2.27.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
+    const premiumLines = buildPremiumLines({
+      sumInsured: vehicle.price,
+      coverage: calc.coverageType,
+      baseRate: calc.rate,
+      basePremium: priced.basicPremiumBeforeLoading,
+      loadingPct: priced.loadingPct,
+      loadingAmount: priced.loadingAmount,
+      addonsDetail: calc.addonsDetail,
+      tplLimit: coverage.tpl,
+      paPassengerSeats: coverage.paPassenger > 0 ? 4 : 0,
+      authorizedWorkshop: coverage.authorized,
+      adminFee,
+      stampDuty,
+      applicationFee: APPLICATION_FEE,
+      deliveryFee: POLICY_DELIVERY_FEE,
+      discountAmount,
+      discountRate: discountRateApplied,
+      termYears,
+    }).lines;
+
     return {
+      premiumLines,
       baseRate: calc.rate * 100,           // percent (matches old getOJKRate output)
       // basicPremium sudah termasuk loading usia; nilai sebelum loading dan
       // besar loading-nya ikut dikirim supaya rincian bisa memisahkannya.
@@ -415,7 +464,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       commissionRate: priced.commissionRate,
       maxDiscountPercent: maxDiscountRate * 100,
     };
-  }, [vehicle.price, ojkCalc, coverage, selectedProduct, selectedEvaluation?.loadingPct]);
+  }, [vehicle.price, ojkCalc, termCalc, termYears, coverage, selectedProduct, selectedEvaluation?.loadingPct]);
 
   const handleNext = () => setStep(s => Math.min(s + 1, STEPS.length - 1));
   const handleBack = () => setStep(s => Math.max(s - 1, 0));
@@ -489,6 +538,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
+        // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        application_fee: premiumBreakdown.applicationFee,
+        delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
         ojk_rate: premiumBreakdown.ojkRateDecimal,
         discount_rate: (premiumBreakdown.discountPercent || 0) / 100,
@@ -504,8 +557,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         insurer_id: selectedProduct.insurer_id,
         insurer_name: selectedProduct.insurer_name ?? 'Insurer',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
+        start_date: policyStart,
+        end_date: policyEnd,
+        policy_term_years: termYears,
       });
       if (!order) throw new Error('Gagal membuat order di server');
       const num = order.order_number ?? order.id;
@@ -608,6 +662,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         addon_premium: Math.round(premiumBreakdown.expansionTotal),
         admin_fee: premiumBreakdown.adminFee,
         stamp_duty: premiumBreakdown.stampDuty,
+        // v2.27.0 — biaya aplikasi & ongkos kirim ikut dikirim supaya total
+        // hitungan server (dan tagihan Xendit) sama dengan total di layar.
+        application_fee: premiumBreakdown.applicationFee,
+        delivery_fee: premiumBreakdown.policyDeliveryFee,
         total_premium: Math.round(premiumBreakdown.totalPayable),
         ojk_rate: premiumBreakdown.ojkRateDecimal,
         discount_rate: (premiumBreakdown.discountPercent || 0) / 100,
@@ -623,8 +681,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         insurer_id: selectedProduct.insurer_id,
         insurer_name: selectedProduct.insurer_name ?? 'Insurer',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
+        start_date: policyStart,
+        end_date: policyEnd,
+        policy_term_years: termYears,
       });
 
       if (!order) throw new Error('Gagal membuat order di server');
@@ -844,6 +903,17 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
           {step === 1 && <StepCoverage coverage={coverage} setCoverage={setCoverage} premiumBreakdown={premiumBreakdown} maxDiscountPercent={premiumBreakdown?.maxDiscountPercent ?? 25} />}
           {step === 2 && <StepProviders sortBy={sortBy} setSortBy={setSortBy} sortedProviders={orderedProducts} assessments={assessments} prices={productPrices} loadError={productsLoadError} selectedProviderId={selectedProductId} setSelectedProviderId={setSelectedProductId} premiumBreakdown={premiumBreakdown} isAgentVerified={isAgentVerified} tierCoinRate={tierCoinRate} showProviderBreakdown={showProviderBreakdown} setShowProviderBreakdown={setShowProviderBreakdown} />}
           {step === 3 && <StepKYC kycData={kycData} setKycData={setKycData} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} verifiedFields={verifiedFields} setVerifiedFields={setVerifiedFields} />}
+          {step === 4 && (
+            <CoveragePeriodCard
+              className="mb-4"
+              startDate={policyStart}
+              onStartDateChange={setPolicyStart}
+              termYears={termYears}
+              termChoices={termChoices}
+              onTermYearsChange={setPolicyTermYears}
+              lang={lang === Language.EN ? 'EN' : 'ID'}
+            />
+          )}
           {step === 4 && <StepPreSummary vehicle={vehicle} coverage={coverage} premiumBreakdown={premiumBreakdown} showBreakdown={showBreakdown} setShowBreakdown={setShowBreakdown} stnkResult={stnkResult} kycData={kycData} />}
           {step === 5 && <StepSurvey survey={survey} setSurvey={setSurvey} stnkResult={stnkResult} setStnkResult={setStnkResult} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} photoValidation={photoValidation} setPhotoValidation={setPhotoValidation} vehicle={vehicle} />}
           {step === 6 && <StepFinal vehicle={vehicle} stnkResult={stnkResult} coverage={coverage} survey={survey} premiumBreakdown={premiumBreakdown} handleFinalPayment={handleNext} setStep={setStep} lang={lang} />}
@@ -883,9 +953,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
                      disabled={
                        (step === 0 && !isUwProfileComplete(uwProfile)) ||
                        (step === 2 && (!isAgentVerified || !selectedProduct || selectedEvaluation?.decision === 'DECLINE')) ||
-                       // v2.24.0 — verdict REJECTED dari AI tidak lagi memblokir:
-                       // pengajuan lewat jalur persetujuan underwriter.
-                       (step === 5 && (survey.verdict === '' || (loading && loadingType === 'SURVEY')))
+                       // v2.26.0 — skor foto di bawah 80 (DITOLAK) memblokir:
+                       // ganti foto yang bermasalah lalu nilai ulang.
+                       (step === 5 && (survey.verdict === '' || survey.verdict === 'REJECTED' || (loading && loadingType === 'SURVEY')))
                      }
                      className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 flex items-center justify-center gap-2 px-6"
                   >

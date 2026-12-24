@@ -167,13 +167,16 @@ describe('Agent UI — workflow & security regressions', () => {
     vi.clearAllMocks();
   });
 
+  // v2.51.0: tombol di kartu Komisi bernama "Tarik Dana", sama dengan Dompet.
   it('AgentCommission keeps "Minta Pencairan" enabled even when pending commission is 0 and navigates to wallet', async () => {
     const onNavigate = vi.fn();
     render(<AgentCommission agentId="agent-1" lang={Language.ID} onNavigate={onNavigate} />);
-    const btn = await screen.findByRole('button', { name: /minta pencairan|tarik ke dompet/i });
+    const btn = await screen.findByRole('button', { name: /minta pencairan|tarik ke dompet|^tarik dana$/i });
     expect((btn as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(btn);
     expect(onNavigate).toHaveBeenCalledWith('wallet');
+    // v2.51.0: rekening pencairan selalu terlihat di layar Komisi.
+    expect(screen.getByRole('button', { name: /kelola rekening pencairan/i })).toBeTruthy();
   });
 
   it('AgentPromoBanner blocks javascript: CTA URLs instead of calling window.open', async () => {

@@ -13,6 +13,7 @@
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 /** Status yang boleh diset operator. Teks bebas dari klien ditolak. */
@@ -89,11 +90,12 @@ export async function handleContactLeadsAction(
       try {
         await sendTelegram(
           `📬 Prospek baru dari situs\n` +
-          `Nama: ${name}\n` +
-          (email ? `Email: ${email}\n` : '') +
-          (phone ? `Telepon: ${phone}\n` : '') +
-          (sourcePath ? `Halaman: ${sourcePath}\n` : '') +
-          `\n${message.slice(0, 500)}`,
+          // Pesan dikirim dengan parse_mode HTML; isian publik di-escape.
+          `Nama: ${escapeTelegramHtml(name)}\n` +
+          (email ? `Email: ${escapeTelegramHtml(email)}\n` : '') +
+          (phone ? `Telepon: ${escapeTelegramHtml(phone)}\n` : '') +
+          (sourcePath ? `Halaman: ${escapeTelegramHtml(sourcePath)}\n` : '') +
+          `\n${escapeTelegramHtml(message.slice(0, 500))}`,
         );
       } catch { /* notifikasi gagal tidak membatalkan prospek */ }
 

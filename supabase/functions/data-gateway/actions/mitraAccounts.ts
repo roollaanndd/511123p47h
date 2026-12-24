@@ -21,6 +21,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { isUntrustedEmail } from '../../_shared/trust.ts';
 import { sanitizeReferralCode, pickUplineMatch, generateUniqueUserCode } from '../../_shared/referral.ts';
 import { logB2BActivity } from '../../_shared/b2bActivityLog.ts';
+import { matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
 import { generateRecoveryLink, sendRecoveryEmail, type MailOutcome } from './passwordReset.ts';
@@ -88,7 +89,7 @@ const B2B_EDITABLE_FIELDS = [
 type B2BEditableField = (typeof B2B_EDITABLE_FIELDS)[number];
 
 const B2B_PROFILE_SELECT = [
-  'id', 'email', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
+  'id', 'email', 'role', 'name', 'phone', 'company_name', 'company_reg_no', 'company_industry',
   'company_npwp', 'company_address', 'pic_ktp', 'verified', 'b2b_deactivated_at',
   'b2b_deactivated_by', 'b2b_profile_version', 'created_at',
 ].join(', ');
@@ -473,7 +474,8 @@ export async function handleMitraAccountsAction(
         // Pengguna auth tanpa profil akan di-addBack ensure_profile sebagai
         // CUSTOMER — hapus agar tidak ada akun setengah jadi.
         await db.auth.admin.deleteUser(authUserId).catch(() => {});
-        return json({ error: profileErr?.message ?? 'Gagal membuat profil' }, 400);
+        if (profileErr) console.error('[data-gateway] mitra profile insert failed:', profileErr.message);
+        return json({ error: 'Gagal membuat profil' }, 400);
       }
 
       db.from('sp_admin_notifications').insert({
@@ -1166,6 +1168,9 @@ export async function handleMitraAccountsAction(
       if (!user_id || !doc_type || !file_b64) {
         return json({ error: 'user_id, doc_type, file_b64 wajib diisi' }, 400);
       }
+      if (file_b64.length > 4_300_000 || !(await ctx.checkRateLimit(`kyc-admin-up:${caller.ownerId}`, 30))) {
+        return json({ error: 'Unggahan terlalu besar atau terlalu sering. Maksimum 3 MB.' }, 429);
+      }
       if (size > 3 * 1024 * 1024) {
         return json({ error: 'File terlalu besar (maks 3 MB)' }, 400);
       }
@@ -1204,18 +1209,26 @@ export async function handleMitraAccountsAction(
         return json({ error: 'Size tidak cocok dengan payload' }, 400);
       }
 
+      let storedBytes = bytes;
+      let storedMime = mime;
+      if (mime.startsWith('image/')) {
+        const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000, maxEdge: 2400 });
+        if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
+        storedBytes = normalized.bytes;
+        storedMime = normalized.mime;
+      } else if (!matchesFileSignature(bytes, mime)) {
+        return json({ error: 'Berkas PDF tidak valid.' }, 400);
+      }
+
       // Path: {user_id}/{doc_type}/{uuid}.{ext}
-      const ext = mime === 'application/pdf' ? 'pdf'
-        : mime === 'image/jpeg' ? 'jpg'
-        : mime === 'image/png' ? 'png'
-        : mime === 'image/webp' ? 'webp' : 'bin';
+      const ext = storedMime === 'application/pdf' ? 'pdf' : storedMime === 'image/png' ? 'png' : 'jpg';
       const uuid = crypto.randomUUID();
       const path = `${user_id}/${doc_type}/${uuid}.${ext}`;
 
       const { error: uploadErr } = await db.storage
         .from('kyc-documents')
-        .upload(path, bytes, { contentType: mime, upsert: false });
-      if (uploadErr) return json({ error: `Upload gagal: ${uploadErr.message}` }, 500);
+        .upload(path, storedBytes, { contentType: storedMime, upsert: false });
+      if (uploadErr) { console.error('[data-gateway] kyc upload failed:', uploadErr.message); return json({ error: 'Upload gagal. Coba lagi.' }, 500); }
 
       // Merge entry baru ke kyc_docs jsonb. Dokumen lama dengan doc_type
       // yang sama di-overwrite — path lama tetap di bucket (bisa dibersihkan
@@ -1225,8 +1238,8 @@ export async function handleMitraAccountsAction(
         ...existingDocs,
         [doc_type]: {
           path,
-          size_bytes: size,
-          mime,
+          size_bytes: storedBytes.length,
+          mime: storedMime,
           original_name: original_name || null,
           uploaded_at: new Date().toISOString(),
           uploaded_by: caller.email,
@@ -1237,11 +1250,12 @@ export async function handleMitraAccountsAction(
       if (updErr) {
         // Rollback upload: hapus file yang baru saja tersimpan.
         await db.storage.from('kyc-documents').remove([path]).catch(() => {});
-        return json({ error: `Gagal menyimpan referensi: ${updErr.message}` }, 500);
+        console.error('[data-gateway] kyc reference update failed:', updErr.message);
+        return json({ error: 'Gagal menyimpan referensi dokumen.' }, 500);
       }
 
       return json({
-        data: { path, size_bytes: size, mime, doc_type },
+        data: { path, size_bytes: storedBytes.length, mime: storedMime, doc_type },
       });
     }
 

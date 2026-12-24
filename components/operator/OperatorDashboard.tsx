@@ -188,11 +188,11 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               </span>
             </div>
             <div className="min-w-0">
-              <p className="text-2xs font-bold uppercase tracking-widest text-slate-500 dark:text-white/60">Total Antrean Aktif</p>
-              <p className="mt-0.5 text-3xl sm:text-4xl font-black tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
+              <p className="text-xs font-semibold text-slate-500 dark:text-white/70">Total Antrean Aktif</p>
+              <p className="mt-0.5 text-3xl sm:text-4xl font-bold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
                 <AdminCountUp value={totalPending} />
               </p>
-              <p className="mt-1 text-2xs font-semibold text-slate-500 dark:text-white/70">
+              <p className="mt-1 text-2xs font-medium text-slate-500 dark:text-white/70">
                 Tersinkron realtime dengan Admin, Insurer &amp; B2B
               </p>
             </div>
@@ -204,7 +204,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               triggerAdminRipple(e);
               onNavigate(pendingB2B > 0 && (summary?.pendingOrders ?? 0) === 0 ? 'orders:b2b' : 'orders');
             }}
-            className="sp-hero-cta adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold tracking-tight transition-all"
+            className="sp-hero-cta adm-ripple adm-press inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-[opacity,transform]"
           >
             <span>{totalPending > 0 ? 'Proses Antrean Sekarang' : 'Buka Daftar Polis'}</span>
             <ChevronRight size={14} />
@@ -212,16 +212,16 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center gap-2.5 mt-4 pt-3.5 border-t border-slate-200/80 dark:border-white/15">
-          <span className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-white/10 border border-emerald-200 dark:border-white/15 text-emerald-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-bold">
+          <span className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-white/10 border border-emerald-200 dark:border-white/15 text-emerald-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-semibold tabular-nums">
             <TrendingUp size={11} className="text-emerald-600 dark:text-ds-admin-lime" />
             {paidPayments} pembayaran lunas
           </span>
-          <span className="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-white/10 border border-amber-200 dark:border-white/15 text-amber-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-bold">
+          <span className="inline-flex items-center gap-1.5 bg-amber-50 dark:bg-white/10 border border-amber-200 dark:border-white/15 text-amber-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-semibold tabular-nums">
             <Clock size={11} className="text-amber-600 dark:text-amber-300" />
             {pendingPayments} bayar pending
           </span>
           {pendingB2B > 0 && (
-            <span className="inline-flex items-center gap-1.5 bg-blue-50 dark:bg-white/10 border border-blue-200 dark:border-white/15 text-blue-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-bold">
+            <span className="inline-flex items-center gap-1.5 bg-neutral-100 dark:bg-white/10 border border-neutral-200 dark:border-white/15 text-neutral-800 dark:text-white px-2.5 py-1 rounded-full text-2xs font-semibold tabular-nums">
               {pendingB2B} antrean B2B
             </span>
           )}
@@ -238,12 +238,12 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             key={act.id}
             type="button"
             onClick={(e) => { triggerAdminRipple(e); act.onClick(); }}
-            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-bold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
+            className="adm-ripple adm-press flex-shrink-0 inline-flex items-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-3.5 py-2 text-xs font-semibold text-ds-ink shadow-ds-sm hover:border-emerald-500/50 hover:bg-ds-card2"
           >
             <ModuleIcon id={act.iconId} size={20} />
             <span>{act.label}</span>
             {act.count > 0 && (
-              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-black text-emerald-950 leading-none">
+              <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 text-2xs font-bold text-emerald-950 leading-none tabular-nums">
                 {act.count > 99 ? '99+' : act.count}
               </span>
             )}
@@ -260,19 +260,19 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               key={c.label}
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate(c.tab); }}
-              className="sp-operator-queue-card adm-ripple adm-press group text-left p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-emerald-500/40 transition-all duration-200"
+              className="sp-operator-queue-card adm-ripple adm-press group text-left p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-emerald-500/40 transition-[transform,box-shadow,border-color] duration-200"
             >
               <div className="flex items-start justify-between">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
                   <ModuleIcon id={c.iconId} size={30} />
                 </span>
-                <ChevronRight size={13} className="text-ds-ink3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={13} className="text-ds-ink3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform]" />
               </div>
-              <p className="mt-3 text-2xs font-black uppercase tracking-[0.14em] text-ds-ink3 leading-tight">{c.label}</p>
-              <p className="mt-1 text-2xl font-black tracking-tight text-ds-ink tabular-nums">
+              <p className="mt-3 text-xs font-semibold text-ds-ink3 leading-tight">{c.label}</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight text-ds-ink tabular-nums">
                 <AdminCountUp value={c.value} />
               </p>
-              <p className="mt-0.5 text-2xs font-semibold text-ds-ink3">{c.sub}</p>
+              <p className="mt-0.5 text-2xs font-medium text-ds-ink3">{c.sub}</p>
             </button>
           ))}
         </div>
@@ -284,7 +284,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('orders:b2b'); }}
-          className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+          className="adm-ripple adm-press group w-full p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-[border-color,box-shadow]"
         >
           <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
             <ModuleIcon id="documents" size={28} />
@@ -300,7 +300,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             </p>
           </div>
           {pendingB2B > 0 ? (
-            <span className="shrink-0 text-2xs font-black bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
+            <span className="shrink-0 text-2xs font-bold bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
               {pendingB2B}
             </span>
           ) : (
@@ -316,7 +316,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
           <button
             type="button"
             onClick={(e) => { triggerAdminRipple(e); setLeadsOpen(true); }}
-            className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+            className="adm-ripple adm-press group w-full p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-[border-color,box-shadow]"
           >
             <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
               <ModuleIcon id="notifications" size={28} />
@@ -328,7 +328,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
               <p className="text-2xs text-ds-ink3">Dari formulir kontak myinsurepath.com</p>
             </div>
             {newLeadCount > 0 ? (
-              <span className="shrink-0 text-2xs font-black bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="shrink-0 text-2xs font-bold bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
                 {newLeadCount}
               </span>
             ) : (
@@ -347,14 +347,14 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             type="button"
             onClick={(e) => { triggerAdminRipple(e); onOpenNotifications?.(); }}
             aria-label={`Notifikasi belum dibaca (${summary?.unreadNotifications ?? 0}) — buka panel`}
-            className="adm-ripple adm-press group w-full p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-all"
+            className="adm-ripple adm-press group w-full p-4 rounded-3xl border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md flex items-center gap-3 text-left transition-[border-color,box-shadow]"
           >
             <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center shrink-0">
               <ModuleIcon id="notifications" size={28} />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">{summary?.unreadNotifications ?? 0} notifikasi belum dibaca</p>
-              <p className="text-2xs text-ds-ink3">Klik untuk membuka pusat notifikasi operator</p>
+              <p className="text-2xs text-ds-ink3">Buka pusat notifikasi operator</p>
             </div>
             <ChevronRight size={14} className="text-ds-ink3 shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </button>
@@ -363,16 +363,16 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
 
       {/* Pending agent verifications */}
       {pendingAgents.length > 0 && (
-        <section className="rounded-[1.75rem] border border-ds-border bg-ds-card p-5 shadow-ds-sm">
+        <section className="rounded-3xl border border-ds-border bg-ds-card p-5 shadow-ds-sm">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div>
-              <h2 className="text-sm font-black tracking-tight text-ds-ink">Agen Menunggu Verifikasi</h2>
+              <h2 className="text-sm font-bold tracking-tight text-ds-ink">Agen Menunggu Verifikasi</h2>
               <p className="text-2xs text-ds-ink3">{pendingAgents.length} mitra menunggu peninjauan KYC</p>
             </div>
             <button
               type="button"
               onClick={(e) => { triggerAdminRipple(e); onNavigate('agents'); }}
-              className="adm-ripple adm-press rounded-lg px-2 py-1 text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
+              className="adm-ripple adm-press rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
             >
               Lihat semua
             </button>
@@ -383,9 +383,9 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
                 key={a.id}
                 type="button"
                 onClick={(e) => { triggerAdminRipple(e); onNavigate('agents'); }}
-                className="adm-ripple adm-press w-full p-3 rounded-2xl border border-transparent hover:border-ds-border hover:bg-ds-card2 flex items-center gap-3 text-left transition-all"
+                className="adm-ripple adm-press w-full p-3 rounded-2xl border border-transparent hover:border-ds-border hover:bg-ds-card2 flex items-center gap-3 text-left transition-[background-color,border-color]"
               >
-                <div className="w-10 h-10 rounded-full bg-ds-admin-lime-tint flex items-center justify-center font-black text-ds-admin-forest overflow-hidden shrink-0">
+                <div className="w-10 h-10 rounded-full bg-ds-admin-lime-tint flex items-center justify-center font-bold text-ds-admin-forest overflow-hidden shrink-0">
                   {a.profile_photo_url ? (
                     <img loading="lazy" src={a.profile_photo_url} alt={a.name} className="w-full h-full object-cover" />
                   ) : (
@@ -395,7 +395,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-ds-ink truncate">{a.name}</p>
                   <p className="text-xs text-ds-ink3 truncate">{a.email} · {a.phone ?? '-'}</p>
-                  <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-wider mt-0.5">{a.agent_code ?? 'SP-AGT-???'}</p>
+                  <p className="text-2xs font-medium text-ds-ink3 font-mono mt-0.5">{a.agent_code ?? 'SP-AGT-???'}</p>
                 </div>
                 <Eye size={14} className="text-ds-ink3 shrink-0" />
               </button>

@@ -7,6 +7,7 @@ import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
+import { agentKycState, kycWithdrawalMessage } from '../../_shared/agentKyc.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -223,8 +224,9 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
 
     case 'redeem_coins': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        if (caller.spUser.role !== 'AGENT') return json({ error: 'Hanya agen yang dapat menukar koin' }, 403);
         // FIX v1.42.0: add verified check (consistent with create_policy_order + agent_request_withdrawal)
-        if (caller.spUser.role === 'AGENT' && caller.spUser.verified === false) {
+        if (caller.spUser.verified === false) {
           return json({ error: 'Akun agen Anda belum diverifikasi.' }, 403);
         }
         if (!(await checkRateLimit(`coins-redeem:${caller.spUser.id}`, 10))) {
@@ -234,23 +236,27 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!Number.isInteger(coins) || coins <= 0 || coins > 10_000_000) {
           return json({ error: 'Jumlah koin harus berupa bilangan bulat positif.' }, 400);
         }
-        const { data: ledger } = await db.from('sp_coin_ledger').select('type, coins').eq('agent_id', caller.spUser.id);
-        const balance = (ledger ?? []).reduce((s: number, r: any) => s + (r.type === 'REDEEMED' ? -Math.abs(Number(r.coins) || 0) : Number(r.coins) || 0), 0);
-        if (balance < coins) return json({ error: 'Insufficient balance' }, 400);
-        const { error } = await db.from('sp_coin_ledger').insert({
-          agent_id: caller.spUser.id,
-          type: 'REDEEMED',
-          coins: -Math.abs(coins),
-          rp_value: -(coins * 1000),
-          description: String(params.description ?? 'Pencairan koin').slice(0, 200),
+        // Audit 2026-12-13: saldo dicek dan dipotong dalam satu transaksi
+        // terkunci (redeem_agent_coins). Versi lama membaca ledger lalu
+        // menyisipkan baris terpisah, sehingga dua permintaan bersamaan bisa
+        // menukar koin yang sama dua kali.
+        const { data: redeemRes, error: redeemErr } = await db.rpc('redeem_agent_coins', {
+          p_agent_id: caller.spUser.id,
+          p_coins: coins,
+          p_description: String(params.description ?? 'Pencairan koin').slice(0, 200),
         });
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        await db.rpc('increment_coins_balance', { p_agent_id: caller.spUser.id, p_delta: -coins });
+        if (redeemErr) { const _err = safeError(redeemErr); return json(_err.body, _err.status); }
+        if (!(redeemRes as any)?.ok) return json({ error: 'Saldo koin tidak cukup' }, 400);
         return json({ data: { success: true } });
       }
 
     case 'get_leaderboard': {
         if (!caller.spUser) return json({ error: 'No profile' }, 403);
+        // Audit 2026-12-13: papan peringkat memuat total komisi agen, jadi
+        // hanya agen dan admin yang boleh membacanya (bukan nasabah/B2B).
+        if (caller.spUser.role !== 'AGENT' && !caller.isAdmin) {
+          return json({ error: 'Forbidden' }, 403);
+        }
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         const { data: commData, error: commErr } = await db.from('sp_commissions')
@@ -298,6 +304,20 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         }
         if (!tcAccepted) {
           return json({ error: 'Anda harus menyetujui Syarat & Ketentuan sebelum melakukan penarikan.' }, 403);
+        }
+        // v2.44.0: foto KTP, selfie dengan KTP dan buku tabungan wajib sebelum
+        // komisi pertama dicairkan. Pendaftaran awal cukup data (nama, NIK,
+        // email); foto diminta di sini karena di sinilah uang keluar. Foto KTP
+        // lama yang diunggah lewat Profil tetap dihitung.
+        {
+          const kyc = agentKycState(caller.spUser.kyc_docs, caller.spUser.ktp_document_url);
+          if (!kyc.complete) {
+            return json({
+              error: kycWithdrawalMessage(kyc.missing),
+              code: 'KYC_PHOTOS_REQUIRED',
+              missing: kyc.missing,
+            }, 409);
+          }
         }
         if (!(await checkRateLimit(`wd:${caller.authId}`, 10))) {
           return json({ error: 'Terlalu banyak permintaan penarikan dalam satu jam. Coba lagi nanti.' }, 429);

@@ -15,7 +15,6 @@ dist-ssr
 .env.*
 !.env.example
 !.env.*.example
-!.env.development
 
 # Secrets and credentials (aturan keamanan §0.6) — never commit
 *.pem
@@ -41,6 +40,8 @@ GoogleService-Info.plist
 *.sw?
 .claude/*
 !.claude/settings.json
+!.claude/skills/
+!.claude/skills/**
 
 # Android keystores and credentials — never commit
 *.jks
@@ -49,10 +50,9 @@ GoogleService-Info.plist
 .gstack/
 .planning/
 
-# AI dev tooling — excluded from client handover
+# AI dev tooling — excluded from client handover (skills under .claude/skills/ stay whitelisted above)
 .agents/
 .claude-flow/
-.claude/
 .swarm/
 .hive-mind/
 CLAUDE.md

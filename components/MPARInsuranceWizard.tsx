@@ -7,6 +7,11 @@ import { analyzeVehicleSurvey } from '../services/geminiService';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
 import ModuleIcon from './shared/ModuleIcon';
+import CoveragePeriodCard from './shared/CoveragePeriodCard';
+import { localTodayISO, addMonthsISO } from '../supabase/functions/_shared/policyTerm';
+import { withComingSoonGate } from './shared/ProductComingSoon';
+import ClientContactFields from './shared/ClientContactFields';
+import { initialContact, isClientContactComplete, orderContactFields, sellsForClient } from '../services/clientContactForm';
 
 const formatIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
 
@@ -14,6 +19,8 @@ const STEPS = ['Select Category', 'Item Registry', 'Select Term', 'Proses Scanni
 
 const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
   const [step, setStep] = useState(0);
+  // v2.53.0 — tanggal mulai berlaku dipilih di langkah Review; masa sesuai paket (6/12 bulan).
+  const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [loading, setLoading] = useState(false);
   const [mpar, setMpar] = useState<MPARState>({
     category: 'GADGET',
@@ -33,6 +40,10 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Mitra menjual untuk nasabah: data nasabah diisi di langkah terakhir,
+  // tidak diambil dari akun Mitra (lihat services/clientContactForm.ts).
+  const forClient = sellsForClient(currentUser);
+  const [clientContact, setClientContact] = useState(() => initialContact(currentUser));
 
   const currentPremium = useMemo(() => {
     const { category, subCategory, itemPrice, periodMonths } = mpar;
@@ -59,15 +70,14 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
 
   const handleActivate = async () => {
     if (isProcessing || currentPremium === 0) return;
+    if (forClient && !isClientContactComplete(clientContact)) return;
     setIsProcessing(true);
     setSubmitError(null);
     try {
       const order = await createPolicyOrder({
         agent_id: currentUser?.id ?? '',
-        client_id: currentUser?.id,
-        client_name: currentUser?.name ?? 'Nasabah',
-        client_phone: currentUser?.phone,
-        client_ktp: currentUser?.ktp,
+        client_id: forClient ? undefined : currentUser?.id,
+        ...orderContactFields(currentUser, clientContact),
         product_code: 'MPAR_INSURANCE',
         product_name: `MPAR All-Risk ${mpar.category} - ${mpar.itemName}`,
         vehicle_type: undefined,
@@ -91,8 +101,8 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
         coin_reward: 0,
         insurer_name: 'SurePath MPAR',
         status: 'SUBMITTED',
-        start_date: new Date().toISOString(),
-        end_date: new Date(new Date().setMonth(new Date().getMonth() + mpar.periodMonths)).toISOString(),
+        start_date: policyStart,
+        end_date: addMonthsISO(policyStart, mpar.periodMonths),
       });
       if (!order) throw new Error('Gagal membuat order');
       setOrderNumber(order.order_number ?? order.id);
@@ -349,8 +359,16 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   );
 
   const renderStep4 = () => (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${forClient ? 'pb-28' : ''}`}>
        <p className="px-5 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Ringkasan & Pembayaran</p>
+
+       <CoveragePeriodCard
+         className="mx-5"
+         startDate={policyStart}
+         onStartDateChange={setPolicyStart}
+         endDate={addMonthsISO(policyStart, mpar.periodMonths)}
+         periodLabel={mpar.periodMonths === 6 ? '6 bulan' : '1 tahun'}
+       />
 
        <div className="mx-5 rounded-2xl bg-gray-50 border border-gray-100 p-4">
           <div className="flex justify-between py-2 border-b border-gray-100">
@@ -371,6 +389,12 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
           </div>
        </div>
 
+       {forClient && (
+         <div className="mx-5">
+           <ClientContactFields value={clientContact} onChange={setClientContact} />
+         </div>
+       )}
+
        {submitError && (
          <div className="mx-5 bg-rose-50 p-4 rounded-xl border border-rose-200 flex gap-3 items-center">
            <p className="text-xs text-rose-700 leading-relaxed">{submitError}</p>
@@ -380,7 +404,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
        <div className="fixed bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-white border-t border-gray-100">
          <button
            onClick={handleActivate}
-           disabled={isProcessing}
+           disabled={isProcessing || (forClient && !isClientContactComplete(clientContact))}
            className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 flex items-center justify-center gap-3"
          >
            {isProcessing ? (
@@ -497,4 +521,5 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
   );
 };
 
-export default MPARInsuranceWizard;
+// Admin can mark this product "Segera hadir": the gate stops the purchase here.
+export default withComingSoonGate(MPARInsuranceWizard, 'MPAR', (p) => p.onComplete);

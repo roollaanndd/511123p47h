@@ -15,6 +15,22 @@ import {
   maskBankAccount,
 } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
+import { matchHolderName, type NameMatch } from '../../services/agentBankAccounts';
+
+/**
+ * v2.51.0: tanda kecocokan nama pemilik rekening dengan nama akun Mitra.
+ * Hanya petunjuk untuk operator; cocokkan tetap dengan foto buku tabungan.
+ */
+const NAME_MATCH_UI: Record<NameMatch, { label: string; cls: string }> = {
+  match:    { label: 'Nama cocok',        cls: 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400' },
+  partial:  { label: 'Nama mirip, cek',   cls: 'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400' },
+  mismatch: { label: 'Nama beda, cek',    cls: 'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400' },
+  unknown:  { label: 'Nama belum bisa dicek', cls: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' },
+};
+const NameMatchBadge: React.FC<{ holder?: string | null; agent?: string | null }> = ({ holder, agent }) => {
+  const ui = NAME_MATCH_UI[matchHolderName(holder ?? '', agent ?? '')];
+  return <span className={`inline-block text-2xs font-bold px-2 py-0.5 rounded-full ${ui.cls}`}>{ui.label}</span>;
+};
 
 interface Props {
   operator: any;
@@ -175,6 +191,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                     <p className="text-2xs text-ds-ink3 mt-0.5 tabular-nums">
                       Net: {maskAmount(fmtIdr(w.net_amount), hideAmounts)} · {w.bank_code ?? '-'} · {maskBankAccount(w.account_number)}
                     </p>
+                    <p className="text-2xs text-ds-ink3 mt-0.5 truncate">a.n. {w.account_holder_name ?? '-'}</p>
+                    <div className="mt-1"><NameMatchBadge holder={w.account_holder_name} agent={w.agent_name} /></div>
                     <p className="text-2xs text-ds-ink3 mt-1">{new Date(w.created_at).toLocaleString('id-ID')}</p>
                   </div>
                   <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
@@ -237,11 +255,15 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               <Row label="Email" value={selected.agent_email ?? '-'} />
               <Row label="Telepon" value={selected.agent_phone ?? '-'} />
               <Row label="Jumlah" value={maskAmount(fmtIdr(selected.amount), hideAmounts)} />
-              <Row label="Biaya Doku" value={maskAmount(fmtIdr(selected.xendit_fee), hideAmounts)} />
+              <Row label="Biaya Xendit" value={maskAmount(fmtIdr(selected.xendit_fee), hideAmounts)} />
               <Row label="Net" value={maskAmount(fmtIdr(selected.net_amount), hideAmounts)} />
               <Row label="Bank" value={selected.bank_code ?? '-'} />
               <Row label="No. Rekening" value={hideAmounts ? maskBankAccount(selected.account_number) : (selected.account_number ?? '-')} />
               <Row label="Nama Pemilik" value={selected.account_holder_name ?? '-'} />
+              <div className="flex justify-between items-center gap-3 py-2.5 px-3 border-b border-gray-200 dark:border-[#262626] bg-white dark:bg-[#0F1829]">
+                <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">Cek Nama</span>
+                <NameMatchBadge holder={selected.account_holder_name} agent={selected.agent_name} />
+              </div>
               <Row label="Status" value={selected.status.replace('_', ' ')} />
               <Row label="Dijadwalkan" value={selected.scheduled_disburse_at ? new Date(selected.scheduled_disburse_at).toLocaleString('id-ID') : '-'} />
               <Row label="Dibuat" value={new Date(selected.created_at).toLocaleString('id-ID')} />

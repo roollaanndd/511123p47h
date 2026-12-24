@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Car, Smartphone, ShieldCheck, CheckCircle2, Shield, BrainCircuit, Zap, FileDown } from 'lucide-react';
 import { formatIDR, PageTransition } from './WizardUI';
+import type { PremiumLine } from '../../services/premiumLines';
 import { Language } from '../../types';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromAgentQuote } from '../../services/quotationSlipAdapter';
@@ -28,17 +29,10 @@ const StepFinal: React.FC<StepFinalProps> = ({
     if (!premiumBreakdown || printing) return;
     setPrinting(true);
     try {
-      const rows: { label: string; amount: number }[] = [
-        { label: premiumBreakdown.loadingPct > 0 ? `Premi Dasar (termasuk loading usia +${premiumBreakdown.loadingPct}%)` : 'Premi Dasar', amount: Math.round(premiumBreakdown.basicPremium) },
-        ...(premiumBreakdown.expansions ?? []).map((e: any) => ({ label: e.name, amount: Math.round(e.val) })),
-      ];
-      if (premiumBreakdown.tplPremium > 0)         rows.push({ label: 'TPL (Tanggung Jawab Pihak Ketiga)', amount: Math.round(premiumBreakdown.tplPremium) });
-      if (premiumBreakdown.paDriverPremium > 0)    rows.push({ label: 'Kecelakaan Diri — Pengemudi', amount: Math.round(premiumBreakdown.paDriverPremium) });
-      if (premiumBreakdown.paPassengerPremium > 0) rows.push({ label: 'Kecelakaan Diri — Penumpang', amount: Math.round(premiumBreakdown.paPassengerPremium) });
-      rows.push({ label: 'Biaya Admin', amount: premiumBreakdown.adminFee });
-      rows.push({ label: 'Materai', amount: premiumBreakdown.stampDuty });
-      rows.push({ label: 'Biaya Layanan', amount: premiumBreakdown.applicationFee });
-      rows.push({ label: 'Biaya Pengiriman Polis', amount: premiumBreakdown.policyDeliveryFee || 20000 });
+      // v2.27.0 — baris yang sama dengan layar rincian premi (diskon dicetak terpisah).
+      const rows: { label: string; amount: number }[] = ((premiumBreakdown.premiumLines ?? []) as PremiumLine[])
+        .filter((line) => line.group !== 'discount')
+        .map((line) => ({ label: line.label, amount: line.amount }));
 
       const romanMonths = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
       await publishAndDownloadQuotation(fromAgentQuote({
@@ -142,15 +136,21 @@ const StepFinal: React.FC<StepFinalProps> = ({
            </div>
 
            <div className="space-y-4">
-              <div className="flex justify-between text-xs font-bold opacity-60 uppercase tracking-widest">
-                 <span>{t('Core Module', 'Modul Dasar')}{premiumBreakdown?.loadingPct > 0 ? ` (+${premiumBreakdown.loadingPct}% loading)` : ''}</span>
-                 <span className="font-mono text-lg">{formatIDR(premiumBreakdown?.basicPremium || 0)}</span>
+              {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+              <div className="space-y-2.5">
+                 {((premiumBreakdown?.premiumLines ?? []) as PremiumLine[])
+                   .filter((line) => line.group !== 'discount')
+                   .map((line) => (
+                     <div key={line.key} className="flex justify-between gap-4 text-xs">
+                        <div className="min-w-0">
+                           <p className="font-bold text-white/80">{line.label}</p>
+                           {line.note && <p className="text-[11px] text-white/50">{line.note}</p>}
+                        </div>
+                        <span className="font-mono shrink-0 text-white/80">{line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}</span>
+                     </div>
+                 ))}
               </div>
-              <div className="flex justify-between text-xs font-bold opacity-60 uppercase tracking-widest">
-                 <span>{t('Expansions & Admin', 'Add-on & Admin')}</span>
-                 <span className="font-mono text-lg">{formatIDR((premiumBreakdown?.totalPayable || 0) - (premiumBreakdown?.basicPremium || 0) + (premiumBreakdown?.discountAmount || 0))}</span>
-              </div>
-              
+
               {premiumBreakdown?.discountAmount > 0 && (
                 <div className="flex justify-between text-xs font-black text-emerald-400 uppercase tracking-widest bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
                    <span className="flex items-center gap-2"><Zap size={14}/> {t('Commission Offset', 'Potongan Komisi')}</span>

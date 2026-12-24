@@ -3,7 +3,8 @@
 // Desktop keeps the sidebar. Below lg the sidebar used to be the only way
 // around, behind a hamburger. This adds the mobile patterns shared with the
 // Agent app (components/shared/nav):
-//   #1 shrinks to an icon-only pill while scrolling down
+//   #1 shrinks to an icon-only pill away from the top; since v2.30.0 it
+//      slides off-screen while scrolling down and returns on the way up
 //   #2 floating pill, free of the screen edges
 //   #3 "Lainnya" grows the pill into a full menu sheet
 //   #5 icons pop when their tab becomes active
@@ -14,17 +15,18 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Search, X, Command, type LucideIcon } from 'lucide-react';
+import { Search, X, Command } from 'lucide-react';
 import {
   AnimatedNavIcon,
   ShortcutMenu,
   matchesQuery,
+  useAutoHideNav,
   useLongPress,
   useScrollChrome,
   useSheetFocus,
   type ShortcutItem,
 } from '../../shared/nav';
-import type { B2BNavItem } from './ui';
+import type { B2BNavItem, B2BIconType } from './ui';
 
 const ICON_STROKE = 1.75;
 const SPRING = { type: 'spring' as const, stiffness: 440, damping: 34, mass: 0.8 };
@@ -33,7 +35,7 @@ export interface B2BMobileTab {
   /** Id passed to onSelect when the tab is tapped. */
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: B2BIconType;
   /** Section ids that light this tab up. */
   matches: string[];
   /** Raised centre action. */
@@ -41,7 +43,7 @@ export interface B2BMobileTab {
   /** Tapping grows the bar into the full menu instead of navigating. Lit when no other tab matches. */
   opensMenu?: boolean;
   badge?: number;
-  shortcuts?: { id: string; label: string; icon?: LucideIcon }[];
+  shortcuts?: { id: string; label: string; icon?: B2BIconType }[];
 }
 
 export interface B2BMobileNavLabels {
@@ -56,7 +58,7 @@ export interface B2BMobileNavLabels {
   shortcutsTitle: (label: string) => string;
 }
 
-interface MenuEntry { id: string; label: string; group: string; icon: LucideIcon }
+interface MenuEntry { id: string; label: string; group: string; icon: B2BIconType }
 
 /** Flatten the sidebar tree into menu entries; a child without its own icon inherits its parent's. */
 function flattenNav(nav: B2BNavItem[]): MenuEntry[] {
@@ -131,16 +133,19 @@ export const B2BMobileTabBar: React.FC<{
   labels: B2BMobileNavLabels;
 }> = ({ tabs, nav, activeId, onSelect, onOpenPalette, labels }) => {
   const reduce = useReducedMotion();
-  const { compact: scrolledCompact } = useScrollChrome({ topThreshold: 16 });
+  const { atTop } = useScrollChrome({ topThreshold: 16 });
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [shortcutFor, setShortcutFor] = useState<{ tab: B2BMobileTab; el: HTMLElement } | null>(null);
+  // v2.30.0: hides while scrolling down, returns (as the icon pill) on the way up.
+  const { hidden: autoHidden, reveal } = useAutoHideNav({ enabled: !expanded && !shortcutFor, resetKey: activeId });
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   useSheetFocus(expanded, sheetRef);
-  const compact = scrolledCompact && !expanded;
+  const compact = !atTop && !expanded;
+  const hidden = autoHidden && !expanded;
 
   useEffect(() => { setExpanded(false); }, [activeId]);
   useEffect(() => { if (!expanded) setQuery(''); }, [expanded]);
@@ -193,7 +198,7 @@ export const B2BMobileTabBar: React.FC<{
   };
 
   return (
-    <div className="b2b-mnav lg:hidden nav-push-layer" data-compact={compact} data-expanded={expanded}>
+    <div className="b2b-mnav lg:hidden nav-push-layer nav-autohide" data-compact={compact} data-expanded={expanded} data-nav-hidden={hidden} onFocus={reveal}>
       <AnimatePresence initial={false}>
         {expanded && (
           <>
@@ -222,23 +227,23 @@ export const B2BMobileTabBar: React.FC<{
             >
               <div className="b2b-mnav__head" onPointerDown={startSwipe} onPointerUp={endSwipe('down')}>
                 <span className="b2b-mnav__grabber" aria-hidden="true" />
-                <p className="text-sm font-black text-slate-900" style={{ letterSpacing: '-0.015em' }}>{labels.menuTitle}</p>
+                <p className="text-sm font-black text-neutral-900" style={{ letterSpacing: '-0.015em' }}>{labels.menuTitle}</p>
                 <button
                   type="button"
                   onClick={() => setExpanded(false)}
                   aria-label={labels.close}
-                  className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-emerald-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+                  className="p-2 rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-emerald-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                 >
                   <X size={16} strokeWidth={ICON_STROKE} />
                 </button>
               </div>
               <div className="b2b-mnav__list b2b-scroll">
                 {groups.length === 0 && (
-                  <p role="status" className="px-4 py-8 text-center text-xs text-slate-500">{labels.empty}</p>
+                  <p role="status" className="px-4 py-8 text-center text-xs text-neutral-500">{labels.empty}</p>
                 )}
                 {groups.map(([group, items]) => (
                   <section key={group || 'root'} aria-label={group || labels.menuTitle} className="mb-2">
-                    {group && <p className="px-2 pb-1 pt-2 text-2xs font-bold text-slate-500">{group}</p>}
+                    {group && <p className="px-2 pb-1 pt-2 text-2xs font-bold text-neutral-500">{group}</p>}
                     <ul className="grid grid-cols-4 gap-1">
                       {items.map(entry => {
                         const Icon = entry.icon;
@@ -261,12 +266,12 @@ export const B2BMobileTabBar: React.FC<{
                   </section>
                 ))}
               </div>
-              <p className="px-4 pb-2 text-center text-2xs text-slate-500">{labels.hint}</p>
+              <p className="px-4 pb-2 text-center text-2xs text-neutral-500">{labels.hint}</p>
               {/* #6 Search at the bottom — right above the bar, under the thumb. */}
               <div className="b2b-mnav__search">
                 <label className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="sr-only">{labels.search}</span>
-                  <Search size={16} strokeWidth={ICON_STROKE} className="shrink-0 text-slate-400" aria-hidden="true" />
+                  <Search size={16} strokeWidth={ICON_STROKE} className="shrink-0 text-neutral-400" aria-hidden="true" />
                   <input
                     ref={searchRef}
                     type="search"

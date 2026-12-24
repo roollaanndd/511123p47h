@@ -9,8 +9,10 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
 | Aset | Generator |
 |---|---|
 | `mascot/pathy-{wave,think,celebrate,search,oops}.svg` | `scripts/art/build-brand-art.mjs` |
+| `mascot/pathy-{wave,celebrate}.png` | Rasterisasi langsung dari SVG asli di atas (untuk klien email) |
 | `brand/{customer,operator,admin}-hero.svg` | `scripts/art/build-brand-art.mjs` |
 | `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
+| `heroes/{agent,b2b,insurer}-hero.webp` | Foto editorial arsitektur fintech orisinal SurePath (WebP, Des 2026) |
 
 ## Aset lama yang asalnya belum tercatat
 
@@ -20,6 +22,12 @@ Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. 
 |---|---|
 | `agent-hero.svg`, `b2b-hero.svg`, `insurer-hero.svg` dan versi `@2x.png` | Gaya sama dengan generator, kemungkinan karya internal |
 | `/bg1.mp4` sampai `/bg4.mp4`, `/hero.mp4`, `/promo.mp4`, `/promo-poster.jpg` (di luar folder ini) | Video latar dan promo, sumber belum tercatat |
+
+## Aset pihak ketiga berlisensi
+
+| File | Sumber | Lisensi | Tanggal | Ditambahkan oleh |
+|---|---|---|---|---|
+| `components/shared/dna/spGlyphPaths.ts` (27 ikon duotone, hanya path yang dipakai, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs`) | https://github.com/phosphor-icons/core (`@phosphor-icons/core@2.1.1`, gaya duotone) | MIT, salinan di `public/art/licenses/phosphor-icons-MIT.txt` | 2026-12-16 | Claude untuk SurePath |
 
 ## Logo pihak ketiga
 

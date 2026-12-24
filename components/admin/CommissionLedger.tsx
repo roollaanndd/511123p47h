@@ -110,9 +110,17 @@ const CommissionLedger: React.FC = () => {
 
   const payCommission = async (id: string) => {
     setSaving(prev => new Set(prev).add(id));
-    const { error } = await callGateway('admin_update_commission', { commission_id: id, status: 'PAID' });
+    const res = await callGateway('admin_update_commission', { commission_id: id, status: 'PAID' });
+    const { error } = res;
     if (error) {
       toast.error(`Gagal membayar komisi: ${String((error as any)?.message ?? error)}`);
+    } else if ((res as { already_credited?: boolean }).already_credited) {
+      setRows(prev =>
+        prev.map(r =>
+          r.id === id ? { ...r, status: 'PAID', paid_at: new Date().toISOString() } : r
+        )
+      );
+      toast.info('Komisi ditandai dibayar. Saldo mitra sudah dikredit sebelumnya, jadi tidak dikredit lagi.');
     } else {
       setRows(prev =>
         prev.map(r =>

@@ -407,7 +407,11 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
   manual_credit: 'list',
   credit_approvals: 'list',
   b2b: 'list',
+  workshops: 'list',
+  wa_crm: 'list',
+  email_crm: 'list',
   user_mgmt: 'list',
+  account_deletions: 'list',
   contact_leads: 'list',
   vehicle_pricelist: 'list',
   activity_log: 'list',
@@ -437,7 +441,7 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
 export type AdminPillTone = 'neutral' | 'info' | 'warn' | 'success' | 'danger' | 'accent';
 const PILL_STYLE: Record<AdminPillTone, string> = {
   neutral: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-  info:    'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+  info:    'bg-neutral-100 text-neutral-800 dark:bg-white/15 dark:text-neutral-200',
   warn:    'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
   success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   danger:  'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',

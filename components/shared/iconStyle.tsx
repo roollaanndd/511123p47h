@@ -1,4 +1,5 @@
-// iconStyle.tsx — pilihan gaya ikon per portal (v2.10.3).
+// iconStyle.tsx — pilihan gaya ikon per portal (v2.10.3; v2.62.0: mode "line"
+// memakai ikon garis Kristal untuk setiap id yang dikenal, Lucide hanya cadangan).
 //
 // Aplikasi Agent/Customer memakai bahasa ikon ilustrasi SurePath. Admin CMS
 // adalah alat kerja yang padat data: ilustrasi berwarna di setiap menu, kartu
@@ -7,12 +8,13 @@
 // satu warna (mengikuti currentColor), tanpa mengubah satu pun pemanggil.
 import React, { createContext, useContext } from 'react';
 import {
-  LayoutDashboard, Activity, BarChart3, Inbox, Users, CreditCard, ArrowDownToLine, FileText, ClipboardCheck,
+  LayoutDashboard, Activity, BarChart3, Inbox, Users, UserX, CreditCard, ArrowDownToLine, FileText, ClipboardCheck,
   ShieldAlert, FilePen, FolderOpen, UserCog, Handshake, ScrollText, Coins, Building2, Wrench, Package, Tag,
   Landmark, Percent, Truck, Layers, PieChart, Car, Globe, Image as ImageIcon, Bot, Calculator, MessageSquare,
   MessagesSquare, History, ShieldCheck, Settings, Bell, Receipt, RefreshCcw, HeartPulse, Briefcase, Wallet,
   Sparkles, Circle, Mail, type LucideIcon,
 } from 'lucide-react';
+import { KristalIcon, kristalNameFor } from './glass/KristalIcon';
 
 export type IconStyle = 'illustrated' | 'line';
 
@@ -31,6 +33,7 @@ export const LINE_ICON: Record<string, LucideIcon> = {
   analytics: BarChart3,
   contact_leads: Inbox,
   user_mgmt: Users,
+  account_deletions: UserX,
   users: Users,
   payments: CreditCard,
   withdrawals: ArrowDownToLine,
@@ -83,6 +86,9 @@ export const LINE_ICON: Record<string, LucideIcon> = {
 export const LineIcon: React.FC<{ id: string; size?: number; className?: string; strokeWidth?: number }> = ({
   id, size = 18, className = '', strokeWidth = 1.75,
 }) => {
+  // v2.62.0: id yang punya gambar Kristal memakai Kristal (satu set dengan
+  // B2B, Portal Asuransi dan Agent App). Lucide hanya cadangan untuk id lain.
+  if (kristalNameFor(id)) return <KristalIcon id={id} size={size} strokeWidth={strokeWidth} className={className} />;
   const Icon = LINE_ICON[id] ?? Circle;
   return <Icon size={size} strokeWidth={strokeWidth} className={className} aria-hidden />;
 };

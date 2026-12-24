@@ -99,11 +99,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
   };
 
   const benefits = isAgent ? [
-    t('Buka Apps Mitra sekali ketuk, tanpa mencari tautan', 'Open the partner app in one tap, no link hunting'),
+    t('Buka Apps Mitra langsung, tanpa mencari tautan', 'Open the partner app in one tap, no link hunting'),
     t('Layar penuh, lebih cepat & hemat kuota', 'Full screen, faster & lighter on data'),
     t('Notifikasi komisi dan status polis nasabah', 'Commission & client policy notifications'),
   ] : [
-    t('Buka sekali ketuk dari layar utama', 'One-tap access from your home screen'),
+    t('Buka langsung dari layar utama', 'One-tap access from your home screen'),
     t('Lebih cepat & hemat kuota — bisa offline', 'Faster & lighter — works offline'),
     t('Notifikasi status klaim & polis', 'Claim & policy status notifications'),
   ];
@@ -129,37 +129,37 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
     const safari26 = iosShareIsInMoreMenu(ua);
     steps = [
       safari26
-        ? { icon: <MoreVertical size={15} />, art: 'ios-more', text: t('Ketuk ⋯ di kanan bawah Safari, lalu pilih Bagikan', 'Tap ⋯ at the bottom right of Safari, then Share') }
-        : { icon: <IosShareIcon />, art: 'ios-share', text: t('Ketuk tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
+        ? { icon: <MoreVertical size={15} />, art: 'ios-more', text: t('Buka menu ⋯ di kanan bawah Safari, lalu pilih Bagikan', 'Tap ⋯ at the bottom right of Safari, then Share') }
+        : { icon: <IosShareIcon />, art: 'ios-share', text: t('Pilih tombol Bagikan di bar bawah Safari', 'Tap the Share button in Safari’s bottom bar') },
       { icon: <Plus size={15} />, art: 'ios-add', text: t('Gulir, lalu pilih "Tambahkan ke Layar Utama"', 'Scroll and choose “Add to Home Screen”'),
-        hint: safari26 ? t('Tidak terlihat? Ketuk "Lainnya" di lembar Bagikan.', 'Not there? Tap “More” in the Share sheet.') : undefined },
+        hint: safari26 ? t('Tidak terlihat? Pilih "Lainnya" di lembar Bagikan.', 'Not there? Tap “More” in the Share sheet.') : undefined },
       { icon: <Check size={15} />, art: safari26 ? 'ios-confirm' : 'ios-confirm-legacy',
         text: safari26
-          ? t('Biarkan "Buka sebagai Apl Web" menyala, lalu ketuk Tambah', 'Keep “Open as Web App” on, then tap Add')
-          : t('Ketuk "Tambah" di pojok kanan atas', 'Tap “Add” at the top right') },
+          ? t('Biarkan "Buka sebagai Apl Web" menyala, lalu pilih Tambah', 'Keep “Open as Web App” on, then tap Add')
+          : t('Pilih "Tambah" di pojok kanan atas', 'Tap “Add” at the top right') },
       finalStep(true),
     ];
   } else if (method === 'ios-in-app') {
     heading = t('Buka dulu di browser', 'Open in a browser first');
     steps = [
-      { icon: <MoreVertical size={15} />, art: 'in-app', text: t('Ketuk menu ⋯ di pojok, pilih "Buka di browser"', 'Tap the ⋯ menu, choose “Open in browser”'),
+      { icon: <MoreVertical size={15} />, art: 'in-app', text: t('Buka menu ⋯ di pojok, pilih "Buka di browser"', 'Tap the ⋯ menu, choose “Open in browser”'),
         hint: t('Atau salin tautan di bawah dan tempel di Chrome / Safari.', 'Or copy the link below and paste it into Chrome / Safari.') },
-      { icon: <Download size={15} />, art: isAndroid() ? 'android-dialog' : 'ios-add', text: t('Dari browser itu, ketuk Pasang lagi', 'From that browser, tap Install again') },
+      { icon: <Download size={15} />, art: isAndroid() ? 'android-dialog' : 'ios-add', text: t('Dari browser itu, pilih Pasang lagi', 'From that browser, tap Install again') },
     ];
   } else if (method === 'browser-menu' && isAndroid()) {
     heading = t('Pasang di Android', 'Install on Android');
     steps = [
-      { icon: <MoreVertical size={15} />, art: 'android-menu', text: t('Ketuk ⋮ di kanan atas Chrome, pilih "Instal aplikasi"', 'Tap ⋮ at the top right of Chrome, choose “Install app”'),
+      { icon: <MoreVertical size={15} />, art: 'android-menu', text: t('Buka menu ⋮ di kanan atas Chrome, pilih "Instal aplikasi"', 'Tap ⋮ at the top right of Chrome, choose “Install app”'),
         hint: t('Bukan "Tambahkan ke layar utama" — itu hanya pintasan.', 'Not “Add to Home screen” — that is only a shortcut.') },
-      { icon: <Check size={15} />, art: 'android-dialog', text: t('Ketuk "Instal" di jendela yang muncul', 'Tap “Install” in the dialog') },
+      { icon: <Check size={15} />, art: 'android-dialog', text: t('Pilih "Instal" di jendela yang muncul', 'Tap “Install” in the dialog') },
       finalStep(false),
     ];
   } else if (method === 'browser-menu') {
     heading = t('Pasang di komputer', 'Install on desktop');
     steps = [
-      { icon: <MonitorDown size={15} />, text: t('Klik ikon pasang di ujung kanan address bar', 'Click the install icon at the right of the address bar') },
+      { icon: <MonitorDown size={15} />, text: t('Pilih ikon pasang di ujung kanan bilah alamat', 'Click the install icon at the right of the address bar') },
       { icon: <MoreVertical size={15} />, text: t('Atau buka menu browser → "Instal SurePath"', 'Or open the browser menu → “Install SurePath”') },
-      { icon: <Check size={15} />, text: t('Klik "Instal" — selesai', 'Click “Install” — done') },
+      { icon: <Check size={15} />, text: t('Pilih "Instal", selesai', 'Click “Install” — done') },
     ];
   } else if (method === 'unsupported') {
     heading = t('Browser ini belum bisa memasang aplikasi', 'This browser can’t install apps yet');
@@ -212,11 +212,11 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
           <div className="w-16 h-16 mx-auto rounded-[1.4rem] bg-white shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/20 flex items-center justify-center mb-3">
             <img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-11 h-12 object-contain" />
           </div>
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-ds-green mb-1">{appName}</p>
+          <p className="text-xs font-semibold text-ds-green mb-1">{appName}</p>
           <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-            {method === 'native' ? t('Pasang Aplikasinya', 'Install the App') : heading}
+            {method === 'native' ? t('Pasang aplikasinya', 'Install the app') : heading}
           </h3>
-          <p className="text-[0.6rem] text-slate-400 mt-1">v{APP_VERSION}</p>
+          <p className="text-2xs text-neutral-500 mt-1">v{APP_VERSION}</p>
         </div>
 
         {method === 'native' ? (
@@ -240,15 +240,15 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
               <button
                 onClick={handleInstall}
                 disabled={busy}
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform disabled:opacity-60"
+                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform disabled:opacity-60"
                 style={{ background: 'linear-gradient(135deg, #2B8040, #187038)', boxShadow: '0 14px 30px -12px rgba(5,150,105,0.6)' }}
               >
                 <Download size={16} />
-                {busy ? t('Memasang…', 'Installing…') : t('Pasang Sekarang', 'Install Now')}
+                {busy ? t('Memasang…', 'Installing…') : t('Pasang sekarang', 'Install now')}
               </button>
               <button
                 onClick={onClose}
-                className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-500 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform"
+                className="flex items-center justify-center px-5 py-3.5 rounded-2xl font-semibold text-sm text-neutral-600 dark:text-neutral-300 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform"
               >
                 {t('Nanti', 'Later')}
               </button>
@@ -343,16 +343,16 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
               {(method === 'ios-in-app' || method === 'unsupported') && (
                 <button
                   onClick={copyLink}
-                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-black text-sm text-white uppercase tracking-widest active:scale-[0.98] transition-transform"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white active:scale-[0.98] transition-transform"
                   style={{ background: 'linear-gradient(135deg, #2B8040, #187038)' }}
                 >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
-                  {copied ? t('Tersalin', 'Copied') : t('Salin Tautan', 'Copy Link')}
+                  {copied ? t('Tersalin', 'Copied') : t('Salin tautan', 'Copy link')}
                 </button>
               )}
               <button
                 onClick={onClose}
-                className={`${method === 'ios-in-app' || method === 'unsupported' ? '' : 'flex-1 '}flex items-center justify-center px-5 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-widest text-slate-500 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform`}
+                className={`${method === 'ios-in-app' || method === 'unsupported' ? '' : 'flex-1 '}flex items-center justify-center px-5 py-3.5 rounded-2xl font-semibold text-sm text-neutral-600 dark:text-neutral-300 bg-emerald-900/[0.06] dark:bg-white/5 active:scale-[0.98] transition-transform`}
               >
                 {t('Mengerti', 'Got it')}
               </button>

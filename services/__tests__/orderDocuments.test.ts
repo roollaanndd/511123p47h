@@ -57,6 +57,20 @@ describe('buildOrderDocPayload', () => {
     });
   });
 
+  it('menyimpan KTP dan BSTK (OTHER + meta.kind) dari wizard agen', () => {
+    const payload = buildOrderDocPayload(
+      [
+        { docType: 'KTP', fileName: 'ktp.jpg', uploaded: uploaded(`${orderNumber}/ktp.jpg`) },
+        { docType: 'OTHER', fileName: 'bstk.pdf', kind: 'BSTK', uploaded: uploaded(`${orderNumber}/bstk.pdf`, 90_000, 'application/pdf') },
+      ],
+      orderNumber,
+    );
+    expect(payload[0]).toMatchObject({ doc_type: 'KTP', path: `${orderNumber}/ktp.jpg` });
+    expect(payload[0].meta).not.toHaveProperty('kind');
+    expect(payload[1]).toMatchObject({ doc_type: 'OTHER', mime_type: 'application/pdf' });
+    expect(payload[1].meta).toMatchObject({ kind: 'BSTK', file: 'bstk.pdf' });
+  });
+
   it('membuang item yang gagal diunggah (uploaded = null)', () => {
     const payload = buildOrderDocPayload(
       [
@@ -105,9 +119,9 @@ describe('dataUrlToBlob', () => {
 });
 
 describe('SURVEY_SLOT_LABELS', () => {
-  it('mencakup 5 slot survey standar', () => {
+  it('mencakup 5 slot survey standar dan foto nomor rangka (v2.26.0)', () => {
     expect(Object.keys(SURVEY_SLOT_LABELS).sort()).toEqual(
-      ['back', 'front', 'interior', 'left', 'right'].sort(),
+      ['back', 'chassis', 'front', 'interior', 'left', 'right'].sort(),
     );
   });
 });

@@ -29,17 +29,44 @@ Origin yang diizinkan:
 | Action | Fungsi |
 |---|---|
 | `ensure_profile` | Ambil profil sendiri; buat dari identitas JWT + metadata jika belum ada (role hanya CUSTOMER/AGENT; agent mulai unverified) |
-| `get_my_profile` | Profil sendiri + `trust_tier`/`trust_grandfathered`/`trust_reasons` (404 jika belum ada) |
+| `get_my_profile` | Profil sendiri + `trust_tier`/`trust_grandfathered`/`trust_reasons`/`trust_can_order` (v2.60.0: Mitra dengan data KYC lengkap boleh order sebelum disetujui) (404 jika belum ada) |
 | `get_user_profile` | Profil by id (self, atau admin untuk siapa pun) |
 | `update_my_profile` | Update field aman (name, phone, address, foto, KTP doc) |
 | `list_my_clients` | Klien milik agent sendiri |
 | `get_agent_stats` | Komisi/klien/polis agent sendiri |
-| `get_leaderboard` | Top 10 agent bulan ini |
-| `redeem_coins` | Tukar koin (cek saldo server-side) |
-| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. |
+| `get_leaderboard` | Top 10 agent bulan ini. v2.28.1: hanya AGENT dan admin (403 untuk peran lain) |
+| `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
+| `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. v2.53.0: `start_date` selalu terisi (pilihan klien, tanggal dari timestamp, atau hari ini WIB) dan `end_date` dihitung server dari `policy_term_years` (1 bawaan; 2–3 hanya mobil baru + OONA, lainnya 400 `POLICY_TERM_NOT_ALLOWED`); TRAVEL memakai tanggal pulang (maks. 1 tahun), MPAR periode 6/12 bulan. Lihat `_shared/policyTerm.ts`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
 | `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
+
+### Hapus akun mandiri (v2.28.0 — `actions/accountDeletion.ts`)
+
+Syarat toko aplikasi: nasabah dan mitra bisa menghapus akun dari dalam app, dan dari halaman web `/hapus-akun`.
+
+| Action | Siapa | Fungsi |
+|---|---|---|
+| `request_account_deletion` | pengguna sendiri, hanya CUSTOMER / AGENT | `confirm` harus `HAPUS`; `reason` (opsional, ≤500), `source` APP/WEB. Membuat satu baris PENDING di `sp_account_deletion_requests` (idempoten), mengisi `sp_users.deletion_requested_at`, dan memblokir login akun auth. Peran lain → 403 `ACCOUNT_DELETION_NOT_SELF_SERVICE`. Rate limit 5/jam. |
+| `admin_list_deletion_requests` | admin inti (MASTER_ADMIN / ADMIN) | `status` PENDING / COMPLETED / REJECTED. Menyertakan nama/email/telepon, saldo dompet dan jumlah penarikan terbuka (untuk mitra). |
+| `admin_process_deletion_request` | admin inti | `decision` APPROVE / REJECT, `note` wajib untuk REJECT. APPROVE: mitra dengan saldo > 0 (409 `ACCOUNT_DELETION_WALLET_BALANCE`) atau penarikan terbuka (409 `ACCOUNT_DELETION_OPEN_WITHDRAWAL`) ditolak; selain itu berkas pribadi dihapus lebih dulu (v2.30.2, `actions/accountFilePurge.ts`: folder `{userId}/` di bucket `agent-profiles`, `agent-docs`, `kyc-documents`, plus objek R2 dan baris `sp_documents` untuk entitas `agent` milik pengguna), lalu kolom pengenal di `sp_users` dianonimkan dan akun auth dihapus. Bila penghapusan berkas gagal → 502 `ACCOUNT_DELETION_FILES_FAILED`, tidak ada yang diubah, permintaan tetap PENDING dan aman diulang. Dokumen order, polis dan klaim tidak dihapus (catatan transaksi). Baris `sp_users` TIDAK dihapus (dompet, penarikan, polis, klaim dan komisi mengacu ke id-nya). REJECT: blokir login dicabut, `deletion_requested_at` dikosongkan. |
+
+Gerbang di `index.ts`: pengguna dengan `deletion_requested_at` terisi ditolak untuk semua action non-publik (403 `ACCOUNT_DELETION_PENDING`). Gerbang ini baru bekerja setelah migrasi `20261217_account_deletion_requests.sql` diterapkan.
+
+### Persetujuan SPPA nasabah (`actions/sppa.ts`, belum dideploy)
+
+SPPA (Surat Permintaan Penutupan Asuransi) dari wizard agen wajib disetujui nasabah sendiri sebelum invoice Xendit dibuat. Penjelasan lengkap: `docs/SPPA.md`. Persetujuan disimpan di `vehicle_details.sppa_consent` (jsonb, tanpa migrasi) dan hanya ditulis server; `create_policy_order` membuang `sppa_consent`, `sppa_agent_attestation`, `sppa_submit_fp` dari input klien.
+
+| Action | Siapa | Fungsi |
+|---|---|---|
+| `create_sppa_link` | agen pemilik order (`caller.ownerIds`) atau admin | Order SPPA (ada `vehicle_details.declarations`), belum dihapus, status SUBMITTED / UNDER_REVIEW / APPROVED. Mengembalikan `{url, expires_at, consent_method}`; URL `/sppa/<token>`, token HMAC label `sppa-link-v1`, berlaku 7 hari. |
+| `get_public_sppa` | publik (token) | 404 `INVALID` / 410 `EXPIRED`. Isi SPPA baca-saja dengan NIK, HP, email tersamar; `content_hash`, `terms_version`, ringkasan persetujuan, `payment_state` (OPEN / PAID / WAITING_REVIEW / CLOSED), nama depan dan HP agen. |
+| `confirm_public_sppa` | publik (token) | Wajib `terms_version` = versi berlaku (409 `TERMS_OUTDATED`), `content_hash` = hash server (409 `SPPA_CONTENT_CHANGED`), keempat persetujuan bernilai `true` (400 `CONSENT_INCOMPLETE`), `typed_name` sama dengan nama pemegang polis (400 `NAME_MISMATCH`). Mencatat waktu, metode `CUSTOMER_LINK`, sidik IP/UA (HMAC, 32 hex), tanda perangkat sama dengan saat agen mengajukan; memberi notifikasi agen; lalu membuat atau memakai ulang invoice Xendit bila order SUBMITTED. Idempoten bila persetujuan dengan hash sama sudah ada. Batas 20/jam/order. |
+| `record_sppa_agent_attestation` | hanya agen order itu | Cadangan "nasabah bayar di HP agen": tiga atestasi bernilai `true`, `terms_version` berlaku. Disimpan sebagai `AGENT_ATTESTED` dengan kode agen (bukan data pribadi agen). Tidak menimpa persetujuan nasabah yang masih cocok. Batas 30/jam/agen. |
+
+Batas per-IP untuk dua action publik: 60/jam (`sppa-link-ip:<ip>`).
+
+`create-xendit-invoice` (logika bersama `_shared/xenditOrderInvoice.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
 
 ### B2B single-submission (v2.9.31 — `actions/misc.ts`)
 | Action | Fungsi |
@@ -61,11 +88,20 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 ### E-Quotation (v1.51.0 — runtime kanonik: edge function `quotations-gateway`)
 | Action | Fungsi |
 |---|---|
-| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate) |
+| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate). v2.28.1: rekening pembayaran di payload dipaksa ke rekening resmi SurePath (atau placeholder DOKU) untuk semua peran selain admin keuangan |
 | `get_public_quotation` (public) | Muat halaman `/q/{code}`; status jadi `EXPIRED` bila `valid_until` ATAU `link_expires_at` lewat |
 | `confirm_public_quotation` (public) | Konfirmasi intent nasabah; 410 bila link kedaluwarsa |
 
 > Client (`services/quotationService.ts`) memanggil **`quotations-gateway` DULU** untuk 3 action ini — data-gateway hanya fallback jaringan, karena bundle data-gateway production dideploy manual dan bisa tertinggal. Jaga `data-gateway/actions/quotations.ts` tetap sinkron dengan `quotations-gateway/index.ts`.
+
+### Profil Insurer mandiri (`actions/insurers.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS` sejak v2.34.1; sebelumnya tidak terdaftar sehingga selalu 401). Portal Insurer tidak membawa JWT: `token` sesi insurer dikirim di params dan divalidasi lewat `sp_insurer_auth_tokens`.
+
+| Action | Keterangan |
+|---|---|
+| `insurer_logo_request_upload_url` | `{token, file_name}` → `{path, token}` signed upload ke bucket publik `insurer-logos`. Hanya PNG/JPG/WebP (SVG ditolak). Limit 30/jam/insurer. |
+| `insurer_update_profile` | `{token, description?, highlight_bullets?, pic_name?, pic_email?, pic_phone?, logo_url?}`. `logo_url` wajib https di host Supabase proyek ini dengan path `/storage/v1/object/public/insurer-logos/`. Limit 40/jam/insurer. |
 
 ### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
 
@@ -92,6 +128,16 @@ Syarat jalan di produksi: migrasi `20261210_insurer_email_login.sql` sudah diter
 | `admin_email_audiences` | — → jumlah penerima per segmen + sisa kuota hari ini. |
 | `admin_email_send_campaign` | `{segment, name, subject, heading, intro, body[], ctaLabel?, ctaUrl?, note?, dryRun? , confirm, offset?}`. Penerima dihitung server; ditolak seluruhnya bila melebihi sisa kuota; dikirim per batch 20 (klien mengulang dengan `nextOffset`). `ctaUrl` wajib https myinsurepath.com. |
 
+Sejak v2.58.0: email yang ada di `sp_email_unsubscribes` dikeluarkan dari semua segmen. `admin_email_audiences` mengembalikan `unsubscribeReady`; `admin_email_send_campaign` ditolak 409 bila daftar berhenti langganan belum bisa dibaca (migrasi `20261223_email_unsubscribes.sql` belum diterapkan) atau secret tautan tidak ada. Setiap email kampanye membawa tautan `unsub_url` pribadi dan header `List-Unsubscribe`.
+
+### Berhenti langganan email (v2.58.0 — `actions/emailUnsubscribe.ts`)
+
+Publik (ada di `PUBLIC_ACTIONS`), limit IP 20/jam.
+
+| Action | Keterangan |
+|---|---|
+| `email_unsubscribe` | `{token}` dari tautan `/berhenti-langganan?t=…`. Token = email base64url + HMAC-SHA256 (`_shared/unsubscribe.ts`, secret `EMAIL_UNSUBSCRIBE_SECRET` atau turunan service role). Token sah → email dicatat di `sp_email_unsubscribes` (source `LINK`, idempoten). Respons `{done:true, email}` dengan email disamarkan (`b***@domain`). Token salah → 400. Email polis, tagihan dan klaim tetap dikirim. |
+
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
 `admin_delete_user` (v2.9.7 — MASTER_ADMIN/ADMIN saja; menolak self-delete dan
@@ -105,6 +151,22 @@ non-master menghapus MASTER_ADMIN; menghapus `sp_users` + akun auth),
 `admin_financial_detail`, `admin_analytics_data`, `admin_list_commissions`,
 `admin_update_commission`, `admin_list_notifications`, `admin_mark_notification_read`,
 `admin_create_notification`, `admin_security_stats`, `admin_traffic_stats`.
+
+`admin_update_order` (v2.63.0): status `APPROVED` ditolak dengan kode
+`PHOTO_REJECTED` (409) bila `vehicle_details.photo_verification.status` order
+non-motor adalah `DITOLAK`, kecuali `reviewer_notes` diawali
+`[Foto survei ditolak, tetap disetujui dengan alasan]` dan diikuti alasan minimal
+10 huruf (`_shared/photoGuard.ts`).
+
+### Status akun dan tarif komisi (v2.42.0 — `actions/admin.ts`)
+| Action | Role | Keterangan |
+|---|---|---|
+| `admin_set_user_suspended` | Admin inti (isCoreAdmin) | `{ user_id, suspended: boolean }`. Menyimpan `sp_users.is_suspended` dan memasang atau mencabut ban di Supabase Auth. Mengikuti `checkUserUpdateAuthority`. Rate limit 30/jam. Gateway menolak aksi non-publik dari akun yang `is_suspended = true` dengan kode `ACCOUNT_SUSPENDED` (403). |
+| `admin_set_commission_rate` | MASTER_ADMIN, ADMIN, FINANCE_MANAGER | `{ agent_id, rate }`, rate 0–0,5, dibulatkan 4 desimal. Target harus `role = 'AGENT'`. Nilai lama dan baru dicatat di log aktivitas. |
+
+`admin_update_commission` (status PAID) tidak mengkredit dompet bila buku dompet
+sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
+`already_credited: true`. Webhook Xendit memakai pemeriksaan yang sama.
 
 ### Direktori bengkel rekanan (v2.9.19 — `actions/workshopPartners.ts`)
 
@@ -247,6 +309,8 @@ Kolom **angka produksi** (premi, komisi, status bayar) sengaja belum disajikan:
 | `EMAIL_NOT_CONFIRMED` (409) | `ensure_profile` | Profil lama dengan email ini ada, tetapi email login belum dikonfirmasi. Profil tidak diambil alih. Pencarian email kini tepat (`eq`), bukan `ilike`. |
 | `LEDGER_MISMATCH` (409) | `doku-disburse`, `xendit-disburse` | Penarikan tidak punya tepat satu debit dompet yang cocok, atau sudah dibalik. Tidak dicairkan. |
 | `REVERSAL_FAILED` (500) | `admin_reject_withdrawal` | Status REJECTED tercatat tetapi pengembalian saldo gagal; cek manual. |
+
+v2.28.1 (audit 13 Des 2026): `create_policy_order` mengklaim kuota kode promo secara atomik lewat RPC `claim_promo_code` sebelum insert (400 "Kuota kode promo sudah habis"), dan melepasnya lagi (`release_promo_code`) bila insert gagal; dulu `used_count` tidak pernah bertambah. `admin_create_commission` tidak lagi menerima status `PAID` (komisi langsung lunas lewat Komisi Manual dengan persetujuan Master Admin), wajib `order_id` milik agen tersebut, dan agen harus ber-peran AGENT. `admin_*_b2b_user` kini membaca kolom `role` (dulu selalu 404).
 
 Perubahan perilaku lain: `admin_update_user` hanya MASTER_ADMIN yang boleh mengubah akun ADMIN/MASTER_ADMIN atau memberi peran itu, dan tak seorang pun mengubah perannya sendiri. `admin_update_claim` status `PAID` khusus peran keuangan. `admin_approve_tier_request` untuk tier tanpa `requires_approval` khusus admin inti. `admin_reject_withdrawal` mengembalikan saldo hanya bila buku besar cocok (`reversed:false, ledger_issue` bila tidak). `pin_hash`/`pin_salt` tidak pernah dikirim ke klien. Batas laju per-IP memakai `cf-connecting-ip` / `x-real-ip`, bukan hop pertama `x-forwarded-for` yang bisa dipalsukan.
 
