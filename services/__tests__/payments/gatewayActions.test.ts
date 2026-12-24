@@ -11,7 +11,7 @@ vi.stubGlobal('Deno', { env: { get: () => undefined } });
 // Lewat variabel supaya tsc web tidak memeriksa modul Deno.
 const GATEWAY = '../../../supabase/functions/data-gateway/actions/orders.ts';
 const { handleOrdersAction } = await import(GATEWAY);
-const { LIVE_PROVIDERS } = await import('../../../supabase/functions/_shared/payments/registry');
+const LIVE_PROVIDERS = (await import('../../../supabase/functions/_shared/payments/registry')).LIVE_PROVIDERS as Record<string, unknown>;
 const { fakeHarness } = await import('./fakeProvider');
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -97,7 +97,7 @@ describe('aksi pembayaran saat sakelar mati', () => {
 
   it('tagihan yang terlanjur dibuka tetap bisa dicek setelah sakelar dimatikan', async () => {
     const h = fakeHarness();
-    LIVE_PROVIDERS.fake = { code: 'fake', load: async () => h.provider } as never;
+    LIVE_PROVIDERS.fake = { code: 'fake', load: async () => h.provider };
     try {
       const w = setup();
       h.bills.set('B-1', { amount: 5_000_000, state: 'PAID' } as never);

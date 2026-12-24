@@ -1177,7 +1177,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           db.from('sp_admin_notifications').insert({
             type: 'PREMIUM_REVIEW',
             title: `Periksa premi (${order.order_number ?? ''})`,
-            body: `Premi dasar yang dikirim ${rp(premiumCheck.submitted_base)}, hitungan server ${rp(premiumCheck.expected_base)}. Periksa sebelum order disetujui.`,
+            body: `Premi dasar yang dikirim ${rp(premiumCheck.submitted_base)}, hitungan server ${rp(premiumCheck.expected_base)}.${premiumCheck.reasons.includes('ZONE_UNKNOWN') ? ' Wilayah kendaraan tidak dikenal, jadi zona tarifnya perlu dipastikan.' : ''} Periksa sebelum order disetujui.`,
             order_id: order.id,
             read: false,
             metadata: { ...premiumCheck },

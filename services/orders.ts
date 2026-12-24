@@ -101,8 +101,9 @@ export async function getExpiringPolicies(
 export async function createPolicyOrder(data: Omit<SpPolicyOrder, 'id' | 'order_number' | 'created_at' | 'updated_at'>): Promise<SpPolicyOrder | null> {
   // Route through the gateway: the owner (agent_id) is derived server-side from
   // the authenticated caller, so any client-supplied agent_id is ignored.
-  const { data: result, error } = await callGateway('create_policy_order', data as unknown as Record<string, unknown>);
-  if (error) { console.error('createPolicyOrder:', error); throw new Error(error); }
+  const { data: result, error, code } = await callGateway('create_policy_order', data as unknown as Record<string, unknown>);
+  // `code` ikut dilempar supaya layar bisa menawarkan jalan keluar (mis. PREMIUM_BELOW_OJK).
+  if (error) { console.error('createPolicyOrder:', error); throw Object.assign(new Error(error), { code }); }
   return (result as SpPolicyOrder) ?? null;
 }
 

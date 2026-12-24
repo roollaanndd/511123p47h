@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SPPA_DECLARATIONS } from '../../supabase/functions/_shared/insuredKyc';
 import type { SpPolicyOrder } from '../dbTypes';
-import { buildRenewalOrder, renewalMissing, renewalPeriod } from '../renewalUnderwriting';
+import { buildRenewalOrder, recalculateRenewal, renewalBlocker, renewalMissing, renewalPeriod } from '../renewalUnderwriting';
 import { fakeCtx, fakeDb, loadAction } from './helpers/fakeDb';
 
 vi.mock('../../supabase/functions/_shared/emailNotify.ts', () => ({ sendCatalogEmail: vi.fn(), firstName: (n: string) => n, dispatchOrderOutcomeEmails: vi.fn(), sendOrderCreatedEmails: vi.fn() }));
@@ -73,5 +73,21 @@ describe('perpanjangan order wizard', () => {
     const travel = old({ vehicle_type: undefined, vehicle_details: { sppa_consent: {}, trip: 'x' } });
     expect(renewalMissing(travel, confirm({ declarations: {}, nik: '' }))).toBeNull();
     expect(buildRenewalOrder(travel, 'a1', confirm(), null).vehicle_details).toEqual({ trip: 'x' });
+  });
+
+  it('polis multi-tahun ditolak dengan jalan keluar; polis setahun tidak', () => {
+    expect(renewalBlocker(old({ vehicle_details: { policy_term_years: 3 } }))).toMatch(/penawaran baru/);
+    expect(renewalBlocker(old({ start_date: '2026-01-01', end_date: '2029-01-01' }))).toMatch(/penawaran baru/);
+    expect(renewalBlocker(old({ start_date: '2026-01-01', end_date: '2027-01-01', vehicle_details: { policy_term_years: 1 } }))).toBeNull();
+    expect(renewalMissing(old({ vehicle_details: { policy_term_years: 2 } }), confirm())).toMatch(/lebih dari 1 tahun/);
+  });
+
+  it('premi lama di bawah tarif: hitungan ulang diterima server tanpa tanda', async () => {
+    const o = old({ base_premium: 100_000, total_premium: 160_000, zone: 2, vehicle_details: { ...old().vehicle_details as object, province: 'DKI Jakarta' } });
+    const repriced = recalculateRenewal(o, null);
+    const { res, saved } = await submit(buildRenewalOrder(o, 'a1', confirm(), null, undefined, repriced));
+    expect(res.status).toBe(200);
+    expect(saved.base_premium).toBe(repriced!.base_premium);
+    expect(saved.vehicle_details.premium_check).toBeUndefined();
   });
 });

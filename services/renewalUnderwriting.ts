@@ -10,7 +10,8 @@
 
 import type { UwEvaluation, UwInput, UwUseCategory } from '../supabase/functions/_shared/underwriting';
 import { UW_USE_CATEGORIES } from '../supabase/functions/_shared/underwriting';
-import { assessInsurerProduct } from './purchaseEligibility';
+import { applyUwLoading, assessInsurerProduct } from './purchaseEligibility';
+import { calcPremium, PROVINCE_ZONES, type CoverageType, type VehicleType, type Zone } from './ojkRates';
 import type { SpInsurerProduct, SpPolicyOrder } from './dbTypes';
 import {
   addDaysISO, allDeclared, isValidEmail, isValidNik, jakartaTodayISO, type SppaDeclarations,
@@ -85,6 +86,21 @@ export function renewalPeriod(order: Pick<SpPolicyOrder, 'end_date'>, today = ja
   return { start, end: policyEndISO(start) };
 }
 
+/**
+ * Alasan sebuah polis tidak bisa diperpanjang dengan menyalin order lama; null
+ * bila bisa. Premi polis multi-tahun adalah jumlah premi beberapa tahun, dan
+ * harga kendaraannya sudah turun jauh, jadi menyalinnya ke polis 1 tahun akan
+ * menagih nasabah berlipat. Harga barunya hanya bisa diisi di penawaran baru.
+ */
+export function renewalBlocker(order: Pick<SpPolicyOrder, 'vehicle_details' | 'start_date' | 'end_date'>): string | null {
+  const years = num(((order.vehicle_details ?? {}) as Vd).policy_term_years);
+  const start = toIsoDate(order.start_date);
+  const end = toIsoDate(order.end_date);
+  const days = start && end ? (Date.parse(end) - Date.parse(start)) / 86_400_000 : 0;
+  if (years <= 1 && days <= 400) return null;
+  return 'Polis ini berlaku lebih dari 1 tahun, jadi harga kendaraan dan preminya harus dihitung baru untuk 1 tahun. Buat penawaran baru untuk nasabah ini.';
+}
+
 /** Pernyataan SPPA hanya tentang kendaraan; produk lain tidak memakainya. */
 export const renewalNeedsDeclarations = (order: Pick<SpPolicyOrder, 'vehicle_type'>): boolean => !!order.vehicle_type;
 
@@ -98,6 +114,8 @@ export interface RenewalConfirmation {
 
 /** Yang masih kurang sebelum perpanjangan bisa diajukan; null bila lengkap. */
 export function renewalMissing(order: SpPolicyOrder, c: RenewalConfirmation): string | null {
+  const blocker = renewalBlocker(order);
+  if (blocker) return blocker;
   if (!renewalNeedsDeclarations(order)) return null;
   if (!isValidNik(c.nik.trim())) return 'Isi NIK nasabah 16 digit sesuai KTP.';
   if (c.phone.replace(/\D/g, '').length < 9) return 'Isi nomor HP nasabah yang aktif.';
@@ -109,12 +127,13 @@ export function renewalMissing(order: SpPolicyOrder, c: RenewalConfirmation): st
 /** Payload create_policy_order untuk perpanjangan. */
 export function buildRenewalOrder(
   order: SpPolicyOrder, agentId: string, c: RenewalConfirmation, renewal: RenewalAssessment | null, today?: string,
+  repriced?: RenewalPricing | null,
 ): Omit<SpPolicyOrder, 'id' | 'order_number' | 'created_at' | 'updated_at'> {
   const { start, end } = renewalPeriod(order, today);
   const vd = renewal ? renewal.vehicleDetails : freshVehicleDetails(order);
   const vehicle = renewalNeedsDeclarations(order);
   const contact = { phone: c.phone.trim(), email: c.email.trim(), nik: c.nik.trim() };
-  const pricing = renewal?.pricing;
+  const pricing = repriced ?? renewal?.pricing;
   return {
     agent_id: agentId,
     client_id: order.client_id,
@@ -142,7 +161,7 @@ export function buildRenewalOrder(
     admin_fee: order.admin_fee,
     stamp_duty: order.stamp_duty,
     total_premium: pricing?.total_premium ?? order.total_premium,
-    ojk_rate: order.ojk_rate,
+    ojk_rate: pricing?.ojk_rate ?? order.ojk_rate,
     discount_rate: order.discount_rate,
     discount_amount: pricing?.discount_amount ?? order.discount_amount,
     net_premium: pricing?.net_premium ?? order.net_premium,
@@ -164,6 +183,8 @@ export interface RenewalPricing {
   total_premium: number;
   commission_amount: number;
   coin_reward: number;
+  /** Hanya bila premi dihitung ulang dari tarif OJK terbaru. */
+  ojk_rate?: number;
 }
 
 export interface RenewalAssessment {
@@ -177,6 +198,43 @@ export interface RenewalAssessment {
   vehicleDetails: Vd;
 }
 
+/** Premi order lama setelah premi dasarnya bergeser `delta`. Komponen lain disalin. */
+function repriceBase(order: SpPolicyOrder, delta: number): RenewalPricing {
+  const base = num(order.base_premium);
+  const discountDelta = Math.round(delta * num(order.discount_rate));
+  const oldGross = base + num(order.addon_premium);
+  const coinReward = num(order.coin_reward);
+  return {
+    base_premium: base + delta,
+    discount_amount: num(order.discount_amount) + discountDelta,
+    net_premium: num(order.net_premium) + delta - discountDelta,
+    total_premium: num(order.total_premium) + delta - discountDelta,
+    commission_amount: num(order.commission_amount) + Math.round(delta * num(order.commission_rate)),
+    coin_reward: oldGross > 0 && delta !== 0
+      ? Math.floor(coinReward * (oldGross + delta) / oldGross)
+      : coinReward,
+  };
+}
+
+/**
+ * Premi perpanjangan dari tarif OJK yang aktif sekarang, dipakai saat server
+ * menolak premi lama (PREMIUM_BELOW_OJK). Rumus premi dasarnya sama dengan
+ * wizard dan pemeriksaan server. null = datanya tidak cukup untuk dihitung.
+ */
+export function recalculateRenewal(order: SpPolicyOrder, renewal: RenewalAssessment | null): RenewalPricing | null {
+  const vehicle = String(order.vehicle_type ?? '') as VehicleType;
+  const coverage = String(order.coverage_type ?? '') as CoverageType;
+  const sumInsured = num(order.sum_insured);
+  if (!['CAR', 'MOTORCYCLE'].includes(vehicle) || !['COMPREHENSIVE', 'TLO'].includes(coverage) || sumInsured <= 0) return null;
+  const province = String(((order.vehicle_details ?? {}) as Vd).province ?? '');
+  const zone = Object.hasOwn(PROVINCE_ZONES, province) ? PROVINCE_ZONES[province] : num(order.zone);
+  if (![1, 2, 3].includes(zone)) return null;
+  const fresh = applyUwLoading(calcPremium(vehicle, coverage, sumInsured, zone as Zone, {
+    flood: false, earthquake: false, riot: false, terrorism: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0,
+  }), renewal?.newLoadingPct ?? previousLoadingPct(order));
+  return { ...repriceBase(order, fresh.basePremium - num(order.base_premium)), ojk_rate: fresh.rate };
+}
+
 export function assessRenewal(order: SpPolicyOrder, product: SpInsurerProduct, asOf: Date): RenewalAssessment {
   const input = renewalUwInput(order, asOf);
   const evaluation = assessInsurerProduct(product, input);
@@ -184,27 +242,11 @@ export function assessRenewal(order: SpPolicyOrder, product: SpInsurerProduct, a
   const newPct = evaluation.decision === 'DECLINE' ? prevPct : evaluation.loadingPct;
 
   const base = num(order.base_premium);
-  const addon = num(order.addon_premium);
   const baseWithoutLoading = base / (1 + prevPct / 100);
   const newBase = Math.round(baseWithoutLoading * (1 + newPct / 100));
   const delta = newPct === prevPct ? 0 : newBase - base;
 
-  const discountRate = num(order.discount_rate);
-  const discountDelta = Math.round(delta * discountRate);
-  const commissionDelta = Math.round(delta * num(order.commission_rate));
-  const oldGross = base + addon;
-  const coinReward = num(order.coin_reward);
-
-  const pricing: RenewalPricing = {
-    base_premium: base + delta,
-    discount_amount: num(order.discount_amount) + discountDelta,
-    net_premium: num(order.net_premium) + delta - discountDelta,
-    total_premium: num(order.total_premium) + delta - discountDelta,
-    commission_amount: num(order.commission_amount) + commissionDelta,
-    coin_reward: oldGross > 0 && delta !== 0
-      ? Math.floor(coinReward * (oldGross + delta) / oldGross)
-      : coinReward,
-  };
+  const pricing = repriceBase(order, delta);
 
   const vd = freshVehicleDetails(order);
   vd.uw = {

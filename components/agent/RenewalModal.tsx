@@ -3,15 +3,18 @@ import { X, CheckCircle, Lock, AlertTriangle } from 'lucide-react';
 import { Language } from '../../types';
 import {
   createPolicyOrder,
+  getActiveOjkRateSet,
   listPurchasableInsurerProducts,
   upsertRenewal,
   type SpInsurerProduct,
   type SpPolicyOrder,
 } from '../../services/supabaseService';
 import {
-  assessRenewal, buildRenewalOrder, renewalMissing, renewalNeedsDeclarations, renewalPeriod,
+  assessRenewal, buildRenewalOrder, recalculateRenewal, renewalBlocker, renewalMissing, renewalNeedsDeclarations, renewalPeriod,
+  type RenewalPricing,
 } from '../../services/renewalUnderwriting';
 import { SPPA_DECLARATIONS, type SppaDeclarationKey } from '../../supabase/functions/_shared/insuredKyc';
+import { applyOjkRateSet } from '../../services/ojkRates';
 import { formatIDR } from '../car-wizard/WizardUI';
 
 export interface RenewalModalProps {
@@ -80,8 +83,22 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
     [product, order],
   );
   const declined = renewal?.evaluation.decision === 'DECLINE';
-  const blocked = isCar && (productState !== 'ready' || declined);
-  const pricing = renewal?.pricing;
+  const blocker = renewalBlocker(order);
+  const blocked = !!blocker || (isCar && (productState !== 'ready' || declined));
+  // Terisi setelah server menolak premi lama karena tarif OJK sudah naik.
+  const [repriced, setRepriced] = useState<RenewalPricing | null>(null);
+  const oldTotal = renewal?.pricing.total_premium ?? order.total_premium;
+  const pricing = repriced ?? renewal?.pricing;
+
+  /** Hitung ulang dengan tarif terbaru; agen melihat harga barunya sebelum mengirim lagi. */
+  const recalculate = async (): Promise<boolean> => {
+    const rates = await getActiveOjkRateSet().catch(() => null);
+    if (rates) applyOjkRateSet(rates as unknown as Parameters<typeof applyOjkRateSet>[0]);
+    const next = recalculateRenewal(order, renewal);
+    if (!next || next.total_premium === (pricing?.total_premium ?? order.total_premium)) return false;
+    setRepriced(next);
+    return true;
+  };
 
   const handleCreate = async () => {
     if (blocked) return;
@@ -90,7 +107,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
     setSaving(true);
     setErr('');
     try {
-      const newOrder = await createPolicyOrder(buildRenewalOrder(order, agentId, confirmation, renewal));
+      const newOrder = await createPolicyOrder(buildRenewalOrder(order, agentId, confirmation, renewal, undefined, repriced));
 
       if (!newOrder) {
         setErr(t('Failed to create renewal order.', 'Gagal membuat order perpanjangan.'));
@@ -109,6 +126,14 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
 
       setDone(true);
     } catch (e) {
+      if ((e as { code?: string } | null)?.code === 'PREMIUM_BELOW_OJK') {
+        if (!(await recalculate())) {
+          setErr(t('The OJK rate has changed and this premium cannot be recalculated here. Create a new quote for this customer.',
+            'Tarif OJK sudah berubah dan premi ini tidak bisa dihitung ulang di sini. Buat penawaran baru untuk nasabah ini.'));
+        }
+        setSaving(false);
+        return;
+      }
       // Server menjelaskan apa yang kurang; hanya galat jaringan yang diganti pesan umum.
       const msg = e instanceof Error ? e.message : '';
       setErr(msg && !/^Gateway error|fetch|network|timeout/i.test(msg)
@@ -148,6 +173,19 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
           )}
         </div>
 
+        {blocker && (
+          <p role="alert" className="mx-5 mb-2 flex items-start gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+            {t('This policy covers more than 1 year, so its price must be calculated again for 1 year. Create a new quote for this customer.', blocker)}
+          </p>
+        )}
+        {repriced && !done && (
+          <p role="status" className="mx-5 mb-2 flex items-start gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+            {t(`The OJK rate has changed. The premium is now ${formatIDR(repriced.total_premium)} (was ${formatIDR(oldTotal)}). Tell the customer, then create the order.`,
+              `Tarif OJK sudah berubah. Preminya sekarang ${formatIDR(repriced.total_premium)}, sebelumnya ${formatIDR(oldTotal)}. Sampaikan ke nasabah, lalu buat ordernya.`)}
+          </p>
+        )}
         {isCar && productState === 'loading' && (
           <p className="mx-5 text-xs text-slate-500">{t('Checking underwriting rules…', 'Memeriksa aturan underwriting…')}</p>
         )}
@@ -176,7 +214,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
             {renewal.evaluation.findings.filter(f => f.severity === 'REFER').map(f => f.message).join(' ')}
           </p>
         )}
-        {needsDeclarations && !done && !declined && (
+        {needsDeclarations && !done && !declined && !blocker && (
           <fieldset disabled={saving} className="mx-5 mb-3 space-y-3 border-t border-slate-100 pt-3 dark:border-white/10">
             <legend className="sr-only">{t('Customer data and declarations', 'Data dan pernyataan nasabah')}</legend>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
