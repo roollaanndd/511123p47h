@@ -1,6 +1,5 @@
 // DSK-01, DSK-03, M-04: sheet, laci dan modal wajib lepas dari pembungkus
 // halaman. Leluhur dengan z-index, transform atau filter mengurung `fixed`.
-import React from 'react';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';

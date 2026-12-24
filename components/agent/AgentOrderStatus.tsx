@@ -16,6 +16,7 @@ import { SecureDocLink } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { EmptyState } from '../ui';
 import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -573,13 +574,14 @@ const OrderSheet: React.FC<{
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
+type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
 const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<OrderFilter>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpPolicyOrder | null>(null);
@@ -592,7 +594,16 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
 
   const load = async (): Promise<SpPolicyOrder[]> => {
     setLoading(true);
-    const data = await getAgentOrders(agentId);
+    setLoadFailed(false);
+    let data: SpPolicyOrder[];
+    try {
+      data = await getAgentOrders(agentId);
+    } catch {
+      // Daftar yang sudah tampil dibiarkan; layar menyebut bahwa ini gagal dimuat.
+      setLoadFailed(true);
+      setLoading(false);
+      return [];
+    }
     setOrders(data);
     // Lembar detail yang terbuka ikut memakai baris terbaru (status/e-polis).
     setSelected(prev => (prev ? data.find(o => o.id === prev.id) ?? prev : prev));
@@ -712,6 +723,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     { id: 'ALL',          label: t('All', 'Semua'),            count: orders.length },
     { id: 'SUBMITTED',    label: t('Pending', 'Menunggu'),     count: orders.filter(o => o.status === 'SUBMITTED').length },
     { id: 'UNDER_REVIEW', label: t('Review', 'Review'),        count: orders.filter(o => o.status === 'UNDER_REVIEW').length },
+    { id: 'APPROVED',     label: t('Approved', 'Disetujui'),   count: orders.filter(o => o.status === 'APPROVED').length },
     { id: 'ISSUED',       label: t('Issued', 'Terbit'),        count: orders.filter(o => o.status === 'ISSUED').length },
     { id: 'REJECTED',     label: t('Rejected', 'Ditolak'),     count: orders.filter(o => o.status === 'REJECTED').length },
     { id: 'CANCELLED',    label: t('Cancelled', 'Dibatalkan'), count: orders.filter(o => o.status === 'CANCELLED').length },
@@ -803,6 +815,13 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         </div>
       )}
 
+      {/* Muat ulang gagal, tetapi daftar sebelumnya masih ada */}
+      {!loading && loadFailed && orders.length > 0 && (
+        <p role="alert" className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          {t('Latest orders could not be loaded. This list may be out of date.', 'Order terbaru gagal dimuat. Daftar ini mungkin belum yang terakhir.')}
+        </p>
+      )}
+
       {/* Search + Refresh */}
       <div className="flex items-center gap-2 mb-4">
         <AgSearchInput
@@ -813,7 +832,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         />
         <button
           type="button"
-          onClick={load}
+          onClick={() => { load().catch(() => setLoading(false)); }}
           aria-label={t('Refresh orders', 'Muat ulang order')}
           className="ag-iconbtn ag-press shrink-0"
         >
@@ -834,6 +853,23 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         <div className="flex justify-center py-12">
           <div className="w-9 h-9 rounded-full border-4 border-brand-500/20 border-t-brand-500 animate-spin motion-reduce:animate-none" />
         </div>
+      ) : loadFailed && orders.length === 0 ? (
+        <EmptyState
+          pose="oops"
+          title={t('Orders could not be loaded', 'Order gagal dimuat')}
+          description={t('Your orders are safe. Check your connection, then try again.', 'Order kamu tetap aman. Periksa koneksi internet, lalu coba lagi.')}
+          action={(
+            <button type="button" onClick={() => { load().catch(() => setLoading(false)); }} className="ag-btn ag-btn--primary ag-btn--sm ag-press">
+              {t('Try again', 'Coba lagi')}
+            </button>
+          )}
+        />
+      ) : visible.length === 0 && orders.length > 0 && !search ? (
+        <AgentEmpty
+          art={<AgArt name="hero-policy" width={136} className="ag-empty-art" />}
+          title={t('No orders with this status', 'Tidak ada order dengan status ini')}
+          desc={t('Choose “All” to see every order.', 'Pilih “Semua” untuk melihat semua order.')}
+        />
       ) : visible.length === 0 ? (
         <AgentEmpty
           art={<AgArt name="hero-policy" width={136} className="ag-empty-art" />}

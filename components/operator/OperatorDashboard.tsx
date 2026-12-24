@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { TrendingUp, Clock, Eye, RefreshCw, ChevronRight } from 'lucide-react';
 import { Language } from '../../types';
 import { SectionLabel } from '../shared/cards';
-import { SkeletonCard, useToast } from '../ui';
+import { Button, EmptyState, SkeletonCard, useToast } from '../ui';
 import { useT } from '../../src/i18n';
 import { getQueueSummary, listPendingAgents, type QueueSummary, type OperatorAgent } from '../../services/operatorService';
 import { listContactLeads } from '../../services/supabaseService';
@@ -62,6 +62,20 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
+      </div>
+    );
+  }
+
+  // Gagal bukan "antrean bersih": tanpa ringkasan tidak ada angka yang boleh tampil.
+  if (!summary) {
+    return (
+      <div className="px-5 pt-5">
+        <EmptyState
+          pose="oops"
+          title="Antrean gagal dimuat"
+          description="Jumlah pengajuan yang menunggu belum diketahui. Periksa koneksi internet, lalu coba lagi."
+          action={<Button variant="primary" onClick={() => void load()}>Coba lagi</Button>}
+        />
       </div>
     );
   }
