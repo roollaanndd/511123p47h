@@ -15,15 +15,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v280a
-            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
-            only: v280Beranda,v280Lain
-          - version: v280b
-            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
-            only: v280Beli
-          - version: v280c
-            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
+          - version: v280d
+            ref: 4ac1a541cc8674f3867f971a821500b00c46db97
+            only: v280Beranda,v280Lain,v280Lain2
+          - version: v280e
+            ref: 4ac1a541cc8674f3867f971a821500b00c46db97
             only: v280Deal
+          - version: v280f
+            ref: 4ac1a541cc8674f3867f971a821500b00c46db97
+            only: t2Jual390,t2JualGelap
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

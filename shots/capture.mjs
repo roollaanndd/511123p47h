@@ -378,7 +378,7 @@ const scenes = {
       await page.getByRole('button', { name: 'Pasal berikutnya' }).click(); await page.waitForTimeout(900); await page.getByRole('button', { name: 'Pasal berikutnya' }).click(); await page.waitForTimeout(900); await shot(page, `v280-deal-${n}-2`);
       await doc.evaluate(e => e.scrollTo(0, e.scrollHeight)); await page.waitForTimeout(500); await shot(page, `v280-deal-${n}-3`);
       await page.getByRole('button', { name: 'Lanjut' }).click(); await page.waitForTimeout(600); await shot(page, `v280-deal-${n}-4`);
-      await page.getByLabel('Nomor KTP').fill('3171011003900000'); await page.getByRole('checkbox').check(); await shot(page, `v280-deal-${n}-5`, { tall: true });
+      await page.locator('#deal-ktp').fill('3171011003900000'); await page.getByRole('checkbox').check(); await shot(page, `v280-deal-${n}-5`, { tall: true });
       if (n !== '320') { await page.getByRole('button', { name: 'SAYA SETUJU' }).click(); await page.waitForTimeout(1500); await shot(page, `v280-deal-${n}-6`); }
       await ctx.close();
     }
@@ -386,7 +386,8 @@ const scenes = {
   },
   async v280Lain(open) {
     const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
-    await dockOf(page).getByRole('button', { name: 'Buat' }).click(); await page.waitForTimeout(700); await shot(page, 'v280-buat'); await page.keyboard.press('Escape');
+    await dockOf(page).getByRole('button', { name: 'Buat' }).click(); await page.waitForTimeout(700); await shot(page, 'v280-buat'); await page.goto('about:blank'); await ctx.close(); },
+  async v280Lain2(open) { const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
     await ke(page, 'Dompet'); await shot(page, 'v280-dompet', { tall: true });
     await ke(page, 'Profil'); await shot(page, 'v280-profil', { tall: true });
     await ctx.close();
