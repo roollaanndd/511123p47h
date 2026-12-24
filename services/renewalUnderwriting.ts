@@ -160,6 +160,9 @@ export function buildRenewalOrder(
     addon_premium: order.addon_premium,
     admin_fee: order.admin_fee,
     stamp_duty: order.stamp_duty,
+    // Total di layar memuat keduanya; server menghitung ulang total dari payload.
+    application_fee: order.application_fee,
+    delivery_fee: order.delivery_fee,
     total_premium: pricing?.total_premium ?? order.total_premium,
     ojk_rate: pricing?.ojk_rate ?? order.ojk_rate,
     discount_rate: order.discount_rate,

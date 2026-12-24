@@ -51,6 +51,16 @@ describe('perpanjangan order wizard', () => {
     expect(saved.client_email).toBe('nasabah@contoh.id');
   });
 
+  it('total yang disimpan server sama dengan total di layar, termasuk biaya aplikasi dan ongkos kirim', async () => {
+    const o = old({ application_fee: 6_000, delivery_fee: 20_000, total_premium: 1_086_000 });
+    const payload = buildRenewalOrder(o, 'a1', confirm(), null);
+    const { res, saved } = await submit(payload);
+    expect(res.status).toBe(200);
+    expect(payload.total_premium).toBe(1_086_000);
+    expect(saved.total_premium).toBe(1_086_000);
+    expect(saved).toMatchObject({ application_fee: 6_000, delivery_fee: 20_000 });
+  });
+
   it('data nasabah yang dikoreksi dipakai di order dan data pemegang polis', async () => {
     const { res, saved } = await submit(buildRenewalOrder(old({ client_ktp: '123' }), 'a1', confirm({ nik: '3171010101900002' }), null));
     expect(res.status).toBe(200);
