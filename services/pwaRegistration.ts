@@ -1,10 +1,14 @@
 import { registerSW } from 'virtual:pwa-register';
+import { isNativeShell } from './appViewport';
 
 let registered = false;
 
 /** Register the shared PWA worker for every HTML entry point. */
 export function registerPwaServiceWorker() {
   if (registered || typeof window === 'undefined') return;
+  // The store app ships its files inside the package; a service worker there
+  // would only risk serving an old cached UI after a store update.
+  if (isNativeShell()) return;
   registered = true;
 
   try {

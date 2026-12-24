@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CAPACITOR_DEBUG</key>
+	<string>$(CAPACITOR_DEBUG)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>id</string>
+	<key>CFBundleDisplayName</key>
+	<string>SurePath</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Login callback (Supabase OAuth / magic link) dan tautan kembali dari
+	     pembayaran: com.myinsurepath.os://... membuka app, sama dengan
+	     intent-filter di AndroidManifest.xml. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.myinsurepath.os</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.myinsurepath.os</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Hanya HTTPS standar (TLS bawaan iOS): termasuk pengecualian ekspor,
+	     jadi App Store Connect tidak menanyakan dokumen enkripsi tiap upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<!-- WhatsApp dan telepon dibuka dari tombol bantuan. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>tel</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>SurePath memakai kamera untuk memotret KTP, STNK, kendaraan saat survei, dan bukti klaim yang Anda unggah.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SurePath membuka galeri agar Anda bisa memilih foto KTP, STNK, kendaraan, atau bukti klaim untuk diunggah.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SurePath menyimpan gambar yang Anda pilih untuk disimpan, misalnya kode QR referral.</string>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+</dict>
+</plist>

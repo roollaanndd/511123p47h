@@ -6,6 +6,27 @@ Menggantikan `docs/PLAY_STORE.md` (v2.5.12) yang sudah usang.
 **Paket:** `com.myinsurepath.os` · **Arsitektur:** Capacitor 8 membungkus bundel web yang sama (`dist/`).
 **Status singkat:** Android bisa dibuild di CI tapi belum layak submit; iOS belum punya proyek.
 
+### Status per 24 Des 2026 (v2.68.0)
+
+| Bagian | Status |
+|---|---|
+| Fase A: hapus akun mandiri, app khusus Nasabah/Mitra, login Google disembunyikan di app | Selesai (v2.28.0), file foto ikut terhapus (v2.30.2) |
+| versionCode Android dari APP_VERSION | Selesai (PR #482) |
+| Proyek iOS (`ios/`, Capacitor 8, Swift Package Manager) | Selesai (v2.68.0): khusus iPhone, potret, bundle `com.myinsurepath.os`, ikon 1024, splash, izin kamera/galeri berbahasa Indonesia, `PrivacyInfo.xcprivacy`, skema `com.myinsurepath.os://` |
+| Versi iOS | `MARKETING_VERSION` = APP_VERSION, nomor build = versionCode Android, dijaga `scripts/sync-android-version.mjs` (`--check` di CI) |
+| Build iOS di CI | `.github/workflows/ios-native-build.yml` (macos-26, Xcode 26), **tanpa tanda tangan** |
+| Plugin native (`services/nativeBridge.ts`) | Selesai: unduhan (CSV, PDF, QR) lewat lembar bagikan sistem; tautan luar dan halaman bayar di browser dalam app; tombol back Android; deep link `com.myinsurepath.os://` dan `https://myinsurepath.com/`; splash; getar lewat mesin haptic sistem (iPhone sebelumnya tidak bergetar sama sekali); event `sp:native-resume` saat kembali ke app |
+| Kamera | Lewat pemilih foto sistem dari `<input type="file">` (kamera atau galeri), izin sudah ada; plugin kamera khusus belum perlu |
+| Notifikasi push | **Belum**: butuh proyek Firebase (`google-services.json`) dan kunci APNs dari akun Apple pemilik |
+| Kunci biometrik PIN Mitra | **Belum** |
+| Universal Links (iOS) / App Links (Android) untuk kembali dari pembayaran | **Belum**: butuh Team ID Apple (untuk `apple-app-site-association`) dan sidik jari kunci Play App Signing. Sementara: halaman bayar dibuka di browser dalam app; menutupnya memicu `sp:native-resume` |
+| Tanda tangan iOS + upload TestFlight otomatis | **Belum**: butuh sertifikat distribusi, profil, dan App Store Connect API key di GitHub Secrets |
+
+Label "App Privacy" di App Store Connect harus cocok dengan `ios/App/App/PrivacyInfo.xcprivacy` dan
+kebijakan privasi: nama, email, telepon, alamat, foto, ID pengguna, riwayat pembelian, info keuangan
+lain (rekening komisi Mitra), data lain (NIK/KTP), data crash (Sentry); semua untuk fungsi app, tanpa
+pelacakan.
+
 ---
 
 ## 1. Hambatan, urut dari yang paling menentukan
@@ -94,7 +115,8 @@ dan feature graphic 1024×500 di `public/`.
 2. Upload build dari Xcode 26 / CI ke **TestFlight**: penguji internal (tim, tanpa review) lalu eksternal
    (perlu Beta App Review singkat).
 3. Isi **App Privacy** (label nutrisi privasi), **age rating**, URL privasi dan support, screenshot
-   iPhone 6,9" (dan iPad bila app mendukung iPad; bisa dibatasi iPhone saja).
+   iPhone 6,9". Proyek iOS dibatasi iPhone saja (`TARGETED_DEVICE_FAMILY = 1`), jadi screenshot iPad
+   tidak wajib.
 4. **App Review Information**: akun uji yang berfungsi, catatan bahwa SurePath memasarkan produk perusahaan
    asuransi berizin OJK, pembayaran premi lewat payment gateway (bukan barang digital), serta di mana letak
    hapus akun.
@@ -115,3 +137,23 @@ secret signing hasilnya tidak bertanda tangan dan tidak bisa diupload.
 
 versionCode tidak perlu diubah manual: `scripts/sync-android-version.mjs` menghitungnya dari
 `APP_VERSION` (`major×1.000.000 + minor×1.000 + patch`), jadi setiap versi baru otomatis lebih besar.
+
+### iOS (butuh Mac dengan Xcode 26)
+
+```bash
+npm run build:ios                # sinkron versi → vite build → cap sync ios
+open ios/App/App.xcodeproj       # pilih tim pengembang, lalu Product › Archive
+```
+
+Proyek memakai Swift Package Manager (tanpa CocoaPods): `ios/App/CapApp-SPM/Package.swift` ditulis ulang
+oleh `cap sync ios` dari plugin di `package.json`, jadi jangan diedit manual. Setelah menambah plugin
+Capacitor, jalankan `npx cap sync` dan commit perubahan di `ios/` dan `android/`.
+
+CI (`.github/workflows/ios-native-build.yml`) membangun app untuk iPhone tanpa tanda tangan di setiap PR
+yang menyentuh UI atau `ios/`, lalu memeriksa bundle ID, versi, manifes privasi dan aset web di dalam app.
+Tanda tangan dan upload TestFlight ditambahkan setelah pemilik punya akun Apple Developer organisasi dan
+menyimpan sertifikat distribusi, profil, serta App Store Connect API key di GitHub Secrets.
+
+Ikon iOS (`ios/App/App/Assets.xcassets/AppIcon.appiconset`) saat ini diperbesar dari ikon Play 512 px.
+Untuk ketajaman terbaik di App Store, ganti dengan ekspor 1024×1024 dari file desain asli (PNG tanpa
+transparansi).

@@ -14,6 +14,9 @@
 // iOS Safari tidak punya navigator.vibrate: di iOS 18+ kita pakai ketukan
 // sakelar sistem (lihat iosSwitchTick); di versi lama diam tanpa error.
 
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { isNativeShell } from '../../services/appViewport';
+
 export type HapticPattern = 'tap' | 'success' | 'error' | 'selection' | 'warning';
 
 // v2.50.0: denyut 5–10 ms terlalu pendek untuk motor getar kebanyakan ponsel
@@ -42,7 +45,30 @@ export const getLastHapticAt = (): number => lastHapticAt;
 export const resetHapticClock = (): void => { lastHapticAt = -Infinity; };
 
 export function hapticsSupported(): boolean {
+  if (isNativeShell()) return true;
   return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+}
+
+/**
+ * Store app (v2.67.0): the system haptic engine (Taptic Engine on iPhone,
+ * HapticFeedbackConstants on Android) instead of the raw vibration motor.
+ * iOS WebView has no navigator.vibrate at all, so without this the iPhone
+ * app would never give feedback.
+ */
+function nativeHaptic(pattern: HapticPattern): void {
+  const run = (): Promise<void> => {
+    switch (pattern) {
+      case 'success':
+        return Haptics.notification({ type: NotificationType.Success });
+      case 'warning':
+        return Haptics.notification({ type: NotificationType.Warning });
+      case 'error':
+        return Haptics.notification({ type: NotificationType.Error });
+      default:
+        return Haptics.impact({ style: ImpactStyle.Light });
+    }
+  };
+  void run().catch(() => undefined);
 }
 
 export function isHapticsOff(): boolean {
@@ -105,6 +131,11 @@ function iosSwitchTick(): boolean {
 export function vibrate(pattern: HapticPattern): boolean {
   try {
     if (isHapticsOff()) return false;
+    if (isNativeShell()) {
+      nativeHaptic(pattern);
+      lastHapticAt = nowMs();
+      return true;
+    }
     if (!hapticsSupported()) {
       if (!iosSwitchTick()) return false;
       lastHapticAt = nowMs();

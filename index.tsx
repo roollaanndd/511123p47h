@@ -13,6 +13,7 @@ import './styles.css';
 import './src/styles/portal-modernization.css';
 import './src/styles/sp-clear.css';
 import { registerPwaServiceWorker } from './services/pwaRegistration';
+import { initNativeBridge } from './services/nativeBridge';
 
 // Error monitoring — no-op unless VITE_SENTRY_DSN is configured in the env
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN as string | undefined;
@@ -27,6 +28,10 @@ if (SENTRY_DSN) {
 
 // Register the worker from the universal shell and every role-specific shell.
 registerPwaServiceWorker();
+
+// Store app (Android/iOS): share sheet for downloads, in-app browser for
+// outside links, back button, deep links, splash. No-op in a browser.
+initNativeBridge();
 
 // Recover from stale HTML / service-worker caches after a deployment.
 // A lazy chunk URL is content-hashed; if an old app shell points at a chunk no
