@@ -85,7 +85,7 @@ const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
-async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false } = {}) {
+async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const sent = new Set();
@@ -123,10 +123,10 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     res.headers['content-range'] = rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0';
     return r.fulfill(res);
   });
-  await page.addInitScript(([u, isDark, extra, pinOpen, asGuest, withSplash]) => {
+  await page.addInitScript(([u, isDark, extra, pinOpen, asGuest, withSplash, fresh]) => {
     const set = (k, v) => localStorage.setItem(k, v);
     set('sp_dark_mode', String(isDark)); set('sp_pwa_installed', '1'); set('sp_cookie_consent', 'denied');
-    for (const r of ['AGENT', 'CUSTOMER', 'OPERATOR', 'INSURER', 'ADMIN']) set(`SP_ONBOARDED_${r}`, '1');
+    for (const r of ['AGENT', 'CUSTOMER', 'OPERATOR', 'INSURER', 'ADMIN']) if (!fresh) set(`SP_ONBOARDED_${r}`, '1');
     if (!withSplash) sessionStorage.setItem('sp_splash_done_v2', '1');
     if (!u) { if (!asGuest) sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'uji-token'); return; }
     const id = u.id;
@@ -155,7 +155,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
       walk(host[key].stateNode.current);
       return hits;
     };
-  }, [user, dark, seed, unlocked, !role && path === '/agapps', splash]);
+  }, [user, dark, seed, unlocked, !role && path === '/agapps', splash, firstRun]);
   page.on('pageerror', e => console.log('  pageerror:', String(e).slice(0, 200)));
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   return { page, ctx, sent };
@@ -219,7 +219,7 @@ async function pickOption(page, trigger, option, exact = false) {
 const scenes = {
   async sambutan(open) {
     for (const [w, h, d] of [[320, 568, 2], [360, 640, 3], [375, 667, 2], [390, 844, 3], [412, 915, 2.625], [430, 932, 3]]) {
-      const { page, ctx } = await open('/agapps', { device: { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: true, hasTouch: true } });
+      const { page, ctx } = await open('/agapps', { firstRun: true, device: { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: true, hasTouch: true } });
       const box = page.getByTestId('agent-welcome');
       await box.waitFor({ timeout: 45000 });
       for (let n = 1; n <= 3; n += 1) {
@@ -230,7 +230,7 @@ const scenes = {
       if (w === 390) { await shot(page, 's390-kontras'); }
       await ctx.close();
     }
-    const { page } = await open('/agapps', { dark: true });
+    const { page } = await open('/agapps', { firstRun: true, dark: true });
     await page.getByTestId('agent-welcome').waitFor({ timeout: 45000 });
     await shot(page, 's390-gelap');
   },

@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - version: pengenalan
-            ref: abeefbc9b47619f8377f8447ddf31d8a5850d182
+            ref: bc60c6647678e02211766813f04d0bc8bc0ced63
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
