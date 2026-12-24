@@ -1,0 +1,80 @@
+OK pembuka 3s
+shot m16-menu-lengkap
+OK menuLengkap 5s
+shot m15-laci-akun
+OK akun 7s
+shot m28-klien-lembar
+OK klienBaru 5s
+shot m29-klien-detail
+OK klienDetail 5s
+shot m43-profil-hapus
+shot m45-endorsemen
+OK endorsemen 5s
+OK profilSheet 9s
+shot m46-jaringan
+OK jaringan 5s
+shot m06-perjanjian
+OK perjanjian 8s
+  tombol di atas halaman {"top":786,"bottom":834,"layar":844,"gulir":0,"tinggi":2910}
+  tombol di ujung halaman {"top":786,"bottom":834,"layar":844,"gulir":2062,"tinggi":2910}
+shot m52-langkah1-ujung
+OK ujung 7s
+shot m01-pengenalan-1
+shot m02-pengenalan-2
+shot m03-pengenalan-3
+OK pengenalan 5s
+GAGAL pathy: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByText(/Tanya Pathy/).first() | 
+shot m00-masuk
+  tombol: Lupa password? | Masuk | Masuk dengan kode email
+OK masuk 8s
+shot m05-pin
+OK pin 7s
+shot m10-beranda
+OK beranda 5s
+shot m14-lonceng
+shot m42-notifikasi
+OK berandaNotif 6s
+shot m11-beranda-gelap
+OK berandaGelap 4s
+shot m12-mitra-baru
+OK mitraBaru 6s
+shot m13-gagal-muat
+OK gagalMuat 4s
+GAGAL kalkulator: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+shot m20-polis
+shot m23-klaim
+shot m24-klaim-lembar
+OK klaim 6s
+shot m25-perpanjangan
+shot m21-order-belum-terbit
+shot m26-perpanjang-lembar
+OK perpanjangan 9s
+shot m22-order-belum-terbit-tagihan
+OK polis 12s
+shot m27-klien
+OK klien 6s
+shot m30-komisi
+shot m41-peringkat
+OK peringkat 5s
+shot m40-profil
+OK profil 9s
+shot m31-dompet
+shot m50-buat
+  tombol: R | Komisi | Tarik dana | Peringkat | 25% | 50% | Semua | Batal | Tahan untuk tarik dana · tahan | Beranda | Polis | Buat | Dompet | Profil
+shot m51-pilih-produk
+shot m32-tarik
+shot m52-langkah1
+shot m52-langkah1-terisi
+shot m33-tarik-syarat
+shot m34-tarik-pin
+OK dompet 19s
+shot m53-langkah2
+shot m54-langkah3
+  patch name,phone,ktp 1
+  patch email,birthDate,occupation,postalCode 1
+  patch private_use,info_true 1
+shot m55-langkah4
+  tombol: B Budi Santoso | Foto KTP | Tanpa diskon | 5% | 10% | 15% | Maks (25%) | Polis Digital Gratis | Pos Reguler Rp 10–15rb | One Night Rp 20–25rb | Rincian premi & diskon | Komisi Rp 1.165.847 | Ajukan SPPA
+shot m56-langkah5
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:get_tier_definitions data-gateway:get_my_agreement data-gateway:get_my_notifications data-gateway:get_my_tier_progress data-gateway:list_purchasable_insurer_products ai-proxy: verify-survey-photos: data-gateway:get_product_config data-gateway:create_policy_order data-gateway:upload_validated_document data-gateway:create_notification
+OK beliMobil 31s

@@ -1,0 +1,94 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Komisi
+
+Komisi
+Tarik dana
+Peringkat
+
+Ringkasan komisi
+
+Pantau alur komisi sejak pembayaran klien hingga pencairan.
+
+Menunggu pembayaran klien
+
+2 komisi
+
+Rp
+3.050.190
+
+Komisi dibayar
+
+1 komisi
+
+Rp
+1.752.300
+
+Siap ditarik
+
+Saldo dompet saat ini
+
+Rp
+2.752.300
+
+Tarik dana
+Komisi
+Koin
+0
+Rekening pencairan
+Belum ada rekening, tambahkan dulu
+Tambah
+Simulator komisi
+5 polis × Rp 5.000.000 ≈ Rp 6.250.000/bln
+Semua
+3
+Menunggu
+2
+Dibayar
+1
+Per Produk
+Unduh CSV
+Perbarui
+
+Andi Pratama
+
+Mobil
+·
+21 Des 2026
+
+Premi: Rp 7.009.200
+
++Rp 1.752.300
+
+Dibayar
+
+Dewi Lestari
+
+Mobil
+·
+16 Des 2026
+
+Premi: Rp 6.320.160
+
++Rp 1.580.040
+
+Menunggu
+
+Siti Rahmawati
+
+Mobil
+·
+22 Des 2026
+
+Premi: Rp 5.880.600
+
++Rp 1.470.150
+
+Menunggu
+Beranda
+Polis
+Buat
+Dompet
+Profil
