@@ -1,5 +1,10 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.71.0 backup admin manual terenkripsi)
+**Updated:** 2026-12-24 (v2.72.0 Beranda admin per role)
+
+## 24 Des 2026 — v2.72.0 Beranda admin per role
+
+- AdminDashboard menerima `allowedTabs` (allowedLeafIds dari AdminPortal; undefined untuk MASTER_ADMIN) dan `userRole`; `canOpen(tab)` menyaring kartu/ubin, `onNavigate` dibungkus agar tidak membuka tab terlarang.
+- `buildTodayActions` menerima `allowedTabs` dan `role` (ROLE_PRIORITY: Keuangan penarikan dulu, INSURANCE_ADMIN ajuan polis dulu).
 
 ## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi
 

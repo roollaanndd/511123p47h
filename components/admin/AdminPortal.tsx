@@ -825,6 +825,8 @@ const AdminPortal = ({
             notifications={notifications}
             currentUser={currentUser}
             onNavigate={goToTab}
+            allowedTabs={userRole === UserRole.MASTER_ADMIN ? undefined : allowedLeafIds}
+            userRole={userRole}
           />;
           case 'finance':     return <FinanceDashboard {...dashProps} />;
           case 'insurer':     return <InsurerLiaisonDashboard {...dashProps} />;

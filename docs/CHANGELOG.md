@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.72.0 - 2026-12-24
+
+### Admin: Beranda menyesuaikan role
+
+- **Hanya yang bisa dibuka**: ubin "Perlu tindakan hari ini", kartu antrean, statistik, aksi cepat dan tautan di Beranda admin kini hanya tampil untuk layar yang boleh dibuka role itu. Dulu Keuangan melihat Review Polis dan admin asuransi melihat Penarikan, lalu klik berakhir di layar tanpa akses. Pengingat "approval menunggu lebih dari 24 jam" hanya tampil untuk role yang bisa membuka antrean review.
+- **Urutan per role**: untuk role Keuangan, penarikan didahulukan di "Perlu tindakan hari ini" dan kartu Penarikan mitra tampil di depan; admin asuransi mendahulukan ajuan polis. Yang sudah lewat 24 jam tetap paling atas.
+- Master Admin tetap melihat semuanya. Tanpa migrasi dan tanpa perubahan server.
+
 ## v2.71.0 - 2026-12-24
 
 ### Admin: backup otomatis di browser dihapus, backup manual terenkripsi
