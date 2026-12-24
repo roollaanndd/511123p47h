@@ -13,6 +13,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import RenewalModal from './RenewalModal';
+import { OverlayPortal } from '../ui';
 import { AgChip, AgEmpty, AgGlass, AgSegmentedTabs, AgScreenSkeleton, type AgChipTone } from './ui/kit';
 import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
@@ -238,6 +239,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
       )}
 
       {modal && (
+        <OverlayPortal>
         <RenewalModal
           order={modal}
           agentId={agentId}
@@ -245,6 +247,7 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
           onClose={() => setModal(null)}
           onSuccess={load}
         />
+        </OverlayPortal>
       )}
     </div>
   );
