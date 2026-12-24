@@ -111,10 +111,12 @@ const WithdrawPinSheet: React.FC<Props> = ({ open, amountLabel, onSubmit, onClos
   };
 
   const copy = COPY[phase];
+  // PIN pertama yang dibuat tanpa kode email belum bisa dipakai 24 jam (server yang menahan).
+  const firstPinNote = phase === 'create' && !resetCode.current ? ' Demi keamanan, dana baru bisa ditarik 24 jam setelah PIN pertama dibuat.' : '';
   return (
     <AgBottomSheet open={open} onClose={() => { if (!busy) onClose(); }} title={copy.title} subtitle={`Tarik dana ${amountLabel}`}>
       <div className="space-y-4 pb-2">
-        <p className="text-xs leading-relaxed text-ds-ink2">{copy.body}</p>
+        <p className="text-xs leading-relaxed text-ds-ink2">{copy.body}{firstPinNote}</p>
         <CodeDigits
           key={phase}
           ref={digits}

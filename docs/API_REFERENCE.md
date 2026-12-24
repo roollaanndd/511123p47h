@@ -48,7 +48,7 @@ These actions use token-based auth (review token or insurer auth token) passed i
 | `get_agent_stats` | `agent_id?` | `{ commissions, clientCount, activePolicies }` | Get agent stats |
 | `get_user_profile` | `user_id?` | `sp_users row` | Get user profile (self or admin) |
 | `update_fcm_token` | `token` | `{ ok }` | Store FCM push token |
-| `award_coins` | `agent_id, coins, order_id, description` | `{ ok }` | Award coins (admin only). Idempoten per (agent_id, order_id): order yang sudah dapat koin mengembalikan `already_awarded` |
+| `award_coins` | `agent_id, coins, order_id` | 409 `ORDER_COINS_AUTOMATIC` | Tidak memberi koin lagi. Koin order diberikan trigger database setelah polis terbit dan premi lunas; koin lain lewat Kredit Manual |
 | `redeem_coins` | `coins, description, pin` | `{ ok }` | Redeem coins (self) |
 | `get_leaderboard` | — | `leaderboard[]` | Get agent leaderboard |
 | `create_policy_order` | `order data...` | `sp_policy_orders row` | Create new policy order |

@@ -336,7 +336,7 @@ flowchart TD
     PO2 --> PO3{status action}
 
     PO3 -- move to Under Review --> PO4[updateOrderStatus UNDER_REVIEW]
-    PO3 -- Approve --> PO5[updateOrderStatus APPROVED\naddCommission to agent\nawardCoins\naddNotification]
+    PO3 -- Approve --> PO5[updateOrderStatus\naddNotification\nkomisi dan koin: trigger database\nsetelah ISSUED dan PAID]
     PO3 -- Issue send to insurer --> PO6[submitPolicyToInsurer insurerApiService\nuploadPolicyDocument PDF\nupdateOrderStatus ISSUED\naddNotification customer + agent]
     PO3 -- Reject --> PO7[updateOrderStatus REJECTED\nnotes required\naddNotification]
     PO3 -- Send review link --> PO8[createReviewToken\nURL: /review/:token\ncopy to clipboard]

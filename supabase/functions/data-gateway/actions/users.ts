@@ -9,6 +9,7 @@ import { generateUniqueUserCode } from '../../_shared/referral.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { protectLegacyPinHash } from '../../_shared/pinServer.ts';
 import { normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 import { stripUserSecrets, canUseEmailIdentity, normaliseIdentityEmail } from '../../_shared/identity.ts';
@@ -104,6 +105,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
         });
         // v2.9.16: hash/salt PIN adalah rahasia server — jangan pernah ikut
         // dalam profil yang dikirim ke browser. Klien hanya butuh statusnya.
+        await protectLegacyPinHash(db, caller.spUser);
         const safeProfile: Record<string, any> = { ...caller.spUser };
         delete safeProfile.pin_hash;
         delete safeProfile.pin_salt;
