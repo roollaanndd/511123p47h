@@ -110,8 +110,11 @@ describe('Teks di atas kartu', () => {
     expect(read('components/agent/quick/AgentQuickQuote.tsx')).not.toMatch(/text-white\//);
   });
 
-  it('keeps white text on the dark row when the viewer is ranked first', () => {
-    expect(read('components/agent/AgentLeaderboard.tsx')).toMatch(/rank === 1 \? 'bg-ds-navy' : isMe \?/);
+  it('keeps the viewer readable on the ranking board', () => {
+    // v2.78.0: tiga teratas di bukit, baris sendiri berwarna daun dengan teks gelap.
+    const css = read('src/styles/agent-bukit.css');
+    expect(css).toContain('.agb-board > li[data-me="true"] { background: var(--agk-choice); }');
+    expect(css).toMatch(/\.agb-board__name \{[^}]*color: var\(--spc-text\)/);
   });
 });
 

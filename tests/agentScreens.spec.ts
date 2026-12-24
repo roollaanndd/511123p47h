@@ -382,7 +382,7 @@ test.describe('Apps Mitra bersih · hp', () => {
 
     // Laci akun dari foto profil.
     await page.locator('.ag-topbar').getByRole('button', { name: 'Menu akun' }).click();
-    await expect(page.getByRole('dialog').getByText('Mode gelap')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Profil saya')).toBeVisible();
     await page.waitForTimeout(700);
     await expectBrightScrim(page);
     await shot(page, 'laci-akun');
@@ -394,6 +394,14 @@ test.describe('Apps Mitra bersih · hp', () => {
       await page.waitForTimeout(900);
       await shot(page, name);
     }
+
+    // Saklar tema ada di Profil, dan mengubah tampilan saat itu juga.
+    const theme = page.getByRole('switch', { name: 'Mode gelap' });
+    await expect(theme).toHaveAttribute('aria-checked', 'false');
+    await theme.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await theme.click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
 
     // Sheet dari bawah: tambah klien.
     await page.evaluate(() => { window.location.hash = 'klien'; });

@@ -53,6 +53,15 @@ Tahap 3 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya d
 - **Kosong bukan gagal.** Pembaca data untuk layar mitra dipanggil dengan `strict = true`. Gagal muat memakai `AgLoadError` dengan tombol coba lagi; daftar yang pernah terbaca tetap di layar.
 - **Kosong memakai `AgEmpty`**: satu kalimat apa yang akan muncul di sini, lalu paling banyak satu tombol. Layar yang seluruhnya kosong memakai adegan kertas (`scene`), daftar kecil dan hasil pencarian memakai ikon. Alat cari, saring, dan kepala bergambar baru tampil setelah ada isinya, jadi hanya ada satu gambar per layar.
 
+### 0.0.4 "Jarak ke langkah berikutnya" (v2.78.0)
+
+Bagian Tahap 4 yang tidak butuh akun dari luar. Aturan gayanya di `agent-bukit.css` §11.
+
+- **Peringkat** (`AgentLeaderboard.tsx`, rute `leaderboard`) menjawab "berapa lagi": posisi dan selisihnya di langit, tiga teratas di puncak bukit, komisi cair sendiri di lapisan daun. Selisih dihitung `climbOf` di `lib/peringkat.ts` dari angka papan yang sama. Katanya "menyamai", bukan "menyalip". Tempat yang belum terisi tertulis "Masih terbuka", tidak diisi contoh.
+- **Perjalanan tier** (`TierJourney.tsx`) satu-satunya tempat kemajuan tier. Lengkap di Peringkat, `compact` di Profil. Belum lengkap tidak pernah dibulatkan jadi 100%, dan kenaikan selalu disebut disahkan tim SurePath. Tier awal tidak masuk daftar, sama dengan admin.
+- **Profil tidak mengulang angka Beranda atau Dompet.** Yang ada di sini: identitas, perjalanan tier, dokumen, bisnis, data diri, perjanjian, tampilan, dan keamanan.
+- **Mode gelap** hanya di Profil, bagian Tampilan & sentuhan.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

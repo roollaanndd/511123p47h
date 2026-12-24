@@ -275,9 +275,13 @@ export async function getTierDefinitions(): Promise<SpAgentTier[]> {
   return (data ?? []) as SpAgentTier[];
 }
 
-export async function getMyTierProgress(): Promise<TierProgress | null> {
+export async function getMyTierProgress(strict = false): Promise<TierProgress | null> {
   const { data, error } = await callGateway('get_my_tier_progress', {});
-  if (error) { console.error('getMyTierProgress:', error); return null; }
+  if (error) {
+    console.error('getMyTierProgress:', error);
+    if (strict) throw error;
+    return null;
+  }
   return (data ?? null) as TierProgress | null;
 }
 

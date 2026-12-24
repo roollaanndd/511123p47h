@@ -3,12 +3,10 @@ import { User, Mail, Phone, MapPin, ShieldCheck, BadgeCheck, Save, Copy, CheckCi
 import { Language } from '../../types';
 import { APP_VERSION } from '../../src/version';
 import {
-  getAgentProfile, updateAgentProfile, getAgentStats, getAgentOrders,
+  getAgentProfile, updateAgentProfile,
   uploadAgentAvatar, uploadAgentKtp,
-  type SpUser, type AgentStats,
+  type SpUser,
 } from '../../services/supabaseService';
-import { formatIDR } from '../car-wizard/WizardUI';
-import { formatIDRCompact } from '../../src/i18n';
 import { SecureDocLink } from '../shared/SecureDoc';
 import AgentHandlerCard from './AgentHandlerCard';
 import { getMyAgreement, type SpAgentAgreement } from '../../services/agreements';
@@ -20,6 +18,7 @@ import DeleteAccountSheet from '../shared/DeleteAccountSheet';
 import { AgGlass, AgSection, AgChip, AgBottomSheet, AgButton, AgTile, AgProfileSkeleton, type AgTone, type AgIconName } from './ui/kit';
 import BukitHero, { AgHeroRidge, AgTierBadge, tierLayers, useDayPart } from './ui/BukitHero';
 import AgIcon from './ui/AgIcon';
+import TierJourney from './TierJourney';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { BANK_OPTIONS, bankName, loadDeviceAccounts, saveDeviceAccounts, accountKey } from '../../services/agentBankAccounts';
 import { markAgentPinLocked } from '../../services/agentPin';
@@ -33,10 +32,11 @@ interface Props {
   lang: Language;
   onLogout: () => void;
   onNavigate?: (tab: string) => void;
-  stats?: AgentStats | null;
   agentTier?: string | null;
   /** Kabar dari portal, tampil di bawah kepala layar. */
   notices?: React.ReactNode;
+  darkMode: boolean;
+  onDarkMode: (dark: boolean) => void;
 }
 
 const inputCls =
@@ -75,7 +75,7 @@ const ProfileRow: React.FC<{
 /** Saklar kecil untuk baris profil. role=switch supaya pembaca layar
  *  menyebut status Aktif/Nonaktif; getarnya diatur sendiri (data-no-haptic)
  *  agar saat dimatikan tidak ikut bergetar sekali lagi. */
-const HapticSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
+const ProfileSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }> = ({ on, disabled, label, onChange }) => (
   <button
     type="button"
     role="switch"
@@ -93,15 +93,13 @@ const HapticSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string; o
   </button>
 );
 
-const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, stats: statsProp, agentTier, notices }) => {
+const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode }) => {
   const dayPart = useDayPart();
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [profile, setProfile] = useState<SpUser | null>(null);
-  const [stats, setStats] = useState<AgentStats | null>(null);
   const [agreement, setAgreement] = useState<SpAgentAgreement | null>(null);
   const [agreementLoading, setAgreementLoading] = useState(true);
-  const [activeQuotes, setActiveQuotes] = useState(0);
   const [agreementDownloading, setAgreementDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -145,14 +143,13 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
   useEffect(() => {
     if (!agentId) return;
     setAgreementLoading(true);
-    Promise.all([getAgentProfile(agentId), getAgentStats(agentId), getMyAgreement()]).then(
-      ([prof, st, signedAgreement]) => {
+    Promise.all([getAgentProfile(agentId), getMyAgreement()]).then(
+      ([prof, signedAgreement]) => {
         setAgreement(signedAgreement);
         if (prof) {
           setProfile(prof);
           setForm({ name: prof.name, phone: prof.phone, address: prof.address ?? '' });
         }
-        setStats(statsProp ?? st);
         setLoading(false);
         setAgreementLoading(false);
       },
@@ -160,16 +157,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       setLoading(false);
       setAgreementLoading(false);
     });
-  }, [agentId, statsProp]);
-
-  // Active quotes (open offers) for the Partner Card micro-stat — mirrors AgentHome.
-  useEffect(() => {
-    if (!agentId) return;
-    getAgentOrders(agentId)
-      .then(orders => setActiveQuotes(orders.filter(order =>
-        ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(order.status)
-      ).length))
-      .catch(() => setActiveQuotes(0));
   }, [agentId]);
 
   const handleSave = async () => {
@@ -270,23 +257,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
     : null;
   const downlineCount: number = (profile as any)?.downline_count ?? 0;
 
-  // Satu sumber angka (R7): kartu Kinerja di bawah adalah satu-satunya tempat
-  // angka komisi/polis/klien tampil di layar ini. Uang memakai format ringkas
-  // yang sama dengan Beranda (formatIDRCompact); nominal penuh di `title`.
-  const monthlyTarget: number = (profile as any)?.monthly_target ?? agent?.monthly_target ?? 10000000;
-  const monthCommission = stats?.totalCommissionMonth ?? 0;
-  const targetPct = monthlyTarget > 0 ? Math.min((monthCommission / monthlyTarget) * 100, 100) : 0;
-  const statCells: Array<{ label: string; value: string; title?: string }> = [
-    { label: t('Policies', 'Polis'), value: stats ? String(stats.policiesCount) : '—' },
-    { label: t('Clients', 'Klien'), value: stats ? String(stats.clientsCount) : '—' },
-    { label: t('Open quotes', 'Penawaran aktif'), value: String(activeQuotes) },
-    {
-      label: t('Total commission', 'Total komisi'),
-      value: stats ? formatIDRCompact(stats.totalCommissionAllTime, lang) : '—',
-      title: stats ? formatIDR(stats.totalCommissionAllTime) : undefined,
-    },
-  ];
-
   const docs = [
     { label: t('ID number (KTP)', 'KTP'), done: !!profile?.ktp },
     { label: t('Profile photo', 'Foto Profil'), done: !!photoUrl },
@@ -370,45 +340,11 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
 
       {notices}
 
-      {/* 2. Kinerja — satu kartu angka (menggantikan strip stat, kartu mitra
-          gelap, dan grid "Performa" yang menduplikasi angka yang sama). */}
-      <AgSection
-        title={t('Performance', 'Kinerja')}
-        className="mx-4 mt-3"
-        index={1}
-        action={onNavigate ? { label: t('Wallet', 'Dompet'), onClick: () => onNavigate('commission') } : undefined}
-      >
-        <AgGlass className="p-4">
-          <p className="ag-caption">{t('Commission this month', 'Komisi bulan ini')}</p>
-          <p className="ag-display ag-num mt-1 text-[1.75rem]" style={{ color: 'var(--spc-text)' }} title={formatIDR(monthCommission)}>
-            {stats ? formatIDRCompact(monthCommission, lang) : '—'}
-          </p>
-          <div className="mt-3">
-            <div
-              className="ag-prof-progress"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(targetPct)}
-              aria-label={t('Monthly target progress', 'Progres target bulanan')}
-            >
-              <span style={{ width: `${targetPct}%` }} />
-            </div>
-            <p className="ag-caption mt-1.5 flex justify-between gap-2">
-              <span className="ag-num">{Math.round(targetPct)}% {t('of target', 'dari target')}</span>
-              <span className="ag-num" title={formatIDR(monthlyTarget)}>{t('Target', 'Target')} {formatIDRCompact(monthlyTarget, lang)}</span>
-            </p>
-          </div>
-          <div className="ag-prof-stats sp-stagger-cards">
-            {statCells.map(cell => (
-              <div key={cell.label} className="ag-prof-stats__cell">
-                <p className="ag-caption truncate">{cell.label}</p>
-                <p className="ag-num mt-0.5 truncate text-lg font-bold" style={{ color: 'var(--spc-text)' }} title={cell.title}>{cell.value}</p>
-              </div>
-            ))}
-          </div>
-        </AgGlass>
-      </AgSection>
+      {/* 2. Perjalanan tier. Angka komisi, polis, dan klien ada di Beranda dan
+          Dompet; di sini yang belum ada di tempat lain: jarak ke tier berikutnya. */}
+      <div className="mx-4 mt-3">
+        <TierJourney lang={lang} agentTier={tierCode} compact onOpenAll={onNavigate ? () => onNavigate('leaderboard') : undefined} />
+      </div>
 
       {/* 3. Yang perlu ditindak: dokumen, rekening penghasilan. */}
       <AgSection title={t('Documents & account', 'Status Dokumen')} className="mx-4 mt-6" index={2}>
@@ -523,42 +459,8 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </div>
       </AgBottomSheet>
 
-      {/* 4. Bisnis: tier, pintasan, link rekrutmen, pendamping. */}
-      {tierDef && (
-        <AgSection title={t('Partner tier', 'Tier mitra')} className="mx-4 mt-6" index={3}>
-          <AgGlass className="p-4">
-            <section aria-label={t('Agent tier details', 'Detail tier agen')}>
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ color: tierDef.color || 'var(--ag-ink3)', background: tierDef.color ? `${tierDef.color}18` : 'var(--spc-surface-2)' }}>
-                  <AgIcon name="medal" size={22} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="ag-caption">{t('Your partner tier', 'Tier mitra Anda')}</p>
-                  <p className="truncate text-base font-bold" style={{ color: 'var(--ag-ink)' }}>{tierDef.name}</p>
-                </div>
-                <AgChip tone={tierDef.is_default ? 'mute' : 'green'}>
-                  {tierDef.is_default ? t('Starting tier', 'Tier awal') : t('Active tier', 'Tier aktif')}
-                </AgChip>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {[
-                  { label: t('Coins', 'Koin'), value: tierDef.coin_bonus_rate },
-                  { label: 'Override L1', value: tierDef.l1_override_rate },
-                  { label: 'Override L2', value: tierDef.l2_override_rate },
-                ].map(cell => (
-                  <div key={cell.label} className="ag-prof-stat">
-                    <p className="ag-caption truncate">{cell.label}</p>
-                    <p className="ag-num mt-0.5 text-base font-bold" style={{ color: 'var(--spc-text)' }}>{Math.round((cell.value ?? 0) * 100)}%</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </AgGlass>
-        </AgSection>
-      )}
-
+      {/* 4. Bisnis: pintasan, link rekrutmen, pendamping. */}
       {onNavigate && (
-        <>
           <AgSection title={t('Business', 'Bisnis')} className="mx-4 mt-6" index={4}>
             <AgGlass className="overflow-hidden">
               {([
@@ -571,17 +473,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               ))}
             </AgGlass>
           </AgSection>
-          <AgSection title={t('Earnings', 'Penghasilan')} className="mx-4 mt-6" index={5}>
-            <AgGlass className="overflow-hidden">
-              {([
-                { id: 'commission', label: t('Commission & history', 'Komisi & Riwayat'), icon: 'commission', tone: 'forest', managedId: 'commission' },
-                { id: 'wallet', label: t('Wallet & withdrawals', 'Dompet & Penarikan'), icon: 'withdraw', tone: 'forest', managedId: 'withdraw' },
-              ] as const).map(item => (
-                <ProfileRow key={item.id} icon={item.icon} tone={item.tone} managedId={item.managedId} title={item.label} onClick={() => onNavigate(item.id)} />
-              ))}
-            </AgGlass>
-          </AgSection>
-        </>
       )}
 
       {/* Referral Link */}
@@ -789,8 +680,41 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </AgGlass>
       </section>
 
-      {/* 6. Keamanan & bantuan */}
-      <AgSection title={t('Security & Help', 'Keamanan & Bantuan')} className="mx-4 mt-6" index={9}>
+      {/* 6. Tampilan: mode gelap pindah ke sini dari menu akun (v2.78.0). */}
+      <AgSection title={t('Display & touch', 'Tampilan & sentuhan')} className="mx-4 mt-6" index={9}>
+        <AgGlass className="overflow-hidden">
+          <ProfileRow
+            icon={darkMode ? 'moon' : 'sun'}
+            tone="sun"
+            title={t('Dark mode', 'Mode gelap')}
+            subtitle={t('Easier on the eyes at night', 'Lebih nyaman di malam hari')}
+            trailing={<ProfileSwitch on={darkMode} label={t('Dark mode', 'Mode gelap')} onChange={onDarkMode} />}
+          />
+          <ProfileRow
+            icon="phone"
+            tone="leaf"
+            title={t('Vibrate on tap', 'Getar saat menekan')}
+            subtitle={canVibrate
+              ? t('A light buzz on every menu and choice', 'Getar ringan di setiap menu dan pilihan')
+              : t('This device does not support vibration', 'Perangkat ini tidak mendukung getar')}
+            trailing={(
+              <ProfileSwitch
+                on={canVibrate && hapticsOn}
+                disabled={!canVibrate}
+                label={t('Vibrate on tap', 'Getar saat menekan')}
+                onChange={next => {
+                  setHapticsOff(!next);
+                  setHapticsOn(next);
+                  if (next) vibrate('selection');
+                }}
+              />
+            )}
+          />
+        </AgGlass>
+      </AgSection>
+
+      {/* 7. Keamanan & bantuan */}
+      <AgSection title={t('Security & Help', 'Keamanan & Bantuan')} className="mx-4 mt-6" index={10}>
         <AgGlass className="overflow-hidden">
           <ProfileRow
             icon="lock"
@@ -810,26 +734,6 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             }}
           />
           <ProfileRow
-            icon="phone"
-            tone="leaf"
-            title={t('Vibrate on tap', 'Getar saat menekan')}
-            subtitle={canVibrate
-              ? t('A light buzz on every menu and choice', 'Getar ringan di setiap menu dan pilihan')
-              : t('This device does not support vibration', 'Perangkat ini tidak mendukung getar')}
-            trailing={(
-              <HapticSwitch
-                on={canVibrate && hapticsOn}
-                disabled={!canVibrate}
-                label={t('Vibrate on tap', 'Getar saat menekan')}
-                onChange={next => {
-                  setHapticsOff(!next);
-                  setHapticsOn(next);
-                  if (next) vibrate('selection');
-                }}
-              />
-            )}
-          />
-          <ProfileRow
             icon="help"
             tone="sun"
             title={t('Need help?', 'Butuh bantuan?')}
@@ -839,7 +743,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         </AgGlass>
       </AgSection>
 
-      {/* 7. Keluar — baris destruktif yang tenang */}
+      {/* 8. Keluar — baris destruktif yang tenang */}
       <AgGlass className="mx-4 mt-4 overflow-hidden">
         <ProfileRow icon="logout" tone="clay" title={t('Sign Out', 'Keluar')} onClick={onLogout} danger />
         <ProfileRow

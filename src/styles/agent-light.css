@@ -210,7 +210,6 @@ html:not(.dark) .ag-app > .ag-stage-backdrop {
     radial-gradient(60% 80% at 100% 0%, rgba(141, 198, 63, 0.10), transparent 70%),
     linear-gradient(180deg, #E4F1E8 0%, #EEF6F0 50%, rgba(247, 248, 246, 0) 100%);
 }
-html:not(.dark) .ag-app .ag-prof-progress > span { background: linear-gradient(90deg, #8DC63F, #B7E07A); }
 
 html:not(.dark) .ag-app .aqq-steps__bar > span,
 html:not(.dark) .ag-app .aqq-option[aria-pressed="true"] .aqq-option__check,

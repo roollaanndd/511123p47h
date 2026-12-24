@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.78.0 - 2026-12-25
+
+### Apps Mitra: Peringkat dengan jarak yang jelas, Profil lebih ringkas
+
+- **Peringkat menyebut jaraknya.** Dulu mitra di luar papan hanya membaca "Belum masuk 10 besar". Sekarang tertulis berapa rupiah lagi untuk menyamai peringkat di atasnya, atau untuk masuk 10 besar. Tiga teratas berdiri di puncak bukit kertas, dan komisi cair Anda bulan ini ada di lapisan di bawahnya.
+- **Perjalanan tier** baru di Peringkat dan Profil: polis terbit dan premi yang sudah dicapai, berapa lagi yang kurang untuk tier berikutnya, dan koin serta override yang bertambah di sana. Angkanya dari server, syaratnya dari pengaturan Tier & Promo di admin.
+- **Profil lebih ringkas.** Kartu Kinerja yang mengulang Beranda dan dua baris Penghasilan yang membuka layar yang sama dihapus. Angka komisi, polis, dan klien tetap ada di Beranda dan Dompet.
+- **Mode gelap pindah ke Profil**, bagian Tampilan & sentuhan, bersama getar. Tidak lagi ada di menu akun.
+- **Dibetulkan: lencana Mitra Bintang** tampil satu lapis, sama dengan tier awal, karena urutan tier di admin mulai dari 0. Kini dua lapis, dan tier di atasnya tiga lapis.
+- **Tidak berubah**: aturan peringkat, syarat dan persetujuan tier, target bulanan, masuk, PIN, izin, dan akses data. Tidak ada perubahan server dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap4.test.tsx`, `tests/agentScreens.spec.ts`.
+
 ## v2.77.0 - 2026-12-25
 
 ### Apps Mitra: Dompet satu layar, klaim dengan giliran siapa, layar kosong yang jujur

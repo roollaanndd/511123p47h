@@ -132,7 +132,7 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
-const HERO_SCREENS = new Set(['home', 'commission', 'profile']);
+const HERO_SCREENS = new Set(['home', 'commission', 'leaderboard', 'profile']);
 /** Layar yang isinya datang dari portal, jadi pesan gagal muatnya juga dari portal. */
 const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 
@@ -775,6 +775,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             agentName={agent?.name ?? ''}
             lang={lang}
             agentTier={agentTier}
+            notices={notices}
           />
         );
       case 'renewals':
@@ -803,9 +804,10 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             onLogout={onLogout}
             onNavigate={handleTabChange}
-            stats={stats}
             agentTier={agentTier}
             notices={notices}
+            darkMode={darkMode}
+            onDarkMode={setDarkMode}
           />
         );
       default:
@@ -1036,7 +1038,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],
             ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],
             ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],
-            ['theme', darkMode ? t('Light mode', 'Mode terang') : t('Dark mode', 'Mode gelap'), darkMode ? 'sun' : 'moon', () => setDarkMode(!darkMode)],
           ] as const).map(([id, label, icon, run]) => (
             <button
               key={id}
