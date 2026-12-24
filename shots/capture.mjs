@@ -675,6 +675,12 @@ const scenes = {
     const { page } = await agent(open, '#klien', { hour: 9 });
     await page.getByPlaceholder('Cari klien…').fill('zzz'); await shot(page, 't3-klien-cari');
   },
+  async t3Polis(open) {
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['kosong', { tables: NOL, actions: { get_my_orders: { data: [] } } }]]) {
+      const { page, ctx } = await agent(open, '#polis', { hour: 9, ...opts }); await page.waitForTimeout(800);
+      await shot(page, `t3-polis-isi-${n}`, { tall: true }); await ctx.close();
+    }
+  },
   async berandaGelap(open) { const { page } = await agent(open, '', { dark: true }); await shot(page, 'm11-beranda-gelap'); },
   // Tahap 2 (v2.76.0): Beranda dua wajah.
   async t2Beranda(open) {
