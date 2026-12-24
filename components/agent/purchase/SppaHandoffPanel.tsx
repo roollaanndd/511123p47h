@@ -91,45 +91,31 @@ const SppaHandoffPanel: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col gap-2 text-left">
-      <div className="rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3 dark:border-brand-500/30 dark:bg-brand-500/10">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-800 dark:text-brand-200">
-          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> Nasabah menyetujui SPPA sebelum bayar
-        </p>
-        <p className="mt-1 text-2xs leading-relaxed text-brand-800/85 dark:text-brand-200/80">
-          {waitingReview
-            ? 'Kirim SPPA sekarang agar nasabah bisa membaca dan menyetujuinya. Pembayaran terbuka setelah tinjauan selesai.'
-            : 'Nasabah membuka tautan, membaca SPPA dan Syarat & Ketentuan, lalu memilih "Saya setuju dan lanjut bayar". Tagihan Xendit dibuat setelah itu.'}
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => void handleShareSppa()}
-        disabled={sharing}
-        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-40 dark:bg-emerald-400 dark:text-neutral-950 dark:hover:bg-emerald-300"
-      >
+    <div className="flex flex-col gap-2.5 text-left">
+      <button type="button" onClick={() => void handleShareSppa()} disabled={sharing} aria-busy={sharing || undefined} className="ag-btn ag-btn--primary ag-press w-full">
         {sharing
           ? <><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />Menyiapkan tautan SPPA…</>
-          : <><Send className="h-3.5 w-3.5" aria-hidden />{shared ? 'Kirim ulang SPPA via WA' : 'Kirim SPPA ke nasabah via WA'}</>}
+          : <><Send className="h-4 w-4" aria-hidden />{shared ? 'Kirim ulang SPPA via WA' : 'Kirim SPPA ke nasabah via WA'}</>}
       </button>
-      {shareError && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{shareError}</p>}
-      {shared && !shareError && (
-        <p role="status" className="text-2xs text-neutral-500 dark:text-neutral-400">
-          Tautan SPPA berlaku 7 hari. Anda mendapat notifikasi saat nasabah menyetujui.
-        </p>
-      )}
+      {shareError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{shareError}</p>}
+      {shared && !shareError
+        ? <p role="status" className="ag-caption">WhatsApp sudah dibuka. Anda mendapat notifikasi saat nasabah menyetujui.</p>
+        : (
+          <p className="ag-caption flex items-start gap-2">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              {waitingReview
+                ? 'Nasabah bisa membaca dan menyetujui SPPA sekarang. Pembayaran terbuka setelah tinjauan selesai.'
+                : 'Nasabah membaca SPPA dan Syarat & Ketentuan, menyetujuinya sendiri, lalu membayar.'}
+            </span>
+          </p>
+        )}
 
       {!waitingReview && onPayOnDevice && (
         <>
-          <button
-            type="button"
-            onClick={() => setAttestOpen((v) => !v)}
-            aria-expanded={attestOpen}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-200 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/20"
-          >
-            <Smartphone className="h-3.5 w-3.5" aria-hidden /> Nasabah bayar di HP saya
-            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${attestOpen ? 'rotate-180' : ''}`} aria-hidden />
+          <button type="button" onClick={() => setAttestOpen((v) => !v)} aria-expanded={attestOpen} className="ag-btn ag-btn--glass ag-press w-full">
+            <Smartphone className="h-4 w-4" aria-hidden /> Nasabah bayar di HP saya
+            <ChevronDown className={`h-4 w-4 transition-transform ${attestOpen ? 'rotate-180' : ''}`} aria-hidden />
           </button>
           <AnimatePresence initial={false}>
             {attestOpen && (
@@ -142,7 +128,7 @@ const SppaHandoffPanel: React.FC<Props> = ({
                 className="overflow-hidden"
               >
                 <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-900/20">
-                  <p className="text-2xs leading-relaxed text-amber-800 dark:text-amber-200">
+                  <p className="text-[13px] leading-relaxed text-amber-900 dark:text-amber-200">
                     Pakai jalur ini hanya bila nasabah ada di dekat Anda dan sudah membaca SPPA serta Syarat & Ketentuan
                     di layar ini. Atestasi dicatat atas kode agen Anda dan bisa diperiksa perusahaan asuransi.
                   </p>
@@ -157,7 +143,7 @@ const SppaHandoffPanel: React.FC<Props> = ({
                           role="checkbox"
                           aria-checked={on}
                           onClick={() => setAttest((p) => ({ ...p, [item.key]: !p[item.key] }))}
-                          className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs leading-relaxed transition-colors ${
+                          className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] leading-relaxed transition-colors ${
                             on
                               ? 'border-brand-500 bg-white text-brand-800 dark:border-brand-500/50 dark:bg-brand-500/15 dark:text-brand-200'
                               : 'border-neutral-200 bg-white text-neutral-700 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200'
@@ -180,7 +166,7 @@ const SppaHandoffPanel: React.FC<Props> = ({
                     type="button"
                     onClick={() => void handleAttestAndPay()}
                     disabled={!allAttested || attestSaving || payLoading}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-40 dark:bg-emerald-400 dark:text-neutral-950 dark:hover:bg-emerald-300"
+                    className="ag-btn ag-btn--primary ag-press w-full"
                   >
                     {(attestSaving || payLoading) && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />}
                     Simpan atestasi dan buka pembayaran

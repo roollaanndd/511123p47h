@@ -8,7 +8,7 @@
 // terisi. Semua angka berasal dari services/quickQuote.ts, yang memakai rumus
 // yang sama dengan wizard pembelian dan server.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language } from '../../../types';
 import type { SpClient, SpInsurerProduct, SpQuote } from '../../../services/dbTypes';
@@ -25,6 +25,9 @@ import {
   AgBottomSheet, AgButton, AgCountUp, AgEmpty, AgIcon, AgPageHeader, AgSegmentedTabs, AgSkeleton,
   type AgIconName,
 } from '../ui/kit';
+import AgStepHeader from '../ui/AgStepHeader';
+import StnkScanHero from '../ui/StnkScanHero';
+import { useFocusBar } from '../ui/focusBar';
 import {
   EMPTY_ADDONS,
   MATCH_CONFIDENT,
@@ -123,8 +126,6 @@ const AgentQuickQuote: React.FC<Props> = ({
   }, [view, reduce]);
 
   // ── Pindai STNK ──
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
   const [stnkFile, setStnkFile] = useState<File | null>(null);
   const [stnkPreview, setStnkPreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -405,6 +406,21 @@ const AgentQuickQuote: React.FC<Props> = ({
     }));
   };
 
+  const back = () => {
+    if (view === 'start') onBack();
+    else if (view === 'saved') resetAll();
+    else go(VIEW_ORDER[VIEW_ORDER.indexOf(view) - 1]);
+  };
+
+  // Judul dan tombol mundur ada di bar atas. Saat beralih ke pembelian, wizard
+  // yang mengisi bar itu.
+  const inBar = useFocusBar(buying ? null : {
+    title: view === 'start' ? 'Hitung cepat' : VIEW_TITLE[view].title,
+    eyebrow: view === 'start' ? 'Premi mobil dalam satu menit'
+      : vehicle.model ? `${vehicle.brand} ${vehicle.model}`.trim() : 'Hitung cepat',
+    onBack: view === 'start' ? undefined : back,
+  });
+
   if (buying) {
     return (
       <VehicleUnderwritingWizard
@@ -414,7 +430,9 @@ const AgentQuickQuote: React.FC<Props> = ({
         lang={lang}
         initialVehicleType="CAR"
         initialQuote={buying}
+        nested
         onBack={() => setBuying(null)}
+        onDone={onBack}
         onOrderCreated={() => { setBuying(null); onOrderCreated?.(); }}
       />
     );
@@ -426,30 +444,15 @@ const AgentQuickQuote: React.FC<Props> = ({
     center: { opacity: 1, x: 0 },
     exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -20 }),
   };
-  const back = () => {
-    if (view === 'start') onBack();
-    else if (view === 'saved') resetAll();
-    else go(VIEW_ORDER[VIEW_ORDER.indexOf(view) - 1]);
-  };
-
   return (
     <div className="aqq pb-40">
-      <AgPageHeader
-        title={VIEW_TITLE[view].title}
-        subtitle={VIEW_TITLE[view].subtitle}
-        onBack={back}
-        backLabel={view === 'start' ? 'Kembali' : 'Langkah sebelumnya'}
-      />
-      {view !== 'saved' && (
-        <ol className="aqq-steps" aria-label="Langkah hitung cepat">
-          {STEPS.map((s, i) => (
-            <li key={s.id} className="aqq-steps__item" data-state={i < stepIndex ? 'done' : i === stepIndex ? 'active' : 'todo'} aria-current={i === stepIndex ? 'step' : undefined}>
-              <div className="aqq-steps__bar"><span /></div>
-              <span className="aqq-steps__label">{s.label}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      {view === 'saved'
+        ? !inBar && <AgPageHeader title={VIEW_TITLE.saved.title} subtitle={VIEW_TITLE.saved.subtitle} onBack={back} backLabel="Langkah sebelumnya" />
+        : (
+          <div className="px-4 pb-4 pt-3">
+            <AgStepHeader title={VIEW_TITLE[view].title} steps={STEPS.map(s => s.label)} current={stepIndex} onBack={back} inBar={inBar} />
+          </div>
+        )}
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div
@@ -466,8 +469,7 @@ const AgentQuickQuote: React.FC<Props> = ({
               scanning={scanning}
               preview={stnkPreview}
               error={scanError}
-              onCamera={() => cameraRef.current?.click()}
-              onGallery={() => galleryRef.current?.click()}
+              onPick={handlePick}
               onManual={startManual}
               savedList={savedList}
               listError={listError}
@@ -537,11 +539,6 @@ const AgentQuickQuote: React.FC<Props> = ({
         </motion.div>
       </AnimatePresence>
 
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { handlePick(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={galleryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { handlePick(e.target.files?.[0]); e.target.value = ''; }} />
-
       <DetailSheet
         open={Boolean(detailProduct && detailPrice)}
         price={detailPrice}
@@ -574,50 +571,25 @@ const StartView: React.FC<{
   scanning: boolean;
   preview: string | null;
   error: string;
-  onCamera: () => void;
-  onGallery: () => void;
+  onPick: (file: File) => void;
   onManual: () => void;
   savedList: SavedEntry[] | null;
   listError: boolean;
   onRetryList: () => void;
   onOpenSaved: (e: SavedEntry) => void;
-}> = ({ scanning, preview, error, onCamera, onGallery, onManual, savedList, listError, onRetryList, onOpenSaved }) => {
+}> = ({ scanning, preview, error, onPick, onManual, savedList, listError, onRetryList, onOpenSaved }) => {
   const reduce = useReducedMotion();
   return (
     <div className="space-y-5 px-4">
-      <section className="aqq-hero" aria-label="Pindai STNK">
-        <p className="aqq-hero__eyebrow">Hitung premi mobil</p>
-        <h2 className="aqq-hero__title">Foto STNK, harga langsung muncul</h2>
-        <p className="aqq-hero__body">Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan.</p>
-        <div className="mt-4" aria-live="polite">
-          {scanning || preview ? (
-            <div className="aqq-scan">
-              {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
-              <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
-              {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
-              {scanning && (
-                <div className="aqq-scan__status" role="status"><span className="aqq-scan__dot" aria-hidden="true" />Pathy sedang membaca STNK…</div>
-              )}
-            </div>
-          ) : (
-            // Seluruh bingkai membuka kamera: satu ketukan, tanpa mencari tombol.
-            <button type="button" onClick={onCamera} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">
-              <span className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></span>
-              <span className="aqq-scan__hint">
-                <span className="aqq-scan__cam" aria-hidden="true"><AgIcon name="camera" size={30} strokeWidth={1.9} /></span>
-                Ketuk untuk memotret STNK
-              </span>
-            </button>
-          )}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <AgButton variant="spark" icon="camera" onClick={onCamera} loading={scanning}>Foto STNK</AgButton>
-          <AgButton variant="glass" onClick={onGallery} disabled={scanning}>Pilih dari galeri</AgButton>
-        </div>
-        <button type="button" onClick={onManual} disabled={scanning} className="ag-press aqq-hero__link">
-          Tanpa STNK, isi data kendaraan sendiri
-        </button>
-      </section>
+      <StnkScanHero
+        eyebrow="Hitung premi mobil"
+        title="Foto STNK, harga langsung muncul"
+        body="Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan."
+        scanning={scanning}
+        preview={preview}
+        onPick={onPick}
+        onManual={onManual}
+      />
       {error && (
         <div className="aqq-note" data-tone="warn" role="alert">
           <AgIcon name="warning" size={18} strokeWidth={2} className="shrink-0" />

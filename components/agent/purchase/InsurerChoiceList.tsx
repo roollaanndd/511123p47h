@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Loader2, XCircle, Star, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle, ChevronDown, FileText, Info, Loader2, XCircle, ShieldCheck } from 'lucide-react';
 import type { SpInsurerProduct } from '../../../services/dbTypes';
 import type { UwEvaluation } from '../../../supabase/functions/_shared/underwriting';
 import type { LoadedBreakdown } from '../../../services/purchaseEligibility';
@@ -8,6 +8,8 @@ import { premiumBase } from '../../../supabase/functions/_shared/agentEarnings';
 import { InsurerLogo, INSURER_BRANDS } from '../../shared/InsurerLogos';
 import { FlowCardSkeleton } from '../../shared/StepFlowShell';
 import { formatIDR } from '../../car-wizard/WizardUI';
+import { applyInsurerFees } from '../../../services/insurerFees';
+import { AGENT_APPLICATION_FEE } from '../../../services/agentFees';
 
 /** 0.25 → "25%", 0.125 → "12,5%" (desimal koma, tanpa nol berlebih). */
 const fmtPct = (rate: number) =>
@@ -31,25 +33,9 @@ interface Props {
   contextLabel: string;
   /** v2.22.1 — tarif koin tier agen (0..1). Koin tidak lagi per produk asuransi. */
   tierCoinRate?: number;
+  /** Mitra menyembunyikan komisi: tidak ada angka komisi, koin, atau batas diskon di daftar ini. */
+  hideComm?: boolean;
 }
-
-const DECISION_UI: Record<UwEvaluation['decision'], { label: string; cls: string; icon: React.ReactNode }> = {
-  ACCEPT: {
-    label: 'Memenuhi syarat',
-    cls: 'bg-brand-50 text-brand-700 ring-brand-600/20 dark:bg-brand-500/15 dark:text-brand-300',
-    icon: <CheckCircle size={12} />,
-  },
-  REFER: {
-    label: 'Perlu review underwriter',
-    cls: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300',
-    icon: <AlertTriangle size={12} />,
-  },
-  DECLINE: {
-    label: 'Tidak memenuhi syarat',
-    cls: 'bg-neutral-100 text-neutral-600 ring-neutral-400/30 dark:bg-white/10 dark:text-neutral-300',
-    icon: <XCircle size={12} />,
-  },
-};
 
 const LogoTile: React.FC<{ p: SpInsurerProduct; muted: boolean }> = ({ p, muted }) => (
   <span
@@ -73,12 +59,12 @@ const TermsPanel: React.FC<{ p: SpInsurerProduct }> = ({ p }) => {
     <div className="space-y-3 pt-3 text-left">
       {deductibles.length > 0 && (
         <div>
-          <p className="mb-1.5 text-2xs font-semibold text-neutral-600 dark:text-neutral-300">Risiko sendiri (OR)</p>
+          <p className="mb-1.5 text-[13px] font-semibold text-neutral-600 dark:text-neutral-300">Risiko sendiri (OR)</p>
           <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200/70 bg-neutral-50/70 dark:divide-white/5 dark:border-white/10 dark:bg-white/[0.02]">
             {deductibles.map(d => (
               <div key={d.label} className="flex items-start justify-between gap-3 px-3 py-1.5">
-                <dt className="text-2xs text-neutral-600 dark:text-neutral-300">{d.label}</dt>
-                <dd className="text-right text-2xs font-semibold text-neutral-900 dark:text-neutral-100">{d.value}</dd>
+                <dt className="text-[13px] text-neutral-600 dark:text-neutral-300">{d.label}</dt>
+                <dd className="text-right text-[13px] font-semibold text-neutral-900 dark:text-neutral-100">{d.value}</dd>
               </div>
             ))}
           </dl>
@@ -86,33 +72,55 @@ const TermsPanel: React.FC<{ p: SpInsurerProduct }> = ({ p }) => {
       )}
       {exclusions.length > 0 && (
         <div>
-          <p className="mb-1.5 text-2xs font-semibold text-neutral-600 dark:text-neutral-300">Tidak dijamin</p>
+          <p className="mb-1.5 text-[13px] font-semibold text-neutral-600 dark:text-neutral-300">Tidak dijamin</p>
           <ul className="space-y-1">
             {exclusions.map(x => (
-              <li key={x} className="flex gap-1.5 text-2xs leading-snug text-neutral-600 dark:text-neutral-300">
-                <span aria-hidden className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
+              <li key={x} className="flex gap-1.5 text-[13px] leading-snug text-neutral-600 dark:text-neutral-300">
+                <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
                 {x}
               </li>
             ))}
           </ul>
         </div>
       )}
-      {rules.source && <p className="text-2xs text-neutral-500 dark:text-neutral-400">Sumber: {rules.source}</p>}
+      {rules.source && <p className="text-[13px] text-neutral-500 dark:text-neutral-400">Sumber: {rules.source}</p>}
     </div>
   );
 };
 
+/**
+ * Total yang ditagihkan untuk satu asuransi: biaya polis dan meterai produk
+ * MENGGANTIKAN biaya bawaan tarif OJK, lalu ditambah biaya layanan aplikasi.
+ * Rumusnya sama dengan bilah bawah wizard dan create_policy_order, jadi angka di
+ * daftar ini selalu sama dengan angka yang dibayar nasabah.
+ */
 const estimatedRowTotal = (r: InsurerChoiceRow): number =>
-  r.breakdown ? r.breakdown.total + (r.product.policy_cost ?? 0) + (r.product.stamp_duty ?? 10_000) : Number.MAX_SAFE_INTEGER;
+  r.breakdown ? applyInsurerFees(r.breakdown, r.product).total + AGENT_APPLICATION_FEE : Number.MAX_SAFE_INTEGER;
 
 const estimatedRowComm = (r: InsurerChoiceRow): number =>
   r.breakdown ? Math.round(premiumBase(r.breakdown) * r.product.base_commission_rate) : 0;
 
-const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, onSelect, onRetry, contextLabel, tierCoinRate = 0 }) => {
+const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, onSelect, onRetry, contextLabel, tierCoinRate = 0, hideComm = false }) => {
   const reduceMotion = useReducedMotion();
   const [openTerms, setOpenTerms] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [showDeclined, setShowDeclined] = useState(false);
+
+  // Urutan hanya ditawarkan bila memang mengubah sesuatu.
+  const { samePrice, sameComm, rowsDiffer } = useMemo(() => {
+    const base = rows.filter(r => r.evaluation.decision !== 'DECLINE');
+    const same = (values: number[]) => new Set(values).size <= 1;
+    return {
+      samePrice: same(base.map(estimatedRowTotal)),
+      sameComm: same(base.map(estimatedRowComm)),
+      rowsDiffer: base.some(r => r.product.uw_rules?.deductibles?.length || r.evaluation.findings.length > 0 || r.evaluation.survey === 'NON_SURVEY'),
+    };
+  }, [rows]);
+  const sortOptions = [
+    { id: 'recommended' as const, label: 'Rekomendasi' },
+    ...(samePrice ? [] : [{ id: 'cheapest' as const, label: 'Premi termurah' }]),
+    ...(sameComm || hideComm ? [] : [{ id: 'commission' as const, label: 'Komisi tertinggi' }]),
+  ];
 
   const eligibleRows = useMemo(() => {
     const base = rows.filter(r => r.evaluation.decision !== 'DECLINE');
@@ -165,230 +173,153 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
     );
   }
 
-  const renderCard = ({ product: p, evaluation: ev, breakdown }: InsurerChoiceRow) => {
+  const renderCard = (row: InsurerChoiceRow) => {
+    const { product: p, evaluation: ev, breakdown } = row;
     const selected = selectedId === p.id;
     const declined = ev.decision === 'DECLINE';
-    const ui = DECISION_UI[ev.decision];
-    const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
     // v2.29.0 — perkiraan komisi & koin dari premi saja (premi pokok + perluasan).
-    const premBase = breakdown ? premiumBase(breakdown) : 0;
-    const estCoins = breakdown ? Math.floor(premBase * tierCoinRate / 1000) : null;
-    const estComm = breakdown ? Math.round(premBase * p.base_commission_rate) : null;
+    const estCoins = breakdown ? Math.floor(premiumBase(breakdown) * tierCoinRate / 1000) : 0;
+    const maxDiscount = Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0)));
     const blocking = ev.findings.filter(f => f.severity !== 'INFO');
     const notes = ev.findings.filter(f => f.severity === 'INFO');
+    const ownRisk = p.uw_rules?.deductibles?.[0]?.value;
+    const hasTerms = Boolean(p.uw_rules && (p.uw_rules.deductibles?.length || p.uw_rules.exclusions?.length));
     const termsOpen = openTerms === p.id;
+    const recommended = (p as { is_recommended?: boolean }).is_recommended === true;
+    const hasDetail = (!hideComm && Boolean(breakdown)) || Boolean(p.insurer_description) || Boolean(p.rating)
+      || Boolean(p.insurer_highlight_bullets?.length) || notes.length > 0 || hasTerms;
     return (
       <motion.li
         key={p.id}
-        variants={reduceMotion ? undefined : { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } } }}
         layout={!reduceMotion}
-        className={`relative overflow-hidden rounded-2xl border transition-[border-color,box-shadow] duration-200 ${
-          selected
-            ? 'border-brand-600 bg-emerald-50/40 shadow-sm ring-2 ring-brand-600/20 dark:bg-brand-500/10'
-            : declined
-              ? 'border-neutral-200/70 bg-neutral-50/70 dark:border-white/5 dark:bg-white/[0.02]'
-              : 'border-neutral-200/80 bg-white shadow-xs hover:border-brand-400 hover:shadow-sm dark:border-white/10 dark:bg-white/[0.04]'
-        }`}
+        className="agb-ins"
+        data-selected={selected || undefined}
+        data-declined={declined || undefined}
       >
-        <button
-          type="button"
-          aria-pressed={selected}
-          disabled={declined}
-          onClick={() => onSelect(p)}
-          className="relative w-full p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:cursor-not-allowed"
-        >
-          <div className="flex items-start gap-3">
-            <LogoTile p={p} muted={declined} />
-            <div className="min-w-0 flex-1">
-              <p className={`font-sora truncate text-sm font-bold ${declined ? 'text-neutral-500' : 'text-neutral-900 dark:text-white'}`}>
-                {p.insurer_name ?? p.insurer_code}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ring-inset ${ui.cls}`}>
-                  {ui.icon} {ui.label}
-                </span>
-                {!declined && ev.survey === 'NON_SURVEY' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-2xs font-semibold text-brand-700 dark:text-brand-300 ring-1 ring-inset ring-brand-600/20">
-                    <ShieldCheck size={11} /> Bebas survei foto
-                  </span>
-                )}
-                {(p.rating || (p as { is_recommended?: boolean }).is_recommended === true) && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-2xs text-neutral-500 dark:text-neutral-400">
-                    {p.rating ? (
-                      <>
-                        <Star size={11} className="fill-amber-400 text-amber-400" />
-                        <span className="font-semibold tabular-nums">{`${p.rating}/5`}</span>
-                      </>
-                    ) : null}
-                    {(p as { is_recommended?: boolean }).is_recommended === true && (
-                      <span className="text-brand-700 dark:text-brand-300 font-medium">{p.rating ? '· ' : ''}Rekomendasi</span>
-                    )}
-                  </span>
-                )}
-              </div>
-            </div>
-            <AnimatePresence>
-              {selected && (
-                <motion.span
-                  initial={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={reduceMotion ? undefined : { scale: 0.5, opacity: 0 }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white shadow-xs"
-                >
-                  <CheckCircle size={15} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {!declined && (p.insurer_description || (p.insurer_highlight_bullets && p.insurer_highlight_bullets.length > 0)) && (
-            <div className="mt-2.5 pt-2.5 border-t border-neutral-100 dark:border-white/10 space-y-1.5">
-              {p.insurer_description && (
-                <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-2">
-                  {p.insurer_description}
-                </p>
-              )}
-              {Array.isArray(p.insurer_highlight_bullets) && p.insurer_highlight_bullets.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {p.insurer_highlight_bullets.slice(0, 2).map((b, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center gap-1 rounded-lg bg-neutral-100/90 dark:bg-white/[0.06] px-2 py-0.5 text-2xs font-medium text-neutral-700 dark:text-neutral-200"
-                    >
-                      <CheckCircle size={10} className="text-brand-700 dark:text-emerald-400 shrink-0" />
-                      <span className="truncate max-w-[180px]">{b}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {declined ? (
-            <ul className="mt-3 space-y-1">
-              {blocking.map(f => (
-                <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-neutral-600 dark:text-neutral-300">
-                  <XCircle size={12} className="mt-0.5 shrink-0 text-neutral-400" />
-                  {f.message}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <>
-              <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
-                  <p className="text-2xs text-neutral-500 dark:text-neutral-400">Estimasi premi per tahun</p>
-                  <p className="ag-num font-sora text-lg font-bold tabular-nums text-neutral-900 dark:text-white">
-                    {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
-                  </p>
-                </div>
-                {estCoins !== null && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-2xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-                    <Coins size={11} /> <span className="ag-num tabular-nums">{estCoins.toLocaleString('id-ID')}</span> koin
-                  </span>
-                )}
-              </div>
-              {breakdown && breakdown.loadingPct > 0 && (
-                <p className="mt-1 text-2xs text-amber-700 dark:text-amber-300">
-                  Termasuk loading usia {breakdown.loadingPct}% (<span className="ag-num tabular-nums">{formatIDR(breakdown.loadingAmount)}</span>)
-                </p>
-              )}
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-2xs text-neutral-500 dark:text-neutral-400">
-                {estComm !== null && (
-                  <span>
-                    Komisi <strong className="font-semibold text-neutral-700 dark:text-neutral-200">{fmtPct(p.base_commission_rate)}</strong> · <span className="ag-num tabular-nums">{formatIDR(estComm)}</span>
-                  </span>
-                )}
-                <span>Maks. diskon {fmtPct(Math.max(0, Math.min(p.max_discount_rate ?? 0, Math.min(0.25, p.base_commission_rate ?? 0))))}</span>
-              </div>
-              {(blocking.length > 0 || notes.length > 0) && (
-                <ul className="mt-2.5 space-y-1">
-                  {[...blocking, ...notes].map(f => (
-                    <li key={f.code + f.message} className="flex gap-1.5 text-2xs leading-snug text-neutral-600 dark:text-neutral-300">
-                      {f.severity === 'REFER'
-                        ? <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-500" />
-                        : <Info size={12} className="mt-0.5 shrink-0 text-brand-600" />}
-                      {f.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
+        <button type="button" aria-pressed={selected} disabled={declined} onClick={() => onSelect(p)} className="agb-ins__main">
+          <LogoTile p={p} muted={declined} />
+          <span className="min-w-0 flex-1">
+            <span className="agb-ins__name">{p.insurer_name ?? p.insurer_code}</span>
+            {!declined && !samePrice && <span className="agb-ins__price ag-num">{breakdown ? formatIDR(estimatedRowTotal(row)) : 'Belum bisa dihitung'}</span>}
+            {!declined && ownRisk && <span className="agb-ins__sub">Risiko sendiri {ownRisk}</span>}
+            {!declined && breakdown && breakdown.loadingPct > 0 && (
+              <span className="agb-ins__sub">Termasuk loading usia {breakdown.loadingPct}% ({formatIDR(breakdown.loadingAmount)})</span>
+            )}
+            {!declined && (recommended || ev.decision === 'REFER' || ev.survey === 'NON_SURVEY') && (
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                {recommended && <span className="agb-ins__tag">Rekomendasi</span>}
+                {ev.decision === 'REFER' && <span className="agb-ins__tag" data-tone="warn"><AlertTriangle size={12} aria-hidden="true" /> Ditinjau underwriter dulu</span>}
+                {ev.survey === 'NON_SURVEY' && <span className="agb-ins__tag"><ShieldCheck size={12} aria-hidden="true" /> Bebas survei foto</span>}
+              </span>
+            )}
+          </span>
+          {!declined && <span className="agb-ins__radio" aria-hidden="true">{selected && <Check size={15} strokeWidth={3.2} />}</span>}
         </button>
 
-        {p.uw_rules && (p.uw_rules.deductibles?.length || p.uw_rules.exclusions?.length) ? (
-          <div className="relative border-t border-neutral-100 px-4 pb-3 dark:border-white/5">
-            <button
-              type="button"
-              aria-expanded={termsOpen}
-              onClick={() => setOpenTerms(termsOpen ? null : p.id)}
-              className="flex w-full items-center justify-between gap-2 pt-2.5 text-2xs font-semibold text-brand-700 focus:outline-none focus-visible:underline dark:text-brand-300"
+        {/* Alasan yang memengaruhi persetujuan selalu terlihat, tanpa perlu memilih dulu. */}
+        {blocking.length > 0 && (
+          <ul className="agb-ins__reasons">
+            {blocking.map(f => (
+              <li key={f.code + f.message}>
+                {declined
+                  ? <XCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  : <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />}
+                {f.message}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <AnimatePresence initial={false}>
+          {selected && !declined && hasDetail && (
+            <motion.div
+              key="detail"
+              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
             >
-              <span className="inline-flex items-center gap-1"><FileText size={12} /> Risiko sendiri & pengecualian</span>
-              <ChevronDown size={14} className={`transition-transform duration-200 ${termsOpen ? 'rotate-180' : ''}`} />
-            </button>
-            <AnimatePresence initial={false}>
-              {termsOpen && (
-                <motion.div
-                  initial={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="overflow-hidden"
-                >
-                  <TermsPanel p={p} />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : null}
+              <div className="agb-ins__detail">
+                {!hideComm && breakdown && (
+                  <dl className="agb-ins__earn">
+                    <div><dt>Komisi {fmtPct(p.base_commission_rate)}</dt><dd className="ag-num">{formatIDR(estimatedRowComm(row))}</dd></div>
+                    {estCoins > 0 && <div><dt>Koin</dt><dd className="ag-num">{estCoins.toLocaleString('id-ID')}</dd></div>}
+                    <div><dt>Diskon maks.</dt><dd className="ag-num">{fmtPct(maxDiscount)}</dd></div>
+                  </dl>
+                )}
+                {p.insurer_description && <p className="agb-ins__text">{p.insurer_description}</p>}
+                {p.rating ? <p className="agb-ins__text">Nilai {p.rating} dari 5</p> : null}
+                {Array.isArray(p.insurer_highlight_bullets) && p.insurer_highlight_bullets.length > 0 && (
+                  <ul className="agb-ins__points">
+                    {p.insurer_highlight_bullets.slice(0, 3).map(b => (
+                      <li key={b}><CheckCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{b}</li>
+                    ))}
+                  </ul>
+                )}
+                {notes.length > 0 && (
+                  <ul className="agb-ins__points">
+                    {notes.map(f => (
+                      <li key={f.code + f.message}><Info size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{f.message}</li>
+                    ))}
+                  </ul>
+                )}
+                {hasTerms && (
+                  <>
+                    <button type="button" aria-expanded={termsOpen} onClick={() => setOpenTerms(termsOpen ? null : p.id)} className="agb-ins__more ag-press">
+                      <FileText size={15} aria-hidden="true" /> Risiko sendiri dan pengecualian
+                      <ChevronDown size={16} className={`ml-auto transition-transform duration-200 ${termsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                    {termsOpen && <TermsPanel p={p} />}
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.li>
     );
   };
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-neutral-600 dark:text-neutral-300">
-          <span className="ag-num font-bold tabular-nums text-neutral-900 dark:text-white">{eligibleRows.length}</span> dari{' '}
-          <span className="ag-num font-bold tabular-nums text-neutral-900 dark:text-white">{rows.length}</span> asuransi bisa dibeli untuk {contextLabel}.
-        </p>
+  const count = eligibleRows.length;
+  const priced = eligibleRows.find(r => r.breakdown);
 
-        {eligibleRows.length >= 2 && (
-          <div className="flex items-center gap-1" role="group" aria-label="Urutkan daftar asuransi">
-            {([
-              { id: 'recommended', label: 'Rekomendasi' },
-              { id: 'cheapest', label: 'Premi termurah' },
-              { id: 'commission', label: 'Komisi tertinggi' },
-            ] as const).map(opt => {
-              const active = sortMode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSortMode(opt.id)}
-                  className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition-colors sm:px-2.5 ${
-                    active
-                      ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
-                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-300'
-                  }`}
-                >
+  return (
+    <div className="space-y-4">
+      {/* Harga yang sama ditulis sekali. Yang berbeda tinggal risiko sendiri dan syaratnya. */}
+      {samePrice && priced && (
+        <section className="ag-glass p-4" aria-label="Total bayar">
+          <p className="agb-ins__text">{count > 1 ? `Total bayar setahun, sama di ${count} asuransi` : 'Total bayar setahun'}</p>
+          <p className="agb-ins__total ag-num">{formatIDR(estimatedRowTotal(priced))}</p>
+          <p className="agb-ins__hint">Tarif OJK, sudah termasuk biaya polis, meterai, dan layanan aplikasi.</p>
+        </section>
+      )}
+
+      {count > 0 && (
+        <div className="space-y-2.5">
+          <p className="agb-ins__text">
+            {count < rows.length ? `${count} dari ${rows.length} asuransi bisa dibeli untuk ${contextLabel}.`
+              : samePrice && count > 1 ? (rowsDiffer ? 'Bedanya di risiko sendiri dan syaratnya.' : 'Pilih satu untuk melihat rinciannya.')
+              : `Untuk ${contextLabel}.`}
+          </p>
+          {count >= 2 && sortOptions.length > 1 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Urutkan daftar asuransi">
+              {sortOptions.map(opt => (
+                <button key={opt.id} type="button" aria-pressed={sortMode === opt.id} onClick={() => setSortMode(opt.id)} className="agb-sort ag-press">
                   {opt.label}
                 </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-      {eligibleRows.length > 0 ? (
+      {count > 0 ? (
         <motion.ul
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-          initial={reduceMotion ? undefined : 'hidden'}
-          animate={reduceMotion ? undefined : 'show'}
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
+          className="space-y-3"
+          initial={reduceMotion ? undefined : { opacity: 0, y: 8 }}
+          animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
           {eligibleRows.map(renderCard)}
         </motion.ul>
@@ -430,7 +361,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 p-3 pt-1 border-t border-neutral-200/60 dark:border-white/5">
+                <ul className="space-y-3 p-3 pt-1">
                   {declinedRows.map(renderCard)}
                 </ul>
               </motion.div>

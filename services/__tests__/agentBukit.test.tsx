@@ -8,7 +8,7 @@ import React from 'react';
 import { Language } from '../../types';
 
 vi.mock('../../components/agent/AgentPromoBanner', () => ({ default: () => null }));
-vi.mock('../../components/agent/RenewalAlerts', () => ({ default: () => null }));
+vi.mock('../../components/agent/AgentToday', () => ({ default: () => null }));
 vi.mock('../../components/agent/AgentInstallNudge', () => ({ AgentInstallCard: () => null }));
 
 import AgentHome from '../../components/agent/AgentHome';
@@ -75,9 +75,8 @@ describe('Warna di atas langit dan lapisan bukit', () => {
     for (const fill of layer(3)) expect(contrast(over(rgb('#0B3A20'), 0.95, rgb(fill)), rgb(fill)), fill).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('gives the withdraw button and the soon label strong contrast', () => {
+  it('gives the withdraw button strong contrast', () => {
     expect(contrast(rgb('#0B3A20'), rgb('#C5E88F'))).toBeGreaterThanOrEqual(7);
-    expect(contrast(rgb('#7A4F06'), rgb('#FCE9C4'))).toBeGreaterThanOrEqual(4.5);
     expect(css).toMatch(/\.agb-cta \{[^}]*color: #0B3A20;\s*background: #C5E88F;/);
   });
 });
@@ -148,7 +147,7 @@ describe('Beranda', () => {
     expect(screen.getByRole('region', { name: 'Saldo komisi' }).textContent).toContain('2.752.300');
     expect(container.querySelectorAll('[data-primary="true"]').length).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: 'Jual polis' }));
-    expect(onNavigate).toHaveBeenCalledWith('quotes:buy');
+    expect(onNavigate).toHaveBeenCalledWith('quotes:buy:CAR');
     fireEvent.click(screen.getByRole('button', { name: /3\.050\.190 menunggu cair/ }));
     expect(onNavigate).toHaveBeenCalledWith('commission');
   });
@@ -219,11 +218,13 @@ describe('Kerangka muat', () => {
 });
 
 describe('Kartu Foto STNK', () => {
-  const quick = read('components/agent/quick/AgentQuickQuote.tsx');
+  const card = read('components/agent/ui/StnkScanHero.tsx');
 
   it('opens the camera from the whole frame, not only from the small button', () => {
-    expect(quick).toMatch(/<button type="button" onClick=\{onCamera\} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">/);
-    expect(quick).toContain('Ketuk untuk memotret STNK');
+    expect(card).toMatch(/<button type="button" onClick=\{openCamera\} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">/);
+    expect(card).toContain('Ketuk untuk memotret STNK');
+    // Kartu yang sama membuka Hitung cepat dan Jual polis.
+    for (const f of ['quick/AgentQuickQuote.tsx', 'VehicleUnderwritingWizard.tsx']) expect(read(`components/agent/${f}`)).toContain('<StnkScanHero');
   });
 
   it('is the shiny green card again, with readable text on every part of it', () => {

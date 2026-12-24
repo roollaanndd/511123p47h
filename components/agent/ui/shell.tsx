@@ -5,7 +5,7 @@
 //
 //   AgTopBar  — bar kaca yang menempel di atas SEMUA layar (Beranda juga):
 //               avatar (atau tombol kembali/tutup di layar dalam), sapaan atau
-//               judul layar, bel. v2.47.0 "Rapi penuh": rel pil sepuluh tujuan
+//               judul layar, Pathy (v2.76.0), bel. v2.47.0 "Rapi penuh": rel pil sepuluh tujuan
 //               di bawahnya dihapus. Gantinya, layar yang satu kelompok dengan
 //               tab dock memakai AgSegments: pilihan kecil di bawah judul
 //               (Polis | Klaim | Perpanjangan | Endorsemen, dan
@@ -36,6 +36,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
 import { SpJualMark } from './SpGlyph';
 import { triggerAgRipple } from './kit';
+import PathyOrb from '../../shared/PathyOrb';
 import {
   AnimatedNavIcon,
   ShortcutMenu,
@@ -118,23 +119,22 @@ export const AgTopBar: React.FC<{
   initial: string;
   badge?: React.ReactNode;
   unreadCount: number;
-  /** Tak lagi dipakai: Agent App selalu terang (v2.44.0). Dibiarkan agar pemanggil lama tetap jalan. */
-  darkMode?: boolean;
   /** True saat berada di atas kanopi lengkung OVO sehingga header menyatu bening sebelum scroll. */
   heroStage?: boolean;
-  onBellClick: () => void;
-  /** Bila diisi, tombol tema ditampilkan. Agent App tidak mengisinya (selalu terang). */
-  onToggleDark?: () => void;
+  /** Kosong di alur fokus: di sana hanya bantuan Pathy yang tampil. */
+  onBellClick?: () => void;
+  /** v2.76.0: Pathy tinggal di bar atas, bukan melayang di atas isi layar. */
+  onPathy?: () => void;
   onAvatarClick: () => void;
   /** Avatar membuka laci akun (dialog) — diumumkan ke pembaca layar. */
   avatarExpanded?: boolean;
-  labels: { notifications: string; theme?: string; profile: string };
+  labels: { notifications: string; pathy?: string; profile: string };
   /** Bila diisi, tombol kembali/tutup menggantikan avatar (layar dalam dan alur fokus). */
   leading?: AgTopBarLeading;
   /** Pilihan bagian di bawah judul, untuk layar yang satu kelompok dengan tab dock. */
   segments?: AgSegmentsProps;
 }> = ({
-  eyebrow, title, initial, badge, unreadCount, darkMode, heroStage = false, onBellClick, onToggleDark, onAvatarClick,
+  eyebrow, title, initial, badge, unreadCount, heroStage = false, onBellClick, onPathy, onAvatarClick,
   avatarExpanded, labels, leading, segments,
 }) => {
   const reduce = useReducedMotion();
@@ -197,17 +197,19 @@ export const AgTopBar: React.FC<{
               {badge && <span className="flex shrink-0" style={{ marginLeft: `${((titleScale - 1) * title.length * 0.6).toFixed(2)}em` }}>{badge}</span>}
             </div>
           </div>
-          {onToggleDark && (
+          {onPathy && (
             <button
               type="button"
-              onClick={(e) => { triggerAgRipple(e); onToggleDark(); }}
-              aria-label={labels.theme}
-              className="ag-iconbtn ag-press ag-ripple shrink-0"
+              onClick={(e) => { triggerAgRipple(e); onPathy(); }}
+              aria-label={labels.pathy ?? 'Pathy'}
+              aria-haspopup="dialog"
+              className="ag-iconbtn ag-iconbtn--pathy ag-press ag-ripple shrink-0"
             >
-              <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
+              <PathyOrb size={22} />
             </button>
           )}
           {/* Angka di luar tombol: tombolnya memotong isi untuk efek riak. */}
+          {onBellClick && (
           <span className="relative inline-flex shrink-0">
           <button
             type="button"
@@ -219,6 +221,7 @@ export const AgTopBar: React.FC<{
           </button>
           {unreadCount > 0 && <span className="ag-badge pointer-events-none" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </span>
+          )}
         </div>
 
         {segments && segments.items.length > 1 && <AgSegments {...segments} />}

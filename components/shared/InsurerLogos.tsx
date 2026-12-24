@@ -74,7 +74,7 @@ export const InsurerLogo: React.FC<{ id: string; size?: number; className?: stri
   const b = INSURER_BRANDS[key];
   if (!b) {
     return (
-      <div className={className} style={{ width: size, height: size, borderRadius: 10, background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#059669', fontSize: size * 0.44 }}>
+      <div className={className} style={{ width: size, height: size, borderRadius: 10, background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#047857', fontSize: size * 0.44 }}>
         {(id || '?').slice(0, 1).toUpperCase()}
       </div>
     );

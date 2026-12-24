@@ -32,7 +32,8 @@
 }
 
 /* ── Baris & aksi ────────────────────────────────────────────────────────── */
-.ag-prof-danger { color: var(--spc-danger, #e5484d); }
+.ag-prof-danger { color: #C4353A; }
+html.dark .ag-prof-danger { color: var(--spc-danger, #FF8A8A); }
 .ag-app .ag-row .ag-prof-danger + .ag-caption { color: var(--spc-text-3); }
 button.ag-prof-danger:hover { background: var(--spc-danger-tint); }
 

@@ -35,7 +35,8 @@ describe('Apps Mitra: mode terang dan gelap', () => {
     // v2.73.0: latar bersih; v2.75.0: kepala bukit dan rasa sentuh menutup semuanya.
     expect(imports.slice(-3)).toEqual(['agent-light', 'agent-clean', 'agent-bukit']);
     expect(portal).toContain('useDarkMode()');
-    expect(portal).toMatch(/onToggleDark=\{\(\) => setDarkMode\(!darkMode\)\}/);
+    // v2.76.0: tombol tema pindah ke menu akun; tempatnya di bar atas untuk Pathy.
+    expect(portal).toMatch(/\['theme', [^\n]*\(\) => setDarkMode\(!darkMode\)\]/);
     expect(portal).not.toContain('applyDarkMode(false)');
     expect(read('components/agent/AgentPinGate.tsx')).not.toContain('applyDarkMode(false)');
   });
@@ -65,9 +66,9 @@ describe('Apps Mitra: mode terang dan gelap', () => {
 describe('Beranda', () => {
   const home = read('components/agent/AgentHome.tsx');
 
-  it('reads top to bottom: balance, actions, this month, products, then what needs attention', () => {
+  it('reads top to bottom: balance, actions, news, today, this month, then products', () => {
     const order = [
-      '<BukitHero', 'className="agb-actions', '{notices}', 'className="agb-stats', 'className="ag-home-tabs"', "'Perlu ditindak hari ini'",
+      '<BukitHero', 'className="agb-actions', '{notices}', '<AgentToday', 'className="agb-stats', 'className="ag-home-tabs"',
     ].map(x => home.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
