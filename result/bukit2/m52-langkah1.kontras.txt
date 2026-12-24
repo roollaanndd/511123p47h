@@ -1,0 +1,2 @@
+2.52 | Pilih merek... | 16px | 163,163,163 di 255,255,255 | line-clamp-2 min-w-0 text-left leading-6 text-neutral-400 dark:text-neutral-500
+2.52 | Plat | 16px | 163,163,163 di 255,255,255 | line-clamp-2 min-w-0 text-left leading-6 text-neutral-400 dark:text-neutral-500
