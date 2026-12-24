@@ -15,9 +15,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: usul2
-            ref: c11ebab25f11816254535cca06c848d85f6ab70a
-            only: usul
+          - version: v280a
+            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
+            only: v280Beranda,v280Lain
+          - version: v280b
+            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
+            only: v280Beli
+          - version: v280c
+            ref: 9e3b3ca01a763f03108bd4ae70de4af6ab38f081
+            only: v280Deal
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

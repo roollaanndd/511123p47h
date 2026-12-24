@@ -332,6 +332,66 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   console.log('  aksi:', [...sent].join(' '));
 }
 const scenes = {
+  // v2.80.0: ikon kertas, Promosi, poster, kepala alur beli, perjanjian, draf.
+  async v280Beranda(open) {
+    const PROMO = { sp_website_config: [{ id: 7, section_key: 'promo_banner_agent', headline: 'Kontes Januari: polis mobil baru', subtitle: 'Periode 1 sampai 31 Januari untuk semua mitra', cta_text: 'Lihat syaratnya', is_visible: true, bg_type: 'none', extra_json: {}, updated_at: iso(1) }] };
+    const draf = { 'surepath:agent-quote-draft:uji-AGENT': JSON.stringify({ version: 1, agentId: 'uji-AGENT', step: 'client', product: 'CAR', quoteMode: 'penawaran', selectedClientId: 'n-1', selectedInsurerId: 'ins-oona', carInputs: { province: 'DKI Jakarta', brand: 'Toyota', model: 'Avanza', year: 2023, price: 212800000, coverage: 'COMPREHENSIVE' }, updatedAt: iso(2) }) };
+    for (const [n, opts] of [['390', { tables: PROMO, seed: draf }], ['320', { device: KECIL }], ['gelap', { dark: true, tables: PROMO }]]) {
+      const { page, ctx } = await agent(open, '', { hour: 9, ...opts });
+      await shot(page, `v280-beranda-${n}`, { tall: true });
+      await page.getByRole('heading', { name: 'Promosi' }).evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, `v280-promo-${n}`);
+      for (const [k, nama] of n === '320' ? [['mobil', /Asuransi mobil/]] : [['mobil', /Asuransi mobil/], ['motor', /Asuransi motor/], ['perpanjangan', /Perpanjangan polis/]]) {
+        await jsClick(page.locator('.agb-promo').getByRole('button', { name: nama }));
+        await page.locator('.agb-poster[data-ready="true"]').waitFor({ timeout: 12000 }).catch(() => console.log('  poster gagal', k));
+        await shot(page, `v280-poster-${n}-${k}`);
+        if (n === '390') writeFileSync(`${OUT}/poster-${k}.jpg`, Buffer.from((await page.locator('.agb-poster').evaluate(c => c.toDataURL('image/jpeg', 0.85))).split(',')[1], 'base64'));
+        await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+      }
+      if (n === '390') {
+        await page.evaluate(() => window.scrollTo(0, 0)); await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(900); await shot(page, 'v280-menu');
+        await page.getByRole('button', { name: 'Lanjutkan' }).first().click().catch(e => console.log('  draf', e.message.slice(0, 80))); await page.waitForTimeout(2500); await shot(page, 'v280-draf-lanjut', { tall: true });
+      }
+      await ctx.close();
+    }
+  },
+  async v280Beli(open) {
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await agent(open, '', { hour: 9, ...opts });
+      await bukaJual(page);
+      await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click(); await page.waitForTimeout(900);
+      await shot(page, `v280-beli-${n}-form`);
+      await pickOption(page, 'Pilih merek...', 'Toyota', true); await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+      const thn = page.locator('select').filter({ hasText: 'Pilih tahun...' }).first(); if (await thn.count()) await thn.selectOption('2023');
+      await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta'); await page.waitForTimeout(600);
+      await jsClick(page.getByRole('button', { name: /Pilih Asuransi/ }).last()); await page.getByText('OONA Insurance').first().waitFor({ timeout: 15000 });
+      await page.evaluate(() => window.scrollTo(0, 0)); await shot(page, `v280-beli-${n}-asuransi`, { tall: true });
+      await page.getByRole('button', { name: /lihat semua langkah/ }).click(); await shot(page, `v280-beli-${n}-langkah`);
+      await ctx.close();
+    }
+  },
+  async v280Deal(open) {
+    const belum = { get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' }, accept_agreement: { data: { id: 'ag', agent_id: 'uji-AGENT', agreement_no: 'SP-MITRA-2026-00021', doc_version: 'v1.0-2026', full_name: 'Rina Prasetyawati', ktp_number: '3171011003900000', accepted_at: iso(0) } } };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await open('/agapps', { role: 'AGENT', actions: belum, ...opts });
+      const doc = page.locator('.agb-deal__scroll'); await doc.waitFor({ timeout: 45000 }); await page.waitForTimeout(1200);
+      await shot(page, `v280-deal-${n}-1`);
+      await page.getByRole('button', { name: 'Pasal berikutnya' }).click(); await page.waitForTimeout(900); await page.getByRole('button', { name: 'Pasal berikutnya' }).click(); await page.waitForTimeout(900); await shot(page, `v280-deal-${n}-2`);
+      await doc.evaluate(e => e.scrollTo(0, e.scrollHeight)); await page.waitForTimeout(500); await shot(page, `v280-deal-${n}-3`);
+      await page.getByRole('button', { name: 'Lanjut' }).click(); await page.waitForTimeout(600); await shot(page, `v280-deal-${n}-4`);
+      await page.getByLabel('Nomor KTP').fill('3171011003900000'); await page.getByRole('checkbox').check(); await shot(page, `v280-deal-${n}-5`, { tall: true });
+      if (n !== '320') { await page.getByRole('button', { name: 'SAYA SETUJU' }).click(); await page.waitForTimeout(1500); await shot(page, `v280-deal-${n}-6`); }
+      await ctx.close();
+    }
+    const syarat = await open('/agapps', { role: 'AGENT', seed: { sp_tc_accepted_ids: null }, actions: belum }); await syarat.page.waitForTimeout(6000); await shot(syarat.page, 'v280-syarat');
+  },
+  async v280Lain(open) {
+    const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
+    await dockOf(page).getByRole('button', { name: 'Buat' }).click(); await page.waitForTimeout(700); await shot(page, 'v280-buat'); await page.keyboard.press('Escape');
+    await ke(page, 'Dompet'); await shot(page, 'v280-dompet', { tall: true });
+    await ke(page, 'Profil'); await shot(page, 'v280-profil', { tall: true });
+    await ctx.close();
+    const k = await agent(open, '#klaim', { hour: 9, actions: { get_my_claims: { data: KLAIM }, list_my_claims: { data: KLAIM }, ...PENDAMPING } }); await shot(k.page, 'v280-klaim', { tall: true });
+  },
   // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
   // Halaman usulan (statis, tanpa data nyata).
   async usul() {
