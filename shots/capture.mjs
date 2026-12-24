@@ -333,6 +333,27 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
 }
 const scenes = {
   // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
+  // Halaman usulan (statis, tanpa data nyata).
+  async usul() {
+    const { createServer } = await import('node:http');
+    const { readFileSync, existsSync } = await import('node:fs');
+    const akar = new URL('../contoh/', import.meta.url).pathname;
+    const jenis = { html: 'text/html', png: 'image/png', webp: 'image/webp' };
+    const server = createServer((q, r) => { const f = akar + decodeURIComponent(q.url.split('?')[0].slice(1) || 'index.html'); if (!existsSync(f)) { r.writeHead(404).end(); console.log('  404', q.url); return; } r.writeHead(200, { 'content-type': jenis[f.split('.').pop()] ?? 'text/plain' }).end(readFileSync(f)); }).listen(4100);
+    for (const [n, device] of [['hp', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop', { viewport: { width: 1280, height: 860 } }], ['malam', { viewport: { width: 720, height: 860 }, colorScheme: 'dark' }]]) {
+      const ctx = await browser.newContext({ ...device, locale: 'id-ID' }); const page = await ctx.newPage();
+      page.on('pageerror', e => console.log('  galat usul', String(e))); page.on('console', m => { if (m.type() === 'error') console.log('  konsol', m.text()); });
+      await page.goto('http://127.0.0.1:4100/'); await page.waitForTimeout(1800);
+      console.log('  lebar', n, await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
+      await page.screenshot({ path: `${OUT}/u-${n}-penuh.png`, fullPage: true });
+      const dok = page.locator('#layar'); await dok.scrollIntoViewIfNeeded();
+      const foto = async (k, ms = 900) => { await page.waitForTimeout(ms); await dok.screenshot({ path: `${OUT}/u-${n}-nav-${k}.png` }); };
+      for (const v of ['a', 'b', 's']) { await page.locator(`#pil [data-v="${v}"]`).click(); await foto(`${v}-1`); await dok.getByRole('button', { name: 'Dompet' }).click(); await foto(`${v}-2`); await dok.getByRole('button', { name: 'Beranda' }).click(); await page.waitForTimeout(500); }
+      await page.locator('#gm').click(); await page.locator('#pil [data-v="a"]').click(); await dok.getByRole('button', { name: 'Profil' }).click(); await foto('a-gelap'); await page.locator('#pil [data-v="b"]').click(); await foto('b-gelap');
+      await ctx.close();
+    }
+    server.closeAllConnections(); server.close();
+  },
   async contoh() {
     const { createServer } = await import('node:http');
     const { readFileSync, existsSync } = await import('node:fs');

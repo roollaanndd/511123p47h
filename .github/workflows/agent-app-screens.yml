@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v279c
+          - version: usul1
             ref: c11ebab25f11816254535cca06c848d85f6ab70a
-            only: t2Jual390,t2Jual320,t2Pindai,stnkAlur
+            only: usul
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
