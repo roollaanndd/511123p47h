@@ -163,11 +163,30 @@ describe('menyetujui penarikan', () => {
     expect((await approve(db, FIN2)).status).toBe(200);
   });
 
-  it('komisi yang dibuat sebelum aturan ini dikenali dari jejak aktivitas', async () => {
-    const db = world();
+  it('menerbitkan polis tidak menghalangi, walau log lama mencatat admin_create_commission', async () => {
+    const db = world({}, [{ ...PENDING }]);
     db.tables.sp_withdrawals = [{ ...wd }];
     db.tables.sp_activity_log = [{ actor_id: 'fin-1', action: 'admin_create_commission', status: 'OK', detail: 'order_number=SP-1; agent_id=a1' }];
-    expect((await approve(db, FIN)).status).toBe(403);
+    expect((await create(db, 500_000)).body.already_recorded).toBe(true);
+    expect((await approve(db, FIN)).status).toBe(200);
+  });
+
+  it.each(['requested_by', 'decided_by'])('kredit manual: %s tidak boleh menyetujui penarikannya', async (who) => {
+    const db = world();
+    db.tables.sp_withdrawals = [{ ...wd }];
+    db.tables.sp_manual_commission_requests = [{ agent_id: 'a1', status: 'APPLIED', requested_by: 'x', decided_by: 'y', [who]: 'fin-1' }];
+    expect((await approve(db, FIN)).body.code).toBe('FOUR_EYES');
+    expect((await approve(db, FIN2)).status).toBe(200);
+  });
+
+  it('kredit manual yang ditolak atau untuk agen lain tidak menghalangi', async () => {
+    const db = world();
+    db.tables.sp_withdrawals = [{ ...wd }];
+    db.tables.sp_manual_commission_requests = [
+      { agent_id: 'a1', status: 'REJECTED', requested_by: 'fin-1', decided_by: 'y' },
+      { agent_id: 'lain', status: 'APPLIED', requested_by: 'fin-1', decided_by: 'y' },
+    ];
+    expect((await approve(db, FIN)).status).toBe(200);
   });
 
   it('MASTER_ADMIN tidak dikecualikan, komisi agen lain tidak menghalangi', async () => {
@@ -178,11 +197,20 @@ describe('menyetujui penarikan', () => {
     expect((await approve(db, FIN)).status).toBe(200);
   });
 
-  it('gagal membaca catatan berarti tidak disetujui', async () => {
+  it.each(['sp_insurer_activity_log', 'sp_manual_commission_requests'])('gagal membaca %s berarti tidak disetujui', async (table) => {
     const db = world();
     db.tables.sp_withdrawals = [{ ...wd }];
-    db.errors.sp_insurer_activity_log = { message: 'down' };
+    db.errors[table] = { message: 'down' };
     expect((await approve(db, FIN)).status).toBe(503);
     expect(db.tables.sp_withdrawals[0].status).toBe('PENDING_L1');
+  });
+});
+
+describe('koin', () => {
+  it.each([[{ order_id: 'o1' }, 409, 'ORDER_COINS_AUTOMATIC'], [{}, 400, 'USE_MANUAL_CREDIT']])('award_coins tidak memberi koin (%o)', async (extra, status, code) => {
+    const db = world();
+    const res = await handleWalletAction('award_coins', fakeCtx(db, FIN, { agent_id: 'a1', coins: 50, ...extra }));
+    expect(res).toMatchObject({ status, body: { code } });
+    expect(db.tables.sp_coin_ledger).toBeUndefined();
   });
 });

@@ -17,7 +17,6 @@ const { handleMiscAction } = await loadAction('misc.ts');
 const { handleB2BBulkAction } = await loadAction('b2bBulk.ts');
 
 const ADMIN = { id: 'adm', role: 'ADMIN' };
-const MASTER = { id: 'mst', role: 'MASTER_ADMIN' };
 const CLIENT = { id: 'b2b', role: 'B2B_CLIENT', company_name: 'PT Contoh' };
 const TODAY = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });

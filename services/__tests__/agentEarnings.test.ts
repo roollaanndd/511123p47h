@@ -142,8 +142,10 @@ describe('sumber koin dan komisi di kode', () => {
     expect(agentIdx).toBeGreaterThan(cfgIdx);
   });
 
-  it('award_coins menolak akun bukan agen', () => {
-    expect(read('supabase/functions/data-gateway/actions/wallet.ts')).toContain("recipient?.role !== 'AGENT'");
+  it('penerbitan polis tidak membuat komisi atau koin sendiri', () => {
+    expect(read('components/admin/PolicyOrdersAdmin.tsx')).not.toMatch(/addCommission|awardCoins|admin_create_commission|award_coins|COMMISSION_EARNED/);
+    const wallet = read('supabase/functions/data-gateway/actions/wallet.ts');
+    expect(wallet).not.toMatch(/increment_coins_balance|type: 'EARNED'/);
   });
 
   it('tarif komisi dan koin produk tidak dibaca langsung dari tabel oleh aplikasi', () => {

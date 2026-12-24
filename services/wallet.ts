@@ -44,12 +44,6 @@ export async function getAgentCoinBalance(agentId: string, strict = false): Prom
   }, 0);
 }
 
-export async function awardCoins(
-  agentId: string, coins: number, orderId: string, description: string
-): Promise<void> {
-  await callGateway('award_coins', { agent_id: agentId, coins, order_id: orderId, description }).catch(e => console.error('awardCoins:', e));
-}
-
 export async function redeemCoins(
   _agentId: string, coins: number, description: string, pin: string
 ): Promise<boolean> {

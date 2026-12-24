@@ -15,26 +15,28 @@ const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 export const COMMISSION_CREATED_ACTION = 'COMMISSION_CREATED';
 
 /**
- * Apakah pemanggil pernah mencatat komisi manual untuk agen ini. Saldo dompet
- * bercampur, jadi pemeriksaannya per agen, bukan per rupiah. Komisi yang dibuat
- * otomatis oleh basis data tidak punya pembuat dan tidak menghalangi siapa pun.
+ * Apakah pemanggil pernah membuat, mengajukan atau menyetujui komisi manual
+ * untuk agen ini. Saldo dompet bercampur, jadi pemeriksaannya per agen, bukan
+ * per rupiah. Komisi yang dibuat trigger saat polis terbit tidak punya pembuat,
+ * jadi menerbitkan polis tidak menghalangi siapa pun.
  * Null berarti catatannya tidak bisa dibaca (pemanggil harus menolak).
  */
-async function createdCommissionFor(db: any, actorIds: string[], agentId: string): Promise<boolean | null> {
-  const { data, error } = await db.from('sp_insurer_activity_log').select('id')
-    .eq('action', COMMISSION_CREATED_ACTION)
-    .in('details->>actor_id', actorIds)
-    .eq('details->>agent_id', agentId)
+// deno-lint-ignore no-explicit-any
+async function creditedAgentManually(db: any, actorIds: string[], agentId: string): Promise<boolean | null> {
+  const manual = (who: 'requested_by' | 'decided_by') => db.from('sp_manual_commission_requests').select('id')
+    .eq('agent_id', agentId).in('status', ['APPROVED', 'APPLIED']).in(who, actorIds)
     .limit(1).maybeSingle();
-  if (error) return null;
-  if (data) return true;
-  // Sebelum catatan di atas ada, satu-satunya jejak pembuat adalah log dispatcher.
-  const { data: old } = await db.from('sp_activity_log').select('id')
-    .eq('action', 'admin_create_commission').eq('status', 'OK')
-    .in('actor_id', actorIds)
-    .like('detail', `%agent_id=${agentId}%`)
-    .limit(1).maybeSingle();
-  return !!old;
+  const checks = await Promise.all([
+    db.from('sp_insurer_activity_log').select('id')
+      .eq('action', COMMISSION_CREATED_ACTION)
+      .in('details->>actor_id', actorIds)
+      .eq('details->>agent_id', agentId)
+      .limit(1).maybeSingle(),
+    manual('requested_by'),
+    manual('decided_by'),
+  ]);
+  if (checks.some((c) => c.error)) return null;
+  return checks.some((c) => c.data);
 }
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -115,13 +117,14 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
           return json({ error: 'Approval requires a different approver' }, 403);
         }
 
-        // SEC-04: pembuat komisi agen ini tidak boleh ikut mencairkannya.
+        // SEC-04: yang membuat atau menyetujui komisi manual agen ini tidak
+        // boleh ikut mencairkannya.
         {
-          const made = await createdCommissionFor(db, caller.ownerIds, String(wd.agent_id));
-          if (made === null) return json({ error: 'Pemeriksaan empat mata gagal dibaca. Coba lagi.' }, 503);
+          const made = await creditedAgentManually(db, caller.ownerIds, String(wd.agent_id));
+          if (made === null) return json({ error: 'Catatan komisi manual agen ini gagal dibaca, jadi penarikan belum bisa disetujui. Coba lagi.', code: 'FOUR_EYES_UNREADABLE' }, 503);
           if (made) {
             return json({
-              error: 'Anda pernah mencatat komisi untuk agen ini, jadi penarikannya harus disetujui orang lain.',
+              error: 'Anda pernah mencatat atau menyetujui komisi manual untuk agen ini, jadi penarikannya harus disetujui orang lain.',
               code: 'FOUR_EYES',
             }, 403);
           }
@@ -233,32 +236,14 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
       }
 
     case 'award_coins': {
-        // v2.9.17: koin dikonversi ke rupiah (rp_value = coins * 1000), jadi
-        // ini aksi finansial. OPERATOR tidak boleh mencetak koin.
+        // Koin order diberikan trigger sp_orders_payment_lifecycle, sekali,
+        // setelah polis terbit DAN premi lunas. Koin di luar order lewat Kredit
+        // Manual (dua orang). Aksi ini dipertahankan hanya supaya CMS lama
+        // mendapat jawaban yang jelas; tidak ada koin yang diberikan di sini.
         if (!caller.isFinanceAdmin) return json({ error: 'Forbidden: finance only' }, 403);
-        if (!params.agent_id || !params.coins || !params.order_id) return json({ error: 'agent_id, coins, order_id required' }, 400);
-        const coins = Number(params.coins);
-        if (!Number.isFinite(coins) || coins <= 0 || !Number.isInteger(coins)) return json({ error: 'Jumlah koin tidak valid' }, 400);
-        // v2.22.1 — koin SurePath hanya untuk agen.
-        const { data: recipient } = await db.from('sp_users').select('role').eq('id', String(params.agent_id)).maybeSingle();
-        if (recipient?.role !== 'AGENT') return json({ error: 'Koin hanya untuk akun agen' }, 400);
-        // v2.22.1 — koin untuk satu order hanya sekali (penerbitan ulang atau
-        // klik ganda tidak mencetak koin lagi).
-        const { data: already } = await db.from('sp_coin_ledger')
-          .select('id').eq('agent_id', String(params.agent_id)).eq('order_id', String(params.order_id)).eq('type', 'EARNED')
-          .limit(1).maybeSingle();
-        if (already) return json({ data: { success: true, already_awarded: true } });
-        const { error } = await db.from('sp_coin_ledger').insert({
-          agent_id: params.agent_id,
-          type: 'EARNED',
-          coins,
-          rp_value: coins * 1000,
-          order_id: params.order_id,
-          description: params.description ?? 'Komisi polis',
-        });
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        await db.rpc('increment_coins_balance', { p_agent_id: params.agent_id, p_delta: coins });
-        return json({ data: { success: true } });
+        return params.order_id
+          ? json({ error: 'Koin order diberikan otomatis setelah polis terbit dan premi lunas.', code: 'ORDER_COINS_AUTOMATIC' }, 409)
+          : json({ error: 'Gunakan Kredit Manual untuk memberi koin di luar order (persetujuan Master Admin).', code: 'USE_MANUAL_CREDIT' }, 400);
       }
 
     case 'redeem_coins': {
