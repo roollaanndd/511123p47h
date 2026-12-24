@@ -2,7 +2,6 @@
 // memakai kolom yang tidak ada. fakeDb menolak kolom di luar snapshot produksi.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AFTER_MIGRATION, fakeCtx, fakeDb, loadAction } from './helpers/fakeDb';
-import { handleManualCommissionAction } from '../../supabase/functions/data-gateway/actions/manualCommission.ts';
 import { runAdminTool } from '../../supabase/functions/pathy-agent/adminTools.ts';
 import { handleDecoyRoute } from '../../supabase/functions/_shared/security.ts';
 import { safeError } from '../../supabase/functions/_shared/errorMap.ts';
@@ -44,28 +43,6 @@ describe('notifikasi admin ke agen', () => {
     const db = fakeDb({ sp_notifications: [] });
     await handleNotificationsAction('admin_create_user_notification', fakeCtx(db, ADMIN, { agent_id: 'a1' }));
     expect(db.tables.sp_notifications[0].metadata).toBeNull();
-  });
-});
-
-describe('kredit manual', () => {
-  const request = { id: 'r1', status: 'PENDING', agent_id: 'a1', requested_by: 'fin', commission_amount: 50_000, coin_amount: 0, policy_ref: 'P-1' };
-  const approve = (db: any) => handleManualCommissionAction('master_decide_manual_commission',
-    fakeCtx(db, MASTER, { request_id: 'r1', approve: true, note: 'sudah dicek' }));
-
-  it('mencatat komisi di buku komisi', async () => {
-    const db = fakeDb({ sp_manual_commission_requests: [{ ...request }], sp_commissions: [], sp_wallet_transactions: [] });
-    const res = await approve(db);
-    expect(res?.status).toBe(200);
-    expect(db.tables.sp_commissions).toEqual([expect.objectContaining({ agent_id: 'a1', product_type: 'MANUAL', status: 'PAID', commission_amount: 50_000 })]);
-  });
-
-  it('bila catatan komisi gagal, uang tidak bergerak dan permintaan kembali menunggu', async () => {
-    const db = fakeDb({ sp_manual_commission_requests: [{ ...request }] });
-    db.errors.sp_commissions = { message: 'down' };
-    const res = await approve(db);
-    expect(res?.status).toBeGreaterThanOrEqual(400);
-    expect(db.rpcCalls).toEqual([]);
-    expect(db.tables.sp_manual_commission_requests[0].status).toBe('PENDING');
   });
 });
 

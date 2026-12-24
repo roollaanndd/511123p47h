@@ -116,6 +116,15 @@ describe('sumber koin dan komisi di kode', () => {
     }
   });
 
+  it('tidak ada kode aplikasi yang mengkredit dompet atau menandai order sudah dicairkan', () => {
+    const dir = 'supabase/functions';
+    const files = (readdirSync(join(process.cwd(), dir), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'));
+    for (const f of files) {
+      const code = read(`${dir}/${f}`).replace(/\/\/.*$/gm, '');
+      expect(code, f).not.toMatch(/rpc\(\s*'credit_agent_wallet'|rpc\(\s*'credit_override_commission'|commission_credited_at\s*:/);
+    }
+  });
+
   it('aturan diskon ≤ komisi berlaku untuk semua asuransi (admin & server)', () => {
     const gw = read('supabase/functions/data-gateway/actions/insurers.ts');
     expect(gw).toMatch(/max_discount_rate: Math\.min\(\s*clampRate\(params\.max_discount_rate, 0\.25, 0\.25\),\s*clampRate\(params\.base_commission_rate, 0\.1, 0\.25\),/);

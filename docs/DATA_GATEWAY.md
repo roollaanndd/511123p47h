@@ -39,7 +39,7 @@ Dispatcher menolak secara bawaan. Setiap action wajib punya keputusan di `ACTION
 ## Kontrol uang
 
 - **PIN** (`agent_request_withdrawal`, `redeem_coins`): param `pin` wajib dan diperiksa di aksi itu sendiri, dengan hitungan salah dan kunci 15 menit yang sama dengan `verify_pin`. Kode: 403 `PIN_REQUIRED` (tidak dikirim, mis. aplikasi lama), 409 `PIN_NOT_SET`, 401 `PIN_INVALID`, 423 `PIN_LOCKED`.
-- **Komisi**: `admin_create_commission` menolak nominal di atas `commission_amount` order (400 `COMMISSION_EXCEEDS_ORDER`) dan mencatat pembuatnya di `sp_insurer_activity_log` (`COMMISSION_CREATED`). `admin_update_commission` ke PAID butuh order ISSUED dan lunas (409 `ORDER_NOT_SETTLED`), mengklaim `commission_credited_at` lebih dulu supaya trigger pelunasan tidak mengkredit lagi, dan PAID bersifat final.
+- **Komisi**: `admin_create_commission` menolak nominal di atas `commission_amount` order (400 `COMMISSION_EXCEEDS_ORDER`) dan mencatat pembuatnya di `sp_insurer_activity_log` (`COMMISSION_CREATED`). `admin_update_commission` ke PAID **tidak pernah mengkredit dompet dan tidak pernah menulis `commission_credited_at`**. Untuk order ISSUED + `payment_status = PAID` yang belum cair, aksi ini hanya menyentuh baris order supaya trigger `sp_orders_payment_lifecycle` mencoba lagi (komisi, override dan koin sekaligus), lalu membaca hasilnya (`actions/commissionSettlement.ts`). Kode: 409 `ORDER_NOT_SETTLED` (belum terbit atau belum lunas), 500 `COMMISSION_SETTLE_FAILED` (belum ada uang yang bergerak, aman diulang), 503 `SETTLEMENT_NOT_READY` (trigger tidak aktif), 409 `COMMISSION_ROW_NOT_SETTLED` (order sudah cair lewat baris lain). PAID bersifat final.
 - **Empat mata**: `admin_approve_withdrawal` menolak orang yang pernah mencatat komisi manual untuk agen itu (403 `FOUR_EYES`), termasuk `MASTER_ADMIN`.
 
 ## Daftar Action
@@ -186,9 +186,9 @@ non-motor adalah `DITOLAK`, kecuali `reviewer_notes` diawali
 | `admin_set_user_suspended` | Admin inti (isCoreAdmin) | `{ user_id, suspended: boolean }`. Menyimpan `sp_users.is_suspended` dan memasang atau mencabut ban di Supabase Auth. Mengikuti `checkUserUpdateAuthority`. Rate limit 30/jam. Gateway menolak aksi non-publik dari akun yang `is_suspended = true` dengan kode `ACCOUNT_SUSPENDED` (403). |
 | `admin_set_commission_rate` | MASTER_ADMIN, ADMIN, FINANCE_MANAGER | `{ agent_id, rate }`, rate 0–0,5, dibulatkan 4 desimal. Target harus `role = 'AGENT'`. Nilai lama dan baru dicatat di log aktivitas. |
 
-`admin_update_commission` (status PAID) tidak mengkredit dompet bila buku dompet
-sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
-`already_credited: true`. Webhook Xendit memakai pemeriksaan yang sama.
+`admin_update_commission` (status PAID): bila buku dompet sudah punya
+`COMMISSION_CREDIT` untuk id komisi atau order-nya dari jalur lama, order tidak
+disentuh, barisnya dirapikan menjadi PAID, dan jawabannya `already_credited: true`.
 
 ### Direktori bengkel rekanan (v2.9.19 — `actions/workshopPartners.ts`)
 
@@ -243,7 +243,7 @@ melewati approval MASTER_ADMIN sebelum menyentuh wallet. Lihat
 |---|---|---|
 | `finance_request_manual_commission` | MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR | Buat baris PENDING di `sp_manual_commission_requests`. Validasi: target = AGENT, min salah satu dari komisi/koin > 0, alasan 10–1000 karakter, batas kewajaran 100jt / 1jt koin. Notifikasi MASTER_ADMIN via `sp_admin_notifications` + Telegram. |
 | `admin_list_manual_commission_requests` | MASTER_ADMIN, ADMIN, FINANCE* | List request dengan filter `scope: 'all' \| 'pending' \| 'mine'` + `status`. Proyeksi mencakup join agent/requester/decider. |
-| `master_decide_manual_commission` | MASTER_ADMIN | Approve atau reject. **Four-eyes**: `caller.id === requested_by` ditolak (CHECK di DB + gate di handler). Approve menandai APPROVED dulu (optimistic concurrency `.eq('status', 'PENDING')`), lalu memanggil `credit_agent_wallet` RPC + `sp_coin_ledger.insert` + `increment_coins_balance` RPC, lalu menandai APPLIED dengan `applied_wallet_tx_id`. Kegagalan di langkah kredit meninggalkan status APPROVED (bukan APPLIED) sebagai jejak audit; tidak ada retry otomatis. |
+| `master_decide_manual_commission` | MASTER_ADMIN | Approve atau reject. **Four-eyes**: `caller.id === requested_by` ditolak (CHECK di DB + gate di handler). Approve memanggil `sp_apply_manual_commission` (migrasi `20261224160000`): buku komisi, dompet, koin dan status APPLIED dalam satu transaksi, sekali per permintaan. Sebelum migrasinya diterapkan: 503 `MIGRATION_PENDING`. Reject dan approve hanya berlaku untuk status PENDING; yang kalah cepat mendapat 409. |
 
 **Tidak ada aksi "lihat kata sandi", dan tidak akan ada.** Supabase Auth
 menyimpan bcrypt hash; tidak ada jalan dari hash ke teks aslinya. Satu-satunya

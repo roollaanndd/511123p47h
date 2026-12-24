@@ -76,10 +76,10 @@ function scrub(msg: string): string {
   return out.length > 200 ? out.slice(0, 200) + '…' : out;
 }
 
-// PostgREST "not in the schema cache" (PGRST204 column, PGRST205 table) and the
+// PostgREST "not in the schema cache" (PGRST202 function, PGRST204 column, PGRST205 table) and the
 // Postgres equivalents. Retrying never helps, so the caller must hear that the
 // database update is missing instead of a generic "coba lagi".
-const SCHEMA_CODES = new Set(['PGRST204', 'PGRST205', '42703', '42P01']);
+const SCHEMA_CODES = new Set(['PGRST202', 'PGRST204', 'PGRST205', '42703', '42P01', '42883']);
 export const isSchemaError = (err: unknown): boolean =>
   SCHEMA_CODES.has(String((err as { code?: unknown } | null | undefined)?.code ?? ''));
 

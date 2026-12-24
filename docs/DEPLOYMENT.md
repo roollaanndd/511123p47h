@@ -201,7 +201,7 @@ Latar belakang: `docs/INCIDENT_2026-10-21_data-gateway.md`.
 ## Urutan rilis v2.73.0 (24 Des 2026)
 
 1. Pemilik membuat token Supabase baru dan mengisi secret GitHub `SUPABASE_ACCESS_TOKEN`. Token lama ditolak sejak 22 Des, jadi edge function di produksi masih versi 18 Des.
-2. Backup database, lalu terapkan migrasi satu per satu dan cek hasilnya: `20261224093000`, `20261224120000`, `20261224150000`.
+2. Backup database, lalu terapkan migrasi satu per satu dan cek hasilnya: `20261224093000`, `20261224120000`, `20261224150000`, `20261224160000` (kredit manual komisi; tanpa ini persetujuannya dijawab 503).
 3. Merge PR ke `main`. Web ter-deploy lewat Vercel dan edge function lewat workflow. Deploy pertama mengirim semua fungsi yang tertinggal.
 4. Periksa: workflow hijau, `select sp_payment_readiness();` menjawab `settlement_trigger: true`, satu order uji, satu penarikan uji dengan PIN, satu impor B2B kecil.
 5. Perbarui `supabase/schema/production-columns.json` dan kosongkan `pending-columns.json` (cara: `docs/DATABASE_STATE.md`).

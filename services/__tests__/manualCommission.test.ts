@@ -6,9 +6,10 @@
 //   2. Four-eyes: pengaju tidak boleh menyetujui permintaannya sendiri.
 //   3. Validasi: minimal salah satu dari komisi atau koin > 0; alasan
 //      min 10 karakter; target harus AGENT.
-//   4. Alur approve: PENDING → APPROVED → panggil RPC → APPLIED.
+//   4. Alur approve: satu fungsi database (sp_apply_manual_commission).
 import { describe, it, expect, vi } from 'vitest';
 import { handleManualCommissionAction } from '../../supabase/functions/data-gateway/actions/manualCommission.ts';
+import { fakeCtx, fakeDb } from './helpers/fakeDb';
 
 type Row = Record<string, unknown>;
 
@@ -19,8 +20,6 @@ interface DbOpts {
   request?: Row | null;
   /** Baris yang dikembalikan oleh update.single() di sp_manual_commission_requests. */
   updated?: Row | null;
-  /** Error untuk credit_agent_wallet RPC. */
-  walletErr?: { message: string } | null;
 }
 
 function makeDb(opts: DbOpts = {}) {
@@ -88,9 +87,6 @@ function makeDb(opts: DbOpts = {}) {
     },
     rpc(fn: string, params: Row) {
       rpcCalls.push({ fn, params });
-      if (fn === 'credit_agent_wallet' && opts.walletErr) {
-        return Promise.resolve({ data: null, error: opts.walletErr });
-      }
       return Promise.resolve({ data: null, error: null });
     },
   };
@@ -231,29 +227,58 @@ describe('master_decide_manual_commission — four-eyes', () => {
     expect(res?.status).toBe(400);
   });
 
-  it('approve memanggil credit_agent_wallet dan menandai APPLIED', async () => {
-    const REQ = {
-      id: 'req-1', agent_id: 'agt-1', commission_amount: 500000, coin_amount: 50,
-      reason: 'polis offline', policy_ref: 'POL-X',
-      requested_by: 'finance-1', status: 'PENDING',
-      agent: AGENT,
-    };
-    const { db, ctx } = makeCtx('MASTER_ADMIN',
-      { request_id: 'req-1', approve: true },
-      { request: REQ, updated: { ...REQ, status: 'APPLIED' } },
-      'master-1',
-    );
-    const res = await handleManualCommissionAction('master_decide_manual_commission', ctx);
-    expect(res?.status).toBe(200);
-    // RPC credit_agent_wallet dipanggil dengan nominal yang benar
-    const credit = db.rpcCalls.find(c => c.fn === 'credit_agent_wallet');
-    expect(credit).toBeTruthy();
-    expect(credit?.params.p_amount).toBe(500000);
-    expect(credit?.params.p_agent_id).toBe('agt-1');
-    expect(credit?.params.p_reference_type).toBe('MANUAL_COMMISSION');
-    // Koin ikut diproses
-    const coinInc = db.rpcCalls.find(c => c.fn === 'increment_coins_balance');
-    expect(coinInc).toBeTruthy();
-    expect(coinInc?.params.p_delta).toBe(50);
+  const REQUEST = { id: 'req-1', agent_id: 'agt-1', commission_amount: 500_000, coin_amount: 50, policy_ref: 'POL-X', requested_by: 'finance-1', status: 'PENDING', decided_by: null };
+  const decide = (db: any, params: Row = {}) => handleManualCommissionAction('master_decide_manual_commission',
+    fakeCtx(db, { id: 'master-1', role: 'MASTER_ADMIN' }, { request_id: 'req-1', approve: true, ...params }));
+  const world = (rpc?: (args: any, row: any) => any) => {
+    const row = { ...REQUEST };
+    return fakeDb({ sp_manual_commission_requests: [row] }, rpc ? { sp_apply_manual_commission: (a) => rpc(a, row) } : {});
+  };
+
+  it('approve menyerahkan semuanya ke satu fungsi database', async () => {
+    const db = world((_a, row) => ({ ok: true, request: { ...row, status: 'APPLIED' }, commission_id: 'c1', wallet_tx_id: 'tx1' }));
+    const res: any = await decide(db);
+    expect(res).toMatchObject({ status: 200, body: { data: { status: 'APPLIED' } } });
+    expect(db.rpcCalls).toEqual([{ fn: 'sp_apply_manual_commission', args: { p_request_id: 'req-1', p_decided_by: 'master-1', p_note: null } }]);
+    expect(db.tables.sp_commissions).toBeUndefined();
+    expect(db.tables.sp_coin_ledger).toBeUndefined();
+    expect(db.tables.sp_notifications[0]).toMatchObject({ agent_id: 'agt-1', metadata: { commission_id: 'c1' } });
+  });
+
+  it('selama fungsinya belum ada: 503 MIGRATION_PENDING, tetap menunggu', async () => {
+    const db = world();
+    db.errors['rpc:sp_apply_manual_commission'] = { code: 'PGRST202', message: 'Could not find the function' };
+    expect(await decide(db)).toMatchObject({ status: 503, body: { code: 'MIGRATION_PENDING' } });
+    expect(db.tables.sp_manual_commission_requests[0].status).toBe('PENDING');
+    expect(db.tables.sp_notifications).toBeUndefined();
+  });
+
+  it('balasan yang hilang setelah transaksi selesai dilaporkan berhasil', async () => {
+    const db = world();
+    db.rpc = async () => { Object.assign(db.tables.sp_manual_commission_requests[0], { status: 'APPLIED', decided_by: 'master-1' }); return { data: null, error: { message: 'fetch failed' } }; };
+    expect((await decide(db))?.status).toBe(200);
+  });
+
+  it('koneksi putus tanpa hasil tidak mengaku uangnya batal', async () => {
+    const db = world();
+    db.errors['rpc:sp_apply_manual_commission'] = { message: 'fetch failed' };
+    const res: any = await decide(db);
+    expect(res.status).toBe(500);
+    expect(res.body.error).toContain('belum pasti');
+  });
+
+  it('sudah diputuskan orang lain: 409, tanpa kabar ke agen', async () => {
+    const db = world(() => ({ ok: false, code: 'NOT_PENDING', status: 'REJECTED' }));
+    expect((await decide(db))?.status).toBe(409);
+    expect(db.tables.sp_notifications).toBeUndefined();
+  });
+
+  it('penolakan tidak menimpa persetujuan yang baru saja menang', async () => {
+    const db = world();
+    const from = db.from;
+    db.from = (t) => { const q = from(t); const update = q.update; q.update = (p: Row) => { db.tables[t][0].status = 'APPLIED'; return update(p); }; return q; };
+    const res = await decide(db, { approve: false, decision_note: 'tidak sesuai' });
+    expect(res?.status).toBe(409);
+    expect(db.tables.sp_manual_commission_requests[0].status).toBe('APPLIED');
   });
 });

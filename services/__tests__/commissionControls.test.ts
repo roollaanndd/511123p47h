@@ -52,66 +52,99 @@ describe('membuat komisi', () => {
 });
 
 describe('menandai komisi dibayar', () => {
+  // Meniru trigger sp_orders_payment_lifecycle: setiap UPDATE pada order.
+  const live = (order = {}, commission: Record<string, unknown> | null = {}, settle: 'ok' | 'gagal' | 'mati' = 'ok') => {
+    const db = world(order, commission ? [{ ...PENDING, ...commission }] : []);
+    db.tables.sp_admin_notifications = [];
+    db.tables.sp_wallet_transactions = [];
+    const trigger = { mode: settle };
+    const row = db.tables.sp_policy_orders[0];
+    let at: unknown = null;
+    Object.defineProperty(row, 'updated_at', { enumerable: true, get: () => at, set: (v) => {
+      at = v;
+      if (row.status !== 'ISSUED' || row.payment_status !== 'PAID' || row.commission_credited_at || trigger.mode === 'mati') return;
+      if (trigger.mode === 'gagal') { db.tables.sp_admin_notifications.push({ type: 'COMMISSION_SETTLE_FAILED', order_id: row.id, metadata: { sqlstate: '57014' } }); return; }
+      db.tables.sp_wallet_transactions.push({ id: 't', agent_id: 'a1', type: 'COMMISSION_CREDIT', reference_id: row.id });
+      db.tables.sp_commissions.filter((c) => c.status === 'PENDING').slice(0, 1).forEach((c) => { c.status = 'PAID'; });
+      row.commission_credited_at = 'trigger';
+    } });
+    return { db, trigger };
+  };
+
   it.each([
-    ['belum terbit', { status: 'APPROVED' }],
-    ['belum dibayar', { payment_status: 'UNPAID' }],
-  ])('ditolak bila order %s', async (_n, order) => {
-    const db = world(order, [{ ...PENDING }]);
-    const res = await pay(db, { id: 'm', role: 'MASTER_ADMIN' });
-    expect(res.status).toBe(409);
-    expect(res.body.code).toBe('ORDER_NOT_SETTLED');
-    expect(db.tables.sp_commissions[0].status).toBe('PENDING');
-    expect(db.rpcCalls).toEqual([]);
-  });
-
-  it('pembayaran yang tercatat di sp_payments juga dihitung lunas', async () => {
-    const db = world({ payment_status: 'UNPAID' }, [{ ...PENDING }]);
+    ['belum terbit', { status: 'APPROVED' }, 'belum terbit'],
+    ['belum dibayar', { payment_status: 'UNPAID' }, 'belum lunas'],
+  ])('ditolak bila order %s, dengan alasannya', async (_n, order, reason) => {
+    const { db } = live(order);
     db.tables.sp_payments = [{ id: 'p', order_id: 'o1', status: 'PAID' }];
-    expect((await pay(db)).status).toBe(200);
+    const res = await pay(db, { id: 'm', role: 'MASTER_ADMIN' });
+    expect(res).toMatchObject({ status: 409, body: { code: 'ORDER_NOT_SETTLED' } });
+    expect(res.body.error).toContain(reason);
+    expect(db.tables.sp_commissions[0].status).toBe('PENDING');
+    expect(db.tables.sp_policy_orders[0].updated_at).toBeNull();
   });
 
-  it('ditolak bila nominal baris melebihi komisi order, atau tanpa order', async () => {
-    expect((await pay(world({}, [{ ...PENDING, commission_amount: 900_000 }]))).status).toBe(409);
-    expect((await pay(world({}, [{ ...PENDING, order_id: null }]))).status).toBe(409);
+  it('tanpa order: diarahkan ke Kredit Manual', async () => {
+    expect((await pay(live({}, { order_id: null }).db)).status).toBe(409);
   });
 
-  it('mengkredit sekali dan menandai order, supaya trigger produksi tidak mengkredit lagi', async () => {
-    const db = world({}, [{ ...PENDING }]);
-    expect((await pay(db)).status).toBe(200);
-    expect(db.rpcCalls.map(r => r.fn)).toEqual(['credit_agent_wallet']);
-    expect(db.tables.sp_policy_orders[0].commission_credited_at).toBeTruthy();
-    await pay(db);
-    expect(db.rpcCalls).toHaveLength(1);
-  });
-
-  it('dua klik bersamaan hanya mengkredit sekali', async () => {
-    const db = world({}, [{ ...PENDING }]);
-    await Promise.all([pay(db), pay(db, FIN2)]);
-    expect(db.rpcCalls).toHaveLength(1);
-  });
-
-  it('order yang sudah diselesaikan trigger hanya ditandai, tidak dikredit', async () => {
-    const db = world({ commission_credited_at: '2026-12-24T00:00:00Z' }, [{ ...PENDING }]);
+  it('hanya menyentuh order; trigger yang mencairkan', async () => {
+    const { db } = live();
     const res = await pay(db);
-    expect(res.body.already_credited).toBe(true);
-    expect(db.tables.sp_commissions[0].status).toBe('PAID');
+    expect(res).toMatchObject({ status: 200, body: { already_credited: false, data: { status: 'PAID' } } });
     expect(db.rpcCalls).toEqual([]);
+    expect(db.tables.sp_policy_orders[0].commission_credited_at).toBe('trigger');
+    expect(await pay(db)).toMatchObject({ status: 200, body: { already_credited: true } });
+    expect(db.tables.sp_wallet_transactions).toHaveLength(1);
   });
 
-  it('kredit yang gagal dilaporkan dan bisa diulang', async () => {
-    const db = world({}, [{ ...PENDING }]);
-    db.errors['rpc:credit_agent_wallet'] = { message: 'down' };
-    expect((await pay(db)).status).toBe(500);
+  it('dua pilihan bersamaan tetap satu pencairan', async () => {
+    const { db } = live();
+    const all = await Promise.all([pay(db), pay(db, FIN2)]);
+    expect(all.map((r: any) => r.status)).toEqual([200, 200]);
+    expect(db.tables.sp_wallet_transactions).toHaveLength(1);
+  });
+
+  it('pencairan yang gagal dilaporkan dengan penyebabnya dan bisa diulang', async () => {
+    const { db, trigger } = live({}, {}, 'gagal');
+    const res = await pay(db);
+    expect(res).toMatchObject({ status: 500, body: { code: 'COMMISSION_SETTLE_FAILED' } });
+    expect(res.body.error).toContain('57014');
     expect(db.tables.sp_commissions[0].status).toBe('PENDING');
     expect(db.tables.sp_policy_orders[0].commission_credited_at).toBeNull();
-    delete db.errors['rpc:credit_agent_wallet'];
+    trigger.mode = 'ok';
     expect((await pay(db)).status).toBe(200);
-    expect(db.rpcCalls).toHaveLength(1);
   });
 
-  it('komisi yang sudah dibayar tidak bisa dimundurkan untuk dikredit lagi', async () => {
-    const db = world({}, [{ ...PENDING, status: 'PAID' }]);
+  it('trigger tidak aktif: tidak pernah melaporkan sudah dibayar', async () => {
+    const { db } = live({}, {}, 'mati');
+    expect(await pay(db)).toMatchObject({ status: 503, body: { code: 'SETTLEMENT_NOT_READY' } });
+    expect(db.tables.sp_commissions[0].status).toBe('PENDING');
+  });
+
+  it('dompet sudah dikredit jalur lama: baris dirapikan, order tidak disentuh', async () => {
+    const { db } = live();
+    db.tables.sp_wallet_transactions = [{ id: 't', agent_id: 'a1', type: 'COMMISSION_CREDIT', reference_id: 'c1' }];
+    expect(await pay(db)).toMatchObject({ status: 200, body: { already_credited: true } });
+    expect(db.tables.sp_commissions[0].status).toBe('PAID');
+    expect(db.tables.sp_policy_orders[0].updated_at).toBeNull();
+  });
+
+  it('order selesai dicairkan tanpa jejak kredit untuk baris ini: tidak mengaku dibayar', async () => {
+    const { db } = live({ commission_credited_at: '2026-12-24T00:00:00Z' });
+    expect(await pay(db)).toMatchObject({ status: 409, body: { code: 'COMMISSION_ROW_NOT_SETTLED' } });
+    expect(db.tables.sp_commissions[0].status).toBe('PENDING');
+  });
+
+  it('komisi yang sudah dibayar tidak bisa dimundurkan', async () => {
+    const { db } = live({}, { status: 'PAID' });
     for (const s of ['PENDING', 'CANCELLED']) expect((await pay(db, FIN, s)).status).toBe(409);
+  });
+
+  it('gagal membaca komisi bukan "tidak ditemukan"', async () => {
+    const { db } = live();
+    db.errors.sp_commissions = { message: 'down' };
+    expect((await pay(db)).status).not.toBe(404);
   });
 });
 

@@ -5,6 +5,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
+import { settleOrderCommission } from './commissionSettlement.ts';
 import { COMMISSION_CREATED_ACTION } from './wallet.ts';
 import { redactBackupRows } from '../../_shared/fieldFilter.ts';
 import { r2ConfigFromEnv } from '../../_shared/r2.ts';
@@ -455,7 +456,8 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
         const newStatus = String(params.status);
-        const { data: before } = await db.from('sp_commissions').select('id, status, agent_id, order_id, commission_amount').eq('id', params.commission_id).maybeSingle();
+        const { data: before, error: beforeErr } = await db.from('sp_commissions').select('*').eq('id', params.commission_id).maybeSingle();
+        if (beforeErr) { const _err = safeError(beforeErr); return json(_err.body, _err.status); }
         if (!before) return json({ error: 'Komisi tidak ditemukan' }, 404);
         // PAID bersifat final: uangnya sudah di dompet. Memundurkan status
         // membuka jalan untuk mengkredit komisi yang sama sekali lagi.
@@ -465,88 +467,21 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
             : json({ error: 'Komisi ini sudah dibayar dan tidak bisa diubah lagi.' }, 409);
         }
 
-        // SEC-04: komisi hanya cair untuk polis yang sudah terbit DAN premi yang
-        // sudah diterima, paling banyak sebesar komisi yang dihitung server.
-        let creditedAtColumn = false;
+        let data = before;
         let alreadyCredited = false;
         if (newStatus === 'PAID') {
-          if (before.status !== 'PENDING') return json({ error: 'Hanya komisi berstatus menunggu yang bisa dibayar.' }, 409);
-          if (!before.order_id) {
-            return json({ error: 'Komisi ini tidak terhubung ke order. Gunakan Kredit Manual (persetujuan Master Admin).', code: 'ORDER_NOT_SETTLED' }, 409);
-          }
-          // select('*'): commission_credited_at hanya ada di produksi, belum di migrasi repo.
-          const { data: order, error: ordErr } = await db.from('sp_policy_orders').select('*').eq('id', String(before.order_id)).maybeSingle();
-          if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
-          let paid = order?.payment_status === 'PAID';
-          if (order && !paid) {
-            const { data: payment } = await db.from('sp_payments').select('id').eq('order_id', order.id).eq('status', 'PAID').limit(1).maybeSingle();
-            paid = !!payment;
-          }
-          if (!order || order.status !== 'ISSUED' || !paid) {
-            return json({ error: 'Komisi baru bisa dibayar setelah polis terbit dan premi nasabah lunas.', code: 'ORDER_NOT_SETTLED' }, 409);
-          }
-          if (Number(before.commission_amount) > Number(order.commission_amount ?? 0)) {
-            return json({ error: 'Nominal komisi melebihi komisi order ini. Batalkan, lalu catat ulang.', code: 'COMMISSION_EXCEEDS_ORDER' }, 409);
-          }
-          creditedAtColumn = 'commission_credited_at' in order;
-          // v2.41.0: satu jalur kredit per komisi. Trigger produksi menandai
-          // order lewat commission_credited_at; webhook mengkredit dengan
-          // referensi order; tombol "Bayar" dengan referensi id komisi.
-          alreadyCredited = !!order.commission_credited_at;
-          if (!alreadyCredited) {
-            const { data: prior, error: priorErr } = await db.from('sp_wallet_transactions')
-              .select('id').eq('agent_id', String(before.agent_id)).eq('type', 'COMMISSION_CREDIT')
-              .in('reference_id', [String(before.id), String(before.order_id)]).limit(1).maybeSingle();
-            if (priorErr) { const _err = safeError(priorErr); return json(_err.body, _err.status); }
-            alreadyCredited = !!prior;
-          }
-        }
-
-        const nowIso = new Date().toISOString();
-        // .eq('status', before.status): dari dua klik bersamaan hanya satu yang menang.
-        const { data, error } = await db.from('sp_commissions')
-          .update({ status: newStatus, ...(newStatus === 'PAID' ? { paid_at: nowIso } : {}) })
-          .eq('id', before.id).eq('status', before.status).select().maybeSingle();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        if (!data) return json({ error: 'Status komisi baru saja berubah. Muat ulang halaman.' }, 409);
-
-        const reopenCommission = async () => {
-          const { error: reopenErr } = await db.from('sp_commissions').update({ status: 'PENDING', paid_at: null }).eq('id', before.id);
-          if (reopenErr) console.error('admin_update_commission: commission stuck as PAID without credit', before.id, reopenErr.code ?? 'unknown');
-        };
-        if (newStatus === 'PAID' && !alreadyCredited) {
-          // Tandai order lebih dulu supaya trigger pelunasan di basis data tidak
-          // mengkredit komisi yang sama; bila sudah ditandai pihak lain, berhenti.
-          if (creditedAtColumn) {
-            const { data: claimed, error: claimErr } = await db.from('sp_policy_orders')
-              .update({ commission_credited_at: nowIso }).eq('id', before.order_id)
-              .is('commission_credited_at', null).select('id').maybeSingle();
-            if (claimErr) {
-              await reopenCommission();
-              const _err = safeError(claimErr); return json(_err.body, _err.status);
-            }
-            alreadyCredited = !claimed;
-          }
-          if (!alreadyCredited) {
-            const { error: creditErr } = await db.rpc('credit_agent_wallet', {
-              p_agent_id: data.agent_id,
-              p_amount: Number(data.commission_amount),
-              p_reference_id: String(data.id),
-              p_reference_type: 'COMMISSION',
-              p_description: `Komisi ${data.product_type ?? ''} — ${data.client_name ?? 'Nasabah'}`,
-            });
-            if (creditErr) {
-              // Uang belum masuk: kembalikan status supaya bisa diulang, jangan
-              // melaporkan "dibayar" untuk dompet yang tidak bertambah.
-              console.error('admin_update_commission: credit_agent_wallet failed', creditErr.code ?? 'unknown');
-              await reopenCommission();
-              if (creditedAtColumn) {
-                const { error: unclaimErr } = await db.from('sp_policy_orders').update({ commission_credited_at: null }).eq('id', before.order_id);
-                if (unclaimErr) console.error('admin_update_commission: order still marked as credited', before.order_id, unclaimErr.code ?? 'unknown');
-              }
-              return json({ error: 'Dompet agen gagal dikredit. Komisi tetap menunggu, coba lagi.', code: 'WALLET_CREDIT_FAILED' }, 500);
-            }
-          }
+          // Trigger database yang mencairkan; lihat commissionSettlement.ts.
+          const settled = await settleOrderCommission(db, before);
+          if (settled.ok === false) return json(settled.body, settled.status);
+          data = settled.row;
+          alreadyCredited = settled.already_credited;
+        } else {
+          // .eq('status', before.status): dari dua klik bersamaan hanya satu yang menang.
+          const { data: updated, error } = await db.from('sp_commissions')
+            .update({ status: newStatus }).eq('id', before.id).eq('status', before.status).select().maybeSingle();
+          if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+          if (!updated) return json({ error: 'Status komisi baru saja berubah. Muat ulang halaman.' }, 409);
+          data = updated;
         }
         logActivity(null, before.order_id ?? null, 'COMMISSION_STATUS_CHANGED', {
           actor_id: caller.ownerId, target_id: before.id, agent_id: before.agent_id,
