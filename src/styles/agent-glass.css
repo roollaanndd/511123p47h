@@ -86,7 +86,7 @@
 }
 
 /* Kartu putih lama di layar dalam → kaca kuat */
-.ag-app main :where(.bg-ds-card, .bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"], [class*="rounded-[2"]) {
+.ag-app :is(main, sp-overlay) :where(.bg-ds-card, .bg-white):where([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1"], [class*="rounded-[2"]) {
   background: var(--spc-glass-strong);
   -webkit-backdrop-filter: var(--spc-blur);
   backdrop-filter: var(--spc-blur);
@@ -372,7 +372,9 @@
 }
 
 /* ── 10. Gerak (§16.2: ease-out, stagger 32ms, spring press, 220-280ms) ─── */
-.ag-screen { will-change: transform, opacity; }
+/* Jangan beri .ag-screen `will-change: transform`: itu menjadikannya acuan bagi
+   semua `position: fixed` di dalamnya, sehingga kaki langkah beli polis duduk di
+   ujung halaman, bukan di dasar layar. motion/react mengatur lapisannya sendiri. */
 .ag-rise { animation: ag-rise 240ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 32ms); }
 @keyframes ag-rise { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
 
@@ -451,12 +453,12 @@
 }
 
 /* ── 10b. Layar dalam: selaraskan kelas lama ke sistem Clear ─────────────── */
-.ag-app main :where(.uppercase) { text-transform: none; }
-.ag-app main :where([class*="tracking-wide"], [class*="tracking-[0"]) { letter-spacing: 0; }
-.ag-app main :where(.font-black) { font-weight: 700; }
-.ag-app main :where(.font-mono) { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.ag-app main :where(.font-mono[class*="text-lg"], .font-mono[class*="text-xl"]) { font-size: 1rem; white-space: nowrap; }
-.ag-app main :where([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[0.4"], [class*="text-[0.5"], [class*="text-[0.6"]) {
+.ag-app :is(main, sp-overlay) :where(.uppercase) { text-transform: none; }
+.ag-app :is(main, sp-overlay) :where([class*="tracking-wide"], [class*="tracking-[0"]) { letter-spacing: 0; }
+.ag-app :is(main, sp-overlay) :where(.font-black) { font-weight: 700; }
+.ag-app :is(main, sp-overlay) :where(.font-mono) { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ag-app :is(main, sp-overlay) :where(.font-mono[class*="text-lg"], .font-mono[class*="text-xl"]) { font-size: 1rem; white-space: nowrap; }
+.ag-app :is(main, sp-overlay) :where([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[0.4"], [class*="text-[0.5"], [class*="text-[0.6"]) {
   font-size: 0.6875rem;
   line-height: 1.35;
 }
@@ -489,16 +491,16 @@
 .ag-app .sp-agent-hero :where([class*="text-ds-amber"], [class*="text-amber-"], [class*="text-yellow-"], [class*="text-orange-"]) { color: var(--spc-warning); }
 .ag-app .sp-agent-hero :where([class*="text-ds-green"], [class*="text-emerald-"]) { color: var(--spc-accent-ink); }
 
-.ag-app main :where(.bg-ds-navy) {
+.ag-app :is(main, sp-overlay) :where(.bg-ds-navy) {
   background: var(--spc-glass-strong);
   color: var(--spc-text);
   border: 1px solid var(--spc-glass-edge);
   box-shadow: var(--spc-glass-highlight), var(--spc-e2);
 }
-.ag-app main :where(.bg-ds-navy) :where(.text-white, [class*="text-white/"]) { color: var(--spc-text); }
-.ag-app main :where(.bg-ds-navy) :where([class*="bg-white/"]) { background: var(--spc-surface-2); border: 1px solid transparent; }
+.ag-app :is(main, sp-overlay) :where(.bg-ds-navy) :where(.text-white, [class*="text-white/"]) { color: var(--spc-text); }
+.ag-app :is(main, sp-overlay) :where(.bg-ds-navy) :where([class*="bg-white/"]) { background: var(--spc-surface-2); border: 1px solid transparent; }
 
-.ag-app main :where(button)[class*="rounded-full"][class*="tracking-widest"] {
+.ag-app :is(main, sp-overlay) :where(button)[class*="rounded-full"][class*="tracking-widest"] {
   padding: 0.5rem 0.9rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -507,24 +509,24 @@
   background: var(--spc-glass);
   border: 1px solid var(--spc-glass-edge);
 }
-.ag-app main :where(button)[class*="rounded-full"][class*="tracking-widest"]:is(.bg-ds-navy, .bg-ds-green, .bg-ds-ink, .bg-emerald-500, .bg-emerald-600, .bg-primary) {
+.ag-app :is(main, sp-overlay) :where(button)[class*="rounded-full"][class*="tracking-widest"]:is(.bg-ds-navy, .bg-ds-green, .bg-ds-ink, .bg-emerald-500, .bg-emerald-600, .bg-primary) {
   color: var(--spc-on-primary);
   background: var(--spc-primary);
   border-color: transparent;
 }
 
-.ag-app main :where(.bg-ds-card.border-b) { background: transparent; border-color: transparent; }
+.ag-app :is(main, sp-overlay) :where(.bg-ds-card.border-b) { background: transparent; border-color: transparent; }
 
-.ag-app main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+.ag-app :is(main, sp-overlay) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
   border-radius: var(--spc-r-sm);
   background-color: var(--spc-surface);
   border-color: var(--spc-border-strong);
   color: var(--spc-text);
 }
-.ag-app main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select) { min-height: 48px; }
-.ag-app main :where(input, select, textarea):focus { border-color: var(--spc-accent); box-shadow: var(--spc-focus); }
+.ag-app :is(main, sp-overlay) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select) { min-height: 48px; }
+.ag-app :is(main, sp-overlay) :where(input, select, textarea):focus { border-color: var(--spc-accent); box-shadow: var(--spc-focus); }
 
-.ag-app main :where(button, a)[class*="bg-ds-green"][class*="rounded-"]:not([class*="rounded-full"]):not([class*="bg-ds-green-"]):not([class*="bg-ds-green/"]) {
+.ag-app :is(main, sp-overlay) :where(button, a)[class*="bg-ds-green"][class*="rounded-"]:not([class*="rounded-full"]):not([class*="bg-ds-green-"]):not([class*="bg-ds-green/"]) {
   color: var(--spc-on-primary);
   background: var(--spc-primary);
   box-shadow: none;

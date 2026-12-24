@@ -213,7 +213,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   </span>
                 )}
                 {(p.rating || (p as { is_recommended?: boolean }).is_recommended === true) && (
-                  <span className="inline-flex items-center gap-1 text-2xs text-neutral-500 dark:text-neutral-400">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-2xs text-neutral-500 dark:text-neutral-400">
                     {p.rating ? (
                       <>
                         <Star size={11} className="fill-amber-400 text-amber-400" />

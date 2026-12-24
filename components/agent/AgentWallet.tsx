@@ -382,7 +382,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
           <div role="note" className="ag-wd-note ag-wd-note--muted">
             <Info size={15} className="mt-0.5 shrink-0" />
             <p>
-              Kamu punya <b className="ag-num">{coinBalance.toLocaleString('id-ID')} koin</b>. Penukaran koin ke rekening sedang dihentikan sementara supaya catatan saldo tetap akurat. Koin tetap tersimpan dan tidak ikut ditarik.
+              Anda punya <b className="ag-num">{coinBalance.toLocaleString('id-ID')} koin</b>. Penukaran koin ke rekening sedang dihentikan sementara supaya catatan saldo tetap akurat. Koin tetap tersimpan dan tidak ikut ditarik.
             </p>
           </div>
         )}
@@ -647,7 +647,7 @@ const AgentWalletView: React.FC = () => {
             <div className="ag-dna-vault__stat flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="ag-dna-vault__label">Total sudah ditarik</p>
-                <p className="ag-dna-vault__label mt-0.5">Ke rekening kamu</p>
+                <p className="ag-dna-vault__label mt-0.5">Ke rekening Anda</p>
               </div>
               <p className="ag-dna-vault__value shrink-0">
                 {hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} />}
@@ -751,7 +751,7 @@ const AgentWalletView: React.FC = () => {
           )}
           <AgGlass className="overflow-hidden">
             {txns.length === 0 && (
-              <AgEmpty icon="wallet" title="Belum ada mutasi" body="Komisi yang masuk dan dana yang kamu tarik akan tampil di sini." />
+              <AgEmpty icon="wallet" title="Belum ada mutasi" body="Komisi yang masuk dan dana yang Anda tarik akan tampil di sini." />
             )}
             {txns.map((tx, i) => {
               const incoming = tx.amount > 0;
@@ -782,7 +782,7 @@ const AgentWalletView: React.FC = () => {
         <section aria-label="Riwayat penarikan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
           {withdrawals.length === 0 && (
             <AgGlass>
-              <AgEmpty icon="wallet" title="Belum ada penarikan" body="Setelah kamu menarik dana, statusnya bisa dipantau di sini." />
+              <AgEmpty icon="wallet" title="Belum ada penarikan" body="Setelah Anda menarik dana, statusnya bisa dipantau di sini." />
             </AgGlass>
           )}
           {withdrawals.map(wd => {
@@ -826,7 +826,7 @@ const AgentWalletView: React.FC = () => {
         <section aria-label="Rekening pencairan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
           {savedAccounts.length === 0 ? (
             <AgGlass>
-              <AgEmpty icon="wallet" title="Belum ada rekening" body="Tambahkan rekening atas nama kamu supaya penarikan berikutnya tinggal isi jumlah." />
+              <AgEmpty icon="wallet" title="Belum ada rekening" body="Tambahkan rekening atas nama Anda supaya penarikan berikutnya tinggal isi jumlah." />
             </AgGlass>
           ) : (
             savedAccounts.map((acc, idx) => (

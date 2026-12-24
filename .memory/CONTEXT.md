@@ -1,5 +1,13 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.71.0 backup admin manual terenkripsi)
+**Updated:** 2026-12-24 (v2.73.0 Apps Mitra bersih, Tahap 1)
+
+## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
+
+- Pemilik menyetujui proposal UI/UX Apps Mitra, dengan dua tambahan: latar kehijauan jadi putih dan abu, dan layar di balik sheet tetap terang, hanya kabur. Aturan: `docs/design/AGENT_APP_STANDARD.md` §0.0.
+- `src/styles/agent-clean.css` harus tetap impor CSS terakhir di `AgentPortal.tsx`. Kelas `sp-scrim` hanya aktif bila ada `.ag-app` atau `html[data-sp-agent]` (agent.html).
+- Sambutan berfoto `AgentPhotoWelcome` sebelum masuk: aturan kapan tampil di `photoWelcomeState.ts`. Tur setelah masuk melewati langkah yang sama.
+- PR #585 (perbaikan menyeluruh) menyentuh berkas yang sama. Saat digabung: nomor versinya naik ke berikutnya, dan `agent-clean.css` tetap terakhir. `OverlayPortal`, kit, shell, dan sebagian CSS di sini sudah sama dengan versi #585.
+- Tahap 2 sampai 4 ada di halaman proposal. Bagian yang mengubah pendaftaran atau perjanjian Mitra perlu persetujuan pemilik dulu.
 
 ## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi
 

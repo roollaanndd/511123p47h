@@ -324,12 +324,9 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
           <div className={`mx-auto ${maxWidthClass} px-4 py-2.5 flex items-center gap-2.5`}>
             {livePremiumValue ? (
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate">
-                    {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
-                  </p>
-                  {livePremiumExtra}
-                </div>
+                <p className="text-[11px] font-medium leading-tight text-neutral-500 dark:text-neutral-400 truncate">
+                  {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
+                </p>
                 <div className="flex items-baseline gap-1.5">
                   <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
                     {livePremiumValue}
@@ -340,6 +337,8 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                     </span>
                   )}
                 </div>
+                {/* Baris sendiri: berdampingan dengan label, angka komisi dan label sama-sama terpotong di HP. */}
+                {livePremiumExtra && <div className="mt-0.5 flex min-w-0">{livePremiumExtra}</div>}
               </div>
             ) : (
               <div className="flex-1 min-w-0">
@@ -364,7 +363,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 disabled={nextDisabled || nextLoading}
                 className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full px-5 sm:px-6 h-12 text-sm font-bold text-white hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200 ${glass
                   ? 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_10px_22px_-10px_rgba(24,112,56,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
-                  : 'bg-gradient-to-r from-[#00C46C] to-[#2B8040] shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)]'}`}
+                  : 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)]'}`}
               >
                 {nextLoading ? (
                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />

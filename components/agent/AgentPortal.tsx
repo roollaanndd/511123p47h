@@ -10,6 +10,8 @@ import '../../src/styles/agent-terrace.css';
 import '../../src/styles/agent-dna.css';
 // v2.44.0 — Agent App selalu terang: tanpa latar/kartu/tombol gelap (hanya teks boleh gelap).
 import '../../src/styles/agent-light.css';
+// v2.73.0: latar bersih putih dan abu, selalu terakhir (permintaan pemilik).
+import '../../src/styles/agent-clean.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import {
@@ -66,6 +68,7 @@ import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
+import { OverlayScope } from '../ui';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -839,6 +842,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const slideOffset = screenDir === 'back' ? -24 : 24;
 
   return (
+    <OverlayScope className="sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink">
     <div
       data-screen={activeTab}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
@@ -914,11 +918,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
+            {/* .ag-notices duduk di atas latar hutan Beranda (agent-dna.css). */}
+            <div className="ag-notices">
             <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
             {dataLoadError && (
               <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
                 <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
-                <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Kamu tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
+                <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
                 <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">
                   {t('Retry refresh', 'Coba muat ulang')}
                 </button>
@@ -934,6 +940,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                 />
               </div>
             )}
+            </div>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${activeTab}-${tabKey}`}
@@ -1074,9 +1081,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       )}
 
       {/* Floating Pathy assistant */}
-      {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain. */}
-      <PathyChat lang={lang} hideLauncher={activeTab === 'home'} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
+      {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain.
+          v2.73.0: juga hilang di alur fokus, tempat ia menutupi tombol unggah foto. */}
+      <PathyChat lang={lang} hideLauncher={activeTab === 'home' || focusMode} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
+    </OverlayScope>
   );
 };
 

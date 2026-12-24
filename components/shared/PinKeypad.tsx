@@ -55,14 +55,14 @@ const KeyButton: React.FC<{
   };
 
   const frostedDigit =
-    'mx-auto w-[72px] h-[72px] [@media(max-height:680px)]:w-[62px] [@media(max-height:680px)]:h-[62px] rounded-full text-ds-ink bg-white/65 dark:bg-white/10 backdrop-blur-xl ' +
-    'border border-white/75 dark:border-white/15 ' +
-    'shadow-[0_10px_28px_-14px_rgba(18,22,28,0.22),inset_0_1px_0_rgba(255,255,255,0.85)] ' +
-    'hover:bg-white/85 dark:hover:bg-white/20 active:bg-white dark:active:bg-white/30';
+    'mx-auto w-[72px] h-[72px] [@media(max-height:680px)]:w-[62px] [@media(max-height:680px)]:h-[62px] rounded-full text-ds-ink bg-white dark:bg-white/10 ' +
+    'border border-black/[0.06] dark:border-white/15 ' +
+    'shadow-[0_10px_24px_-16px_rgba(23,25,24,0.35)] ' +
+    'hover:bg-white dark:hover:bg-white/20 active:bg-neutral-200/70 dark:active:bg-white/30';
 
   const frostedGhost =
     'mx-auto w-[72px] h-[72px] [@media(max-height:680px)]:w-[62px] [@media(max-height:680px)]:h-[62px] rounded-full text-ds-ink3 hover:text-ds-ink ' +
-    'hover:bg-white/50 dark:hover:bg-white/10';
+    'hover:bg-black/[0.04] dark:hover:bg-white/10';
 
   const base = surface === 'frosted'
     ? (variant === 'digit' ? frostedDigit : frostedGhost)

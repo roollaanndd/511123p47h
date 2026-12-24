@@ -93,6 +93,19 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     return matchFilter && matchSearch;
   });
 
+  // Kode status server diterjemahkan sebelum tampil.
+  const clientStatus: Record<string, string> = {
+    PROSPECT: t('Prospect', 'Prospek'), ACTIVE: t('Active', 'Aktif'), INACTIVE: t('Inactive', 'Tidak aktif'),
+  };
+  const policyStatus: Record<string, string> = {
+    ACTIVE: t('Active', 'Aktif'), PENDING: t('Pending', 'Menunggu'), EXPIRED: t('Expired', 'Berakhir'),
+    CANCELLED: t('Cancelled', 'Batal'),
+  };
+  const policyType: Record<string, string> = {
+    CAR: t('Auto', 'Mobil'), MOTORCYCLE: t('Motorcycle', 'Motor'), TRAVEL: t('Travel', 'Perjalanan'),
+    PA: t('Personal Acc.', 'Kecelakaan Diri'), MPAR: t('Gadget', 'Gadget'),
+  };
+
   const clientPolicies = (clientId: string) => policies.filter(p => p.client_id === clientId);
   const clientPremiumTotal = (clientId: string) => clientPolicies(clientId).reduce((s, p) => s + p.premium, 0);
 
@@ -275,7 +288,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-ds-ink truncate">{client.name}</p>
                     <span className={`text-2xs font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${statusColors[client.status]}`}>
-                      {client.status}
+                      {clientStatus[client.status] ?? client.status}
                     </span>
                   </div>
                   <p className="text-xs text-ds-ink3 mt-0.5">{client.phone}</p>
@@ -316,7 +329,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
               </div>
               <div className="min-w-0 flex-1">
                 <span className={`text-2xs font-bold px-2.5 py-1 rounded-full ${statusColors[selectedClient.status]}`}>
-                  {selectedClient.status}
+                  {clientStatus[selectedClient.status] ?? selectedClient.status}
                 </span>
               </div>
             </div>
@@ -396,7 +409,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                     <div key={pol.id} className="flex items-center justify-between bg-ds-card2 border border-ds-border rounded-xl px-4 py-3">
                       <div>
                         <p className="font-bold text-sm text-ds-ink">{pol.policy_number ?? pol.type}</p>
-                        <p className="text-xs text-ds-ink3">{pol.type} · {pol.status}</p>
+                        <p className="text-xs text-ds-ink3">{policyType[pol.type] ?? pol.type} · {policyStatus[pol.status] ?? pol.status}</p>
                       </div>
                       <p className="font-bold text-sm text-ds-ink">{formatIDR(pol.premium)}</p>
                     </div>
@@ -498,7 +511,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
                         : 'bg-ds-card2 border border-ds-border text-ds-ink3'
                     }`}
                   >
-                    {s}
+                    {clientStatus[s] ?? s}
                   </button>
                 ))}
               </div>

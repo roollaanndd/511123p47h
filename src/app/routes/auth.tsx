@@ -1,14 +1,16 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
 import type { AppRouteProps } from '../routeHelpers';
 import { effectiveAppsFor } from '../routeHelpers';
 import { InstallPrompt } from '../../../components/InstallPrompt';
 import { AgentInstallBanner } from '../../../components/agent/AgentInstallBanner';
-import { UserRole } from '../../../types';
+import { shouldShowPhotoWelcome } from '../../../components/agent/photoWelcomeState';
+import { Language, UserRole } from '../../../types';
 const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser'));
 
 const AuthGate   = lazy(() => import('../../../components/AuthGate'));
 const AppSelector = lazy(() => import('../../../components/AppSelector'));
+const AgentPhotoWelcome = lazy(() => import('../../../components/agent/AgentPhotoWelcome'));
 
 // ─── Password recovery gate — claims EVERY path ─────────────────────────────
 // ?reset=1 / a recovery hash renders the AuthGate reset form on ANY pathname,
@@ -32,6 +34,53 @@ export const RecoveryGateRoutes: React.FC<AppRouteProps> = ({
   );
 };
 
+// ─── Apps Mitra saat belum masuk (/agapps) ──────────────────────────────────
+// v2.73.0: HP yang belum pernah dipakai mitra melihat sambutan berfoto dulu
+// (components/agent/AgentPhotoWelcome). Semua yang lain, termasuk tautan email
+// dan pesan galat masuk, langsung ke formulir seperti sebelumnya.
+const AgentEntry: React.FC<Pick<AppRouteProps,
+  'lang' | 'onAuthSuccess' | 'loginError' | 'onDismissLoginError' | 'onNeedsRoleSelection'>> = ({
+  lang, onAuthSuccess, loginError, onDismissLoginError, onNeedsRoleSelection,
+}) => {
+  const [step, setStep] = useState<'welcome' | 'LOGIN' | 'REGISTER'>(() => (shouldShowPhotoWelcome() ? 'welcome' : 'LOGIN'));
+
+  useEffect(() => {
+    if (loginError) setStep(prev => (prev === 'welcome' ? 'LOGIN' : prev));
+  }, [loginError]);
+
+  const showWelcome = step === 'welcome' && !loginError;
+  return (
+    <>
+      {/* Apps Mitra asks to install only after login + agreement + tour
+          (AgentInstallNudge). A sheet over the sign-in form on the first
+          visit hid the very form the visitor came for. */}
+      <InstallPrompt lang={lang} offerInstall={false} />
+      {/* v2.70.0: kartu pasang kecil di bawah, tidak menutupi formulir.
+          Di atas sambutan ia menutupi tombol daftar, jadi menunggu formulir. */}
+      {!showWelcome && <AgentInstallBanner lang={lang} />}
+      <Suspense fallback={<PortalLoader />}>
+        {showWelcome ? (
+          <AgentPhotoWelcome
+            lang={lang === Language.EN ? 'EN' : 'ID'}
+            onLogin={() => setStep('LOGIN')}
+            onRegister={() => setStep('REGISTER')}
+          />
+        ) : (
+          <AuthGate
+            onAuthSuccess={onAuthSuccess}
+            initialLang={lang}
+            initialMode={step === 'REGISTER' ? 'REGISTER' : 'LOGIN'}
+            externalError={loginError}
+            onDismissExternalError={onDismissLoginError}
+            onNeedsRoleSelection={onNeedsRoleSelection}
+            intendedRole={UserRole.AGENT}
+          />
+        )}
+      </Suspense>
+    </>
+  );
+};
+
 // ─── Login gate for the AuthGate-based apps ─────────────────────────────────
 // /login, /custapp, /agapps when signed out (App.tsx line 615). Signed-in
 // visitors of these paths are NOT claimed here — they flow on to the portals'
@@ -47,16 +96,22 @@ export const AuthEntryRoutes: React.FC<AppRouteProps> = ({
       </Suspense>
     );
   }
-  if (!['/login', '/custapp', '/agapps'].includes(pathname)) return null;
-  const intendedRole: UserRole.AGENT | UserRole.CUSTOMER | undefined = pathname === '/agapps' ? UserRole.AGENT : pathname === '/custapp' ? UserRole.CUSTOMER : undefined;
+  if (pathname === '/agapps') {
+    return (
+      <AgentEntry
+        lang={lang}
+        onAuthSuccess={onAuthSuccess}
+        loginError={loginError}
+        onDismissLoginError={onDismissLoginError}
+        onNeedsRoleSelection={onNeedsRoleSelection}
+      />
+    );
+  }
+  if (!['/login', '/custapp'].includes(pathname)) return null;
+  const intendedRole: UserRole.CUSTOMER | undefined = pathname === '/custapp' ? UserRole.CUSTOMER : undefined;
   return (
     <>
-      {/* Apps Mitra asks to install only after login + agreement + tour
-          (AgentInstallNudge). A sheet over the sign-in form on the first
-          visit hid the very form the visitor came for. */}
-      <InstallPrompt lang={lang} offerInstall={pathname !== '/agapps'} />
-      {/* v2.70.0: kartu pasang kecil di bawah, tidak menutupi formulir. */}
-      {pathname === '/agapps' && <AgentInstallBanner lang={lang} />}
+      <InstallPrompt lang={lang} />
       <Suspense fallback={<PortalLoader />}>
         <AuthGate
           onAuthSuccess={onAuthSuccess}

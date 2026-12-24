@@ -105,7 +105,7 @@ const AgentHome: React.FC<Props> = ({
   // Tanpa angka statistik: tip ini tampil sebagai saran, bukan klaim riset.
   const salesTips = [
     t('Travel clients often need personal accident cover too. Offer it at your next follow-up.', 'Klien Perjalanan sering butuh proteksi Kecelakaan Diri juga. Tawarkan saat follow-up berikutnya.'),
-    t('Contact new prospects within 24 hours, while your quote is still fresh.', 'Hubungi prospek baru dalam 24 jam, selagi penawaranmu masih mereka ingat.'),
+    t('Contact new prospects within 24 hours, while your quote is still fresh.', 'Hubungi prospek baru dalam 24 jam, selagi penawaran Anda masih mereka ingat.'),
     t('Ask every satisfied client for a referral. Their friends trust them more than an ad.', 'Minta referensi dari klien yang puas. Kenalan mereka lebih percaya pada rekomendasi teman.'),
     t('Offer gadget cover to your car insurance clients as an add-on.', 'Tawarkan proteksi Gadget ke klien asuransi mobil sebagai tambahan.'),
   ];

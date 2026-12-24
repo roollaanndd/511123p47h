@@ -206,6 +206,8 @@ export const AgTopBar: React.FC<{
               <AgIcon name={darkMode ? 'sun' : 'moon'} size={19} />
             </button>
           )}
+          {/* Angka di luar tombol: tombolnya memotong isi untuk efek riak. */}
+          <span className="relative inline-flex shrink-0">
           <button
             type="button"
             onClick={(e) => { triggerAgRipple(e); onBellClick(); }}
@@ -213,8 +215,9 @@ export const AgTopBar: React.FC<{
             className="ag-iconbtn ag-press ag-ripple shrink-0"
           >
             <AgIcon name="bell" size={19} managedId="notifications" />
-            {unreadCount > 0 && <span className="ag-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
+          {unreadCount > 0 && <span className="ag-badge pointer-events-none" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </span>
         </div>
 
         {segments && segments.items.length > 1 && <AgSegments {...segments} />}

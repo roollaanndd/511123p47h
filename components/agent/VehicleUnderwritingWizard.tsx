@@ -2976,7 +2976,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5}
-        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
+        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
         livePremiumValue={
           liveBreakdown
             ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))
@@ -2990,7 +2990,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               onClick={toggleHideComm}
               aria-pressed={hideComm}
               aria-label={hideComm ? 'Tampilkan estimasi komisi' : 'Sembunyikan estimasi komisi'}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-emerald-100/80 transition-colors tabular-nums"
+              className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-emerald-100/80 transition-colors tabular-nums"
             >
               {hideComm ? <Eye size={11} /> : <EyeOff size={11} />}
               <span>{hideComm ? 'Komisi ••••' : `Komisi ${formatIDR(stickyCommAmt)}`}</span>

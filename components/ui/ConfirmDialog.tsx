@@ -127,7 +127,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-title"
-          className="fixed inset-0 z-[5100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6"
+          className="sp-scrim fixed inset-0 z-[5100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) close(false, '');
           }}

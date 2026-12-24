@@ -58,7 +58,7 @@ export const AgentActivated: React.FC<{
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/60 p-4 sm:items-center"
+          className="sp-scrim fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/60 p-4 sm:items-center"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.2 }}
           onClick={onClose}
@@ -84,18 +84,18 @@ export const AgentActivated: React.FC<{
             </motion.span>
 
             <h2 id="agent-activated-title" className="text-lg font-black text-ds-ink">
-              {tx(lang, 'Your partner account is active', 'Akun mitra kamu sudah aktif')}
+              {tx(lang, 'Your partner account is active', 'Akun mitra Anda sudah aktif')}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
               {tx(lang,
                 'You can now issue orders for customers and withdraw your commission.',
-                'Sekarang kamu bisa menerbitkan order untuk nasabah dan menarik komisi.')}
+                'Sekarang Anda bisa menerbitkan order untuk nasabah dan menarik komisi.')}
             </p>
 
             {agentCode && (
               <div className="mt-5 rounded-2xl bg-slate-50 dark:bg-white/5 p-4">
                 <p className="text-[11px] font-black uppercase tracking-widest text-ds-ink2">
-                  {tx(lang, 'Your agent code', 'Kode agen kamu')}
+                  {tx(lang, 'Your agent code', 'Kode agen Anda')}
                 </p>
                 <div className="mt-1 flex items-center justify-center gap-2">
                   <span className="font-mono text-xl font-black tracking-wider text-ds-ink">{agentCode}</span>
@@ -108,7 +108,7 @@ export const AgentActivated: React.FC<{
                 <p className="mt-1 text-[11px] leading-snug text-ds-ink2">
                   {tx(lang,
                     'Insurers only ever see this code on your orders, never your name or number.',
-                    'Asuransi hanya melihat kode ini di order kamu, bukan nama atau nomor kamu.')}
+                    'Asuransi hanya melihat kode ini di order Anda, bukan nama atau nomor Anda.')}
                 </p>
               </div>
             )}
@@ -120,7 +120,7 @@ export const AgentActivated: React.FC<{
               </li>
               <li className="flex items-start gap-3 text-xs text-ds-ink">
                 <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700/10 text-[11px] font-black text-brand-700 dark:text-brand-300">2</span>
-                <span>{tx(lang, 'Share your link so customers can buy with your code.', 'Bagikan tautan kamu supaya nasabah membeli dengan kode kamu.')}</span>
+                <span>{tx(lang, 'Share your link so customers can buy with your code.', 'Bagikan tautan Anda supaya nasabah membeli dengan kode Anda.')}</span>
               </li>
             </ol>
 

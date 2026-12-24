@@ -59,7 +59,7 @@ const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) =
       aria-labelledby="sp-terms-modal-title"
     >
       {/* Fail-closed backdrop — agents must accept T&C before entering the portal */}
-      <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-neutral-100/80 dark:bg-slate-950/75 backdrop-blur-sm" />
 
       {/* Modal */}
       <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl border border-slate-200/80 dark:border-white/10 flex flex-col max-h-[85dvh] overflow-hidden">

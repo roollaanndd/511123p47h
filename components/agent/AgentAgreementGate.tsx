@@ -67,7 +67,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
         // foreign_key_violation — agent_id not in sp_users
         msg = t(
           'Your profile is not fully set up yet. Please log out and log back in.',
-          'Profil kamu belum siap. Silakan keluar dan masuk kembali.'
+          'Profil Anda belum siap. Silakan keluar dan masuk kembali.'
         );
       } else if (error?.code === 'NO_USER') {
         msg = t(
@@ -76,7 +76,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
         );
       } else {
         // Jangan tampilkan detail error teknis ke klien — bisa bocor struktur DB.
-        msg = t('Gagal menyimpan perjanjian. Coba lagi.', 'Failed to save agreement. Please try again.');
+        msg = t('Failed to save agreement. Please try again.', 'Gagal menyimpan perjanjian. Coba lagi.');
       }
       setError(msg);
       return;

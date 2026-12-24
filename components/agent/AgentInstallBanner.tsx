@@ -74,14 +74,14 @@ const AgentInstallBanner: React.FC<Props> = ({ lang }) => {
           role="region"
           aria-label={t('Pasang aplikasi SurePath Mitra', 'Install the SurePath Mitra app')}
         >
-          <div className="sp-luxe-banner sp-luxe-head w-full max-w-sm rounded-[1.4rem] p-3 pr-2 shadow-[0_24px_48px_-20px_rgb(4_30_15_/_0.6)]">
+          <div className="sp-luxe-banner sp-luxe-head w-full max-w-sm rounded-[1.4rem] border border-ds-border p-3 pr-2 shadow-[0_24px_48px_-20px_rgb(23_25_24_/_0.45)]">
             <div className="flex items-center gap-3">
               <div className="sp-luxe-logo flex h-12 w-12 shrink-0 items-center justify-center rounded-[0.9rem]">
                 <img src="/logo-sm.png" alt="" className="h-8 w-auto object-contain" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold tracking-[0.04em] text-[#C3E2AC]">SurePath Mitra</p>
-                <p className="mt-0.5 text-sm font-bold leading-tight text-white">
+                <p className="text-xs font-bold tracking-[0.04em] text-ds-green">SurePath Mitra</p>
+                <p className="mt-0.5 text-sm font-bold leading-tight text-ds-ink">
                   {t('Pasang di HP, buka sekali ketuk', 'Install it, open in one tap')}
                 </p>
               </div>
@@ -89,7 +89,7 @@ const AgentInstallBanner: React.FC<Props> = ({ lang }) => {
                 type="button"
                 onClick={onInstall}
                 disabled={busy}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white text-[#0F4724] shadow-[0_8px_18px_-10px_rgb(4_30_15_/_0.6)] px-3.5 py-2.5 text-[0.8125rem] font-bold active:scale-[0.97] transition-transform disabled:opacity-70"
+                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-700 text-white px-3.5 py-2.5 text-[0.8125rem] font-bold active:scale-[0.97] transition-transform disabled:opacity-70"
               >
                 <Download size={15} />
                 {busy ? t('Memasang…', 'Installing…') : t('Pasang', 'Install')}
@@ -97,7 +97,7 @@ const AgentInstallBanner: React.FC<Props> = ({ lang }) => {
               <button
                 type="button"
                 onClick={dismiss}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white active:scale-95 transition"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ds-ink3 hover:bg-ds-card2 hover:text-ds-ink active:scale-95 transition"
                 aria-label={t('Nanti saja', 'Not now')}
               >
                 <X size={15} />

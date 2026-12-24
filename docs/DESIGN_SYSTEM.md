@@ -137,7 +137,7 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 | **Ubin ikon** | Kapsul netral `surface-2` dengan ikon charcoal. Tidak ada ubin multi-warna |
 | **Dock bawah** | Pill kaca kuat, 5 tujuan; aktif = kapsul hijau hutan dengan ikon + label putih; "Buat" = lingkaran hijau kecil |
 | **Top bar** | Putih bening di puncak, menjadi kaca saat scroll; judul besar menyusut |
-| **Sheet** | Kaca kuat, radius atas 28, scrim hitam 40% |
+| **Sheet** | Kaca kuat, radius atas 28, scrim hitam 40%. Apps Mitra (v2.73.0): lapisan latar diberi kelas `sp-scrim`, hasilnya terang dan kabur 10 px, bukan hitam (`docs/design/AGENT_APP_STANDARD.md` §0.0) |
 
 Pola navigasi seluler v2.9.32 (mengecil saat scroll, swipe, tahan untuk pintasan, push drawer) tetap berlaku.
 

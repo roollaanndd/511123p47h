@@ -78,7 +78,11 @@ describe('Beranda shows real numbers only', () => {
 
 describe('First visit: the sign-in screen stands alone', () => {
   it('does not offer the generic install sheet over the /agapps sign-in form', () => {
-    expect(read('src/app/routes/auth.tsx')).toContain("offerInstall={pathname !== '/agapps'}");
+    const auth = read('src/app/routes/auth.tsx');
+    const entry = auth.slice(auth.indexOf('const AgentEntry'), auth.indexOf('export const AuthEntryRoutes'));
+    expect(entry).toContain('<InstallPrompt lang={lang} offerInstall={false} />');
+    // Kartu pasang kecil hanya di formulir masuk, bukan di atas sambutan berfoto.
+    expect(entry).toContain('{!showWelcome && <AgentInstallBanner lang={lang} />}');
   });
 
   it('install sheet and update notice use no ALL CAPS labels', () => {
