@@ -75,6 +75,26 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      # Without these secrets the app is built against a placeholder backend: it
+      # looks finished but cannot log anyone in. Release builds must stop here.
+      # Pull requests (forks and Dependabot get no secrets) may still compile,
+      # but their package is not uploaded.
+      - name: Require the production backend
+        id: backend
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [[ -n "$VITE_SUPABASE_URL" && -n "$VITE_SUPABASE_ANON_KEY" ]]; then
+            echo 'real=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
+            echo 'real=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Secret Supabase tidak tersedia di PR ini. App hanya diuji kompilasinya; APK/AAB tidak diunggah.'
+          else
+            echo '::error::Build rilis Android dihentikan: secret VITE_SUPABASE_URL atau VITE_SUPABASE_ANON_KEY kosong. Isi di Settings > Secrets and variables > Actions, lalu jalankan ulang.'
+            exit 1
+          fi
+
       - name: Build web UI and sync native Android assets
         run: npm run build:android
         env:
@@ -152,6 +172,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Android release artifacts
+        if: steps.backend.outputs.real == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: surepath-android-${{ github.sha }}

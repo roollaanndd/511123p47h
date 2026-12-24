@@ -1,6 +1,7 @@
 # SurePath CI — Quality Gate
 # Runs on every push to main + every PR.
-# Checks: TypeScript, ESLint, build, unit tests, browser smoke tests.
+# Checks: repo guards, TypeScript, ESLint, build (incl. PWA precache), unit
+# tests, edge function types, browser smoke tests. All of them block.
 
 name: CI
 
@@ -34,12 +35,25 @@ jobs:
       - name: Edge function declarations
         run: node scripts/check-edge-functions.mjs
 
+      - name: Migration names
+        run: node scripts/check-migrations.mjs
+
+      - name: Design polish guard
+        run: node scripts/check-design-polish.mjs
+
+      - name: Email templates
+        run: node scripts/check-email-templates.mjs
+
+      - name: App version in step (web, Android, iOS)
+        run: node scripts/sync-android-version.mjs --check
+
       - name: TypeScript check
         run: npx tsc --noEmit --skipLibCheck
 
       - name: ESLint
         run: npx eslint components/ services/ src/ App.tsx
 
+      # Ends with check-dist-clean and check-pwa-build (precache contents and size).
       - name: Build and verify deployable output
         run: npm run build
         env:
