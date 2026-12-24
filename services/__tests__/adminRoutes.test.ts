@@ -55,17 +55,24 @@ describe('alamat halaman Admin CMS', () => {
   });
 
   it('alamat section membuka tab pertamanya', () => {
-    expect(resolveAdminPath('/admin/polis').leafId).toBe('policy_orders');
+    expect(resolveAdminPath('/admin/antrean').leafId).toBe('approvals');
     expect(resolveAdminPath('/admin/ringkasan')).toEqual({ leafId: 'dashboard', canonicalPath: '/admin' });
   });
 
   it('mengalihkan alamat lama dan variannya ke bentuk kanonik', () => {
-    expect(resolveAdminPath('/admin/policy_orders')).toEqual({ leafId: 'policy_orders', canonicalPath: '/admin/polis' });
+    expect(resolveAdminPath('/admin/policy_orders')).toEqual({ leafId: 'policy_orders', canonicalPath: '/admin/antrean/polis' });
     expect(resolveAdminPath('/admin/manual-credit').canonicalPath).toBe('/admin/komisi/kredit-manual');
     expect(resolveAdminPath('/admin/settings').canonicalPath).toBe('/admin/pengaturan');
     expect(resolveAdminPath('/admin/keuangan/').canonicalPath).toBe('/admin/keuangan');
     expect(resolveAdminPath('/Admin/Keuangan').canonicalPath).toBe('/admin/keuangan');
     expect(resolveAdminPath('/admin/').canonicalPath).toBe('/admin');
+  });
+
+  it('v2.62.0 — bookmark sebelum Antrean Kerja tetap membuka layar yang sama', () => {
+    expect(resolveAdminPath('/admin/review')).toEqual({ leafId: 'approvals', canonicalPath: '/admin/antrean' });
+    expect(resolveAdminPath('/admin/polis')).toEqual({ leafId: 'policy_orders', canonicalPath: '/admin/antrean/polis' });
+    expect(resolveAdminPath('/admin/polis/dokumen').canonicalPath).toBe('/admin/antrean/dokumen');
+    expect(resolveAdminPath('/admin/polis/endorsement').canonicalPath).toBe('/admin/antrean/endorsement');
   });
 
   it('alamat tak dikenal tidak menebak view', () => {

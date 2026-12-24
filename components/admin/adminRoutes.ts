@@ -25,8 +25,7 @@ export const ADMIN_BASE = '/admin';
 /** Slug alamat per section. Huruf kecil, kata dipisah tanda hubung. */
 export const SECTION_SLUGS: Record<string, string> = {
   overview: 'ringkasan',
-  review: 'review',
-  orders: 'polis',
+  queue: 'antrean',
   claims: 'klaim',
   cash: 'pembayaran',
   commission: 'komisi',
@@ -53,6 +52,7 @@ export const TAB_SLUGS: Record<string, string> = {
   ops_console: 'konsol-operasi',
   contact_leads: 'prospek',
   analytics: 'analitik',
+  policy_orders: 'polis',
   endorsements: 'endorsement',
   documents: 'dokumen',
   withdrawals: 'penarikan',
@@ -101,6 +101,15 @@ for (const group of ADMIN_NAV) {
 
 const LEGACY_IDS = new Set<string>(LEGACY_LEAF_IDS);
 
+// v2.62.0 — alamat sebelum Antrean Kerja digabung, supaya bookmark lama tetap
+// membuka layar yang sama dan dialihkan ke alamat kanonik yang baru.
+const LEGACY_PATH_ALIASES: Record<string, string> = {
+  [`${ADMIN_BASE}/review`]: 'approvals',
+  [`${ADMIN_BASE}/polis`]: 'policy_orders',
+  [`${ADMIN_BASE}/polis/endorsement`]: 'endorsements',
+  [`${ADMIN_BASE}/polis/dokumen`]: 'documents',
+};
+
 export interface AdminPathResolution {
   /** View yang dituju, atau null bila alamat tidak dikenal. */
   leafId: string | null;
@@ -128,6 +137,9 @@ export function resolveAdminPath(pathname: string): AdminPathResolution {
 
   const direct = PATH_TO_LEAF.get(p);
   if (direct) return { leafId: direct, canonicalPath: pathForLeaf(direct) };
+
+  const alias = LEGACY_PATH_ALIASES[p];
+  if (alias) return { leafId: alias, canonicalPath: pathForLeaf(alias) };
 
   // Alamat lama: /admin/<id-view> (mis. /admin/policy_orders atau
   // /admin/policy-orders). Hanya satu segmen yang dikenali.

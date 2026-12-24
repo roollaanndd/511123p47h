@@ -27,7 +27,7 @@ export interface SurveyPhotoClientMeta {
   gps: PhotoGps | null;
   ai_markers: string[];
   /**
-   * v2.62.0: ringkasan Content Credentials (C2PA) dari berkas asli, dibaca
+   * v2.64.0: ringkasan Content Credentials (C2PA) dari berkas asli, dibaca
    * dengan @contentauth/c2pa-web (services/c2paReader.ts). null = belum dibaca.
    */
   c2pa?: C2paSummary | null;

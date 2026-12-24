@@ -34,7 +34,7 @@ export default defineConfig(() => {
               '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js',
               '**/quotationSlipAdapter-*.js', '**/quotationService-*.js', '**/aiGateway-*.js',
               '**/logo.jpg', '**/play-store-*.png', '**/screenshot-*.png',
-              // v2.62.0: pembaca C2PA (WASM ±9,3 MB) hanya untuk foto survei,
+              // v2.64.0: pembaca C2PA (WASM ±9,3 MB) hanya untuk foto survei,
               // diunduh saat dibutuhkan. Jangan dipra-cache untuk semua pengunjung.
               '**/c2pa_bg-*.wasm', '**/c2pa_bg-*.js', '**/c2pa_worker-*.js', '**/c2paReader-*.js',
             ],

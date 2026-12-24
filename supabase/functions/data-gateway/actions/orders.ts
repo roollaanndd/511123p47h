@@ -17,6 +17,7 @@ import { toInsurerOrders } from '../../_shared/insurerView.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { agentKycDataComplete } from '../../_shared/trust.ts';
+import { photoRejected, hasPhotoOverride } from '../../_shared/photoGuard.ts';
 import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -318,9 +319,18 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Fetch current row for notification targeting
         const { data: current } = await db.from('sp_policy_orders')
-          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number')
+          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number, vehicle_type, vehicle_details')
           .eq('id', String(params.order_id))
           .maybeSingle();
+
+        // v2.63.0 — foto survei DITOLAK mengunci persetujuan, kecuali admin
+        // menulis alasan dengan awalan yang tetap (lihat _shared/photoGuard.ts).
+        if (s === 'APPROVED' && photoRejected(current as any) && !hasPhotoOverride(params.reviewer_notes)) {
+          return json({
+            error: 'Foto survei order ini ditolak. Minta foto ulang, atau setujui dengan alasan tertulis di Antrean Kerja.',
+            code: 'PHOTO_REJECTED',
+          }, 409);
+        }
 
         const { data, error } = await db.from('sp_policy_orders').update(updates).eq('id', params.order_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
