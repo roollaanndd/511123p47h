@@ -1,7 +1,7 @@
 // Selama server tidak menyatakan pembayaran online aktif, tidak ada layar yang
 // menawarkan, menjanjikan, atau menyatakan pembayaran.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 
 const gateway = vi.hoisted(() => ({ callGateway: vi.fn(), callPublicGateway: vi.fn() }));
@@ -37,22 +37,19 @@ describe('ketersediaan dari server', () => {
 });
 
 describe('langkah terakhir wizard mobil nasabah', () => {
-  it('mengirim pengajuan dan menjelaskan petunjuk resmi, tanpa rekening atau metode palsu', () => {
-    const onSubmit = vi.fn();
-    render(<StepPayment totalPayable={5_360_000} onlinePayment={false} onSubmit={onSubmit} loading={false} />);
+  it('menjelaskan petunjuk resmi, tanpa rekening atau metode palsu', () => {
+    render(<StepPayment totalPayable={5_360_000} onlinePayment={false} />);
     expect(document.body.textContent).toContain('petunjuk pembayaran resmi');
     expect(document.body.textContent).not.toMatch(/BCA|5730|Nomor QS|Soon|E-Wallet|QRIS|Virtual Account|lunas|berhasil/i);
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
-    fireEvent.click(screen.getByRole('button', { name: 'Kirim pengajuan' }));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  // Tombol kirim ada di bilah bawah wizard. Pengiriman, dan order yang perlu
+  // ditinjau tidak melewati langkah bayar, diuji di customerCarJourney.test.tsx.
   it('wizard tidak pernah menyebut pembayaran berhasil', () => {
-    expect(read('components/CarInsuranceWizard.tsx')).not.toMatch(/Pembayaran Berhasil|Pesanan Saya|Bayar Nanti/i);
-  });
-
-  it('ringkasan memakai pintu yang sama dengan tombol bawah, jadi order yang perlu ditinjau tidak melompat', () => {
-    expect(read('components/CarInsuranceWizard.tsx')).toContain('handleFinalPayment={handleCheckout}');
+    for (const file of ['CarInsuranceWizard.tsx', 'car-wizard/OrderSubmitted.tsx', 'car-wizard/StepFinal.tsx']) {
+      expect(read(`components/${file}`)).not.toMatch(/Pembayaran Berhasil|Pesanan Saya|Bayar Nanti/i);
+    }
   });
 });
 

@@ -47,7 +47,7 @@ const RULES = {
   // ratchet
   'blue-class': { kind: 'ratchet', re: /\b(?:[a-z-]+:)*(?:bg|text|border|ring|from|via|to|fill|stroke|shadow|outline|divide|accent|decoration|placeholder)-(?:blue|sky|cyan|indigo|sp-blue)-\d{2,3}\b/g, why: '§12.2: these names are aliased to jade/plum; new code uses jade-*/plum-*.' },
   'grey-class': { kind: 'ratchet', re: /\b(?:[a-z-]+:)*(?:bg|text|border|ring|from|via|to|fill|stroke|divide|placeholder)-(?:slate|gray|zinc)-\d{2,3}\b/g, why: '§12 #3: new code uses neutral-* or ds tokens.' },
-  'tiny-text': { kind: 'ratchet', re: /\btext-\[(?:[0-9](?:\.\d+)?|10(?:\.\d+)?)px\]/g, why: '§12 #18: minimum 11px (text-2xs).' },
+  'tiny-text': { kind: 'ratchet', re: /\btext-\[(?:(?:[0-9]|10)(?:\.\d+)?px|0?\.(?:[0-5]\d*|6(?:[0-7]\d*|8[0-6]\d*|87[0-4]\d*|87?)?)rem)\]/g, why: '§12 #18: minimum 11px (text-2xs), also written in rem (0.6875rem).' },
   'raw-vh': { kind: 'ratchet', re: /\b100vh\b|\bh-\[100vh\]|min-h-\[100vh\]/g, why: '§12 #20: full screens use svh (h-screen is already 100svh).' },
   'bare-toLocaleString': { kind: 'ratchet', re: /\.toLocaleString\(\s*\)/g, why: '§12 #5: use formatIDR() or pass id-ID.' },
   'heavy-shadow': { kind: 'ratchet', re: /rgba\(0,\s*0,\s*0,\s*0?\.(?:[3-9]\d*)\)/g, why: '§12 #1: soft, spread shadows with rgb(28 28 28 / ≤.22).' },

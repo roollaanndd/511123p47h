@@ -12,6 +12,7 @@ import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/sup
 import { callGateway, callPublicGateway } from '../services/db';
 import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
 import { isNativeShell } from '../services/appViewport';
+import { sessionUserFromProfile } from '../services/sessionUser';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
 import { OjkBadge, EncryptionBadge } from './ui';
@@ -142,17 +143,6 @@ const AuthGate: React.FC<AuthGateProps> = ({
     return null;
   };
 
-  const shapeUser = (profile: any, user: any) => ({
-    id:           profile.id,
-    name:         profile.name,
-    email:        profile.email,
-    role:         profile.role as UserRole,
-    supabaseId:   profile.id,
-    nodeId:       profile.agent_code ?? `SP-${user.id.slice(0, 8).toUpperCase()}`,
-    trustScore:   profile.trust_score ?? 85,
-    allowed_apps: (profile as any).allowed_apps ?? null,
-  });
-
   // ── Build user object from Supabase user ──────────────────────────────────
   // FIX: this used to call ensureProfile() with no arguments, which CREATES a
   // profile — and with no role supplied the gateway defaulted it to CUSTOMER.
@@ -166,7 +156,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     user: any,
   ): Promise<{ user: any } | { needsRoleSelection: true } | { transientError: string }> => {
     const res = await fetchMyProfileForLogin();
-    if (res.profile) return { user: shapeUser(res.profile, user) };
+    if (res.profile) return { user: sessionUserFromProfile(res.profile, user.id) };
     if (res.transientError) {
       return { transientError: res.lastError ?? 'profile lookup failed' };
     }
@@ -183,7 +173,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     }).catch(() => null);
     if (!profile) return { transientError: 'profile creation failed' };
     if (refCode) localStorage.removeItem('SUREPATH_REF');
-    return { user: shapeUser(profile, user) };
+    return { user: sessionUserFromProfile(profile, user.id) };
   };
 
   // ── Resolve and login — deduplicated via ref ──────────────────────────────

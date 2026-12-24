@@ -26,6 +26,13 @@ describe('cache berkas statis di vercel.json (PLT-18)', () => {
 });
 
 describe('gerbang CI', () => {
+  it('penjaga teks kecil juga mengenali ukuran rem', () => {
+    const source = read('scripts/check-design-polish.mjs').match(/'tiny-text': \{ kind: 'ratchet', re: \/(.+?)\/g,/)![1];
+    const tiny = (size: string) => new RegExp(source).test(`text-[${size}]`);
+    for (const size of ['10px', '9.5px', '0.45rem', '.5rem', '0.6rem', '0.65rem', '0.68rem', '0.687rem']) expect(tiny(size), size).toBe(true);
+    for (const size of ['11px', '13px', '0.6875rem', '0.7rem', '0.75rem', '1rem', '1.05rem']) expect(tiny(size), size).toBe(false);
+  });
+
   it('ci.yml menjalankan semua penjaga', () => {
     const ci = read('.github/workflows/ci.yml');
     for (const s of ['check-design-polish.mjs', 'check-email-templates.mjs', 'sync-android-version.mjs --check', 'check-migrations.mjs', 'check-edge-functions.mjs', 'npm run build']) expect(ci).toContain(s);

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { SurePathLogo } from './Navbar';
 import { RoleScene } from './shared/SurePathPremiumIcon';
-import { UserRole } from '../types';
 import { ensureProfile, createB2BClientProfile, applyReferralCode } from '../services/supabaseService';
+import { sessionUserFromProfile } from '../services/sessionUser';
 
 type Role = 'CUSTOMER' | 'AGENT' | 'B2B_CLIENT';
 
@@ -128,16 +128,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
         await new Promise(r => setTimeout(r, 1200));
       }
 
-      onComplete({
-        id: profile.id,
-        name: profile.name,
-        email: profile.email,
-        role: profile.role as UserRole,
-        supabaseId: profile.id,
-        nodeId: profile.agent_code ?? `SP-${profile.id.slice(0, 8).toUpperCase()}`,
-        trustScore: profile.trust_score ?? 85,
-        allowed_apps: profile.allowed_apps ?? null,
-      });
+      onComplete(sessionUserFromProfile(profile));
     } catch {
       setError('Terjadi kesalahan. Silakan coba lagi.');
       setLoading(false);
@@ -190,7 +181,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
         {selected && (
           <div className="flex flex-col gap-2.5 mb-4">
             <div>
-              <label className="block text-[0.7rem] text-white/55 mb-1.5">
+              <label className="block text-xs text-white/55 mb-1.5">
                 Nomor HP <span className="text-white/35">(opsional — bisa ditambahkan nanti)</span>
               </label>
               <input
@@ -204,7 +195,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
 
             {selected === 'B2B_CLIENT' && (
               <div>
-                <label className="block text-[0.7rem] text-white/55 mb-1.5">
+                <label className="block text-xs text-white/55 mb-1.5">
                   Nama Perusahaan
                 </label>
                 <input
@@ -225,13 +216,13 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
                       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                     </svg>
-                    <p className="text-emerald-300/90 text-[0.68rem] m-0">
+                    <p className="text-emerald-300/90 text-xs m-0">
                       Referral dari mitra <strong>{refCode}</strong> akan otomatis terhubung.
                     </p>
                   </div>
                 )}
                 <div className="px-3 py-2 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/15">
-                  <p className="text-emerald-400/80 text-[0.68rem] m-0 leading-relaxed">
+                  <p className="text-emerald-400/80 text-xs m-0 leading-relaxed">
                     Akun mitra perlu diverifikasi admin sebelum bisa digunakan.
                   </p>
                 </div>
@@ -241,7 +232,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
         )}
 
         {error && (
-          <p className="text-red-400 text-[0.72rem] mb-3 text-center">
+          <p className="text-red-400 text-xs mb-3 text-center">
             {error}
           </p>
         )}
@@ -262,7 +253,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
         </button>
       </div>
 
-      <p className="text-white/15 text-[0.6rem] mt-5 text-center">
+      <p className="text-white/15 text-xs mt-5 text-center">
         Masuk sebagai: {authUser.email}
       </p>
     </div>
