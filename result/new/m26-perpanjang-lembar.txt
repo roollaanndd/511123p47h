@@ -31,6 +31,11 @@ Berakhir 05 Jan 2027
 Rp 236.000.000
 Ingatkan lewat WA
 Perpanjang
+Beranda
+Polis
+Buat
+Dompet
+Profil
 
 Perpanjang polis
 
@@ -49,8 +54,3 @@ Periode Baru
 Penanggung
 OONA Insurance
 Buat order perpanjangan
-Beranda
-Polis
-Buat
-Dompet
-Profil
