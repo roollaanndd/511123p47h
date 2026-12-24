@@ -194,7 +194,7 @@ export const AgTopBar: React.FC<{
           >
             <p
               className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors"
-              style={reduce ? undefined : { opacity: 1 - progress * 0.35 }}
+              style={reduce ? undefined : { opacity: 1 - progress * 0.1 }}
             >
               {steps && <span className="ag-topbar__step">{stepWord}</span>}
               {steps && eyebrow ? ' · ' : ''}

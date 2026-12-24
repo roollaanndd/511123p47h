@@ -8,7 +8,7 @@
 //      hanya untuk mitra yang sudah boleh menjual.
 //
 // Tidak ada yang bergeser sendiri: relnya hanya bergerak bila digeser jari.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { fetchWebsiteSection, type SpWebsiteConfig } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
@@ -45,6 +45,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
   const t = (eng: string, id: string) => (en ? eng : id);
   const [promo, setPromo] = useState<AdminPromo | null>(null);
   const [poster, setPoster] = useState<PosterSpec | null>(null);
+  const rail = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +73,10 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
     return () => { cancelled = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Promosi admin datang belakangan dan disisipkan di depan poster; tanpa ini
+  // peramban menahan poster di tempatnya dan promosinya tidak terlihat.
+  useLayoutEffect(() => { if (promo && rail.current) rail.current.scrollLeft = 0; }, [promo]);
+
   const dismiss = () => {
     if (!promo) return;
     try { localStorage.setItem(promo.key, 'true'); } catch { /* abaikan */ }
@@ -86,10 +91,11 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
 
   return (
     <AgSection title={t('Promotion', 'Promosi')} index={index}>
-      <ul className="agb-promo" data-single={!owner || undefined}>
+      <ul ref={rail} className="agb-promo" data-single={!owner || undefined}>
         {promo && (
           <li className="agb-promo__item agb-promo__item--wide">
             <button type="button" onClick={(e) => { triggerAgRipple(e); openPromo(); }} aria-label={`${promo.headline}. ${promo.cta}`} className="agb-promo__card ag-press ag-ripple" data-kind="admin" data-photo={promo.imageUrl ? 'true' : undefined}>
+              <span className="agb-promo__hill" aria-hidden="true" />
               {promo.imageUrl
                 ? <img src={promo.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="agb-promo__photo" />
                 : <span className="agb-promo__icon" aria-hidden="true"><AgIcon name="promo" paper size={84} managedId={false} /></span>}
@@ -105,6 +111,7 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
         {owner && POSTERS.map(p => (
           <li key={p.id} className="agb-promo__item">
             <button type="button" onClick={(e) => { triggerAgRipple(e); setPoster(p); }} aria-haspopup="dialog" className="agb-promo__card ag-press ag-ripple" data-kind={p.id}>
+              <span className="agb-promo__hill" aria-hidden="true" />
               <span className="agb-promo__icon" aria-hidden="true"><AgIcon name={p.icon} paper size={76} managedId={false} /></span>
               <span className="agb-promo__text">
                 <span className="agb-promo__title">{en ? POSTER_EN[p.id] : p.title}</span>

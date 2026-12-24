@@ -419,11 +419,12 @@ export const AgSwitch: React.FC<{ on: boolean; disabled?: boolean; label: string
     disabled={disabled}
     data-no-haptic
     onClick={() => onChange(!on)}
-    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full before:absolute before:-inset-2 before:content-[''] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40 ${on ? 'bg-brand-600 dark:bg-brand-400' : 'bg-neutral-300 dark:bg-white/20'}`}
   >
     <span
       aria-hidden
-      className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
+      style={{ background: '#FFFFFF' }}
+      className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'translate-x-6' : 'translate-x-1'}`}
     />
   </button>
 );

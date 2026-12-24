@@ -1418,7 +1418,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   value={vehicleDetails.model}
                   options={modelOptions}
                   onChange={(model: string) => changeVehicle({ model })}
-                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Pilih merek dulu'}
+                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Merek dulu'}
                   disabled={!vehicleDetails.make}
                   allowCustom
                 />

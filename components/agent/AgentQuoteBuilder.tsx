@@ -1005,8 +1005,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       )}
 
       {draftSavedAt && quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' && (
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-2xs font-semibold text-brand-700 dark:border-white/10 dark:bg-white/5 dark:text-brand-300" role="status">
-          <CheckCircle2 size={13} />
+        <div className="ag-caption flex items-center gap-1.5" role="status">
+          <CheckCircle2 size={14} aria-hidden="true" className="shrink-0 text-brand-700 dark:text-brand-300" />
           <span>{t(`Draft kept on this phone for ${QUOTE_DRAFT_DAYS} days.`, `Draf tersimpan di HP ini selama ${QUOTE_DRAFT_DAYS} hari.`)}</span>
         </div>
       )}

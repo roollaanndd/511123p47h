@@ -83,7 +83,7 @@ const PosterSheet: React.FC<{
   };
 
   return (
-    <AgBottomSheet open={open} onClose={onClose} title={`${t('Poster', 'Poster')} ${shown.title.toLowerCase()}`} subtitle={t('Your name and code are on it', 'Nama dan kode Anda sudah tercantum')}>
+    <AgBottomSheet open={open} onClose={onClose} title={`${t('Poster', 'Poster')} ${shown.title.toLowerCase()}`} subtitle={t('With your name and code', 'Memuat nama dan kode Anda')}>
       <div className="space-y-4">
         <span ref={iconHost} hidden aria-hidden="true"><PaperIcon name={shown.icon} size={32} /></span>
         {failed && (
