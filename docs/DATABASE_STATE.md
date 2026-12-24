@@ -1,7 +1,32 @@
 # SurePath — Keadaan Database (Live vs Repo)
 
-> ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
+> ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**. Jangan jalankan `db push` atau `migration repair`; baca runbook di bawah.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
+
+## Menyamakan riwayat migrasi (runbook, belum dijalankan)
+
+Keadaan per 24 Des 2026: 116 versi di produksi, 110 berkas di repo, hanya 5 versi yang sama. 14 versi dipakai lebih dari satu berkas, sedangkan kolom versi di riwayat Supabase unik. Tidak tercatat di riwayat **bukan** berarti belum diterapkan, dan sebaliknya.
+
+**Jangan pernah menjalankan `supabase migration repair --status reverted ...`**, walau disarankan pesan galat CLI. Perintah itu membuat 105 berkas lama dianggap tertunda, lalu `db push` atau integrasi GitHub menjalankannya ke produksi: sebagian berhenti di tengah, sebagian membuka lagi akses uang dan data yang sudah ditutup. Penolakan CLI yang sekarang justru melindungi produksi.
+
+**Tahap 1, tanpa menulis ke produksi**
+
+1. **Matikan dulu** "Deploy to production" di integrasi GitHub Supabase (Project Settings > Integrations). Begitu riwayat cocok, integrasi itu bisa menjalankan SQL otomatis pada setiap merge.
+2. Ekspor skema, data, dan tabel `supabase_migrations.schema_migrations`. Simpan di luar project.
+3. Coba langkah 4 dan 5 di project Supabase buangan lebih dulu. Perilaku `migration fetch` pada riwayat ini belum pernah diuji.
+4. Di cabang git: pindahkan berkas yang versinya tidak ada di produksi ke `supabase/migrations_archive/`, lalu `supabase migration fetch` untuk mengambil 116 berkas dari riwayat produksi. Ini satu-satunya saat berkas lama boleh dipindah. `scripts/migrations-legacy.json` ikut diperbarui.
+5. `supabase db push --dry-run` harus menyatakan tidak ada yang tertunda. Bila ada, berhenti.
+6. Periksa objek setiap berkas arsip di produksi satu per satu (tabel, kolom, policy, fungsi, grant). Yang belum ada ditulis sebagai migrasi **baru** 14 digit yang aman diulang, dan diterapkan hanya dengan persetujuan pemilik. Mulai dari: `20261114120000_b2b_plans_pros_cons`, `20261207100000_production_readiness_22_hardening`, `20261111140000_b2b_quotes_submissions_hardening`.
+7. Rollback: batalkan commit repo. Produksi tidak tersentuh.
+
+**Tahap 2, baseline, sesudah ada staging**
+
+1. Dump skema produksi menjadi satu berkas baseline. Repo saat ini tidak bisa membangun database dari nol: tidak ada `CREATE TABLE` untuk tabel inti seperti `sp_users` dan `sp_policy_orders`.
+2. Uji di project kosong sampai `supabase db diff` kosong.
+3. Baru sesudah itu ubah tabel riwayat. `repair` hanya mengubah riwayat, bukan skema.
+4. Rollback: pulihkan isi tabel riwayat dari ekspor Tahap 1.
+
+**Sementara itu:** CI (`scripts/check-migrations.mjs`) menolak migrasi baru yang versinya bukan 14 digit atau sudah dipakai. Berkas lama dibekukan di `scripts/migrations-legacy.json` dan tidak boleh diganti nama.
 
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 

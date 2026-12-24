@@ -1,13 +1,14 @@
 # SurePath — Panduan Deployment
 
-> Terakhir diperbarui: 7 Juli 2026 (v1.23.0).
+> Terakhir diperbarui: 24 Desember 2026.
 
-## Ringkasan: 3 hal yang dideploy TERPISAH
+## Ringkasan: 4 hal yang dideploy TERPISAH
 
 | Komponen | Trigger | Otomatis? |
 |---|---|---|
 | Web (myinsurepath.com) | push/merge ke `main` di GitHub | ✅ otomatis via Vercel |
-| Edge functions Supabase | push ke `main` yang menyentuh `supabase/functions/**` | ⚠️ **belum aktif** — lihat di bawah |
+| Edge functions Supabase | push ke `main` yang menyentuh `supabase/functions/**` atau `supabase/config.toml` | Otomatis via GitHub Actions. **Gagal sejak 22 Des 2026** karena token Supabase tidak sah; lihat §2 |
+| Migrasi database | tidak ada | MANUAL, lihat §3 |
 | APK Android | build di Android Studio | ❌ MANUAL |
 
 ## 1. Web — Vercel
@@ -28,57 +29,76 @@ npm run lint       # tsc --noEmit (banyak error TS lama — vite tetap build)
 
 Project ref: `uyjgeteelnswphyzkjwi`.
 
-### Cara paling mudah: integrasi GitHub dari dashboard Supabase (TANPA secret)
+### Jalur deploy: workflow "Deploy Edge Functions"
 
-**Ini jalur yang direkomendasikan, dan tidak memerlukan akses ke Settings GitHub sama sekali.** Kredensialnya tinggal di sisi Supabase lewat GitHub App — tidak ada token yang disimpan di repo. Tersedia di **semua paket**, tidak perlu Pro.
+`.github/workflows/deploy-edge-functions.yml` adalah jalur yang men-deploy produksi. Terakhir berhasil 18 Des 2026 (commit `abd6233`, v2.55.0). Sejak 22 Des setiap run gagal karena `SUPABASE_ACCESS_TOKEN` tidak sah (401), jadi server tertinggal dari web.
 
-Di **dashboard Supabase** → Project Settings → Integrations → GitHub Integration:
+**Memulihkan (pemilik):**
 
-1. **Authorize GitHub**, lalu pilih repo `roollaanndd/surepath`.
-2. **Working directory**: isi `.` (folder `supabase/` ada di root repo).
-3. Nyalakan **Deploy to production**.
+1. Buat token baru di <https://supabase.com/dashboard/account/tokens>. Catat tanggal kedaluwarsanya.
+2. Perbarui secret `SUPABASE_ACCESS_TOKEN` di GitHub (Settings > Secrets and variables > Actions). `SUPABASE_PROJECT_REF` = `uyjgeteelnswphyzkjwi`.
+3. Pastikan migrasi yang dibutuhkan kode baru sudah ada di produksi (`docs/DATABASE_STATE.md`).
+4. Actions > Deploy Edge Functions > Run workflow, cabang `main`, isian dikosongkan.
 
-Sejak itu, setiap push/merge ke `main` otomatis menerapkan migrasi baru **dan** men-deploy edge function.
+Run pertama sesudah pemulihan men-deploy **semua** fungsi yang dideklarasikan, karena versi live lama belum membawa cap rilis. Sesudah itu hanya yang berubah.
 
-> ⚠️ **Prasyarat yang dulu hilang:** integrasi ini hanya men-deploy fungsi yang **dideklarasikan di `supabase/config.toml`**. Sebelum v2.5.1 berkas itu tidak ada, jadi menyalakan integrasi pun hanya akan menjalankan migrasi dan **nol** edge function. Sekarang berkasnya ada dan mencerminkan persis 19 fungsi milik repo ini beserta `verify_jwt`-nya.
+**Cara kerjanya** (`scripts/edge-release.mjs`):
 
-`config.toml` sengaja minimal — hanya `project_id` dan blok `[functions.*]`, tanpa `[api]`/`[auth]`/`[db]` — supaya tidak ada setelan layanan produksi yang ikut tertimpa. Berkas yang sama juga dipakai `supabase functions deploy` dan workflow CI, jadi `verify_jwt` punya satu sumber kebenaran.
-
-### Alternatif: GitHub Actions (butuh secret repo)
-
-Kalau lebih suka lewat GitHub Actions, `deploy-edge-functions.yml` sudah siap — tapi butuh dua secret di repo.
-
-#### ⚠️ Status sekarang: belum pernah benar-benar jalan
-
-`.github/workflows/deploy-edge-functions.yml` sudah men-deploy fungsi yang tersentuh push ke `main`. **Tetapi dua secret repo-nya belum pernah diset**, jadi setiap run berhenti di langkah guard dan melaporkan sukses tanpa men-deploy apa pun. Itulah sebabnya `pathy-agent` di produksi masih versi 7 September (v3) padahal repo sudah dua rilis di depan.
-
-Untuk mengaktifkannya — **Settings → Secrets and variables → Actions**:
-
-| Secret | Isi |
+| Langkah | Isi |
 |---|---|
-| `SUPABASE_ACCESS_TOKEN` | Personal access token dari <https://supabase.com/dashboard/account/tokens> |
-| `SUPABASE_PROJECT_REF` | `uyjgeteelnswphyzkjwi` |
+| Pilih fungsi | Hanya yang dideklarasikan di `supabase/config.toml`. Yang ditandai `#!undeclared` tidak pernah ikut, walau `_shared/` berubah. Pembandingnya commit yang sedang hidup, jadi deploy yang gagal otomatis disusulkan |
+| Antrean | Satu deploy pada satu waktu, yang berjalan tidak dibatalkan |
+| Cap rilis | `_shared/release.ts` ditulis saat deploy: hash isi semua fungsi + commit. Di repo nilainya selalu `dev` |
+| Urutan | `data-gateway` paling akhir. Cap yang cocok berarti fungsi lain sudah berhasil lebih dulu |
+| Uji asap | `GET` = 200 dengan cap yang benar, `POST` tanpa token = 401. Selain itu run merah |
 
-Sesudah itu, jalankan ulang workflow terakhir (atau `workflow_dispatch` dengan daftar fungsi) dan deploy berjalan sendiri untuk seterusnya. Selama secret belum ada, halaman run menampilkan ringkasan "⚠️ Edge functions NOT deployed" beserta perintah manual yang perlu dijalankan.
+Versi Supabase CLI dikunci di workflow. Naikkan lewat PR tersendiri.
 
-### Deploy manual (selama auto-deploy belum aktif)
+**Alarm selisih versi:** `.github/workflows/edge-version-drift.yml` membandingkan cap di produksi dengan `main` sesudah setiap deploy dan tiap 3 jam. Merah berarti layar baru mungkin memanggil server lama; ringkasannya menyebut fungsi mana dan langkahnya. Tanpa secret. Alarm ini akan merah sampai deploy pertama berhasil.
+
+Cek sendiri kapan saja:
 
 ```bash
-supabase functions deploy data-gateway --project-ref uyjgeteelnswphyzkjwi
+node scripts/edge-release.mjs plan     # apa yang belum hidup
+node scripts/edge-release.mjs drift    # keluar 1 bila berbeda
 ```
 
-- Sumber kode di `supabase/functions/<nama>/index.ts`.
-- ⚠️ Mengubah file di repo TIDAK mengubah fungsi yang jalan — selalu deploy manual.
-- Secrets fungsi (otomatis tersedia): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`.
+### Rollback edge function
+
+1. Utama: `git revert` commit yang bermasalah di `main`. Workflow men-deploy ulang fungsi yang berubah.
+2. Darurat, bila Actions tidak bisa dipakai: checkout commit yang baik, lalu
+   `supabase functions deploy data-gateway --project-ref uyjgeteelnswphyzkjwi`.
+   Alarm akan merah sampai `main` dan produksi sama lagi.
+3. Web: promosikan deployment Vercel sebelumnya.
+
+Titik balik terakhir yang terbukti jalan: `abd6233`.
+
+### Deploy manual
+
+Hanya untuk darurat. Dari checkout `main` yang bersih:
+
+```bash
+node scripts/edge-release.mjs stamp    # tanpa ini alarm menganggapnya tanpa versi
+supabase functions deploy <nama> --project-ref uyjgeteelnswphyzkjwi
+git checkout supabase/functions/_shared/release.ts
+```
+
+Deploy `data-gateway` dengan cap hanya bila semua fungsi lain memang sudah sama dengan `main`. Jangan men-deploy dengan menempelkan isi bundel (lihat `docs/INCIDENT_2026-10-21_data-gateway.md`).
+
+### Integrasi GitHub di dashboard Supabase
+
+Jangan dipakai untuk deploy, dan matikan "Deploy to production". Integrasi itu juga menjalankan migrasi secara otomatis, sedangkan riwayat migrasi repo dan produksi belum cocok (`docs/DATABASE_STATE.md`, "Menyamakan riwayat migrasi").
+
+`supabase/config.toml` sengaja minimal: `project_id` dan blok `[functions.*]` saja, supaya tidak ada setelan layanan produksi yang tertimpa. `verify_jwt` hanya diatur di sana.
 
 ### Daftar edge functions (per v1.23.0)
 
 | Function | Trigger | Catatan |
 |---|---|---|
 | `data-gateway` | HTTP | Inti — semua akses tabel sensitif lewat sini |
-| `create-xendit-invoice` | HTTP | Buat invoice Xendit |
-| `xendit-webhook` | HTTP (Xendit callback) | Credit wallet saat PAID |
-| `xendit-disburse` | HTTP | Trigger disbursement |
+| `create-xendit-invoice` | HTTP | Masih dipanggil checkout. `#!undeclared`: tidak ikut deploy otomatis sampai payment gateway dipilih |
+| `xendit-webhook` | HTTP (Xendit callback) | Sama, `#!undeclared` |
+| `xendit-disburse` | HTTP | Sama, `#!undeclared` |
 | `send-otp` / `verify-otp` | HTTP | OTP email login |
 | `send-whatsapp` | HTTP | WhatsApp notification |
 | `submit-policy-insurer` | HTTP | Submit polis ke insurer API |
@@ -102,8 +122,12 @@ Edge function ini tidak dipanggil HTTP manual, melainkan dijalankan otomatis ole
 ```
 Artinya: menit 0, setiap 4 jam (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC).
 
-**Setup sekali saja (cek di Supabase Dashboard → Database → Cron Schedules):**
+**Secret cron tidak boleh ditulis langsung di perintah cron.** Isi `cron.job` dan log `cron.job_run_details` menyimpan perintahnya apa adanya. Simpan di Vault dan baca saat berjalan:
+
 ```sql
+-- Sekali: simpan lewat SQL editor. Jangan commit atau tempel nilainya di chat.
+select vault.create_secret('<nilai acak>', 'CRON_SECRET', 'Dipakai jadwal pg_cron');
+
 select cron.schedule(
   'insurer-reminder-cron',
   '0 */4 * * *',
@@ -111,32 +135,29 @@ select cron.schedule(
   select net.http_post(
     url := 'https://uyjgeteelnswphyzkjwi.supabase.co/functions/v1/insurer-reminder-cron',
     headers := jsonb_build_object(
-      'Authorization', 'Bearer ' || current_setting('request.jwt.secret', true),
-      'x-cron-secret', '<CRON_SECRET>'
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET')
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
   );
   $$
 );
 ```
 
-**Secret yang wajib diset di Supabase → Project Settings → Edge Functions:**
-- `CRON_SECRET` — secret string acak (mis. `openssl rand -hex 32`). Edge function `insurer-reminder-cron` memvalidasi header `x-cron-secret` == nilai ini sebelum eksekusi, supaya endpoint tidak bisa dipanggil sembarang dari internet.
+Nilai yang sama harus ada di secret edge function `CRON_SECRET` (Project Settings > Edge Functions). `renewal-reminder-cron` memakai header yang sama; `daily-report` memakai `Authorization: Bearer <CRON_SECRET>`.
 
-**Cara deploy + verify:**
-```bash
-supabase functions deploy insurer-reminder-cron --project-ref uyjgeteelnswphyzkjwi
-# verify jadwalnya aktif:
-supabase db execute "select * from cron.job;" --project-ref uyjgeteelnswphyzkjwi
-```
+Ketiga jadwal yang sekarang hidup masih menyimpan nilainya langsung di perintah, jadi anggap nilai itu sudah bocor ke log: ganti ketiga jadwal ke pola di atas, lalu rotasi nilainya di Vault dan di secret edge function pada saat yang sama. Fungsi hanya menerima satu nilai, jadi lakukan di luar jam jadwal (00:00, 01:00 dan kelipatan 4 jam UTC).
+
+**Cek jadwal aktif** (SQL editor): `select jobname, schedule, active from cron.job;`
 
 Function mengirim email pengingat hanya ke review token yang: belum dipakai, belum expired, dan `last_reminded_at` lebih dari 24 jam lalu (anti-spam). Counter `reminder_count` dinaikkan tiap email terkirim.
 
 ## 3. Migrasi Database
 
-- File di `supabase/migrations/` — **apply manual & hati-hati** (lihat `DATABASE_STATE.md`:
-  live DB tidak sinkron dengan folder migrasi; beberapa migrasi sengaja ditahan).
-- Cara apply: SQL editor di dashboard, atau `supabase db push` (verifikasi dulu isi migrasinya).
+- File di `supabase/migrations/`. Terapkan **manual dan satu per satu**, dengan persetujuan pemilik, sesudah membaca `DATABASE_STATE.md`.
+- **Jangan jalankan `supabase db push` atau `supabase migration repair`** sebelum riwayat disamakan. Repo dan produksi tidak cocok, dan perbaikan yang salah menjalankan ulang 105 berkas SQL lama ke produksi.
+- Berkas baru wajib bernama `YYYYMMDDHHMMSS_nama.sql` (14 digit, versi unik). CI menolak selain itu (`scripts/check-migrations.mjs`). Berkas lama jangan diganti nama atau dipindah.
 
 ## 4. APK Android (Capacitor)
 
@@ -148,19 +169,31 @@ npx cap sync android
 
 - `capacitor.config.ts`: appId `com.myinsurepath.os`, webDir `dist` (bundle lokal, BUKAN load dari server).
 - Konsekuensi: perubahan frontend butuh rilis APK baru.
+- Workflow `Android native build` di `main` gagal bila secret `VITE_SUPABASE_URL` atau `VITE_SUPABASE_ANON_KEY` kosong. Di PR tanpa secret, app hanya diuji kompilasinya dan APK/AAB tidak diunggah.
 - Origin WebView = `https://localhost` → sudah diizinkan di CORS data-gateway (v4).
 - OAuth redirect native: `com.myinsurepath.os://auth-callback`.
 
+## 5. Service worker (PWA) dan cache
+
+- Pra-cache = daftar izin di `scripts/pwa-precache.mjs`: cangkang situs, beranda, manifest dan ikon. Portal dan halaman lain disimpan saat dibuka. App toko tidak memakai service worker.
+- `npm run build` gagal bila `index.html` tidak ada di pra-cache atau ukurannya di luar 600 KiB sampai 2 MiB (`scripts/check-pwa-build.mjs`).
+- Rilis baru tidak memuat ulang halaman yang sedang dipakai; pengguna melihat pemberitahuan dengan tombol "Muat ulang".
+- Berkas `/assets/*` (nama ber-hash) di-cache setahun. Gambar lain di `public/` di-cache 1 hari. Browser yang menyimpan gambar sebelum aturan ini tetap memakai salinan lamanya sampai setahun, jadi untuk gambar yang harus segera berganti, pakai nama berkas baru.
+
 ## Checklist rilis fitur yang menyentuh gateway
 
-1. Merge PR ke `main` (web auto-deploy).
-2. Deploy edge function yang berubah.
-3. Apply migrasi DB jika ada (cek urutan: gateway dulu, baru lockdown RLS).
-4. Rebuild APK jika perubahan frontend penting untuk pengguna mobile.
-5. Smoke test: registrasi customer, registrasi agent, login keduanya, di web + APK.
+1. Terapkan migrasi DB lebih dulu bila kode baru membutuhkannya. Migrasi yang mengunci RLS justru sesudah gateway hidup.
+2. Merge PR ke `main`. Web dan edge function terbit sendiri-sendiri; server harus tetap melayani web versi sebelumnya.
+3. Pastikan run "Deploy Edge Functions" dan "Edge version drift" hijau.
+4. Bangun ulang app toko bila perubahan layar penting untuk pengguna HP.
+5. Uji daftar dan masuk sebagai nasabah dan agen, di web dan app.
 
-## ⚠️ data-gateway sedang berjalan di jalur darurat (21 Okt 2026)
+## `data-gateway` dan shim `dg_src_tmp` (21 Okt 2026)
 
-`data-gateway` v5 BUKAN deploy normal: ia shim yang memuat kodenya dari database saat boot, karena deploy inline memotong payload 104 KB dan mematikan produksi ±1 jam 20 menit. JANGAN hapus `public.dg_src_tmp` / `public.dg_bundle_tmp()`. Baca `docs/INCIDENT_2026-10-21_data-gateway.md` sebelum menyentuh fungsi ini.
+Shim darurat yang memuat kode gateway dari database **sudah tidak dipakai**: audit 24 Des 2026 mendapati fungsi live adalah deploy biasa dengan 85 berkas sumber. Objek databasenya masih ada. Hapus hanya sesudah deploy normal terbukti pulih:
 
-**JANGAN deploy fungsi besar dengan menempelkan isi bundel inline.** Ukur dulu ukurannya.
+1. Pastikan sumber live tidak memuat `dg_bundle_tmp`.
+2. Cabut `EXECUTE` pada `public.dg_bundle_tmp()`, amati 7 hari termasuk cold start.
+3. Hapus fungsi itu, tabel `public.dg_src_tmp`, lalu domain `"application/javascript"`.
+
+Latar belakang: `docs/INCIDENT_2026-10-21_data-gateway.md`.
