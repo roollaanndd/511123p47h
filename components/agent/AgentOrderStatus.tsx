@@ -15,9 +15,8 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
-import { AgentArtKeyframes, AgentHero } from './AgentArt';
-import { AgArt } from './ui/art';
-import { AgBottomSheet, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgentArtKeyframes } from './AgentArt';
+import { AgBottomSheet, AgButton, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
 import { supabase } from '../../services/db';
 import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
@@ -37,6 +36,8 @@ interface Props {
   lang: Language;
   /** Buka order ini begitu daftar termuat (tautan dari notifikasi). */
   focusOrderId?: string | null;
+  /** Membuka pembuatan penawaran; kosong selama akun belum boleh berjualan. */
+  onCreate?: () => void;
 }
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — sebelumnya
@@ -575,7 +576,7 @@ const OrderSheet: React.FC<{
 
 type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
-const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null }) => {
+const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null, onCreate }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
@@ -763,14 +764,13 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   return (
     <div className="font-sora">
       <AgentArtKeyframes />
-      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
-      {(loading || orders.length > 0) && <AgentHero
-        title={t('Policies & Orders', 'Polis & Order')}
-        subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan dari penawaran sampai polis terbit.')}
-        art={<AgArt name="hero-policy" width={150} className="ag-herocard__art" />}
-        tone="forest"
-        className="mb-5"
-      />}
+      {/* Judul sudah di bilah atas, jadi daftarnya langsung terlihat di layar pertama. */}
+      {(loading || loadError || orders.length > 0) && (
+        <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3">
+          <h2 className="ag-title">{orders.length > 0 ? t(`${orders.length} orders`, `${orders.length} order`) : t('Your orders', 'Order Anda')}</h2>
+          {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('New quote', 'Buat penawaran')}</AgButton>}
+        </div>
+      )}
 
       {/* 30-Day Agent Outstanding Billing Banner */}
       {!loading && outstandingSummary.count > 0 && (
@@ -858,6 +858,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
             scene="penawaran"
             title={t('No orders yet', 'Belum ada order')}
             body={t('Every quote you submit shows its progress here, from review to issued policy.', 'Setiap penawaran yang Anda ajukan terlihat jalannya di sini, dari ditinjau sampai polis terbit.')}
+            action={onCreate ? { label: t('New quote', 'Buat penawaran'), icon: 'plus', onClick: onCreate } : undefined}
           />
         </div>
       ) : visible.length === 0 ? (

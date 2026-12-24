@@ -12,6 +12,7 @@
 - **Klaim menunjukkan giliran siapa**: Anda, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra ada paling atas dengan tombol untuk menghubungi pendamping SurePath. Rinciannya memuat perjalanan klaim, dokumen yang biasanya diminta, dan kabar siap kirim ke nasabah lewat WhatsApp.
 - **Dibetulkan: catatan pemeriksa klaim tidak pernah tampil** di Apps Mitra, jadi permintaan dokumen dan alasan penolakan tidak terlihat. Kini tampil di kartu dan rincian klaim.
 - **Dibetulkan: gagal muat terlihat seperti "belum ada data"** di order, klaim, klien, perpanjangan, endorsemen, peringkat, jaringan, dan notifikasi. Kini tertulis belum bisa dimuat, dengan tombol coba lagi.
+- **Polis**: judul bergambar yang mengulang bar atas dihapus, jadi daftar order terlihat di layar pertama.
 - **Layar kosong** punya tiga gambar kertas baru (klaim, klien, peringkat), satu kalimat apa yang akan muncul, dan paling banyak satu tombol. Alat cari dan saring baru tampil setelah ada isinya.
 - **Tidak berubah**: isi, biaya, batas, syarat, dan persetujuan penarikan; masuk, PIN, izin, dan akses data. Tidak ada perubahan server dan tidak ada paket baru.
 - **Uji**: `services/__tests__/agentTahap3.test.tsx`, `tests/agentScreens.spec.ts`.

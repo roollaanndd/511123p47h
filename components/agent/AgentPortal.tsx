@@ -197,23 +197,13 @@ const PolicyAndQuotes: React.FC<{
     );
   }
   return (
-    <div className="space-y-3 pb-8 pt-4">
-      {/* Judul "Polis & Penawaran" sudah ada di bilah atas; di sini cukup aksinya. */}
-      {!pendingVerification && (
-        <div className="flex justify-end px-4">
-          <button
-            type="button"
-            onClick={() => setShowQuoteBuilder(true)}
-            className="ag-btn ag-btn--primary ag-btn--sm ag-press"
-          >
-            <AgIcon name="plus" size={16} strokeWidth={2.4} />
-            Buat Penawaran
-          </button>
-        </div>
-      )}
-      <div className="px-4">
-        <AgentOrderStatus agentId={agentId} lang={lang} focusOrderId={focusOrderId} />
-      </div>
+    <div className="px-4 pb-8 pt-4">
+      <AgentOrderStatus
+        agentId={agentId}
+        lang={lang}
+        focusOrderId={focusOrderId}
+        onCreate={pendingVerification ? undefined : () => setShowQuoteBuilder(true)}
+      />
     </div>
   );
 };
