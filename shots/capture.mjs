@@ -820,7 +820,7 @@ const scenes = {
       await shot(page, 'st-1-kembali'); await lapor(page, '1-kembali');
       // Foto ulang dengan STNK kedua yang hanya terbaca sebagian.
       await page.route(/functions\/v1\/(stnk-ocr|ai-proxy)/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(baca({ brand: 'HONDA', model: 'BRIO SATYA', plate: 'L 4321 AB' }, 'PARTIAL')) }));
-      await jsClick(page.getByRole('button', { name: 'Foto ulang' })); await page.waitForTimeout(500);
+      await jsClick(page.getByRole('button', { name: 'Foto ulang' }).first()); await page.waitForTimeout(500);
       await pindai(page); await page.getByText(/STNK terbaca/).first().waitFor({ timeout: 25000 });
       await shot(page, 'st-1-stnk-kedua', { tall: true }); await lapor(page, '1-stnk-kedua');
     } catch (e) { console.log('  [1-baik lanjutan] GAGAL', String(e).slice(0, 300)); }
