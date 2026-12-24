@@ -586,22 +586,28 @@ const StartView: React.FC<{
   return (
     <div className="space-y-5 px-4">
       <section className="aqq-hero" aria-label="Pindai STNK">
-        <p className="aqq-hero__eyebrow">HITUNG PREMI MOBIL</p>
+        <p className="aqq-hero__eyebrow">Hitung premi mobil</p>
         <h2 className="aqq-hero__title">Foto STNK, harga langsung muncul</h2>
         <p className="aqq-hero__body">Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan.</p>
-        <div className="aqq-scan mt-4" aria-live="polite">
-          {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
-          <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
-          {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
-          {scanning ? (
-            <div className="aqq-scan__status" role="status"><span className="aqq-scan__dot" aria-hidden="true" />Pathy sedang membaca STNK…</div>
-          ) : !preview && (
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="aqq-scan__hint">
-                <AgIcon name="camera" size={30} strokeWidth={1.8} />
-                Letakkan STNK di dalam bingkai
-              </span>
+        <div className="mt-4" aria-live="polite">
+          {scanning || preview ? (
+            <div className="aqq-scan">
+              {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
+              <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
+              {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
+              {scanning && (
+                <div className="aqq-scan__status" role="status"><span className="aqq-scan__dot" aria-hidden="true" />Pathy sedang membaca STNK…</div>
+              )}
             </div>
+          ) : (
+            // Seluruh bingkai membuka kamera: satu ketukan, tanpa mencari tombol.
+            <button type="button" onClick={onCamera} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">
+              <span className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></span>
+              <span className="aqq-scan__hint">
+                <span className="aqq-scan__cam" aria-hidden="true"><AgIcon name="camera" size={30} strokeWidth={1.9} /></span>
+                Ketuk untuk memotret STNK
+              </span>
+            </button>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">

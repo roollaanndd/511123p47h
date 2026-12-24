@@ -401,7 +401,7 @@ const AGW_CSS = `
   border-radius: 999px; background: var(--agw-line);
 }
 .agw[data-step="value"] .agw-sheet { max-height: 74svh; }
-.agw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.5rem 1.5rem .5rem; }
+.agw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.5rem; }
 .agw-copy { max-width: 30rem; margin: 0 auto; text-align: left; }
 .agw-eyebrow {
   display: inline-flex; align-items: center; min-height: 1.75rem; padding: .25rem .75rem; border-radius: 999px; line-height: 1.25;

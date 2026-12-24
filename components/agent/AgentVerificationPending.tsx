@@ -44,7 +44,7 @@ export const AgentVerificationBanner: React.FC<{ lang: Language; onOpenProfile?:
   lang, onOpenProfile,
 }) => (
   <div role="status" aria-live="polite"
-    className="mx-5 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
+    className="mx-4 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
     <div className="flex items-start gap-3">
       <span aria-hidden="true"
         className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ds-amber/15 text-ds-amber">
@@ -183,7 +183,7 @@ export const AgentOnboardingChecklistCard: React.FC<{
 
   return (
     <section aria-labelledby="agent-onboarding-title" data-testid="agent-onboarding-checklist"
-      className="mx-5 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
+      className="mx-4 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
       <div className="flex items-start gap-3">
         <span aria-hidden="true"
           className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ds-amber/15 text-ds-amber">

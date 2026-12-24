@@ -81,8 +81,8 @@ describe('Agent App UX Polish, Mascot Dock, Wallet & Authorized Garage', () => {
     expect(home).toContain('<AgArt');
 
     const wallet = read('components/agent/AgentWallet.tsx');
-    expect(wallet).toContain('<AgArt');
-    expect(wallet).toContain('ag-skel');
+    expect(wallet).toContain('<AgHeroStrata');
+    expect(wallet).toContain('<AgWalletSkeleton');
     expect(wallet).not.toContain('blue-500');
     expect(wallet).not.toContain('gray-500');
     expect(wallet).not.toContain('gray-400');

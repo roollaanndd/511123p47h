@@ -34,10 +34,9 @@ describe('agent premium motion', () => {
 });
 
 describe('agent profile aligns with the corporate band language', () => {
-  it('hero uses the forest terrace band shared with Beranda, not the navy gradient', () => {
-    // v2.15.0: pita profil = pita hutan bertekstur kontur (agent-terrace.css),
-    // menggantikan SuperAppBackdrop ink-900. Lihat docs/design/AGENT_VISUAL_REFRESH.md.
-    expect(profile).toContain('ag-profile-band');
+  it('hero uses the paper-hill header shared with Beranda and Dompet, not the navy gradient', () => {
+    // v2.75.0: kepala bukit kertas (ui/BukitHero, agent-bukit.css).
+    expect(profile).toContain('agb-hero--profile');
     expect(profile).not.toContain('#0B1120');
   });
 
