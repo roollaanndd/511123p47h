@@ -6,6 +6,7 @@ import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordU
 import { SESSION_EXPIRED_EVENT, isSessionRejection } from './services/db';
 import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
+import { refreshSessionUser, sessionUserFromProfile } from './services/sessionUser';
 import {
   cachedPinConfigured, clearAgentPinSession, getAgentPinStatus, isAgentPinIdle,
   isAgentPinUnlocked, markAgentPinLocked, markAgentPinUnlocked, recordAgentActivity,
@@ -277,17 +278,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
                     cacheTcAcceptedId(restoredId);
                     setShowTc(false);
                   }
-                  const refreshedUser = {
-                    ...user,
-                    allowed_apps: (data as any).allowed_apps ?? null,
-                    role: (data as any).role ?? user.role,
-                    verified: (data as any).verified ?? user.verified,
-                    tier: (data as any).tier ?? user.tier,
-                    name: (data as any).name ?? user.name,
-                    agent_code: (data as any).agent_code ?? user.agent_code,
-                    commission_rate: (data as any).commission_rate ?? user.commission_rate,
-                    profile_photo_url: (data as any).profile_photo_url ?? user.profile_photo_url,
-                  };
+                  const refreshedUser = refreshSessionUser(user, data as any);
                   setCurrentUser(refreshedUser);
                   localStorage.setItem(SESSION_KEY, JSON.stringify(refreshedUser));
                   const activePath = (initialRoute ?? window.location.pathname).replace(/\/+$/, '') || '/';
@@ -325,13 +316,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
             : true;
           if (tcAccepted) { cacheTcAcceptedId(profile.id); setShowTc(false); }
           else { setShowTc(true); }
-          handleAuthSuccess({
-            id: profile.id, name: profile.name, email: profile.email,
-            role: profile.role as UserRole, supabaseId: profile.id,
-            nodeId: profile.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
-            trustScore: profile.trust_score ?? undefined,
-            allowed_apps: (profile as any).allowed_apps ?? null,
-          });
+          handleAuthSuccess(sessionUserFromProfile(profile, u.id));
         } else if (result.noProfile) {
           const metaRole = String(u.user_metadata?.role ?? '').toUpperCase();
           const entryPath = initialRoute ?? window.location.pathname;
@@ -351,13 +336,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
             if (created) {
               if (refCode) localStorage.removeItem('SUREPATH_REF');
               if (!isTcCachedLocally(created.id)) setShowTc(true);
-              handleAuthSuccess({
-                id: created.id, name: created.name, email: created.email,
-                role: created.role as UserRole, supabaseId: created.id,
-                nodeId: created.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
-                trustScore: created.trust_score ?? undefined,
-                allowed_apps: (created as any).allowed_apps ?? null,
-              });
+              handleAuthSuccess(sessionUserFromProfile(created, u.id));
               return;
             }
           }
@@ -633,16 +612,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
         void ensureProfile({ name: user.name, role: intendedRole })
           .then(profile => {
             if (!profile) { setPendingRoleUser({ ...user, intendedRole }); return; }
-            handleAuthSuccess({
-              id: profile.id,
-              name: profile.name,
-              email: profile.email,
-              role: profile.role as UserRole,
-              supabaseId: profile.id,
-              nodeId: profile.agent_code ?? `SP-${profile.id.slice(0, 8).toUpperCase()}`,
-              trustScore: profile.trust_score ?? undefined,
-              allowed_apps: profile.allowed_apps ?? null,
-            });
+            handleAuthSuccess(sessionUserFromProfile(profile));
           })
           .catch(() => setPendingRoleUser({ ...user, intendedRole }));
       }}

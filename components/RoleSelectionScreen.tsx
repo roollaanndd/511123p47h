@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { SurePathLogo } from './Navbar';
 import { RoleScene } from './shared/SurePathPremiumIcon';
-import { UserRole } from '../types';
 import { ensureProfile, createB2BClientProfile, applyReferralCode } from '../services/supabaseService';
+import { sessionUserFromProfile } from '../services/sessionUser';
 
 type Role = 'CUSTOMER' | 'AGENT' | 'B2B_CLIENT';
 
@@ -128,16 +128,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
         await new Promise(r => setTimeout(r, 1200));
       }
 
-      onComplete({
-        id: profile.id,
-        name: profile.name,
-        email: profile.email,
-        role: profile.role as UserRole,
-        supabaseId: profile.id,
-        nodeId: profile.agent_code ?? `SP-${profile.id.slice(0, 8).toUpperCase()}`,
-        trustScore: profile.trust_score ?? 85,
-        allowed_apps: profile.allowed_apps ?? null,
-      });
+      onComplete(sessionUserFromProfile(profile));
     } catch {
       setError('Terjadi kesalahan. Silakan coba lagi.');
       setLoading(false);
