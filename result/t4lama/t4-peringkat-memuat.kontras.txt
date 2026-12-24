@@ -1,0 +1,1 @@
+3.84 | Standard | 12px | 139,92,246 di 246,242,254 | text-xs font-bold

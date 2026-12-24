@@ -1,0 +1,2 @@
+1.69 | Perbarui | 13px | 240,242,244 di 188,188,190 | ag-btn ag-btn--glass ag-btn--sm ag-press ag-ripple mt-3
+3.65 | Standard | 12px | 139,92,246 di 37,35,46 | text-xs font-bold
