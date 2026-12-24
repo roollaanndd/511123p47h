@@ -158,7 +158,15 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     };
   }, [user, dark, seed, unlocked, !role && path === '/agapps', splash, firstRun]);
   page.on('pageerror', e => console.log('  pageerror:', String(e).slice(0, 200)));
-  if (hour !== null) { const d = new Date(now + 7 * 36e5); d.setUTCHours(hour, 10, 0, 0); await page.clock.setFixedTime(new Date(d.getTime() - 7 * 36e5)); }
+  // Jam digeser, bukan dibekukan, supaya gerak dan pewaktu tetap berjalan.
+  if (hour !== null) {
+    const d = new Date(now + 7 * 36e5); d.setUTCHours(hour, 10, 0, 0);
+    await page.addInitScript(shift => {
+      const Asli = Date;
+      const Geser = class extends Asli { constructor(...a) { if (a.length) super(...a); else super(Asli.now() + shift); } static now() { return Asli.now() + shift; } };
+      window.Date = Geser;
+    }, d.getTime() - 7 * 36e5 - now);
+  }
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   return { page, ctx, sent };
 }
@@ -348,7 +356,11 @@ const scenes = {
   async pathy(open) { const { page } = await agent(open); await jsClick(page.getByRole('button', { name: /Pathy/ }).first()); await page.waitForTimeout(900); await shot(page, 'm44-pathy'); },
   async endorsemen(open) { const { page } = await agent(open, '#endorsemen'); await page.waitForTimeout(700); await shot(page, 'm45-endorsemen'); },
   async jaringan(open) { const { page } = await agent(open, '#jaringan'); await page.waitForTimeout(700); await shot(page, 'm46-jaringan'); },
-  async kalkulator(open) { const { page } = await open('/agapps#hitung-cepat', { role: 'AGENT' }); await page.waitForTimeout(6000); await shot(page, 'm47-kalkulator', { tall: true }); },
+  async kalkulator(open) {
+    for (const [n, opts] of [['m47-kalkulator', {}], ['m47-kalkulator-gelap', { dark: true }], ['m47-kalkulator-320', { device: KECIL }]]) {
+      const { page, ctx } = await open('/agapps#hitung-cepat', { role: 'AGENT', ...opts }); await page.getByRole('button', { name: /Tanpa STNK/ }).waitFor({ timeout: 45000 }); await page.waitForTimeout(3500); await shot(page, n, { tall: true }); await ctx.close();
+    }
+  },
   async gelapLembar(open) { const { page } = await agent(open, '#klien', { dark: true }); await jsClick(page.getByRole('button', { name: 'Tambah klien' }).first()); await shot(page, 'm48-gelap-lembar'); },
   async sandi(open) { const { page } = await agent(open, '#profil'); await page.waitForTimeout(1000); await buttons(page); const b = page.getByRole('button', { name: /sandi|password|PIN/i }).first(); if (await b.count()) { await jsClick(b); await shot(page, 'm49-sandi'); } },
   async pasang(open) { const { page } = await open('/agapps', { seed: {} }); await page.waitForTimeout(6000); await shot(page, 'm00-masuk-2'); },
