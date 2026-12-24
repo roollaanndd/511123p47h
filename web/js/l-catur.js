@@ -20,7 +20,7 @@
     }
     const taruh = p => { const [x, y] = xy(p.q); p.el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
     function susunBidak() { bidak.forEach(p => p.el.remove()); bidak = []; for (const q of Object.keys(kotak)) { const c = s.b[q]; if (!c) continue; const e = el(`<div class="bd">${gambar(berkas(c), 180, 180)}</div>`); papan.append(e); const p = { q: +q, c, el: e }; bidak.push(p); taruh(p); } }
-    const ukur = new ResizeObserver(() => { const n = Math.floor(Math.min(bungkus.clientWidth - 22, bungkus.clientHeight - 14, 560) / 8) * 8; if (n > 0) { papan.style.width = papan.style.height = `${n}px`; sisi = n; root.style.setProperty('--hl', `${Math.round(papan.getBoundingClientRect().top - root.getBoundingClientRect().top + n * .16)}px`); } }); ukur.observe(bungkus);
+    const ukur = new ResizeObserver(() => { const n = Math.floor(Math.min(bungkus.clientWidth - 22, bungkus.clientHeight - 14, 560) / 8) * 8; if (n > 0) { papan.style.width = papan.style.height = `${n}px`; sisi = n; const hl = Math.round(papan.getBoundingClientRect().top - root.getBoundingClientRect().top + n * .16); root.style.setProperty('--hl', `${hl}px`); root.dataset.pendek = String(hl < 250); } }); ukur.observe(bungkus);
 
     const giliranSaya = () => !tamat && g && (g.mode === 'berdua' || s.g === g.saya);
     function tanda() {
@@ -46,7 +46,7 @@
     function bawah() {
       const wa = g?.mode === 'wa', nunggu = wa && !tamat && s.g !== g.saya;
       alat.innerHTML = `${wa ? `<button type="button" class="tekan" data-a="reaksi">${ikon('senyum')}Reaksi</button>` : `<button type="button" class="tekan" data-a="undo"${ms.length ? '' : ' disabled'}>${ikon('undo')}Urungkan</button>`}<button type="button" class="tekan" data-a="putar">${ikon('putar')}Putar papan</button>${tamat ? `<button type="button" class="tekan" data-a="baru">${ikon('bintang')}Main baru</button>` : `<button type="button" class="tekan" data-a="serah">${ikon('bendera')}Menyerah</button>`}`;
-      panel.hidden = !nunggu; if (nunggu) panel.innerHTML = `<b>Kirim langkah ini ke ${g.tukar ? aman(App.namaMain()) : App.LAWAN}</b><small>Boleh dibalas nanti. <button type="button" class="tautan" data-a="diam" style="min-height:0">Kalau tidak dibalas?</button></small><div class="tombol"><button type="button" class="btn" data-a="kirim">Kirim giliran</button><button type="button" class="btn dua" data-a="tukar">Lihat HP lawan</button></div>`;
+      panel.hidden = !nunggu; if (nunggu) panel.innerHTML = `<b>Kirim langkah ini ke ${g.tukar ? aman(App.namaMain()) : App.LAWAN}</b><small>Tidak perlu dibalas sekarang. <button type="button" class="tautan" data-a="diam" style="min-height:0">Kalau tidak dibalas?</button></small><div class="tombol"><button type="button" class="btn" data-a="kirim">Kirim giliran</button><button type="button" class="btn dua" data-a="tukar">Lihat HP lawan</button></div>`;
     }
     function segar() { sah = tamat ? [] : C.langkah(s); tanda(); orang(); bawah(); }
     function catat() { if (!g) return; simpan('catur', { main: !tamat, label: `Lanjut, langkah ke-${(ms.length >> 1) + 1}`, g, teks: C.tulis(ms) }); }

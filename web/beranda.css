@@ -1984,6 +1984,7 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
 }
 
 html,body{height:100%;margin:0}
+::-webkit-scrollbar{width:0;height:0}html{scrollbar-width:none}
 .sm-kartu{position:relative;display:flex;align-items:center;width:100%;min-height:128px;isolation:isolate;border:0;border-radius:22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(180deg,#0F4A2B,#14613A);box-shadow:var(--agk-e1);padding:16px 0 16px 18px;cursor:pointer;font:inherit;transition:transform .42s cubic-bezier(.34,1.45,.64,1);-webkit-tap-highlight-color:transparent}
 .sm-kartu:active{transform:scale(.97);transition-duration:.09s}
 .sm-kartu:focus-visible{outline:2.5px solid #187038;outline-offset:3px}
@@ -1995,5 +1996,5 @@ html,body{height:100%;margin:0}
 .sm-b1{height:88px;background:url(gambar/latar-2.webp) -210px 0/468px 90px}
 .sm-b2{height:44px;background:url(gambar/latar-3.webp) -330px 0/468px 78px}
 .sm-seni img{position:absolute;height:auto}
-@media (max-width:350px){.sm-seni img:nth-of-type(3){display:none}}
+@media (max-width:374px){.sm-seni img:nth-of-type(3){display:none}}
 @media (prefers-reduced-motion:reduce){.sm-kartu{transition:none}}

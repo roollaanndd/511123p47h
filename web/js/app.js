@@ -134,6 +134,11 @@ const App = (() => {
   $('.rak').innerHTML = DAFTAR.map(d => `<article class="kotak"><img src="${G('sampul-' + d.id)}" width="900" height="554" alt="" draggable="false"><div><h2>${d.nama}</h2><span class="meta">${d.meta}</span><p>${d.panjang}</p><button type="button" class="btn" data-buka="${d.id}">Mainkan ${d.nama}</button></div></article>`).join('');
   $('#usulan').addEventListener('click', e => { const b = e.target.closest('[data-buka]'); if (!b) return; if (b.dataset.buka === 'kerja') contohKerja(); else buka(b.dataset.buka); });
 
+  // Gambar game disiapkan saat HP sedang santai, supaya layar pertama langsung penuh.
+  const SIAP = ['tameng', 'mobil-putih', 'latar-1', 'latar-2', 'latar-3', 'latar-jalan', 'papan', 'peti', 'mobil-hijau', 'mobil-oranye', 'catur-putih-k', 'catur-hijau-n', ...'prnbqk'.split('').flatMap(k => [`catur-putih-${k}`, `catur-hijau-${k}`])];
+  const siapkan = () => SIAP.forEach(n => { const i = new Image(); i.src = G(n); });
+  addEventListener('load', () => (window.requestIdleCallback ? requestIdleCallback(siapkan, { timeout: 2500 }) : setTimeout(siapkan, 700)));
+
   return { $, $$, el, aman, G, gambar, ikon, simpan, ambil, tenang, tunggu, getar, LAYAR, buka, kembali, keluar, lembar, tutupLembar, pesan, kerja, bersihKerja, atas, namaMain, gantiNama, LAWAN, surat, diam, pilihReaksi, pilihLawan, hp, get nama() { return nama; }, get kini() { return kini; } };
 })();
 if (typeof window !== 'undefined') window.App = App;

@@ -67,6 +67,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .atas{position:relative;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:58px;flex:none}
 .atas h1{font-size:18px;font-weight:700;flex:1;line-height:1.2}
 .bulat{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--e1);flex:none}
+.atas.gelap{color:#fff}
 .gelap .bulat,.bulat.kaca{background:rgba(255,255,255,.14);box-shadow:none;color:#fff}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
@@ -92,7 +93,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .saklar::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .3s var(--pegas)}
 .saklar[aria-checked=true]{background:#2B8040}.saklar[aria-checked=true]::after{transform:translateX(22px)}
 .pesan{position:absolute;z-index:40;left:16px;right:16px;bottom:28px;margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:12px 16px;border-radius:14px;font-weight:600;font-size:14.5px;line-height:1.4;color:#fff;background:#10271A;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);opacity:0;transform:translateY(12px);transition:opacity .2s,transform .3s var(--keluar);pointer-events:none}
-.hp:has(.jj) .pesan,.hp:has(.ct) .pesan{bottom:150px}
+.hp:has(.jj) .pesan{bottom:150px}.hp:has(.ct) .pesan{bottom:auto;top:126px}
 .pesan.ada{opacity:1;transform:none}
 .kerja{position:absolute;z-index:35;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:20px;background:light-dark(#FFF7E6,#33290F);color:var(--ink);box-shadow:var(--e2),inset 0 0 0 1px light-dark(#F3DDAE,#5C4A1C);animation:turun .5s var(--keluar) both}
 @keyframes turun{from{transform:translateY(-120%)}}
@@ -184,7 +185,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .ct>*{position:relative}
 .ct .bukit{position:absolute;left:0;right:0;top:0;height:var(--hl,240px);overflow:hidden;background:linear-gradient(180deg,#0F4A2B,#17693D);border-radius:0 0 50% 50%/0 0 26px 26px}
 .bukit .s1{bottom:62px;background-position:-40px 0}.bukit .s2{bottom:18px;background-position:-250px 0}.bukit .s3{bottom:-22px;background-position:-470px 0}
-.bukit .srg{right:16px;bottom:118px}
+.bukit .srg{right:16px;bottom:118px}.ct[data-pendek=true] .srg{display:none}
 .ct .orang[data-o=lawan]{color:#fff}.ct .orang[data-o=lawan] small{color:rgba(255,255,255,.84)}.ct .orang[data-o=lawan][data-giliran=true] .av{box-shadow:0 0 0 2.5px #C5E89A}
 .ct .orang[data-o=lawan] .av{background:#fff}
 .orang{display:flex;align-items:center;gap:11px;padding:7px 14px;min-height:60px;flex:none}
@@ -233,13 +234,13 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .jj .ramal .dadu{display:flex;flex:none}.jj .ramal .dadu img{width:32px;margin-right:-8px}
 .jj .ramal[data-dekat=true]{background:light-dark(#FFF1D9,#382B12)}
 .jj .bungkus{flex:1;min-height:0;display:grid;place-items:center;position:relative}
-.jj .peta{position:relative;border-radius:22px;background:url(gambar/papan.webp) center/100% 100%;box-shadow:var(--e2);overflow:hidden}
+.jj .peta{container-type:inline-size;position:relative;border-radius:22px;background:url(gambar/papan.webp) center/100% 100%;box-shadow:var(--e2);overflow:hidden}
 .jj .peta.guncang{animation:guncang .62s linear}
 @keyframes guncang{0%,100%{transform:none}15%{transform:translate(-6px,3px)}30%{transform:translate(6px,-3px)}45%{transform:translate(-5px,-2px)}60%{transform:translate(4px,3px)}80%{transform:translate(-2px,1px)}}
 .jj .ptk{position:absolute;width:15.4%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:24%}
 .jj .ptk.tuju{box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--w,#187038);z-index:4;animation:denyut 1.3s ease-in-out infinite}
 @keyframes denyut{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px color-mix(in srgb,var(--w,#187038) 45%,transparent)}}
-.jj .no{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:var(--w);color:#fff;font:750 17px/32px Sora,sans-serif;text-align:center;box-shadow:0 0 0 2.5px #fff,0 4px 10px rgba(0,0,0,.3);z-index:7;pointer-events:none}
+.jj .no{position:absolute;transform:translate(-50%,-50%);width:clamp(25px,8.6cqw,34px);height:clamp(25px,8.6cqw,34px);border-radius:50%;background:var(--w);color:#fff;display:grid;place-items:center;font:750 clamp(14px,4.6cqw,18px)/1 Sora,sans-serif;text-align:center;box-shadow:0 0 0 2.5px #fff,0 4px 10px rgba(0,0,0,.3);z-index:7;pointer-events:none}
 .jj .ush{position:absolute;width:15.6%;transform:translate(-50%,-68%);z-index:3;transform-origin:50% 90%;pointer-events:none}
 .jj .ush img{animation:bangun .5s var(--pegas) both;transform-origin:50% 95%}
 @keyframes bangun{from{transform:scale(0)}}
@@ -248,7 +249,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .jj .ush .rt{position:absolute;left:50%;top:14%;transform:translate(-50%,0);width:30px;height:30px;border-radius:50%;background:#B3362A;color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}.jj .ush .rt .ic{width:17px;height:17px}
 .jj .mbl{position:absolute;width:14.4%;z-index:5;transform:translate(-50%,-50%);pointer-events:none}
 .jj .mbl img{filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
-.jj .zona{position:absolute;font:700 12.5px/1 Sora,Inter,sans-serif;color:#24432F;background:rgba(255,255,255,.82);padding:5px 9px;border-radius:99px;transform:translate(-50%,-50%);z-index:2}
+.jj .zona{position:absolute;font:700 clamp(11px,3.3cqw,12.5px)/1 Sora,Inter,sans-serif;color:#24432F;background:rgba(255,255,255,.86);padding:1.2cqw 2.2cqw;border-radius:99px;transform:translate(-50%,-50%);z-index:2}
 .jj .naikan{position:absolute;z-index:8;transform:translate(-50%,-50%);font:750 17px/1 Sora,sans-serif;color:#fff;background:#14532F;border-radius:99px;padding:7px 11px;display:flex;gap:5px;align-items:center;animation:terbang2 1.25s var(--keluar) both;pointer-events:none;white-space:nowrap}
 .jj .naikan img{width:19px}
 @keyframes terbang2{0%{opacity:0;margin-top:10px}20%{opacity:1}75%{opacity:1}100%{opacity:0;margin-top:-34px}}
