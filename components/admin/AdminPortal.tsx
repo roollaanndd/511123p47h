@@ -615,6 +615,7 @@ const AdminPortal = ({
   const approvalQueueCount = adminStats
     ? (adminStats.ordersByStatus?.SUBMITTED ?? 0) + (adminStats.ordersByStatus?.UNDER_REVIEW ?? 0)
     : 0;
+  const readyToIssueCount = adminStats ? (adminStats.ordersByStatus?.APPROVED ?? 0) : 0;
   const claimsPendingCount = (claimsQueue ?? []).filter(
     c => c.status === 'SUBMITTED' || c.status === 'UNDER_REVIEW',
   ).length;
@@ -624,6 +625,8 @@ const AdminPortal = ({
   const navBadgeFor = (id: string): number => {
     switch (id) {
       case 'approvals':    return approvalQueueCount;
+      // v2.68.0 — disetujui, menunggu dokumen polis diterbitkan.
+      case 'policy_orders': return readyToIssueCount;
       case 'tier_promo':   return tierPending;
       case 'claims_admin': return claimsPendingCount;
       case 'withdrawals':  return withdrawalsPendingCount;
