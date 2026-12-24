@@ -192,10 +192,7 @@ export const AgTopBar: React.FC<{
             onPress={steps ? () => setStepsOpen(true) : undefined}
             label={en ? `${stepWord}, see all steps` : `${stepWord}, lihat semua langkah`}
           >
-            <p
-              className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors"
-              style={reduce ? undefined : { opacity: 1 - progress * 0.1 }}
-            >
+            <p className="ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors">
               {steps && <span className="ag-topbar__step">{stepWord}</span>}
               {steps && eyebrow ? ' · ' : ''}
               {eyebrow}

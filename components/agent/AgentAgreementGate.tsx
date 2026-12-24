@@ -11,7 +11,6 @@ import { generateAgreementPDF, buildAgreementPdfBlob } from '../../services/agre
 import { uploadAgentAgreementPdfBlob } from '../../services/supabaseService';
 import { AGREEMENT_META, AGREEMENT_CLAUSES } from './agreementContent';
 import { AgButton, AgIcon } from './ui/kit';
-import PaperScene from './ui/PaperScene';
 import { AgPaperEdge } from './ui/BukitHero';
 
 interface Props {
@@ -192,7 +191,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted, onLogout
     return (
       <div className={shell} data-step="done">
         <div className="agb-deal__done">
-          <PaperScene name="verifikasi" className="agb-deal__art" />
+          <span className="agb-deal__tick" aria-hidden="true"><AgIcon name="check" paper size={104} managedId={false} /></span>
           <h1 className="agb-deal__title">{t('Agreement recorded', 'Perjanjian tercatat')}</h1>
           <p className="agb-deal__lead">{t('Your acceptance has been securely recorded.', 'Persetujuan Anda telah tersimpan dengan aman.')}</p>
           <dl className="agb-deal__facts">

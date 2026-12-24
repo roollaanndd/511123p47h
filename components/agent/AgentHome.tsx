@@ -356,7 +356,7 @@ const AgentHome: React.FC<Props> = ({
                   key={f.id}
                   type="button"
                   onClick={(e) => { triggerAgRipple(e); onNavigate(f.id); }}
-                  className="ag-dna-tile ag-press ag-ripple"
+                  className="ag-dna-tile ag-press"
                   style={{ ['--i' as string]: i }}
                 >
                   <AgIcon name={f.icon} paper size={44} managedId={f.id} />

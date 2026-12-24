@@ -510,7 +510,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     title: quoting ? flowTitle[step] : laneTitle,
     eyebrow: quoting ? t('New quote', 'Buat penawaran') : undefined,
     onBack: quoting ? () => handleQuoteBack() : undefined,
-    steps: quoteTab === 'new' && journeyIntent === 'quote' ? { labels: activeStepLabels, current: shellStepIdx, onSelect: (i) => handleQuoteStepSelect(i) } : undefined,
+    // Jumlah langkahnya baru pasti setelah produknya dipilih.
+    steps: quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' ? { labels: activeStepLabels, current: shellStepIdx, onSelect: (i) => handleQuoteStepSelect(i) } : undefined,
   });
 
   // Route OJK products to full underwriting wizard
