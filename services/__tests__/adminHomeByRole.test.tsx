@@ -34,7 +34,7 @@ describe('Beranda admin memakai izin menu', () => {
     const dash = readFileSync('components/admin/AdminDashboard.tsx', 'utf8');
     expect(dash).toMatch(/const canOpen = \(tab: string\) => !allowedTabs \|\| allowedTabs\.has\(tab\)/);
     expect(dash).toMatch(/\{canOpen\('withdrawals'\) && \(/);
-    expect(dash).toMatch(/\]\.filter\(a => canOpen\(a\.id\)\)/);
+    expect(dash).toMatch(/allQuickActions\.filter\(a => canOpen\(a\.id\)\)/);
     const portal = readFileSync('components/admin/AdminPortal.tsx', 'utf8');
     expect(portal).toMatch(/allowedTabs=\{userRole === UserRole\.MASTER_ADMIN \? undefined : allowedLeafIds\}/);
   });

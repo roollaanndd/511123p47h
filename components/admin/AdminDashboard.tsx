@@ -302,14 +302,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Aksi cepat — ubin perisai DNA (v2.34.0). Navigasi Admin tetap ikon garis
   // (IconStyleProvider "line"); perisai hanya di deretan aksi Beranda.
   // iconId lama dipakai sebagai managedId agar unggahan Icon Manager berlaku.
-  const quickActions: DnaActionTile[] = [
+  const allQuickActions: DnaActionTile[] = [
     { id: 'approvals',    label: 'Review Polis',  glyph: 'tinjau',   tint: 'forest', managedId: 'approvals',    count: model.totals.pendingOrders,      onClick: () => onNavigate('approvals') },
     { id: 'claims_admin', label: 'Antrean Klaim', glyph: 'klaim',    tint: 'leaf',   managedId: 'claims_admin', count: model.totals.pendingClaims,      onClick: () => onNavigate('claims_admin') },
     { id: 'withdrawals',  label: 'Penarikan',     glyph: 'tarik',    tint: 'gold',   managedId: 'withdrawals',  count: model.totals.pendingWithdrawals, onClick: () => onNavigate('withdrawals') },
     { id: 'financial',    label: 'Keuangan',      glyph: 'keuangan', tint: 'gold',   managedId: 'financial',    onClick: () => onNavigate('financial') },
     { id: 'user_mgmt',    label: 'Pengguna',      glyph: 'klien',    tint: 'leaf',   managedId: 'user_mgmt',    onClick: () => onNavigate('user_mgmt') },
     { id: 'activity_log', label: 'Audit Log',     glyph: 'audit',    tint: 'forest', managedId: 'activity_log', onClick: () => onNavigate('activity_log') },
-  ].filter(a => canOpen(a.id));
+  ];
+  const quickActions = allQuickActions.filter(a => canOpen(a.id));
 
   // Mitra terbaik: adminStats.topAgents sudah dihitung server-side (getAdminStats)
   // dan sebelumnya tidak dipakai di mana pun pada dashboard — bukan data baru.
