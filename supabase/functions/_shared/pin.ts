@@ -120,6 +120,16 @@ export async function verifyPin(pin: string, hash: string, salt: string): Promis
   }
 }
 
-/** OTP reset 6 digit; angka 0–999999 dengan padding, bukan Math.random(). */
-export const newOtp = (): string =>
-  String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+/**
+ * OTP reset 6 digit, tiap angka sama besar peluangnya: bait 250 ke atas dibuang
+ * supaya 0-249 terbagi rata ke 10 angka.
+ */
+export function newOtp(): string {
+  let otp = '';
+  while (otp.length < 6) {
+    for (const b of crypto.getRandomValues(new Uint8Array(12))) {
+      if (b < 250 && otp.length < 6) otp += Math.floor(b / 25);
+    }
+  }
+  return otp;
+}
