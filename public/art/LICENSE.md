@@ -12,6 +12,7 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
 | `mascot/pathy-{wave,celebrate}.png` | Rasterisasi langsung dari SVG asli di atas (untuk klien email) |
 | `brand/{customer,operator,admin}-hero.svg` | `scripts/art/build-brand-art.mjs` |
 | `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
+| `kertas/{jual,stnk,komisi,penawaran,pasang,verifikasi}-{840,1680}.webp` | `scripts/art/kertas/kertas.py` (Blender), arah dipilih pemilik 24 Des 2026 |
 | `heroes/{agent,b2b,insurer}-hero.webp` | Foto editorial arsitektur fintech orisinal SurePath (WebP, Des 2026) |
 
 ## Aset lama yang asalnya belum tercatat

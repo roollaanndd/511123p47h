@@ -25,6 +25,7 @@ vi.mock('../../components/shared/InstallAppSheet', () => ({
 }));
 
 import AgentWelcomeTour from '../../components/agent/AgentWelcomeTour';
+import { WELCOME_SEEN_KEY } from '../../components/agent/welcomeState';
 
 const ROOT = join(__dirname, '..', '..');
 const SOURCE = readFileSync(join(ROOT, 'components', 'agent', 'AgentWelcomeTour.tsx'), 'utf8');
@@ -133,6 +134,14 @@ describe('AgentWelcomeTour', () => {
     expect(onComplete).toHaveBeenCalledWith('clients');
   });
 
+  it('skips the two intro steps for a partner who already saw the welcome before signing in', () => {
+    localStorage.setItem(WELCOME_SEEN_KEY, '1');
+    pwa.appMode = true;
+    render(<AgentWelcomeTour lang="ID" agentName="Rina Wijaya" onComplete={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Kirim penawaran pertama Anda' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Selamat datang/ })).toBeNull();
+  });
+
   it('"Lewati" finishes without a target', () => {
     const onComplete = vi.fn();
     render(<AgentWelcomeTour lang="ID" onComplete={onComplete} />);
@@ -146,9 +155,11 @@ describe('AgentWelcomeTour', () => {
     const code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     expect(code).not.toMatch(/https?:\/\//);
     expect(code).not.toMatch(/Notification\.requestPermission/);
-    for (const name of ['onb-welcome', 'onb-value', 'onb-install', 'onb-start', 'onb-verify']) {
-      expect(SOURCE).toContain(`'${name}'`);
-      expect(existsSync(join(ROOT, 'public', 'art', 'agent', `${name}.svg`))).toBe(true);
+    for (const name of ['jual', 'komisi', 'pasang', 'penawaran', 'verifikasi']) {
+      expect(SOURCE).toContain(`art: '${name}'`);
+      for (const size of [840, 1680]) {
+        expect(existsSync(join(ROOT, 'public', 'art', 'kertas', `${name}-${size}.webp`))).toBe(true);
+      }
     }
   });
 });

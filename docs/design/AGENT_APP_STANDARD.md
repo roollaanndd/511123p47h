@@ -14,6 +14,7 @@ Permintaan pemilik 24 Desember 2026: latar kehijauan di semua layar diganti lata
 - **Emas** hanya untuk uang yang masih menunggu (`#8A5C0C` untuk teks).
 - **Di balik sheet, laci, dan dialog**: beri lapisan latarnya kelas `sp-scrim`. Di Apps Mitra hasilnya putih 58% dan kabur 10 px, tidak pernah hitam. Jangan menulis `bg-black/..` baru tanpa kelas itu, dan jangan menaikkan kabur di atas 12 px (HP kelas menengah).
 - **Sheet** baru memakai `AgBottomSheet`, atau `OverlayPortal` bila bentuknya khusus, supaya tidak terkurung di bawah dock.
+- **Ilustrasi pengenalan** (v2.74.0): set kertas berlapis lewat `PaperScene`. Warna panggung `#F3F3F3` sama dengan kertas di gambar, garis hijau setinggi di semua adegan, dan tanahnya diteruskan ke balik panel. Adegan baru dibuat dengan `scripts/art/kertas/kertas.py`, bukan gaya lain.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

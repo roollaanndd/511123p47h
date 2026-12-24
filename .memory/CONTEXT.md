@@ -1,11 +1,16 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.73.0 Apps Mitra bersih, Tahap 1)
+**Updated:** 2026-12-24 (v2.74.0 pengenalan Apps Mitra bergambar kertas berlapis)
+
+## 24 Des 2026 — v2.74.0 pengenalan Apps Mitra, kertas berlapis
+
+- Pemilik memilih arah A "Kertas berlapis" dari tiga arah. Set 6 adegan di `public/art/kertas/`, dibuat dengan `scripts/art/kertas/kertas.py` (Blender), dipasang lewat `components/agent/ui/PaperScene.tsx`.
+- `AgentWelcome` tampil sebelum masuk hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
+- Beranda dan Profil v2.73.0 kurang disukai pemilik: versi lama lebih baik, minta di-upgrade dengan gaya kertas berlapis. Jangan diubah sebelum pemilik memilih arahnya.
 
 ## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
 
 - Pemilik menyetujui proposal UI/UX Apps Mitra, dengan dua tambahan: latar kehijauan jadi putih dan abu, dan layar di balik sheet tetap terang, hanya kabur. Aturan: `docs/design/AGENT_APP_STANDARD.md` §0.0.
 - `src/styles/agent-clean.css` harus tetap impor CSS terakhir di `AgentPortal.tsx`. Kelas `sp-scrim` hanya aktif bila ada `.ag-app` atau `html[data-sp-agent]` (agent.html).
-- Gambar pengenalan (foto atau ilustrasi) belum masuk: pemilik memilih arahnya dulu.
 - PR #585 (perbaikan menyeluruh) menyentuh berkas yang sama. Saat digabung: nomor versinya naik ke berikutnya, dan `agent-clean.css` tetap terakhir. `OverlayPortal`, kit, shell, dan sebagian CSS di sini sudah sama dengan versi #585.
 - Tahap 2 sampai 4 ada di halaman proposal. Bagian yang mengubah pendaftaran atau perjanjian Mitra perlu persetujuan pemilik dulu.
 
