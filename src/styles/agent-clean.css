@@ -260,6 +260,8 @@ html:not(.dark) .ag-app .ag-prof-meta dd { color: var(--agc-ink); }
 html:not(.dark) .ag-app .aqq-hero { color: var(--agc-ink); border: 1px solid var(--agc-line); box-shadow: var(--agc-shadow); }
 html:not(.dark) .ag-app .aqq-hero__eyebrow,
 html:not(.dark) .ag-app .aqq-hero__body { color: var(--agc-ink-2); }
+html:not(.dark) .ag-app .aqq-scan__hint { color: var(--agc-ink-2); }
+html:not(.dark) .ag-app .aqq-hero__link,
 html:not(.dark) .ag-app .aqq-hero .ag-btn--quiet { color: var(--agc-forest); }
 html:not(.dark) .ag-app .aqq-scan { background: radial-gradient(120% 120% at 20% 0%, #FAFAFA 0%, #E8E8E8 85%); }
 

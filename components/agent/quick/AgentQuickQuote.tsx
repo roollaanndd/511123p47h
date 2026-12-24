@@ -597,7 +597,7 @@ const StartView: React.FC<{
             <div className="aqq-scan__status" role="status"><span className="aqq-scan__dot" aria-hidden="true" />Pathy sedang membaca STNK…</div>
           ) : !preview && (
             <div className="absolute inset-0 grid place-items-center">
-              <span className="flex flex-col items-center gap-2 text-[13px] font-bold text-white/80">
+              <span className="aqq-scan__hint">
                 <AgIcon name="camera" size={30} strokeWidth={1.8} />
                 Letakkan STNK di dalam bingkai
               </span>
@@ -608,7 +608,7 @@ const StartView: React.FC<{
           <AgButton variant="spark" icon="camera" onClick={onCamera} loading={scanning}>Foto STNK</AgButton>
           <AgButton variant="glass" onClick={onGallery} disabled={scanning}>Pilih dari galeri</AgButton>
         </div>
-        <button type="button" onClick={onManual} disabled={scanning} className="ag-press mt-3 text-[13px] font-bold text-white/85 underline underline-offset-4">
+        <button type="button" onClick={onManual} disabled={scanning} className="ag-press aqq-hero__link">
           Tanpa STNK, isi data kendaraan sendiri
         </button>
       </section>

@@ -104,6 +104,21 @@ describe('Lapisan di atas dock', () => {
   });
 });
 
+describe('Teks di atas kartu yang kini terang', () => {
+  it('keeps the STNK hint and the manual link readable on the light Hitung cepat card', () => {
+    // Kartu ini dulu hijau tua; teks putihnya hilang di atas kartu putih.
+    const quick = read('components/agent/quick/AgentQuickQuote.tsx');
+    expect(quick).not.toMatch(/text-white\//);
+    const clean = read('src/styles/agent-clean.css');
+    expect(clean).toMatch(/\.aqq-scan__hint \{ color: var\(--agc-ink-2\)/);
+    expect(clean).toMatch(/\.aqq-hero__link,\n[^\n]*\.ag-btn--quiet \{ color: var\(--agc-forest\)/);
+  });
+
+  it('keeps white text on the dark row when the viewer is ranked first', () => {
+    expect(read('components/agent/AgentLeaderboard.tsx')).toMatch(/rank === 1 \? 'bg-ds-navy' : isMe \?/);
+  });
+});
+
 describe('Huruf disimpan di aplikasi', () => {
   it('serves the three fonts from the app with a licence on record, and no Google Fonts request', () => {
     const licence = read('public/art/LICENSE.md');

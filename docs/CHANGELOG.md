@@ -10,6 +10,7 @@
 - **Layar pembuka, PIN, tur, kartu pasang, dan laci notifikasi** ikut terang. Bilah status HP kini putih.
 - **Huruf disimpan sendiri** (`public/fonts`, Inter, Sora, JetBrains Mono, lisensi OFL): Apps Mitra tidak lagi menunggu server Google Fonts dan tetap rapi saat luring. Poster video situs tidak lagi ikut diunduh di Apps Mitra.
 - **Dirapikan**: tombol Pathy tidak menutupi unggah foto di alur beli, label premi dan komisi tidak lagi patah di bilah bawah, nama tab aktif tidak tertindih pilnya, pilihan urutan asuransi tidak patah baris, status dan nama produk di Dompet dan Klien berbahasa Indonesia, sapaan selalu "Anda".
+- **Teks yang sulit dibaca**: petunjuk dan tautan "Tanpa STNK" di kartu Hitung cepat kini gelap di atas kartu terang, baris peringkat pertama tetap gelap saat itu Anda sendiri, dan tombol "Tahan untuk tarik dana" tidak lagi mengulang kata tahan.
 - **Hanya tampilan**: tanpa perubahan harga, rumus, validasi, data yang dikirim, database, atau edge function.
 - **Uji**: `services/__tests__/agentBersih.test.tsx`, foto layar baru di `tests/agentScreens.spec.ts`.
 
