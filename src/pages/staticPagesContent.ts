@@ -26,8 +26,8 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['Kenapa SurePath?', 'Why SurePath?'],
         body: [
-          'Kami adalah startup insurtech yang bergerak cepat dengan kultur kerja terbuka, menghargai setiap ide, dan memberdayakan setiap anggota tim untuk membuat dampak nyata bagi jutaan orang.',
-          'We are a fast-moving insurtech startup with an open culture that values every idea and empowers each team member to make a real impact for millions of people.',
+          'Kami adalah startup insurtech yang bergerak cepat dengan kultur kerja terbuka, menghargai setiap ide, dan memberdayakan setiap anggota tim untuk mengambil tanggung jawab atas pekerjaannya.',
+          'We are a fast-moving insurtech startup with an open culture that values every idea and empowers each team member to take ownership of their work.',
         ],
       },
       {
@@ -188,7 +188,7 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
         heading: ['4. Dengan Siapa Data Dibagikan', '4. Who We Share Data With'],
         body: [
           ['Perusahaan asuransi yang Anda pilih, untuk menilai risiko, menerbitkan polis, dan memproses klaim. Keputusannya ada di perusahaan asuransi', 'The insurer you choose, to assess risk, issue the policy, and handle claims. Those decisions rest with the insurer'],
-          ['Penyedia layanan yang bekerja atas perintah kami: Supabase (database dan login, server di Singapura), Vercel (hosting web), Cloudflare R2 (penyimpanan dokumen), DOKU dan Xendit (pembayaran dan pencairan), Resend (email), Fonnte (WhatsApp), Sentry (pencatat error), Google Analytics dan Vercel Analytics (statistik kunjungan)', 'Service providers acting on our instructions: Supabase (database and sign-in, servers in Singapore), Vercel (web hosting), Cloudflare R2 (document storage), DOKU and Xendit (payments and payouts), Resend (email), Fonnte (WhatsApp), Sentry (error logging), Google Analytics and Vercel Analytics (visit statistics)'],
+          ['Penyedia layanan yang bekerja atas perintah kami: Supabase (database dan login, server di Singapura), Vercel (hosting web), Cloudflare R2 (penyimpanan dokumen), DOKU dan Xendit (pembayaran dan pencairan, belum aktif), Resend (email), Fonnte (WhatsApp), Sentry (pencatat error, belum aktif), Google Analytics dan Vercel Analytics (statistik kunjungan)', 'Service providers acting on our instructions: Supabase (database and sign-in, servers in Singapore), Vercel (web hosting), Cloudflare R2 (document storage), DOKU and Xendit (payments and payouts, not active yet), Resend (email), Fonnte (WhatsApp), Sentry (error logging, not active yet), Google Analytics and Vercel Analytics (visit statistics)'],
           ['Penyedia AI untuk asisten Pathy dan pemeriksaan foto survei: Groq, OpenRouter, dan Anthropic. Kami hanya mengirim data yang dibutuhkan untuk pertanyaan atau foto tersebut', 'AI providers for the Pathy assistant and survey photo checks: Groq, OpenRouter, and Anthropic. We only send what that question or photo needs'],
           ['Instansi yang berwenang, kalau diwajibkan oleh hukum', 'Authorities, when required by law'],
           ['Kami tidak menjual data pribadi Anda', 'We do not sell your personal data'],
@@ -388,15 +388,15 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['Pembayaran', 'Payments'],
         body: [
-          'Pembayaran diproses oleh DOKU dan Xendit, penyedia pembayaran berlisensi Bank Indonesia yang bersertifikat PCI-DSS. SurePath tidak menyimpan nomor kartu.',
-          'Payments are processed by DOKU and Xendit, Bank Indonesia–licensed payment providers certified under PCI-DSS. SurePath does not store card numbers.',
+          'Pembayaran online belum tersedia. Untuk saat ini pembayaran lewat transfer bank, sesuai instruksi dari agen atau tim SurePath. SurePath tidak meminta dan tidak menyimpan nomor kartu.',
+          'Online payment is not available yet. For now, payment is by bank transfer, following the instructions from your agent or the SurePath team. SurePath does not ask for or store card numbers.',
         ],
       },
       {
         heading: ['Server dan Pemantauan', 'Servers and Monitoring'],
         body: [
-          'Database SurePath berada di Supabase dengan server di Singapura, dan backup dikelola penyedia tersebut. Error aplikasi dicatat lewat Sentry tanpa password atau dokumen. Sertifikasi pada lapisan infrastruktur adalah milik penyedianya, bukan sertifikasi atas nama SurePath.',
-          'The SurePath database runs on Supabase with servers in Singapore, and backups are managed by that provider. App errors are logged through Sentry without passwords or documents. Certifications at the infrastructure layer belong to the providers, not to SurePath.',
+          'Database SurePath berada di Supabase dengan server di Singapura, dan backup dikelola penyedia tersebut. Sertifikasi pada lapisan infrastruktur adalah milik penyedianya, bukan sertifikasi atas nama SurePath.',
+          'The SurePath database runs on Supabase with servers in Singapore, and backups are managed by that provider. Certifications at the infrastructure layer belong to the providers, not to SurePath.',
         ],
       },
       {

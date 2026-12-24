@@ -208,6 +208,16 @@ export function getActiveAddonRates(): AddonRates {
   return { ...ADDON_RATES };
 }
 
+// Layar yang menghitung langsung saat tampil (kalkulator publik) perlu tahu
+// kapan tabel aktif dari server menggantikan nilai bawaan.
+let ratesVersion = 0;
+const rateListeners = new Set<() => void>();
+export const getOjkRatesVersion = (): number => ratesVersion;
+export function subscribeOjkRates(listener: () => void): () => void {
+  rateListeners.add(listener);
+  return () => { rateListeners.delete(listener); };
+}
+
 export function getActiveOjkRateMeta() {
   return activeMeta;
 }
@@ -241,6 +251,8 @@ export function applyOjkRateSet(row: {
   ADDON_RATES = { ...DEFAULT_ADDON_RATES, ...row.addon_rates };
   NON_VEHICLE_RATES = row.non_vehicle_rates;
   activeMeta = { version: row.version, sourceReference: row.source_reference, effectiveDate: row.effective_date };
+  ratesVersion += 1;
+  rateListeners.forEach(l => l());
 }
 
 export const PROVINCES = Object.keys(DEFAULT_PROVINCE_ZONES).sort();

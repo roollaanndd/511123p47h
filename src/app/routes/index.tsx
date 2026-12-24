@@ -80,9 +80,9 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
   const wacrm = WacrmRoutes(props);
   if (wacrm) return withSwitcher(wacrm);
 
-  // The public/marketing module declares its own narrow prop contract (pre-
-  // split it received exactly these seven), so it is fed explicitly rather
-  // than with the full AppRouteProps object.
+  // The public/marketing module declares its own narrow prop contract, so it is
+  // fed explicitly rather than with the full AppRouteProps object. currentUser
+  // and onAuthSuccess exist only for the admin gate on /financing.
   const publicContent = PublicRoutes({
     pathname: props.pathname,
     lang: props.lang,
@@ -92,6 +92,8 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
     setDarkMode: props.setDarkMode,
     navigate: props.navigate,
     onSignIn: () => props.navigate('/choose-app'),
+    currentUser: props.currentUser,
+    onAuthSuccess: props.onAuthSuccess,
   });
   if (publicContent) return publicContent;
 

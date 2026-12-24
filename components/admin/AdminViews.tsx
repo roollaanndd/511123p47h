@@ -1,19 +1,18 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, Plus, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
-import { db, CustomProduct, User } from '../../db';
+import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
+import type { User } from '../../db';
 import {
   getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
   updateAgentTier, getTierChangeRequests, evaluateAgentTier,
   callGateway,
-  updateClaimStatus,
   type SpUser, type SpClaim,
   getAdminWithdrawals, approveWithdrawal, rejectWithdrawal, triggerDisbursement,
   type Withdrawal,
   registerAgent,
   sendMitraPasswordReset, setMitraTempPassword,
   adminUpdateUserProfile, adminDeleteUser,
-  getSecurityStats, getSessionActivityByHour,
+  getSecurityStats, getSessionActivityByHour, type SecurityStats,
   getAdminPayments,
 } from '../../services/supabaseService';
 import { useToast } from '../ui';
@@ -23,10 +22,11 @@ import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
+import { ClaimDecisionDialog, type ClaimDecision } from './ClaimDecisionDialog';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
-import { PERMISSION_MENU_IDS, defaultPermissionsFor, SP_ROLE_PERMISSIONS_KEY } from './navigation';
+import { PERMISSION_MENU_IDS, defaultPermissionsFor } from './navigation';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
@@ -293,6 +293,12 @@ const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: (
               <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Kronologi</p>
               <p className="text-xs font-bold text-ds-ink leading-relaxed">{claim.chronology || '—'}</p>
             </div>
+            {claim.adjuster_notes && (
+              <div className="space-y-0.5 col-span-2">
+                <p className="text-2xs font-semibold text-ds-ink3">Catatan keputusan</p>
+                <p className="text-xs font-bold text-ds-ink leading-relaxed whitespace-pre-line">{claim.adjuster_notes}</p>
+              </div>
+            )}
           </div>
       </div>
     </DetailDrawer>
@@ -401,7 +407,7 @@ export const PartnerDirectorySection: React.FC = () => {
         <div>
           <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Direktori Partner (Top Aktif)</h3>
           <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">
-            {rows.length} terdaftar · {activeSellers} pernah menjual · GWP & komisi nyata dari sp_commissions
+            {rows.length} terdaftar · {activeSellers} pernah menjual · premi dan komisi dari catatan komisi
           </p>
         </div>
         <div className="relative">
@@ -489,7 +495,7 @@ export const PartnerDirectorySection: React.FC = () => {
 
 export const SecurityView = () => {
   const [sessionActivity, setSessionActivity] = useState<Array<{ hour: number; count: number }>>([]);
-  const [secStats, setSecStats] = useState<{ failedLogins24h: number; activeSessionsCount: number; lastLoginAt: string | null; blockedEntries: Array<{ email: string; attempts: number; until: number }> } | null>(null);
+  const [secStats, setSecStats] = useState<SecurityStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -534,27 +540,27 @@ export const SecurityView = () => {
            now shows only what getSecurityStats actually measures. */}
        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <StatCard
-            label="Login Gagal (24 jam)"
-            value={loading ? '…' : (secStats?.failedLogins24h ?? 0).toString()}
-            iconId="security"
+            label="Sesi aktif, 5 menit terakhir"
+            value={loading ? '…' : secStats ? String(secStats.activeSessionsCount) : '—'}
+            iconId="activity_log"
             color="bg-emerald-500/10 text-ds-green"
           />
           <StatCard
-            label="Sesi Aktif (5 mnt)"
-            value={loading ? '…' : (secStats?.activeSessionsCount ?? 0).toString()}
-            iconId="activity_log"
-            color="bg-blue-500/10 text-blue-700 dark:text-blue-300"
+            label="Aktivitas terakhir"
+            value={loading ? '…' : secStats?.lastLoginAt ? new Date(secStats.lastLoginAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
+            iconId="security"
+            color="bg-emerald-500/10 text-ds-green"
           />
        </div>
 
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2">
+       <div>
+          <Card>
              <div className="flex justify-between items-center mb-10">
                 <div className="flex items-center gap-4">
                    <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center text-ds-green"><ModuleIcon id="activity_log" size={30}/></div>
                    <div>
                       <h3 className="font-black uppercase tracking-widest text-sm">Aktivitas Sesi Per Jam (24j)</h3>
-                      <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-[0.2em] mt-1">Berdasarkan data sp_user_sessions nyata</p>
+                      <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-[0.2em] mt-1">Dari sesi yang tercatat di server</p>
                    </div>
                 </div>
              </div>
@@ -588,46 +594,7 @@ export const SecurityView = () => {
              </div>
           </Card>
 
-          <Card>
-             <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                   <div className="w-11 h-11 bg-rose-500/10 rounded-xl flex items-center justify-center text-rose-700 dark:text-rose-200"><ModuleIcon id="security" size={30}/></div>
-                   <h3 className="font-black uppercase tracking-widest text-sm">Blokir Login</h3>
-                </div>
-                <Badge color="rose">Real Data</Badge>
-             </div>
-             {loading ? (
-               <p className="text-xs text-ds-ink3">Memuat…</p>
-             ) : secStats && secStats.blockedEntries.length > 0 ? (
-               <div className="space-y-3">
-                 {secStats.blockedEntries.slice(0, 5).map((entry, i) => (
-                   <div key={i} className={`p-4 bg-ds-card2 border border-ds-border rounded-2xl flex items-center justify-between hover:bg-ds-card2 transition-all ${i === 0 ? 'border-emerald-500/40 bg-emerald-500/5' : ''}`}>
-                     <div className="space-y-1 overflow-hidden">
-                       <div className="flex items-center gap-2">
-                         <Badge color="rose">RATE LIMIT</Badge>
-                         <span className="text-2xs font-mono text-ds-ink3 truncate">{entry.email}</span>
-                       </div>
-                       <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">
-                         {entry.attempts} percobaan · {entry.until > Date.now() ? `Diblokir ${Math.ceil((entry.until - Date.now()) / 60000)} mnt` : 'Kadaluarsa'}
-                       </p>
-                     </div>
-                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-emerald-500/10 text-ds-green'}`}>
-                       <Check size={16} strokeWidth={3} />
-                     </div>
-                   </div>
-                 ))}
-               </div>
-             ) : (
-               <div className="space-y-3">
-                 <p className="text-xs text-ds-ink3 py-4 text-center">Tidak ada blokir aktif</p>
-                 {secStats?.lastLoginAt && (
-                   <p className="text-2xs text-ds-ink2 text-center uppercase tracking-widest">
-                     Login terakhir: {new Date(secStats.lastLoginAt).toLocaleString('id-ID')}
-                   </p>
-                 )}
-               </div>
-             )}
-          </Card>
+          <p className="mt-3 text-xs text-ds-ink3">Percobaan login yang gagal belum dicatat di server, jadi angkanya tidak ditampilkan di sini.</p>
        </div>
     </div>
   );
@@ -786,22 +753,11 @@ const CONFIGURABLE_ROLES = [
 
 const MENU_IDS = PERMISSION_MENU_IDS;
 
-const DEFAULT_PERMISSIONS: Record<string, string[]> = Object.fromEntries(
-  CONFIGURABLE_ROLES.map(role => [role, defaultPermissionsFor(role)]),
-);
-
-function loadPermissions(): Record<string, string[]> {
-  try {
-    const raw = localStorage.getItem(SP_ROLE_PERMISSIONS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { ...DEFAULT_PERMISSIONS };
-}
-
+/** Hanya untuk dibaca. Dulu centangnya disimpan di browser pembuka saja. */
 export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ currentUserRole }) => {
-  const [perms, setPerms] = useState<Record<string, string[]>>(loadPermissions);
-  const [saved, setSaved] = useState(false);
-
+  const allowedByRole: Record<string, Set<string>> = Object.fromEntries(
+    CONFIGURABLE_ROLES.map(role => [role, new Set(defaultPermissionsFor(role))]),
+  );
   if (currentUserRole !== UserRole.MASTER_ADMIN) {
     return (
       <div className="p-8 text-center text-ds-ink3 font-bold text-sm">
@@ -810,52 +766,14 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
     );
   }
 
-  const toggle = (role: string, menuId: string) => {
-    setPerms(prev => {
-      const current = prev[role] ?? [];
-      const next = current.includes(menuId)
-        ? current.filter(id => id !== menuId)
-        : [...current, menuId];
-      return { ...prev, [role]: next };
-    });
-    setSaved(false);
-  };
-
-  const handleSave = () => {
-    localStorage.setItem(SP_ROLE_PERMISSIONS_KEY, JSON.stringify(perms));
-    // Sidebar shell membaca ulang izin secara live — tanpa reload.
-    window.dispatchEvent(new Event('sp-admin-perms-changed'));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
-  const handleReset = () => {
-    setPerms({ ...DEFAULT_PERMISSIONS });
-    localStorage.removeItem(SP_ROLE_PERMISSIONS_KEY);
-    setSaved(false);
-  };
-
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-black uppercase tracking-widest text-sm">Konfigurasi Akses Menu Per Role</h3>
-          <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">Centang menu yang boleh diakses oleh setiap role</p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={handleReset}
-            className="px-5 py-2.5 bg-ds-card2 border border-ds-border text-ds-ink3 rounded-2xl font-black uppercase text-2xs tracking-widest hover:bg-ds-card2 transition-all"
-          >
-            Reset Default
-          </button>
-          <button
-            onClick={handleSave}
-            className={`px-6 py-2.5 rounded-2xl font-black uppercase text-2xs tracking-widest transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
-          >
-            {saved ? 'Tersimpan' : 'Simpan'}
-          </button>
-        </div>
+      <div>
+        <h3 className="text-base font-bold">Akses menu per peran</h3>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ds-ink3">
+          Daftar ini hanya untuk dibaca. Akses menu mengikuti peran akun, dan server memeriksanya lagi setiap kali data dibuka.
+          Untuk mengubah akses seseorang, ganti perannya di menu Pengguna &amp; Akses.
+        </p>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-ds-border">
@@ -877,17 +795,12 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
                   {menu.label}
                 </td>
                 {CONFIGURABLE_ROLES.map(role => {
-                  const checked = (perms[role] ?? []).includes(menu.id);
+                  const allowed = allowedByRole[role].has(menu.id);
                   return (
                     <td key={role} className="py-2.5 px-3 text-center">
-                      <label className="inline-flex items-center justify-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggle(role, menu.id)}
-                          className="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
-                        />
-                      </label>
+                      {allowed
+                        ? <Check size={16} strokeWidth={3} className="mx-auto text-ds-green" role="img" aria-label="Boleh" />
+                        : <span className="text-ds-ink3" aria-label="Tidak">–</span>}
                     </td>
                   );
                 })}
@@ -902,48 +815,10 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
 
 export const SettingsView = ({ products, setProducts, currentUserRole }: { products: any[], setProducts: any, currentUserRole?: string }) => {
   const toast = useToast();
-  const [customProducts, setCustomProducts] = useState<CustomProduct[]>([]);
-  const [newProduct, setNewProduct] = useState({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-
-  useEffect(() => {
-    db.customProducts.toArray().then(setCustomProducts).catch(e => {
-      console.error('customProducts load error:', e);
-      setCustomProducts([]);
-    });
-  }, []);
-
-  const handleAddCustomProduct = async () => {
-    if (!newProduct.name) {
-      toast.error('Nama produk wajib diisi');
-      return;
-    }
-    try {
-      await db.customProducts.add({ ...newProduct, isActive: true });
-      setNewProduct({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-      toast.success('Produk kustom ditambahkan');
-    } catch (e: any) {
-      console.error('handleAddCustomProduct:', e);
-      toast.error(`Gagal menambah produk: ${e.message ?? e}`);
-    }
-  };
-
   const toggleProduct = (id: string) => {
     // Guard: products prop bisa belum terisi — jangan crash di klik pertama.
     const list = Array.isArray(products) ? products : [];
     setProducts(list.map((p: any) => p.id === id ? { ...p, active: !p.active } : p));
-  };
-
-  const toggleCustomProduct = async (product: CustomProduct) => {
-    try {
-      await db.customProducts.update(product.id!, { isActive: !product.isActive });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-    } catch (e: any) {
-      console.error('toggleCustomProduct:', e);
-      toast.error(`Gagal toggle produk: ${e.message ?? e}`);
-    }
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1006,98 +881,6 @@ export const SettingsView = ({ products, setProducts, currentUserRole }: { produ
 
           {currentUserRole === UserRole.MASTER_ADMIN && <BackupView />}
        </div>
-
-       <div className="grid gap-4 mt-8">
-          {/* Dua katalog produk sempat hidup berdampingan: IndexedDB lokal di
-              sini dan sp_product_configs di Katalog > Produk. Yang lokal tidak
-              pernah dilihat agen, jadi admin bisa mengira sudah menambah produk
-              padahal hanya di browsernya sendiri. */}
-          <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-              Katalog ini hanya tersimpan di browser ini dan tidak dipakai agen.
-              Katalog yang berlaku di semua portal ada di Katalog &amp; Harga → Produk.
-            </p>
-          </div>
-          <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Tambah Produk Baru</h3>
-          <Card className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input 
-                type="text" 
-                placeholder="Nama Produk (Cth: Asuransi Gempa)" 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.name}
-                onChange={e => setNewProduct({...newProduct, name: e.target.value})}
-              />
-              <select 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono [&>option]:bg-ds-card"
-                value={newProduct.type}
-                onChange={e => setNewProduct({...newProduct, type: e.target.value})}
-              >
-                <option value="INSURANCE">Standard Insurance</option>
-                <option value="SERVICES">Additional Services</option>
-              </select>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">Rp</span>
-                 <input 
-                   type="number" 
-                   placeholder="Basic Premium" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-12 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.basePremium}
-                   onChange={e => setNewProduct({...newProduct, basePremium: Number(e.target.value)})}
-                 />
-              </div>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">% Rate</span>
-                 <input 
-                   type="number" 
-                   step="0.01"
-                   placeholder="Multiplier Rate (e.g. 0.05)" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-20 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.rate}
-                   onChange={e => setNewProduct({...newProduct, rate: Number(e.target.value)})}
-                 />
-              </div>
-              <input 
-                type="text" 
-                placeholder="Deskripsi Singkat" 
-                className="w-full md:col-span-2 bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.description}
-                onChange={e => setNewProduct({...newProduct, description: e.target.value})}
-              />
-            </div>
-            <div className="mt-4 flex justify-end">
-               <button 
-                 onClick={handleAddCustomProduct}
-                 className="flex items-center gap-2 px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all bg-emerald-500 text-white shadow-emerald-500/20 shadow-xl hover:bg-emerald-600 active:scale-95"
-               >
-                 <Plus size={16}/> SIMPAN PRODUK
-               </button>
-            </div>
-          </Card>
-       </div>
-
-       {customProducts.length > 0 && (
-         <div className="grid gap-4 mt-8">
-            <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Daftar Produk Tambahan</h3>
-            {customProducts.map(p => (
-              <Card key={p.id} className="flex items-center justify-between py-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center bg-emerald-500/10 text-ds-green`}><ModuleIcon id="product" size={34}/></div>
-                  <div>
-                    <p className="font-black uppercase text-sm">{p.name}</p>
-                    <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">Rate: {(p.rate || 0) * 100}% | Premium {formatIDR(p.basePremium)}</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => toggleCustomProduct(p)}
-                  className={`px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 ${p.isActive ? 'bg-rose-500 text-white shadow-rose-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20'}`}
-                >
-                  {p.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                </button>
-              </Card>
-            ))}
-         </div>
-       )}
 
        <div className="grid gap-4 mt-8">
           <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Manajemen Modul Platform</h3>
@@ -1337,8 +1120,8 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
 // gateway and PAID claims vanished from every filter chip. PAID is now a
 // first-class status here; CLOSED stays only to render historical rows.
 const STATUS_LABEL: Record<string, string> = {
-  SUBMITTED: 'Submitted', UNDER_REVIEW: 'Under Review',
-  APPROVED: 'Approved', REJECTED: 'Rejected', PAID: 'Dibayarkan', CLOSED: 'Closed',
+  SUBMITTED: 'Diajukan', UNDER_REVIEW: 'Sedang diperiksa',
+  APPROVED: 'Disetujui', REJECTED: 'Ditolak', PAID: 'Dibayarkan', CLOSED: 'Selesai',
 };
 
 
@@ -1853,6 +1636,7 @@ export const ClaimsAdminView = () => {
   const [filter, setFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [selectedClaim, setSelectedClaim] = useState<SpClaim | null>(null);
+  const [deciding, setDeciding] = useState<{ claim: SpClaim; decision: ClaimDecision } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1873,20 +1657,24 @@ export const ClaimsAdminView = () => {
   // gateway rejects — with no error handling at all, so an admin clicking
   // "Close" saw nothing happen. The terminal action is now PAID (claim
   // settled), with busy state + error toasts + optimistic-rollback.
-  const handleStatus = async (id: string, status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID') => {
+  //
+  // DSK-04: APPROVED/REJECTED/PAID hanya lewat ClaimDecisionDialog (nominal,
+  // referensi atau alasan wajib). Mengembalikan pesan galat untuk dialog itu.
+  const handleStatus = async (id: string, status: 'UNDER_REVIEW' | ClaimDecision, note?: string): Promise<string | null> => {
     setBusyId(id);
     const prevClaims = claims;
     setClaims(prev => prev.map(c => c.id === id ? { ...c, status } : c));
     try {
-      // v2.41.0: updateClaimStatus returns false instead of throwing.
-      if (!(await updateClaimStatus(id, status))) throw new Error('server menolak perubahan');
-      toast.success(`Klaim → ${STATUS_LABEL[status] ?? status}`);
-      if (status === 'PAID') {
-        setClaims(prev => prev.map(c => c.id === id ? { ...c, amount_approved: c.amount_approved ?? c.amount_estimated } : c));
-      }
+      const { error } = await callGateway('admin_update_claim', { claim_id: id, status, ...(note ? { adjuster_notes: note } : {}) });
+      if (error) throw new Error(error);
+      if (note) setClaims(prev => prev.map(c => c.id === id ? { ...c, adjuster_notes: note } : c));
+      toast.success(`Status klaim menjadi ${STATUS_LABEL[status] ?? status}`);
+      return null;
     } catch (e: any) {
       setClaims(prevClaims); // rollback
-      toast.error(`Gagal memperbarui klaim: ${e?.message ?? e}`);
+      const message = `Status klaim belum berubah: ${e?.message ?? e}`;
+      if (!note) toast.error(message);
+      return message;
     } finally {
       setBusyId(null);
     }
@@ -1913,12 +1701,24 @@ export const ClaimsAdminView = () => {
           onSelectClaim={c => setSelectedClaim(c)}
         />
       )}
+      {deciding && (
+        <ClaimDecisionDialog
+          claim={deciding.claim}
+          decision={deciding.decision}
+          onClose={() => setDeciding(null)}
+          onConfirm={async note => {
+            const failed = await handleStatus(deciding.claim.id, deciding.decision, note);
+            if (!failed) setDeciding(null);
+            return failed;
+          }}
+        />
+      )}
       {loadError && <AdminErrorBanner message={loadError} onRetry={load} retrying={loading} />}
       {/* Filter — PAID chip added so a settled claim is no longer invisible. */}
       <FilterBar
         chips={['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PAID', 'REJECTED'].map(f => ({
           id: f,
-          label: f === 'ALL' ? 'All' : STATUS_LABEL[f] ?? f,
+          label: f === 'ALL' ? 'Semua' : STATUS_LABEL[f] ?? f,
           count: f === 'ALL' ? claims.length : claims.filter(c => c.status === f).length,
         }))}
         active={filter}
@@ -1935,7 +1735,7 @@ export const ClaimsAdminView = () => {
               filter === 'NEEDS_REVIEW' ? 'bg-rose-500 text-white' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
             }`}
           >
-            <ShieldAlert size={12} /> Needs Review ({needsReviewCount})
+            <ShieldAlert size={12} /> Perlu diperiksa ({needsReviewCount})
           </button>
         ) : undefined}
       />
@@ -1984,24 +1784,24 @@ export const ClaimsAdminView = () => {
                       onClick={() => handleStatus(claim.id, 'UNDER_REVIEW')}
                       className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500 hover:text-white transition-colors disabled:opacity-40"
                     >
-                      {busyId === claim.id ? '…' : 'Review'}
+                      {busyId === claim.id ? '…' : 'Mulai periksa'}
                     </button>
                   )}
                   {(claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW') && (
                     <>
                       <button
                         disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'APPROVED')}
+                        onClick={() => setDeciding({ claim, decision: 'APPROVED' })}
                         className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-40"
                       >
-                        {busyId === claim.id ? '…' : 'Approve'}
+                        {busyId === claim.id ? '…' : 'Setujui'}
                       </button>
                       <button
                         disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'REJECTED')}
+                        onClick={() => setDeciding({ claim, decision: 'REJECTED' })}
                         className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white transition-colors disabled:opacity-40"
                       >
-                        {busyId === claim.id ? '…' : 'Reject'}
+                        {busyId === claim.id ? '…' : 'Tolak'}
                       </button>
                     </>
                   )}
@@ -2010,10 +1810,10 @@ export const ClaimsAdminView = () => {
                   {claim.status === 'APPROVED' && (
                     <button
                       disabled={busyId === claim.id}
-                      onClick={() => handleStatus(claim.id, 'PAID')}
+                      onClick={() => setDeciding({ claim, decision: 'PAID' })}
                       className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white transition-colors disabled:opacity-40"
                     >
-                      {busyId === claim.id ? '…' : 'Tandai Dibayar'}
+                      {busyId === claim.id ? '…' : 'Tandai dibayar'}
                     </button>
                   )}
                 </div>
@@ -2952,8 +2752,8 @@ export const PaymentsAdminView = () => {
         <div className="space-y-8 animate-fade-in">
             {/* Header */}
             <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran <span className="text-ds-green">Xendit</span></h2>
-                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Semua transaksi invoice dari gateway Xendit</p>
+                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran</h2>
+                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Tagihan dan pembayaran yang tercatat per order</p>
             </div>
 
             {loadError && (
@@ -3107,7 +2907,7 @@ export const WithdrawalsAdminView: React.FC = () => {
       if (due) {
         const disb = await triggerDisbursement(wd.id);
         if (!disb.success) toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
-        else toast.success('Penarikan disetujui dan dikirim ke Xendit.');
+        else toast.success('Penarikan disetujui dan diteruskan ke penyedia pembayaran.');
       } else {
         toast.success('Penarikan disetujui. Pencairan menunggu jadwal 24 jam.');
       }
@@ -3247,7 +3047,7 @@ export const WithdrawalsAdminView: React.FC = () => {
                   <p className="text-xs font-black text-ds-ink">{IDR(wd.amount)}</p>
                 </div>
                 <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Xendit</p>
+                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya transfer</p>
                   <p className="text-xs font-black text-amber-800 dark:text-amber-400">-{IDR(wd.xendit_fee)}</p>
                 </div>
                 <div>
@@ -3296,12 +3096,12 @@ export const WithdrawalsAdminView: React.FC = () => {
                     className="flex items-center gap-2 px-4 py-2 bg-teal-500/10 border border-teal-500/20 text-teal-800 dark:text-teal-300 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-teal-500/20 transition-all active:scale-95 disabled:opacity-40"
                   >
                     {busy ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan via Xendit'}
+                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan'}
                   </button>
                 )}
                 {wd.status === 'PROCESSING' && (wd as { failure_reason?: string }).failure_reason && (
                   <p className="text-2xs text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-xl px-3 py-2">
-                    Perlu dicek di dasbor Xendit sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
+                    Periksa dulu di dasbor penyedia pembayaran sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
                   </p>
                 )}
                 {wd.status === 'FAILED' && (

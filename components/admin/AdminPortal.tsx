@@ -229,16 +229,6 @@ const AdminPortal = ({
       applyDarkMode(readDarkMode());
     };
   }, []);
-  const [permsVersion, setPermsVersion] = useState(0);
-  // Preferensi tersimpan di Pengaturan (izin menu) disinkronkan ke shell
-  // secara live lewat event — tidak perlu reload.
-  useEffect(() => {
-    const onPermsChanged = () => setPermsVersion(v => v + 1);
-    window.addEventListener('sp-admin-perms-changed', onPermsChanged);
-    return () => {
-      window.removeEventListener('sp-admin-perms-changed', onPermsChanged);
-    };
-  }, []);
   // Preserve sidebar position without resetting scroll on every parent render.
   const sidebarScrollTop = useRef(0);
   const setSidebarNavRef = useCallback((node: HTMLElement | null) => {
@@ -493,31 +483,11 @@ const AdminPortal = ({
     };
   }, []);
 
-  // ── Role-based menu with localStorage overrides ────────────────────────────
-  // Izin tersimpan kosong diperlakukan salah konfigurasi (bukan "tidak boleh
-  // melihat apa-apa") — kalau tidak, satu klik salah di matriks izin mengunci
-  // seluruh role dari menu DAN dari halaman Pengaturan yang bisa memperbaikinya.
-  const filteredMenu = (() => {
-    // permsEpoch membuat render bergantung pada versi izin: saat halaman
-    // Pengaturan men-dispatch 'sp-admin-perms-changed', bump state memicu
-    // pembacaan ulang localStorage di sini — sidebar sinkron tanpa reload.
-    const permsEpoch = permsVersion;
-    if (userRole === UserRole.MASTER_ADMIN) return MENU_ITEMS.filter(m => m.roles.includes(userRole));
-    try {
-      const saved = permsEpoch >= 0 ? localStorage.getItem('SP_ROLE_PERMISSIONS') : null;
-      if (saved) {
-        const perms: Record<string, string[]> = JSON.parse(saved);
-        const allowed = perms[userRole] ?? null;
-        if (allowed && allowed.length > 0) {
-          return MENU_ITEMS.filter(m => {
-            if (m.isSeparator) return m.roles.includes(userRole);
-            return allowed.includes(m.id);
-          });
-        }
-      }
-    } catch { /* fall through to default */ }
-    return MENU_ITEMS.filter(m => m.roles.includes(userRole));
-  })();
+  // ── Menu per peran ─────────────────────────────────────────────────────────
+  // Satu-satunya sumber: roles di navigation.ts; setiap aksi data tetap
+  // diperiksa server. Override dari localStorage dihapus (DSK-07): ia hanya
+  // berlaku di satu browser tetapi layarnya berkata "Tersimpan".
+  const filteredMenu = MENU_ITEMS.filter(m => m.roles.includes(userRole));
 
   // Sidebar hanya menampilkan 19 section; view yang bertetangga menjadi tab.
   // filteredMenu tetap berisi 29 leaf supaya izin per-role dan command palette

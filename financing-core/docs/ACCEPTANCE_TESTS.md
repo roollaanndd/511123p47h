@@ -1,6 +1,6 @@
 # Financing Core acceptance tests (release-gate checklist)
 
-- [ ] Anonymous visitor can open `/financing` and enter the clearly labelled read-only demo.
+- [ ] `/financing` asks for an admin sign-in; an admin role can open the clearly labelled read-only demo, and other roles return to their own portal.
 - [ ] Demo records are fictional; no API/database writes occur from demo interactions.
 - [ ] Demo UI is responsive and keyboard accessible; reduced-motion preferences are respected.
 - [ ] Production routes require a real authenticated identity and server-side tenant membership.

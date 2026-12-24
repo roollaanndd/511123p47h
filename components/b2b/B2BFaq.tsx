@@ -79,9 +79,9 @@ const B2B_FAQS: B2BFaqItem[] = [
     id: 'security-session',
     category: 'Akun & Keamanan',
     qId: 'Bagaimana keamanan akun B2B dan fitur auto-lock 30 menit bekerja?',
-    aId: 'Setiap akun B2B diisolasi secara ketat dengan JWT + Row-Level Security (RLS) sehingga data perusahaan lain tidak pernah bisa diakses. Portal juga otomatis mengunci sesi setelah 30 menit tanpa aktivitas (dengan peringatan 5 menit sebelumnya). Anda dapat mengganti kata sandi kapan saja di menu Profil.',
+    aId: 'Setiap akun B2B hanya bisa membuka data perusahaannya sendiri, dan server memeriksanya di setiap permintaan. Portal otomatis mengunci sesi setelah 30 menit tanpa aktivitas (dengan peringatan 5 menit sebelumnya). Anda dapat mengganti kata sandi kapan saja di menu Profil.',
     qEn: 'How does B2B account security and 30-minute auto-lock work?',
-    aEn: 'Every B2B account is strictly isolated with JWT + Row-Level Security (RLS). The portal automatically locks after 30 minutes of inactivity (with a 5-minute warning). You can update your password anytime from Profile.',
+    aEn: 'Every B2B account can only open its own company data, and the server checks this on every request. The portal automatically locks after 30 minutes of inactivity (with a 5-minute warning). You can update your password anytime from Profile.',
   },
 ];
 

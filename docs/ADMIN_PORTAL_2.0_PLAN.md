@@ -38,8 +38,9 @@ dashboard, fintech, ALTITUDE) require a dark shell, and flipping it would
 re-open the exact dark-mode regression class fixed in PR #290/#328.
 
 **Auth / data integrity constraints that do not move**: role gating in
-`navigation.ts` (`ADMIN_MENU_ITEMS[].roles`), the `SP_ROLE_PERMISSIONS`
-localStorage override + `sp-admin-perms-changed` live-sync, the data-gateway
+`navigation.ts` (`ADMIN_MENU_ITEMS[].roles`)
+(formerly also a `SP_ROLE_PERMISSIONS` localStorage override, removed in DSK-07),
+the data-gateway
 pattern (deny-all RLS, server-side trust for `agent_id`/role fields), and the
 tiered withdrawal approval ladder. Every admin view currently reads through
 existing `services/*` gateway calls — none bypass it, and the redesign does

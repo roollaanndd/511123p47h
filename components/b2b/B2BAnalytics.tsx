@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { TrendingUp, Banknote, PieChart as PieIcon, Clock, Layers, Shield, Download } from 'lucide-react';
 import { Language } from '../../types';
+import { monthToDateGrowth } from '../../services/periodGrowth';
 import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService';
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -186,9 +187,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
       };
     });
 
-    const lastMonth = monthly[monthly.length - 1]?.value ?? 0;
-    const prevMonth = monthly[monthly.length - 2]?.value ?? 0;
-    const growthPct = prevMonth > 0 ? ((lastMonth - prevMonth) / prevMonth) * 100 : lastMonth > 0 ? 100 : 0;
+    const growth = monthToDateGrowth(paidBatches.map(b => ({ date: paidDate(b), amount: b.total_amount })), now);
 
     const productCounts: Record<string, number> = {};
     for (const s of submissions) {
@@ -212,7 +211,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
     return {
       premiumYtd, openExposure, avgPerBatch, totalUnits,
       paidCount: paidBatches.length, paidYtdCount: paidYtdBatches.length, openCount: openBatches.length,
-      monthly, lastMonth, growthPct,
+      monthly, growth,
       productCounts, topInsurers, statusCounts,
     };
   }, [submissions, quotes, bulkBatches, lang]);
@@ -279,13 +278,13 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
           format={formatIDR}
         />
         <B2BKpi
-          label={t('Growth MoM', 'Pertumbuhan MoM')}
-          value={Math.round(stats.growthPct)}
+          label={t('Compared with last month', 'Dibanding bulan lalu')}
+          value={stats.growth.pct === null ? t('Nothing to compare yet', 'Belum ada pembanding') : Math.round(stats.growth.pct)}
           hint={t(
-            `This month: ${formatIDR(stats.lastMonth)}`,
-            `Bulan ini: ${formatIDR(stats.lastMonth)}`,
+            `This month so far ${formatIDR(stats.growth.current)}, last month up to day ${stats.growth.previousUntil.getDate()} ${formatIDR(stats.growth.previous)}`,
+            `Bulan ini ${formatIDR(stats.growth.current)}, bulan lalu s.d. tanggal ${stats.growth.previousUntil.getDate()} ${formatIDR(stats.growth.previous)}`,
           )}
-          tone={stats.growthPct >= 0 ? 'success' : 'spark'}
+          tone={stats.growth.pct === null ? 'default' : stats.growth.pct >= 0 ? 'success' : 'spark'}
           icon={TrendingUp}
           format={(n) => `${n >= 0 ? '+' : ''}${n}%`}
         />

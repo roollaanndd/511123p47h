@@ -3,9 +3,11 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 import { Language } from '../../../types';
 import { SitePageSkeleton } from '../../../src/pages/site/SitePageSkeleton';
 import { STATIC_PAGES } from '../sitePaths';
+import { ADMIN_ROLES } from '../routeHelpers';
 
 const ProductsPage = lazy(() => import('../../../src/pages/ProductsPage'));
 const FinancingPage = lazy(() => import('../../../src/pages/FinancingPage'));
+const AdminLogin = lazy(() => import('../../../components/admin/AdminLogin'));
 const AITechPage = lazy(() => import('../../../src/pages/AITechPage'));
 const HowItWorksPage = lazy(() => import('../../../src/pages/HowItWorksPage'));
 const AboutPage = lazy(() => import('../../../src/pages/AboutPage'));
@@ -25,6 +27,9 @@ export interface PublicRoutesProps {
   setDarkMode: (v: boolean) => void;
   navigate: (path: string) => void;
   onSignIn: () => void;
+  /** Hanya untuk gerbang demo Financing Core (khusus peran admin). */
+  currentUser?: { role?: string } | null;
+  onAuthSuccess?: (user: any) => void;
 }
 
 const MARKETING_PAGES: Record<string, React.FC<any>> = {
@@ -36,7 +41,7 @@ const MARKETING_PAGES: Record<string, React.FC<any>> = {
 };
 
 
-export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setLang, persistLang, darkMode, setDarkMode, navigate, onSignIn }) => {
+export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setLang, persistLang, darkMode, setDarkMode, navigate, onSignIn, currentUser, onAuthSuccess }) => {
   if (pathname === '/insurer-portal' || pathname === '/insurerapp') {
     return null;
   }
@@ -58,7 +63,18 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
     );
   }
 
+  // Demo Financing Core: alat internal, bukan halaman publik (DSK-16). Gerbangnya
+  // sama dengan /admin: belum masuk → login admin; masuk tetapi bukan peran
+  // admin → bukan milik modul ini, jadi jatuh ke portal pengguna sendiri.
   if (pathname === '/financing' || pathname === '/financing/dashboard') {
+    if (!currentUser) {
+      return (
+        <Suspense fallback={<PortalLoader lang={lang} />}>
+          <AdminLogin onLoginSuccess={user => onAuthSuccess?.(user)} onBack={() => navigate('/')} />
+        </Suspense>
+      );
+    }
+    if (!(ADMIN_ROLES as string[]).includes(String(currentUser.role))) return null;
     return (
       <Suspense fallback={<PortalLoader lang={lang} />}>
         <FinancingPage onSignIn={onSignIn} navigate={navigate} lang={lang} setLang={persistLang ?? setLang} darkMode={darkMode} setDarkMode={setDarkMode} />

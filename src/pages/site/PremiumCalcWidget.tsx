@@ -1,32 +1,10 @@
 import { trackEvent } from '../../analytics';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Car, Shield, ArrowRight, Sparkles, MessageCircle } from 'lucide-react';
 import { Language } from '../../../types';
 import { useT, useSiteTheme } from './siteKit';
-
-// ─── OJK rates SEOJK No.06/SEOJK.05/2017 — [allRisk%, tlo%] per kategori harga ─
-// Kategori: 0=≤125M, 1=≤200M, 2=≤400M, 3=≤800M, 4=>800M
-const OJK_MIN: Record<WilayahKey, [number, number][]> = {
-  wilayah1: [[3.82, 0.47], [2.67, 0.63], [2.18, 0.41], [1.20, 0.25], [1.05, 0.20]],
-  wilayah2: [[3.26, 0.65], [2.47, 0.44], [2.08, 0.38], [1.20, 0.25], [1.05, 0.20]],
-  wilayah3: [[2.53, 0.51], [2.69, 0.44], [1.79, 0.29], [1.14, 0.23], [1.05, 0.20]],
-};
-const OJK_MID: Record<WilayahKey, [number, number][]> = {
-  wilayah1: [[4.01, 0.52], [2.81, 0.66], [2.29, 0.44], [1.26, 0.28], [1.11, 0.22]],
-  wilayah2: [[3.43, 0.72], [2.60, 0.49], [2.19, 0.40], [1.26, 0.28], [1.11, 0.22]],
-  wilayah3: [[2.66, 0.54], [2.83, 0.46], [1.88, 0.32], [1.20, 0.25], [1.11, 0.22]],
-};
-const OJK_MAX: Record<WilayahKey, [number, number][]> = {
-  wilayah1: [[4.20, 0.56], [2.94, 0.69], [2.40, 0.46], [1.32, 0.30], [1.16, 0.24]],
-  wilayah2: [[3.59, 0.78], [2.72, 0.53], [2.29, 0.42], [1.32, 0.30], [1.16, 0.24]],
-  wilayah3: [[2.78, 0.56], [2.96, 0.48], [1.97, 0.35], [1.25, 0.27], [1.16, 0.24]],
-};
-
-type WilayahKey = 'wilayah1' | 'wilayah2' | 'wilayah3';
-type Coverage = 'allRisk' | 'tlo';
-
-const categoryFor = (juta: number): number =>
-  juta <= 125 ? 0 : juta <= 200 ? 1 : juta <= 400 ? 2 : juta <= 800 ? 3 : 4;
+import type { CoverageType, Zone } from '../../../services/ojkRates';
+import { formatPublicRate, PUBLIC_BASIS_LABEL, PUBLIC_BASIS_NOTE, PUBLIC_ZONES, usePublicPremium } from '../../../services/publicPremium';
 
 const rupiah = (n: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
@@ -44,31 +22,11 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
   const isEN = lang === Language.EN;
 
   const [hargaJuta, setHargaJuta] = useState(250);
-  const [wilayah, setWilayah]     = useState<WilayahKey>('wilayah2');
-  const [coverage, setCoverage]   = useState<Coverage>('allRisk');
+  const [zone, setZone]           = useState<Zone>(2);
+  const [coverage, setCoverage]   = useState<CoverageType>('COMPREHENSIVE');
 
-  // All three bands computed simultaneously.
-  const bands = useMemo(() => {
-    const cat = categoryFor(hargaJuta);
-    const idx = coverage === 'allRisk' ? 0 : 1;
-    const calc = (tbl: Record<WilayahKey, [number, number][]>) => {
-      const r = tbl[wilayah][cat][idx];
-      const a = Math.round((r / 100) * hargaJuta * 1_000_000);
-      return { rate: r, annual: a, monthly: Math.round(a / 12) };
-    };
-    return { min: calc(OJK_MIN), mid: calc(OJK_MID), max: calc(OJK_MAX) };
-  }, [hargaJuta, wilayah, coverage]);
-
-  const regions: { key: WilayahKey; label: string }[] = [
-    { key: 'wilayah1', label: isEN ? 'Region 1' : 'Wilayah 1' },
-    { key: 'wilayah2', label: isEN ? 'Region 2' : 'Wilayah 2' },
-    { key: 'wilayah3', label: isEN ? 'Region 3' : 'Wilayah 3' },
-  ];
-  const regionDesc: Record<WilayahKey, string> = {
-    wilayah1: isEN ? 'Sumatra, Papua, Maluku, NTT' : 'Sumatera, Papua, Maluku, NTT',
-    wilayah2: isEN ? 'Jakarta, Banten, West Java' : 'Jakarta, Banten, Jawa Barat',
-    wilayah3: isEN ? 'C. Java, E. Java, Bali, Kalimantan' : 'Jateng, Jatim, Bali, Kalimantan',
-  };
+  const estimate = usePublicPremium({ hargaJuta, zone, coverage });
+  const region = PUBLIC_ZONES.find(z => z.zone === zone)!;
 
   const fieldLabel: React.CSSProperties = {
     fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.18em',
@@ -91,7 +49,7 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
           style={{ background: `${th.accent}14`, border: `1px solid ${th.accent}33` }}>
           <Sparkles size={12} style={{ color: th.accent }} />
           <span style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: th.accent }}>
-            {t('Tarif Resmi OJK', 'Official OJK Rates')}
+            {t('Acuan tarif OJK', 'OJK rate reference')}
           </span>
         </div>
         <h3 className="font-bold leading-tight mb-1.5" style={{ fontSize: 'clamp(1.4rem,3vw,1.9rem)', color: th.textMain }}>
@@ -122,29 +80,29 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
         <div className="mb-6">
           <label style={fieldLabel}>{t('Wilayah', 'Region')}</label>
           <div className="grid grid-cols-3 gap-2">
-            {regions.map(r => (
-              <button key={r.key} onClick={() => setWilayah(r.key)} style={chip(wilayah === r.key)}>
-                <span style={{ fontSize: '0.8rem', color: wilayah === r.key ? th.accent : th.textMain }}>{r.label}</span>
+            {PUBLIC_ZONES.map(r => (
+              <button key={r.zone} type="button" aria-pressed={zone === r.zone} onClick={() => setZone(r.zone)} style={chip(zone === r.zone)}>
+                <span style={{ fontSize: '0.8rem', color: zone === r.zone ? th.accent : th.textMain }}>{isEN ? r.labelEn : r.label}</span>
               </button>
             ))}
           </div>
-          <p className="mt-2" style={{ fontSize: '0.6875rem', color: th.textSubtle }}>{regionDesc[wilayah]}</p>
+          <p className="mt-2" style={{ fontSize: '0.6875rem', color: th.textSubtle }}>{isEN ? region.descEn : region.desc}</p>
         </div>
 
         {/* Coverage */}
         <div>
           <label style={fieldLabel}>{t('Jenis Perlindungan', 'Coverage Type')}</label>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setCoverage('allRisk')} style={chip(coverage === 'allRisk')}>
+            <button onClick={() => setCoverage('COMPREHENSIVE')} style={chip(coverage === 'COMPREHENSIVE')}>
               <div className="flex items-center justify-center gap-1.5">
-                <Shield size={15} style={{ color: coverage === 'allRisk' ? th.accent : th.textMuted }} />
-                <span style={{ fontSize: '0.82rem', color: coverage === 'allRisk' ? th.accent : th.textMain }}>All Risk</span>
+                <Shield size={15} style={{ color: coverage === 'COMPREHENSIVE' ? th.accent : th.textMuted }} />
+                <span style={{ fontSize: '0.82rem', color: coverage === 'COMPREHENSIVE' ? th.accent : th.textMain }}>All Risk</span>
               </div>
             </button>
-            <button onClick={() => setCoverage('tlo')} style={chip(coverage === 'tlo')}>
+            <button onClick={() => setCoverage('TLO')} style={chip(coverage === 'TLO')}>
               <div className="flex items-center justify-center gap-1.5">
-                <Car size={15} style={{ color: coverage === 'tlo' ? th.accent : th.textMuted }} />
-                <span style={{ fontSize: '0.82rem', color: coverage === 'tlo' ? th.accent : th.textMain }}>TLO</span>
+                <Car size={15} style={{ color: coverage === 'TLO' ? th.accent : th.textMuted }} />
+                <span style={{ fontSize: '0.82rem', color: coverage === 'TLO' ? th.accent : th.textMain }}>TLO</span>
               </div>
             </button>
           </div>
@@ -169,20 +127,23 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
             style={{ background: `${th.accent}18`, border: `1px solid ${th.accent}44` }}>
             <div className="flex items-baseline justify-between gap-2">
               <div style={{ fontSize: '1.75rem', fontWeight: 900, lineHeight: 1.1, color: th.accent, letterSpacing: '-0.02em' }}>
-                {rupiah(bands.mid.annual)}
+                {rupiah(estimate.annual)}
               </div>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: th.textMuted }}>
-                {bands.mid.rate.toFixed(2)}%
+                {formatPublicRate(estimate.ratePct)}
               </div>
             </div>
             <div className="mt-1.5" style={{ fontSize: '0.78rem', color: th.textMuted }}>
-              ≈ {rupiah(bands.mid.monthly)}/{t('bln', 'mo')}
+              ≈ {rupiah(estimate.monthly)}/{t('bln', 'mo')}
+            </div>
+            <div className="mt-1" style={{ fontSize: '0.75rem', color: th.textMuted }}>
+              {isEN ? PUBLIC_BASIS_LABEL.en : PUBLIC_BASIS_LABEL.id}
             </div>
           </div>
 
           <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${th.cardBorder}` }}>
             <div style={{ fontSize: '0.6875rem', color: th.textSubtle, marginBottom: 8 }}>
-              {t('Perlindungan', 'Coverage')}: <strong style={{ color: th.textMain }}>{coverage === 'allRisk' ? 'All Risk (Komprehensif)' : 'TLO'}</strong>
+              {t('Perlindungan', 'Coverage')}: <strong style={{ color: th.textMain }}>{coverage === 'COMPREHENSIVE' ? 'All Risk (Komprehensif)' : 'TLO'}</strong>
             </div>
           </div>
 
@@ -200,8 +161,7 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
           </div>
 
           <p className="mt-4" style={{ fontSize: '0.6875rem', lineHeight: 1.6, color: th.textSubtle }}>
-            {t('Tarif resmi OJK SEOJK No.06/SEOJK.05/2017. Premi final ditentukan perusahaan asuransi.',
-               'Official OJK rates per SEOJK No.06/SEOJK.05/2017. Final premium set by the insurer.')}
+            {isEN ? PUBLIC_BASIS_NOTE.en : PUBLIC_BASIS_NOTE.id}
           </p>
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
   ShieldCheck, CheckCircle2, Clock, AlertTriangle, Phone, MessageCircle,
   FileText, Landmark, ChevronDown, BadgeCheck, XCircle, Loader2,
 } from 'lucide-react';
+import { SUREPATH_WHATSAPP } from '../../constants';
 import { getPublicQuotation, confirmPublicQuotation, type PublicQuotation } from '../../services/quotationService';
 
 interface Props {
@@ -64,10 +65,15 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
   const p = q?.payload ?? {};
   const isConfirmed = q?.status === 'CONFIRMED' || q?.status === 'PAID' || justConfirmed;
   const isExpired = q?.status === 'EXPIRED';
+  // Penawaran lama bisa menyimpan PAYMENT_GATEWAY. Nilainya tetap dibaca, tetapi
+  // selama pembayaran online belum aktif layar tidak menjanjikan tautan otomatis
+  // (termasuk teks paymentNote yang ikut tersimpan).
+  // paymentAccountPending dikirim server bila rekeningnya belum resmi (SEC-06).
+  const payLater = p.paymentMethod === 'PAYMENT_GATEWAY' || (p as { paymentAccountPending?: boolean }).paymentAccountPending === true;
   const waNumber = (q?.agent_phone ?? '').replace(/[^0-9]/g, '').replace(/^0/, '62');
   const waLink = useMemo(() => {
     const text = encodeURIComponent(`Halo, saya ingin konfirmasi penawaran asuransi ${q?.quotation_number ?? ''} (${q?.customer_name ?? ''}).`);
-    return waNumber ? `https://wa.me/${waNumber}?text=${text}` : `https://wa.me/?text=${text}`;
+    return `https://wa.me/${waNumber || SUREPATH_WHATSAPP}?text=${text}`;
   }, [waNumber, q]);
 
   const handleConfirm = async () => {
@@ -100,7 +106,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
             Tautan e-quotation ini tidak tersedia atau sudah tidak berlaku.
             Silakan hubungi agen Anda atau tim SurePath untuk penawaran terbaru.
           </p>
-          <a href="https://wa.me/?text=Halo%20SurePath%2C%20saya%20butuh%20bantuan%20dengan%20quotation%20saya."
+          <a href={`https://wa.me/${SUREPATH_WHATSAPP}?text=Halo%20SurePath%2C%20saya%20butuh%20bantuan%20dengan%20penawaran%20saya.`}
              className="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
             <MessageCircle size={16} /> Hubungi Kami
           </a>
@@ -236,20 +242,18 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
           <div className="bg-[#0E2A1C] rounded-2xl p-5 text-white space-y-2">
             <p className="text-[11px] font-bold text-emerald-400 tracking-widest flex items-center gap-2">
               <Landmark size={13} />
-              {p.paymentMethod === 'PAYMENT_GATEWAY'
-                ? 'PEMBAYARAN — PAYMENT GATEWAY ONLINE (DOKU)'
+              {payLater
+                ? 'PEMBAYARAN'
                 : p.paymentMethod === 'INSURER_BANK'
-                  ? 'PEMBAYARAN — TRANSFER MANUAL BANK ASURANSI'
-                  : 'PEMBAYARAN — TRANSFER REKENING SUREPATH'}
+                  ? 'PEMBAYARAN: TRANSFER KE REKENING ASURANSI'
+                  : 'PEMBAYARAN: TRANSFER KE REKENING SUREPATH'}
             </p>
-            {p.paymentMethod === 'PAYMENT_GATEWAY' ? (
+            {payLater ? (
               <>
-                <p className="text-lg font-extrabold">{p.bankName ?? 'DOKU Payment Gateway'}</p>
-                <p className="text-xs font-semibold text-emerald-300">
-                  Virtual Account (BCA · Mandiri · BNI · BRI · Permata) · QRIS · Kartu Kredit/Debit
-                </p>
-                <p className="text-xs text-emerald-100/75">
-                  Konfirmasi penawaran di atas untuk menerima tautan pembayaran otomatis DOKU dengan verifikasi instan.
+                <p className="text-base font-bold">Cara pembayaran kami kirim setelah Anda konfirmasi</p>
+                <p className="text-sm leading-relaxed text-emerald-100/85">
+                  {q.agent_name ? `${q.agent_name} atau tim SurePath` : 'Tim SurePath'} akan menghubungi Anda dengan nominal dan
+                  cara pembayarannya. Jangan transfer sebelum menerimanya.
                 </p>
               </>
             ) : (
@@ -264,9 +268,11 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
                 )}
               </>
             )}
-            <p className="text-2xs text-emerald-100/55">
-              {p.paymentNote ?? 'Setelah pembayaran, kirim bukti transfer ke agen Anda atau tim SurePath untuk verifikasi & penerbitan polis.'}
-            </p>
+            {!payLater && (
+              <p className="text-xs text-emerald-100/75">
+                {p.paymentNote ?? 'Setelah transfer, kirim buktinya ke agen Anda atau tim SurePath supaya bisa diperiksa.'}
+              </p>
+            )}
           </div>
         )}
 

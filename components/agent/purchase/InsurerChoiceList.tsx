@@ -4,6 +4,8 @@ import { AlertTriangle, CheckCircle, ChevronDown, Coins, FileText, Info, Loader2
 import type { SpInsurerProduct } from '../../../services/dbTypes';
 import type { UwEvaluation } from '../../../supabase/functions/_shared/underwriting';
 import type { LoadedBreakdown } from '../../../services/purchaseEligibility';
+import { applyInsurerFees } from '../../../services/insurerFees';
+import { AGENT_APPLICATION_FEE } from '../../../services/agentFees';
 import { premiumBase } from '../../../supabase/functions/_shared/agentEarnings';
 import { InsurerLogo, INSURER_BRANDS } from '../../shared/InsurerLogos';
 import { FlowCardSkeleton } from '../../shared/StepFlowShell';
@@ -102,8 +104,15 @@ const TermsPanel: React.FC<{ p: SpInsurerProduct }> = ({ p }) => {
   );
 };
 
-const estimatedRowTotal = (r: InsurerChoiceRow): number =>
-  r.breakdown ? r.breakdown.total + (r.product.policy_cost ?? 0) + (r.product.stamp_duty ?? 10_000) : Number.MAX_SAFE_INTEGER;
+/**
+ * Total bayar satu tahun, sama dengan bilah bawah wizard dan tagihan server:
+ * breakdown.total sudah memuat biaya polis dan materai bawaan, jadi biaya
+ * asuransi MENGGANTIKAN keduanya (applyInsurerFees), bukan ditambahkan lagi.
+ */
+const rowTotal = (r: InsurerChoiceRow): number | null =>
+  r.breakdown ? applyInsurerFees(r.breakdown, r.product).total + AGENT_APPLICATION_FEE : null;
+
+const estimatedRowTotal = (r: InsurerChoiceRow): number => rowTotal(r) ?? Number.MAX_SAFE_INTEGER;
 
 const estimatedRowComm = (r: InsurerChoiceRow): number =>
   r.breakdown ? Math.round(premiumBase(r.breakdown) * r.product.base_commission_rate) : 0;
@@ -165,11 +174,12 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
     );
   }
 
-  const renderCard = ({ product: p, evaluation: ev, breakdown }: InsurerChoiceRow) => {
+  const renderCard = (row: InsurerChoiceRow) => {
+    const { product: p, evaluation: ev, breakdown } = row;
     const selected = selectedId === p.id;
     const declined = ev.decision === 'DECLINE';
     const ui = DECISION_UI[ev.decision];
-    const estimatedTotal = breakdown ? breakdown.total + (p.policy_cost ?? 0) + (p.stamp_duty ?? 10_000) : null;
+    const estimatedTotal = rowTotal(row);
     // v2.29.0 — perkiraan komisi & koin dari premi saja (premi pokok + perluasan).
     const premBase = breakdown ? premiumBase(breakdown) : 0;
     const estCoins = breakdown ? Math.floor(premBase * tierCoinRate / 1000) : null;
@@ -277,10 +287,11 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
             <>
               <div className="mt-3 flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-2xs text-neutral-500 dark:text-neutral-400">Estimasi premi per tahun</p>
+                  <p className="text-2xs text-neutral-500 dark:text-neutral-400">Total bayar per tahun</p>
                   <p className="ag-num font-sora text-lg font-bold tabular-nums text-neutral-900 dark:text-white">
                     {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
                   </p>
+                  <p className="text-2xs text-neutral-500 dark:text-neutral-400">Sudah termasuk biaya polis, materai dan biaya aplikasi</p>
                 </div>
                 {estCoins !== null && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-2xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">

@@ -94,7 +94,7 @@ function fmtNotifTime(iso: string | undefined, lang: Language): string {
   if (diffMin < 60) return lang === Language.EN ? `${diffMin}m ago` : `${diffMin} mnt lalu`;
   const h = Math.floor(diffMin / 60);
   if (h < 24) return lang === Language.EN ? `${h}h ago` : `${h} jam lalu`;
-  return lang === Language.EN ? `${Math.floor(h / 24)}d ago` : `${Math.floor(h / 24)} hr lalu`;
+  return lang === Language.EN ? `${Math.floor(h / 24)}d ago` : `${Math.floor(h / 24)} hari lalu`;
 }
 
 const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {

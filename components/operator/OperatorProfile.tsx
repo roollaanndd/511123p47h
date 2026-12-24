@@ -174,7 +174,7 @@ const OperatorProfile: React.FC<Props> = ({ operator, lang, onLogout, darkMode, 
             </div>
             <div className="flex-1">
               <p className="text-sm font-bold text-ds-ink">Sesi Aman</p>
-              <p className="text-xs text-ds-ink3">Autentikasi Supabase Auth + JWT</p>
+              <p className="text-xs text-ds-ink3">Masuk dengan email dan kata sandi</p>
             </div>
           </div>
           <div className="flex items-center gap-3 p-4">
