@@ -1,0 +1,35 @@
+shot n-beranda
+shot n-komisi
+shot n-dompet
+shot n-profil
+OK nol 16s
+shot b320-beranda
+shot b320-komisi
+shot b320-dompet
+shot b320-profil
+shot b360-beranda
+demo beranda-muat:10450 komisi-muat:12168 dompet-muat:12832 profil-muat:11180 beranda:50402 berandaMenu:47707 komisi:23930 dompet:18722 profil:42900 polis:28993 stnk:8536 css: 140851
+OK demo 36s
+shot b360-komisi
+shot k-beranda
+shot b360-dompet
+shot k-komisi
+shot b360-profil
+shot k-dompet
+shot k-profil
+GAGAL contoh: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByText('Malam', { exact: true }) |     - locator resolved to <span>Malam</span> |   - attempting click action |     2 × waiting for element to be visible, enabled and stable
+shot b430-beranda
+shot k-polis
+shot b430-komisi
+shot m10-beranda
+OK beranda 6s
+shot k-klien
+shot b430-dompet
+shot k-klaim
+shot b430-profil
+shot m40-profil
+OK besar 44s
+shot k-peringkat
+OK profil 7s
+shot k-notifikasi
+OK kerangka 28s
