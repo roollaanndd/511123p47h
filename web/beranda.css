@@ -1984,11 +1984,16 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
 }
 
 html,body{height:100%;margin:0}
-.sm-kartu{position:relative;display:flex;align-items:center;width:100%;min-height:118px;border:0;border-radius:22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(180deg,#0F4A2B,#14613A);box-shadow:var(--agk-e1);padding:16px 0 16px 18px;cursor:pointer;font:inherit;transition:transform .42s cubic-bezier(.34,1.45,.64,1);-webkit-tap-highlight-color:transparent}
+.sm-kartu{position:relative;display:flex;align-items:center;width:100%;min-height:128px;isolation:isolate;border:0;border-radius:22px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(180deg,#0F4A2B,#14613A);box-shadow:var(--agk-e1);padding:16px 0 16px 18px;cursor:pointer;font:inherit;transition:transform .42s cubic-bezier(.34,1.45,.64,1);-webkit-tap-highlight-color:transparent}
 .sm-kartu:active{transform:scale(.97);transition-duration:.09s}
 .sm-kartu:focus-visible{outline:2.5px solid #187038;outline-offset:3px}
-.sm-teks{position:relative;z-index:1;flex:0 0 52%}
+.sm-teks{position:relative;z-index:1;flex:0 0 47%}
 .sm-kartu b{display:block;font:700 18px/1.2 Sora,Inter,sans-serif;letter-spacing:-.02em}
-.sm-kartu small{display:block;margin-top:4px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.86)}
-.sm-kartu img{position:absolute;right:0;bottom:0;width:52%;max-width:210px;height:auto}
+.sm-kartu small{text-wrap:balance;display:block;margin-top:4px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.86)}
+.sm-seni,.sm-seni i{position:absolute;inset:0;overflow:hidden}
+.sm-seni i{top:auto;background-repeat:repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent 34%,#000 62%);mask-image:linear-gradient(90deg,transparent 34%,#000 62%)}
+.sm-b1{height:88px;background:url(gambar/latar-2.webp) -210px 0/468px 90px}
+.sm-b2{height:44px;background:url(gambar/latar-3.webp) -330px 0/468px 78px}
+.sm-seni img{position:absolute;height:auto}
+@media (max-width:350px){.sm-seni img:nth-of-type(3){display:none}}
 @media (prefers-reduced-motion:reduce){.sm-kartu{transition:none}}

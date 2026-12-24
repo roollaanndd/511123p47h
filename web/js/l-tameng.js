@@ -15,10 +15,12 @@
   const nyawa = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' + P + '" fill="#A9D568"/><path d="M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z" fill="#14532F"/></svg>';
   const LANGIT = { pagi: ['#0F4728', '#1C6B41'], siang: ['#0F4A2B', '#1F7A45'], sore: ['#1B4327', '#6B7A35'], malam: ['#0A2B1D', '#124A30'] };
 
+  const LAJU = [.03, .08, .18, .45, 1];
+
   LAYAR.tameng = (root, arg = {}) => {
     root.classList.add('tj');
     root.innerHTML = `${App.atas('<span class="nyawa" role="img"></span>', 'gelap', `<span class="skor">0</span><button type="button" class="bulat kaca tekan" data-a="jeda" aria-label="Jeda">${ikon('jeda')}</button>`)}
-      <div class="dunia"><div class="cakrawala"></div><svg class="orb" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="51" fill="#fff" opacity=".05"/><circle cx="52" cy="52" r="40" fill="#fff" opacity=".07"/><circle cx="54" cy="56" r="26" fill="#000" opacity=".18"/><circle cx="52" cy="52" r="26" fill="#F2C14E"/></svg><div class="lap l1"></div><div class="lap l2"></div><div class="lap l3"></div><div class="lap l4"></div>
+      <div class="dunia"><div class="cakrawala"></div><svg class="orb" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="51" fill="#fff" opacity=".05"/><circle cx="52" cy="52" r="40" fill="#fff" opacity=".07"/><circle cx="54" cy="56" r="26" fill="#000" opacity=".18"/><circle cx="52" cy="52" r="26" fill="#F2C14E"/></svg><div class="lap l0"></div><div class="lap l1"></div><div class="lap l2"></div><div class="lap l3"></div><div class="lap l4"></div>
         <div class="bhy"><img width="300" height="300" alt="" draggable="false"></div><div class="mobil">${gambar('mobil-putih', 420, 240)}</div><div class="prs">${gambar('tameng', 264, 288)}</div><div class="plus"></div>
         <div class="papan-atas"><div class="rute"><span class="kota"></span><span class="titik"></span></div><div class="kasus" aria-live="polite"><p></p><span class="waktu"></span></div></div></div>
       <div class="pilihan"></div>`;
@@ -26,7 +28,7 @@
     let santai = ambil('tameng.santai', false), hidup = true, jeda = true, antre = [], terima = false, sisa = 1, T = 8000, geser = 0, laju = 0, akhir = 0, lebar = dunia.clientWidth;
     let st = { kota: 0, no: 0, nyawa: Tameng.NYAWA, skor: 0, runtun: 0, benar: 0, jumlah: 0, luput: [], sudah: [] };
 
-    const ukur = new ResizeObserver(() => { lebar = dunia.clientWidth; }); ukur.observe(dunia);
+    const ukur = new ResizeObserver(() => { lebar = dunia.clientWidth; dunia.dataset.pendek = String(dunia.clientHeight < 440); }); ukur.observe(dunia);
     function gambarStatus() {
       const k = Tameng.KOTA[st.kota];
       $('.nyawa', root).innerHTML = Array.from({ length: Tameng.NYAWA }, (_, i) => nyawa.replace('<svg', `<svg${i < st.nyawa ? '' : ' class="hilang"'}`)).join('');
@@ -44,9 +46,8 @@
     }
     function catat() { simpan('tameng', { main: true, label: `Lanjut di ${Tameng.KOTA[st.kota].nama}`, st: { ...st, antre: antre.map(c => c.id) } }); }
     function letak() {
-      lap[0].style.transform = `translate3d(${-(geser * .08) % 780}px,0,0)`; lap[1].style.transform = `translate3d(${-(geser * .18) % 780}px,0,0)`;
-      lap[2].style.transform = `translate3d(${-(geser * .45) % 780}px,0,0)`; lap[3].style.transform = `translate3d(${-geser % 780}px,0,0)`;
-      const kena = 134, x = kena + (lebar + 14 - kena) * sisa; bhy.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      LAJU.forEach((v, i) => { lap[i].style.transform = `translate3d(${(-(geser * v) % 780).toFixed(1)}px,0,0)`; });
+      const kena = 134, x = kena + (lebar - 74 - kena) * sisa + 150 * Math.max(0, (sisa - .955) / .045) ** 2; bhy.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
       waktu.style.transform = `scaleX(${santai ? 0 : sisa.toFixed(4)})`; waktu.classList.toggle('genting', !santai && sisa < .3);
     }
     function detak(t) {
@@ -87,7 +88,7 @@
     async function selesai(tamat) {
       jeda = true; simpan('tameng', { main: false }); const lama = ambil('tameng.terbaik', 0), baik = Math.max(lama, st.skor); simpan('tameng.terbaik', baik);
       const lihat = new Map(); for (const id of st.luput) { const c = Tameng.KASUS[id]; lihat.set(c.k, c); }
-      const j = await lembar(`<h2>${tamat ? 'Sampai di Denpasar' : `Perjalanan berhenti di ${Tameng.KOTA[st.kota].nama}`}</h2><div class="angka"><div><b>${st.skor.toLocaleString('id-ID')}</b><small>Skor</small></div><div><b>${st.benar}/${st.jumlah}</b><small>Jawaban tepat</small></div><div><b>${baik.toLocaleString('id-ID')}</b><small>Terbaik Anda</small></div></div>
+      const j = await lembar(`<h2>${tamat ? 'Sampai di Denpasar' : `Perjalanan berhenti di ${Tameng.KOTA[st.kota].nama}`}</h2><div class="angka"><div><b>${st.skor.toLocaleString('id-ID')}</b><small>Skor</small></div><div><b>${st.benar}/${st.jumlah}</b><small>Tepat</small></div><div><b>${baik.toLocaleString('id-ID')}</b><small>Terbaik</small></div></div>
         ${lihat.size ? `<h3 style="margin-top:20px;font-size:17px">Yang perlu diingat</h3><div class="ingat">${[...lihat.values()].map(c => `<div><b>${aman(c.teks)}: ${Tameng.PILIHAN[c.jawab].nama.toLowerCase()}</b>${aman(c.sebab)}</div>`).join('')}</div>` : ''}
         <p style="font-size:13.5px;color:var(--ink3)">Acuannya PSAKBI, sama dengan tabel jaminan Pathy. Keputusan klaim tetap di perusahaan asuransi.</p>
         <div class="tombol"><button type="button" class="btn" data-j="lagi">Main lagi</button><button type="button" class="btn dua" data-j="keluar">Selesai</button></div>`, { wajib: true });

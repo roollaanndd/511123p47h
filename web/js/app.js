@@ -47,10 +47,11 @@ const App = (() => {
     tutupLembar(); fokusLama = document.activeElement;
     return new Promise(r => {
       const b = el(`<div class="lembar" role="dialog" aria-modal="true" tabindex="-1">${isi}</div>`);
-      latar.replaceChildren(b); latar.hidden = false; layar.inert = true;
+      pesanEl.classList.remove('ada'); latar.replaceChildren(b); latar.hidden = false; layar.inert = true;
       const akhiri = v => { if (batal !== akhiri) return; batal = null; latar.hidden = true; layar.inert = false; latar.replaceChildren(); fokusLama?.isConnected && fokusLama.focus({ preventScroll: true }); r(v); };
       batal = akhiri; b.focus({ preventScroll: true });
-      latar.onclick = e => { const j = e.target.closest('[data-j]'); if (j) return akhiri(j.dataset.j); if (e.target === latar && !wajib) akhiri(null); };
+      const buka0 = Date.now(); latar.onclick = e => { if (Date.now() - buka0 < 320 && e.detail) return; // klik susulan dari sentuhan yang membuka lembar
+        const j = e.target.closest('[data-j]'); if (j) return akhiri(j.dataset.j); if (e.target === latar && !wajib) akhiri(null); };
       siap?.(b, akhiri);
     });
   }
@@ -108,8 +109,9 @@ const App = (() => {
     root.classList.add('ruang');
     const lanjut = d => { const s = ambil(d.id); return s && s.main ? s.label : ''; };
     root.innerHTML = `<div class="langit gelap"><div class="atas gelap"><button type="button" class="bulat kaca tekan" data-a="kembali" aria-label="Kembali">${ikon('kembali')}</button></div>
-      <h1>Sambil menunggu</h1><p>Main sebentar. Order dan klaim tetap didahulukan.</p>${gambar('kartu-main', 660, 390, 'bk')}
-      <svg class="tepi" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V20C60 2 118 4 190 16s140 10 200-6v24z" fill="var(--bg)"/></svg></div>
+      <h1>Sambil menunggu</h1><p>Main sebentar. Order dan klaim tetap didahulukan.</p>
+      <div class="seni" aria-hidden="true"><svg class="srg" viewBox="0 0 104 104"><circle cx="52" cy="52" r="51" fill="#fff" opacity=".05"/><circle cx="52" cy="52" r="40" fill="#fff" opacity=".07"/><circle cx="54" cy="56" r="26" fill="#000" opacity=".18"/><circle cx="52" cy="52" r="26" fill="#F2C14E"/></svg><i class="s1"></i><i class="s2"></i><i class="s3"></i>${gambar('mobil-putih', 420, 240, 'm')}${gambar('tameng', 264, 288, 't')}${gambar('catur-putih-n', 180, 180, 'k')}${gambar('warung-hijau', 240, 240, 'w')}</div>
+      <svg class="tepi" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V16C70 2 120 8 200 18s130 8 190-8v24z" fill="var(--bg)"/></svg></div>
       <div class="daftar">${DAFTAR.map(d => `<button type="button" class="kartu tekan" data-main="${d.id}"><img src="${G('sampul-' + d.id)}" width="900" height="554" alt="" draggable="false"><span><b>${d.nama}</b><small>${d.ket}</small><small style="color:var(--ink3)">${d.meta}</small>${lanjut(d) ? `<em>${aman(lanjut(d))}</em>` : ''}</span></button>`).join('')}
       <h2>Main dengan rekan</h2>
       <div class="panelkecil"><div class="baris"><div><b class="nm">${aman(namaMain())}</b><small>Nama yang dilihat lawan. Nama asli tidak pernah tampil.</small></div><button type="button" class="pil tekan" data-a="nama">Ganti</button></div>

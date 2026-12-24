@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container: { image: 'mcr.microsoft.com/playwright:v1.56.1-noble' }
+    strategy: { fail-fast: false, matrix: { bagian: ['usulan,lambat', 'menu', 'tameng,kerja', 'kecil', 'catur', 'juragan'] } }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -50,11 +51,11 @@ jobs:
           mkdir -p out/uji
           (cd tool/web && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2
-          HOME=/root timeout 540 node tool/uji/main.mjs 2>&1 | tee out/uji/run.log || true
-        env: { OUT: out/uji, NODE_PATH: '${{ github.workspace }}/node_modules' }
+          HOME=/root timeout 540 node tool/uji/main.mjs 2>&1 | tee "out/uji/run-$(echo $HANYA | tr , -).log" || true
+        env: { HANYA: '${{ matrix.bagian }}', OUT: out/uji, NODE_PATH: '${{ github.workspace }}/node_modules' }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: uji, path: out, retention-days: 1 }
+        with: { name: 'uji-${{ strategy.job-index }}', path: out, retention-days: 1 }
   # Token tulis hanya dipakai di sini.
   save:
     needs: [beranda, uji]

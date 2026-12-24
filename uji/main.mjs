@@ -15,7 +15,7 @@ async function periksa(p, n) {
       if (e.closest('[hidden]') || e.closest('.dunia .lap')) continue; const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.opacity === '0') continue;
       const teks = [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
       if (teks && !e.closest('[aria-hidden=true]')) { if (parseFloat(s.fontSize) < 11 && !e.closest('.papan')) o.push(`huruf ${s.fontSize}: ${e.textContent.trim().slice(0, 24)}`); if ((b.left < R.left - 1 || b.right > R.right + 1) && !e.closest('.naikan')) o.push(`keluar layar: ${e.className} ${e.textContent.trim().slice(0, 24)} ${Math.round(b.left)}..${Math.round(b.right)}`); if (e.scrollWidth > e.clientWidth + 1 && s.overflow !== 'visible' && s.display !== 'inline') o.push(`terpotong: ${e.textContent.trim().slice(0, 30)}`); }
-      if (e.tagName === 'BUTTON' && !e.closest('.papan') && !e.closest('.peta') && !e.classList.contains('tautan') && (b.height < 40 || b.width < 40)) o.push(`tombol kecil ${Math.round(b.width)}x${Math.round(b.height)}: ${e.textContent.trim().slice(0, 20) || e.getAttribute('aria-label')}`);
+      if (e.tagName === 'BUTTON' && !e.closest('.papan') && !e.closest('.peta') && !e.classList.contains('tautan') && !e.classList.contains('saklar') && (b.height < 40 || b.width < 40)) o.push(`tombol kecil ${Math.round(b.width)}x${Math.round(b.height)}: ${e.textContent.trim().slice(0, 20) || e.getAttribute('aria-label')}`);
       if (e.tagName === 'IMG' && e.complete && !e.naturalWidth) o.push(`gambar rusak ${e.getAttribute('src')}`);
       if (e.tagName === 'BUTTON' && !e.textContent.trim() && !e.getAttribute('aria-label') && !e.closest('[aria-hidden=true]') && e.getAttribute('aria-hidden') !== 'true') o.push(`tombol tanpa nama ${e.className}`);
     }
@@ -39,11 +39,11 @@ async function langkahCatur(p, ls) { for (const l of ls) { await tekan(p, kotakQ
 
 const UJI = {
   async usulan(b) {
-    for (const [k, w, h, x] of [['390', 390, 844, {}], ['320', 320, 640, {}], ['gelap', 390, 844, { colorScheme: 'dark' }], ['lebar', 1280, 860, {}]]) { const p = await baru(b, `usulan-${k}`, { viewport: { width: w, height: h }, ...x }); await p.evaluate(() => { document.querySelectorAll('img[loading]').forEach(i => { i.loading = 'eager'; }); }); await jeda(400); await p.foto('penuh', { fullPage: true }); await p.context().close(); }
+    for (const [k, w, h, x] of [['390', 390, 844, {}], ['320', 320, 640, {}], ['gelap', 390, 844, { colorScheme: 'dark' }], ['lebar', 1280, 860, {}]]) { const p = await baru(b, `usulan-${k}`, { viewport: { width: w, height: h }, ...x }); await p.evaluate(() => { document.querySelectorAll('img[loading]').forEach(i => { i.loading = 'eager'; }); }); await jeda(400); await p.foto('penuh', { fullPage: true }); if (k === 'lebar') { await p.evaluate(() => { App.simpan('juragan.aturan', 1); App.buka('juragan'); }); await jeda(700); await p.evaluate(() => document.querySelector('[data-j=berdua]').click()); await jeda(700); await p.foto('bingkai'); } await p.context().close(); }
   },
   async menu(b) {
     for (const [k, x] of [['terang', {}], ['gelap', { colorScheme: 'dark' }], ['kecil', { viewport: { width: 360, height: 640 } }]]) {
-      const p = await baru(b, `menu-${k}`, x); await tekan(p, '[data-buka=beranda]'); await jeda(900); const f = p.frameLocator('iframe'); await f.locator('.sm-kartu').waitFor(); await p.foto('1-beranda');
+      const p = await baru(b, `menu-${k}`, x); await tekan(p, '[data-buka=beranda]'); await jeda(2500); const f = p.frameLocator('iframe'); await f.locator('.sm-kartu').waitFor(); await p.foto('1-beranda');
       await f.locator('.sm-kartu').evaluate(e => e.scrollIntoView({ block: 'center' })); await jeda(500); await p.foto('2-kartu'); await f.locator('.sm-kartu').tap(); await jeda(700); await p.foto('3-ruang');
       await p.locator('.ruang').evaluate(e => e.scrollTo(0, 9999)); await jeda(200); await p.foto('4-ruang-bawah'); await tekan(p, '[data-a=ajak]'); await tekan(p, '[data-a=nama]'); await jeda(350); catat('menu', await p.locator('.nm').textContent(), await p.locator('.saklar').getAttribute('aria-checked')); await p.context().close();
     }

@@ -1,13 +1,13 @@
 /* Layar Juragan Jalur: papan kertas, tiga kartu langkah, bangun, tameng, cuaca. */
 (() => {
   const { $, $$, el, aman, gambar, ikon, simpan, ambil, tenang, tunggu, getar, LAYAR, lembar, G, pesan } = App;
-  const J = Juragan, WARNA = ['#187038', '#B4560F'], RUPA = ['hijau', 'oranye'], GB = { banjir: 'bahaya-banjir', huru: 'bahaya-massa', gempa: 'bahaya-gempa' };
+  const J = Juragan, WARNA = ['#187038', '#B4560F'], TEKS = ['var(--hijau)', 'var(--oranye)'], RUPA = ['hijau', 'oranye'], GB = { banjir: 'bahaya-banjir', huru: 'bahaya-massa', gempa: 'bahaya-gempa' };
   const PUSAT = [[34, 73], [47, 34], [69, 70]], TINGKAT = [['santai', 'Santai', 'Kadang lupa membangun atau memasang tameng'], ['sedang', 'Sedang', 'Menghitung cuaca dan jalur sambung']];
   const NAMA_T = ['', 'warung', 'toko'];
 
   LAYAR.juragan = root => {
     root.classList.add('jj');
-    root.innerHTML = `${App.atas('Juragan Jalur', '', `<button type="button" class="bulat tekan" data-a="aturan" aria-label="Cara main">${ikon('tanya')}</button>`)}<div class="chip2"><div class="pmn"></div><div class="pmn"></div></div><button type="button" class="ramal tekan" data-a="cuaca"></button><div class="bungkus"><div class="peta"></div></div><div class="bawah"></div>`;
+    root.innerHTML = `${App.atas('Juragan Jalur<small class="put"></small>', '', `<button type="button" class="bulat tekan" data-a="aturan" aria-label="Cara main">${ikon('tanya')}</button>`)}<div class="chip2"><div class="pmn"></div><div class="pmn"></div></div><button type="button" class="ramal tekan" data-a="cuaca"></button><div class="bungkus"><div class="peta"></div></div><div class="bawah"></div>`;
     const peta = $('.peta', root), bungkus = $('.bungkus', root), bawah = $('.bawah', root), ramal = $('.ramal', root), chip = $$('.pmn', root);
     let hidup = true, g = null, s = J.mulai(1), gil = [], kini = null, langkahKe = 0, kunciUI = false, bidik = null;
     const { petak, jalur } = window.PAPAN;
@@ -36,22 +36,22 @@
     }
     const namaP = p => (g?.mode === 'berdua' ? ['Hijau', 'Oranye'][p] : p === g?.saya ? (g.tukar ? App.LAWAN : App.namaMain()) : g?.mode === 'robot' ? 'Komputer' : g?.tukar ? App.namaMain() : App.LAWAN);
     function papanAtas() {
-      chip.forEach((c, p) => { const o = s.orang[p], k = J.skor(s, p); c.style.setProperty('--w', WARNA[p]); c.dataset.giliran = String(!s.selesai && !!g && s.giliran === p); c.innerHTML = `${gambar('mobil-' + RUPA[p], 264, 156)}<div><b>${aman(namaP(p))}</b><div class="n"><span aria-label="${k.total} poin">${ikon('bintang')}${k.total}</span><span aria-label="${o.bahan} bahan">${gambar('peti', 132, 132)}${o.bahan}</span></div></div>`; });
-      const r = J.ramalan(s); if (!r || s.selesai) { ramal.innerHTML = '<span>Musim selesai</span>'; ramal.dataset.dekat = 'false'; return; }
+      chip.forEach((c, p) => { const o = s.orang[p], k = J.skor(s, p); c.style.setProperty('--w', TEKS[p]); c.dataset.giliran = String(!s.selesai && !!g && s.giliran === p); c.innerHTML = `${gambar('mobil-' + RUPA[p], 264, 156)}<div><b>${aman(namaP(p))}</b><div class="n"><span aria-label="${k.total} poin">${ikon('bintang')}${k.total}</span><span aria-label="${o.bahan} bahan">${gambar('peti', 132, 132)}${o.bahan}</span></div></div>`; });
+      const r = J.ramalan(s); if (!r || s.selesai) { ramal.innerHTML = '<span>Musim selesai</span>'; ramal.dataset.dekat = 'false'; $('.put', root).textContent = ''; return; } $('.put', root).textContent = g ? `Putaran ${s.putaran} dari ${J.PUTARAN}` : '';
       const z = r.zona.map(i => J.ZONA[i]); ramal.dataset.dekat = String(r.sisa === 0);
-      ramal.innerHTML = `<span class="dadu">${z.map(x => gambar(GB[x.cuaca], 300, 300)).join('')}</span><span><b>${z[0].judul} di ${z[0].nama} atau ${z[1].judul.toLowerCase()} di ${z[1].nama}</b><br>${r.sisa === 0 ? 'Datang di akhir putaran ini' : `Datang ${r.sisa} putaran lagi`}, putaran ${s.putaran} dari ${J.PUTARAN}</span>`;
+      ramal.innerHTML = `<span class="dadu">${z.map(x => gambar(GB[x.cuaca], 300, 300)).join('')}</span><span><b>${z[0].judul} di ${z[0].nama} atau ${z[1].judul.toLowerCase()} di ${z[1].nama}</b><br>${r.sisa === 0 ? 'Datang di akhir putaran ini' : `Datang ${r.sisa} putaran lagi`}</span>`;
     }
-    const bersih = () => { ptk.forEach(e => { e.classList.remove('tuju'); e.innerHTML = ''; }); bidik = null; };
+    const bersih = () => { ptk.forEach(e => { e.classList.remove('tuju'); }); $$('.no', peta).forEach(e => e.remove()); bidik = null; };
     function apung(teks, i, gb) { const e = el(`<div class="naikan">${gb ? gambar(gb, 132, 132) : ''}${teks}</div>`); letak(e, [Math.max(14, Math.min(86, petak[i][0])), petak[i][1] - 6]); peta.append(e); setTimeout(() => e.remove(), 1300); }
     const giliranOrang = () => g && !s.selesai && (g.mode === 'berdua' || s.giliran === g.saya);
-    const petakApa = i => { const j = J.JENIS[i], u = s.usaha[i]; if (j === 'G') return 'Gerbang'; if (j === 'g') return `Gudang, +${J.GUDANG} bahan`; if (j === 'K') return 'Kios, 1 tameng'; if (!u) return 'Lahan kosong'; return u.p === s.giliran ? `${NAMA_T[u.t][0].toUpperCase()}${NAMA_T[u.t].slice(1)} sendiri` : u.rusak ? 'Usaha lawan, rusak' : 'Usaha lawan, +1'; };
+    const petakApa = i => { const j = J.JENIS[i], u = s.usaha[i]; if (j === 'G') return 'Gerbang'; if (j === 'g') return `Gudang +${J.GUDANG}`; if (j === 'K') return 'Kios, 1 tameng'; if (!u) return 'Lahan kosong'; return u.p === s.giliran ? `${NAMA_T[u.t][0].toUpperCase()}${NAMA_T[u.t].slice(1)} sendiri` : u.rusak ? 'Usaha lawan, rusak' : 'Usaha lawan, +1'; };
     const nunggu = t => { bawah.innerHTML = `<div class="menunggu">${t}<span class="tiga" aria-hidden="true"><i></i><i></i><i></i></span></div>`; };
 
     function giliran() {
       if (!hidup) return; papanAtas(); bersih(); usaha(); if (s.selesai) return akhiri();
       if (!giliranOrang()) { if (g.mode === 'robot') return robot(); return panelWA(); }
-      const p = s.giliran, o = s.orang[p]; root.style.setProperty('--w', WARNA[p]); peta.style.setProperty('--w', WARNA[p]);
-      o.kartu.forEach(n => { const e = ptk[(o.di + n) % J.N]; e.classList.add('tuju'); e.innerHTML = `<span class="no">${n}</span>`; });
+      const p = s.giliran, o = s.orang[p]; root.style.setProperty('--w', TEKS[p]); peta.style.setProperty('--w', WARNA[p]);
+      o.kartu.forEach(n => { const e = ptk[(o.di + n) % J.N]; e.classList.add('tuju'); const b = el(`<span class="no">${n}</span>`); letak(b, petak[(o.di + n) % J.N]); peta.append(b); });
       bawah.innerHTML = `<p>${g.mode === 'berdua' ? `Giliran ${namaP(p)}, pilih` : 'Pilih'} langkah</p><div class="krt">${o.kartu.map((n, i) => `<button type="button" data-k="${i}"><b>${n}</b><small>${petakApa((o.di + n) % J.N)}</small></button>`).join('')}</div>`;
     }
     async function main(ix) {

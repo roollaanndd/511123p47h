@@ -8,7 +8,7 @@
 
   LAYAR.catur = root => {
     root.classList.add('ct');
-    root.innerHTML = `${App.atas('Catur', '', `<button type="button" class="bulat tekan" data-a="menu" aria-label="Menu permainan">${ikon('menu')}</button>`)}<div class="orang" data-o="lawan"></div><div class="papanbungkus"><div class="papan"></div></div><div class="orang" data-o="saya"></div><div class="tunggu" hidden></div><div class="alat"></div>`;
+    root.innerHTML = `<div class="bukit" aria-hidden="true"><svg class="srg" viewBox="0 0 104 104"><circle cx="52" cy="52" r="51" fill="#fff" opacity=".05"/><circle cx="52" cy="52" r="40" fill="#fff" opacity=".07"/><circle cx="54" cy="56" r="26" fill="#000" opacity=".18"/><circle cx="52" cy="52" r="26" fill="#F2C14E"/></svg><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>${App.atas('Catur', 'gelap', `<button type="button" class="bulat kaca tekan" data-a="menu" aria-label="Menu permainan">${ikon('menu')}</button>`)}<div class="orang" data-o="lawan"></div><div class="papanbungkus"><div class="papan"></div></div><div class="orang" data-o="saya"></div><div class="tunggu" hidden></div><div class="alat"></div>`;
     const papan = $('.papan', root), bungkus = $('.papanbungkus', root), panel = $('.tunggu', root), alat = $('.alat', root);
     let hidup = true, g = null, s = C.baca(), ms = [], riwayat = [C.kunci(s)], bidak = [], kotak = {}, sah = [], pilih = -1, putarPapan = false, sibuk = false, sisi = 0, tamat = null, pekerja = null, nomor = 0;
 
@@ -20,7 +20,7 @@
     }
     const taruh = p => { const [x, y] = xy(p.q); p.el.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
     function susunBidak() { bidak.forEach(p => p.el.remove()); bidak = []; for (const q of Object.keys(kotak)) { const c = s.b[q]; if (!c) continue; const e = el(`<div class="bd">${gambar(berkas(c), 180, 180)}</div>`); papan.append(e); const p = { q: +q, c, el: e }; bidak.push(p); taruh(p); } }
-    const ukur = new ResizeObserver(() => { const n = Math.floor(Math.min(bungkus.clientWidth - 22, bungkus.clientHeight - 14, 560) / 8) * 8; if (n > 0) { papan.style.width = papan.style.height = `${n}px`; sisi = n; } }); ukur.observe(bungkus);
+    const ukur = new ResizeObserver(() => { const n = Math.floor(Math.min(bungkus.clientWidth - 22, bungkus.clientHeight - 14, 560) / 8) * 8; if (n > 0) { papan.style.width = papan.style.height = `${n}px`; sisi = n; root.style.setProperty('--hl', `${Math.round(papan.getBoundingClientRect().top - root.getBoundingClientRect().top + n * .16)}px`); } }); ukur.observe(bungkus);
 
     const giliranSaya = () => !tamat && g && (g.mode === 'berdua' || s.g === g.saya);
     function tanda() {
