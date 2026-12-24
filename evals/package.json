@@ -1,0 +1,22 @@
+{
+  "name": "surepath-ai-evals",
+  "private": true,
+  "type": "module",
+  "description": "promptfoo eval suite for Pathy, the STNK OCR prompt and the survey-photo prompt. Kept out of the app's package.json so the web build, Vercel and the APK never install it.",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26"
+  },
+  "scripts": {
+    "eval": "npm run eval:pathy && npm run eval:stnk && npm run eval:photo",
+    "eval:pathy": "cd pathy && node ../scripts/promptfoo.mjs eval -c promptfooconfig.yaml --no-cache --no-share --no-progress-bar -o ../results/pathy.json -o ../results/pathy.html",
+    "eval:stnk": "cd stnk && node ../scripts/promptfoo.mjs eval -c promptfooconfig.yaml --no-cache --no-share --no-progress-bar -o ../results/stnk.json -o ../results/stnk.html",
+    "eval:photo": "cd photo && node ../scripts/promptfoo.mjs eval -c promptfooconfig.yaml --no-cache --no-share --no-progress-bar -o ../results/photo.json -o ../results/photo.html",
+    "validate": "(cd pathy && node ../scripts/promptfoo.mjs validate -c promptfooconfig.yaml) && (cd stnk && node ../scripts/promptfoo.mjs validate -c promptfooconfig.yaml) && (cd photo && node ../scripts/promptfoo.mjs validate -c promptfooconfig.yaml)",
+    "check": "node --import tsx scripts/selfcheck.ts",
+    "fixtures": "python3 -I scripts/make_fixtures.py"
+  },
+  "devDependencies": {
+    "promptfoo": "0.128.0",
+    "tsx": "4.23.16"
+  }
+}

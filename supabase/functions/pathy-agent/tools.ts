@@ -25,7 +25,7 @@ export type {
 import type { ToolContext, ToolOutcome } from './common.ts';
 import {
   ORDER_COLUMNS, ORDER_REF_RE, clamp, isAgentSide, num, ownerFilter,
-  safeIds, shapeClaim, shapeOrder, str,
+  safeIds, shapeClaim, shapeOrder, shapeVehicle, str,
 } from './common.ts';
 import { serviceToolSchemas, runServiceTool, isServiceTool } from './serviceTools.ts';
 import {
@@ -346,7 +346,7 @@ async function getPolicyDetail(args: Record<string, unknown>, ctx: ToolContext):
   const o = data[0];
   const detail = {
     ...shapeOrder(o),
-    vehicle: o.vehicle_details ?? null,
+    vehicle: shapeVehicle(o.vehicle_details),
     base_premium: Number(o.base_premium ?? 0),
     addon_premium: Number(o.addon_premium ?? 0),
     admin_fee: Number(o.admin_fee ?? 0),

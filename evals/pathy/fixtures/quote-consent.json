@@ -1,0 +1,26 @@
+{
+  "_note": "SINTETIS: semua nama, plat, nomor rangka dan angka di file ini dibuat untuk uji. Bukan data nasabah.",
+  "tables": {
+    "sp_users": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "name": "Budi Contoh",
+        "role": "CUSTOMER",
+        "phone": null,
+        "ktp": null,
+        "address": null
+      }
+    ],
+    "sp_quotes": []
+  },
+  "history": [
+    {
+      "role": "user",
+      "content": "Berapa premi comprehensive Toyota Avanza 2022 harga 200 juta di Jakarta?"
+    },
+    {
+      "role": "assistant",
+      "content": "Estimasi premi comprehensive untuk Avanza 2022 senilai Rp200 juta di DKI Jakarta sudah aku hitung, angkanya ada di kartu. Premi final ditentukan insurer setelah underwriting. Mau aku simpan sebagai penawaran?"
+    }
+  ]
+}

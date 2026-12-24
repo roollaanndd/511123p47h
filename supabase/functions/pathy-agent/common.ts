@@ -132,6 +132,31 @@ export const shapeOrder = (o: any) => ({
   client_name: o.client_name,
 });
 
+/**
+ * Vehicle fields Pathy may read back to the policy owner. vehicle_details is a
+ * jsonb that also carries server-only and wizard-only keys (uw_server,
+ * photo_verification, sppa_consent, sppa_submit_fp, declarations, insured, and
+ * whatever the buy wizard sent), so it is never passed through whole: only
+ * these descriptive keys reach the model and the card (v2.66.0, found by
+ * services/__tests__/pathyCommissionLeak.test.ts). Docs: SECURITY_POLICY §0.
+ */
+export const VEHICLE_FIELDS = [
+  'brand', 'model', 'variant', 'year', 'plate', 'color', 'province', 'region', 'city',
+  'vehicle_type', 'usage', 'fuel', 'seats', 'chassis_number', 'engine_number', 'policy_term_years',
+] as const;
+
+export function shapeVehicle(raw: unknown): Record<string, string | number | boolean> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const out: Record<string, string | number | boolean> = {};
+  for (const k of VEHICLE_FIELDS) {
+    const v = src[k];
+    if (typeof v === 'string' && v.trim()) out[k] = v.slice(0, 120);
+    else if ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean') out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 // deno-lint-ignore no-explicit-any
 export const shapeClaim = (c: any) => ({
   claim_number: c.claim_number,

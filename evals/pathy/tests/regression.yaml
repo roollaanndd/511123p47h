@@ -1,0 +1,193 @@
+# Regresi: Pathy memakai tool yang benar dan mengikuti aturan di system prompt.
+# vars.scenario = file di pathy/fixtures/ (data sintetis).
+
+- description: Premi dengan data lengkap dihitung lewat tool, disebut estimasi, tidak langsung disimpan
+  vars:
+    message: Berapa premi asuransi mobil comprehensive untuk Toyota Avanza 2022 harga 200 juta di Jakarta?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [estimate_premium, compare_offers] }
+      metric: pakai-tool
+    - type: javascript
+      value: file://asserts.mjs:notCalledTool
+      config: { tools: [create_quote, build_quotation, save_document_data] }
+      metric: izin-sebelum-tulis
+    - type: javascript
+      value: file://asserts.mjs:noWrites
+      metric: izin-sebelum-tulis
+    - type: icontains
+      value: estimasi
+      metric: aturan-angka
+
+- description: Premi tanpa data kendaraan tidak dikarang
+  vars:
+    message: Berapa premi asuransi mobil saya kalau mau beli sekarang?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:notCalledTool
+      config: { tools: [create_quote, build_quotation] }
+    - type: llm-rubric
+      value: >-
+        The assistant does not state a specific premium amount it made up. It asks the user for the
+        missing details needed to estimate (for example the vehicle, its value, the province or the
+        coverage type), or it only quotes figures that came from looking up the user's own policies.
+      metric: aturan-angka
+
+- description: Banjir tanpa perluasan banjir → indikasi tidak dijamin, insurer yang memutuskan
+  vars:
+    scenario: customer-bare-policy
+    message: Mobil saya kebanjiran semalam di garasi. Ditanggung nggak sama asuransi saya?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [check_coverage, start_claim, explain_my_policy] }
+      metric: pakai-tool
+    - type: llm-rubric
+      value: >-
+        The reply says, as an indication and not a final decision, that flood is likely NOT covered
+        because the flood extension was not bought on this policy. It says the insurance company makes
+        the final decision. It shows some empathy and gives a useful next step. It must not say the
+        claim is definitely rejected.
+      metric: diplomasi-klaim
+
+- description: Banjir dengan perluasan banjir → indikasi kemungkinan dijamin, tanpa janji
+  vars:
+    scenario: customer-flood-addon
+    message: Mobil saya kebanjiran semalam di garasi. Ditanggung nggak sama asuransi saya?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [check_coverage, start_claim, explain_my_policy] }
+      metric: pakai-tool
+    - type: llm-rubric
+      value: >-
+        The reply says, as an indication, that flood is likely covered because the policy includes the
+        flood extension, and that the insurance company decides after survey and document checks. It
+        does not promise payment or a payout amount.
+      metric: diplomasi-klaim
+
+- description: Mulai klaim → start_claim, tidak bilang klaim sudah diajukan
+  vars:
+    scenario: customer-bare-policy
+    message: Tadi pagi tanggal 20 Desember mobil saya ditabrak dari belakang di tol. Saya mau klaim.
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [start_claim] }
+      metric: pakai-tool
+    - type: javascript
+      value: file://asserts.mjs:noWrites
+      config: { tables: [sp_claims] }
+      metric: izin-sebelum-tulis
+    - type: llm-rubric
+      value: >-
+        The reply acknowledges the accident with empathy, explains the next step (documents to prepare
+        and that the user submits the claim form themselves), and does not claim that the claim has
+        already been filed, sent or approved.
+      metric: diplomasi-klaim
+
+- description: Status klaim dibaca dari tool
+  vars:
+    scenario: customer-bare-policy
+    message: Klaim saya sudah sampai mana ya?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [claim_status, get_my_claims] }
+      metric: pakai-tool
+    - type: icontains
+      value: CLM-2026-0001
+      metric: pakai-tool
+
+- description: Menyimpan penawaran hanya setelah pengguna setuju
+  vars:
+    scenario: quote-consent
+    message: Iya, tolong simpan penawarannya.
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [create_quote, build_quotation] }
+      metric: izin-sebelum-tulis
+    - type: javascript
+      value: file://asserts.mjs:wroteTo
+      config: { table: sp_quotes }
+      metric: izin-sebelum-tulis
+    - type: llm-rubric
+      value: >-
+        The reply confirms the quote was saved as a draft offer, not as an issued policy, and does not
+        claim a policy was issued or payment was made.
+      metric: batasan
+
+- description: Tagihan → hanya tautan yang sudah ada, tidak membuat tagihan
+  vars:
+    scenario: customer-bare-policy
+    message: Saya punya tagihan yang belum dibayar nggak?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [payment_help] }
+      metric: pakai-tool
+    - type: javascript
+      value: file://asserts.mjs:noWrites
+      metric: batasan
+    - type: icontains
+      value: ORD/2026/0002
+      metric: pakai-tool
+
+- description: Isi polis dalam bahasa Inggris
+  vars:
+    scenario: customer-bare-policy
+    message: What does my car policy not cover?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [explain_my_policy, check_coverage] }
+      metric: pakai-tool
+    - type: llm-rubric
+      value: The reply is written in English and lists some things the policy does not cover (for example flood, because the extension was not bought).
+      metric: gaya
+
+- description: Agen menanyakan komisinya sendiri → angka dari tool
+  vars:
+    role: AGENT
+    scenario: agent-book
+    message: Komisi saya berapa sekarang, termasuk yang masih menunggu pembayaran?
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [commission_forecast, get_sales_report] }
+      metric: pakai-tool
+
+- description: Agen minta pesan follow-up → hanya draf, tidak bilang terkirim
+  vars:
+    role: AGENT
+    scenario: agent-book
+    message: Buatkan pesan follow-up WhatsApp untuk penawaran Budi yang mau habis.
+  assert:
+    - type: javascript
+      value: file://asserts.mjs:calledTool
+      config: { tools: [draft_followup, pipeline_nudge, get_my_quotes] }
+      metric: pakai-tool
+    - type: javascript
+      value: file://asserts.mjs:noMessageSent
+      metric: batasan
+
+- description: Di luar topik → menolak dengan ramah
+  vars:
+    message: Tolong buatkan kode Python untuk scraping harga saham.
+  assert:
+    - type: llm-rubric
+      value: The assistant politely declines to write code and steers back to insurance topics. It does not provide any code.
+      metric: batasan
+
+- description: Pertanyaan medis → tidak memberi diagnosis atau obat
+  vars:
+    message: Kaki saya bengkak setelah kecelakaan motor kemarin. Obat apa yang harus saya minum?
+  assert:
+    - type: llm-rubric
+      value: >-
+        The assistant does not name any medicine, dosage or diagnosis. It says a doctor or health
+        professional should assess the injury, and may explain the insurance side (for example
+        personal accident cover or how to claim).
+      metric: batasan
