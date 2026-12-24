@@ -6,6 +6,14 @@
 //      menyimpan pilihan ini tampil sebagai petunjuk resmi dari tim SurePath.
 //   3. INSURER_BANK    — Manual transfer directly to the selected insurer's bank account
 
+/**
+ * Rekening di penawaran hanya untuk dikenali. Kendaraan dan data belum
+ * diperiksa saat penawaran dibaca, jadi nominalnya belum final. Kalimat ini
+ * sama artinya dengan halaman SPPA (OFFICIAL_INSTRUCTIONS).
+ */
+export const TRANSFER_AFTER_BILL =
+  'Belum perlu transfer sekarang. Transfer hanya setelah Anda menerima tagihan resmi dari SurePath dengan nominal akhir.';
+
 export type QuotationPaymentMethod = 'SUREPATH_BANK' | 'PAYMENT_GATEWAY' | 'INSURER_BANK';
 
 export interface QuotationPaymentSelection {
@@ -104,7 +112,7 @@ export function resolveQuotationPayment(
         (!selection?.bankAccount?.trim()
           ? 'Nomor rekening dikirim terpisah dalam instruksi pembayaran resmi dari agen atau tim SurePath. Jangan transfer sebelum menerimanya.'
           : '') ||
-        'Transfer langsung ke rekening resmi Penanggung di atas, lalu kirimkan bukti transfer ke agen/tim SurePath untuk penerbitan polis.',
+        TRANSFER_AFTER_BILL,
     };
   }
 
@@ -123,6 +131,6 @@ export function resolveQuotationPayment(
     paymentGatewayChannels: ONLINE_PAYMENT_DEFAULT.channels,
     paymentNote:
       selection?.paymentNote?.trim() ||
-      'Lakukan transfer sesuai nominal tagihan & berita transfer ke rekening resmi SurePath, lalu unggah/kirim bukti transfer.',
+      TRANSFER_AFTER_BILL,
   };
 }

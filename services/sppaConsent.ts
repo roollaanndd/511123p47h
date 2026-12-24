@@ -150,19 +150,30 @@ export function safeHttpsUrl(raw: unknown): string | null {
   }
 }
 
+/** Tulisan tombol di halaman SPPA. Pesan WhatsApp menyebut tombol yang sama. */
+export const CONSENT_BUTTON = {
+  online: 'Saya setuju dan lanjut bayar',
+  offline: 'Saya setuju dengan SPPA ini',
+} as const;
+
 /** Pesan WhatsApp agen ke nasabah berisi tautan SPPA. */
 export function buildSppaShareMessage(input: {
   clientName?: string | null;
   orderNumber: string;
   vehicle?: string | null;
   url: string;
+  /** Pembayaran online aktif menurut server: menentukan tombol yang dilihat nasabah. */
+  onlinePayment: boolean;
 }): string {
   const name = String(input.clientName ?? '').trim() || 'Bapak/Ibu';
   const vehicle = input.vehicle ? ` untuk ${input.vehicle}` : '';
   return `Halo ${name}, permintaan asuransi${vehicle} (order ${input.orderNumber}) sudah saya siapkan di SurePath.\n\n` +
     `Mohon buka tautan berikut, baca SPPA (Surat Permintaan Penutupan Asuransi) dan Syarat & Ketentuannya. ` +
-    `Bila semua data benar, pilih "Saya setuju dan lanjut bayar". Bila ada yang salah, kabari saya dulu.\n\n` +
-    `${input.url}\n\nTautan berlaku 7 hari. Bayar hanya lewat tautan resmi ini.`;
+    `Bila semua data benar, pilih "${input.onlinePayment ? CONSENT_BUTTON.online : CONSENT_BUTTON.offline}". Bila ada yang salah, kabari saya dulu.\n\n` +
+    `${input.url}\n\nTautan berlaku 7 hari. ` +
+    (input.onlinePayment
+      ? 'Bayar hanya lewat tautan resmi ini.'
+      : 'Belum perlu membayar sekarang. Petunjuk pembayaran resmi dari SurePath dikirim terpisah, jangan transfer sebelum menerimanya.');
 }
 
 export function buildSppaWhatsAppUrl(phone: string | null | undefined, message: string): string | null {

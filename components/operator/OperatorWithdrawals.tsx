@@ -8,6 +8,7 @@ import { Language } from '../../types';
 import { useT } from '../../src/i18n';
 import { AgentArtKeyframes, SpotWallet, AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, OverlayPortal } from '../ui';
+import { plainStatusLabel } from '../../lib/statusMeta';
 import { listWithdrawals, rejectWithdrawal, type OperatorWithdrawal } from '../../services/operatorService';
 import {
   OPERATOR_HIDE_AMOUNTS_KEY,
@@ -16,7 +17,7 @@ import {
 } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import { matchHolderName, type NameMatch } from '../../services/agentBankAccounts';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 /**
  * v2.51.0: tanda kecocokan nama pemilik rekening dengan nama akun Mitra.
@@ -58,6 +59,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
   const [withdrawals, setWithdrawals] = useState<OperatorWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selected, setSelected] = useState<OperatorWithdrawal | null>(null);
   const [rejectModal, setRejectModal] = useState<OperatorWithdrawal | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -81,6 +84,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listWithdrawals(status, 200);
       setWithdrawals(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorWithdrawals load:', e);
       setLoadFailed(true);
@@ -89,6 +93,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && withdrawals.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -168,7 +174,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Penarikan" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Penarikan" onRetry={() => void load()} />
       ) : withdrawals.length === 0 ? (
         <AgentEmpty
@@ -202,7 +209,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                     <p className="text-2xs text-ds-ink3 mt-1">{new Date(w.created_at).toLocaleString('id-ID')}</p>
                   </div>
                   <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                    {w.status.replace('_', ' ')}
+                    {plainStatusLabel('withdrawal', w.status)}
                   </span>
                 </div>
 
@@ -239,7 +246,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className="relative w-full bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="relative mx-auto w-full max-w-4xl bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
@@ -262,7 +269,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
               <Row label="Email" value={selected.agent_email ?? '-'} />
               <Row label="Telepon" value={selected.agent_phone ?? '-'} />
               <Row label="Jumlah" value={maskAmount(fmtIdr(selected.amount), hideAmounts)} />
-              <Row label="Biaya Xendit" value={maskAmount(fmtIdr(selected.xendit_fee), hideAmounts)} />
+              <Row label="Biaya transfer" value={maskAmount(fmtIdr(selected.xendit_fee), hideAmounts)} />
               <Row label="Net" value={maskAmount(fmtIdr(selected.net_amount), hideAmounts)} />
               <Row label="Bank" value={selected.bank_code ?? '-'} />
               <Row label="No. Rekening" value={hideAmounts ? maskBankAccount(selected.account_number) : (selected.account_number ?? '-')} />
@@ -271,7 +278,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                 <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">Cek Nama</span>
                 <NameMatchBadge holder={selected.account_holder_name} agent={selected.agent_name} />
               </div>
-              <Row label="Status" value={selected.status.replace('_', ' ')} />
+              <Row label="Status" value={plainStatusLabel('withdrawal', selected.status)} />
               <Row label="Dijadwalkan" value={selected.scheduled_disburse_at ? new Date(selected.scheduled_disburse_at).toLocaleString('id-ID') : '-'} />
               <Row label="Dibuat" value={new Date(selected.created_at).toLocaleString('id-ID')} />
             </div>

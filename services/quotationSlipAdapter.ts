@@ -309,7 +309,7 @@ export function fromOperatorOrder(o: OperatorOrderSource): QuotationSlipData {
       isMotor
         ? `Penawaran ini untuk penutupan asuransi atas kendaraan ${vd.make ?? ''} ${vd.model ?? ''} dengan penempatan pada ${insurerName}, mengikuti syarat dan kondisi Polis Standar Asuransi Kendaraan Bermotor Indonesia beserta klausul terlampir.`
         : `Penawaran ini untuk penutupan ${productName} dengan penempatan pada ${insurerName}, mengikuti syarat, kondisi, dan wording polis standar Penanggung beserta klausul terlampir.`,
-      'Penawaran berlaku selama 30 (tiga puluh) hari sejak tanggal penerbitan. Untuk menghindari terputusnya jaminan, konfirmasi dan pembayaran disarankan sebelum tanggal mulai pertanggungan.',
+      'Penawaran berlaku selama 30 (tiga puluh) hari sejak tanggal penerbitan. Untuk menghindari terputusnya jaminan, konfirmasi disarankan jauh sebelum tanggal mulai pertanggungan. Pembayaran dilakukan setelah tagihan resmi dari SurePath diterima.',
       'Rate premi menggunakan acuan tarif OJK (SEOJK); premi final mengikuti konfirmasi tertulis dari Penanggung.',
       'Polis diterbitkan setelah subjectivity terpenuhi, konfirmasi penutupan, dan pembayaran premi diterima.',
       'Dokumen ini bukan surat konfirmasi penutupan; seluruh konfirmasi dan akseptasi merupakan kewenangan penuh Penanggung.',
@@ -318,8 +318,8 @@ export function fromOperatorOrder(o: OperatorOrderSource): QuotationSlipData {
     closingTitle: isMotor ? 'Lindungi Kendaraan Anda,' : 'Lindungi Diri Anda,',
     closingAccent: 'Sekarang Juga.',
     closingDesc: isMotor
-      ? `Konfirmasi penutupan, jadwalkan survey kendaraan, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`
-      : `Konfirmasi penutupan, lengkapi dokumen, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`,
+      ? `Konfirmasi penutupan, jadwalkan survey kendaraan, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`
+      : `Konfirmasi penutupan, lengkapi dokumen, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`,
 
     bankName: 'BANK BCA',
     bankNameShort: 'BCA',
@@ -466,7 +466,7 @@ export function fromCustomerOrder(o: SpPolicyOrderSource, customerName?: string,
       isMotor
         ? `Penawaran ini untuk penutupan asuransi atas kendaraan ${vd.make ?? ''} ${vd.model ?? ''} dengan penempatan pada ${insurerName}, mengikuti syarat dan kondisi Polis Standar Asuransi Kendaraan Bermotor Indonesia beserta klausul terlampir.`
         : `Penawaran ini untuk penutupan ${productName} dengan penempatan pada ${insurerName}, mengikuti syarat, kondisi, dan wording polis standar Penanggung beserta klausul terlampir.`,
-      'Penawaran berlaku selama 30 (tiga puluh) hari sejak tanggal penerbitan. Untuk menghindari terputusnya jaminan, konfirmasi dan pembayaran disarankan sebelum tanggal mulai pertanggungan.',
+      'Penawaran berlaku selama 30 (tiga puluh) hari sejak tanggal penerbitan. Untuk menghindari terputusnya jaminan, konfirmasi disarankan jauh sebelum tanggal mulai pertanggungan. Pembayaran dilakukan setelah tagihan resmi dari SurePath diterima.',
       'Rate premi menggunakan acuan tarif OJK (SEOJK); premi final mengikuti konfirmasi tertulis dari Penanggung.',
       'Polis diterbitkan setelah subjectivity terpenuhi, konfirmasi penutupan, dan pembayaran premi diterima.',
       'Dokumen ini bukan surat konfirmasi penutupan; seluruh konfirmasi dan akseptasi merupakan kewenangan penuh Penanggung.',
@@ -475,8 +475,8 @@ export function fromCustomerOrder(o: SpPolicyOrderSource, customerName?: string,
     closingTitle: isMotor ? 'Lindungi Kendaraan Anda,' : 'Lindungi Diri Anda,',
     closingAccent: 'Sekarang Juga.',
     closingDesc: isMotor
-      ? `Konfirmasi penutupan, jadwalkan survey kendaraan, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`
-      : `Konfirmasi penutupan, lengkapi dokumen, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`,
+      ? `Konfirmasi penutupan, jadwalkan survey kendaraan, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`
+      : `Konfirmasi penutupan, lengkapi dokumen, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`,
 
     bankName: 'BANK BCA',
     bankNameShort: 'BCA',
@@ -618,7 +618,7 @@ export function fromB2BQuote(q: B2BQuoteSource, companyName?: string): Quotation
 
     closingTitle: 'Lindungi Bisnis Anda,',
     closingAccent: 'Sekarang Juga.',
-    closingDesc: 'Konfirmasi penutupan dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.',
+    closingDesc: 'Konfirmasi penutupan lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.',
 
     bankName: 'BANK BCA',
     bankNameShort: 'BCA',
@@ -795,7 +795,7 @@ export function fromAgentQuote(q: AgentQuoteSource): QuotationSlipData {
       isMotor
         ? `Penawaran ini untuk penutupan asuransi atas kendaraan ${q.vehicleBrand} ${q.vehicleModel} dengan penempatan pada ${insurerName}, mengikuti syarat dan kondisi Polis Standar Asuransi Kendaraan Bermotor Indonesia beserta klausul terlampir.`
         : `Penawaran ini untuk penutupan ${productName} dengan penempatan pada ${insurerName}, mengikuti syarat, kondisi, dan wording polis standar Penanggung beserta klausul terlampir.`,
-      `Penawaran berlaku sampai ${q.validUntil ? dateShortID(q.validUntil) : '30 hari sejak tanggal penerbitan'}. Untuk menghindari terputusnya jaminan, konfirmasi dan pembayaran disarankan sebelum tanggal mulai pertanggungan.`,
+      `Penawaran berlaku sampai ${q.validUntil ? dateShortID(q.validUntil) : '30 hari sejak tanggal penerbitan'}. Untuk menghindari terputusnya jaminan, konfirmasi disarankan jauh sebelum tanggal mulai pertanggungan. Pembayaran dilakukan setelah tagihan resmi dari SurePath diterima.`,
       ...(isMotor ? [`Rate premi menggunakan acuan tarif OJK (SEOJK 6/2017); rate ${rate}, band ${q.rateBand || 'MID'}, zone ${q.zone ?? 3}. Premi final mengikuti konfirmasi tertulis dari Penanggung.`]
                   : ['Premi mengikuti tarif dan ketentuan produk Penanggung; premi final mengikuti konfirmasi tertulis dari Penanggung.']),
       'Polis diterbitkan setelah subjectivity terpenuhi, konfirmasi penutupan, dan pembayaran premi diterima.',
@@ -805,8 +805,8 @@ export function fromAgentQuote(q: AgentQuoteSource): QuotationSlipData {
     closingTitle: isMotor ? 'Lindungi Kendaraan Anda,' : 'Lindungi Diri Anda,',
     closingAccent: 'Sekarang Juga.',
     closingDesc: isMotor
-      ? `Konfirmasi penutupan ke agen SurePath (${q.agentName}), jadwalkan survey kendaraan, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`
-      : `Konfirmasi penutupan ke agen SurePath (${q.agentName}), lengkapi dokumen, dan lakukan pembayaran sebelum tanggal mulai pertanggungan agar perlindungan berjalan tanpa terputus.`,
+      ? `Konfirmasi penutupan ke agen SurePath (${q.agentName}), jadwalkan survey kendaraan, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`
+      : `Konfirmasi penutupan ke agen SurePath (${q.agentName}), lengkapi dokumen, lalu bayar setelah menerima tagihan resmi dari SurePath, sebelum tanggal mulai pertanggungan.`,
 
     paymentMethod: resolvedPay.paymentMethod,
     paymentNote: resolvedPay.paymentNote,

@@ -22,6 +22,7 @@ import {
   useMediaQuery,
   useNavHistory,
   useScrollChrome,
+  useStepFooterVisible,
   useSwipeNavigation,
 } from '../../shared/nav';
 import { B2BMobileTabBar, type B2BMobileTab, type B2BMobileNavLabels } from './mobileNav';
@@ -1152,6 +1153,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
   const swipeBackRef = useRef<HTMLDivElement>(null);
   const swipeNextRef = useRef<HTMLDivElement>(null);
   const { popBack } = useNavHistory(activeId);
+  const stepFooterVisible = useStepFooterVisible();
 
   // The push-over drawer is a phone/tablet pattern; growing past lg closes it.
   useEffect(() => { if (isDesktop) setDrawerOpen(false); }, [isDesktop]);
@@ -1302,7 +1304,7 @@ export const B2BShell: React.FC<B2BShellProps> = ({
         />
 
         {/* Content */}
-        <main className={`flex-1 p-4 lg:p-6 b2b-safe-pb ${mobileTabs ? 'b2b-main-mobile-pad' : ''}`}>
+        <main className={`flex-1 p-4 lg:p-6 b2b-safe-pb ${mobileTabs && !stepFooterVisible ? 'b2b-main-mobile-pad' : ''}`}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeId}
@@ -1319,14 +1321,16 @@ export const B2BShell: React.FC<B2BShellProps> = ({
 
       {mobileTabs && mobileLabels && (
         <>
-          <B2BMobileTabBar
-            tabs={mobileTabs}
-            nav={nav}
-            activeId={activeId}
-            onSelect={onSelect}
-            onOpenPalette={openCommandPalette}
-            labels={mobileLabels}
-          />
+          {!stepFooterVisible && (
+            <B2BMobileTabBar
+              tabs={mobileTabs}
+              nav={nav}
+              activeId={activeId}
+              onSelect={onSelect}
+              onOpenPalette={openCommandPalette}
+              labels={mobileLabels}
+            />
+          )}
           <SwipeEdgeIndicator ref={swipeBackRef} side="left" />
           <SwipeEdgeIndicator ref={swipeNextRef} side="right" />
         </>

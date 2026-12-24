@@ -35,7 +35,7 @@ import { normalizeSlot } from '../../supabase/functions/verify-survey-photos/log
 import PolicyPeriodSummary from '../shared/PolicyPeriodSummary';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import { buildFullOrderReportSpec, type ExportableOrder } from '../../services/orderExport';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   authToken: string;
@@ -202,6 +202,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
       setLoading(false);
     }
   }, [authToken, toast]);
+
+  const listOutdated = loadFailed && allOrders.length > 0;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -502,7 +504,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         </label>
       </div>
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Order" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Order" onRetry={() => void load()} />
       ) : filtered.length === 0 ? (
         <AgentEmpty

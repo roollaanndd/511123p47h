@@ -59,7 +59,7 @@ describe('SLA thresholds & chip', () => {
     const breach = renderToStaticMarkup(React.createElement(SlaTimer, { hours: 30, targetHours: 24 }));
     expect(ok).toContain('emerald');
     expect(breach).toContain('rose');
-    expect(breach).toContain('1.3 hri');
+    expect(breach).toContain('1 hari dari 24 jam');
   });
 });
 

@@ -35,7 +35,7 @@ describe('halaman penawaran', () => {
     h.q.payload = { paymentMethod: 'INSURER_BANK', bankName: 'BANK UJI', bankAccount: '123', bankAccountName: 'PT Uji' };
     render(<EQuotationPage code="abcdefgh" />);
     await screen.findByText('BANK UJI');
-    expect(document.body.textContent).toContain('TRANSFER KE REKENING ASURANSI');
+    expect(document.body.textContent).toContain('Rekening resmi perusahaan asuransi');
   });
 });
 

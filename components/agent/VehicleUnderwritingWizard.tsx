@@ -1690,7 +1690,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     <SectionCard className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-neutral-600 dark:text-neutral-300">
-          Tap asuransi untuk membandingkan premi, komisi & risiko sendiri, lalu klik <strong>Lanjut ke Foto</strong>.
+          Bandingkan premi, komisi dan risiko sendiri. Pilih satu asuransi, lalu pilih <strong>Lanjut ke Foto</strong>.
         </p>
         <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-semibold text-brand-700 dark:text-brand-300 shrink-0">
           <ShieldCheck size={12} /> Cek syarat otomatis
@@ -2970,7 +2970,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5}
-        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Est. Premi'}
+        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
         livePremiumValue={
           liveBreakdown
             ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))

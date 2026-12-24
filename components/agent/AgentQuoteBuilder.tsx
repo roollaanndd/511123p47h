@@ -1041,7 +1041,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
               {t('Select a product to start full underwriting', 'Pilih produk untuk langsung ajukan polis')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('Vehicle-first 5-step flow: specs & premium → insurer → AI survey → client → pay.', 'Alur 5 langkah cepat: kendaraan & premi → asuransi → foto AI → nasabah → bayar.')}
+              {t('Vehicle-first 5-step flow: specs & premium → insurer → AI survey → client → send.', 'Alur 5 langkah cepat: kendaraan & premi → asuransi → foto AI → nasabah → kirim.')}
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">

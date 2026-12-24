@@ -93,7 +93,7 @@ export const HoldToFill: React.FC<HoldToFillProps> = ({
         style={{ width: `${progress * 100}%` }}
       />
       <span className="relative z-10 flex items-center justify-center gap-2" style={{ color: progress > 0.5 || done ? 'white' : undefined }}>
-        {done ? <><Check size={16} /> {doneLabel}</> : <>{label}<span className="text-2xs font-semibold opacity-70">· tahan</span></>}
+        {done ? <><Check size={16} /> {doneLabel}</> : <>{label}{!/^tahan/i.test(label) && <span className="whitespace-nowrap text-2xs font-semibold opacity-70">· tahan</span>}</>}
       </span>
     </button>
   );

@@ -19,14 +19,14 @@ const TERMS_POINTS = {
   EN: [
     'You are at least 18 years old and legally capable of entering into this agreement.',
     'You will comply with all applicable Indonesian insurance regulations (OJK / SEOJK).',
-    'Commissions are credited only after verified payment confirmation via DOKU.',
+    'Commissions are credited only after the premium is confirmed as paid.',
     'Withdrawals require multi-level approval based on amount tiers.',
     'SurePath may suspend or terminate accounts for fraudulent or abusive activity.',
   ],
   ID: [
     'Anda berusia minimal 18 tahun dan cakap hukum untuk menyetujui perjanjian ini.',
     'Anda akan mematuhi seluruh peraturan perasuransian yang berlaku di Indonesia (OJK / SEOJK).',
-    'Komisi dikreditkan setelah konfirmasi pembayaran terverifikasi melalui DOKU.',
+    'Komisi dikreditkan setelah pembayaran premi terkonfirmasi.',
     'Penarikan dana memerlukan persetujuan bertingkat (multi-level) sesuai batas nominal.',
     'SurePath berhak menangguhkan atau menonaktifkan akun apabila ditemukan indikasi kecurangan.',
   ],

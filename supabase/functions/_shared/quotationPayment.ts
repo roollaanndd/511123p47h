@@ -55,7 +55,7 @@ export function enforceQuotationPayment(
     ...out,
     ...(gateway ? GATEWAY_CHANNEL : SUREPATH_BANK),
     paymentMethod: gateway ? 'PAYMENT_GATEWAY' : 'SUREPATH_BANK',
-    paymentMethodLabel: gateway ? 'Payment Gateway Online (DOKU)' : 'Transfer Rekening Resmi SurePath',
+    paymentMethodLabel: gateway ? 'Petunjuk Pembayaran Resmi' : 'Transfer Rekening Resmi SurePath',
     paymentAccountPending: false,
   };
 }

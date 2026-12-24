@@ -7,18 +7,19 @@ import {
   getAgentOrders, getPaymentsByOrderIds,
   type SpPolicyOrder, type SpPayment,
 } from '../../services/supabaseService';
-import { createPaymentBill } from '../../services/paymentService';
+import { createPaymentBill, isOnlinePaymentAvailable, OFFICIAL_INSTRUCTIONS } from '../../services/paymentService';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import { resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
-import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
+import { computeOrderBillingState, formatShortIdDate, type OrderBillingState } from '../../services/billingCycle';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { EmptyState } from '../ui';
+import { coverageLabel } from '../../services/sppaPdf';
 import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -398,7 +399,7 @@ const OrderSheet: React.FC<{
               [t('Client', 'Klien'), order.client_name],
               [t('Vehicle', 'Kendaraan'), `${v.make ?? ''} ${v.model ?? ''} ${v.year ?? ''}`.trim() || '-'],
               [t('Plate', 'Plat'), v.plate ?? '-'],
-              [t('Coverage', 'Pertanggungan'), order.coverage_type],
+              [t('Coverage', 'Jaminan'), coverageLabel(order.coverage_type)],
               [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
               // v2.53.0 — tanggal efektif dan akhir pertanggungan.
               [t('Policy period', 'Periode polis'), order.start_date
@@ -453,9 +454,9 @@ const OrderSheet: React.FC<{
             </div>
           )}
 
-          {/* Payment & 30-Day Agent Billing section (visible across SUBMITTED, UNDER_REVIEW, APPROVED, ISSUED) */}
+          {/* Premi: lunas atau belum. Jatuh tempo hanya untuk polis yang sudah terbit. */}
           {(() => {
-            const billing = computeOrderBillingState(order, payment);
+            const billing = agentBilling(order, payment);
             if (!billing.isPaid && !billing.isPayable) return null;
             return (
               <div className={`p-4 rounded-2xl border space-y-2.5 ${
@@ -581,6 +582,16 @@ const OrderSheet: React.FC<{
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
+/**
+ * Status premi untuk mitra. Jatuh tempo baru berarti setelah polis terbit;
+ * sebelum itu order belum ditagih, jadi tidak ada hitungan hari.
+ */
+function agentBilling(...args: Parameters<typeof computeOrderBillingState>): OrderBillingState {
+  const b = computeOrderBillingState(...args);
+  if (b.isPaid || args[0].status === 'ISSUED') return b;
+  return { ...b, dueAt: null, dueDate: null, daysRemaining: null, daysOverdue: 0, isOverdue: false, isDueSoon: false, label: 'Belum dibayar' };
+}
+
 type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
 const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null }) => {
@@ -589,6 +600,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const onlinePayment = useOnlinePayment();
   const [filter, setFilter] = useState<OrderFilter>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpPolicyOrder | null>(null);
@@ -630,7 +642,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     // Order SPPA wizard: nasabah wajib menyetujui SPPA sendiri sebelum invoice
     // dibuat (server menolak dengan 409 SPPA_CONSENT_REQUIRED). Kirim tautan SPPA.
     if (awaitingSppa(order)) {
-      const { link, error } = await createSppaLink(order.id);
+      const [{ link, error }, online] = await Promise.all([createSppaLink(order.id), isOnlinePaymentAvailable()]);
       setPayingOrderId(null);
       if (!link) {
         setPayError(error ?? 'Tautan SPPA gagal dibuat. Coba lagi sebentar.');
@@ -642,6 +654,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         orderNumber: order.order_number ?? order.id,
         vehicle: [vd.make, vd.model].filter(Boolean).join(' ') || null,
         url: link.url,
+        onlinePayment: online,
       });
       const wa = buildSppaWhatsAppUrl(vd.insured?.phone || order.client_phone, message)
         ?? `https://wa.me/?text=${encodeURIComponent(message)}`;
@@ -750,16 +763,18 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
     let totalAmount = 0;
     let count = 0;
     let overdueCount = 0;
+    let nearestDue: string | null = null;
     for (const o of orders) {
-      if (o.status !== 'APPROVED' && o.status !== 'ISSUED') continue;
-      const b = computeOrderBillingState(o, payments[o.id]);
+      if (o.status !== 'ISSUED') continue;
+      const b = agentBilling(o, payments[o.id]);
       if (b.isPayable && b.amountDue > 0) {
         totalAmount += b.amountDue;
         count++;
         if (b.isOverdue) overdueCount++;
+        if (b.dueAt && (!nearestDue || b.dueAt < nearestDue)) nearestDue = b.dueAt;
       }
     }
-    return { totalAmount, count, overdueCount };
+    return { totalAmount, count, overdueCount, nearestDue };
   }, [orders, payments]);
 
   return (
@@ -774,7 +789,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         className="mb-5"
       />
 
-      {/* 30-Day Agent Outstanding Billing Banner */}
+      {/* Premi polis terbit yang belum tercatat lunas */}
       {!loading && outstandingSummary.count > 0 && (
         <div className={`mb-4 rounded-2xl border p-4 flex items-start gap-3 ${
           outstandingSummary.overdueCount > 0
@@ -795,7 +810,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
                 ? 'text-rose-900 dark:text-rose-200'
                 : 'text-amber-900 dark:text-amber-200'
             }`}>
-              {t('Outstanding Premium Billing (30-Day Term)', 'Tagihan Outstanding Agen (Termin 30 Hari)')}
+              {t('Unpaid premium on issued policies', 'Premi polis terbit yang belum dibayar')}
             </p>
             <p className={`text-sm font-bold tabular-nums mt-0.5 ${
               outstandingSummary.overdueCount > 0
@@ -810,7 +825,12 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
               )}
             </p>
             <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1">
-              {t('Tap any approved/issued order below to pay before the 30-day due date.', 'Ketuk polis disetujui/terbit di bawah untuk melunasi sebelum jatuh tempo 30 hari sejak tanggal order.')}
+              {outstandingSummary.nearestDue && (
+                <>{t('Nearest due date', 'Jatuh tempo terdekat')} {formatShortIdDate(outstandingSummary.nearestDue)}. </>
+              )}
+              {onlinePayment
+                ? t('Open the policy to send its payment link.', 'Buka polisnya untuk mengirim tautan bayar.')
+                : OFFICIAL_INSTRUCTIONS.agent}
             </p>
           </div>
         </div>
@@ -909,8 +929,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
                     </span>
                     <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
                     {(() => {
-                      const b = computeOrderBillingState(order, payments[order.id]);
-                      if (!b.isPaid && !b.isPayable) return null;
+                      const b = agentBilling(order, payments[order.id]);
+                      if (!b.isPaid && (!b.isPayable || order.status !== 'ISSUED')) return null;
                       if (b.isPaid) return (
                         <span className="text-2xs font-bold text-brand-700 dark:text-emerald-400 flex items-center gap-0.5">
                           <CheckCircle size={10} /> {t('Paid', 'Lunas')}

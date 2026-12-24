@@ -310,8 +310,17 @@ describe('SPPA model and print', () => {
 });
 
 describe('client helpers', () => {
+  const share = (onlinePayment: boolean) => buildSppaShareMessage({
+    clientName: 'Siti', orderNumber: 'SP-1', vehicle: 'Honda HR-V', url: 'https://myinsurepath.com/sppa/x', onlinePayment,
+  });
+  it('tanpa pembayaran online, pesan menyebut tombol yang tampil dan melarang transfer dulu', () => {
+    const msg = share(false);
+    expect(msg).toContain('Saya setuju dengan SPPA ini');
+    expect(msg).toContain('jangan transfer sebelum menerimanya');
+    expect(msg).not.toMatch(/lanjut bayar|tautan resmi ini/);
+  });
   it('share message carries the link and the official-link warning', () => {
-    const msg = buildSppaShareMessage({ clientName: 'Siti', orderNumber: 'SP-1', vehicle: 'Honda HR-V', url: 'https://myinsurepath.com/sppa/x' });
+    const msg = share(true);
     expect(msg).toContain('https://myinsurepath.com/sppa/x');
     expect(msg).toContain('Surat Permintaan Penutupan Asuransi');
     expect(msg).toContain('Saya setuju dan lanjut bayar');
@@ -327,13 +336,15 @@ describe('client helpers', () => {
 
 describe('purchase terms', () => {
   it('is a marked draft with a stable version', () => {
-    expect(PURCHASE_TERMS_VERSION).toBe('2026-12-draft-1');
+    expect(PURCHASE_TERMS_VERSION).toBe('2026-12-draft-2');
     expect(PURCHASE_TERMS_DRAFT_NOTICE).toMatch(/^DRAF/);
     expect(PURCHASE_TERMS_SECTIONS.length).toBeGreaterThanOrEqual(10);
     const text = purchaseTermsPlainText();
-    for (const must of ['bukan perusahaan asuransi', 'Xendit', 'indikatif', 'Undang-Undang Nomor 27 Tahun 2022', 'OJK', 'e-polis']) {
+    for (const must of ['bukan perusahaan asuransi', 'penyedia pembayaran resmi yang ditunjuk SurePath', 'indikatif', 'Undang-Undang Nomor 27 Tahun 2022', 'OJK', 'e-polis']) {
       expect(text).toContain(must);
     }
+    // Belum ada gateway: teks yang disetujui nasabah tidak menyebut vendor atau tagihan 24 jam.
+    expect(text).not.toMatch(/xendit|doku\b|24 jam/i);
   });
 
   it('review copy in docs matches the module', () => {

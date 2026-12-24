@@ -66,6 +66,7 @@ import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
+import { OverlayScope } from '../ui';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -235,6 +236,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
+  useEffect(() => {
+    if (!notificationPopup) return undefined;
+    const id = window.setTimeout(() => setNotificationPopup(null), 6_000);
+    return () => window.clearTimeout(id);
+  }, [notificationPopup]);
   const seenNotificationIds = useRef<Set<string>>(new Set());
   // #7 Laci akun push-over (dibuka dari avatar).
   const [accountOpen, setAccountOpen] = useState(false);
@@ -840,6 +846,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const slideOffset = screenDir === 'back' ? -24 : 24;
 
   return (
+    <OverlayScope className="sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink">
     <div
       data-screen={activeTab}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
@@ -1051,7 +1058,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         />
       )}
 
-      {notificationPopup && !showNotifications && !showOnboarding && (
+      {/* Tidak tampil saat mengisi formulir atau menarik dana: kartunya menutupi
+          rekening tujuan dan tombol. Angka di lonceng tetap memberi tahu. */}
+      {notificationPopup && !showNotifications && !showOnboarding && !focusMode && activeTab !== 'wallet' && (
         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"
           style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}
           role="status" aria-live="polite">
@@ -1081,6 +1090,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain. */}
       <PathyChat lang={lang} hideLauncher={activeTab === 'home'} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
+    </OverlayScope>
   );
 };
 

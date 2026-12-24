@@ -17,7 +17,7 @@ import { GlassSkeletonList } from '../shared/glass';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (s: string) => new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -92,7 +92,7 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
     );
   }
 
-  if (loadFailed) return <LoadFailed what="Batch B2B" onRetry={() => void load()} />;
+  if (loadFailed && batches.length === 0) return <LoadFailed what="Batch B2B" onRetry={() => void load()} />;
 
   if (batches.length === 0) {
     return (
@@ -106,6 +106,7 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   return (
     <div className="py-1 space-y-3">
+      {loadFailed && <ListOutdated what="Batch B2B" onRetry={() => void load()} />}
       {batches.map(b => {
         const safeMasterUrl = safeExternalUrl(b.master_policy_signed_url);
         return (

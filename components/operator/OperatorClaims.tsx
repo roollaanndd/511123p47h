@@ -3,13 +3,14 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, XCircle, Eye, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotClaims, AgentEmpty } from '../agent/AgentArt';
+import { CLAIM_STATUS_META, getStatusMeta } from '../../lib/statusMeta';
 import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
 import { useT } from '../../src/i18n';
 import { listClaims, updateClaimStatus, type OperatorClaim } from '../../services/operatorService';
 import { claimAgeHours } from '../../services/adminMetrics';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -37,6 +38,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selectedClaim, setSelectedClaim] = useState<OperatorClaim | null>(null);
 
   const load = useCallback(async () => {
@@ -46,6 +49,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listClaims(status, 200);
       setClaims(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorClaims load:', e);
       setLoadFailed(true);
@@ -54,6 +58,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && claims.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -162,7 +168,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Klaim" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Klaim" onRetry={() => void load()} />
       ) : filtered.length === 0 ? (
         <AgentEmpty
@@ -191,7 +198,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                      {c.status.replace('_', ' ')}
+                      {getStatusMeta(c.status, CLAIM_STATUS_META).label}
                     </span>
                     {/* SLA review 24 jam — warna adalah informasi (roadmap #10). */}
                     {(c.status === 'SUBMITTED' || c.status === 'UNDER_REVIEW') && (
@@ -238,7 +245,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelectedClaim(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className="relative w-full bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="relative mx-auto w-full max-w-4xl bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
@@ -262,8 +269,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
               <Row label="Deskripsi" value={selectedClaim.description ?? '-'} />
               <Row label="Estimasi" value={fmtIdr(selectedClaim.amount_estimated)} />
               <Row label="Disetujui" value={fmtIdr(selectedClaim.amount_approved)} />
-              <Row label="Status" value={selectedClaim.status} />
-              <Row label="Adjuster Notes" value={selectedClaim.adjuster_notes ?? '-'} />
+              <Row label="Status" value={getStatusMeta(selectedClaim.status, CLAIM_STATUS_META).label} />
+              <Row label="Catatan penilai" value={selectedClaim.adjuster_notes ?? '-'} />
               <Row label="Dibuat" value={new Date(selectedClaim.created_at).toLocaleString('id-ID')} />
             </div>
           </div>

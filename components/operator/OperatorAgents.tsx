@@ -15,7 +15,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import AgentKycReviewPanel from './AgentKycReviewPanel';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -45,6 +45,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selected, setSelected] = useState<OperatorAgent | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -59,6 +61,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
       // This fixes the bug where VERIFIED and ALL tabs were always empty.
       const data = await listAgents(activeStatus as 'PENDING' | 'VERIFIED' | 'ALL');
       setAgents(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorAgents load:', e);
       setLoadFailed(true);
@@ -67,6 +70,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && agents.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -203,7 +208,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Agen" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Agen" onRetry={() => void load()} />
       ) : filtered.length === 0 ? (
         <AgentEmpty
@@ -239,7 +245,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                         ? 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400'
                         : 'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400'
                     }`}>
-                      {a.verified ? 'Diverifikasi' : 'Pending'}
+                      {a.verified ? 'Terverifikasi' : 'Menunggu'}
                     </span>
                     {a.ktp_document_url && (
                       <span className="text-2xs font-bold text-ds-ink3 flex items-center gap-0.5">
@@ -261,7 +267,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                   onClick={(e) => { triggerAdminRipple(e); setSelected(a); }}
                   className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 flex items-center justify-center gap-1"
                 >
-                  <Eye size={12} /> Inspect
+                  <Eye size={12} /> Detail
                 </button>
                 {!a.verified && (
                   <>
@@ -294,7 +300,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
+            className={`relative mx-auto w-full max-w-4xl ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
             onClick={e => e.stopPropagation()}
           >
             {/* Drag handle + header */}
@@ -341,7 +347,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                         : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
                     }`}>
-                      {detail.agent.verified ? 'Verified' : 'Pending'}
+                      {detail.agent.verified ? 'Terverifikasi' : 'Menunggu'}
                     </span>
                   </div>
                 </div>
@@ -520,7 +526,7 @@ const DetailRow: React.FC<{
   sheetMuted: string;
 }> = ({ label, value, icon, sheetText, sheetMuted }) => (
   <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-[#0F1829]">
-    <span className={`text-[10px] font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
+    <span className={`text-2xs font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
       {icon}{label}
     </span>
     <span className={`text-xs font-medium text-right break-all ${sheetText} max-w-[60%]`}>{value}</span>

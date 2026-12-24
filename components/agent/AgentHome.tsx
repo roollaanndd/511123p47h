@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
-import { Eye, EyeOff, ArrowRight, Wallet, Check, Clock } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Check, Clock } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -200,7 +200,8 @@ const AgentHome: React.FC<Props> = ({
               {isActivePartner
                 ? <Check size={12} strokeWidth={3} aria-hidden="true" />
                 : <Clock size={12} strokeWidth={3} aria-hidden="true" />}
-              {isActivePartner ? t('Active partner', 'Mitra aktif') : t('Awaiting verification', 'Menunggu verifikasi')} · {agent?.agent_code ?? 'SP-AGT'}
+              {isActivePartner ? t('Active partner', 'Mitra aktif') : t('Awaiting verification', 'Menunggu verifikasi')}
+              {isActivePartner && agent?.agent_code ? ` · ${agent.agent_code}` : ''}
             </span>
           </div>
 
@@ -342,7 +343,7 @@ const AgentHome: React.FC<Props> = ({
                 <AgRow
                   icon="commission"
                   title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
-                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
+                  subtitle={t('Credited once the premium is recorded and the policy is issued.', 'Masuk dompet setelah premi tercatat lunas dan polis terbit.')}
                   onClick={() => onNavigate('commission')}
                 />
               )}
@@ -369,7 +370,7 @@ const AgentHome: React.FC<Props> = ({
           <span className="ag-sunbanner__body block">
             <span className="ag-chip ag-chip--spark">{t('How commission works', 'Cara kerja komisi')}</span>
             <span className="mt-2 block text-[1.0625rem] font-bold leading-tight tracking-[-0.02em]">
-              {t('Commission lands in your wallet once the client pays', 'Komisi masuk dompet setelah klien membayar')}
+              {t('Commission lands in your wallet once the premium is paid and the policy is issued', 'Komisi masuk dompet setelah premi lunas dan polis terbit')}
             </span>
             <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold" style={{ color: 'var(--agt-sun-ink)' }}>
               {t('See the 4 steps', 'Lihat 4 langkahnya')} <ArrowRight size={14} />
@@ -379,10 +380,10 @@ const AgentHome: React.FC<Props> = ({
       </div>
       <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
         <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
-          <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
-          <li>2. {t('Your client pays the premium.', 'Klien membayar premi.')}</li>
-          <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
-          <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
+          <li>1. {t('Create a quote, then send the SPPA for your client to approve.', 'Buat penawaran, lalu kirim SPPA supaya disetujui klien Anda.')}</li>
+          <li>2. {t('Your client pays the premium using the official instructions from SurePath.', 'Klien membayar premi sesuai petunjuk resmi dari SurePath.')}</li>
+          <li>3. {t('Once the payment is recorded and the policy is issued, your commission is credited to your wallet.', 'Setelah pembayaran tercatat dan polis terbit, komisi Anda masuk ke dompet.')}</li>
+          <li>4. {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
         </ol>
       </GrowToScreen>
       {/* ── Pathy ────────────────────────────────────────────────────────── */}

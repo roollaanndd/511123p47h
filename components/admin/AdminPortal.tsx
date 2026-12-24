@@ -109,7 +109,7 @@ const TAB_SUBTITLE: Record<string, string> = {
   analytics: 'Analitik traffic, funnel, dan pertumbuhan.',
   user_mgmt: 'Kelola akun, peran, akses, dan pantau partner teraktif.',
   account_deletions: 'Permintaan hapus akun nasabah dan mitra, diproses dalam 30 hari.',
-  payments: 'Pembayaran premi via Xendit.',
+  payments: 'Tagihan dan pembayaran premi.',
   withdrawals: 'Pencairan komisi mitra — approval berlapis.',
   policy_orders: 'Semua pesanan polis lintas produk.',
   approvals: 'Antrean pengajuan yang menunggu keputusan.',

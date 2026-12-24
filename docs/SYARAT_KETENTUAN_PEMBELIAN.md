@@ -2,7 +2,7 @@
 
 > **DRAF — perlu ditinjau konsultan hukum sebelum dipakai resmi.**
 >
-> Versi: `2026-12-draft-1` (konstanta `PURCHASE_TERMS_VERSION` di `supabase/functions/_shared/purchaseTerms.ts`).
+> Versi: `2026-12-draft-2` (konstanta `PURCHASE_TERMS_VERSION` di `supabase/functions/_shared/purchaseTerms.ts`).
 >
 > Teks yang tampil ke nasabah diambil dari modul tersebut. Dokumen ini salinan untuk ditinjau. Bila teks diubah, ubah modulnya, naikkan versinya, lalu perbarui dokumen ini (tes `purchaseTerms.test.ts` memeriksa kesamaan judul bagian dan versi).
 
@@ -20,7 +20,7 @@ SPPA adalah permintaan Anda kepada Penanggung untuk menutup asuransi. Isinya: da
 
 Bila SPPA diisi oleh agen atas nama Anda, Anda tetap wajib membaca seluruh isinya dan menyetujuinya sendiri sebelum membayar. Bila ada data yang salah, jangan setujui; minta agen memperbaikinya lebih dulu.
 
-Persetujuan elektronik yang Anda berikan di SurePath (mencentang pernyataan, mengetik nama, lalu memilih "Saya setuju dan lanjut bayar") berlaku sebagai persetujuan Anda atas SPPA dan Syarat & Ketentuan ini. SurePath mencatat waktu persetujuan, versi dokumen, sidik digital isi SPPA, dan sidik perangkat (dalam bentuk tersamar) sebagai bukti.
+Persetujuan elektronik yang Anda berikan di SurePath (mencentang pernyataan, mengetik nama, lalu memilih tombol persetujuan) berlaku sebagai persetujuan Anda atas SPPA dan Syarat & Ketentuan ini. SurePath mencatat waktu persetujuan, versi dokumen, sidik digital isi SPPA, dan sidik perangkat (dalam bentuk tersamar) sebagai bukti.
 
 ## 3. Kewajiban memberi keterangan yang benar
 
@@ -48,11 +48,11 @@ Diskon yang diberikan agen dibiayai dari komisi agen dan tidak mengurangi jamina
 
 ## 6. Pembayaran
 
-Pembayaran diproses oleh Xendit (PT Sinar Digital Terdepan), penyedia jasa pembayaran, melalui virtual account, QRIS, dompet digital, atau kartu kredit yang tersedia di halaman pembayaran. SurePath tidak menyimpan data kartu Anda.
+Pembayaran dilakukan sesuai petunjuk resmi dari SurePath, melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, atau cara lain yang disebut dalam petunjuk itu. SurePath tidak menyimpan data kartu Anda.
 
-Bayar hanya melalui tautan pembayaran resmi yang dibuka dari halaman SPPA SurePath. Jangan mentransfer premi ke rekening pribadi siapa pun, termasuk rekening agen.
+Bayar hanya sesuai petunjuk pembayaran resmi dari SurePath untuk order Anda, dan jangan membayar sebelum menerimanya. Jangan mentransfer premi ke rekening pribadi siapa pun, termasuk rekening agen.
 
-Tagihan berlaku 24 jam. Pembayaran tercatat setelah dikonfirmasi oleh Xendit. Pembayaran bukan berarti polis sudah terbit (lihat bagian 7).
+Batas waktu pembayaran mengikuti yang tertulis pada tagihan resmi. Pembayaran tercatat setelah dikonfirmasi oleh penyedia pembayaran atau SurePath. Pembayaran bukan berarti polis sudah terbit (lihat bagian 7).
 
 ## 7. Penerbitan polis dan periode pertanggungan
 
@@ -68,11 +68,11 @@ Bila Penanggung menolak permintaan Anda sebelum polis terbit, seluruh pembayaran
 
 Pembatalan setelah polis terbit, termasuk besar premi yang dikembalikan, mengikuti ketentuan polis Penanggung. Biaya polis, bea meterai, biaya layanan aplikasi, dan ongkos kirim yang sudah terpakai dapat tidak dikembalikan sesuai ketentuan polis.
 
-Pengembalian dana diproses melalui Xendit atau transfer bank ke rekening atas nama pemegang polis, dengan target paling lama 14 hari kerja sejak disetujui. Lama dana masuk juga bergantung pada bank atau penerbit kartu.
+Pengembalian dana diproses melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, atau transfer bank ke rekening atas nama pemegang polis, dengan target paling lama 14 hari kerja sejak disetujui. Lama dana masuk juga bergantung pada bank atau penerbit kartu.
 
 ## 9. Data pribadi
 
-SurePath memproses data pribadi Anda (identitas, kontak, data kendaraan, foto, dan data pembayaran) sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, untuk: menyusun SPPA, menilai foto kendaraan, mengirim SPPA dan data pendukung ke Penanggung, memproses pembayaran melalui Xendit, mengirim e-polis, melayani klaim dan keluhan, serta memenuhi kewajiban hukum.
+SurePath memproses data pribadi Anda (identitas, kontak, data kendaraan, foto, dan data pembayaran) sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, untuk: menyusun SPPA, menilai foto kendaraan, mengirim SPPA dan data pendukung ke Penanggung, memproses pembayaran melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, mengirim e-polis, melayani klaim dan keluhan, serta memenuhi kewajiban hukum.
 
 Data Anda dibagikan hanya kepada Penanggung, penyedia pembayaran, dan penyedia layanan yang membantu proses di atas, dengan kewajiban menjaga kerahasiaannya. Agen hanya melihat data nasabahnya sendiri. Data agen tidak dikirim ke Penanggung selain kode agen.
 
@@ -84,7 +84,7 @@ SurePath menerapkan pemeriksaan untuk mencegah kecurangan, antara lain pencocoka
 
 SurePath dan Penanggung berhak menolak atau menunda pemrosesan, membatalkan pengajuan sebelum polis terbit, dan melaporkan kepada pihak berwenang bila ditemukan indikasi pemalsuan dokumen, penggunaan data orang lain tanpa izin, atau keterangan yang sengaja tidak benar.
 
-Bila Anda menerima permintaan pembayaran di luar tautan resmi SurePath, atau agen meminta Anda menyetujui SPPA yang datanya tidak sesuai, laporkan ke halo@myinsurepath.com.
+Bila Anda menerima permintaan pembayaran di luar petunjuk resmi SurePath, atau agen meminta Anda menyetujui SPPA yang datanya tidak sesuai, laporkan ke halo@myinsurepath.com.
 
 ## 11. Pengaduan dan penyelesaian sengketa
 

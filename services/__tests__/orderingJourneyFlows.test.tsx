@@ -185,7 +185,7 @@ describe('B2BUnitOrder — separated Quote/Calculator (2 steps) and Order Unit (
     expect(screen.getByText(/Langkah 2\/2/i)).toBeTruthy();
 
     // 1-tap upgrade to official Order Unit carries entered state
-    fireEvent.click(screen.getByRole('button', { name: /Lanjut Jadi Order Resmi/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Jadikan Order/i }));
     expect(onUpgradeToOrder).toHaveBeenCalledTimes(1);
   });
 

@@ -1,6 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { isNativeShell } from './appViewport';
-import { keepWorkerWhenOffline, warmCacheAfterFirstVisit } from './pwaOffline';
+import { warmCacheAfterFirstVisit } from './pwaOffline';
 
 let registered = false;
 
@@ -11,7 +11,6 @@ export function registerPwaServiceWorker() {
   // would only risk serving an old cached UI after a store update.
   if (isNativeShell()) return;
   registered = true;
-  keepWorkerWhenOffline();
 
   try {
     registerSW({

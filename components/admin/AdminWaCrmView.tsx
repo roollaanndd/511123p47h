@@ -409,7 +409,7 @@ const AdminWaCrmView: React.FC = () => {
                 )}
               </div>
               <p className="text-xs text-ds-ink2 mt-1 max-w-2xl">
-                Kendali terpusat notifikasi otomatis SurePath (Pembayaran DOKU, Polis Terbit, Verifikasi Agen, Pencairan Komisi) melalui <span className="font-mono font-semibold">wacrm</span> + broadcast tertarget ke seluruh Agen & Nasabah.
+                Kendali terpusat notifikasi otomatis SurePath (Pembayaran Premi, Polis Terbit, Verifikasi Agen, Pencairan Komisi) melalui <span className="font-mono font-semibold">wacrm</span> + broadcast tertarget ke seluruh Agen & Nasabah.
               </p>
               {connected && scopes.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
