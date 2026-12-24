@@ -33,6 +33,12 @@ vi.mock('../pathyVision', () => ({
     summary: 'Foto diperiksa', detailedIssues: [{ part: 'Bumper', description: 'Lecet', severity: 'Minor' }],
   }),
 }));
+vi.mock('../stnkOcr', () => ({
+  extractStnkOcr: async () => ({
+    ok: true, status: 'OK', confidence: 0.9, ownerName: 'BUDI', plate: 'B 1234 SPT', brand: 'Toyota', model: 'ALL NEW AVANZA 1.3 E CVT', color: 'PUTIH',
+    year: 2024, vin: 'MHFAB8GS0M0123456', engineNo: '1NRF123456', validation: { plate: true, vin: true, year: true, brand: true, model: true }, source: 'stnk-ocr-edge',
+  }),
+}));
 vi.mock('../orderDocuments', () => ({ attachOrderDocuments: h.attach }));
 
 import CarInsuranceWizard from '../../components/CarInsuranceWizard';
@@ -235,6 +241,19 @@ describe('yang dilihat nasabah', () => {
     await waitFor(() => expect(page()).toContain('Foto dan dokumen belum tersimpan'));
   }, 60_000);
 });
+
+it('STNK yang dibaca di langkah pertama tidak diminta lagi di langkah foto', async () => {
+  await start();
+  fireEvent.change(screen.getByLabelText('Foto STNK'), { target: { files: [new File(['stnk'], 'stnk.jpg', { type: 'image/jpeg' })] } });
+  await screen.findByText('STNK terbaca');
+  expect((screen.getByLabelText('Plat nomor') as HTMLInputElement).value).toBe('B 1234 SPT');
+  await ui.next(); await ui.next(); await ui.insurer('OONA Insurance'); await ui.next();
+  await kyc(); await ui.next(); await ui.next();
+  expect(screen.getByRole('button', { name: 'Ganti foto STNK' })).toBeTruthy();
+  await photos(); await ui.next(); await ui.next(); await ui.submit();
+  await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(1));
+  expect(h.attach.mock.calls[0][0].stnkDataUrl).toMatch(/^data:image/);
+}, 60_000);
 
 describe('melanjutkan pembelian yang belum selesai', () => {
   const draft = (step: number) => localStorage.setItem('SUREPATH_CAR_WIZARD_PROGRESS', JSON.stringify({
