@@ -204,8 +204,8 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
   return (
     <div className="sp-agent-crm min-h-screen pb-28">
 
-      {/* Hero banner */}
-      <div className="px-4 pt-4">
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
+      {(loading || clients.length > 0) && <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Client Book', 'Buku Klien')}
@@ -213,7 +213,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
           art={<AgArt name="hero-clients" width={152} className="ag-herocard__art" />}
           tone="jade"
         />
-      </div>
+      </div>}
 
       {/* Alat pencarian baru berguna setelah ada klien di daftar. */}
       {(loading || clients.length > 0) && (

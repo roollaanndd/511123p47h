@@ -12,7 +12,7 @@ export function ledgerTitle(tx: Pick<WalletTransaction, 'type' | 'amount'>, en =
     case 'COMMISSION_CREDIT': return pick(en, 'Commission received', 'Komisi masuk');
     case 'COIN_CREDIT': return pick(en, 'Coins paid in', 'Koin masuk');
     case 'WITHDRAWAL_DEBIT': return pick(en, 'Withdrawal', 'Penarikan dana');
-    case 'WITHDRAWAL_REVERSAL': return pick(en, 'Withdrawal returned', 'Dana penarikan kembali');
+    case 'WITHDRAWAL_REVERSAL': return pick(en, 'Money returned', 'Dana kembali');
     default: return tx.amount >= 0 ? pick(en, 'Money in', 'Dana masuk') : pick(en, 'Money out', 'Dana keluar');
   }
 }
@@ -21,6 +21,12 @@ export function ledgerTitle(tx: Pick<WalletTransaction, 'type' | 'amount'>, en =
 export function ledgerNote(tx: Pick<WalletTransaction, 'description' | 'type'>): string {
   const raw = String(tx.description ?? '').trim();
   if (!raw || tx.type === 'WITHDRAWAL_DEBIT') return '';
+  // Pembalikan: alasan dari tim, atau kode mesin yang diganti kata biasa.
+  if (tx.type === 'WITHDRAWAL_REVERSAL') {
+    const reason = /^Penarikan ditolak:\s*(.+)$/i.exec(raw);
+    if (reason) return reason[1].trim().replace(/\.$/, '');
+    return /disbursement|provider|HTTP/i.test(raw) ? 'Transfer ke bank tidak berhasil' : raw;
+  }
   const order = /^Komisi order\s+(\S+)\s+telah dikreditkan$/i.exec(raw);
   if (order) return `Order ${order[1]}`;
   if (/^Komisi order\s+telah dikreditkan$/i.test(raw)) return '';

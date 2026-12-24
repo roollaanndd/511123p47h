@@ -81,7 +81,7 @@ export const LedgerPanel: React.FC<{ txns: WalletTransaction[]; hidden: boolean;
           <AgGlass className="overflow-hidden">
             {day.items.map(tx => {
               const incoming = tx.amount > 0;
-              const note = [ledgerNote(tx), timeOf(tx.created_at, en)].filter(Boolean).join(' · ');
+              const note = [timeOf(tx.created_at, en), ledgerNote(tx)].filter(Boolean).join(' · ');
               return (
                 <div key={tx.id} className="agb-today__row">
                   <span className="agb-today__icon" data-tone={incoming ? 'leaf' : undefined} aria-hidden="true">
@@ -89,7 +89,7 @@ export const LedgerPanel: React.FC<{ txns: WalletTransaction[]; hidden: boolean;
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="agb-today__title">{ledgerTitle(tx, en)}</span>
-                    <span className="agb-today__hint">{note}</span>
+                    <span className="agb-today__hint truncate">{note}</span>
                   </span>
                   <span className="agb-sum" data-in={incoming || undefined}>{hidden ? 'Rp ••••' : `${incoming ? '+' : '−'}${IDR(tx.amount)}`}</span>
                 </div>
@@ -209,7 +209,7 @@ export const WithdrawalPanel: React.FC<{
         const back = stage < 0 && withdrawalReturned(wd.id, txns);
         return (
           <AgGlass key={wd.id} className="p-4">
-            <div className="flex items-start justify-between gap-3">
+            <div className="agb-wd__head">
               <div className="min-w-0">
                 <p className="agb-wd__sum">{hidden ? 'Rp ••••' : IDR(wd.net_amount)}</p>
                 <p className="agb-today__hint">{t('to', 'ke')} {bankName(wd.bank_code)} {maskAccountNumber(wd.account_number)}</p>

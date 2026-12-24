@@ -763,14 +763,14 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   return (
     <div className="font-sora">
       <AgentArtKeyframes />
-      {/* Hero banner */}
-      <AgentHero
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
+      {(loading || orders.length > 0) && <AgentHero
         title={t('Policies & Orders', 'Polis & Order')}
         subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan dari penawaran sampai polis terbit.')}
         art={<AgArt name="hero-policy" width={150} className="ag-herocard__art" />}
         tone="forest"
         className="mb-5"
-      />
+      />}
 
       {/* 30-Day Agent Outstanding Billing Banner */}
       {!loading && outstandingSummary.count > 0 && (

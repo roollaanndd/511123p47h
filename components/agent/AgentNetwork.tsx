@@ -361,7 +361,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         {downlines.length === 0 ? (
           <AgGlass strong className="overflow-hidden">
             <AgEmpty
-              scene="klien"
+              icon="network"
               title={t('No partners in your network yet', 'Belum ada mitra di jaringan Anda')}
               body={t(
                 'Partners who register with your link appear here, and you earn an override when their policies are issued.',

@@ -5,7 +5,7 @@
 ### Apps Mitra: Dompet satu layar, klaim dengan giliran siapa, layar kosong yang jujur
 
 - **Komisi dan Tarik dana jadi satu Dompet.** Dulu dua layar dengan saldo yang sama. Sekarang yang siap ditarik ada di atas dengan satu tombol, lalu tiga lapisan bukit: menunggu klien membayar, sedang dicairkan, dan total komisi masuk. Dua yang pertama bisa diketuk untuk membuka daftarnya.
-- **Riwayat per hari** dengan kata sehari-hari ("Komisi masuk", "Dana penarikan kembali"). Daftar komisi bisa disaring yang menunggu, dibayar, atau per produk. Unduh CSV tetap ada.
+- **Riwayat per hari** dengan kata sehari-hari ("Komisi masuk", "Dana kembali"). Daftar komisi bisa disaring yang menunggu, dibayar, atau per produk. Unduh CSV tetap ada.
 - **Penarikan menunjukkan sampai mana**: diajukan, disetujui, ditransfer, cair. Bila ditolak atau gagal, alasannya tampil dan disebutkan bila dananya sudah kembali ke saldo.
 - **Rekening, Koin, dan Simulator** pindah ke tiga ubin kecil; isinya di lembar dari bawah. Nomor rekening selalu disamarkan.
 - **Saat sinyal putus**, saldo terakhir tetap terlihat dengan jamnya, dan Tarik dana dikunci sampai saldo terbaca lagi. Angka itu hanya disimpan di memori selama aplikasi terbuka, tidak pernah di HP.

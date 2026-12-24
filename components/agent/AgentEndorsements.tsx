@@ -129,7 +129,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
 
       {/* Header + CTA — hero banner */}
       <AgentArtKeyframes />
-      <AgentHero
+      {endorsements.length > 0 && <AgentHero
         title={t('Endorsements', 'Endorsemen')}
         subtitle={t('Policy amendment requests', 'Permintaan perubahan polis')}
         art={<AgArt name="hero-endorse" width={148} className="ag-herocard__art" />}
@@ -138,7 +138,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
         <AgButton variant="primary" size="sm" icon="plus" className="mt-3" onClick={openModal}>
           {t('Request', 'Ajukan')}
         </AgButton>
-      </AgentHero>
+      </AgentHero>}
 
       {successMsg && (
         <div className="bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-500/30 rounded-2xl px-4 py-3 text-xs font-bold text-brand-700 dark:text-brand-300">
@@ -160,6 +160,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
             scene="verifikasi"
             title={t('No endorsement requests yet', 'Belum ada permintaan endorsemen')}
             body={t('Ask here when an issued policy needs a new address, plate, or cover.', 'Ajukan di sini saat alamat, pelat, atau jaminan pada polis yang sudah terbit perlu diubah.')}
+            action={{ label: t('Request a change', 'Ajukan perubahan'), icon: 'plus', onClick: openModal }}
           />
         </div>
       ) : (

@@ -69,7 +69,7 @@ describe('Warna di atas langit dan lapisan bukit', () => {
       expect(fills.length).toBe(3); // siang, malam, mode gelap
       for (const fill of fills) {
         expect(contrast(over(WHITE, 0.95, rgb(fill)), rgb(fill)), fill).toBeGreaterThanOrEqual(4.5);
-        if (n === 1) expect(contrast(GOLD, rgb(fill)), `${fill} emas`).toBeGreaterThanOrEqual(4.5);
+        if (n <= 2) expect(contrast(GOLD, rgb(fill)), `${fill} emas`).toBeGreaterThanOrEqual(4.5);
       }
     }
     for (const fill of layer(3)) expect(contrast(over(rgb('#0B3A20'), 0.95, rgb(fill)), rgb(fill)), fill).toBeGreaterThanOrEqual(4.5);

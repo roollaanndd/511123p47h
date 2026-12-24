@@ -51,7 +51,7 @@ Tahap 3 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya d
 - **Angka lama harus mengaku lama.** Saat sinyal putus, saldo terakhir tetap tampil dengan jamnya dan Tarik dana dikunci. Simpanannya hanya di memori (`useDompet`), per akun, dan hilang saat keluar. Jangan menyimpan saldo ke penyimpanan HP.
 - **Klaim menjawab "giliran siapa"** (`claimTurn` di `lib/agentClaimFlow.ts`): mitra, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra selalu paling atas. Catatan pemeriksa (`adjuster_notes`) wajib tampil; catatan mesin tidak.
 - **Kosong bukan gagal.** Pembaca data untuk layar mitra dipanggil dengan `strict = true`. Gagal muat memakai `AgLoadError` dengan tombol coba lagi; daftar yang pernah terbaca tetap di layar.
-- **Kosong memakai `AgEmpty`**: satu kalimat apa yang akan muncul di sini, lalu paling banyak satu tombol. Layar yang seluruhnya kosong memakai adegan kertas (`scene`), daftar kecil dan hasil pencarian memakai ikon. Alat cari dan saring baru tampil setelah ada isinya.
+- **Kosong memakai `AgEmpty`**: satu kalimat apa yang akan muncul di sini, lalu paling banyak satu tombol. Layar yang seluruhnya kosong memakai adegan kertas (`scene`), daftar kecil dan hasil pencarian memakai ikon. Alat cari, saring, dan kepala bergambar baru tampil setelah ada isinya, jadi hanya ada satu gambar per layar.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

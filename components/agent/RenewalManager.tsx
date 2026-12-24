@@ -141,14 +141,14 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-5 max-w-2xl mx-auto font-sora">
-      {/* Hero banner */}
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
       <AgentArtKeyframes />
-      <AgentHero
+      {orders.length > 0 && <AgentHero
         title={t('Policy renewals', 'Perpanjangan polis')}
         subtitle={t('Policies ending in the next 30 days.', 'Polis yang berakhir dalam 30 hari ke depan.')}
         art={<AgArt name="hero-renewals" width={150} className="ag-herocard__art" />}
         tone="sun"
-      />
+      />}
       {loadError && (
         <AgLoadError
           title={t('Renewals could not be loaded', 'Daftar perpanjangan belum bisa dimuat')}

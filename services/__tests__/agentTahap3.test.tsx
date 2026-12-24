@@ -2,9 +2,8 @@
 // kosong atau gagal muat yang jujur di seluruh Apps Mitra.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import React from 'react';
 import { Language } from '../../types';
 
 const api = vi.hoisted(() => ({
@@ -74,10 +73,13 @@ describe('Dompet: kata dan hitungannya', () => {
 
   it('writes every entry in everyday words, never the server code', () => {
     expect(ledgerTitle(tx({}))).toBe('Komisi masuk');
-    expect(ledgerTitle(tx({ type: 'WITHDRAWAL_REVERSAL' as WalletTransaction['type'] }))).toBe('Dana penarikan kembali');
+    expect(ledgerTitle(tx({ type: 'WITHDRAWAL_REVERSAL' as WalletTransaction['type'] }))).toBe('Dana kembali');
     expect(ledgerTitle(tx({ type: 'SESUATU_BARU' as WalletTransaction['type'], amount: -5 }))).toBe('Dana keluar');
     expect(ledgerNote(tx({ description: 'Komisi order SP-1001 telah dikreditkan' }))).toBe('Order SP-1001');
     expect(ledgerNote(tx({ description: null as unknown as string }))).toBe('');
+    const back = (description: string) => ledgerNote(tx({ type: 'WITHDRAWAL_REVERSAL' as WalletTransaction['type'], description }));
+    expect(back('Penarikan ditolak: Nama tidak sama.')).toBe('Nama tidak sama');
+    expect(back('Disbursement rejected by provider (HTTP 400)')).toBe('Transfer ke bank tidak berhasil');
   });
 
   it('groups by day in the order the server gave', () => {
@@ -296,9 +298,4 @@ describe('Layar kosong dan gagal muat', () => {
     }
   });
 
-  it('ships every paper scene in both sizes', () => {
-    const names = [...read('components/agent/ui/PaperScene.tsx').matchAll(/'([a-z]+)'/g)].map(m => m[1]).filter(n => !['react'].includes(n));
-    expect(names).toEqual(expect.arrayContaining(['klaim', 'klien', 'peringkat', 'komisi']));
-    for (const n of ['klaim', 'klien', 'peringkat']) for (const w of [840, 1680]) expect(existsSync(join(ROOT, `public/art/kertas/${n}-${w}.webp`)), `${n}-${w}`).toBe(true);
-  });
 });

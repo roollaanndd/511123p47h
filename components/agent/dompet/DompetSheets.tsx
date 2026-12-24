@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import type { SpCoinLedger, SpCommission } from '../../../services/dbTypes';
 import { getAgentCoinLedger } from '../../../services/supabaseService';
+import { maskAccountNumber } from '../../../services/agentSecurity';
 import { BANK_OPTIONS, accountKey, bankName, type SavedBankAccount } from '../../../services/agentBankAccounts';
 import { effectiveCommissionRate, simulateCommission } from '../../../services/commissionSimulator';
 import { formatIDR } from '../../car-wizard/WizardUI';
@@ -36,7 +37,7 @@ export const AccountsSheet: React.FC<{
               <div key={accountKey(acc)} className="agb-today__row">
                 <span className="agb-today__icon" aria-hidden="true"><AgIcon name="bank" size={20} managedId={false} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="agb-today__title ag-num">{bankName(acc.bank_code)} · {acc.account_number}</span>
+                  <span className="agb-today__title ag-num">{bankName(acc.bank_code)} {maskAccountNumber(acc.account_number)}</span>
                   <span className="agb-today__hint">
                     a.n. {acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}{acc.source === 'history' ? t(' · from past withdrawals', ' · dari riwayat penarikan') : ''}
                   </span>

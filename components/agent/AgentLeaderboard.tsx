@@ -122,8 +122,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
   return (
     <div className="min-h-screen pb-28">
 
-      {/* Page header — hero banner */}
-      <div className="px-4 pt-4">
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
+      {(loading || leaderboard.length > 0) && <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Leaderboard', 'Papan Peringkat')}
@@ -140,7 +140,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             {t('Refresh', 'Perbarui')}
           </button>
         </AgentHero>
-      </div>
+      </div>}
 
       <div className="px-4 pt-5 pb-5 max-w-lg mx-auto space-y-5">
 
@@ -151,6 +151,19 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             retryLabel={t('Try again', 'Coba lagi')}
             onRetry={() => void loadData()}
           />
+        )}
+
+        {!loading && !loadError && leaderboard.length === 0 && (
+          <div className="ag-glass overflow-hidden">
+            <AgEmpty
+              scene="peringkat"
+              title={t('The top spot is still open', 'Puncak bulan ini masih kosong')}
+              body={t(
+                'Your name can be first here, once a commission this month is paid out.',
+                'Nama Anda bisa jadi yang pertama, begitu ada komisi yang cair bulan ini.',
+              )}
+            />
+          </div>
         )}
 
         {/* Target bulanan disembunyikan selama angkanya belum terbaca, supaya
@@ -196,7 +209,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         )}
 
         {/* My Rank Card */}
-        {(leaderboard.length > 0 || !loadError) && (
+        {(loading || leaderboard.length > 0) && (
         <AgGlass strong className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -212,7 +225,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                 </div>
               ) : (
                 <p className="font-bold text-xl" style={{ color: 'var(--ag-ink)' }}>
-                  {leaderboard.length === 0 ? t('No ranking yet this month', 'Belum ada peringkat bulan ini') : t('Not in the top 10 yet', 'Belum masuk 10 besar')}
+                  {t('Not in the top 10 yet', 'Belum masuk 10 besar')}
                 </p>
               )}
               <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--ag-ink2)' }}>
@@ -221,7 +234,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                       `Next tier: ${nextTier.name} (${thresholdLabel(nextTier, lang)}).`,
                       `Tier berikutnya: ${nextTier.name} (${thresholdLabel(nextTier, lang)}).`,
                     )
-                  : t('You are in the highest tier.', 'Anda sudah di tier tertinggi.')}
+                  : myTier ? t('You are in the highest tier.', 'Anda sudah di tier tertinggi.') : ''}
               </p>
             </div>
             <span className="shrink-0" aria-hidden="true">
@@ -270,7 +283,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         )}
 
         {/* Top Agents Leaderboard List */}
-        {(leaderboard.length > 0 || !loadError) && (
+        {(loading || leaderboard.length > 0) && (
         <AgGlass strong className="overflow-hidden">
           <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-bold" style={{ color: 'var(--ag-ink)' }}>
@@ -281,15 +294,6 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
 
           {loading ? (
             <div className="pb-2"><AgListSkeleton rows={5} label={t('Loading leaderboard', 'Memuat papan peringkat')} /></div>
-          ) : leaderboard.length === 0 ? (
-            <AgEmpty
-              scene="peringkat"
-              title={t('The top spot is still open', 'Puncak bulan ini masih kosong')}
-              body={t(
-                'The list fills once commissions this month are paid out.',
-                'Daftar terisi begitu ada komisi yang cair bulan ini.',
-              )}
-            />
           ) : (
             <div className="ag-stagger divide-y divide-ds-border">
               {leaderboard.map((entry, idx) => {

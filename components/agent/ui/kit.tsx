@@ -162,6 +162,16 @@ export function AgSegmentedTabs<T extends string>({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const railRef = useRef<HTMLDivElement>(null);
+  // Pil yang aktif selalu terlihat utuh. Hanya relnya yang digeser, bukan layarnya.
+  useEffect(() => {
+    const rail = railRef.current;
+    const pill = rail?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!rail || !pill || rail.scrollWidth <= rail.clientWidth) return;
+    const left = pill.offsetLeft;
+    if (left < rail.scrollLeft) rail.scrollLeft = left - 12;
+    else if (left + pill.offsetWidth > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = left + pill.offsetWidth - rail.clientWidth + 2;
+  }, [value]);
   // v2.75.0: bilah tab seperti kontrol segmen iPhone. Pilihan yang aktif
   // berupa kertas putih yang meluncur; hijau penuh disimpan untuk tombol utama.
   if (variant === 'bar') {
@@ -194,8 +204,9 @@ export function AgSegmentedTabs<T extends string>({
 
   return (
     <div
+      ref={railRef}
       role="tablist"
-      className={cx('flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}
+      className={cx('relative flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}
     >
       {options.map(opt => {
         const active = opt.id === value;

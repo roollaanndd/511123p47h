@@ -133,6 +133,8 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
 const HERO_SCREENS = new Set(['home', 'commission', 'profile']);
+/** Layar yang isinya datang dari portal, jadi pesan gagal muatnya juga dari portal. */
+const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 
 /**
  * Layar dalam tidak punya tab sendiri di dock. Seperti aplikasi native,
@@ -855,13 +857,13 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const notices = (
     <div className="ag-notices">
     <PlatformBroadcastBanner target="agent" wrapperClassName="px-4 pt-2" />
-    {/* Dompet membaca datanya sendiri dan punya pesan galat sendiri. */}
-    {dataLoadError && activeTab !== 'commission' && (
+    {/* Layar lain membaca datanya sendiri dan punya pesan galat sendiri. */}
+    {dataLoadError && PORTAL_DATA_SCREENS.has(activeTab) && (
       <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-4 mb-4 mt-3 p-4">
-        <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
-        <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>
+        <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some data could not be loaded', 'Sebagian data belum bisa dimuat')}</p>
+        <p className="ag-caption mt-1">{t('What you see still works. Check your connection, then try again.', 'Yang tampil tetap bisa dipakai. Periksa koneksi, lalu coba lagi.')}</p>
         <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">
-          {t('Retry refresh', 'Coba muat ulang')}
+          {t('Try again', 'Coba lagi')}
         </button>
       </div>
     )}

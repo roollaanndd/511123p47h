@@ -47,12 +47,12 @@ html:not(.dark) .ag-app.ag-app.ag-app {
 html.dark .ag-app.ag-app.ag-app {
   --agk-edge: rgba(255, 255, 255, 0.09);
   --agk-line: rgba(255, 255, 255, 0.1);
-  --agk-e1: inset 0 0 0 0.5px var(--agk-edge), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --agk-e2: inset 0 0 0 0.5px rgba(255, 255, 255, 0.13), 0 20px 44px -18px rgba(0, 0, 0, 0.8);
+  --agk-e1: inset 0 0 0 0.5px var(--agk-edge), 0 8px 24px -12px rgba(0, 0, 0, 0.28);
+  --agk-e2: inset 0 0 0 0.5px rgba(255, 255, 255, 0.13), 0 20px 44px -18px rgba(0, 0, 0, 0.29);
   --agk-e3: 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 -32px 64px -24px rgba(0, 0, 0, 0.8);
   --agk-fill: rgba(118, 118, 128, 0.26);
   --agk-thumb: rgba(255, 255, 255, 0.17);
-  --agk-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  --agk-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.26);
   --agk-pressed: rgba(255, 255, 255, 0.07);
   --agk-skel: rgba(255, 255, 255, 0.08);
   --agk-shine: rgba(255, 255, 255, 0.08);
@@ -382,7 +382,7 @@ html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .te
   font-weight: 700;
   color: #0B3A20;
   background: #C5E88F;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(3, 28, 14, 0.5);
 }
 .ag-app .agb-cta:active:not(:disabled) { background: #B4DC78; }
 .ag-app .agb-cta:disabled { color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.14); box-shadow: none; }
@@ -409,7 +409,7 @@ html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .te
   background:
     radial-gradient(90% 80% at 12% 0%, rgba(255, 255, 255, 0.95), transparent 62%),
     linear-gradient(150deg, #EAF8CF 0%, #C5E88F 52%, #9FD15A 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 10px 24px -12px rgba(3, 28, 14, 0.6);
 }
 .ag-app .aqq-scan__frame { display: block; inset: 9% 8%; }
 .ag-app .aqq-scan__frame i { width: 26px; height: 26px; border-color: #187038; }
@@ -442,7 +442,7 @@ html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .te
   pointer-events: none;
 }
 .ag-app .aqq-scan__status { color: #FFFFFF; background: rgba(9, 44, 24, 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.ag-app .aqq-hero .ag-btn--spark { color: #0B3A20; background: #C5E88F; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(0, 0, 0, 0.45); }
+.ag-app .aqq-hero .ag-btn--spark { color: #0B3A20; background: #C5E88F; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 8px 20px -8px rgba(3, 28, 14, 0.5); }
 html .ag-app .aqq-hero .ag-btn--glass { color: #FFFFFF; background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
 .ag-app .aqq-hero :focus-visible { outline: 2px solid #C5E88F; outline-offset: 3px; }
 
@@ -546,8 +546,8 @@ html.dark .ag-app .ag-home-sheet .ag-ovo-grid-card.ag-dna-grid { background: #1C
   background: var(--agb-fill);
 }
 .ag-app .agb-layer:last-child { padding-bottom: 2.875rem; }
-.ag-app .agb-layer[data-layer="1"] { --agb-fill: #1B6539; }
-.ag-app .agb-layer[data-layer="2"] { --agb-fill: #2A7D40; }
+.ag-app .agb-layer[data-layer="1"] { --agb-fill: #195F36; }
+.ag-app .agb-layer[data-layer="2"] { --agb-fill: #257239; }
 .ag-app .agb-layer[data-layer="3"] { --agb-fill: #C3E392; color: #0B3A20; }
 .ag-app .agb-layer > .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 1.625rem; }
 .ag-app .agb-layer__label { min-width: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
@@ -556,6 +556,7 @@ html.dark .ag-app .ag-home-sheet .ag-ovo-grid-card.ag-dna-grid { background: #1C
 .ag-app .agb-layer__value .ag-amount { font-size: inherit; }
 .ag-app .agb-layer__value .ag-amount__cur { opacity: 0.94; font-weight: 600; }
 .ag-app .agb-layer__value[data-waiting="true"] { color: #FFE1A0; }
+.ag-app .agb-layer__value[data-waiting="true"] .ag-amount__cur { opacity: 1; }
 .ag-app .agb-hero--wallet .agb-hero__sky { padding-top: 1.375rem; }
 .ag-app .agb-hero--wallet > .agb-edge { height: 1.625rem; }
 
@@ -883,7 +884,9 @@ html.dark .ag-app .agb-trio { background: #1C1E1D; }
 .ag-app .agb-sum { display: block; flex-shrink: 0; font-size: 0.9375rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--spc-text); }
 .ag-app .agb-sum[data-in="true"] { color: var(--agk-choice-ink); }
 .ag-app .agb-sum[data-off="true"] { font-weight: 500; text-decoration: line-through; color: var(--spc-text-3); }
-.ag-app .agb-wd__sum { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--spc-text); }
+.ag-app .agb-wd__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.ag-app .agb-wd__head .ag-chip { flex-shrink: 0; white-space: nowrap; }
+.ag-app .agb-wd__sum { white-space: nowrap; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--spc-text); }
 .ag-app .agb-wd__note { margin-top: 0.75rem; padding: 0.625rem 0.75rem; border-radius: 12px; font-size: 0.875rem; line-height: 1.45; color: var(--spc-text-2); background: var(--agk-fill); }
 .ag-app .agb-wd__note[data-tone="danger"] { color: #A32727; background: #FDEBEB; }
 html.dark .ag-app .agb-wd__note[data-tone="danger"] { color: #FFB0B0; background: rgba(255, 110, 110, 0.14); }
@@ -893,9 +896,13 @@ html.dark .ag-app .agb-wd__note[data-tone="danger"] { color: #FFB0B0; background
 .ag-app .agb-stepper .ag-iconbtn:disabled { opacity: 0.4; }
 .ag-app .agb-stepper__value { min-width: 2.75rem; text-align: center; font-size: 1.125rem; font-weight: 700; color: var(--spc-text); }
 
+.ag-app .ag-wd-balance__value { white-space: nowrap; }
+/* Kolom cari punya tombol hapus sendiri; silang bawaan peramban disembunyikan. */
+.ag-app input[type="search"]::-webkit-search-cancel-button { display: none; }
+
 /* Kosong dan gagal muat: satu susunan. Adegan kertas untuk layar yang
  * seluruhnya kosong, ubin ikon untuk bagian kecil di dalam layar. */
-.ag-app .agb-empty { text-align: left; }
+.ag-app .agb-empty { font-family: 'Inter', system-ui, sans-serif; text-align: left; }
 .ag-app .agb-empty:not([data-scene]) { display: flex; gap: 0.875rem; padding: 1.25rem 1rem; }
 .ag-app .agb-empty__tile { flex-shrink: 0; }
 .ag-app .agb-empty__art { height: 9.5rem; }
@@ -927,7 +934,9 @@ html.dark .ag-app .agb-claim__turn[data-who="agent"] b { color: #FFD68A; }
 .ag-app .agb-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .ag-app .agb-dots i { width: 14px; height: 4px; border-radius: 999px; background: var(--agk-fill); }
 .ag-app .agb-dots i[data-on="true"] { background: #187038; }
+.ag-app .agb-dots i[data-on="now"] { background: linear-gradient(90deg, #187038 50%, #BBDDA8 50%); }
 html.dark .ag-app .agb-dots i[data-on="true"] { background: #8DC63F; }
+html.dark .ag-app .agb-dots i[data-on="now"] { background: linear-gradient(90deg, #8DC63F 50%, #3D5226 50%); }
 .ag-app .agb-dots[data-off="true"] i[data-on="true"] { background: #BE2F2F; }
 .ag-app .agb-next__no svg { display: block; }
 .ag-app .agb-next > li[data-state="todo"] .agb-next__no { color: var(--spc-text-3); background: var(--agk-fill); }
@@ -954,6 +963,12 @@ html.dark .ag-app .agb-dots i[data-on="true"] { background: #8DC63F; }
   .ag-app .agb-trio > button { padding-left: 0.75rem; padding-right: 0.25rem; }
   .ag-app .agb-trio__value { font-size: 0.875rem; }
   .ag-app .agb-layer__value { font-size: 1rem; }
+  .ag-app .agb-hero--wallet .agb-note { max-width: 10rem; font-size: 0.8125rem; }
+  .ag-app .agb-today__icon { width: 2.25rem; height: 2.25rem; }
+  .ag-app .agb-sum { font-size: 0.875rem; }
+  .ag-app .ag-seg__item { padding-inline: 0.3125rem; font-size: 0.8125rem; letter-spacing: -0.015em; }
+  .ag-app .ag-segbar__item { padding-inline: 4px; }
+  .ag-app .ag-segbar__count { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ag-app .agb-scene__orb,

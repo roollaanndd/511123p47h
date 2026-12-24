@@ -607,7 +607,7 @@ const JourneyDots: React.FC<{ claim: SpClaim }> = ({ claim }) => {
   const off = claim.status === 'REJECTED';
   return (
     <span className="agb-dots" data-off={off || undefined} role="img" aria-label={`Tahap: ${(stops.find(s => s.state === 'now' || s.state === 'off') ?? stops[stops.length - 1]).title}`}>
-      {stops.map(s => <i key={s.id} data-on={s.state !== 'todo' || undefined} />)}
+      {stops.map(s => <i key={s.id} data-on={s.state === 'todo' ? undefined : s.state === 'now' ? 'now' : 'true'} />)}
     </span>
   );
 };
@@ -877,7 +877,7 @@ const AgentClaims: React.FC<Props> = ({ agentId }) => {
                         <AgIcon name="chevron" size={16} className="shrink-0 opacity-50" />
                       </span>
                       <span className="agb-claim__turn" data-who={turn.who}>
-                        <span className="min-w-0"><b>{turn.who === 'done' ? turn.title : turn.label}</b>, {timeAgoId(claim.updated_at ?? claim.created_at).toLowerCase()}</span>
+                        <span className="min-w-0"><b>{turn.who === 'done' ? turn.title : turn.label}</b>, {timeAgoId(claim.updated_at ?? claim.created_at).replace(/^[A-Z]/, c => c.toLowerCase())}</span>
                         <JourneyDots claim={claim} />
                       </span>
                     </button>
