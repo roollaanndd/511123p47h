@@ -32,13 +32,14 @@
 //    terkonfirmasi, jadi tautan hanya terbit untuk akun yang memang menunggu
 //    verifikasi. (`magiclink` tidak dipakai di sini karena GoTrue membuat
 //    akun baru bila emailnya belum ada.)
-//  - Batas: 10 permintaan/jam per IP dan 3/jam per email untuk tiap aksi.
+//  - Batas: 100 permintaan/jam per IP (AUTH_EMAIL_PER_IP_PER_HOUR) dan 3/jam per email untuk tiap aksi.
 //
 // Modul ini sengaja bebas impor `npm:` supaya bisa diuji di vitest.
 
 import type { GatewayContext, ActionResult } from './types.ts';
 import { APP_ORIGIN, generateMagicCode, generateRecoveryLink, otpFrom, type MailOutcome } from './passwordReset.ts';
 import { isUntrustedEmail } from '../../_shared/trust.ts';
+import { AUTH_EMAIL_PER_IP_PER_HOUR } from '../../_shared/rateLimit.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -157,7 +158,7 @@ async function sendVerify(ctx: GatewayContext, email: string, name: string, link
 }
 
 async function rateGate(ctx: GatewayContext, prefix: string, email: string): Promise<ActionResult | null> {
-  if (ctx.reqIp && !(await ctx.checkRateLimit(`${prefix}-ip:${ctx.reqIp}`, 10))) return json({ error: TOO_MANY }, 429);
+  if (ctx.reqIp && !(await ctx.checkRateLimit(`${prefix}-ip:${ctx.reqIp}`, AUTH_EMAIL_PER_IP_PER_HOUR))) return json({ error: TOO_MANY }, 429);
   const key = await sha256Hex(email);
   if (!(await ctx.checkRateLimit(`${prefix}-email:${key}`, 3))) return json({ error: TOO_MANY }, 429);
   return null;

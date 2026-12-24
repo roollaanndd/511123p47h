@@ -561,7 +561,7 @@ VITE_OPENROUTER_KEY    = <openrouter api key>
 - E2E tests verified (review token flow, single-action lock, notes validation)
 
 ### v1.23.0 — Rate Limiting + Activity Logging + API Config
-- Rate limiting: 60/hr per IP (public), 200/hr per insurer (dashboard)
+- Rate limiting: 60/hr per IP (public), 600/hr per action per valid insurer token
 - `sp_insurer_activity_log` table — full audit trail of insurer actions
 - `sp_insurer_api_configs` table — API integration config per insurer
 - SSRF guard on API config endpoint URLs

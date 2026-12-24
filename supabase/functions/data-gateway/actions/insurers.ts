@@ -33,7 +33,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Validasi token insurer: hash-first, fallback plaintext bila kolom hash belum
 // ada di database produksi (migration belum jalan). Semua filter .or() hanya
 // menerima nilai yang lolos validasi UUID/hex — tidak ada input mentah.
-async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+export async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
   if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
   const tokenHash = await sha256Hex(token);
   const byHash = await db.from('sp_insurer_auth_tokens')
@@ -819,11 +819,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        // ── Rate limit per insurer (200 req/hour) ───────────────────────────
-        const insurerAllowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!insurerAllowed) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
+        // Batas laju per token ada di dispatcher (allowInsurerRequest, PLT-09).
         // Load insurer
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
           .select('id, code, name, description, highlight_bullets, featured, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
@@ -1030,9 +1026,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        const allowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!allowed) return json({ error: 'Rate limit exceeded' }, 429);
-
         const { data: assignments, error: assignmentErr } = await db.from('sp_b2b_submission_insurers')
           .select('id, submission_id, insurer_id, status, decision_notes, authorization_confirmed_at, created_at, updated_at, quoted_at')
           .eq('insurer_id', authToken.insurer_id)
@@ -1316,9 +1309,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        if (checkRateLimit && !(await checkRateLimit(`insurer:${authToken.insurer_id}`, 200))) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
         const insurerId = String(authToken.insurer_id);
         const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
           .select(INSURER_CLAIM_POLICY_SELECT)

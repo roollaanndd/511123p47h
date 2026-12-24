@@ -176,7 +176,7 @@ field itu hanya tersedia lewat `admin_get_b2b_user` saat modal edit dibuka.
 | Scope | Limit | Window |
 |---|---|---|
 | Per IP (public actions) | 60 requests | 1 hour |
-| Per insurer token | 200 requests | 1 hour |
+| Per insurer token (sah) | 600 requests per action | 1 hour |
 | Fail-closed on DB error | ✅ | Blocks on error |
 
 ## Error Codes

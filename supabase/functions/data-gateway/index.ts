@@ -25,14 +25,14 @@ import { handleUsersAction } from './actions/users.ts';
 import { handleOrdersAction } from './actions/orders.ts';
 import { handleClaimsAction } from './actions/claims.ts';
 import { handleWalletAction } from './actions/wallet.ts';
-import { handleInsurersAction } from './actions/insurers.ts';
+import { findInsurerAuthToken, handleInsurersAction } from './actions/insurers.ts';
 import { handleInsurerLoginAction } from './actions/insurerLogin.ts';
 import { handleAgentsAction } from './actions/agents.ts';
 import { handleNotificationsAction } from './actions/notifications.ts';
 import { handleAdminAction } from './actions/admin.ts';
 import { handleContactLeadsAction } from './actions/contactLeads.ts';
 import { handleMiscAction } from './actions/misc.ts';
-import { checkRateLimit as sharedCheckRateLimit } from '../_shared/rateLimit.ts';
+import { allowInsurerRequest, checkRateLimit as sharedCheckRateLimit } from '../_shared/rateLimit.ts';
 import { watchBulkRead } from '../_shared/bulkReadWatch.ts';
 import { isNoiseAction, buildActivityDetail, resolveActivityTarget } from '../_shared/activity.ts';
 import { handleTiersAction } from './actions/tiers.ts';
@@ -60,6 +60,7 @@ import { handleEmailUnsubscribeAction } from './actions/emailUnsubscribe.ts';
 import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
 import { handleSppaAction } from './actions/sppa.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
+import { decideActionAccess, STAFF_ROLES, FINANCE_ROLES } from '../_shared/actionAccess.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 
@@ -78,21 +79,15 @@ function corsHeaders(origin: string | null): Record<string, string> {
   return { 'Access-Control-Allow-Origin': allow, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' };
 }
 
-const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN', 'OPERATOR'];
-// FIX v2.9.17 (audit 2026-11-19, H1): OPERATOR adalah peran operasional — ia
-// butuh antrean (order, klaim, verifikasi agen), bukan kredensial mitra.
-// `isAdmin` sengaja tetap luas supaya antrean operator tidak pecah, tetapi
-// aksi yang menerbitkan/membuka kredensial atau mengubah konfigurasi partner
-// (token insurer, API key insurer, CRUD insurer) dibatasi ke peran inti.
+// Peran staf, finance dan admin inti ada di _shared/actionAccess.ts bersama
+// tabel akses setiap action. INSURANCE_ADMIN sengaja bukan staf (SEC-02):
+// peran itu hanya memakai /insurerapp.
+//
+// v2.9.17 (H1): OPERATOR termasuk staf untuk antrean (order, klaim, verifikasi
+// agen), tetapi bukan untuk kredensial mitra, harga atau dompet (v1.44.0, C2).
 const CORE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN'];
-// Rate OJK mengubah harga semua produk. INSURANCE_ADMIN memang memegang menu
-// "Rate OJK" (components/admin/navigation.ts:200), jadi ia tetap boleh — yang
-// dicabut adalah OPERATOR dan peran lain yang tidak mengelola underwriting.
-const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'INSURANCE_ADMIN'];
-// FIX v1.44.0 (pentest C2): FINANCE_ROLES excludes OPERATOR — operators should not
-// create/update commissions or credit wallets. Previously OPERATOR was in ADMIN_ROLES
-// which gave them full financial access via admin_create_commission.
-const FINANCE_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
+// Rate OJK mengubah harga semua produk: hanya admin inti.
+const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN'];
 
 interface Caller { authId: string; email: string; spUser: Record<string, any> | null; role: string | null; isAdmin: boolean; isCoreAdmin: boolean; isRateAdmin: boolean; isFinanceAdmin: boolean; insurerId: string | null; userMetadata: Record<string, any> | null; ownerId: string; ownerIds: string[]; emailConfirmedAt: string | null; }
 
@@ -243,7 +238,14 @@ Deno.serve(async (req) => {
         // v2.18.6: platform-set client IP — the first x-forwarded-for hop is
         // client-controlled and let one caller rotate past the IP limit.
         const clientIp = clientIpFromHeaders((h) => req.headers.get(h));
-        const ipAllowed = await checkRateLimit(`ip:${clientIp}`, 60);
+        // PLT-09: token asuransi yang sah punya kuota sendiri; sisanya per IP.
+        // Tautan tinjauan dan penawaran memakai token/kode lain, jadi tetap per IP.
+        const ipAllowed = await allowInsurerRequest({
+          token: String((params as Record<string, unknown>)?.token ?? ''),
+          ip: clientIp,
+          findToken: (t) => findInsurerAuthToken(db, t),
+          check: checkRateLimit,
+        });
         if (!ipAllowed) return json({ error: 'Rate limit exceeded. Coba lagi dalam 1 jam.' }, 429);
       }
       if (action === 'get_public_policy') {
@@ -303,7 +305,7 @@ Deno.serve(async (req) => {
       // reads that must also match legacy rows keyed by auth id.
       const ownerId = spUser?.id ?? authId;
       const ownerIds = [...new Set([ownerId, authId].filter(Boolean))];
-      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), insurerId, userMetadata, ownerId, ownerIds, emailConfirmedAt };
+      caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: STAFF_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), insurerId, userMetadata, ownerId, ownerIds, emailConfirmedAt };
     }
 
     // ── v2.9.17: akun B2B yang dinonaktifkan admin ─────────────────────────
@@ -343,6 +345,17 @@ Deno.serve(async (req) => {
         error: 'Akun ini dinonaktifkan. Hubungi administrator SurePath.',
         code: 'ACCOUNT_SUSPENDED',
       }, 403);
+    }
+
+    // ── Gerbang peran (SEC-02): tolak secara bawaan ────────────────────────
+    // Action tanpa keputusan di _shared/actionAccess.ts tidak pernah sampai ke
+    // modul. Pemeriksaan pemilik data tetap di modul masing-masing.
+    {
+      const access = decideActionAccess(action, caller.role);
+      if (!access.allowed) {
+        recordActivity(caller, access.status === 400 ? 'ERROR' : 'DENIED', access.status);
+        return json({ error: access.error, code: access.code }, access.status);
+      }
     }
 
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────

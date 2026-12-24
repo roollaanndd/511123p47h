@@ -907,7 +907,7 @@ export async function handleMitraAccountsAction(
           linkVar: 'setup_url',
           // Tertaut ke insurer → Insurer App (masuk dengan kode email, tanpa
           // kata sandi). Tanpa tautan → panel admin seperti sebelumnya.
-          vars: { nama: firstName(name), email, login_url: linkedInsurer ? `${APP_ORIGIN}/insurerapp` : `${APP_ORIGIN}/admin` },
+          vars: { nama: firstName(name), email, login_url: `${APP_ORIGIN}/insurerapp` },
           idempotencyKey: `welcome-insurance-admin:${profile.id}`,
         });
       } else if (mode === 'invite') {

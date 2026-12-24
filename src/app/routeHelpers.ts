@@ -8,8 +8,15 @@ export const ADMIN_ROLES = [
   UserRole.FINANCE,
   UserRole.FINANCE_MANAGER,
   UserRole.FINANCE_DIRECTOR,
-  UserRole.INSURANCE_ADMIN,
 ];
+
+/**
+ * Akun Admin Perusahaan Asuransi hanya memakai /insurerapp (SEC-02, keputusan
+ * pemilik 24 Des 2026). Mereka bukan staf SurePath: CMS dan app lain tertutup,
+ * apa pun isi allowed_apps-nya, dan gateway menolak action staf untuk peran ini.
+ */
+export const isInsurerAccount = (user: any): boolean => user?.role === UserRole.INSURANCE_ADMIN;
+export const INSURER_APP_PATH = '/insurerapp';
 
 // v2.40.0 — Pathy Coll (WA collection reminder, demo untuk multifinance).
 // Menu terpisah di /wacrm dengan login sendiri. Untuk demo, hanya staf
@@ -32,6 +39,7 @@ export const APP_FOR_ROLE: Record<string, string> = {
   MARKETING: 'MARKETING',
   AGENT: 'AGENT',
   B2B_CLIENT: 'CUSTOMER',
+  INSURANCE_ADMIN: 'INSURER',
 };
 
 export const roleToAppId = (role: any): string =>
@@ -61,6 +69,7 @@ const KNOWN_APP_IDS = ['ADMIN', 'OPERATOR', 'MARKETING', 'AGENT', 'CUSTOMER'];
 // adalah app agen; hibah app lain (OPERATOR/MARKETING) yang memang
 // diberikan admin tetap dihormati.
 export const effectiveAppsFor = (user: any): string[] => {
+  if (isInsurerAccount(user)) return ['INSURER'];
   const base = (Array.isArray(user?.allowed_apps) ? user.allowed_apps : [])
     .filter((a): a is string => typeof a === 'string' && KNOWN_APP_IDS.includes(a));
   if (user?.role === UserRole.AGENT) {
@@ -74,6 +83,7 @@ export const effectiveAppsFor = (user: any): string[] => {
 };
 
 export const rolePath = (user: any): string => {
+  if (isInsurerAccount(user)) return INSURER_APP_PATH;
   const app = user?.default_app || user?.active_app;
   if (Array.isArray(user?.allowed_apps) && user.allowed_apps.length >= 2) {
     return '/select-app';
@@ -109,6 +119,7 @@ export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'OPERATOR' |
   // mengunci master admin keluar dari app mana pun. Data yang terlihat
   // tetap dibatasi server-side oleh setiap gateway action.
   if (user.role === UserRole.MASTER_ADMIN) return true;
+  if (isInsurerAccount(user)) return false;
   // v2.8.9 — role-authoritative, cermin effectiveAppsFor. Dua lubang yang
   // menutup di sini:
   //   • Agen dengan array basi ['CUSTOMER'] dulu DITOLAK di /agapps

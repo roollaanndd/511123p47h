@@ -27,15 +27,16 @@ import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
-import { effectiveAppsFor, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
+import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
 
-const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
+const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR];
 
 const effectiveApps = effectiveAppsFor;
 
 const rolePath = (user: any) => {
   if (user?.role === UserRole.B2B_CLIENT) return '/b2bapps';
+  if (isInsurerAccount(user)) return INSURER_APP_PATH;
   const allowed = effectiveApps(user);
   if (allowed.length > 1) return '/select-app';
   if (allowed.length === 1) {

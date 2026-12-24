@@ -67,7 +67,7 @@ Operator + Insurer app berlangganan **Supabase Realtime** ke Postgres changes pa
 
 - **Rate limiting** diterapkan di `data-gateway` sebelum action dijalankan:
   - Per-IP: **60 req/jam** (key = `ip:<addr>`)
-  - Per-insurer-token: **200 req/jam** (key = `insurer:<token_id>`)
+  - Per token asuransi yang sah: **600 req/jam per action** (key = `insurer-token:<token_id>`); token tidak sah memakai batas IP
   - Tracking di tabel `sp_rate_limits`; counter dinaikkan via RPC `increment_rate_limit()` (SECURITY DEFINER, atomic).
   - Jika limit terlewati → HTTP **429 Too Many Requests** + entry di activity log.
 - **Activity logging** — setiap aksi insurer (login, decision, payment, policy upload, token refresh) di-append ke `sp_insurer_activity_log` (insert-only, RLS deny-by-default, hanya service_role yang menulis). Admin bisa lihat di Insurer CMS.
@@ -88,7 +88,7 @@ Operator + Insurer app berlangganan **Supabase Realtime** ke Postgres changes pa
 - Tabel sensitif (`sp_users`, `sp_policy_orders`, `sp_payments`, `sp_claims`, dll) → **hanya** lewat data-gateway.
 - Gateway memverifikasi JWT (Supabase Auth apps) atau bearer token (Insurer app) atau review token (`/review/:uuid`), lalu menjalankan query dengan `service_role` dan otorisasi per-baris di kode.
 - Role admin: `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, INSURANCE_ADMIN, OPERATOR` (v1.18.0).
-- Rate limiting (v1.23.0): 60 req/jam per IP, 200 req/jam per insurer-token, via `sp_rate_limits` + `increment_rate_limit()`.
+- Rate limiting (v1.23.0): 60 req/jam per IP, 600 req/jam per token asuransi yang sah, via `sp_rate_limits` + `increment_rate_limit()`.
 - Activity logging (v1.23.0): setiap aksi insurer di-insert ke `sp_insurer_activity_log` (append-only).
 
 ## Deployment Surface

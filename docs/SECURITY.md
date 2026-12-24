@@ -124,8 +124,9 @@ required · 📋 Explicitly documented
 
 ### 12. ✅ Rate limiting
 
-- Gateway dispatcher rate-limits per IP (60/hr) and per insurer token
-  (200/hr) at `data-gateway/index.ts:188` and in `_shared/rateLimit.ts`.
+- Gateway dispatcher rate-limits per IP (60/hr) and, for a valid
+  insurer token, per token (600/hr per action) via `allowInsurerRequest` in
+  `_shared/rateLimit.ts`.
 - Exceeds → HTTP 429 with explanatory message.
 
 ### 13. ✅ Restrict CORS

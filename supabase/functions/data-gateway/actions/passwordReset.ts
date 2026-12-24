@@ -14,12 +14,13 @@
 //  - Tidak membocorkan apakah email terdaftar: respons dan lantai waktu sama.
 //  - Tautan hanya dikirim ke alamat pemilik akun; tidak pernah dikembalikan
 //    ke pemanggil publik.
-//  - Batas: 10 permintaan/jam per IP dan 3/jam per email.
+//  - Batas: 100 permintaan/jam per IP (AUTH_EMAIL_PER_IP_PER_HOUR) dan 3/jam per email.
 //
 // Modul ini sengaja bebas impor `npm:` supaya bisa diuji di vitest; pengiriman
 // email lewat `ctx.sendCatalogEmail` yang disambungkan dispatcher.
 
 import type { GatewayContext, ActionResult } from './types.ts';
+import { AUTH_EMAIL_PER_IP_PER_HOUR } from '../../_shared/rateLimit.ts';
 
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -149,7 +150,7 @@ export async function handlePasswordResetAction(
   if (!EMAIL_RE.test(email) || email.length > 254) {
     return json({ error: 'Masukkan alamat email yang valid.' }, 400);
   }
-  if (ctx.reqIp && !(await ctx.checkRateLimit(`pwreset-ip:${ctx.reqIp}`, 10))) {
+  if (ctx.reqIp && !(await ctx.checkRateLimit(`pwreset-ip:${ctx.reqIp}`, AUTH_EMAIL_PER_IP_PER_HOUR))) {
     return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
   }
   const emailKey = await sha256Hex(email);
@@ -193,7 +194,7 @@ export async function handleEmailMagicLinkAction(
   if (!EMAIL_RE.test(email) || email.length > 254) {
     return json({ error: 'Masukkan alamat email yang valid.' }, 400);
   }
-  if (ctx.reqIp && !(await ctx.checkRateLimit(`maglink-ip:${ctx.reqIp}`, 10))) {
+  if (ctx.reqIp && !(await ctx.checkRateLimit(`maglink-ip:${ctx.reqIp}`, AUTH_EMAIL_PER_IP_PER_HOUR))) {
     return json({ error: 'Terlalu banyak permintaan. Coba lagi dalam 1 jam.' }, 429);
   }
   const emailKey = await sha256Hex(email);
