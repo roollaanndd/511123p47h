@@ -33,7 +33,7 @@ const order = mkOrder(1);
 const DATA = {
   get_my_agreement: { id: 'a', agent_id: 'uji-AGENT', doc_version: 'V2.0-2026', accepted_at: iso(30) },
   get_my_wallet: { balance: 2500000, pending: 350000 }, get_my_coins: { balance: 0 },
-  get_my_orders: [], get_my_commissions: [], get_my_clients: [], get_my_notifications: [], get_my_claims: [],
+  get_my_orders: null, get_my_commissions: [], get_my_clients: [], get_my_notifications: [], get_my_claims: [],
   get_my_quotes: [], get_my_payments: [], get_my_withdrawals: [], get_my_wallet_transactions: [],
   get_tier_definitions: [], get_leaderboard: [],
   get_my_account_trust: { canOrder: true, reasons: [], tier: 3 },
@@ -55,43 +55,78 @@ const DATA = {
   create_order: mkOrder(9, { order_number: 'SP-CONTOH-0009' }),
 };
 
+
+const mkComm = (n, client, prem, amt, status, days, type = 'CAR') => ({ id: `k-${n}`, agent_id: 'uji-AGENT', order_number: `SP-UJI-000${n}`, client_name: client, product_type: type, premium_amount: prem, commission_rate: 0.25, commission_amount: amt, status, created_at: iso(days), paid_at: status === 'PAID' ? iso(days - 1) : null });
+const day = d => iso(-d).slice(0, 10);
+const ORDERS = [
+  mkOrder(1, { client_name: 'Budi Santoso', status: 'SUBMITTED', created_at: iso(0.2) }),
+  mkOrder(2, { client_name: 'Siti Rahmawati', status: 'APPROVED', created_at: iso(2), vehicle_details: { make: 'Honda', model: 'Brio RS CVT', year: 2022, plate: 'B 2210 SPT', color: 'Merah' }, sum_insured: 198000000, base_premium: 5880600, total_premium: 5966600 }),
+  mkOrder(3, { client_name: 'Andi Pratama', status: 'ISSUED', payment_status: 'PAID', policy_number: 'POL-CONTOH-0003', created_at: iso(353), issued_at: iso(352), start_date: day(-353), end_date: day(12), client_email: 'andi@contoh.id', client_ktp: '3171015003900000', vehicle_details: { make: 'Toyota', model: 'Rush S GR AT', year: 2021, plate: 'B 1777 SPT', color: 'Hitam' }, sum_insured: 236000000, base_premium: 7009200, total_premium: 7095200, net_premium: 7009200, commission_rate: 0.25, commission_amount: 1752300 }),
+  mkOrder(4, { client_name: 'Dewi Lestari', status: 'ISSUED', payment_status: 'UNPAID', policy_number: 'POL-CONTOH-0004', created_at: iso(9), issued_at: iso(8), start_date: day(-8), end_date: day(357) }),
+];
+const TABLES = {
+  sp_agent_wallets: [{ id: 'w', agent_id: 'uji-AGENT', balance: 2752300, total_earned: 6250000, total_withdrawn: 3497700, updated_at: iso(1) }],
+  sp_wallet_transactions: [
+    { id: 't1', agent_id: 'uji-AGENT', type: 'COMMISSION_CREDIT', amount: 1752300, balance_after: 2752300, reference_id: null, reference_type: null, description: 'Komisi Andi Pratama', created_at: iso(3) },
+    { id: 't2', agent_id: 'uji-AGENT', type: 'WITHDRAWAL_DEBIT', amount: -1500000, balance_after: 1000000, reference_id: null, reference_type: null, description: 'Tarik dana ke BCA', created_at: iso(12) },
+  ],
+  sp_commissions: [mkComm(3, 'Andi Pratama', 7009200, 1752300, 'PAID', 3), mkComm(4, 'Dewi Lestari', 6320160, 1580040, 'PENDING', 8), mkComm(2, 'Siti Rahmawati', 5880600, 1470150, 'PENDING', 2)],
+  sp_clients: ['Budi Santoso', 'Siti Rahmawati', 'Andi Pratama', 'Dewi Lestari'].map((name, i) => ({ id: `n-${i}`, agent_id: 'uji-AGENT', name, phone: `08120000000${i}`, status: i ? 'ACTIVE' : 'PROSPECT', created_at: iso(i * 4 + 1) })),
+  sp_policies: ORDERS.filter(o => o.status === 'ISSUED').map(o => ({ id: `p-${o.id}`, agent_id: 'uji-AGENT', policy_number: o.policy_number, client_name: o.client_name, product_type: 'CAR', status: 'ACTIVE', start_date: o.start_date, end_date: o.end_date, vehicle_details: o.vehicle_details, premium: o.total_premium, sum_insured: o.sum_insured, order_id: o.id, created_at: o.created_at })),
+  sp_notifications: [
+    { id: 'nt1', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order disetujui', message: 'Order Siti Rahmawati disetujui asuransi.', read: false, created_at: iso(0.1) },
+    { id: 'nt2', agent_id: 'uji-AGENT', type: 'COMMISSION', title: 'Komisi masuk', message: 'Komisi Rp 1.752.300 masuk dompet.', read: false, created_at: iso(3) },
+  ],
+};
+
+DATA.get_my_orders = ORDERS; DATA.get_my_clients = TABLES.sp_clients;
 const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
-async function open(path, { role, device = PHONE, profile = {}, dark = false } = {}) {
+async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {} } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const sent = new Set();
   const user = role ? { ...person(role), ...profile } : null;
   const json = (status, body) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
-  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => r.abort());
+  // Hanya huruf publik Google yang boleh diambil dari luar; sisanya diputus.
+  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => (/^fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
   await page.routeWebSocket(/supabase/, () => {});
-  await page.route('**/auth/v1/**', r => r.fulfill(json(200, { user: null, session: null })));
+  await page.route('**/auth/v1/**', r => r.fulfill(json(200, /\/user(\?|$)/.test(r.request().url()) && user ? { id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, app_metadata: {}, user_metadata: {}, created_at: iso(90) } : { user: null, session: null })));
   await page.route('**/functions/v1/**', r => {
     let body = {};
     try { body = JSON.parse(r.request().postData() ?? '{}'); } catch { /* bukan JSON */ }
     const action = body.action ?? '';
     sent.add(`${new URL(r.request().url()).pathname.split('/').pop()}:${action}`);
+    if (fail.includes(action)) return r.fulfill(json(500, { error: 'Gateway error 500' }));
+    if (action in actions) return r.fulfill(json(200, actions[action]));
     if (action === 'get_my_profile' || action === 'get_user_profile') return r.fulfill(json(200, { data: { ...user, pin_configured: true, trust_tier: 3, ...profile } }));
     return r.fulfill(json(200, { data: DATA[action] ?? null }));
   });
   await page.route('**/rest/v1/**', r => {
-    const url = r.request().url();
-    const users = url.includes('sp_users');
+    const url = new URL(r.request().url());
+    const table = url.pathname.split('/').pop();
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
-    if (url.includes('sp_vehicle_overrides')) return r.fulfill(json(200, [{ brand: 'Toyota', model: 'ALL NEW AVANZA 1.3 E CVT', market_value_rp: 212800000, list_price_m: 212.8, ref_year: 2023, discount_rate: 0.1, is_active: true }]));
-    return r.fulfill(json(200, single ? (users ? { tc_accepted: true } : null) : []));
+    if (table === 'sp_users') return r.fulfill(json(200, single ? { ...user, tc_accepted: true, pin_configured: true } : [{ ...user, tc_accepted: true }]));
+    if (failRest) return r.fulfill(json(500, { message: 'uji' }));
+    if (table === 'sp_vehicle_overrides') return r.fulfill(json(200, []));
+    const rows = role === 'AGENT' ? TABLES[table] ?? [] : [];
+    const res = json(200, single ? rows[0] ?? null : rows);
+    res.headers['access-control-expose-headers'] = 'content-range';
+    res.headers['content-range'] = rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0';
+    return r.fulfill(res);
   });
-  await page.addInitScript(([u, isDark]) => {
+  await page.addInitScript(([u, isDark, extra, pinOpen, asGuest]) => {
     const set = (k, v) => localStorage.setItem(k, v);
     set('sp_dark_mode', String(isDark)); set('sp_pwa_installed', '1'); set('sp_cookie_consent', 'denied');
     for (const r of ['AGENT', 'CUSTOMER', 'OPERATOR', 'INSURER', 'ADMIN']) set(`SP_ONBOARDED_${r}`, '1');
     sessionStorage.setItem('sp_splash_done_v2', '1');
-    if (!u) { sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'uji-token'); return; }
+    if (!u) { if (!asGuest) sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'uji-token'); return; }
     const id = u.id;
     set('SUREPATH_SESSION', JSON.stringify(u)); set('sp_tc_accepted_ids', JSON.stringify([id]));
-    set(`sp_pin_unlocked:${id}`, '1'); set(`sp_pin_last_activity:${id}`, String(Date.now()));
+    if (pinOpen) { set(`sp_pin_unlocked:${id}`, '1'); set(`sp_pin_last_activity:${id}`, String(Date.now())); }
+    for (const [k, v] of Object.entries(extra)) { if (v === null) localStorage.removeItem(k); else set(k, v); }
     const session = JSON.stringify({
       access_token: 'uji', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: 'uji',
       user: { id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
@@ -114,7 +149,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false } =
       walk(host[key].stateNode.current);
       return hits;
     };
-  }, [user, dark]);
+  }, [user, dark, seed, unlocked, !role && path === '/agapps']);
   page.on('pageerror', e => console.log('  pageerror:', String(e).slice(0, 200)));
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   return { page, ctx, sent };
@@ -142,167 +177,190 @@ async function shot(page, name, { tall = false } = {}) {
 }
 
 const jsClick = async loc => { await loc.waitFor({ state: 'attached', timeout: 12000 }); await loc.evaluate(e => e.click()); };
+const dockOf = page => page.getByRole('navigation', { name: 'Navigasi utama' });
+async function agent(open, hash = '', opts = {}) {
+  const o = await open(`/agapps${hash}`, { role: 'AGENT', ...opts });
+  await dockOf(o.page).waitFor({ state: 'attached', timeout: 45000 });
+  await o.page.waitForTimeout(1200);
+  return o;
+}
+const buttons = async page => console.log('  tombol:', (await page.getByRole('button').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ').slice(0, 900));
+const patch = (page, keys, value) => page.evaluate(([k, p]) => window.__patch(k, p), [keys, value]).then(n => console.log('  patch', keys.join(), n));
+async function pickOption(page, trigger, option, exact = false) {
+  await page.getByRole('button', { name: trigger, exact: true }).first().click();
+  await page.getByPlaceholder('Cari...').fill(option);
+  const list = page.locator('div.max-h-56');
+  await (exact ? list.getByRole('button', { name: option, exact: true }).first() : list.getByRole('button').first()).click();
+}
 const scenes = {
-  async customer() {
-    const { page, ctx, sent } = await open('/custapp', { role: 'CUSTOMER' });
-    const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
-    await nav.getByRole('button').nth(1).click({ timeout: 40000 });
-    await shot(page, 'c-produk');
-    await page.getByText(/Car Protection|Asuransi Mobil/).first().click();
-    await page.getByRole('button', { name: /^Lanjut/ }).last().waitFor({ timeout: 25000 });
-    await shot(page, 'c1-kosong', { tall: true });
-    const set = async (keys, patch) => console.log('  patch', keys.join(), await page.evaluate(([k, p]) => window.__patch(k, p), [keys, patch]));
-    const next = async () => { await jsClick(page.getByRole('button', { name: /^Lanjut/ }).last()); await page.waitForTimeout(700); };
-    await set(['brand', 'model', 'price', 'plate'], {
-      brand: 'Toyota', model: 'ALL NEW AVANZA 1.3 E CVT', year: 2023, plate: 'B 1234 SPT', vin: 'MHFAB8GS0M0123456', engine: '1NRF123456', color: 'Putih',
-      region: '2', regionName: 'DKI Jakarta (Region 2)', province: 'DKI Jakarta', price: 212800000, basePrice: 212800000, condition: 'USED',
-    });
-    await shot(page, 'c1-terisi', { tall: true });
-    await next();
-    await set(['flood', 'earthquake', 'tpl'], { flood: true, tpl: 25000000 });
-    await shot(page, 'c2-perlindungan', { tall: true });
-    await next(); await page.waitForTimeout(1200);
-    await shot(page, 'c3-asuransi-kosong', { tall: true });
-    await page.getByText('OONA Insurance').first().click();
-    await shot(page, 'c3-asuransi', { tall: true });
-    await next();
-    await set(['ktp', 'address', 'photo'], { name: 'Rina Prasetyawati', ktp: '3171000000000001', address: 'Jl. Contoh No. 1, Jakarta Selatan', email: 'rina@contoh.id', phone: '081200000000' });
-    await shot(page, 'c4-data-diri', { tall: true });
-    await next();
-    await shot(page, 'c5-biaya', { tall: true });
-    await next();
-    await shot(page, 'c6-foto-kosong', { tall: true });
-    const svg = t => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" fill="#cfd8d3"/><rect y="170" width="320" height="70" fill="#9aa7a0"/><path d="M50 165v-30l45-12 32-36h84l34 38 30 10v30z" fill="#f4f6f5" stroke="#5b6b63" stroke-width="4"/><circle cx="105" cy="168" r="19" fill="#39443f"/><circle cx="220" cy="168" r="19" fill="#39443f"/><text x="160" y="222" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#26302b">${t}</text></svg>`).toString('base64')}`;
-    await set(['photos', 'verdict', 'detailedIssues'], {
-      stnk: svg('STNK contoh'), photos: { front: svg('Foto contoh'), back: svg('Foto contoh'), right: svg('Foto contoh'), left: svg('Foto contoh') },
-      score: 92, verdict: 'CLEAN', summary: 'Foto jelas dan sesuai data mobil.', underwritingReport: 'Foto jelas dan sesuai data mobil.',
-    });
-    await set(['ownerName', 'vin', 'status'], { ownerName: 'Rina Prasetyawati', plate: 'B 1234 SPT', vin: 'MHFAB8GS0M0123456', engine: '1NRF123456', color: 'Putih', year: '2023', status: 'OK' });
-    await shot(page, 'c6-foto-dinilai', { tall: true });
-    await next();
-    await shot(page, 'c7-periksa', { tall: true });
-    await next();
-    await shot(page, 'c8-kirim', { tall: true });
-    // Kirim ke backend tiruan saja (semua permintaan dijawab di skrip ini).
-    const pick = page.getByText(/Transfer.*BCA|BCA/).first();
-    if (await pick.isVisible().catch(() => false)) { await jsClick(pick); await shot(page, 'c8-kirim-dipilih', { tall: true }); }
-    await jsClick(page.getByRole('button', { name: /^(Kirim pengajuan|Kirim dan lanjut|Bayar|Konfirmasi|Lanjut|Buat)/ }).last());
-    await page.waitForTimeout(700);
-    await shot(page, 'c9-animasi');
-    await page.waitForTimeout(4000);
-    await shot(page, 'c9-selesai', { tall: true });
-    console.log('  aksi:', [...sent].join(' '));
-    await ctx.close();
+  async pengenalan(open) {
+    const agr = { data: { id: 'agr-new', agent_id: 'uji-AGENT', doc_version: 'v1.0-2026', accepted_at: iso(0) }, required: true, active_version: 'v1.0-2026' };
+    const { page } = await open('/agapps', { role: 'AGENT', seed: { SP_ONBOARDED_AGENT: null }, actions: { get_my_agreement: agr } });
+    const tour = page.getByRole('dialog');
+    await tour.getByRole('heading', { name: /Selamat datang/ }).waitFor({ timeout: 45000 });
+    await shot(page, 'm01-pengenalan-1');
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+    await shot(page, 'm02-pengenalan-2');
+    await tour.getByRole('button', { name: /^Lanjut/ }).click();
+    await shot(page, 'm03-pengenalan-3');
+    const later = tour.getByRole('button', { name: 'Nanti saja' });
+    if (await later.isVisible().catch(() => false)) { await later.click(); await shot(page, 'm04-pengenalan-4'); }
   },
-  async customerNew() {
-    const { page, ctx } = await open('/custapp', { role: 'CUSTOMER', profile: { verified: false } });
-    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button').nth(1).click({ timeout: 40000 });
-    await page.getByText(/Car Protection|Asuransi Mobil/).first().click();
-    await page.getByRole('button', { name: /^Lanjut/ }).last().waitFor({ timeout: 25000 });
-    await page.evaluate(() => window.__patch(['brand', 'model', 'price', 'plate'], { brand: 'Toyota', model: 'ALL NEW AVANZA 1.3 E CVT', year: 2023, plate: 'B 1234 SPT', region: '2', price: 212800000, basePrice: 212800000 }));
-    for (let i = 0; i < 2; i += 1) { await page.waitForTimeout(600); await jsClick(page.getByRole('button', { name: /^Lanjut/ }).last()); }
+  async masuk(open) {
+    const { page } = await open('/agapps', {});
+    await page.waitForTimeout(6000);
+    await shot(page, 'm00-masuk', { tall: true });
+    await buttons(page);
+  },
+  async pin(open) {
+    const { page } = await open('/agapps', { role: 'AGENT', unlocked: false });
+    await page.waitForTimeout(6000);
+    await shot(page, 'm05-pin');
+  },
+  async beranda(open) {
+    const { page } = await agent(open);
+    await shot(page, 'm10-beranda', { tall: true });
+    await dockOf(page).screenshot({ path: `${OUT}/detail-dock-beranda.png` });
+    await page.locator('.ag-topbar').first().screenshot({ path: `${OUT}/detail-kepala.png` }).catch(() => {});
+  },
+  async berandaGelap(open) { const { page } = await agent(open, '', { dark: true }); await shot(page, 'm11-beranda-gelap'); },
+  async mitraBaru(open) {
+    const { page } = await agent(open, '', { profile: { verified: false, trust_tier: 1 } });
+    await shot(page, 'm12-mitra-baru', { tall: true });
+  },
+  async gagalMuat(open) {
+    const { page } = await agent(open, '', { failRest: true, fail: ['get_my_wallet', 'get_my_commissions', 'get_my_clients', 'get_my_notifications'] });
+    await shot(page, 'm13-gagal-muat');
+  },
+  async polis(open) {
+    const { page } = await agent(open);
+    await dockOf(page).getByText('Polis', { exact: true }).click();
     await page.waitForTimeout(1500);
-    await shot(page, 'cn-asuransi', { tall: true });
-    await ctx.close();
-  },
-  async b2b() {
-    for (const menu of ['new-unit', 'new-quote']) {
-      const { page, ctx } = await open(`/b2bapps/${menu}`, { role: 'B2B_CLIENT' });
-      await page.getByRole('button', { name: /^Lanjut/ }).last().waitFor({ state: 'attached', timeout: 40000 });
-      await shot(page, `b2b-${menu}`);
-      await ctx.close();
+    await shot(page, 'm20-polis', { tall: true });
+    for (const [tag, who] of [['belum-terbit', 'Siti Rahmawati'], ['terbit-belum-bayar', 'Dewi Lestari']]) {
+      await page.getByText(who).first().click();
+      await shot(page, `m21-order-${tag}`, { tall: true });
+      const pay = page.getByText(/Tagihan Premi/i).first();
+      if (await pay.count()) { await pay.scrollIntoViewIfNeeded().catch(() => {}); await shot(page, `m22-order-${tag}-tagihan`); }
+      await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+      const x = page.getByRole('button', { name: /^Tutup/ }).last();
+      if (await x.isVisible().catch(() => false)) { await x.click().catch(() => {}); await page.waitForTimeout(500); }
     }
   },
-  async agentNew() {
-    const { page, ctx } = await open('/agapps', { role: 'AGENT', profile: { verified: false, trust_tier: 1 } });
-    await page.getByText(/Beberapa langkah lagi/).first().waitFor({ state: 'attached', timeout: 40000 });
-    await shot(page, 'agen-baru', { tall: true });
-    await ctx.close();
+  async klaim(open) {
+    const { page } = await agent(open, '#klaim');
+    await shot(page, 'm23-klaim');
+    await jsClick(page.getByRole('button', { name: /Lapor klaim baru/i }).first());
+    await shot(page, 'm24-klaim-lembar');
   },
-  async agentBuy() {
-    const { page, ctx } = await open('/agapps', { role: 'AGENT' });
-    const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
-    await nav.getByText('Beranda', { exact: true }).waitFor({ timeout: 40000 });
-    await shot(page, 'agen-beranda');
-    await nav.getByText('Buat', { exact: true }).click();
+  async perpanjangan(open) {
+    const { page } = await agent(open, '#perpanjangan');
+    await page.waitForTimeout(800);
+    await shot(page, 'm25-perpanjangan');
+    await jsClick(page.getByRole('button', { name: /^Perpanjang/ }).last());
+    await shot(page, 'm26-perpanjang-lembar', { tall: true });
+  },
+  async klien(open) { const { page } = await agent(open, '#klien'); await shot(page, 'm27-klien', { tall: true }); },
+  async dompet(open) {
+    const { page } = await agent(open);
+    await dockOf(page).getByText('Dompet', { exact: true }).click();
+    await page.waitForTimeout(1500);
+    await shot(page, 'm30-komisi', { tall: true });
+    await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click();
+    await page.waitForTimeout(1500);
+    await shot(page, 'm31-dompet', { tall: true });
+    await jsClick(page.getByRole('button', { name: /^Tarik/ }).last());
+    await page.waitForTimeout(800);
+    await buttons(page);
+    await page.getByPlaceholder('0').first().fill('500000');
+    await page.getByLabel('Bank', { exact: true }).selectOption({ index: 1 }).catch(e => console.log('  bank', e.message.split('\n')[0]));
+    await page.getByLabel('Nomor rekening').fill('0000000000').catch(() => {});
+    await page.getByLabel('Nama pemilik rekening').fill('Rina Prasetyawati').catch(() => {});
+    await shot(page, 'm32-tarik', { tall: true });
+    await jsClick(page.getByRole('button', { name: /^(Tarik|Ajukan|Lanjut|Cairkan)/ }).last());
+    await shot(page, 'm33-tarik-syarat');
+    await buttons(page);
+    const box = page.getByRole('checkbox').last();
+    if (await box.count()) await box.evaluate(e => e.click()).catch(() => {});
+    await page.waitForTimeout(300);
+    await jsClick(page.getByRole('button', { name: /Setuju|Lanjut|Ajukan/ }).last());
+    await shot(page, 'm34-tarik-pin');
+  },
+  async profil(open) {
+    const { page } = await agent(open);
+    await dockOf(page).getByText('Profil', { exact: true }).click();
+    await page.waitForTimeout(1500);
+    await shot(page, 'm40-profil', { tall: true });
+  },
+  async peringkat(open) { const { page } = await agent(open, '#peringkat'); await shot(page, 'm41-peringkat'); },
+  async notifikasi(open) {
+    const { page } = await agent(open);
+    await jsClick(page.getByRole('button', { name: /Notifikasi/i }).first());
+    await shot(page, 'm42-notifikasi');
+  },
+  async beliMobil(open) {
+    const { page, sent } = await agent(open);
+    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await shot(page, 'm50-buat');
     await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
+    await shot(page, 'm51-pilih-produk');
     await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
     await page.getByRole('button', { name: /^Pilih Asuransi/ }).last().waitFor({ state: 'attached', timeout: 25000 });
-    await shot(page, 'agen-beli-mobil');
-    await ctx.close();
-  },
-  async agentSheet() {
-    const { page, ctx } = await open('/agapps#klaim', { role: 'AGENT' });
-    await page.getByRole('navigation', { name: 'Navigasi utama' }).waitFor({ timeout: 40000 });
-    await shot(page, 'agen-klaim');
-    await jsClick(page.getByRole('button', { name: /Lapor|klaim baru|Ajukan/i }).first());
-    await shot(page, 'agen-klaim-lembar');
-    await ctx.close();
-  },
-  async agentWallet() {
-    const { page, ctx } = await open('/agapps', { role: 'AGENT' });
-    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText(/Dompet|Komisi/).first().click({ timeout: 40000 });
-    await shot(page, 'agen-dompet', { tall: true });
-    await jsClick(page.getByRole('button', { name: /Tarik/ }).first());
-    await shot(page, 'agen-tarik', { tall: true });
-    await ctx.close();
-  },
-  async insurer() {
-    for (const [tag, device] of [['desktop', DESK], ['hp', PHONE]]) {
-      const { page, ctx } = await open('/insurerapp', { device });
-      await page.locator('nav button:visible').filter({ hasText: /^Polis/ }).first().click({ timeout: 40000 });
-      await shot(page, `asuransi-${tag}-daftar`);
-      await page.getByRole('button', { name: 'Review', exact: true }).first().click();
-      await shot(page, `asuransi-${tag}-review`);
-      const sheet = page.locator('.overflow-y-auto').last();
-      await sheet.evaluate(e => { e.scrollTop = 9e6; }).catch(() => {});
-      await shot(page, `asuransi-${tag}-review-bawah`);
-      const approve = page.getByRole('button', { name: 'Setujui pengajuan' });
-      if (await approve.isVisible().catch(() => false)) { await approve.click(); await shot(page, `asuransi-${tag}-konfirmasi`); }
-      await ctx.close();
+    await shot(page, 'm52-langkah1', { tall: true });
+    await pickOption(page, 'Pilih merek...', 'Toyota', true);
+    await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+    await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+    const up = page.getByPlaceholder('0').first();
+    if (!(await up.inputValue().catch(() => 'x'))) await up.fill('212800000');
+    await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+    await shot(page, 'm52-langkah1-terisi', { tall: true });
+    await jsClick(page.getByRole('button', { name: /Pilih Asuransi/ }).last());
+    await page.getByText('OONA Insurance').first().waitFor({ timeout: 15000 });
+    await page.getByText('OONA Insurance').first().click();
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, 'm53-langkah2', { tall: true });
+    await jsClick(page.getByRole('button', { name: /Lanjut ke Foto/ }).last());
+    await page.waitForTimeout(500);
+    const chassis = page.getByPlaceholder('MHF...');
+    if (await chassis.isVisible().catch(() => false)) {
+      await pickOption(page, 'Kode', 'B', true);
+      await page.getByPlaceholder('1234').fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
+      await chassis.fill('MHFAB8GS0M0123456'); await page.getByPlaceholder('Hitam, Putih, dll').fill('Putih');
+      await page.locator('input[data-field="engine"], input[placeholder="..."]').first().fill('1NRF123456');
     }
-  },
-  async operator() {
-    const { page, ctx } = await open('/operatorapp', { role: 'OPERATOR' });
-    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Polis', { exact: true }).click({ timeout: 40000 });
-    await page.getByRole('button', { name: 'Detail', exact: true }).first().click();
-    await shot(page, 'operator-detail');
-    await ctx.close();
-  },
-  async admin() {
-    const { page, ctx, sent } = await open('/admin', { role: 'MASTER_ADMIN', device: DESK });
-    await page.waitForTimeout(6000);
-    await shot(page, 'admin-beranda');
-    await page.getByText('Antrean Kerja', { exact: true }).first().click({ timeout: 15000 });
-    await page.waitForTimeout(2500);
-    await shot(page, 'admin-antrean');
-    await page.getByText('SP-UJI-0001').first().click({ timeout: 10000 });
-    await shot(page, 'admin-laci');
+    const file = new URL('./mobil.jpg', import.meta.url).pathname;
+    for (let i = 0; i < 5; i += 1) { await page.locator('input[type="file"][accept="image/*"]').first().setInputFiles(file); await page.waitForTimeout(450); }
+    await page.waitForTimeout(1800);
+    await shot(page, 'm54-langkah3', { tall: true });
+    await page.getByRole('button', { name: /Isi Data Nasabah|Review Manual/ }).last().click({ timeout: 15000 });
+    await page.waitForTimeout(700);
+    await patch(page, ['name', 'phone', 'ktp'], { name: 'Budi Santoso', phone: '081300000001', ktp: '3171011003900000' });
+    await patch(page, ['email', 'birthDate', 'occupation', 'postalCode'], { email: 'budi@contoh.id', birthDate: '1990-03-10', occupation: 'Karyawan Swasta', address: 'Jl. Contoh No. 1', city: 'Jakarta Selatan', postalCode: '12000' });
+    await patch(page, ['private_use', 'info_true'], { private_use: true, not_ride_hailing_or_rental: true, no_existing_damage: true, no_running_claims: true, info_true: true });
+    await shot(page, 'm55-langkah4', { tall: true });
+    await buttons(page);
+    await jsClick(page.getByRole('button', { name: /^Ajukan SPPA|^Kirim Order|^Buat Order/ }).last());
+    await page.waitForTimeout(3500);
+    await shot(page, 'm56-langkah5', { tall: true });
     console.log('  aksi:', [...sent].join(' '));
-    await ctx.close();
-  },
-  async publicPages() {
-    for (const [name, path] of [['kalkulator', '/kalkulator'], ['pembiayaan', '/financing'], ['depan', '/']]) {
-      const { page, ctx } = await open(path, {});
-      await page.waitForTimeout(3500);
-      await shot(page, `publik-${name}`, { tall: true });
-      await ctx.close();
-    }
   },
 };
 
 // Pemanasan: kompilasi pertama Vite lama.
-try { const { page, ctx } = await open('/custapp', { role: 'CUSTOMER' }); await page.waitForTimeout(15000); await ctx.close(); } catch (e) { console.log('warmup', e.message); }
-for (const [name, run] of Object.entries(scenes)) {
-  if (only.length && !only.includes(name)) continue;
-  console.log(`== ${name}`);
-  try { await run(); } catch (e) {
-    console.log(`GAGAL ${name}: ${String(e.message).split('\n').slice(0, 6).join(' | ')}`);
-    for (const ctx of browser.contexts()) {
-      const p = ctx.pages()[0];
+try { const { page, ctx } = await open('/agapps', { role: 'AGENT' }); await page.waitForTimeout(12000); await ctx.close(); } catch (e) { console.log('warmup', e.message); }
+const queue = Object.entries(scenes).filter(([n]) => !only.length || only.includes(n));
+await Promise.all([0, 1, 2].map(async () => {
+  for (let job = queue.shift(); job; job = queue.shift()) {
+    const [name, run] = job;
+    const mine = [];
+    const t0 = Date.now();
+    try { await run((path, opts) => open(path, opts).then(o => { mine.push(o); return o; })); console.log(`OK ${name} ${Math.round((Date.now() - t0) / 1000)}s`); } catch (e) {
+      console.log(`GAGAL ${name}: ${String(e.message).split('\n').slice(0, 6).join(' | ')}`);
+      const p = mine.at(-1)?.page;
       if (p) { await p.screenshot({ path: `${OUT}/GAGAL-${name}.png` }).catch(() => {}); writeFileSync(`${OUT}/GAGAL-${name}.txt`, await p.evaluate(() => document.body.innerText).catch(() => '')); }
-      await ctx.close();
     }
+    for (const o of mine) await o.ctx.close().catch(() => {});
   }
-}
+}));
 await browser.close();
