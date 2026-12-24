@@ -54,14 +54,18 @@ export const GrowToScreen: React.FC<GrowToScreenProps> = ({ open, onClose, origi
           exit={calm ? { opacity: 0 } : { clipPath: `circle(0px at ${cx}px ${cy}px)` }}
           transition={{ duration: calm ? 0.12 : 0.42, ease: [0.22, 1, 0.36, 1] }}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 active:scale-90 transition-transform"
-          >
-            <X size={18} />
-          </button>
+          {/* Kepala lengket: judul terlihat dan tombol tutup tidak menutupi isi. */}
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
+            <h2 className="min-w-0 text-lg font-bold leading-tight text-neutral-900">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 active:scale-90 transition-transform"
+            >
+              <X size={18} />
+            </button>
+          </div>
           {children}
         </motion.div>
       )}

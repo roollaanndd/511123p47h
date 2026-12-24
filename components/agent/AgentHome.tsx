@@ -342,7 +342,7 @@ const AgentHome: React.FC<Props> = ({
                 <AgRow
                   icon="commission"
                   title={`${pendingCommissionCount} ${t('commissions waiting for payment', 'komisi menunggu pembayaran klien')}`}
-                  subtitle={t('Remind the client to pay so it is credited.', 'Ingatkan klien membayar agar komisi masuk dompet.')}
+                  subtitle={t('Credited once the premium is recorded and the policy is issued.', 'Masuk dompet setelah premi tercatat lunas dan polis terbit.')}
                   onClick={() => onNavigate('commission')}
                 />
               )}
@@ -379,9 +379,9 @@ const AgentHome: React.FC<Props> = ({
       </div>
       <GrowToScreen open={guideOpen} onClose={() => setGuideOpen(false)} origin={guideOrigin} title={t('How commission works', 'Cara kerja komisi')}>
         <ol className="space-y-4 p-5 text-[0.9375rem]" style={{ color: 'var(--spc-text)' }}>
-          <li>1. {t('Create a quote and send the payment link to your client.', 'Buat penawaran lalu kirim tautan pembayaran ke klien Anda.')}</li>
-          <li>2. {t('Your client pays the premium.', 'Klien membayar premi.')}</li>
-          <li>3. {t('Once payment is confirmed, your commission is credited to your wallet automatically.', 'Setelah pembayaran terkonfirmasi, komisi Anda otomatis masuk ke dompet.')}</li>
+          <li>1. {t('Create a quote, then send the SPPA for your client to approve.', 'Buat penawaran, lalu kirim SPPA supaya disetujui klien Anda.')}</li>
+          <li>2. {t('Your client pays the premium using the official instructions from SurePath.', 'Klien membayar premi sesuai petunjuk resmi dari SurePath.')}</li>
+          <li>3. {t('Once the payment is recorded and the policy is issued, your commission is credited to your wallet.', 'Setelah pembayaran tercatat dan polis terbit, komisi Anda masuk ke dompet.')}</li>
           <li className="flex items-start gap-2"><Wallet size={18} className="mt-0.5 shrink-0" /> {t('Withdraw from the wallet. Amounts of Rp 10 million and above need extra approval.', 'Tarik dana dari dompet. Penarikan mulai Rp 10 juta memerlukan persetujuan tambahan.')}</li>
         </ol>
       </GrowToScreen>

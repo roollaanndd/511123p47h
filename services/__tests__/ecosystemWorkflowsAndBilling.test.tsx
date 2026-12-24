@@ -3,8 +3,6 @@ import { render, screen } from '@testing-library/react';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  AGENT_BILLING_TERM_DAYS,
-  computeDefaultPaymentDueAt,
   computeOrderBillingState,
 } from '../billingCycle';
 import SurveyScoreBreakdown from '../../components/shared/SurveyScoreBreakdown';
@@ -119,11 +117,13 @@ describe('Workstream D — Insurer Portal High-Res Downloads, SPPA Summary, and 
 });
 
 describe('Workstream E — 30-Day Agent Outstanding Billing Cycle', () => {
-  it('computes default 30-day due date from order creation timestamp', () => {
-    const created = '2026-11-01T00:00:00.000Z';
-    const due = computeDefaultPaymentDueAt(created);
-    expect(AGENT_BILLING_TERM_DAYS).toBe(30);
-    expect(due).toBe('2026-12-01T00:00:00.000Z');
+  it('tidak menebak jatuh tempo bila server belum mengisi payment_due_at', () => {
+    const state = computeOrderBillingState(
+      { created_at: '2026-01-01T00:00:00.000Z', status: 'ISSUED', payment_status: 'UNPAID', total_premium: 1 },
+      null,
+      Date.parse('2026-12-01T00:00:00.000Z'),
+    );
+    expect(state).toMatchObject({ dueAt: null, isOverdue: false, label: 'Belum dibayar' });
   });
 
   it('marks unpaid ISSUED order within 7 days as DUE_SOON and payable', () => {
@@ -131,6 +131,7 @@ describe('Workstream E — 30-Day Agent Outstanding Billing Cycle', () => {
     const state = computeOrderBillingState(
       {
         created_at: '2026-11-01T00:00:00.000Z',
+        payment_due_at: '2026-12-01T00:00:00.000Z',
         status: 'ISSUED',
         payment_status: 'UNPAID',
         net_premium: 4_500_000,
@@ -150,6 +151,7 @@ describe('Workstream E — 30-Day Agent Outstanding Billing Cycle', () => {
     const state = computeOrderBillingState(
       {
         created_at: '2026-11-01T00:00:00.000Z',
+        payment_due_at: '2026-12-01T00:00:00.000Z',
         status: 'ISSUED',
         payment_status: 'UNPAID',
         total_premium: 3_200_000,

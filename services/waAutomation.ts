@@ -46,7 +46,7 @@ export const WA_AUTOMATION_EVENTS: readonly WaAutomationEventMeta[] = [
     key: 'PAYMENT_CONFIRMED',
     title: 'Pembayaran Premi Diterima',
     audience: 'Agen & Nasabah',
-    trigger: 'Otomatis saat webhook DOKU mengonfirmasi pelunasan premi',
+    trigger: 'Otomatis saat premi tercatat lunas',
     defaultTemplate: 'payment_confirmed',
   },
   {

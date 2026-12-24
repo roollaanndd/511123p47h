@@ -1,13 +1,11 @@
 /**
  * Status tagihan premi untuk layar agen dan admin.
  *
- * Jatuh tempo dibaca dari payment_due_at milik server. Angka 30 hari di bawah
- * hanya cadangan untuk order lama tanpa tanggal itu. Database memakai 14 hari
- * sejak terbit, aplikasi 30 hari sejak order dibuat; pilihannya keputusan owner
- * no. 1 di docs/PAYMENT_READINESS.md.
+ * Jatuh tempo hanya dari payment_due_at milik server. Tanpa tanggal itu layar
+ * tidak menebak: order tidak punya jatuh tempo dan tidak pernah "lewat".
+ * Lama terminnya keputusan owner no. 1 di docs/PAYMENT_READINESS.md.
  */
 
-export const AGENT_BILLING_TERM_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 export type BillingStatus = 'PAID' | 'PENDING' | 'UNPAID' | 'DUE_SOON' | 'OVERDUE' | 'WAIVED';
@@ -43,16 +41,6 @@ export interface OrderBillingState {
 }
 
 /**
- * Cadangan bila server belum mengisi payment_due_at.
- */
-export function computeDefaultPaymentDueAt(createdAt?: string | null): string | null {
-  if (!createdAt) return null;
-  const parsed = Date.parse(createdAt);
-  if (Number.isNaN(parsed)) return null;
-  return new Date(parsed + AGENT_BILLING_TERM_DAYS * DAY_MS).toISOString();
-}
-
-/**
  * Derive authoritative billing state for a policy order.
  * Cancelled / Declined orders are not payable.
  */
@@ -73,7 +61,7 @@ export function computeOrderBillingState(
   const isWaived = orderPayment === 'WAIVED';
   const rawPaymentStatus = billStatus || orderPayment || 'UNPAID';
 
-  const dueAt = order.payment_due_at || computeDefaultPaymentDueAt(order.created_at);
+  const dueAt = order.payment_due_at || null;
   const dueMs = dueAt ? Date.parse(dueAt) : Number.NaN;
   const dueDate = Number.isNaN(dueMs) ? null : new Date(dueMs);
 
@@ -146,7 +134,7 @@ export function computeOrderBillingState(
       isDueSoon: false,
       isPayable: true,
       amountDue,
-      label: `Jatuh Tempo +${daysOverdue}h`,
+      label: `Lewat jatuh tempo ${daysOverdue} hari`,
     };
   }
 
@@ -162,7 +150,7 @@ export function computeOrderBillingState(
       isDueSoon,
       isPayable: true,
       amountDue,
-      label: diffDays !== null && diffDays <= 7 ? `Menunggu Bayar (H-${Math.max(0, diffDays)})` : 'Menunggu Bayar',
+      label: 'Menunggu dibayar',
     };
   }
 
@@ -178,7 +166,7 @@ export function computeOrderBillingState(
       isDueSoon: true,
       isPayable: true,
       amountDue,
-      label: diffDays === 0 ? 'Jatuh Tempo Hari Ini' : `Jatuh Tempo H-${diffDays}`,
+      label: diffDays === 0 ? 'Jatuh tempo hari ini' : `Jatuh tempo ${diffDays} hari lagi`,
     };
   }
 
@@ -193,7 +181,7 @@ export function computeOrderBillingState(
     isDueSoon: false,
     isPayable: true,
     amountDue,
-    label: diffDays !== null ? `Tagihan (H-${diffDays})` : 'Belum Dibayar',
+    label: 'Belum dibayar',
   };
 }
 
