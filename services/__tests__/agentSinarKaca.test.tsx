@@ -36,7 +36,9 @@ describe('Apps Mitra: mode terang dan gelap', () => {
     expect(imports.slice(-3)).toEqual(['agent-light', 'agent-clean', 'agent-bukit']);
     expect(portal).toContain('useDarkMode()');
     // v2.76.0: tombol tema pindah ke menu akun; tempatnya di bar atas untuk Pathy.
-    expect(portal).toMatch(/\['theme', [^\n]*\(\) => setDarkMode\(!darkMode\)\]/);
+    // v2.78.0: saklar tema pindah dari laci akun ke Profil.
+    expect(portal).toContain('onDarkMode={setDarkMode}');
+    expect(read('components/agent/AgentProfile.tsx')).toContain('on={darkMode}');
     expect(portal).not.toContain('applyDarkMode(false)');
     expect(read('components/agent/AgentPinGate.tsx')).not.toContain('applyDarkMode(false)');
   });

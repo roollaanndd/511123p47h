@@ -118,7 +118,10 @@ describe('Kepala bukit', () => {
   it('adds one shield layer per tier, never more than three', () => {
     expect(tierLayers(null)).toBe(1);
     expect(tierLayers({ rank: 1, is_default: true })).toBe(1);
-    expect(tierLayers({ rank: 2, is_default: false })).toBe(2);
+    // v2.78.0: admin mengurutkan dari 0, jadi Mitra Bintang (1) sudah dua lapis.
+    expect(tierLayers({ rank: 0, is_default: true })).toBe(1);
+    expect(tierLayers({ rank: 1, is_default: false })).toBe(2);
+    expect(tierLayers({ rank: 2, is_default: false })).toBe(3);
     expect(tierLayers({ rank: 3, is_default: false })).toBe(3);
     expect(tierLayers({ rank: 7, is_default: false })).toBe(3);
     expect(tierLayers({ rank: 5, is_default: true })).toBe(1);

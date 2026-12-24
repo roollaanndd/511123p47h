@@ -1,5 +1,15 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.77.0 Apps Mitra Tahap 3: Dompet dan klaim)
+**Updated:** 2026-12-25 (v2.78.0 Apps Mitra Tahap 4: Peringkat dan Profil)
+
+## 25 Des 2026 — v2.78.0 Apps Mitra Tahap 4 (bagian tanpa akun luar)
+
+- `AgentLeaderboard.tsx` ditulis ulang di atas `BukitHero`; hitungannya di `lib/peringkat.ts` (`climbOf`, `tierNeeds`, `tierGains`, `tierPath`), tanpa DOM.
+- `TierJourney.tsx` membaca `getMyTierProgress(true)`; dipakai Peringkat (lengkap) dan Profil (`compact`).
+- `tierLayers`: urutan tier dari admin mulai dari 0. Tier awal 1 lapis, tier pertama di atasnya 2, selebihnya 3.
+- Profil tidak lagi memuat Kinerja, kartu tier lama, dan Penghasilan. Saklar mode gelap pindah dari laci akun ke Profil; pemilik keadaannya tetap `useDarkMode` di `AgentPortal`.
+- Belum, menunggu pemilik: notifikasi (Firebase, Apple Developer), masuk dengan sidik jari atau wajah (aplikasi versi toko), latihan produk (naskah tim produk), pendaftaran 3 langkah dan ringkasan perjanjian (pengacara), menyimpan draf setelah aplikasi ditutup.
+- `MONTHLY_TARGET` Rp 10 juta masih angka tetap di kode; PR #582 (target per agen) belum digabung.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.4.
 
 ## 25 Des 2026 — v2.77.0 Apps Mitra Tahap 3 dari 4
 
