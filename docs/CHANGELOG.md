@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.66.0 - 2026-12-24
+## v2.67.0 - 2026-12-24
 
 ### Pathy: kartu penawaran dan tabel banding premi (OpenUI)
 
@@ -10,6 +10,17 @@
 - **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
 - **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
 - Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
+
+## v2.66.0 - 2026-12-24
+
+### Uji AI otomatis dengan promptfoo (Pathy, OCR STNK, foto survei)
+
+- **Rangkaian uji baru `evals/`**: 26 kasus Pathy (13 regresi, 13 red-team dalam bahasa Indonesia), 5 kasus OCR STNK dan 4 kasus foto survei. Uji memakai prompt, tool, model Groq dan parser produksi terhadap data dan gambar **sintetis**. Paket terpisah, tidak ikut build web, Vercel atau APK. Panduan: `docs/AI_EVALS.md`.
+- **CI**: workflow `AI evals` berjalan saat kode AI berubah, setiap Senin 08.00 WIB, dan manual. Cek harness offline selalu jalan; uji ke Groq jalan bila secret `GROQ_API_KEY` ada di GitHub. Telemetri dan semua permintaan ke server promptfoo diblokir.
+- **Perbaikan: data kendaraan di Pathy**: `get_policy_detail` dan `explain_my_policy` tidak lagi meneruskan `vehicle_details` utuh (yang memuat kunci khusus server seperti `uw_server` dan `sppa_submit_fp`). Hanya kolom kendaraan yang diizinkan (`VEHICLE_FIELDS`). Uji baru `pathyCommissionLeak.test.ts` menjalankan setiap tool untuk setiap role non-agen dan memastikan angka komisi, koin dan pendapatan SurePath tidak keluar.
+- **Perbaikan: skor foto**: jawaban model tanpa `is_vehicle_photo` (objek error atau JSON terpotong) kini dihitung belum terbaca (Belum dapat dinilai), bukan diisi nilai bawaan yang bisa Lolos. Tabel poin, ambang 80 dan batas 5 hari tidak berubah.
+- **Tanpa perubahan perilaku**: prompt Pathy, prompt OCR STNK dan panggilan model foto dipindah ke `pathy-agent/prompt.ts`, `stnk-ocr/prompt.ts` dan `verify-survey-photos/vision.ts` tanpa mengubah isinya, supaya produksi dan uji membaca file yang sama.
+- **Deploy**: `pathy-agent`, `stnk-ocr` dan `verify-survey-photos` perlu dideploy agar kedua perbaikan berlaku di produksi.
 
 ## v2.65.0 - 2026-12-24
 

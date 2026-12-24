@@ -57,7 +57,7 @@ describe('signatures: client library and edge-function prompt stay in step', () 
   });
   it('the agent prompt includes the section and numbers cards for the model', () => {
     const src = read('supabase/functions/pathy-agent/index.ts');
-    expect(src).toContain('${genUiPromptSection()}');
+    expect(read('supabase/functions/pathy-agent/prompt.ts')).toContain('${genUiPromptSection()}');
     expect(src).toContain('card_ref: cardRef');
     expect(src).toContain('extractGenUi(rawContent, cards)');
   });

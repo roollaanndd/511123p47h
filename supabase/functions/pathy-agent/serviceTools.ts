@@ -24,7 +24,7 @@
 import { loadRateSet, calcPremium, getZone, type OjkBand } from '../_shared/ojk.ts';
 import {
   ORDER_COLUMNS, ORDER_REF_RE, clamp, daysUntil, isAgentSide, num, ownerFilter,
-  safeIds, shapeClaim, shapeOrder, str, type ToolContext, type ToolOutcome,
+  safeIds, shapeClaim, shapeOrder, shapeVehicle, str, type ToolContext, type ToolOutcome,
 } from './common.ts';
 import { COVERAGE_DISCLAIMER, INDICATION_LABEL, type Indication } from './disclaimers.ts';
 
@@ -720,7 +720,7 @@ async function explainMyPolicy(args: Record<string, unknown>, ctx: ToolContext):
       coverage_type: coverageType,
       days_left: daysUntil(row.end_date as string),
     },
-    vehicle: row.vehicle_details ?? null,
+    vehicle: shapeVehicle(row.vehicle_details),
     extensions: extensionList(addons),
     covered,
     not_covered: notCovered,
