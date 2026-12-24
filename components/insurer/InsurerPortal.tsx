@@ -13,7 +13,7 @@ import PortalHeader from '../shared/PortalHeader';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
 import { getInsurerDashboard } from '../../services/insurerService';
-import { useToast } from '../ui';
+import { useToast, OverlayPortal, OverlayScope } from '../ui';
 import { AdminStyles } from '../admin/dashboard/ui';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
 import InsurerDashboard from './InsurerDashboard';
@@ -166,6 +166,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   };
 
   return (
+    <OverlayScope className="sp-modern-app sp-insurer-premium sp-icy-glass font-sans text-ds-ink dark:text-ds-dk-ink">
     <div className="sp-modern-app sp-insurer-premium sp-icy-glass sp-portal-railed min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
       <AdminStyles />
       <IcyBackdrop />
@@ -223,8 +224,11 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         />
       </div>
 
-      {/* Watermark tipis: logo + identitas tersamar, agar tangkapan layar bisa dilacak */}
-      <ScreenWatermark identity={sessionMark ? `${insurerName} · sesi ${sessionMark}` : insurerName} />
+      {/* Watermark tipis: logo + identitas tersamar, agar tangkapan layar bisa dilacak.
+          Di lapisan sendiri supaya tetap menutupi sheet detail (NIK, telepon). */}
+      <OverlayPortal layer="watermark">
+        <ScreenWatermark identity={sessionMark ? `${insurerName} · sesi ${sessionMark}` : insurerName} />
+      </OverlayPortal>
 
       {/* Notification drawer */}
       {showNotifications && (
@@ -236,6 +240,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         />
       )}
     </div>
+    </OverlayScope>
   );
 };
 

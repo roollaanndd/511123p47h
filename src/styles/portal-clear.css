@@ -68,8 +68,8 @@
   --ds-admin-warm-white: #FFFFFF;
   background: #FFFFFF;
 }
-:root:not(.dark) .sp-admin-root main :where(table thead) { background: #F6F6F6; }
-:root:not(.dark) .sp-admin-root main :where(button.bg-ds-green) { background-color: #187038; }
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(table thead) { background: #F6F6F6; }
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(button.bg-ds-green) { background-color: #187038; }
 .sp-admin-root :where(.bg-emerald-500, .bg-emerald-600) { background-color: #187038 !important; }
 
 /* Sidebar admin: putih, teks charcoal, item aktif = kapsul hijau hutan */

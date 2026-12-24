@@ -7,7 +7,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, XCircle, Eye, FileText, Phone, MapPin, CreditCard, Calendar, ShieldCheck, AlertCircle, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotProfile, AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
+import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
 import { useT } from '../../src/i18n';
 import { listAgents, getAgentDetail, verifyAgent, rejectAgent, type OperatorAgent, type AgentDetail } from '../../services/operatorService';
 import { resolveDocumentUrl } from '../../services/storage';
@@ -284,6 +284,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
       {/* Agent detail + document viewer sheet */}
       {selected && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
@@ -435,7 +436,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
                 {/* Sticky footer with action buttons */}
                 {!detail.agent.verified && (
-                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleVerify(selected)}
@@ -453,7 +454,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                   </div>
                 )}
                 {detail.agent.verified && (
-                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
                     <div className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
                       <CheckCircle2 size={14} /> Agen Sudah Diverifikasi
                     </div>
@@ -463,14 +464,17 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
             ) : null}
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Lightbox for documents */}
       {lightboxUrl && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
           <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center" aria-label="Tutup">✕</button>
           <img loading="lazy" src={lightboxUrl} alt="Dokumen" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

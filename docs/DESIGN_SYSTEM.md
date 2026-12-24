@@ -423,6 +423,10 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - Di Portal B2B token `--b2b-glass*`, sidebar, topbar dan skeleton diarahkan ke token es; `B2BGlass` membaca `--b2b-glass-fill`. Kartu `bg-white` berbentuk kartu (rounded-2xl/3xl, atau rounded-xl berborder) ikut menjadi kaca; **kolom isian tetap putih pekat**.
 - Di Portal Asuransi `--ds-card`/`--ds-card2` menjadi transparan dan kartu `bg-ds-card` berbentuk kartu menjadi kaca; hero `--ds-admin-hero`, header, tab bar dan rail samping memakai kaca es.
 - **Jangan pakai `filter` (mis. `blur()`) di animasi wadah**: `filter` dan `opacity < 1` yang menetap pada leluhur memutus `backdrop-filter` kartu kaca di dalamnya. Transisi memakai geser + skala + opacity saja.
+- **Sheet, laci, modal dan pratinjau foto wajib lewat `OverlayPortal`** (`components/ui`). `fixed` + z-index tinggi tidak cukup: leluhur dengan z-index, `transform` atau `filter` (termasuk `filter: blur(0px)`) mengurungnya, sehingga menu samping atau menu bawah menutupi tombol keputusan. Akar portal memasang `OverlayScope` dengan kelas akarnya supaya gaya portal tetap berlaku di dalam lapisan. Urutan: sheet 72, tanda air 76, palet perintah 80, penutup PrintScreen 85, toast admin 90, toast 5000, konfirmasi 5100. CSS yang ditulis untuk `main` admin memakai `:is(main, sp-overlay)`. Dijaga oleh `uiBlockersOverlay.test.tsx` dan `tests/uiBlockers.spec.ts`.
+- **Geser untuk menyetujui hanya di ponsel.** Mulai 1024px pakai tombol biasa ditambah dialog konfirmasi.
+- **Memuat, gagal dan kosong adalah tiga tampilan berbeda.** Gagal selalu punya "Coba lagi" (`EmptyState pose="oops"`), dan tidak pernah tampil sebagai 0, "bersih" atau "belum ada".
+- **Toast**: pesan kembar disatukan, paling banyak 3 tampil. Nilai `useToast()` stabil dan harus tetap begitu, karena banyak layar menaruhnya di dependensi `load`.
 - Fallback: tanpa dukungan `backdrop-filter` atau dengan `prefers-reduced-transparency`, kaca menjadi permukaan solid.
 
 ### 17.3 Ikon Kristal (`GlassIcons`, `KristalIcon`) — satu set untuk semua portal (v2.62.0)

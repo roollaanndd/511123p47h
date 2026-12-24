@@ -4,7 +4,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, CheckCircle2, AlertTriangle, XCircle, Clock, ShieldCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard } from '../ui';
+import { SkeletonCard, OverlayPortal } from '../ui';
 import { AgentEmpty } from '../agent/AgentArt';
 import { getInsurerDashboard, type InsurerOrder } from '../../services/insurerService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
@@ -63,6 +63,7 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
   };
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90dvh] flex flex-col">
@@ -130,6 +131,7 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };
 

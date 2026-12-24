@@ -111,8 +111,13 @@ export async function getAgentOrders(_agentId: string): Promise<SpPolicyOrder[]>
   // read always returned an empty list, so agents never saw their own orders
   // ("pengajuan tidak tersimpan"). Ownership is derived server-side; the
   // param is kept for signature stability.
+  // Galat dilempar, bukan diubah menjadi daftar kosong: "gagal memuat" dan
+  // "belum ada order" adalah dua hal berbeda bagi agen (M-06).
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getAgentOrders:', error); return []; }
+  if (error) {
+    console.error('getAgentOrders:', error);
+    throw new Error(typeof error === 'string' ? error : 'Gagal memuat order.');
+  }
   return (data ?? []) as SpPolicyOrder[];
 }
 

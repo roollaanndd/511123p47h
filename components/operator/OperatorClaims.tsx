@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, XCircle, Eye, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotClaims, AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
+import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
 import { useT } from '../../src/i18n';
 import { listClaims, updateClaimStatus, type OperatorClaim } from '../../services/operatorService';
 import { claimAgeHours } from '../../services/adminMetrics';
@@ -228,6 +228,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
       )}
 
       {selectedClaim && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelectedClaim(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
@@ -261,6 +262,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { XCircle, Eye, EyeOff } from 'lucide-react';
 import { Language } from '../../types';
 import { useT } from '../../src/i18n';
 import { AgentArtKeyframes, SpotWallet, AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast } from '../ui';
+import { SkeletonCard, useToast, OverlayPortal } from '../ui';
 import { listWithdrawals, rejectWithdrawal, type OperatorWithdrawal } from '../../services/operatorService';
 import {
   OPERATOR_HIDE_AMOUNTS_KEY,
@@ -229,6 +229,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       )}
 
       {selected && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
@@ -270,10 +271,12 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* FIX v1.42.0: in-app modal for rejection reason (replaces native prompt) */}
       {rejectModal && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
           <div className="w-full sm:max-w-md bg-white dark:bg-[#0F1829] text-gray-900 dark:text-white rounded-2xl border border-gray-200 dark:border-[#262626] shadow-2xl">
             <div className="p-5">
@@ -309,6 +312,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

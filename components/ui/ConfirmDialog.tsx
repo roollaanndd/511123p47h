@@ -111,12 +111,23 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (!pending) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(false, '');
+      if (e.key === 'Escape') {
+        // Dialog ini paling atas: Esc hanya menutupnya, bukan sheet di belakangnya.
+        e.stopImmediatePropagation();
+        close(false, '');
+      }
       // Enter inside a multiline field inserts a newline rather than submitting.
-      if (e.key === 'Enter' && !pending.opts.input?.multiline && !blocked) close(true, value);
+      // A held-down Enter (repeat) must not confirm, and Enter on a focused
+      // dialog button ("Batal") belongs to that button.
+      const onDialogButton = e.target instanceof Element && !!e.target.closest('[data-confirm-dialog] button');
+      if (e.key === 'Enter' && !e.repeat && !onDialogButton && !pending.opts.input?.multiline && !blocked) {
+        e.preventDefault();
+        close(true, value);
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Capture: harus lebih dulu daripada pendengar Esc milik sheet atau laci.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [pending, close, value, blocked]);
 
   return (
@@ -125,6 +136,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
       {pending && (
         <div
           role="dialog"
+          data-confirm-dialog
           aria-modal="true"
           aria-labelledby="confirm-title"
           className="fixed inset-0 z-[5100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6"

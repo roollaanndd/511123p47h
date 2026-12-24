@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast } from '../ui';
+import { SkeletonCard, useToast, OverlayPortal } from '../ui';
 import { AgentEmpty } from '../agent/AgentArt';
 import { listNotifications, markNotificationRead, markAllNotificationsRead, type OperatorNotification } from '../../services/operatorService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
@@ -114,6 +114,7 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
   };
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90vh] flex flex-col">
@@ -199,6 +200,7 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };
 

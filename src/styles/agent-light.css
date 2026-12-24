@@ -315,6 +315,8 @@ html:not(.dark) .ag-app .ag-dock-more {
 }
 html:not(.dark) .ag-app .ag-dock__item { color: var(--agl-ink-2); }
 html:not(.dark) .ag-app .ag-dock__item[aria-current] { color: #FFFFFF; }
+/* Pil hijau hanya di belakang ikon; label duduk di kaca putih, jadi tidak boleh putih. */
+html:not(.dark) .ag-app .ag-dock__item[aria-current] .ag-dock__label { color: var(--spc-primary, #187038); }
 html:not(.dark) .ag-app .ag-dock__pill {
   background: var(--agl-forest-btn);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 14px -8px rgba(14, 80, 40, 0.65);

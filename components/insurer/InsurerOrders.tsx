@@ -5,7 +5,8 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { FileText, Search, X, CheckCircle2, XCircle, Eye, AlertTriangle, ImageIcon, ExternalLink, Phone, Upload, CheckCircle, Download, ArrowLeft, Bell, Printer, Clock } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentEmpty } from '../agent/AgentArt';
-import { useToast, SlideToConfirm, HoldToFill, Spinner, useShake } from '../ui';
+import { Button, useToast, useConfirmDialog, SlideToConfirm, HoldToFill, Spinner, useShake, OverlayPortal } from '../ui';
+import { useMediaQuery } from '../shared/nav/hooks';
 import { GlassSkeletonList, GlassStepper } from '../shared/glass';
 import { insurerStage } from '../../services/insurerWorkflow';
 import { useT } from '../../src/i18n';
@@ -116,6 +117,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
   const t = useT(lang);
   void t; // i18n helper — strings will be translated incrementally
   const toast = useToast();
+  const confirm = useConfirmDialog();
+  // Geser adalah pola jempol. Di layar lebar (mouse) keputusan memakai tombol
+  // biasa ditambah dialog konfirmasi.
+  const wideScreen = useMediaQuery('(min-width: 1024px)');
   const [allOrders, setAllOrders] = useState<InsurerOrder[]>([]);
   const [activeStatus, setActiveStatus] = useState<string>(() => {
     if (initialFilter && STATUS_TABS.some(s => s.id === initialFilter)) return initialFilter;
@@ -269,6 +274,18 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleApproveWithButton = async () => {
+    if (!selectedOrder) return;
+    const ok = await confirm({
+      title: 'Setujui pengajuan ini?',
+      description: `${selectedOrder.order_number ?? 'Pengajuan'} atas nama ${selectedOrder.client_name ?? 'nasabah'}. Setelah disetujui, lanjutkan dengan mengunggah e-Polis.`,
+      confirmLabel: 'Ya, setujui',
+      cancelLabel: 'Periksa lagi',
+      variant: 'primary',
+    });
+    if (ok) await handleDecisionSubmit();
   };
 
   const handleDownloadSlip = async (o: InsurerOrder) => {
@@ -452,7 +469,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         className="w-full"
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Saring sumber pengajuan" className="flex gap-1 rounded-xl bg-ds-card2 p-1">
           {([['ALL', 'Semua'], ['MITRA', 'Mitra'], ['LANGSUNG', 'Langsung']] as const).map(([id, label]) => (
             <button
@@ -460,13 +477,13 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
               type="button"
               aria-pressed={source === id}
               onClick={() => setSource(id)}
-              className={`rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${source === id ? 'bg-ds-card text-ds-ink shadow-ds-sm' : 'text-ds-ink3 hover:text-ds-ink2'}`}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${source === id ? 'bg-ds-card text-ds-ink shadow-ds-sm' : 'text-ds-ink3 hover:text-ds-ink2'}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <label className="ml-auto flex items-center gap-1.5 text-2xs font-bold text-ds-ink3">
+        <label className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-2xs font-bold text-ds-ink3">
           Urutkan
           <select
             value={sort}
@@ -560,10 +577,14 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
       {/* Detail / Decision / Upload sheet */}
       {selectedOrder && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => { setSelectedOrder(null); setDecisionMode(null); setUploadMode(false); }}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92dvh] overflow-y-auto`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail pengajuan"
+            className={`relative w-full max-w-4xl mx-auto ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92dvh] overflow-y-auto`}
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -596,7 +617,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
               </div>
             </div>
 
-            <div className="px-5 pb-28 space-y-5">
+            <div className="px-5 pb-6 space-y-5">
               {/* Upload mode */}
               {uploadMode ? (
                 <div className="space-y-4">
@@ -797,6 +818,10 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
                     <div className="flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral-100 dark:bg-neutral-900/60 py-3.5 text-sm font-bold text-neutral-600 dark:text-neutral-300" role="status">
                       <Spinner size={18} label="Mengirim" /> Mengirim…
                     </div>
+                  ) : decisionMode === 'APPROVED' && wideScreen ? (
+                    <Button variant="primary" size="lg" fullWidth onClick={() => void handleApproveWithButton()}>
+                      Setujui pengajuan
+                    </Button>
                   ) : decisionMode === 'APPROVED' ? (
                     <SlideToConfirm key={confirmKey} label="Geser untuk menyetujui" doneLabel="Disetujui" onConfirm={handleDecisionSubmit} />
                   ) : decisionMode === 'DECLINED' ? (
@@ -1222,7 +1247,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
 
             {/* Sticky action footer — only in detail view (not upload/decision mode) */}
             {!uploadMode && !decisionMode && (
-              <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+              <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
                 <div className="flex items-center gap-2">
                   {canDecideOrder(selectedOrder) && (
                     <>
@@ -1277,10 +1302,12 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
             )}
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Lightbox with High-Res Download */}
       {lightboxUrl && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
           <div className="absolute top-4 right-4 flex items-center gap-2" onClick={e => e.stopPropagation()}>
             <button
@@ -1301,6 +1328,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
           </div>
           <img loading="lazy" src={lightboxUrl} alt="Dokumen" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
+        </OverlayPortal>
       )}
       </>
       )}

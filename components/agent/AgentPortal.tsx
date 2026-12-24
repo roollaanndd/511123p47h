@@ -914,6 +914,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
+            {/* .ag-notices duduk di atas latar hutan Beranda (agent-dna.css). */}
+            <div className="ag-notices">
             <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
             {dataLoadError && (
               <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
@@ -934,6 +936,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                 />
               </div>
             )}
+            </div>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${activeTab}-${tabKey}`}

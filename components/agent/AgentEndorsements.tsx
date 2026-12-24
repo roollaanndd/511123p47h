@@ -66,7 +66,8 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
     setLoading(true);
     Promise.all([
       getAgentEndorsements(agentId),
-      getAgentOrders(agentId),
+      // Daftar polis hanya untuk formulir; kegagalannya tidak menutup daftar endorsemen.
+      getAgentOrders(agentId).catch(() => []),
     ]).then(([endsm, orders]) => {
       setEndorsements(endsm);
       setIssuedOrders(orders.filter((o) => o.status === 'ISSUED'));
