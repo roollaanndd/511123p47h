@@ -26,7 +26,6 @@ const ALLOWED_ROLES = new Set([
   'ADMIN',
   'OPERATOR',
   'MARKETING',
-  'INSURANCE_ADMIN',
 ]);
 
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PATCH']);
