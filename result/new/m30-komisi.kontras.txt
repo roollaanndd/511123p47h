@@ -1,0 +1,5 @@
+1.01 | Komisi | 13px | 255,255,255 di 254,254,254 | ag-seg__item ag-press ag-ripple
+3.25 | Rp | 9.92px | 171,138,80 di 255,255,255 | ag-amount__cur
+1.12 | Komisi | 12px | 255,255,255 di 242,242,242 | relative z-10 inline-flex items-center justify-center gap-1.5
+1.09 | Semua | 12px | 255,255,255 di 245,245,245 | relative z-10
+1.07 | 3 | 11px | 255,255,255 di 247,247,247 | relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none bg-white/20 dark:

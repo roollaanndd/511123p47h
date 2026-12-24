@@ -1,0 +1,2 @@
+1.10 | Letakkan STNK di dalam bingkai | 13px | 252,252,252 di 241,241,241 | flex flex-col items-center gap-2 text-[13px] font-bold text-white/80
+1.03 | Tanpa STNK, isi data kendaraan sendiri | 13px | 254,254,254 di 251,251,251 | ag-press mt-3 text-[13px] font-bold text-white/85 underline underline-offset-4

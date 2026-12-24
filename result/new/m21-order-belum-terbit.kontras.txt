@@ -1,0 +1,7 @@
+2.70 | SurePath Mitra · SP-AGT-0021 | 14px | 156,158,157 di 255,255,255 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.00 | Polis | 13px | 255,255,255 di 255,255,255 | ag-seg__item ag-press ag-ripple
+1.09 | Semua | 12px | 255,255,255 di 245,245,245 | relative z-10
+1.07 | 4 | 11px | 255,255,255 di 247,247,247 | relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none bg-white/20 dark:
+4.49 | Dibayar | 12px | 180,83,9 di 242,242,242 | text-xs font-bold text-amber-700 dark:text-amber-300
+4.49 | · sedang berjalan | 11px | 180,83,9 di 242,242,242 | ml-1.5 text-2xs font-semibold
+4.10 | 5 | 11px | 102,102,102 di 218,218,218 | relative z-10 w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold shr

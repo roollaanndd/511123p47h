@@ -1,0 +1,2 @@
+1.08 | Masuk | 15px | 255,255,255 di 246,246,246 | adm-ripple relative flex-1 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest
+4.39 | Daftar | 15px | 115,115,115 di 246,246,246 | adm-ripple relative flex-1 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest

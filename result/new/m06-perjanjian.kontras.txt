@@ -1,0 +1,2 @@
+2.52 | Nama Lengkap (sesuai KTP) | 9px | 163,163,163 di 255,255,255 | text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1 block
+2.52 | Nomor KTP (16 digit) | 9px | 163,163,163 di 255,255,255 | text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1 block

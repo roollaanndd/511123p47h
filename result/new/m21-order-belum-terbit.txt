@@ -81,15 +81,15 @@ Diperbarui otomatis
 
 Diajukan
 
-22 Des 2026, 23.56
+23 Des 2026, 00.06
 
 Ditinjau SurePath
 
-22 Des 2026, 23.56
+23 Des 2026, 00.06
 
 Keputusan asuransi
 
-Disetujui · 22 Des 2026, 23.56
+Disetujui · 23 Des 2026, 00.06
 
 Dibayar· sedang berjalan
 
@@ -120,6 +120,6 @@ Tagihan Premi (Termin 30 Hari)
 
 Tagihan (H-28)
 
-Jatuh tempo: 21 Jan 2027 · Rp 5.966.600
+Jatuh tempo: 22 Jan 2027 · Rp 5.966.600
 
 Bayar Tagihan Premi

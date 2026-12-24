@@ -1,0 +1,2 @@
+2.70 | SurePath Mitra · SP-AGT-0021 | 14px | 156,158,157 di 255,255,255 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+4.46 | Sedan, MPV, SUV, hatchback | 11px | 115,115,115 di 245,249,241 | block truncate text-2xs text-neutral-500 dark:text-neutral-400

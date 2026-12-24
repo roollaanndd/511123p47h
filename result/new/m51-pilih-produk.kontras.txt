@@ -1,0 +1,6 @@
+2.45 | Underwriting Penuh OJK | 11px | 163,163,163 di 252,252,252 | text-[11px] text-slate-400 mt-0.5 leading-snug
+2.45 | Domestik & Internasional | 11px | 163,163,163 di 252,252,252 | text-[11px] text-slate-400 mt-0.5 leading-snug
+4.41 | Segera hadir | 11px | 180,83,9 di 249,240,213 | inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold leading-none mt-1.
+2.45 | Umum & Pelajar | 11px | 163,163,163 di 252,252,252 | text-[11px] text-slate-400 mt-0.5 leading-snug
+2.45 | Elektronik & Gadget | 11px | 163,163,163 di 252,252,252 | text-[11px] text-slate-400 mt-0.5 leading-snug
+2.45 | Jiwa, Seumur Hidup & Unit Link | 11px | 163,163,163 di 252,252,252 | text-[11px] text-slate-400 mt-0.5 leading-snug
