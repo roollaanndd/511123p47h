@@ -469,7 +469,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
         className="w-full"
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Saring sumber pengajuan" className="flex gap-1 rounded-xl bg-ds-card2 p-1">
           {([['ALL', 'Semua'], ['MITRA', 'Mitra'], ['LANGSUNG', 'Langsung']] as const).map(([id, label]) => (
             <button
@@ -477,13 +477,13 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
               type="button"
               aria-pressed={source === id}
               onClick={() => setSource(id)}
-              className={`rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${source === id ? 'bg-ds-card text-ds-ink shadow-ds-sm' : 'text-ds-ink3 hover:text-ds-ink2'}`}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${source === id ? 'bg-ds-card text-ds-ink shadow-ds-sm' : 'text-ds-ink3 hover:text-ds-ink2'}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <label className="ml-auto flex items-center gap-1.5 text-2xs font-bold text-ds-ink3">
+        <label className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-2xs font-bold text-ds-ink3">
           Urutkan
           <select
             value={sort}

@@ -1357,6 +1357,11 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
     linear-gradient(160deg, #F0FAF5, #FFFFFF 48%, #EAF8F1);
   background-attachment: fixed;
 }
+/* Pasangan gelapnya: tanpa ini mode gelap Operator tetap berlatar mint dan
+   peringatan antrean menjadi kuning di atas krem (M-16). */
+.dark .sp-modern-app.sp-operator-premium {
+  background: var(--ds-bg, #1C1C1C);
+}
 
 /* Latar bergambar agent (v2.7.48): tile kontur Topography (Hero Patterns,
    CC BY 4.0 — pola sama dengan sidebar admin, di-tint emerald agent) di atas
@@ -1449,6 +1454,12 @@ html.dark .sp-modern-app .sp-bottom-nav[data-nav-variant="flat"] button[aria-cur
 :root:not(.dark) .sp-operator-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover,
 :root:not(.dark) .sp-insurer-premium :where(section, div)[style*="--ds-admin-hero"] .sp-hero-cta:hover {
   background-color: #135A2D !important;
+}
+
+/* Tab saringan status: jangan menyusut sampai "DITINJA…", biarkan barisnya digeser. */
+.sp-operator-premium [role="tablist"] > [role="tab"],
+.sp-insurer-premium [role="tablist"] > [role="tab"] {
+  flex-shrink: 0;
 }
 
 /* Dark-mode twins for Operator & Insurer heroes */

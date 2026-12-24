@@ -22,7 +22,7 @@ export interface PortalHeaderProps {
 }
 
 const CONTROL =
-  'w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center ' +
+  'w-9 h-9 shrink-0 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center ' +
   'active:scale-90 hover:bg-ds-card transition-all motion-reduce:transition-none motion-reduce:active:scale-100 ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2 focus-visible:ring-offset-ds-card';
 
@@ -33,8 +33,8 @@ const PortalHeader: React.FC<PortalHeaderProps> = ({
 }) => (
   <header className="fixed top-0 inset-x-0 z-40 sp-glass-strong border-x-0 border-t-0 rounded-none" style={{ paddingTop: "env(safe-area-inset-top, 0px)", paddingLeft: "env(safe-area-inset-left, 0px)", paddingRight: "env(safe-area-inset-right, 0px)" }}>
     <div className="flex items-center justify-between gap-2 px-5 py-3">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-ds-green-tint flex items-center justify-center overflow-hidden">
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div className="shrink-0 w-9 h-9 rounded-xl bg-ds-green-tint flex items-center justify-center overflow-hidden">
           <SurePathLogo className="w-8 h-8 object-contain" />
         </div>
         <div className="min-w-0">
@@ -47,8 +47,10 @@ const PortalHeader: React.FC<PortalHeaderProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 flex-shrink-0">
-        <div className="text-right mr-2 min-w-0 max-w-[6.5rem] sm:max-w-[11rem]">
+      <div className="flex items-center gap-1 min-w-0">
+        {/* Di bawah 480px nama menimpa wordmark (M-11). Identitas tetap ada di
+            tombol profil dan di layar Beranda. */}
+        <div className="hidden min-[480px]:block text-right mr-2 min-w-0 max-w-[6.5rem] sm:max-w-[11rem]">
           <div className="text-xs font-black tracking-tight leading-none text-ds-ink truncate">{userName}</div>
           {userCode && (
             <div className="text-2xs font-bold text-ds-green uppercase tracking-wider leading-none mt-0.5 truncate">
@@ -78,7 +80,8 @@ const PortalHeader: React.FC<PortalHeaderProps> = ({
         <button
           onClick={onAvatarClick}
           aria-label={labels.profile}
-          className="w-9 h-9 rounded-full flex items-center justify-center ml-1 text-white text-xs font-black active:scale-90 transition-all motion-reduce:transition-none motion-reduce:active:scale-100 ring-2 ring-ds-green/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2 focus-visible:ring-offset-ds-card"
+          title={userName}
+          className="w-9 h-9 rounded-full flex items-center justify-center ml-1 shrink-0 text-white text-xs font-black active:scale-90 transition-all motion-reduce:transition-none motion-reduce:active:scale-100 ring-2 ring-ds-green/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2 focus-visible:ring-offset-ds-card"
           style={{ background: 'linear-gradient(135deg, #187038, #003B2F)' }}
         >
           {(avatarInitial ?? userName?.[0] ?? 'S').toUpperCase()}
