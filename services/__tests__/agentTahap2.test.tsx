@@ -245,6 +245,9 @@ describe('Pilih asuransi', () => {
     cleanup();
     const hidden = list(rows, { selectedId: 'a', hideComm: true });
     expect(hidden.container.textContent).not.toMatch(/komisi|koin|diskon/i);
+    cleanup();
+    // Tanpa rincian lain, kartu terpilih tidak menyisakan garis kosong.
+    expect(list([row('a', 'Asuransi A', { uw_rules: null })], { selectedId: 'a', hideComm: true }).container.querySelector('.agb-ins__detail')).toBeNull();
   });
 });
 

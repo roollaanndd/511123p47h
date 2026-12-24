@@ -186,6 +186,8 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
     const hasTerms = Boolean(p.uw_rules && (p.uw_rules.deductibles?.length || p.uw_rules.exclusions?.length));
     const termsOpen = openTerms === p.id;
     const recommended = (p as { is_recommended?: boolean }).is_recommended === true;
+    const hasDetail = (!hideComm && Boolean(breakdown)) || Boolean(p.insurer_description) || Boolean(p.rating)
+      || Boolean(p.insurer_highlight_bullets?.length) || notes.length > 0 || hasTerms;
     return (
       <motion.li
         key={p.id}
@@ -229,7 +231,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
         )}
 
         <AnimatePresence initial={false}>
-          {selected && !declined && (
+          {selected && !declined && hasDetail && (
             <motion.div
               key="detail"
               initial={reduceMotion ? false : { height: 0, opacity: 0 }}

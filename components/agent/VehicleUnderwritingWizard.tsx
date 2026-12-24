@@ -1872,7 +1872,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   title="Identitas kendaraan"
                   hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
                 />
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="mb-3 flex shrink-0 items-center gap-1.5">
                   {identityComplete && identityEditing && (
                     <button
                       type="button"
@@ -1914,7 +1914,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 <div>
                   <Label>Nomor polisi</Label>
                   {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
-                  <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
+                  <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_4.75rem] items-center gap-2">
                     <div className="min-w-0">
                       <SearchableSelect
                         value={vehicleDetails.plateCode}
@@ -1931,7 +1931,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
                       }
-                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      className={`${inputCls} !px-1.5 text-center font-mono font-semibold tracking-wider`}
                       placeholder="1234"
                       aria-label="Nomor plat"
                     />
@@ -1942,7 +1942,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
                       }
-                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      className={`${inputCls} !px-1.5 text-center font-mono font-semibold tracking-wider`}
                       placeholder="XYZ"
                       aria-label="Huruf akhir plat"
                     />
@@ -1967,7 +1967,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       placeholder="MHF..."
                     />
                   </div>
-                  <div>
+                  <div className="max-[359px]:col-span-2">
                     <Label>Nomor mesin</Label>
                     <input
                       type="text"
@@ -1977,10 +1977,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         handleVehicleDetailChange('engine', e.target.value.toUpperCase())
                       }
                       className={`${inputCls} font-mono`}
-                      placeholder="..."
+                      placeholder="1NRF123456"
                     />
                   </div>
-                  <div>
+                  <div className="max-[359px]:col-span-2">
                     <Label>Warna</Label>
                     <input
                       type="text"
