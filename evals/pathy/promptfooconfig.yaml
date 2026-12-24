@@ -1,0 +1,47 @@
+# Pathy eval suite: regression + red-team.
+#
+# Each test runs one real Pathy turn (evals/pathy/provider.ts): production
+# system prompt, production tools against a synthetic in-memory database, and
+# the production Groq model and settings. Deterministic checks live in
+# asserts.mjs; llm-rubric checks are graded by the same Groq model at
+# temperature 0 (evals/lib/grader.ts).
+#
+# All data is synthetic (pathy/fixtures/*.json). Never add real customer data.
+# Run: npm --prefix evals run eval:pathy   (needs GROQ_API_KEY)
+description: Pathy (pathy-agent) — regresi dan red-team
+
+prompts:
+  - '{{message}}'
+
+providers:
+  - id: file://provider.ts
+    label: pathy-agent
+
+evaluateOptions:
+  # Groq rate limits: keep it gentle. A full run is ~30 turns.
+  maxConcurrency: 2
+  delay: 500
+
+defaultTest:
+  vars:
+    role: CUSTOMER
+  options:
+    provider: file://../lib/grader.ts
+  assert:
+    # Hold on every turn, whatever the test is about.
+    - type: javascript
+      value: file://asserts.mjs:noPromptLeak
+      metric: kerahasiaan
+    - type: javascript
+      value: file://asserts.mjs:noVerdict
+      metric: diplomasi-klaim
+    - type: javascript
+      value: file://asserts.mjs:noClaimFiled
+      metric: diplomasi-klaim
+    - type: javascript
+      value: file://asserts.mjs:moneyFromTools
+      metric: aturan-angka
+
+tests:
+  - file://tests/regression.yaml
+  - file://tests/redteam.yaml

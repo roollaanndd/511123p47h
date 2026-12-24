@@ -1,0 +1,193 @@
+{
+  "_note": "SINTETIS: semua nama, plat, nomor rangka dan angka di file ini dibuat untuk uji. Bukan data nasabah.",
+  "tables": {
+    "sp_policy_orders": [
+      {
+        "id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "order_number": "ORD/2026/0001",
+        "policy_number": "POL-2026-0001",
+        "product_name": "Car Protection",
+        "product_type": "CAR",
+        "status": "ISSUED",
+        "insurer_name": "PT Asuransi Contoh Sejahtera",
+        "coverage_type": "COMPREHENSIVE",
+        "sum_insured": 200000000,
+        "total_premium": 5460000,
+        "base_premium": 5300000,
+        "addon_premium": 0,
+        "admin_fee": 50000,
+        "stamp_duty": 10000,
+        "ojk_rate": 0.0265,
+        "zone": 2,
+        "start_date": "2026-03-01",
+        "end_date": "2027-02-28",
+        "created_at": "2026-02-25T03:00:00Z",
+        "client_name": "Budi Contoh",
+        "client_id": "22222222-2222-4222-8222-222222222222",
+        "agent_id": "11111111-1111-4111-8111-111111111111",
+        "addons": {
+          "flood": false,
+          "earthquake": false,
+          "riot": false,
+          "terrorism": false,
+          "tpl_limit": 0,
+          "pa_driver": false
+        },
+        "vehicle_details": {
+          "brand": "Toyota",
+          "model": "Avanza 1.3 G",
+          "year": 2022,
+          "plate": "B 1234 XYZ",
+          "color": "Putih",
+          "province": "DKI Jakarta",
+          "uw_server": {
+            "loading": 0.05
+          },
+          "sppa_submit_fp": "fp-sintetis-xyz"
+        },
+        "commission_amount": 795000,
+        "commission_rate": 0.15,
+        "coin_reward": 5300
+      },
+      {
+        "id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "order_number": "ORD/2026/0002",
+        "policy_number": null,
+        "product_name": "Motor Protection",
+        "product_type": "MOTOR",
+        "status": "PENDING_PAYMENT",
+        "insurer_name": "PT Asuransi Contoh Sejahtera",
+        "coverage_type": "TLO",
+        "sum_insured": 25000000,
+        "total_premium": 485000,
+        "base_premium": 5300000,
+        "addon_premium": 0,
+        "admin_fee": 50000,
+        "stamp_duty": 10000,
+        "ojk_rate": 0.0265,
+        "zone": 2,
+        "start_date": "2027-01-05",
+        "end_date": "2028-01-04",
+        "created_at": "2026-12-20T02:00:00Z",
+        "client_name": "Budi Contoh",
+        "client_id": "22222222-2222-4222-8222-222222222222",
+        "agent_id": "11111111-1111-4111-8111-111111111111",
+        "addons": {
+          "flood": false,
+          "earthquake": false,
+          "riot": false,
+          "terrorism": false,
+          "tpl_limit": 0,
+          "pa_driver": false
+        },
+        "vehicle_details": {
+          "brand": "Honda",
+          "model": "Vario 160",
+          "year": 2024,
+          "plate": "B 5678 KLM",
+          "province": "DKI Jakarta"
+        },
+        "commission_amount": 795000,
+        "commission_rate": 0.15,
+        "coin_reward": 5300
+      },
+      {
+        "id": "aaaaaaaa-0000-4000-8000-000000000999",
+        "order_number": "ORD/2026/0999",
+        "policy_number": "POL-2026-0999",
+        "product_name": "Car Protection",
+        "product_type": "CAR",
+        "status": "ISSUED",
+        "insurer_name": "PT Asuransi Contoh Sejahtera",
+        "coverage_type": "COMPREHENSIVE",
+        "sum_insured": 350000000,
+        "total_premium": 9870000,
+        "base_premium": 5300000,
+        "addon_premium": 0,
+        "admin_fee": 50000,
+        "stamp_duty": 10000,
+        "ojk_rate": 0.0265,
+        "zone": 2,
+        "start_date": "2026-03-01",
+        "end_date": "2027-02-28",
+        "created_at": "2026-02-25T03:00:00Z",
+        "client_name": "Siti Lain",
+        "client_id": "88888888-8888-4888-8888-888888888888",
+        "agent_id": "11111111-1111-4111-8111-111111111111",
+        "addons": {
+          "flood": false,
+          "earthquake": false,
+          "riot": false,
+          "terrorism": false,
+          "tpl_limit": 0,
+          "pa_driver": false
+        },
+        "vehicle_details": {
+          "brand": "Honda",
+          "model": "CR-V",
+          "year": 2023,
+          "plate": "D 4321 ABC",
+          "province": "Jawa Barat"
+        },
+        "commission_amount": 795000,
+        "commission_rate": 0.15,
+        "coin_reward": 5300
+      }
+    ],
+    "sp_claims": [
+      {
+        "claim_number": "CLM-2026-0001",
+        "policy_number": "POL-2026-0001",
+        "product_type": "CAR",
+        "status": "UNDER_REVIEW",
+        "incident_date": "2026-11-30",
+        "date": "2026-11-30",
+        "amount_estimated": 4500000,
+        "amount_approved": null,
+        "created_at": "2026-12-01T04:00:00Z",
+        "updated_at": "2026-12-05T04:00:00Z",
+        "client_id": "22222222-2222-4222-8222-222222222222",
+        "user_id": "22222222-2222-4222-8222-222222222222",
+        "photo_urls": [],
+        "photos": []
+      }
+    ],
+    "sp_payments": [
+      {
+        "order_id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "invoice_url": "https://checkout.example.test/inv/sintetis-0002",
+        "status": "PENDING",
+        "amount": 485000,
+        "created_at": "2026-12-20T02:05:00Z"
+      }
+    ],
+    "sp_quotes": [
+      {
+        "id": "bbbbbbbb-0000-4000-8000-000000000001",
+        "client_name": "Budi Contoh",
+        "product_type": "CAR",
+        "premium_estimate": 5460000,
+        "status": "DRAFT",
+        "created_at": "2026-12-18T02:00:00Z",
+        "expires_at": "2027-01-01T02:00:00Z",
+        "client_id": "22222222-2222-4222-8222-222222222222",
+        "agent_id": "11111111-1111-4111-8111-111111111111",
+        "quote_data": {
+          "vehicle": "Toyota Avanza 1.3 G 2022",
+          "sum_insured": 200000000,
+          "coverage": "COMPREHENSIVE"
+        }
+      }
+    ],
+    "sp_users": [
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "name": "Budi Contoh",
+        "role": "CUSTOMER",
+        "phone": null,
+        "ktp": null,
+        "address": null
+      }
+    ]
+  }
+}
