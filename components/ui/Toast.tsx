@@ -57,9 +57,9 @@ const DEFAULT_DURATION: Record<ToastVariant, number> = {
 
 const VARIANT_CONFIG: Record<ToastVariant, { icon: React.ElementType; colorClass: string; bgClass: string; haptic: 'success' | 'error' | 'selection' | 'warning' }> = {
   success: { icon: CheckCircle2, colorClass: 'text-ds-green', bgClass: 'bg-ds-green-tint border-ds-green/30', haptic: 'success' },
-  error:   { icon: AlertCircle,  colorClass: 'text-ds-red',   bgClass: 'bg-ds-red-tint border-ds-red/30',     haptic: 'error' },
-  info:    { icon: Info,         colorClass: 'text-ds-blue',  bgClass: 'bg-ds-info-tint border-ds-blue/30',   haptic: 'selection' },
-  warning: { icon: AlertTriangle,colorClass: 'text-ds-amber', bgClass: 'bg-ds-warning-tint border-ds-amber/30', haptic: 'warning' },
+  error:   { icon: AlertCircle,  colorClass: 'text-ds-red',   bgClass: 'bg-ds-red-lt border-ds-red/30',     haptic: 'error' },
+  info:    { icon: Info,         colorClass: 'text-ds-blue',  bgClass: 'bg-[var(--ds-info-tint)] border-ds-blue/30',   haptic: 'selection' },
+  warning: { icon: AlertTriangle,colorClass: 'text-ds-amber', bgClass: 'bg-ds-amber-lt border-ds-amber/30', haptic: 'warning' },
 };
 
 /** Lebih dari ini hanya menutupi layar; yang tertua mengalah. */

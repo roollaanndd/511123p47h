@@ -3,6 +3,7 @@
 // `load` yang bergantung pada `toast` jalan lagi, gagal lagi, dan memunculkan
 // toast lagi. 267 permintaan per 10 detik dari satu tab.
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 
@@ -99,6 +100,13 @@ describe('ToastProvider', () => {
       expect(first).not.toHaveBeenCalled();
       expect(second).toHaveBeenCalledTimes(1);
     } finally { vi.useRealTimers(); }
+  });
+
+  it('setiap jenis toast punya latar yang benar-benar ada di Tailwind', () => {
+    const config = readFileSync('tailwind.config.cjs', 'utf8');
+    const used = [...readFileSync('components/ui/Toast.tsx', 'utf8').matchAll(/bgClass: 'bg-(\S+)/g)].map(m => m[1]);
+    expect(used).toHaveLength(4);
+    for (const c of used.filter(x => !x.startsWith('['))) expect(config, c).toContain(`'${c}':`);
   });
 
   it('di luar provider pun nilainya tetap', () => {
