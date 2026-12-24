@@ -325,7 +325,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
             id: profile.id, name: profile.name, email: profile.email,
             role: profile.role as UserRole, supabaseId: profile.id,
             nodeId: profile.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
-            trustScore: profile.trust_score ?? 85,
+            trustScore: profile.trust_score ?? undefined,
             allowed_apps: (profile as any).allowed_apps ?? null,
           });
         } else if (result.noProfile) {
@@ -351,7 +351,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
                 id: created.id, name: created.name, email: created.email,
                 role: created.role as UserRole, supabaseId: created.id,
                 nodeId: created.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
-                trustScore: created.trust_score ?? 85,
+                trustScore: created.trust_score ?? undefined,
                 allowed_apps: (created as any).allowed_apps ?? null,
               });
               return;
@@ -636,7 +636,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
               role: profile.role as UserRole,
               supabaseId: profile.id,
               nodeId: profile.agent_code ?? `SP-${profile.id.slice(0, 8).toUpperCase()}`,
-              trustScore: profile.trust_score ?? 85,
+              trustScore: profile.trust_score ?? undefined,
               allowed_apps: profile.allowed_apps ?? null,
             });
           })
