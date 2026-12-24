@@ -963,7 +963,9 @@ const AdminPortal = ({
     <IconStyleProvider value="line">
     <div className={`sp-modern-app sp-admin-root adm4 flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
       {/* Watermark tipis (v2.48.0): logo + identitas admin tersamar agar tangkapan layar bisa dilacak */}
-      <ScreenWatermark identity={adminWatermarkIdentity(currentUser)} />
+      <OverlayPortal layer="watermark">
+        <ScreenWatermark identity={adminWatermarkIdentity(currentUser)} />
+      </OverlayPortal>
       {/* ── Animated background ───────────────────────────────────────────── */}
       <style>{`
         @keyframes orb1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(60px,-40px) scale(1.15)} }

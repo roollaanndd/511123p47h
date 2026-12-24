@@ -212,6 +212,13 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(24, 112, 56, 0.14);
 }
 
+/* `animate-fade-in` berakhir di opacity 1, tetapi fill-mode forwards/both membuat
+   pembungkusnya tetap menjadi stacking context, sehingga modal di dalam halaman
+   berada di bawah header dan menu samping (DSK-03). `backwards` tampak sama. */
+.adm4 main .animate-fade-in { animation-fill-mode: backwards !important; }
+/* Modal di dalam `space-y-*` ikut mendapat margin atas dan tidak menutup tepi atas layar. */
+.adm4 main .fixed.inset-0 { margin: 0 !important; }
+
 /* Ripple klik tetap ada tapi lebih lembut. */
 .adm4 .adm-ripple-ink, .adm4 .sp-ripple { opacity: .20 !important; }
 

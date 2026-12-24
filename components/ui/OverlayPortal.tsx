@@ -22,17 +22,18 @@ export const OverlayScope: React.FC<{ className: string; children: React.ReactNo
 
 /**
  * Urutan antar lapisan. Di dalam satu lapisan, yang dibuka belakangan ada di
- * atas. Toast admin (90), toast (5000) dan dialog konfirmasi (5100) tetap paling atas.
+ * atas. Tombol mengambang (AppSwitcher 70, Pathy 60) ada di bawah sheet supaya
+ * tidak menutupi tombol keputusan; toast admin (90), toast (5000) dan dialog konfirmasi (5100) tetap paling atas.
  */
 const LAYER = {
   /** Sheet, laci, modal, pratinjau foto. */
-  sheet: 60,
+  sheet: 72,
   /** Tanda air pelacak: di atas sheet, karena data pribadi justru ada di sana. */
-  watermark: 70,
+  watermark: 76,
   /** Palet perintah dan bantuan pintasan. */
-  palette: 75,
+  palette: 80,
   /** Penutup layar saat PrintScreen. */
-  shield: 80,
+  shield: 85,
 } as const;
 
 const CONTENTS: React.CSSProperties = { display: 'contents' };
