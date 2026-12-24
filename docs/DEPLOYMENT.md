@@ -202,7 +202,7 @@ Latar belakang: `docs/INCIDENT_2026-10-21_data-gateway.md`.
 
 1. Pemilik membuat token Supabase baru dan mengisi secret GitHub `SUPABASE_ACCESS_TOKEN`. Token lama ditolak sejak 22 Des, jadi edge function di produksi masih versi 18 Des.
 2. Backup database, lalu terapkan migrasi satu per satu dan cek hasilnya: `20261224093000`, `20261224120000`, `20261224150000`.
-3. Merge PR ke `main`. Web ter-deploy lewat Vercel dan edge function lewat workflow. Deploy pertama mengirim semua fungsi yang tertinggal. **Langkah 1 wajib beres dulu:** S&K pembelian kini `2026-12-draft-2`, dan server lama (`draft-1`) menolak persetujuan SPPA dari web baru dengan `TERMS_OUTDATED`. Bila edge function gagal ter-deploy, nasabah tidak bisa menyetujui SPPA. Persetujuan yang tersimpan di bawah draft-1 perlu diminta ulang bila ordernya akan ditagih.
+3. Merge PR ke `main`. Web ter-deploy lewat Vercel dan edge function lewat workflow. Deploy pertama mengirim semua fungsi yang tertinggal. **Langkah 1 wajib beres dulu:** S&K pembelian kini `2026-12-draft-2`, dan server lama (`draft-1`) menolak persetujuan SPPA dari web baru dengan `TERMS_OUTDATED`. Bila edge function gagal ter-deploy, nasabah tidak bisa menyetujui SPPA. Persetujuan lama tetap sah untuk penagihan (sidiknya dihitung dengan versi yang dulu disetujui), tetapi bila tautannya dibuka lagi halaman meminta persetujuan baru.
 4. Periksa: nasabah bisa menyetujui satu SPPA uji, workflow hijau, `select sp_payment_readiness();` menjawab `settlement_trigger: true`, satu order uji, satu penarikan uji dengan PIN, satu impor B2B kecil.
 5. Perbarui `supabase/schema/production-columns.json` dan kosongkan `pending-columns.json` (cara: `docs/DATABASE_STATE.md`).
 
