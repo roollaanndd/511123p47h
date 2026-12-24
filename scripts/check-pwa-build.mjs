@@ -38,6 +38,23 @@ if (!bundles.length || !/(serviceWorker|registerSW|pwaRegistration)/i.test(bundl
   fail('built JavaScript does not contain the PWA service-worker registration code');
 }
 
+// ─── Isi pra-cache ───────────────────────────────────────────────────────────
+// Bila index.html tidak ada di daftar, sw.js gagal dipasang dan seluruh mode
+// offline mati tanpa galat build (terjadi sampai v2.72.0: glob Workbox cocok
+// dengan nol berkas). Bila terlalu besar, setiap pengunjung situs mengunduh
+// berkas yang tidak ia pakai.
+const PRECACHE_BUDGET = { min: 600 * 1024, max: 2 * 1024 * 1024 };
+const precached = [...readFileSync(join(dist, 'sw.js'), 'utf8').matchAll(/\{url:"([^"]+)",revision:/g)].map(m => m[1]);
+if (!precached.includes('index.html')) fail(`sw.js does not precache index.html (${precached.length} entries): the service worker cannot install`);
+const needed = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map(m => m[1]);
+for (const file of needed) if (!precached.includes(file)) fail(`sw.js does not precache ${file}, which index.html loads`);
+const unwanted = precached.filter(file => /xlsx|FinancingPage|Portal-|Admin(?!istr)|c2pa|jspdf/i.test(file) && !/manifest/.test(file));
+if (unwanted.length) fail(`sw.js precaches files the site home does not need: ${unwanted.join(', ')}`);
+const precacheBytes = precached.reduce((sum, file) => sum + (existsSync(join(dist, file)) ? statSync(join(dist, file)).size : 0), 0);
+if (precacheBytes < PRECACHE_BUDGET.min || precacheBytes > PRECACHE_BUDGET.max) {
+  fail(`precache is ${Math.round(precacheBytes / 1024)} KiB, outside ${PRECACHE_BUDGET.min / 1024}-${PRECACHE_BUDGET.max / 1024} KiB`);
+}
+
 const roleEntries = [
   ['customer.html', 'manifest-customer.webmanifest', '/pwa/customer', '/custapp'],
   ['agent.html', 'manifest-agent.webmanifest', '/pwa/agent', '/agapps'],
@@ -102,4 +119,4 @@ if (!headers.some(entry => entry.source === '/manifest.webmanifest' &&
 }
 
 if (process.exitCode) process.exit(1);
-console.log(`✓ PWA release check passed: service worker, registration, manifest, ${icons.length} icons, and update cache headers verified.`);
+console.log(`✓ PWA release check passed: service worker, registration, manifest, ${icons.length} icons, precache (${precached.length} files, ${Math.round(precacheBytes / 1024)} KiB), and update cache headers verified.`);

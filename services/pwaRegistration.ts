@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { isNativeShell } from './appViewport';
+import { keepWorkerWhenOffline, warmCacheAfterFirstVisit } from './pwaOffline';
 
 let registered = false;
 
@@ -10,10 +11,18 @@ export function registerPwaServiceWorker() {
   // would only risk serving an old cached UI after a store update.
   if (isNativeShell()) return;
   registered = true;
+  keepWorkerWhenOffline();
 
   try {
     registerSW({
       immediate: true,
+      onOfflineReady() {
+        void warmCacheAfterFirstVisit();
+      },
+      onNeedReload() {
+        // Do not reload by itself: a release must not wipe a half-filled
+        // wizard. AppUpdateNotification offers "Muat ulang" instead.
+      },
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
 

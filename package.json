@@ -7,10 +7,10 @@
     "dev": "tsx server.ts",
     "seo:sitemap": "tsx scripts/generate-sitemap.mjs",
     "seo:prerender": "tsx scripts/prerender.mjs",
-    "build": "npm run seo:sitemap && vite build && npm run seo:prerender && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=build-server/server.cjs && npm run check:dist",
+    "build": "npm run seo:sitemap && vite build && npm run seo:prerender && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=build-server/server.cjs && npm run check:dist && npm run check:pwa",
     "start": "node build-server/server.cjs",
     "preview": "vite preview",
-    "lint": "node scripts/check-design-polish.mjs && node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && tsc --noEmit && eslint . && vitest run",
+    "lint": "node scripts/check-design-polish.mjs && node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && node scripts/check-migrations.mjs && tsc --noEmit && eslint . && vitest run",
     "lint:fix": "eslint . --fix",
     "lint:ts": "tsc --noEmit",
     "lint:es": "eslint .",
@@ -21,6 +21,8 @@
     "check:functions": "node scripts/check-edge-functions.mjs",
     "check:prerender": "node scripts/check-prerender.mjs",
     "check:dist": "node scripts/check-dist-clean.mjs",
+    "check:pwa": "node scripts/check-pwa-build.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "check:android": "node scripts/sync-android-version.mjs --check",
     "sync:android": "node scripts/sync-android-version.mjs",
     "build:android": "node scripts/sync-android-version.mjs && npm run build && npx cap sync android",
@@ -73,6 +75,9 @@
     "serialize-javascript": "^7.1.4",
     "qs": "^6.16.0",
     "minimatch": "^11.0.1",
+    "workbox-build": {
+      "glob": "^14.0.3"
+    },
     "tar": "^8.0.5"
   },
   "devDependencies": {
