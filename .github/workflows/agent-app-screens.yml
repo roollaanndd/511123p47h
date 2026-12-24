@@ -15,12 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v279
-            ref: 771d7dc0c2491b5781bb4f8187d149a3cfa96657
-            only: stnkAlur
-          - version: v279b
-            ref: 771d7dc0c2491b5781bb4f8187d149a3cfa96657
-            only: t4Peringkat,t2Jual390,t2Motor
+          - version: v279c
+            ref: c11ebab25f11816254535cca06c848d85f6ab70a
+            only: t2Jual390,t2Jual320,t2Pindai,stnkAlur
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

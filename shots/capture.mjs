@@ -290,6 +290,8 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   await S('2-form-kosong');
   await pickOption(page, 'Pilih merek...', 'Toyota', true);
   await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+  const thn = page.locator('select').filter({ hasText: 'Pilih tahun...' }).first();
+  if (await thn.count()) await thn.selectOption('2023');
   await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
   const up = page.getByPlaceholder('0').first();
   if (!(await up.inputValue().catch(() => 'x'))) await up.fill('212800000');
@@ -771,7 +773,7 @@ const scenes = {
     await bukaJual(page);
     await page.locator('input[type="file"][capture="environment"]').first().setInputFiles(new URL('./mobil.jpg', import.meta.url).pathname);
     await page.waitForTimeout(250); await page.screenshot({ path: `${OUT}/t2-pindai-baca.png` });
-    await page.getByText('STNK terbaca').waitFor({ timeout: 15000 });
+    await page.getByText('STNK terbaca').first().waitFor({ timeout: 15000 });
     await shot(page, 't2-pindai-terisi', { tall: true });
     const b = await agent(open, '#buat', { hour: 9 });
     await bukaJual(b.page);
