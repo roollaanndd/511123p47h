@@ -89,8 +89,11 @@ BEGIN
   FOR p IN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
-    WHERE coalesce(qual, '') LIKE '%INSURANCE_ADMIN%'
-       OR coalesce(with_check, '') LIKE '%INSURANCE_ADMIN%'
+    -- Basis data ini juga dipakai aplikasi lain: hanya tabel sp_* dan storage.objects.
+    WHERE ((schemaname = 'public' AND starts_with(tablename, 'sp_'))
+           OR (schemaname = 'storage' AND tablename = 'objects'))
+      AND (coalesce(qual, '') LIKE '%INSURANCE_ADMIN%'
+           OR coalesce(with_check, '') LIKE '%INSURANCE_ADMIN%')
   LOOP
     new_using := regexp_replace(p.qual, strip, '', 'g');
     new_check := regexp_replace(p.with_check, strip, '', 'g');
