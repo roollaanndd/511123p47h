@@ -5,7 +5,7 @@ const App = (() => {
   const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const aman = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const G = n => `gambar/${n}.webp`;
-  const gambar = (n, w, h, kls = '', alt = '') => `<img src="${G(n)}" width="${w}" height="${h}" alt="${alt}"${kls ? ` class="${kls}"` : ''} draggable="false">`;
+  const gambar = (n, w, h, kls = '', alt = '') => `<img src="${G(n)}" width="${w}" height="${h}" alt="${alt}"${kls ? ` class="${kls}"` : ''} decoding="async" draggable="false">`;
   const GARIS = {
     kembali: '<path d="M15 5l-7 7 7 7"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>', jeda: '<path d="M9 5v14M15 5v14"/>',
     robot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M2 13v2M22 13v2"/>',
