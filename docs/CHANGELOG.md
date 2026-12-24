@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.71.0 - 2026-12-24
+
+### Admin: backup otomatis di browser dihapus, backup manual terenkripsi
+
+- **Tidak ada lagi backup otomatis**: dulu setiap kali portal admin dibuka (role apa pun), browser menyalin sekitar 35 tabel, termasuk data pribadi nasabah, ke tabel `backups` tanpa enkripsi, ditambah isi penyimpanan lokal browser itu. Bila server menolak ekspor (bukan Master Admin), ia tetap menyimpan baris setengah jadi. Indikator "Backup berjalan" di header ikut hilang.
+- **Backup manual hanya untuk Master Admin**: kartu Backup Data di Pengaturan hanya tampil untuk Master Admin (server memang hanya mengizinkan Master Admin mengekspor). Backup wajib kata sandi enkripsi minimal 12 karakter yang diketik dua kali; isinya hanya disimpan terenkripsi (AES-GCM), dan ringkasannya tidak memuat data. File unduhan menyertakan isi terenkripsi.
+- Bila ekspor server gagal, backup dibatalkan dengan pesan yang jelas, tidak disimpan sebagian.
+- Teks kartu dalam bahasa Indonesia; label jenis backup tidak lagi biru.
+- Tanpa migrasi dan tanpa perubahan server. Backup otomatis lama yang tanpa enkripsi masih ada di tabel `backups`; menghapusnya perlu keputusan pemilik.
+
 ## v2.70.0 - 2026-12-24
 
 ### Pasang Apps Mitra berfungsi lagi, transisi halus dan skeleton di situs
@@ -11,6 +21,7 @@
 - **Skeleton loading di situs**: layar pemuat penuh "Menyiapkan ruang kamu" saat halaman situs diunduh diganti skeleton berbentuk halaman (navbar, judul, paragraf, tombol, kartu; versi artikel untuk blog dan info) dengan kilau yang berhenti bila pengurangan gerak aktif.
 - Tanpa perubahan logika, harga, alur, database atau edge function.
 - Uji: `services/__tests__/pwaNavigation.test.ts`, `services/__tests__/pageTransition.test.ts`.
+
 ## v2.69.0 - 2026-12-24
 
 ### Pathy: kartu penawaran dan tabel banding premi (OpenUI)

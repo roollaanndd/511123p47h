@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.68.0 umur antrean admin)
+**Updated:** 2026-12-24 (v2.71.0 backup admin manual terenkripsi)
+
+## 24 Des 2026 — v2.71.0 backup admin manual terenkripsi
+
+- `services/backupService.ts`: `performBackup(passphrase)` wajib >= 12 karakter, tanpa IndexedDB, tanpa jalur cadangan query langsung; isi hanya di `encrypted_data`. `shouldAutoBackup`/`getLastBackupTime` dihapus.
+- AdminPortal tidak menjalankan backup; BackupView hanya untuk MASTER_ADMIN.
+- Baris backup lama (AUTO) dengan `payload.data` tanpa enkripsi masih di DB: tunggu keputusan Roland sebelum dihapus.
 
 ## 24 Des 2026 — v2.68.0 umur antrean admin
 
