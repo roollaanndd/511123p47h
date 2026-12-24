@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Language } from '../../types';
-import { nonVehicleOrderAmounts, nonVehiclePricing } from '../nonVehicleOrder';
+import { benefitToRupiah, nonVehicleOrderAmounts, nonVehiclePricing } from '../nonVehicleOrder';
 
 const h = vi.hoisted(() => ({ payload: null as Record<string, number> | null }));
 vi.mock('../supabaseService', () => ({
@@ -40,6 +40,11 @@ describe('nonVehiclePricing', () => {
   });
 });
 
+describe('nilai pertanggungan', () => {
+  it.each([['6 Juta', 6_000_000], ['7.5 Juta', 7_500_000], ['12,5 Juta', 12_500_000], ['37.5 Juta', 37_500_000], ['', 0], [undefined, 0]])(
+    '%s menjadi %d', (text, rupiah) => { expect(benefitToRupiah(text)).toBe(rupiah); });
+});
+
 describe('wizard', () => {
   beforeEach(() => { h.payload = null; vi.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(cleanup);
@@ -52,6 +57,8 @@ describe('wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Kirim pesanan/ }));
     await waitFor(() => expect(h.payload).not.toBeNull());
     expect(total).toBe(serverTotal());
+    // Produk kustom tidak punya nilai pertanggungan: jangan mengarang premi x 100.
+    expect(h.payload!.sum_insured).toBe(0);
     await screen.findByText(/belum ada tagihannya/);
   });
 
@@ -60,7 +67,7 @@ describe('wizard', () => {
     render(<W onComplete={() => {}} currentUser={user} lang={Language.ID} />);
     const next = () => fireEvent.click(screen.getByRole('button', { name: /Lanjut/ }));
     next();
-    fireEvent.click(screen.getAllByText('Premi setahun, belum termasuk bea materai')[0]);
+    fireEvent.click(screen.getAllByText('Premi setahun, belum termasuk bea materai')[1]);
     next();
     next();
     fireEvent.change(document.querySelectorAll('input')[0], { target: { value: 'Ahli Waris' } });
@@ -70,6 +77,7 @@ describe('wizard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Kirim pesanan/ }));
     await waitFor(() => expect(h.payload).not.toBeNull());
     expect(total).toBe(serverTotal());
+    expect(h.payload!.sum_insured).toBe(7_500_000);
     await screen.findByText(/belum ada tagihannya/);
   });
 

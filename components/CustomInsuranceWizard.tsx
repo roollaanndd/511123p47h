@@ -78,7 +78,8 @@ export default function CustomInsuranceWizard({
         zone: 1,
         vehicle_category: 0,
         addons: { productId: product.id, type: product.type, description: product.description },
-        sum_insured: premium * 100,
+        // Produk kustom belum menyimpan nilai pertanggungan; 0 = tidak dicantumkan (sama dengan Travel).
+        sum_insured: 0,
         ...nonVehicleOrderAmounts(premium),
         ojk_rate: 0,
         discount_rate: 0,

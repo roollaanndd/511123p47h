@@ -44,6 +44,12 @@ export function nonVehicleOrderAmounts(rawPremium: number) {
   };
 }
 
+/** "7.5 Juta" menjadi 7.500.000. Titik atau koma di sini adalah desimal. */
+export function benefitToRupiah(benefit: string | undefined): number {
+  const juta = parseFloat(String(benefit ?? '').replace(',', '.'));
+  return Number.isFinite(juta) ? Math.round(juta * 1_000_000) : 0;
+}
+
 /** Dipakai saat pesanan tersimpan tetapi tidak ada halaman pembayaran. */
 export const NO_INVOICE_NOTICE =
   'Pesanan sudah tersimpan, tetapi belum ada tagihannya. Tim SurePath akan mengabari cara pembayarannya. Perlindungan belum berlaku sampai polis terbit.';

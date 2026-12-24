@@ -23,9 +23,9 @@ const B2B_FAQS: B2BFaqItem[] = [
     id: 'unit-order',
     category: 'Order & Armada',
     qId: 'Kendaraan apa saja yang bisa dihitung dan dipesan di Order Satuan?',
-    aId: 'Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, opsi polis multi-tahun hingga 6 tahun (depresiasi 10%/tahun), pindai STNK OCR, dan survei foto AI.',
+    aId: 'Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, masa pertanggungan 1 tahun (khusus mobil baru bisa sampai 3 tahun dengan OONA atau Intra Asia, dan Zurich lewat menu Pengajuan; nilai pertanggungan turun 10% per tahun), pindai STNK OCR, dan survei foto AI.',
     qEn: 'Which vehicles are supported in Single-Unit Calculator & Order?',
-    aEn: 'Single-Unit Calculator & Order supports Cars, Motorcycles, and Heavy Equipment. Comprehensive (Cars & Motorcycles) and TLO (all, including Heavy Equipment) are available with server-managed OJK rates, multi-year terms up to 6 years (10%/yr depreciation), STNK OCR, and AI photo survey.',
+    aEn: 'Single-Unit Calculator & Order supports Cars, Motorcycles, and Heavy Equipment. Comprehensive (Cars & Motorcycles) and TLO (all, including Heavy Equipment) are available with server-managed OJK rates, a 1-year term (brand-new cars only: up to 3 years with OONA or Intra Asia, and Zurich through a Submission; the sum insured drops 10% per year), STNK OCR, and AI photo survey.',
   },
   {
     id: 'bulk-import',

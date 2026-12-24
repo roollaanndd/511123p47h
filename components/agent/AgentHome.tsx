@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
-import { Eye, EyeOff, ArrowRight, Wallet, Check } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Wallet, Check, Clock } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -29,6 +29,8 @@ interface Props {
   agentTier?: string | null;
   /** Saldo dompet komisi; null selama dimuat atau bila gagal dibaca. */
   walletBalance: number | null;
+  /** Akun belum lolos verifikasi: sebagian menu terkunci. */
+  pendingVerification?: boolean;
 }
 
 /* ─── Beranda Mitra — DNA "Jalur Perlindungan" (tahap 2) ────────────────────
@@ -42,9 +44,10 @@ interface Props {
 const HIDE_BALANCE_KEY = 'sp_agent_hide_balance';
 
 const AgentHome: React.FC<Props> = ({
-  agent, agentId, stats, recentCommissions, onNavigate, lang, walletBalance,
+  agent, agentId, stats, recentCommissions, onNavigate, lang, walletBalance, pendingVerification = false,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  const isActivePartner = !pendingVerification && agent?.verified !== false;
   const [savedDraftProduct, setSavedDraftProduct] = useState<string | null>(null);
   const [pathyCustomIcon, setPathyCustomIcon] = useState<string | undefined>(undefined);
   const [hideBalance, setHideBalance] = useState<boolean>(() => {
@@ -194,8 +197,10 @@ const AgentHome: React.FC<Props> = ({
               </button>
             </div>
             <span className="ag-dna-chip">
-              <Check size={12} strokeWidth={3} aria-hidden="true" />
-              {t('Active partner', 'Mitra aktif')} · {agent?.agent_code ?? 'SP-AGT'}
+              {isActivePartner
+                ? <Check size={12} strokeWidth={3} aria-hidden="true" />
+                : <Clock size={12} strokeWidth={3} aria-hidden="true" />}
+              {isActivePartner ? t('Active partner', 'Mitra aktif') : t('Awaiting verification', 'Menunggu verifikasi')} · {agent?.agent_code ?? 'SP-AGT'}
             </span>
           </div>
 

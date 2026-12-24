@@ -700,6 +700,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             agentTier={agentTier}
             walletBalance={walletBalance}
+            pendingVerification={pendingVerification}
           />
         );
       case 'policy':

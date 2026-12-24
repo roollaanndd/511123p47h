@@ -13,7 +13,7 @@
 //
 // v2.8.23 — tiga hal yang hanya ada di order unit:
 //   • Tanggal efektif pertanggungan (hari ini s/d 60 hari ke depan).
-//   • Multi-tahun sampai 6 tahun: begitu jangka waktu lewat 12 bulan, nilai
+//   • Multi-tahun (mobil baru, maks. 3 tahun, lihat _shared/policyTerm.ts): begitu jangka waktu lewat 12 bulan, nilai
 //     pertanggungan menyusut 10% per tahun dan jadwal per tahunnya tampil.
 //   • Diskon bisa diturunkan dari plafon rate set, dan klien memilih apakah
 //     diskon itu tertera di polis.

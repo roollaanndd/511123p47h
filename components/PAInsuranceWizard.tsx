@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { User, GraduationCap, Briefcase, ChevronRight, ChevronLeft, Check, Wallet, ShieldCheck, Heart, ExternalLink, ArrowRight, Loader2 } from 'lucide-react';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
-import { NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
+import { benefitToRupiah, NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
 import PremiumLinesList from './shared/PremiumLinesList';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
@@ -72,7 +72,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
         zone: 1,
         vehicle_category: 0,
         addons: { category: paData.category, planCode: paData.planCode, beneficiaryName: paData.beneficiaryName, beneficiaryRelation: paData.beneficiaryRelation, period },
-        sum_insured: selectedPlanData.benefit ? parseInt(String(selectedPlanData.benefit).replace(/\D/g, '')) * 1000000 : 0,
+        sum_insured: benefitToRupiah(selectedPlanData.benefit),
         ...nonVehicleOrderAmounts(selectedPlanData.premium),
         ojk_rate: 0,
         discount_rate: 0,

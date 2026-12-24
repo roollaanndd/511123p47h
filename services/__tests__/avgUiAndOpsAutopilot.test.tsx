@@ -29,6 +29,17 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     cleanup();
   });
 
+  // M-21: lencana "Mitra aktif" dulu tertulis tetap.
+  it.each([
+    ['akun belum diverifikasi', { verified: false }, false],
+    ['portal masih menunggu verifikasi', {}, true],
+  ])('%s: lencana Beranda bukan "Mitra aktif"', (_n, agent, pending) => {
+    render(<AgentHome agent={agent} agentId="a" stats={{ policiesCount: 0, clientsCount: 0, earned: 0, pendingCount: 0 }}
+      recentCommissions={[]} onNavigate={vi.fn()} lang={Language.ID} walletBalance={0} pendingVerification={pending} />);
+    expect(screen.queryByText(/Mitra aktif/)).toBeNull();
+    expect(screen.getByText(/Menunggu verifikasi/)).toBeTruthy();
+  });
+
   it('renders AgentHome (SurePath Clear) with partner chip, conversion ring, primary CTA, privacy toggle and quick shortcuts', () => {
     const onNavigate = vi.fn();
     const { container } = render(
